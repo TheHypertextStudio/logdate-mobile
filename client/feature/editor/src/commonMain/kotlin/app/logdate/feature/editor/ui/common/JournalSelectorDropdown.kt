@@ -425,7 +425,8 @@ private fun SelectorIndicators(selectedCount: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Presence(visible = selectedCount > 0, axis = PresenceAxis.Horizontal) {
             Badge(
-                modifier = Modifier.padding(end = 8.dp),
+                // The title can run to the badge at large text sizes; keep the two apart.
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp),
                 containerColor = MaterialTheme.colorScheme.primary,
             ) {
                 Text(
