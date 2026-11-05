@@ -1,9 +1,14 @@
+@file:OptIn(kotlin.uuid.ExperimentalUuidApi::class)
+
 package app.logdate.server.routes.sync
 
 import app.logdate.server.auth.TokenService
 import app.logdate.server.crypto.EncryptionService
+import app.logdate.server.database.toJavaUUID
 import app.logdate.server.entitlements.EntitlementEnforcer
 import app.logdate.server.entitlements.QuotaCheck
+import app.logdate.server.identity.adoption.IdentityWriteExpectation
+import app.logdate.server.logdate.LegacyObjectUploads
 import app.logdate.server.logdate.LogDateBackupRepository
 import app.logdate.server.logdate.LogDateBlobNamespace
 import app.logdate.server.logdate.LogDateBlobStorage
@@ -12,6 +17,7 @@ import app.logdate.server.logdate.copyBackupFile
 import app.logdate.server.ratelimit.RateLimitPolicy
 import app.logdate.server.ratelimit.SlidingWindowRateLimiter
 import app.logdate.server.responses.error
+import app.logdate.server.routes.LogDateAccountAuth
 import app.logdate.server.routes.docs.BackupPartUploadDocs
 import app.logdate.server.sync.SyncMetricsRegistry
 import app.logdate.server.transfer.TransferSlots
@@ -95,6 +101,8 @@ internal fun Route.syncBackupPartRoutes(
     entitlementEnforcer: EntitlementEnforcer?,
     rateLimiter: SlidingWindowRateLimiter?,
     transfers: TransferSlots,
+    objectUploads: LegacyObjectUploads = LegacyObjectUploads.Direct,
+    accountAuth: LogDateAccountAuth? = null,
 ) {
     val layout = BackupPartLayout(transfers.limits.backupPartBytes)
     route("/uploads") {
@@ -105,7 +113,7 @@ internal fun Route.syncBackupPartRoutes(
             mediaStorage,
             metrics,
             transfers,
-            BackupStoreDependencies(encryptionService, backupRepository, entitlementEnforcer),
+            BackupStoreDependencies(encryptionService, backupRepository, entitlementEnforcer, objectUploads, accountAuth),
         )
         delete("/{uploadId}", BackupPartUploadDocs.abandonBackupPartUpload) {
             val userId = extractUserId(call, tokenService) ?: return@delete
@@ -122,6 +130,8 @@ private class BackupStoreDependencies(
     val encryptionService: EncryptionService,
     val backupRepository: LogDateBackupRepository,
     val entitlementEnforcer: EntitlementEnforcer?,
+    val objectUploads: LegacyObjectUploads,
+    val accountAuth: LogDateAccountAuth?,
 )
 
 private fun Route.startBackupPartUploadRoute(
@@ -245,7 +255,8 @@ private fun Route.completeBackupPartUploadRoute(
         var success = false
         var bytes = 0L
         try {
-            val userId = extractUserId(call, tokenService) ?: return@post
+            // The finished backup is bound to the identity the account had when completion began.
+            val authority = call.backupWriteAuthority(tokenService, store.accountAuth) ?: return@post
             val uploadId = call.parseUploadId() ?: return@post
             val layout = BackupPartLayout(transfers.limits.backupPartBytes)
             val request = call.receiveCompleteRequest(layout.maxBytes) ?: return@post
@@ -253,7 +264,7 @@ private fun Route.completeBackupPartUploadRoute(
             val slot = transfers.tryBuffered() ?: return@post call.respondTransferBusy(transfers.limits)
             try {
                 bytes = request.sizeBytes
-                success = call.storeBackupParts(storage, store, layout, userId, uploadId, request, checkActive)
+                success = call.storeBackupParts(storage, store, layout, authority, uploadId, request, checkActive)
             } finally {
                 slot.release()
             }
@@ -301,11 +312,12 @@ private suspend fun ApplicationCall.storeBackupParts(
     storage: LogDateBlobStorage,
     store: BackupStoreDependencies,
     layout: BackupPartLayout,
-    userId: UUID,
+    authority: IdentityWriteExpectation,
     uploadId: UUID,
     request: BackupPartUploadCompleteRequest,
     checkActive: () -> Unit,
 ): Boolean {
+    val userId = authority.accountId.toJavaUUID()
     val assembled =
         when (val result = assembleBackupParts(storage, layout, userId, uploadId, request.sizeBytes, checkActive)) {
             is PartAssembly.Missing -> {
@@ -323,12 +335,13 @@ private suspend fun ApplicationCall.storeBackupParts(
     val stored =
         try {
             storeReceivedBackup(
-                userId = userId,
+                authority = authority,
                 received = ParsedBackupMultipartFile(request.deviceId, request.manifest, assembled, request.sizeBytes),
                 storage = storage,
                 encryptionService = store.encryptionService,
                 backupRepository = store.backupRepository,
                 entitlementEnforcer = store.entitlementEnforcer,
+                objectUploads = store.objectUploads,
                 checkActive = checkActive,
             )
         } finally {

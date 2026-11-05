@@ -253,7 +253,7 @@ internal class PlcPublicationWrites(
         accountId: Uuid,
         reviewId: Uuid,
         review: PlcPublicationReview,
-    ): Boolean = update(accountId, reviewId, review, ATTEMPT)
+    ): Boolean = update(accountId, reviewId, review, ATTEMPT, recordAttempt = true)
 
     /** The directory read-back passed. Update the receipt and the account in one statement. */
     suspend fun confirm(
@@ -268,6 +268,7 @@ internal class PlcPublicationWrites(
         review: PlcPublicationReview,
         sql: String,
         recordConfirmedHead: Boolean = false,
+        recordAttempt: Boolean = false,
     ): Boolean =
         withContext(Dispatchers.IO) {
             val operations = operationJson.encodeToString(review.operations())
@@ -289,6 +290,14 @@ internal class PlcPublicationWrites(
                             statement.setString(6, operations)
                             statement.executeUpdate() == 1
                         }
+                    if (updated && recordAttempt) {
+                        // The identity-safety ledger outlives the review, so identity adoption never retires a DID
+                        // that may already be public.
+                        connection.prepareStatement(RECORD_ATTEMPT).use { statement ->
+                            statement.setString(1, review.did.toString())
+                            statement.executeUpdate()
+                        }
+                    }
                     if (updated && recordConfirmedHead) {
                         connection.prepareStatement(RECORD_CONFIRMED_HEAD).use { statement ->
                             statement.setString(1, reviewId.toString())
@@ -361,10 +370,13 @@ internal class PlcPublicationWrites(
         UPDATE accounts a SET public_identity_did = c.did FROM confirmed c
         WHERE a.id = c.account_id AND a.did = c.did
         """
+        private const val RECORD_ATTEMPT =
+            "INSERT INTO identity_publication_attempts (did, attempted_at) VALUES (?, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
         private const val RECORD_CONFIRMED_HEAD = """
-            INSERT INTO hosted_plc_operations (id, account_id, did, cid, prev_cid, operation_type, operation_json, created_at)
+            INSERT INTO hosted_plc_operations
+                (id, account_id, did, cid, prev_cid, operation_type, operation_json, created_at, publication_attempted)
             SELECT id, account_id, did, prepared_cid, (operations -> -1) ->> 'prev', (operations -> -1) ->> 'type',
-                (operations -> -1)::text, now()
+                (operations -> -1)::text, now(), TRUE
             FROM plc_publication_reviews WHERE id = ?::uuid AND state = 'confirmed' AND prepared_cid IS NOT NULL
         """
     }

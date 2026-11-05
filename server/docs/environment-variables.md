@@ -594,6 +594,18 @@ These development/test-only variables provide the local PostgreSQL fallback when
   - Keep it longer than the longest request the server can run. Cloud Run ends a request after 60 seconds on LogDate Cloud, so the default leaves a minute of margin.
   - The server-client end-to-end tests set it to `0` so a move doesn't wait two minutes; never set `0` on a deployed server, because a write that passed its storage check just before the hold could then land after the device checked legacy storage.
 
+### `LOGDATE_IDENTITY_ADOPTION_ENABLED`
+
+- **Description**: Lets an existing LogDate account move its journal under an Atmosphere identity it already has, through the `/api/v1/account/identity-adoption` calls. The account keeps its passkeys, devices and journal keys, and its unpublished LogDate identity is retired.
+- **Type**: Boolean (only the exact value `true` enables it)
+- **Default**: `false`
+- **Example**: `LOGDATE_IDENTITY_ADOPTION_ENABLED=true`
+- **Required**: No
+- **Notes**:
+  - The server refuses to start with it on unless the database is available, `LOGDATE_ENCRYPTED_ACCOUNT_KEYS_ENABLED` and `LOGDATE_PERSONAL_SPACE_ENABLED` are both `true`, Bluesky sign-in is configured, and the identity adoption migrations through `V77__Admit_private_identity_adoption_media.sql` have been applied.
+  - With it on, and personal spaces on, the server adds `identityAdoptionV1` to its server description. Off, only the read-only status calls remain, so a device can still see the outcome of a move that started while it was on.
+  - Leave it off until a client that completes adoption has shipped and passed acceptance. Adoption never publishes an identity; publication stays a separate choice each person makes.
+
 ### `LOGDATE_OAUTH_PASSKEY_SIGN_IN_ENABLED`
 
 - **Description**: Turns on the browser authorization page. When another AT Protocol app sends a person to `/oauth/authorize`, they see which app is asking and approve it by signing in with their LogDate passkey. Without it, only the LogDate apps can approve OAuth requests, so accounts without a password can't use their identity in other apps.
