@@ -1,13 +1,21 @@
+@file:OptIn(kotlin.uuid.ExperimentalUuidApi::class)
+
 package app.logdate.server.routes.sync
 
 import app.logdate.server.auth.TokenService
 import app.logdate.server.crypto.EncryptionService
+import app.logdate.server.database.toJavaUUID
 import app.logdate.server.entitlements.EntitlementEnforcer
+import app.logdate.server.identity.adoption.IdentityWriteRefusedException
+import app.logdate.server.logdate.LegacyObjectUploads
 import app.logdate.server.logdate.LogDateBackupRepository
 import app.logdate.server.logdate.LogDateBlobStorage
+import app.logdate.server.logdate.LogDateBlobWriteRequest
 import app.logdate.server.logdate.copyBackupFile
+import app.logdate.server.logdate.deleteLegacyObject
 import app.logdate.server.ratelimit.SlidingWindowRateLimiter
 import app.logdate.server.responses.error
+import app.logdate.server.routes.LogDateAccountAuth
 import app.logdate.server.routes.docs.SyncStorageDocs
 import app.logdate.server.sync.SyncMetricsRegistry
 import app.logdate.server.transfer.TransferLimits
@@ -28,8 +36,10 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondOutputStream
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.route
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import java.nio.file.Files
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
@@ -49,6 +59,8 @@ internal fun Route.syncBackupRoutes(
     rateLimiter: SlidingWindowRateLimiter?,
     config: SyncRouteConfig,
     transfers: TransferSlots,
+    objectUploads: LegacyObjectUploads,
+    accountAuth: LogDateAccountAuth? = null,
 ) {
     val mediaAccessPolicy = config.mediaAccessPolicy
     route("/backups") {
@@ -61,6 +73,8 @@ internal fun Route.syncBackupRoutes(
             entitlementEnforcer = entitlementEnforcer,
             rateLimiter = rateLimiter,
             transfers = transfers,
+            objectUploads = objectUploads,
+            accountAuth = accountAuth,
         )
 
         post(SyncStorageDocs.uploadBackup) {
@@ -70,7 +84,8 @@ internal fun Route.syncBackupRoutes(
             var success = false
             var bytes = 0L
             try {
-                val userId = extractUserId(call, tokenService) ?: return@post
+                val authority = call.backupWriteAuthority(tokenService, accountAuth) ?: return@post
+                val userId = authority.accountId.toJavaUUID()
                 // Backups pass through temporary files, which Cloud Run keeps in memory, so each instance
                 // runs only as many as its buffered transfer slots allow. A refused one spends no budget.
                 val slot = transfers.tryBuffered() ?: return@post call.respondTransferBusy(transfers.limits)
@@ -84,12 +99,13 @@ internal fun Route.syncBackupRoutes(
                         bytes = req.sizeBytes
                         success =
                             call.storeReceivedBackup(
-                                userId = userId,
+                                authority = authority,
                                 received = req,
                                 storage = mediaStorage,
                                 encryptionService = encryptionService,
                                 backupRepository = backupRepository,
                                 entitlementEnforcer = entitlementEnforcer,
+                                objectUploads = objectUploads,
                                 checkActive = checkActive,
                             )
                     } finally {
@@ -243,7 +259,8 @@ internal fun Route.syncBackupRoutes(
             val start = System.currentTimeMillis()
             var success = false
             try {
-                val userId = extractUserId(call, tokenService) ?: return@delete
+                val authority = call.backupWriteAuthority(tokenService, accountAuth) ?: return@delete
+                val userId = authority.accountId.toJavaUUID()
                 val backupId = call.parseBackupId() ?: return@delete
 
                 val record = backupRepository.getBackup(userId, backupId)
@@ -254,18 +271,26 @@ internal fun Route.syncBackupRoutes(
                                 HttpStatusCode.ServiceUnavailable,
                                 error("BACKUP_STORAGE_UNAVAILABLE", "Backup storage not configured"),
                             )
-                    if (!storage.deleteBlob(record.storagePath)) {
+                    if (!withContext(Dispatchers.IO) {
+                            backupRepository.deleteBackupWithObject(
+                                userId,
+                                backupId,
+                                authority.identityEpoch,
+                            ) { path -> storage.deleteLegacyObject(path) }
+                        }
+                    ) {
                         Napier.w("Failed to delete backup blob")
                         return@delete call.respond(
                             HttpStatusCode.InternalServerError,
                             error("BACKUP_DELETE_FAILED", "Failed to delete backup blob"),
                         )
                     }
-                    backupRepository.deleteBackup(userId, backupId)
                 }
 
                 call.respond(HttpStatusCode.NoContent)
                 success = true
+            } catch (failure: IdentityWriteRefusedException) {
+                call.respondIdentityWriteRefusal(failure)
             } finally {
                 metrics.recordOperation("sync.backup.delete", System.currentTimeMillis() - start, success)
             }

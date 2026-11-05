@@ -34,6 +34,21 @@ publish existing identities in bulk. Use the loopback rehearsal and
 read-only inventory to inspect the system while per-account publication is
 being built.
 
+## Existing Atmosphere identities
+
+Someone with an existing Atmosphere identity adopts that DID instead of publishing
+a second identity. Adoption preserves the LogDate account and its keys, devices and
+journal while retiring its unpublished DID. The existing PDS remains in place;
+changing PDS is an optional, separately reviewed operation.
+
+An externally hosted DID may already be public. Signing in with it does not permit
+LogDate to publish journal records, change its DID document, register a recovery key
+or replace its hosting provider. External authorization ending must leave the local
+journal available. Offering an independently held recovery key for an adopted
+identity is a separate action that preserves the current handle, PDS and repository
+key, and declining it cannot undo adoption. See the
+[identity adoption architecture](../reference/architecture/identity-adoption.md).
+
 ## Why publishing cannot be undone
 
 The PLC directory only ever adds to an identity's history, and nothing can delete an identity or an

@@ -9,10 +9,26 @@ import java.util.UUID
 class MediaOnlyLogDateMediaBlobRepository(
     private val mediaRepository: LogDateMediaRepository,
 ) : LogDateMediaBlobRepository {
+    override fun cleanupUnreferencedObject(
+        userId: UUID,
+        path: String,
+        identityEpoch: Long,
+        deleteObject: (String) -> Boolean,
+    ): Boolean = mediaRepository.cleanupUnreferencedObject(userId, path, identityEpoch, deleteObject)
+
     override fun upsertMedia(
         userId: UUID,
         media: LogDateMedia,
-    ): LogDateMedia = mediaRepository.upsertMedia(userId, media)
+        identityEpoch: Long,
+    ): LogDateMedia = mediaRepository.upsertMedia(userId, media, identityEpoch)
+
+    override fun deleteMediaWithObject(
+        userId: UUID,
+        mediaId: String,
+        deletedAt: Long,
+        identityEpoch: Long,
+        deleteObject: (String) -> Boolean,
+    ): Boolean = mediaRepository.deleteMediaWithObject(userId, mediaId, deletedAt, identityEpoch, deleteObject)
 
     override fun getMedia(
         userId: UUID,
@@ -23,8 +39,9 @@ class MediaOnlyLogDateMediaBlobRepository(
         userId: UUID,
         mediaId: String,
         deletedAt: Long,
+        identityEpoch: Long,
     ) {
-        mediaRepository.deleteMedia(userId, mediaId, deletedAt)
+        mediaRepository.deleteMedia(userId, mediaId, deletedAt, identityEpoch)
     }
 
     override fun listMedia(userId: UUID): List<LogDateMedia> = mediaRepository.listAllForUser(userId)
@@ -32,7 +49,11 @@ class MediaOnlyLogDateMediaBlobRepository(
     override fun upsertAtprotoBlob(
         userId: UUID,
         blob: LogDateAtprotoBlob,
-    ): LogDateAtprotoBlob = blob
+        identityEpoch: Long,
+    ): LogDateAtprotoBlob {
+        requireLegacyIdentityEpoch(identityEpoch)
+        return blob
+    }
 
     override fun getAtprotoBlob(
         userId: UUID,

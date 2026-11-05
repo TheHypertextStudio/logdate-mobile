@@ -180,3 +180,20 @@ It stops at the first step whose result is wrong. The steps are:
 6. It changes the server's PDS address, as if the identities had gone out with a wrong one, checks
    that `status` reports every identity as `mismatch`, and recovers with `publish --reconcile`.
 7. It switches publishing off again and checks that `publish` is refused while `status` still works.
+
+## Private media reuse during identity adoption
+
+The account adoption copy transport accepts a device-signed `BEGIN_BLOB` challenge
+whose digest binds the raw SHA-256 CID. `verify-source-blob` admits the existing
+account-owned personal-space object into private operation staging, reads it outside
+the SQL transaction, checks its exact size and CID, and records verification only
+under fresh operation authorization. The response contains the operation, admission,
+generation, CID, size, and MIME type. It never reveals the provider path or creates
+a target-space alias before commit. Reusing the retained immutable object does not
+charge its bytes twice.
+
+The device must independently download and authenticate the original media encryption
+with its account media key before using this receipt in a complete adoption manifest.
+A server ciphertext hash alone cannot prove the media is decryptable. Legacy media
+that requires encryption or a new object uses a separate private upload path; this
+reuse operation cannot substitute for that upload.

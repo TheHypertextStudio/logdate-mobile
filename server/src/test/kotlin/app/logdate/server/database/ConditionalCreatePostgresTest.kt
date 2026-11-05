@@ -63,7 +63,7 @@ class ConditionalCreatePostgresTest {
                             ),
                         )
                     val owner = account.id.toJavaUUID()
-                    insertTestAccountRow(owner)
+                    insertTestAccountRow(owner, account.did)
                     val backing = PostgreSQLLogDateCollectionsMetadataStore()
                     val blocks = PostgreSQLRepoBlockStore()
                     val canonical = RepoBackedLogDateCollectionsRepository(accounts, identity, signing, blocks, backing)
@@ -155,7 +155,7 @@ class ConditionalCreatePostgresTest {
                                 ),
                             ),
                         )
-                    insertTestAccountRow(account.id.toJavaUUID())
+                    insertTestAccountRow(account.id.toJavaUUID(), account.did)
                     val backing = PostgreSQLLogDateCollectionsMetadataStore()
                     val failing =
                         object : LogDateCollectionsMetadataStore by backing {
@@ -216,10 +216,11 @@ class ConditionalCreatePostgresTest {
                     val config = AtprotoIdentityConfig(handleDomain = "logdate.test", pdsServiceEndpoint = "https://logdate.test")
                     val identity = AtprotoIdentityService(accounts, signing, config)
                     val username = "race_${owner.toHexString().take(8)}"
-                    identity.ensureIdentity(
-                        accounts.save(Account(id = owner, username = username, displayName = "Race", createdAt = Clock.System.now())),
-                    )
-                    insertTestAccountRow(ownerId)
+                    val account =
+                        identity.ensureIdentity(
+                            accounts.save(Account(id = owner, username = username, displayName = "Race", createdAt = Clock.System.now())),
+                        )
+                    insertTestAccountRow(ownerId, account.did)
                     val repository =
                         RepoBackedLogDateCollectionsRepository(
                             accounts,

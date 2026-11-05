@@ -67,7 +67,10 @@ class AtprotoServiceAuthTest {
             assertFailsWith<ServiceAuthException> { fixture.service.issue(fixture.account, AUDIENCE, "not a method") }
             val unpublished = fixture(published = false)
             assertFailsWith<ServiceAuthException> { unpublished.service.issue(unpublished.account, AUDIENCE, METHOD) }
-            fixture.accounts.save(fixture.account.copy(did = "did:web:replacement.example"))
+            // A profile save never changes identity authority; only the conditional identity update does.
+            checkNotNull(
+                fixture.accounts.updateIdentityIfUnchanged(fixture.account, fixture.account.copy(did = "did:web:replacement.example")),
+            )
             assertFailsWith<ServiceAuthException> { fixture.service.issue(fixture.account, AUDIENCE, METHOD) }
             Unit
         }
