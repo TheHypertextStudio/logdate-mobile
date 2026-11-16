@@ -293,8 +293,10 @@ actual val dataModule: Module =
                 personLinkDao = get(),
                 personResolutionDecisionDao = get(),
                 textNoteDao = get(),
+                audioNoteDao = get(),
                 transcriptionDao = get(),
                 eventDao = get(),
+                transactions = get(),
                 journalNotesRepository = get(),
                 eventRepository = get(),
             )
@@ -403,7 +405,7 @@ actual val dataModule: Module =
         }
 
         // Search
-        single<SearchRepository> { OfflineFirstSearchRepository(get(), get()) }
+        single<SearchRepository> { OfflineFirstSearchRepository(get()) }
         single<RecentSearchesRepository> { DataStoreRecentSearchesRepository(get()) }
 
         // Streaks

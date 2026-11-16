@@ -31,8 +31,8 @@ import app.logdate.feature.core.settings.ui.StreakSettingsContent
 import app.logdate.feature.core.settings.ui.SyncSettingsContent
 import app.logdate.feature.core.settings.ui.TimelineSettingsContent
 import app.logdate.feature.core.settings.ui.devices.DeviceInfoUiState
-import app.logdate.feature.core.settings.ui.devices.DevicesScreenContent
 import app.logdate.feature.core.settings.ui.devices.DeviceListAvailability
+import app.logdate.feature.core.settings.ui.devices.DevicesScreenContent
 import app.logdate.feature.core.settings.ui.devices.DevicesUiState
 import app.logdate.feature.core.settings.ui.devices.LinkedDeviceUiState
 import app.logdate.feature.core.settings.ui.devices.LinkedDevicesUiState
@@ -322,6 +322,7 @@ internal val systemSettingsScenes: List<SharedScreenshotSceneSpec> =
                 uiState =
                     LabsUiState.Ready(
                         listOf(
+                            LabsFlag(FeatureFlag.PEOPLE, enabled = false),
                             LabsFlag(FeatureFlag.WATCH_EXPERIENCE_V2, enabled = true),
                             LabsFlag(FeatureFlag.ACTIVITY_AWARENESS, enabled = true),
                         ),

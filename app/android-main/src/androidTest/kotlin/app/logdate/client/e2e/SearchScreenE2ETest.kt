@@ -118,11 +118,7 @@ class SearchScreenE2ETest {
                         externalScope = searchScope,
                         databaseName = "search_screen_e2e_${System.nanoTime()}",
                     ),
-                roomSearchRepository =
-                    OfflineFirstSearchRepository(
-                        searchDao = database.searchDao(),
-                        personDao = database.personDao(),
-                    ),
+                roomSearchRepository = OfflineFirstSearchRepository(searchDao = database.searchDao()),
             )
         val recentSearchesRepository = InMemoryRecentSearchesRepository()
         viewModel =

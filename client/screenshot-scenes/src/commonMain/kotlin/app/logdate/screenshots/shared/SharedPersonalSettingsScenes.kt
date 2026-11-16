@@ -83,6 +83,8 @@ internal val personalSettingsScenes: List<SharedScreenshotSceneSpec> =
                 userProfile = UserProfile(name = "Alex Rivera", username = "alex", isAuthenticated = true),
                 onboardedDate = Instant.DISTANT_PAST,
                 streakCount = 12,
+                showEventsSettings = false,
+                showPeopleSettings = false,
             )
         },
         sharedScene(SharedScreenshotSceneId.AccountSettings, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {

@@ -6,6 +6,8 @@
     <string name="labs_intro">These features are unfinished. Turning one on can change how LogDate works, and it can stop working in any update.</string>
     <string name="labs_section_unreleased">Unreleased features</string>
     <string name="labs_empty">No unreleased features to try.</string>
+    <string name="labs_people_title">People</string>
+    <string name="labs_people_description">Keeps a list of people: names from your entries that you review, and contacts you import. The list is built on this device and isn’t synced. Turning this off hides the list and leaves it stored on this device.</string>
     <string name="labs_watch_experience_title">Redesigned watch app</string>
     <string name="labs_activity_awareness_title">Activity awareness</string>
     <string name="labs_activity_awareness_description">Reminders wait while you walk, ride or travel, and can come when you arrive. Your activity stays on your devices.</string>

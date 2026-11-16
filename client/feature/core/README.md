@@ -44,8 +44,10 @@ Core Feature Module
 - `DataSettingsScreen.kt` - Data management
 - `DevicesScreen.kt` - Connected device management
 - `settings/ui/labs/` - Labs page: switches for unreleased feature flags, shown in About LogDate after tapping the version
-  seven times. A new flag that is off by default needs wording in `LabsFlagCopy.kt`, and `labsFlags` lists the watch
-  switch on Android only
+  seven times. A new flag that is off by default needs wording in `LabsFlagCopy.kt`, and `labsFlags` decides which
+  platforms offer each switch. Labs offers People, the redesigned watch app and activity awareness, all on Android
+  only. Labs is the only control that turns People on or off; the People row and category in Settings and the People
+  pages follow the stored switch
 
 ### Platform Integration
 
