@@ -6,9 +6,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.runDesktopComposeUiTest
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.foldable.FoldableHingeBounds
 import app.logdate.ui.foldable.FoldableHingeInfo
@@ -20,6 +22,8 @@ import app.logdate.ui.foldable.FoldablePosture
 import app.logdate.ui.foldable.provideFoldableLayoutInfo
 import app.logdate.ui.theme.LogDateTheme
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 private const val WINDOW_WIDTH = 1440
 private const val WINDOW_HEIGHT = 500
@@ -47,26 +51,47 @@ private val bookPosture =
     )
 
 /**
- * In book posture each pane of the overview is a column hosted in a box as tall as the window, so
- * rows below the window's height have to scroll into view or they cannot be reached at all.
+ * The overview is one list. A hinge never divides it between a start and an end column; the
+ * Settings scene decides whether a page sits beside the whole list.
  */
 @OptIn(ExperimentalTestApi::class)
-class SettingsOverviewBookPostureTest {
+class SettingsOverviewSingleListTest {
+    @Test
+    fun `in book posture the overview stays one column from the identity card to About`() =
+        runDesktopComposeUiTest(width = WINDOW_WIDTH, height = 3000) {
+            setContent { SettingsOverviewInPosture(book = true) }
+
+            val identity = onNodeWithText("Edit profile").fetchSemanticsNode().boundsInRoot
+            val library = onNodeWithText("Your library").fetchSemanticsNode().boundsInRoot
+            val about = onNodeWithText("About LogDate").fetchSemanticsNode().boundsInRoot
+            assertEquals(library.left, about.left, "Personal and About rows share one column")
+            assertTrue(identity.top < library.top && library.top < about.top, "rows read top to bottom in one list")
+        }
+
+    @Test
+    fun `in book posture the last row of the list scrolls into view`() =
+        runDesktopComposeUiTest(width = WINDOW_WIDTH, height = WINDOW_HEIGHT) {
+            setContent { SettingsOverviewInPosture(book = true) }
+
+            onNode(hasScrollToNodeAction()).performScrollToNode(hasText("About LogDate"))
+            onNodeWithText("About LogDate").assertIsDisplayed()
+        }
+
     @Test
     fun `compact overview places device cards before personal settings without a duplicate row`() =
         runDesktopComposeUiTest(width = 411, height = 1600) {
-            setContent { SettingsOverviewInBookPosture(book = false) }
+            setContent { SettingsOverviewInPosture(book = false) }
 
             val card = onNodeWithText("Test watch device").fetchSemanticsNode().boundsInRoot
             val library = onNodeWithText("Your library").fetchSemanticsNode().boundsInRoot
-            kotlin.test.assertTrue(card.top < library.top)
+            assertTrue(card.top < library.top)
             onNodeWithText("Watch").assertDoesNotExist()
         }
 
     @Test
     fun `device card replaces the watch row`() =
         runDesktopComposeUiTest(width = WINDOW_WIDTH, height = WINDOW_HEIGHT) {
-            setContent { SettingsOverviewInBookPosture() }
+            setContent { SettingsOverviewInPosture() }
 
             onNodeWithText("Test watch device").assertExists()
             onNodeWithText("Watch").assertDoesNotExist()
@@ -75,39 +100,16 @@ class SettingsOverviewBookPostureTest {
     @Test
     fun `without device cards the existing watch row remains`() =
         runDesktopComposeUiTest(width = WINDOW_WIDTH, height = WINDOW_HEIGHT) {
-            setContent { SettingsOverviewInBookPosture(withCards = false) }
+            setContent { SettingsOverviewInPosture(withCards = false) }
 
-            onNodeWithText("Watch").performScrollTo().assertIsDisplayed()
+            onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Watch"))
+            onNodeWithText("Watch").assertIsDisplayed()
             onNodeWithText("Test watch device").assertDoesNotExist()
-        }
-
-    @Test
-    fun `device cards are reachable in the identity pane`() =
-        runDesktopComposeUiTest(width = WINDOW_WIDTH, height = WINDOW_HEIGHT) {
-            setContent { SettingsOverviewInBookPosture() }
-
-            onNodeWithText("Test watch device").performScrollTo().assertIsDisplayed()
-        }
-
-    @Test
-    fun `the last row of the start pane scrolls into view`() =
-        runDesktopComposeUiTest(width = WINDOW_WIDTH, height = WINDOW_HEIGHT) {
-            setContent { SettingsOverviewInBookPosture() }
-
-            onNodeWithText("Your library").performScrollTo().assertIsDisplayed()
-        }
-
-    @Test
-    fun `the last row of the end pane scrolls into view`() =
-        runDesktopComposeUiTest(width = WINDOW_WIDTH, height = WINDOW_HEIGHT) {
-            setContent { SettingsOverviewInBookPosture() }
-
-            onNodeWithText("About LogDate").performScrollTo().assertIsDisplayed()
         }
 }
 
 @Composable
-private fun SettingsOverviewInBookPosture(
+private fun SettingsOverviewInPosture(
     withCards: Boolean = true,
     book: Boolean = true,
 ) {

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
@@ -23,6 +24,9 @@ import app.logdate.feature.core.settings.navigation.SettingsActivityCategories
 import app.logdate.feature.core.settings.navigation.SettingsRoute
 import app.logdate.feature.core.settings.ui.PrivacySettingsContent
 import app.logdate.navigation.scenes.SettingsActivitySceneStrategy
+import app.logdate.ui.foldable.FoldableHingeBounds
+import app.logdate.ui.foldable.FoldablePaneBounds
+import app.logdate.ui.foldable.FoldableSplitLayout
 import app.logdate.ui.navigation.ActivityPresentation
 import app.logdate.ui.navigation.asMetadata
 import app.logdate.ui.navigation.taggedEntry
@@ -75,6 +79,45 @@ class SettingsActivitySceneTest {
             waitForIdle()
             onNodeWithTag("overview").assertExists()
             onAllNodesWithTag("home").assertCountEquals(0)
+        }
+
+    @Test
+    fun settingsListOnABookTooNarrowForTwoPanesStaysOffTheHinge() =
+        runDesktopComposeUiTest(width = 800, height = 900) {
+            val hinge = FoldableHingeBounds(500.dp, 0.dp, 520.dp, 900.dp, 20.dp, 900.dp)
+            val book =
+                FoldableSplitLayout.Vertical(
+                    FoldablePaneBounds(0.dp, 0.dp, 500.dp, 900.dp, 500.dp, 900.dp),
+                    FoldablePaneBounds(520.dp, 0.dp, 800.dp, 900.dp, 280.dp, 900.dp),
+                    hinge,
+                )
+            setContent {
+                LogDateTheme {
+                    NavDisplay(
+                        backStack = listOf(HomeRoute, SettingsRoute()),
+                        onBack = {},
+                        sceneStrategies =
+                            listOf(SettingsActivitySceneStrategy<NavKey>(supportsDualPane = { false }, foldableSplitLayout = { book })),
+                        entryProvider =
+                            entryProvider {
+                                taggedEntry<HomeRoute> { Box(Modifier.testTag("home")) }
+                                taggedEntry<SettingsRoute>(
+                                    ActivityPresentation.SettingsRoot.asMetadata() +
+                                        (
+                                            SETTINGS_CATEGORIES_METADATA_KEY to
+                                                SettingsActivityCategories { Box(Modifier.fillMaxSize().testTag("categories")) }
+                                        ),
+                                ) {
+                                    Box(Modifier.fillMaxSize().testTag("overview"))
+                                }
+                            },
+                    )
+                }
+            }
+
+            val list = onNodeWithTag("categories").fetchSemanticsNode().boundsInRoot
+            assertTrue(list.right <= hinge.left.value, "the list ends before the hinge, at ${list.right}")
+            onAllNodesWithTag("overview").assertCountEquals(0)
         }
 
     private fun verifyLayout(
