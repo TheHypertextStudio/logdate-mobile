@@ -1,5 +1,6 @@
 package app.logdate.feature.events.navigation
 
+import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.logdate.feature.events.ui.EventDetailScreen
@@ -14,12 +15,22 @@ data class EventDetailRoute(
     constructor(eventId: Uuid) : this(eventId.toString())
 }
 
-/** Registers the event detail entry. */
-fun EntryProviderScope<NavKey>.eventDetailEntry(onGoBack: () -> Unit) {
+/**
+ * Registers the event detail entry.
+ *
+ * @param gated wraps the viewer so the caller decides whether it is shown; it receives the viewer as
+ *   its content and shows it as is by default.
+ */
+fun EntryProviderScope<NavKey>.eventDetailEntry(
+    onGoBack: () -> Unit,
+    gated: @Composable (content: @Composable () -> Unit) -> Unit = { content -> content() },
+) {
     taggedEntry<EventDetailRoute> { route ->
-        EventDetailScreen(
-            eventId = Uuid.parse(route.eventId),
-            onGoBack = onGoBack,
-        )
+        gated {
+            EventDetailScreen(
+                eventId = Uuid.parse(route.eventId),
+                onGoBack = onGoBack,
+            )
+        }
     }
 }

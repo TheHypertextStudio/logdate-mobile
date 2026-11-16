@@ -21,10 +21,11 @@ import app.logdate.feature.core.people.ui.PeopleDirectoryViewModel
 import app.logdate.feature.core.people.ui.PeopleInboxViewModel
 import app.logdate.feature.core.people.ui.PeopleSettingsViewModel
 import app.logdate.feature.core.people.ui.PersonDetailViewModel
-import app.logdate.feature.core.settings.ui.PeopleSwitch
+import app.logdate.feature.core.settings.ui.FeatureSwitches
 import app.logdate.feature.core.settings.ui.ResumedLifecycle
 import app.logdate.feature.core.settings.ui.StoredPeopleFlag
-import app.logdate.feature.core.settings.ui.peopleSwitch
+import app.logdate.feature.core.settings.ui.featureSwitches
+import app.logdate.feature.core.settings.ui.labs.FakeFeatureFlagStore
 import org.koin.compose.KoinIsolatedContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.koinApplication
@@ -158,7 +159,7 @@ private fun peopleModule(
     built: BuiltViewModels,
 ) = module {
     val store = FakePeopleStore()
-    single<PeopleSwitch> { peopleSwitch(flags) }
+    single<FeatureSwitches> { featureSwitches(flags) }
     viewModel {
         built.total++
         PeopleSettingsViewModel(
@@ -180,6 +181,6 @@ private fun peopleModule(
     }
     viewModel {
         built.total++
-        PersonDetailViewModel(store, store, eventsAvailable = false)
+        PersonDetailViewModel(store, store, FakeFeatureFlagStore())
     }
 }

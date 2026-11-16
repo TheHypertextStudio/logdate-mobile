@@ -24,7 +24,7 @@ class NativeIosTransferAdmissionTest {
     fun defaultBuildRefusesIosTransferEvenWhenTransportIsEncrypted() {
         val flag = FeatureFlag.IOS_SYSTEM_TRANSFER
         kotlin.test.assertFalse(flag.defaultEnabled)
-        kotlin.test.assertFalse(flag.availableForLaunch)
+        kotlin.test.assertFalse(flag.isOptIn)
         assertFailsWith<Exception> {
             requireNativeIosExport(
                 BackupAgent.FLAG_CROSS_PLATFORM_DATA_TRANSFER_IOS or BackupAgent.FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED,

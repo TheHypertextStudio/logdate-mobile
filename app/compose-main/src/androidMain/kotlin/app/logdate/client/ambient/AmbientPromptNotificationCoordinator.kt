@@ -9,7 +9,6 @@ import androidx.core.app.RemoteInput
 import app.logdate.client.MainActivity
 import app.logdate.client.capture.ACTION_CAPTURE
 import app.logdate.client.capture.EXTRA_CAPTURE_MODE
-import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.domain.recommendation.AmbientCaptureNudgeStyle
 import app.logdate.client.domain.recommendation.AmbientPromptCandidate
 import app.logdate.client.domain.recommendation.AmbientPromptFamily
@@ -25,12 +24,13 @@ import app.logdate.client.notifications.R as NotificationResources
 class AmbientPromptNotificationCoordinator(
     private val context: Context,
     private val quickReplyEnabled: () -> Boolean = { false },
+    private val eventsEnabled: () -> Boolean = { false },
 ) {
     private val notificationManager =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     fun post(candidate: AmbientPromptCandidate): Boolean {
-        if (candidate.family == AmbientPromptFamily.EVENT_NUDGE && !FeatureFlag.EVENTS.availableForLaunch) return false
+        if (candidate.family == AmbientPromptFamily.EVENT_NUDGE && !eventsEnabled()) return false
         return runCatching {
             val channelKey = candidate.channelKey()
             if (!LogDateNotificationRegistrar(context).canPost(channelKey)) return false

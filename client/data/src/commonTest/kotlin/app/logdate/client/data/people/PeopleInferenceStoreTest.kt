@@ -185,7 +185,7 @@ internal class PeopleInferenceStoreTest : PeopleInferenceJournal() {
         }
 
     @Test
-    fun `events are not read for names while Events has not launched`() =
+    fun `events are not read for names while Events is turned off`() =
         runTest {
             addNote("Lunch with Priya downtown")
             events.insert(
@@ -201,6 +201,27 @@ internal class PeopleInferenceStoreTest : PeopleInferenceJournal() {
             store(readsEvents = false).refresh()
 
             assertEquals(emptyList(), openSuggestions())
+        }
+
+    @Test
+    fun `names are still found without events when the Events setting cannot be read`() =
+        runTest {
+            addNote("Dinner with Maya")
+            addNote("Long call with Maya tonight")
+            addNote("Lunch with Priya downtown")
+            events.insert(
+                EventEntity(
+                    id = Uuid.random(),
+                    title = "Dinner with Priya",
+                    startTime = firstDay,
+                    created = firstDay,
+                    lastUpdated = firstDay,
+                ),
+            )
+
+            store(featureFlags = UnreadableFlags).refresh()
+
+            assertEquals(listOf("Maya"), openSuggestions().map { it.displayNameHint })
         }
 
     @Test

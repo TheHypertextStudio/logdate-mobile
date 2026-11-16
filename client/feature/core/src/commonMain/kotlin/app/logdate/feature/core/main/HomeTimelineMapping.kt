@@ -2,7 +2,6 @@
 package app.logdate.feature.core.main
 
 import app.logdate.client.awareness.daylight.DaylightClassifier
-import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.domain.recommendation.HomeRecommendation
 import app.logdate.client.domain.timeline.Moment
 import app.logdate.client.domain.timeline.TimelineDay
@@ -44,12 +43,13 @@ private fun TimelinePlaceVisit.toUiState(): PlaceUiState =
 internal fun TimelineDay.toHomeTimelineUiState(
     overrideNotes: List<JournalNote> = entries,
     membershipMap: Map<Uuid, List<Journal>> = emptyMap(),
+    eventsEnabled: Boolean = false,
 ): TimelineDayUiState {
     val noteUiStates = overrideNotes.toUiState(membershipMap)
     val placeUiStates = placesVisited.map { place -> place.toUiState() }
     val peopleUiStates = people.map(Person::toUiState)
     val momentUiStates = moments.toMomentUiStates(peopleUiStates)
-    val eventUiStates = if (FeatureFlag.EVENTS.availableForLaunch) events.map { it.toDayEventUiState() } else emptyList()
+    val eventUiStates = if (eventsEnabled) events.map { it.toDayEventUiState() } else emptyList()
 
     return createSemanticTimelineDayUiState(
         summary = tldr,

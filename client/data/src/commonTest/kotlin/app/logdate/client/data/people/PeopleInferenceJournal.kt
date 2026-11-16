@@ -10,6 +10,7 @@ import app.logdate.client.database.entities.TranscriptionEntity
 import app.logdate.client.database.entities.TranscriptionStatus
 import app.logdate.client.database.entities.people.InferredPersonClusterEntity
 import app.logdate.client.database.entities.people.PersonEntity
+import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.sync.SyncTransactionManager
 import app.logdate.shared.model.InferredPersonClusterStatus
 import app.logdate.shared.model.PersonOrigin
@@ -30,7 +31,10 @@ internal abstract class PeopleInferenceJournal {
     protected val events = FakeEventDao()
     protected val firstDay = Instant.parse("2026-03-02T09:00:00Z")
 
-    protected fun TestScope.store(readsEvents: Boolean = false): PeopleInferenceStore =
+    protected fun TestScope.store(
+        readsEvents: Boolean = false,
+        featureFlags: FeatureFlagStore = EventsFlag(readsEvents),
+    ): PeopleInferenceStore =
         PeopleInferenceStore(
             personDao = daos.personDao,
             clusterDao = daos.clusterDao,
@@ -43,7 +47,7 @@ internal abstract class PeopleInferenceJournal {
             eventDao = events,
             transactions = WritesInPlace,
             dispatcher = StandardTestDispatcher(testScheduler),
-            readsEvents = readsEvents,
+            featureFlags = featureFlags,
         )
 
     protected fun openSuggestions(): List<InferredPersonClusterEntity> = daos.clustersWithStatus(InferredPersonClusterStatus.OPEN.name)
