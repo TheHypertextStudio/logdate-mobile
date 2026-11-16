@@ -97,7 +97,7 @@ class PeopleInferenceStoreDatabaseTest {
         eventDao = database.eventDao(),
         transactions = RoomSyncTransactionManager(database),
         dispatcher = Dispatchers.Default,
-        readsEvents = false,
+        featureFlags = EventsFlag(enabled = false),
     )
 
     private suspend fun LogDateDatabase.openSuggestions() = inferredPersonClusterDao().getByStatus(InferredPersonClusterStatus.OPEN.name)

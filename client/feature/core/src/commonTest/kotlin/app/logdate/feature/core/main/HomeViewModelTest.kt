@@ -459,6 +459,7 @@ class HomeViewModelTest {
             getJournalMembership = GetJournalMembershipUseCase(journalContentRepository),
             transcriptionRepository = transcriptionRepository,
             libraryEnabledFlow = flowOf(false),
+            eventsEnabledFlow = flowOf(false),
         )
     }
 

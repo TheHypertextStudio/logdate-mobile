@@ -12,6 +12,7 @@ import app.logdate.client.database.dao.people.PersonResolutionDecisionDao
 import app.logdate.client.database.entities.people.InferredPersonClusterEntity
 import app.logdate.client.database.entities.people.InferredPersonEvidenceEntity
 import app.logdate.client.database.entities.people.PersonLinkEntity
+import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.repository.events.EventRepository
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
@@ -51,6 +52,7 @@ class OfflineFirstPeopleGraphRepository(
     transactions: SyncTransactionManager,
     private val journalNotesRepository: JournalNotesRepository,
     private val eventRepository: EventRepository,
+    featureFlags: FeatureFlagStore,
     dispatcher: CoroutineDispatcher = platformIODispatcher,
 ) : InferredPeopleRepository,
     PersonLinkRepository,
@@ -67,6 +69,7 @@ class OfflineFirstPeopleGraphRepository(
             transcriptionDao = transcriptionDao,
             eventDao = eventDao,
             transactions = transactions,
+            featureFlags = featureFlags,
             dispatcher = dispatcher,
         )
 

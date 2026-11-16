@@ -67,6 +67,7 @@ class HomeViewModel(
     private val getJournalMembership: GetJournalMembershipUseCase,
     private val transcriptionRepository: TranscriptionRepository,
     private val libraryEnabledFlow: Flow<Boolean>,
+    eventsEnabledFlow: Flow<Boolean>,
 ) : ViewModel() {
     companion object {
         private const val RECENT_TIMELINE_PAGE_SIZE = 50
@@ -96,6 +97,7 @@ class HomeViewModel(
         getJournalMembership = getJournalMembership,
         transcriptionRepository = transcriptionRepository,
         libraryEnabledFlow = preferencesDataSource.observeLibraryEnabled(),
+        eventsEnabledFlow = preferencesDataSource.observeEventsEnabled(),
     )
 
     private val selectedDayFlow = MutableStateFlow<LocalDate?>(null)
@@ -139,6 +141,13 @@ class HomeViewModel(
      */
     val isLibraryEnabled: StateFlow<Boolean> =
         libraryEnabledFlow.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            false,
+        )
+
+    private val eventsEnabled: StateFlow<Boolean> =
+        eventsEnabledFlow.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
             false,
@@ -207,8 +216,10 @@ class HomeViewModel(
     }
 
     private val timelineItems: StateFlow<List<TimelineDayUiState>> =
-        combine(timelineFeedDays, journalMembership) { timelineDays, membershipMap ->
-            timelineDays.map { timelineDay -> timelineDay.toHomeTimelineUiState(membershipMap = membershipMap) }
+        combine(timelineFeedDays, journalMembership, eventsEnabled) { timelineDays, membershipMap, eventsOn ->
+            timelineDays.map { timelineDay ->
+                timelineDay.toHomeTimelineUiState(membershipMap = membershipMap, eventsEnabled = eventsOn)
+            }
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
@@ -221,13 +232,15 @@ class HomeViewModel(
             selectedDayNotes,
             timelineFeedDays,
             journalMembership,
-        ) { selectedDayDate, selectedNotes, timelineDays, membershipMap ->
+            eventsEnabled,
+        ) { selectedDayDate, selectedNotes, timelineDays, membershipMap, eventsOn ->
             val day = selectedDayDate ?: return@combine null
             val timelineDay = timelineDays.find { timelineEntry -> timelineEntry.date == day } ?: return@combine null
             val notes = selectedNotes?.takeIf { it.date == day }?.notes ?: timelineDay.entries
             timelineDay.toHomeTimelineUiState(
                 overrideNotes = notes,
                 membershipMap = membershipMap,
+                eventsEnabled = eventsOn,
             )
         }.stateIn(
             viewModelScope,

@@ -7,7 +7,9 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import app.logdate.client.datastore.featureflags.DataStoreFeatureFlagStore
 import app.logdate.client.datastore.featureflags.FeatureFlag
+import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.shared.model.profile.asBirthdayDateInstant
 import app.logdate.shared.model.user.AppSecurityLevel
 import app.logdate.shared.model.user.UserData
@@ -26,7 +28,7 @@ private const val DEFAULT_PEOPLE_CONTACTS_ACCESS_MODE = "NONE"
  */
 class LogdatePreferencesDataSource(
     private val userPreferences: DataStore<Preferences>,
-    private val featureAvailable: (FeatureFlag) -> Boolean = { it.availableForLaunch },
+    private val featureFlags: FeatureFlagStore = DataStoreFeatureFlagStore(userPreferences),
 ) {
     fun observeEntryStartMode(): Flow<EntryStartMode> =
         userPreferences.data.map { preferences ->
@@ -170,11 +172,7 @@ class LogdatePreferencesDataSource(
         }
     }
 
-    fun observeEventsEnabled(): Flow<Boolean> =
-        userPreferences.data.map { prefs ->
-            featureAvailable(FeatureFlag.EVENTS) &&
-                (prefs[EVENTS_ENABLED] ?: FeatureFlag.EVENTS.defaultEnabled)
-        }
+    fun observeEventsEnabled(): Flow<Boolean> = featureFlags.observe(FeatureFlag.EVENTS)
 
     suspend fun isEventsEnabled(): Boolean = observeEventsEnabled().first()
 

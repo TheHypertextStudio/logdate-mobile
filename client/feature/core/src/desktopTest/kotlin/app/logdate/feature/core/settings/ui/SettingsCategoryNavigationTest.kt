@@ -116,7 +116,7 @@ class SettingsCategoryNavigationTest {
     fun theCategoryListScreenKeepsPeopleOutUntilItsStoredValueIsReadAndThenFollowsIt() =
         runDesktopComposeUiTest(width = 360, height = 900) {
             val flags = StoredPeopleFlag(initial = null)
-            val switch = peopleSwitch(flags)
+            val switches = featureSwitches(flags)
             setContent {
                 LogDateTheme {
                     ResumedLifecycle {
@@ -126,7 +126,7 @@ class SettingsCategoryNavigationTest {
                             onBack = {},
                             onNavigateToProfile = {},
                             userIdentity = flowOf(signedInIdentity),
-                            peopleSwitch = switch,
+                            featureSwitches = switches,
                         )
                     }
                 }

@@ -76,8 +76,7 @@ class LabsSettingsViewModel(
 fun labsFlags(
     platform: PlatformKind,
     entries: List<FeatureFlag> = FeatureFlag.entries,
-): List<FeatureFlag> =
-    entries.filter { flag -> flag.availableForLaunch && !flag.defaultEnabled && flag.labsCopy() != null && flag.existsOn(platform) }
+): List<FeatureFlag> = entries.filter { flag -> flag.isOptIn && flag.labsCopy() != null && flag.existsOn(platform) }
 
 private fun FeatureFlag.existsOn(platform: PlatformKind): Boolean =
     when (this) {

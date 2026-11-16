@@ -43,7 +43,7 @@ internal abstract class PeopleInferenceJournal {
             eventDao = events,
             transactions = WritesInPlace,
             dispatcher = StandardTestDispatcher(testScheduler),
-            readsEvents = readsEvents,
+            featureFlags = EventsFlag(readsEvents),
         )
 
     protected fun openSuggestions(): List<InferredPersonClusterEntity> = daos.clustersWithStatus(InferredPersonClusterStatus.OPEN.name)

@@ -14,6 +14,7 @@ import app.logdate.client.database.dao.people.PersonResolutionDecisionDao
 import app.logdate.client.database.entities.people.PersonEntity
 import app.logdate.client.database.entities.people.PersonResolutionDecisionEntity
 import app.logdate.client.datastore.featureflags.FeatureFlag
+import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.sync.SyncTransactionManager
 import app.logdate.shared.model.InferredPersonClusterStatus
 import app.logdate.shared.model.Person
@@ -36,8 +37,9 @@ import kotlin.uuid.Uuid
  * transaction, so an interrupted one leaves the rows as they were.
  *
  * @param transactions runs the writes of one confirmation, rejection or removal together
- * @param readsEvents whether event titles and descriptions are read for names too. They are read
- *   only once Events has launched, so a suggestion never rests on an event nobody can open.
+ * @param featureFlags where each refresh reads whether Events is turned on. Event titles and
+ *   descriptions are read for names only while it is, so a suggestion never rests on an event nobody
+ *   can open.
  */
 internal class PeopleInferenceStore(
     private val personDao: PersonDao,
@@ -51,7 +53,7 @@ internal class PeopleInferenceStore(
     private val eventDao: EventDao,
     private val transactions: SyncTransactionManager,
     private val dispatcher: CoroutineDispatcher,
-    private val readsEvents: Boolean = FeatureFlag.EVENTS.availableForLaunch,
+    private val featureFlags: FeatureFlagStore,
 ) {
     private val writeLock = Mutex()
 
@@ -63,6 +65,7 @@ internal class PeopleInferenceStore(
      */
     suspend fun refresh() =
         serialized {
+            val readsEvents = featureFlags.isEnabled(FeatureFlag.EVENTS)
             val plan =
                 planPeopleInference(
                     people = personDao.getAll(),
