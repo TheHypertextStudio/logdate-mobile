@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.navigation3.runtime.NavKey
-import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.domain.identity.ObserveUserIdentityUseCase
 import app.logdate.client.domain.identity.ResolvedUserIdentity
 import app.logdate.feature.core.settings.navigation.SettingsCategory
@@ -69,10 +68,10 @@ fun SettingsCategoryNavigationScreen(
     onNavigateToProfile: () -> Unit,
     onNavigateToWatch: (() -> Unit)? = null,
     userIdentity: Flow<ResolvedUserIdentity> = rememberUserIdentity(),
-    peopleSwitch: PeopleSwitch = koinInject(),
+    featureSwitches: FeatureSwitches = koinInject(),
 ) {
     val identity by userIdentity.collectAsState(initial = null)
-    val optionalRows = rememberOptionalSettingsRows(peopleSwitch)
+    val optionalRows = rememberOptionalSettingsRows(featureSwitches)
     SettingsCategoryNavigation(
         selectedSection = selectedSection,
         onNavigateTo = onNavigateTo,
@@ -81,6 +80,7 @@ fun SettingsCategoryNavigationScreen(
         onNavigateToWatch = onNavigateToWatch,
         isAuthenticated = identity?.isAuthenticated == true,
         showPeople = optionalRows.people,
+        showEvents = optionalRows.events,
     )
 }
 
@@ -91,6 +91,7 @@ fun SettingsCategoryNavigationScreen(
  * appears or disappears elsewhere in the list leaves the scroll position alone.
  *
  * @param showPeople whether People is turned on for this installation; its category is listed only then
+ * @param showEvents whether Events is turned on for this installation; its category is listed only then
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,12 +104,13 @@ fun SettingsCategoryNavigation(
     modifier: Modifier = Modifier,
     isAuthenticated: Boolean = true,
     showPeople: Boolean = false,
+    showEvents: Boolean = false,
 ) {
     val categories =
         SettingsCategory.entries.filter { category ->
             when (category) {
                 SettingsCategory.Account, SettingsCategory.Devices -> isAuthenticated || category.id == selectedSection
-                SettingsCategory.Events -> FeatureFlag.EVENTS.availableForLaunch
+                SettingsCategory.Events -> showEvents
                 SettingsCategory.People -> showPeople
                 SettingsCategory.Watch -> onNavigateToWatch != null
                 else -> true

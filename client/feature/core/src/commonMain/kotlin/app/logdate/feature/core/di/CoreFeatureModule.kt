@@ -59,12 +59,12 @@ import app.logdate.feature.core.settings.ui.DangerZoneSettingsViewModel
 import app.logdate.feature.core.settings.ui.DataSettingsViewModel
 import app.logdate.feature.core.settings.ui.DayBoundarySettingsViewModel
 import app.logdate.feature.core.settings.ui.DeviceEraser
+import app.logdate.feature.core.settings.ui.FeatureSwitches
 import app.logdate.feature.core.settings.ui.KeyBackupChoiceViewModel
 import app.logdate.feature.core.settings.ui.LibrarySettingsViewModel
 import app.logdate.feature.core.settings.ui.LocalDiagnosticsViewModel
 import app.logdate.feature.core.settings.ui.LocationSettingsViewModel
 import app.logdate.feature.core.settings.ui.MemoriesSettingsViewModel
-import app.logdate.feature.core.settings.ui.PeopleSwitch
 import app.logdate.feature.core.settings.ui.PlacesBetaSettingsViewModel
 import app.logdate.feature.core.settings.ui.PrivacySettingsViewModel
 import app.logdate.feature.core.settings.ui.RecoveryPhraseEntryViewModel
@@ -267,11 +267,11 @@ val coreFeatureModule: Module =
         viewModel { TimelineSettingsViewModel(get(), get(), get()) }
         viewModel { DayBoundarySettingsViewModel(get(), get(), get()) }
         viewModel { ProfileViewModel(get(), get(), get(), get(), get()) }
-        single(createdAtStart = true) { PeopleSwitch(get()) }
+        single(createdAtStart = true) { FeatureSwitches(get()) }
         viewModel { PeopleSettingsViewModel(get(), get(), get(), get(), get()) }
         viewModel { PeopleDirectoryViewModel(get(), get()) }
         viewModel { PeopleInboxViewModel(get()) }
-        viewModel { PersonDetailViewModel(get(), get()) }
+        viewModel { PersonDetailViewModel(get(), get(), get()) }
         viewModel {
             SyncPresentationViewModel(
                 syncManager = get(),

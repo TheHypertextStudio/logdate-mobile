@@ -9,10 +9,11 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.feature.core.settings.ui.ResumedLifecycle
 import app.logdate.feature.core.settings.ui.StoredPeopleFlag
-import app.logdate.feature.core.settings.ui.peopleSwitch
-import app.logdate.feature.core.settings.ui.rememberPeopleEnabled
+import app.logdate.feature.core.settings.ui.featureSwitches
+import app.logdate.feature.core.settings.ui.rememberFeatureEnabled
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -22,10 +23,11 @@ private const val PAGE = "People page"
 /**
  * The People pages are reachable from a restored back stack whether or not People is on, so the
  * route itself decides: it waits for the stored value, closes while People is off, and shows the
- * page while it is on.
+ * page while it is on. The Events pages hold the Events switch, so they follow whether this release
+ * offers Events instead.
  */
 @OptIn(ExperimentalTestApi::class)
-class PeopleRouteTest {
+class FeatureRouteTest {
     @Test
     fun `until the stored value is read the route shows nothing and stays open`() =
         runDesktopComposeUiTest {
@@ -58,10 +60,10 @@ class PeopleRouteTest {
             val flags = StoredPeopleFlag(initial = false)
             var exits = 0
             var pageComposed = false
-            val switch = peopleSwitch(flags)
+            val switches = featureSwitches(flags)
             setContent {
                 ResumedLifecycle {
-                    PeopleRoute(onExit = { exits++ }, peopleSwitch = switch) {
+                    FeatureRoute(FeatureFlag.PEOPLE, onExit = { exits++ }, featureSwitches = switches) {
                         pageComposed = true
                         Text(PAGE)
                     }
@@ -87,9 +89,9 @@ class PeopleRouteTest {
     @Test
     fun `a page opened after the stored value was read starts from it`() =
         runDesktopComposeUiTest {
-            val switch = peopleSwitch(StoredPeopleFlag(initial = true))
+            val switches = featureSwitches(StoredPeopleFlag(initial = true))
             val seen = mutableListOf<Boolean?>()
-            setContent { ResumedLifecycle { seen += rememberPeopleEnabled(switch) } }
+            setContent { ResumedLifecycle { seen += rememberFeatureEnabled(FeatureFlag.PEOPLE, switches) } }
 
             waitForIdle()
 
@@ -110,6 +112,35 @@ class PeopleRouteTest {
             waitForIdle()
             assertEquals(1, exits)
         }
+
+    @Test
+    fun `a page that holds its feature's switch stays open while the feature is offered`() =
+        runDesktopComposeUiTest {
+            var exits = 0
+            setContent {
+                AvailableFeatureRoute(FeatureFlag.EVENTS, onExit = { exits++ }, available = true) { Text(PAGE) }
+            }
+
+            onNodeWithText(PAGE).assertIsDisplayed()
+            assertEquals(0, exits)
+        }
+
+    @Test
+    fun `a page for a feature this release does not offer closes once and never shows`() =
+        runDesktopComposeUiTest {
+            var exits = 0
+            var pageComposed = false
+            setContent {
+                AvailableFeatureRoute(FeatureFlag.EVENTS, onExit = { exits++ }, available = false) {
+                    pageComposed = true
+                    Text(PAGE)
+                }
+            }
+
+            waitForIdle()
+            assertEquals(1, exits)
+            assertFalse(pageComposed)
+        }
 }
 
 @Composable
@@ -118,6 +149,6 @@ private fun Route(
     onExit: () -> Unit,
 ) {
     ResumedLifecycle {
-        PeopleRoute(onExit = onExit, peopleSwitch = remember(flags) { peopleSwitch(flags) }) { Text(PAGE) }
+        FeatureRoute(FeatureFlag.PEOPLE, onExit = onExit, featureSwitches = remember(flags) { featureSwitches(flags) }) { Text(PAGE) }
     }
 }

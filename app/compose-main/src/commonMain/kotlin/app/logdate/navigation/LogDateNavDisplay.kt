@@ -46,6 +46,7 @@ import app.logdate.feature.core.profile.navigation.ProfileRoute
 import app.logdate.feature.core.profile.navigation.profileEntry
 import app.logdate.feature.core.requiresUnlock
 import app.logdate.feature.core.settings.account.plan.StorageReview
+import app.logdate.feature.core.settings.navigation.AvailableFeatureRoute
 import app.logdate.feature.core.settings.navigation.BirthdaySettingsRoute
 import app.logdate.feature.core.settings.navigation.CloudPlanRoute
 import app.logdate.feature.core.settings.navigation.DataSettingsRoute
@@ -367,13 +368,16 @@ fun LogDateNavDisplay(
                                         },
                                         metadata = editorRouteTransitionMetadata,
                                     )
-                                    if (FeatureFlag.EVENTS.availableForLaunch) {
-                                        eventDetailEntry(onGoBack = { backStack.removeLastOrNull() })
-                                    } else {
-                                        taggedEntry<EventDetailRoute> {
-                                            LaunchedEffect(Unit) { backStack.removeLastOrNull() }
-                                        }
-                                    }
+                                    eventDetailEntry(
+                                        onGoBack = { backStack.removeLastOrNull() },
+                                        gated = { content ->
+                                            AvailableFeatureRoute(
+                                                FeatureFlag.EVENTS,
+                                                onExit = { backStack.removeLastOrNull() },
+                                                content = content,
+                                            )
+                                        },
+                                    )
                                     profileEntry(
                                         onBack = { backStack.removeLastOrNull() },
                                         onNavigateToBirthday = { backStack.add(BirthdaySettingsRoute) },

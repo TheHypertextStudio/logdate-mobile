@@ -15,11 +15,15 @@ package app.logdate.client.datastore.featureflags
  * @property defaultEnabled Whether the feature is on for someone who has never set it. Incomplete
  *   work defaults to `false`; a flag that exists only as a kill switch for shipped behavior
  *   defaults to `true`.
+ * @property availableForLaunch Whether this release can turn the feature on at all. The store
+ *   reports a flag without it as off whatever is saved, so the rest of the app follows the stored
+ *   value and a flag becomes available by changing it here. [isAvailable] exposes it for the one
+ *   case the stored value cannot decide: a feature whose own Settings page holds its switch.
  */
 enum class FeatureFlag(
     val key: String,
     val defaultEnabled: Boolean,
-    val availableForLaunch: Boolean = true,
+    internal val availableForLaunch: Boolean = true,
 ) {
     /**
      * The media Library browsing experience.
@@ -47,6 +51,7 @@ enum class FeatureFlag(
      * Automatic event detection and the Events surface.
      *
      * Deferred from the first public Android release, including for previously enabled devices.
+     * Once offered, the Events pages stay reachable while detection is off.
      */
     EVENTS(key = "events_enabled", defaultEnabled = false, availableForLaunch = false),
 
@@ -187,4 +192,18 @@ enum class FeatureFlag(
      * Off until a restore onto a Managed Device signed into a Google account has been verified.
      */
     PLATFORM_KEY_BACKUP(key = "platform_key_backup_enabled", defaultEnabled = false),
+    ;
+
+    /**
+     * Whether this release offers the feature at all, whether or not it is turned on.
+     *
+     * Settings keeps a feature's page reachable on this when the page itself holds the feature's
+     * switch, as Events does, so turning the feature off there leaves a way to turn it back on.
+     */
+    val isAvailable: Boolean
+        get() = availableForLaunch
+
+    /** Whether a person can turn this feature on themselves: this release has it, and it starts off. */
+    val isOptIn: Boolean
+        get() = availableForLaunch && !defaultEnabled
 }

@@ -3,6 +3,7 @@ package app.logdate.feature.core.people.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.logdate.client.datastore.featureflags.FeatureFlag
+import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.knowledge.InferredPeopleRepository
 import app.logdate.client.repository.knowledge.PeopleProfileRepository
@@ -22,13 +23,13 @@ import kotlin.uuid.Uuid
  * State for one person's page: who they are, the entries linked to them, and removing them from the
  * list.
  *
- * @param eventsAvailable whether Events is part of this release. Linked events are shown only when
- *   it is.
+ * @param featureFlags where the page reads whether Events is turned on. Linked events are shown only
+ *   while it is.
  */
 class PersonDetailViewModel(
     private val peopleProfileRepository: PeopleProfileRepository,
     private val inferredPeopleRepository: InferredPeopleRepository,
-    eventsAvailable: Boolean = FeatureFlag.EVENTS.availableForLaunch,
+    featureFlags: FeatureFlagStore,
 ) : ViewModel() {
     data class UiState(
         val person: Person? = null,
@@ -42,8 +43,12 @@ class PersonDetailViewModel(
         val notice: PeopleNotice? = null,
     )
 
-    private val uiState = MutableStateFlow(UiState(showEvents = eventsAvailable))
+    private val uiState = MutableStateFlow(UiState())
     private var loadJob: Job? = null
+
+    init {
+        viewModelScope.launch { followEvents(featureFlags) }
+    }
 
     fun uiState(): StateFlow<UiState> = uiState.asStateFlow()
 
@@ -99,6 +104,19 @@ class PersonDetailViewModel(
         } catch (error: Exception) {
             Napier.e("Could not refresh inferred people", error)
             uiState.update { it.copy(notice = PeopleNotice.RefreshFailed) }
+        }
+    }
+
+    private suspend fun followEvents(featureFlags: FeatureFlagStore) {
+        try {
+            featureFlags.observe(FeatureFlag.EVENTS).collect { enabled ->
+                uiState.update { it.copy(showEvents = enabled) }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Napier.e("Could not read whether Events is turned on", error)
+            uiState.update { it.copy(showEvents = false) }
         }
     }
 

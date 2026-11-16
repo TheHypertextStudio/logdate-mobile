@@ -46,6 +46,7 @@ class PeopleGraphRefreshTest {
             transactions = RoomSyncTransactionManager(database),
             journalNotesRepository = notUsedByRefresh(),
             eventRepository = notUsedByRefresh(),
+            featureFlags = EventsFlag(enabled = false),
             dispatcher = Dispatchers.IO,
         )
 
