@@ -107,7 +107,8 @@ matches the entry beneath it (that entry's `Collection.context`, or its `Detail.
 the window is wide enough. A journal's details therefore open beside the journals list, and a note
 opened from a journal opens beside that journal, while an unrelated screen never joins a scene.
 `SettingsActivitySceneStrategy` does the same for settings, pairing the settings list with the
-selected page. The strategies are tried in that order, settings first.
+selected page; the list is the Settings overview, with the open category selected. The strategies are
+tried in that order, settings first.
 
 "Wide enough" is computed by `activitySceneGeometry`. The window must be at least 480dp tall and
 848dp wide, both scaled up by the font scale so that large text collapses to one pane sooner. When a

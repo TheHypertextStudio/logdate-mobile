@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import app.logdate.feature.core.settings.ui.SettingsCategoryNavigationScreen
 import app.logdate.feature.core.settings.ui.watch.WatchNotificationSettingsScreen
 import app.logdate.feature.core.settings.ui.watch.WatchSettingsScreen
 import app.logdate.feature.core.settings.ui.watch.WatchSettingsViewModel
@@ -23,25 +22,16 @@ import org.koin.compose.viewmodel.koinViewModel
  * platforms where the watch DI module ([WatchSettingsViewModel] et al) is included — on iOS
  * and desktop the underlying `WatchSettingsViewModel` Koin binding is absent and resolving
  * it would crash.
+ *
+ * @param categories the Settings overview that accompanies each watch page, as returned by [settingsEntries]
  */
 fun EntryProviderScope<NavKey>.watchEntries(
+    categories: SettingsActivityCategories,
     onBack: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     onNavigateToTroubleshooting: () -> Unit,
-    onNavigateToCategory: (NavKey) -> Unit = {},
-    onNavigateToProfile: () -> Unit = {},
     onNavigateToDetail: (NavKey) -> Unit = {},
 ) {
-    val categories =
-        SettingsActivityCategories { section ->
-            SettingsCategoryNavigationScreen(
-                selectedSection = section,
-                onNavigateTo = onNavigateToCategory,
-                onBack = onBack,
-                onNavigateToProfile = onNavigateToProfile,
-                onNavigateToWatch = { onNavigateToCategory(WatchSettingsRoute) },
-            )
-        }
     taggedEntry<WatchSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Watch, categories)) {
         WatchSettingsScreen(
             onBack = onBack,

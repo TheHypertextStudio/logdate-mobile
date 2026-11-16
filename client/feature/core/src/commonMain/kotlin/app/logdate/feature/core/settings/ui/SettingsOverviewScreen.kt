@@ -2,27 +2,28 @@
 
 package app.logdate.feature.core.settings.ui
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.feature.core.settings.ui.watch.WatchDeviceCard
 import app.logdate.feature.core.settings.ui.watch.WatchSettingsViewModel
 import app.logdate.feature.core.streak.CampfireViewModel
-import app.logdate.ui.adaptive.FoldableBookLayout
+import app.logdate.ui.common.LocalSettingsSelectionReveal
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.SettingsSelectionReveal
 import app.logdate.ui.streak.CampfirePresentation
 import app.logdate.ui.theme.Spacing
+import kotlinx.coroutines.flow.first
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.screen_title_settings
 import org.jetbrains.compose.resources.stringResource
@@ -31,10 +32,14 @@ import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Instant
 
 /**
- * Main settings overview screen that displays navigation options to different settings sections.
- * This is the entry point for the settings flow and serves as the list pane in list-detail layouts.
+ * The Settings overview with its view models: the identity card, device cards and every category
+ * row, in the Personal, Privacy & Security, Data & Storage and About groups.
  *
- * Groups: Personal / Privacy & Security / Data & Storage
+ * It is the single Settings list. It fills the window as the Settings root, and it is the start
+ * pane beside an open category when the window holds two panes.
+ *
+ * @param selectedSection the id of the open category, whose row is shown selected; null when no
+ *   category is open beside the list
  */
 @Composable
 fun SettingsOverviewScreen(
@@ -60,6 +65,7 @@ fun SettingsOverviewScreen(
     onNavigateToCloudAccountCreation: () -> Unit = {},
     onNavigateToSignIn: () -> Unit = {},
     onNavigateToAbout: () -> Unit = {},
+    selectedSection: String? = null,
     modifier: Modifier = Modifier,
     viewModel: SettingsOverviewViewModel = koinViewModel(),
     campfireViewModel: CampfireViewModel = koinViewModel(),
@@ -116,12 +122,16 @@ fun SettingsOverviewScreen(
         deviceCards = deviceCards,
         showEventsSettings = optionalRows.events,
         showPeopleSettings = optionalRows.people,
+        selectedSection = selectedSection,
     )
 }
 
 /**
- * The Settings overview without its view models.
+ * The Settings overview without its view models. It always renders one column; a window that
+ * can hold two panes shows it as the start pane.
  *
+ * @param selectedSection the id of the open category, whose row is shown selected and scrolled
+ *   into view; null when no category is open beside the list
  * @param showEventsSettings whether the Events row is shown; off while Events has not launched
  * @param showPeopleSettings whether the People row is shown; off until People is turned on in Labs
  */
@@ -156,12 +166,27 @@ fun SettingsOverviewContent(
     deviceCards: (@Composable () -> Unit)? = null,
     showEventsSettings: Boolean = false,
     showPeopleSettings: Boolean = false,
+    selectedSection: String? = null,
 ) {
-    FoldableBookLayout(
-        modifier = modifier,
-        minPaneWidth = 320.dp,
-        startPane = {
-            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    val listState = rememberLazyListState()
+    val selectedItem = selectedSection?.let { section -> overviewItemIndex(section, hasDeviceCards = deviceCards != null) }
+    LaunchedEffect(selectedItem) {
+        if (selectedItem == null) return@LaunchedEffect
+        // Before the first layout nothing counts as visible, so wait for it rather than scroll an
+        // already visible row to the top.
+        snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
+        if (listState.layoutInfo.visibleItemsInfo.any { it.index == selectedItem }) return@LaunchedEffect
+        listState.scrollToItem(selectedItem)
+    }
+    val reveal = remember(selectedSection) { SettingsSelectionReveal() }
+    CompositionLocalProvider(LocalSettingsSelectionReveal provides reveal) {
+        SettingsScaffold(
+            title = stringResource(Res.string.screen_title_settings),
+            onBack = onBack,
+            modifier = modifier,
+            listState = listState,
+        ) {
+            item {
                 SettingsIdentityCard(
                     userProfile = userProfile,
                     onboardedDate = onboardedDate,
@@ -169,9 +194,11 @@ fun SettingsOverviewContent(
                     onEditProfile = onNavigateToProfile,
                     modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
+            }
 
-                deviceCards?.invoke()
+            deviceCards?.let { cards -> item { cards() } }
 
+            item {
                 SettingsPersonalSection(
                     onNavigateToProfile = onNavigateToProfile,
                     onNavigateToMemories = onNavigateToMemories,
@@ -184,11 +211,11 @@ fun SettingsOverviewContent(
                     onNavigateToLibrarySettings = onNavigateToLibrarySettings,
                     showEventsSettings = showEventsSettings,
                     showPeopleSettings = showPeopleSettings,
+                    selectedSection = selectedSection,
                 )
             }
-        },
-        endPane = {
-            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+
+            item {
                 SettingsPrivacySection(
                     userProfile = userProfile,
                     onNavigateToPrivacy = onNavigateToPrivacy,
@@ -197,8 +224,11 @@ fun SettingsOverviewContent(
                     onNavigateToLocation = onNavigateToLocation,
                     onNavigateToWatch = onNavigateToWatch.takeIf { deviceCards == null },
                     onNavigateToNotifications = onNavigateToNotifications,
+                    selectedSection = selectedSection,
                 )
+            }
 
+            item {
                 SettingsDataSection(
                     userProfile = userProfile,
                     onNavigateToSync = onNavigateToSync,
@@ -206,73 +236,12 @@ fun SettingsOverviewContent(
                     onNavigateToReset = onNavigateToReset,
                     onNavigateToCloudAccountCreation = onNavigateToCloudAccountCreation,
                     onNavigateToSignIn = onNavigateToSignIn,
+                    selectedSection = selectedSection,
                 )
-                SettingsAboutItem(onNavigateToAbout)
             }
-        },
-        standardContent = {
-            SettingsScaffold(
-                title = stringResource(Res.string.screen_title_settings),
-                onBack = onBack,
-                modifier = modifier,
-            ) {
-                item {
-                    SettingsIdentityCard(
-                        userProfile = userProfile,
-                        onboardedDate = onboardedDate,
-                        campfire = campfire,
-                        onEditProfile = onNavigateToProfile,
-                        modifier = Modifier.padding(horizontal = Spacing.lg),
-                    )
-                }
-
-                deviceCards?.let { cards -> item { cards() } }
-
-                // Personal group
-                item {
-                    SettingsPersonalSection(
-                        onNavigateToProfile = onNavigateToProfile,
-                        onNavigateToMemories = onNavigateToMemories,
-                        onNavigateToVoiceNotes = onNavigateToVoiceNotes,
-                        onNavigateToTimeline = onNavigateToTimeline,
-                        onNavigateToStreaks = onNavigateToStreaks,
-                        onNavigateToRewindSettings = onNavigateToRewindSettings,
-                        onNavigateToEventsSettings = onNavigateToEventsSettings,
-                        onNavigateToPeopleSettings = onNavigateToPeopleSettings,
-                        onNavigateToLibrarySettings = onNavigateToLibrarySettings,
-                        showEventsSettings = showEventsSettings,
-                        showPeopleSettings = showPeopleSettings,
-                    )
-                }
-
-                // Privacy & Security group
-                item {
-                    SettingsPrivacySection(
-                        userProfile = userProfile,
-                        onNavigateToPrivacy = onNavigateToPrivacy,
-                        onNavigateToAccount = onNavigateToAccount,
-                        onNavigateToDevices = onNavigateToDevices,
-                        onNavigateToLocation = onNavigateToLocation,
-                        onNavigateToWatch = onNavigateToWatch.takeIf { deviceCards == null },
-                        onNavigateToNotifications = onNavigateToNotifications,
-                    )
-                }
-
-                // Data & Storage group
-                item {
-                    SettingsDataSection(
-                        userProfile = userProfile,
-                        onNavigateToSync = onNavigateToSync,
-                        onNavigateToExport = onNavigateToExport,
-                        onNavigateToReset = onNavigateToReset,
-                        onNavigateToCloudAccountCreation = onNavigateToCloudAccountCreation,
-                        onNavigateToSignIn = onNavigateToSignIn,
-                    )
-                }
-                item { SettingsAboutItem(onNavigateToAbout) }
-            }
-        },
-    )
+            item { SettingsAboutItem(onNavigateToAbout, selectedSection) }
+        }
+    }
 }
 
 @Preview

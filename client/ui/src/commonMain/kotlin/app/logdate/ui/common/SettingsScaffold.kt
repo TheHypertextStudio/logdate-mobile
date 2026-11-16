@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,6 +60,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param modifier Modifier applied to the root scaffold.
  * @param snackbarHostState Optional snackbar host; when non-null, a [SnackbarHost] is shown.
  * @param topBarColors Optional custom colors for the [LargeTopAppBar].
+ * @param listState Scroll state of the [LazyColumn]; pass one to scroll the list from outside.
  * @param content Items to display inside the [LazyColumn].
  */
 @Composable
@@ -71,6 +74,7 @@ fun SettingsScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     compactHeader: Boolean = false,
     titleMaxLines: Int = Int.MAX_VALUE,
+    listState: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
     SettingsScaffoldFrame(
@@ -85,6 +89,7 @@ fun SettingsScaffold(
         titleMaxLines = titleMaxLines,
     ) { paddingValues, contentPadding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxWidth().consumeWindowInsets(paddingValues),
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),

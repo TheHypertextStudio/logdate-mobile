@@ -41,6 +41,7 @@ The module targets Android, desktop (`jvm("desktop")`), `iosArm64` and `iosSimul
 
 ## Things to know before changing it
 
+- `SettingsOverviewScreen` is the single Settings list. It is the Settings root, and the list beside an open category when the window holds two panes, with that category's row selected. It never splits itself across a hinge.
 - Settings screens emit their rows directly inside `SettingsSection` and use the shared row wrappers. [Settings UI composition](../../../docs/reference/standards/settings-ui.md) explains the rules that `checkSettingsUiContract` enforces.
 - `settings/ui/labs` is the Labs page, reached in About LogDate by tapping the version seven times. It lists a feature flag only if the flag is off by default, available for launch, and has wording in `LabsFlagCopy.kt`. A new flag that is off by default needs an entry in `labsCopy()` before it appears. `labsFlags` shows the watch and activity awareness switches on Android only. Labs is the only control that turns People on or off; the People row in Settings, the People pages and people in search results follow the stored switch.
 - `AppViewModel` owns the app lock lifecycle. `BiometricGatekeeper` reports each request's result separately, and its last provider result is diagnostic only.
