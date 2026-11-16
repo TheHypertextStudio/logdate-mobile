@@ -10,9 +10,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import app.logdate.client.datastore.featureflags.FeatureFlag
+import app.logdate.feature.core.settings.ui.labs.FakeFeatureFlagStore
 import app.logdate.ui.foldable.FoldableLayoutInfo
 import app.logdate.ui.foldable.provideFoldableLayoutInfo
 import app.logdate.ui.theme.LogDateTheme
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -23,8 +25,8 @@ private const val EVENTS = "Events"
 private const val LAST_PERSONAL_ROW = "Your library"
 
 /**
- * The overview lists People only while it is turned on in Labs and Events only once Events has
- * launched. A row for either one otherwise opens a page that closes at once.
+ * The overview lists People and Events only while each is turned on. A row for either one
+ * otherwise opens a page that closes at once.
  */
 @OptIn(ExperimentalTestApi::class)
 class SettingsOverviewOptionalRowsTest {
@@ -66,10 +68,10 @@ class SettingsOverviewOptionalRowsTest {
     fun `the optional rows keep People out until its stored value is read and then follow it`() =
         runDesktopComposeUiTest(width = WINDOW_WIDTH, height = WINDOW_HEIGHT) {
             val flags = StoredPeopleFlag(initial = null)
-            val switch = peopleSwitch(flags)
+            val switches = featureSwitches(flags)
             setContent {
                 ResumedLifecycle {
-                    val rows = rememberOptionalSettingsRows(switch)
+                    val rows = rememberOptionalSettingsRows(switches)
                     Overview(showPeople = rows.people, showEvents = rows.events)
                 }
             }
@@ -84,18 +86,23 @@ class SettingsOverviewOptionalRowsTest {
         }
 
     @Test
-    fun `the optional rows list Events only once Events has launched`() =
+    fun `the optional rows list Events only while its stored value is on`() =
         runDesktopComposeUiTest(width = WINDOW_WIDTH, height = WINDOW_HEIGHT) {
-            val switch = peopleSwitch(StoredPeopleFlag(initial = true))
+            val flags = FakeFeatureFlagStore()
+            val switches = featureSwitches(flags)
             setContent {
                 ResumedLifecycle {
-                    val rows = rememberOptionalSettingsRows(switch)
+                    val rows = rememberOptionalSettingsRows(switches)
                     Overview(showPeople = rows.people, showEvents = rows.events)
                 }
             }
+            onAllNodesWithText(EVENTS).assertCountEquals(0)
 
-            onAllNodesWithText(EVENTS).assertCountEquals(if (FeatureFlag.EVENTS.availableForLaunch) 1 else 0)
-            onNodeWithText(PEOPLE).assertExists()
+            runOnIdle { runBlocking { flags.setEnabled(FeatureFlag.EVENTS, enabled = true) } }
+            onNodeWithText(EVENTS).assertExists()
+
+            runOnIdle { runBlocking { flags.setEnabled(FeatureFlag.EVENTS, enabled = false) } }
+            onAllNodesWithText(EVENTS).assertCountEquals(0)
         }
 }
 

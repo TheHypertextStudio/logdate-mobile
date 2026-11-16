@@ -13,7 +13,12 @@ internal val androidAmbientModule: Module =
     module {
         single {
             val quickReply = FeatureFlagState(get(), FeatureFlag.NOTIFICATION_QUICK_REPLY, get())
-            AmbientPromptNotificationCoordinator(androidContext(), quickReplyEnabled = quickReply::enabled)
+            val events = FeatureFlagState(get(), FeatureFlag.EVENTS, get(), initial = false)
+            AmbientPromptNotificationCoordinator(
+                androidContext(),
+                quickReplyEnabled = quickReply::enabled,
+                eventsEnabled = events::enabled,
+            )
         }
         single { AmbientPromptScheduler(androidContext(), get(), get(), get()) }
         single { AmbientPromptSchedulingObserver(get(), get(), get(), get(), get()) }

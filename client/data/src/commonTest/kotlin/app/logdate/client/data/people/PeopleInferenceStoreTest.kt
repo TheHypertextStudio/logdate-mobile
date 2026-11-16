@@ -185,7 +185,7 @@ internal class PeopleInferenceStoreTest : PeopleInferenceJournal() {
         }
 
     @Test
-    fun `events are not read for names while Events has not launched`() =
+    fun `events are not read for names while Events is turned off`() =
         runTest {
             addNote("Lunch with Priya downtown")
             events.insert(

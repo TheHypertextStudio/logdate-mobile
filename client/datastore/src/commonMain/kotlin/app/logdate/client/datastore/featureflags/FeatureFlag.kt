@@ -15,11 +15,14 @@ package app.logdate.client.datastore.featureflags
  * @property defaultEnabled Whether the feature is on for someone who has never set it. Incomplete
  *   work defaults to `false`; a flag that exists only as a kill switch for shipped behavior
  *   defaults to `true`.
+ * @property availableForLaunch Whether this release can turn the feature on at all. The store
+ *   reports a flag without it as off whatever is saved. Only the store reads it, so every other
+ *   part of the app follows the stored value and a flag becomes available by changing it here.
  */
 enum class FeatureFlag(
     val key: String,
     val defaultEnabled: Boolean,
-    val availableForLaunch: Boolean = true,
+    internal val availableForLaunch: Boolean = true,
 ) {
     /**
      * The media Library browsing experience.
@@ -143,6 +146,10 @@ enum class FeatureFlag(
      */
     IDENTITY_RECOVERY_KEY(key = "identity_recovery_key_enabled", defaultEnabled = true),
     ;
+
+    /** Whether a person can turn this feature on themselves: this release has it, and it starts off. */
+    val isOptIn: Boolean
+        get() = availableForLaunch && !defaultEnabled
 
     companion object {
         /**

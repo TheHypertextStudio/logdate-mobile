@@ -76,6 +76,7 @@ class HomeViewModel(
     private val libraryEnabledFlow: Flow<Boolean>,
     birthdayFlow: Flow<Instant?>,
     private val workContext: CoroutineContext = Dispatchers.Default,
+    eventsEnabledFlow: Flow<Boolean>,
 ) : ViewModel() {
     companion object {
         private const val RECENT_TIMELINE_PAGE_SIZE = 50
@@ -111,6 +112,7 @@ class HomeViewModel(
             userStateRepository.userData.map { data ->
                 data.birthday.takeUnless { it == Instant.DISTANT_PAST }
             },
+        eventsEnabledFlow = preferencesDataSource.observeEventsEnabled(),
     )
 
     private val selectedDayFlow = MutableStateFlow<LocalDate?>(null)
@@ -164,6 +166,13 @@ class HomeViewModel(
         birthdayFlow
             .distinctUntilChanged()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val eventsEnabled: StateFlow<Boolean> =
+        eventsEnabledFlow.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            false,
+        )
 
     init {
         viewModelScope.launch {
@@ -232,8 +241,8 @@ class HomeViewModel(
     private val mappedDays = HashMap<LocalDate, Pair<MappedDayInputs, TimelineDayUiState>>()
 
     private val timelineItems: StateFlow<List<TimelineDayUiState>> =
-        combine(timelineFeedDays, journalMembership) { timelineDays, membershipMap ->
-            mapTimelineDays(timelineDays, membershipMap)
+        combine(timelineFeedDays, journalMembership, eventsEnabled) { timelineDays, membershipMap, eventsOn ->
+            mapTimelineDays(timelineDays, membershipMap, eventsOn)
         }.flowOn(workContext)
             .stateIn(
                 viewModelScope,
@@ -247,13 +256,15 @@ class HomeViewModel(
             selectedDayNotes,
             timelineFeedDays,
             journalMembership,
-        ) { selectedDayDate, selectedNotes, timelineDays, membershipMap ->
+            eventsEnabled,
+        ) { selectedDayDate, selectedNotes, timelineDays, membershipMap, eventsOn ->
             val day = selectedDayDate ?: return@combine null
             val timelineDay = timelineDays.find { timelineEntry -> timelineEntry.date == day } ?: return@combine null
             val notes = selectedNotes?.takeIf { it.date == day }?.notes ?: timelineDay.entries
             timelineDay.toHomeTimelineUiState(
                 overrideNotes = notes,
                 membershipMap = membershipMap,
+                eventsEnabled = eventsOn,
             )
         }.stateIn(
             viewModelScope,
@@ -277,21 +288,30 @@ class HomeViewModel(
     private fun mapTimelineDays(
         timelineDays: List<TimelineDay>,
         membershipMap: Map<Uuid, List<app.logdate.shared.model.Journal>>,
+        eventsEnabled: Boolean,
     ): List<TimelineDayUiState> =
         timelineDays
             .map { timelineDay ->
-                val inputs = MappedDayInputs(timelineDay, timelineDay.entries.associate { it.uid to membershipMap[it.uid] })
+                val inputs =
+                    MappedDayInputs(
+                        day = timelineDay,
+                        membership = timelineDay.entries.associate { it.uid to membershipMap[it.uid] },
+                        eventsEnabled = eventsEnabled,
+                    )
                 val cached = mappedDays[timelineDay.date]
                 if (cached != null && cached.first == inputs) {
                     cached.second
                 } else {
-                    timelineDay.toHomeTimelineUiState(membershipMap = membershipMap).also { mappedDays[timelineDay.date] = inputs to it }
+                    timelineDay
+                        .toHomeTimelineUiState(membershipMap = membershipMap, eventsEnabled = eventsEnabled)
+                        .also { mappedDays[timelineDay.date] = inputs to it }
                 }
             }.also { mappedDays.keys.retainAll(timelineDays.mapTo(HashSet()) { it.date }) }
 
     private data class MappedDayInputs(
         val day: TimelineDay,
         val membership: Map<Uuid, List<app.logdate.shared.model.Journal>?>,
+        val eventsEnabled: Boolean,
     )
 
     /** Puts away the suggestion after an activity, or the morning start. */

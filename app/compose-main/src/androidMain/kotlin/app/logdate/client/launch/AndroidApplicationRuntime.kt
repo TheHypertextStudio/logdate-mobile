@@ -9,6 +9,7 @@ import app.logdate.client.calendar.CalendarImportScheduler
 import app.logdate.client.data.account.RestoreCredentialLifecycle
 import app.logdate.client.data.notes.StoredMediaReferenceMigrationLauncher
 import app.logdate.client.datastore.featureflags.FeatureFlag
+import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.device.crypto.IdentityKeyManager
 import app.logdate.client.domain.recommendation.AmbientPromptTriggerContext
 import app.logdate.client.domain.reminders.ReminderSignalObserver
@@ -36,6 +37,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import org.koin.core.Koin
 
@@ -72,14 +74,7 @@ internal class AndroidApplicationRuntime(
             rewindScheduler.disableAnnualGeneration()
             rewindScheduler.enqueueImmediateCheck()
         }
-        isolated("Failed to initialize event inference scheduling") {
-            val scheduler = EventInferenceScheduler(application)
-            if (FeatureFlag.EVENTS.availableForLaunch) scheduler.schedulePeriodicInference() else scheduler.disableForLaunch()
-        }
-        isolated("Failed to initialize calendar import scheduling") {
-            val scheduler = CalendarImportScheduler(application)
-            if (FeatureFlag.EVENTS.availableForLaunch) scheduler.schedulePeriodicImport() else scheduler.disableForLaunch()
-        }
+        isolated("Failed to follow Events for background scheduling") { followEventsScheduling() }
         isolated("Failed to initialize dynamic shortcut scheduling") {
             val shortcutScheduler = resolve<DynamicShortcutScheduler>()
             shortcutScheduler.schedulePeriodicRefresh()
@@ -113,6 +108,27 @@ internal class AndroidApplicationRuntime(
             } catch (error: Exception) {
                 Napier.w("Ambient prompt evaluation will reconcile on the next startup", error)
             }
+        }
+    }
+
+    private fun followEventsScheduling() {
+        val inference = EventInferenceScheduler(application)
+        val calendarImport = CalendarImportScheduler(application)
+        resolve<CoroutineScope>().launch {
+            resolve<FeatureFlagStore>()
+                .observe(FeatureFlag.EVENTS)
+                .catch { error ->
+                    Napier.e("Could not read whether Events is turned on", error)
+                    emit(false)
+                }.collect { enabled ->
+                    if (enabled) {
+                        inference.schedulePeriodicInference()
+                        calendarImport.schedulePeriodicImport()
+                    } else {
+                        inference.disableForLaunch()
+                        calendarImport.disableForLaunch()
+                    }
+                }
         }
     }
 

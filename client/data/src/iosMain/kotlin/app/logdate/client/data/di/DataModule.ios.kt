@@ -307,6 +307,7 @@ actual val dataModule: Module =
                 transactions = get(),
                 journalNotesRepository = get(),
                 eventRepository = get(),
+                featureFlags = get(),
             )
         }
         single<PeopleRepository> { get<OfflineFirstPeopleRepository>() }

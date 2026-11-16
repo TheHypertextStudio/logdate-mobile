@@ -314,56 +314,46 @@ fun EntryProviderScope<NavKey>.settingsEntries(
         RewindSettingsScreen(onBack = onBack)
     }
     taggedEntry<EventsSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Events, categories)) {
-        if (FeatureFlag.EVENTS.availableForLaunch) {
+        FeatureRoute(FeatureFlag.EVENTS, onExit = onBack) {
             EventsSettingsScreen(
                 onBack = onBack,
                 onNavigateToCalendar = { onNavigateTo(EventsCalendarRoute) },
                 onNavigateToCalendarSync = { onNavigateTo(CalendarSyncSettingsRoute) },
             )
-        } else {
-            ExitDeferredRoute(onBack)
         }
     }
     taggedEntry<EventsCalendarRoute>(metadata = settingsDetailMetadata(SettingsCategory.Events, categories)) {
-        if (FeatureFlag.EVENTS.availableForLaunch) {
+        FeatureRoute(FeatureFlag.EVENTS, onExit = onBack) {
             EventsCalendarScreen(
                 onBack = onBack,
                 onNavigateToEvent = onNavigateToEvent,
             )
-        } else {
-            ExitDeferredRoute(onBack)
         }
     }
     taggedEntry<CalendarSyncSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Events, categories)) {
-        if (FeatureFlag.EVENTS.availableForLaunch) {
+        FeatureRoute(FeatureFlag.EVENTS, onExit = onBack) {
             CalendarSyncSettingsScreen(
                 onBack = onBack,
                 onNavigateToCalendars = { onNavigateTo(CalendarSyncCalendarsRoute) },
                 onNavigateToActivity = { onNavigateTo(CalendarSyncActivityRoute) },
             )
-        } else {
-            ExitDeferredRoute(onBack)
         }
     }
     taggedEntry<CalendarSyncCalendarsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Events, categories)) {
-        if (FeatureFlag.EVENTS.availableForLaunch) {
+        FeatureRoute(FeatureFlag.EVENTS, onExit = onBack) {
             CalendarSyncCalendarsScreen(onBack = onBack)
-        } else {
-            ExitDeferredRoute(onBack)
         }
     }
     taggedEntry<CalendarSyncActivityRoute>(metadata = settingsDetailMetadata(SettingsCategory.Events, categories)) {
-        if (FeatureFlag.EVENTS.availableForLaunch) {
+        FeatureRoute(FeatureFlag.EVENTS, onExit = onBack) {
             CalendarSyncActivityScreen(
                 onBack = onBack,
                 onNavigateToEvent = onNavigateToEvent,
             )
-        } else {
-            ExitDeferredRoute(onBack)
         }
     }
     taggedEntry<PeopleSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.People, categories)) {
-        PeopleRoute(onExit = onBack) {
+        FeatureRoute(FeatureFlag.PEOPLE, onExit = onBack) {
             val contactsPermissionState = rememberContactsPermissionState()
             PeopleSettingsScreen(
                 onBack = onBack,
@@ -374,7 +364,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
         }
     }
     taggedEntry<PeopleDirectoryRoute>(metadata = settingsDetailMetadata(SettingsCategory.People, categories)) {
-        PeopleRoute(onExit = onBack) {
+        FeatureRoute(FeatureFlag.PEOPLE, onExit = onBack) {
             PeopleDirectoryScreen(
                 onBack = onBack,
                 onOpenPerson = { onNavigateTo(PersonDetailRoute(it)) },
@@ -382,12 +372,12 @@ fun EntryProviderScope<NavKey>.settingsEntries(
         }
     }
     taggedEntry<PeopleInboxRoute>(metadata = settingsDetailMetadata(SettingsCategory.People, categories)) {
-        PeopleRoute(onExit = onBack) {
+        FeatureRoute(FeatureFlag.PEOPLE, onExit = onBack) {
             PeopleInboxScreen(onBack = onBack)
         }
     }
     taggedEntry<PersonDetailRoute>(metadata = settingsDetailMetadata(SettingsCategory.People, categories)) { route ->
-        PeopleRoute(onExit = onBack) {
+        FeatureRoute(FeatureFlag.PEOPLE, onExit = onBack) {
             PersonDetailScreen(
                 personId = Uuid.parse(route.personId),
                 onBack = onBack,

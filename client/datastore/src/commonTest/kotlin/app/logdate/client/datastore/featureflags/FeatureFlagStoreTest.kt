@@ -82,6 +82,22 @@ class FeatureFlagStoreTest {
         }
 
     @Test
+    fun `every flag that is not available for launch reports off even when its stored preference is on`() =
+        runTest {
+            val deferred = FeatureFlag.entries.filterNot { it.availableForLaunch }
+            assertTrue(deferred.isNotEmpty())
+            val overrides = deferred.associateWith { true }
+            val internalStore = DataStoreFeatureFlagStore(preferences, defaultOverrides = overrides)
+
+            deferred.forEach { flag ->
+                assertFalse(store.isEnabled(flag), "${flag.key} with nothing stored")
+                preferences.updateData { it.toMutablePreferences().apply { this[booleanPreferencesKey(flag.key)] = true } }
+                assertFalse(store.isEnabled(flag), "${flag.key} with a stored preference of on")
+                assertFalse(internalStore.isEnabled(flag), "${flag.key} with a default override of on")
+            }
+        }
+
+    @Test
     fun `an unset flag uses its declared default`() =
         runTest {
             assertTrue(store.isEnabled(FeatureFlag.LIBRARY))

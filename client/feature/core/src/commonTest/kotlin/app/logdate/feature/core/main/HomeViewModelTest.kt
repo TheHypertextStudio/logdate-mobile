@@ -486,6 +486,7 @@ class HomeViewModelTest {
             libraryEnabledFlow = flowOf(false),
             birthdayFlow = birthdayFlow,
             workContext = dispatcher,
+            eventsEnabledFlow = flowOf(false),
         )
     }
 

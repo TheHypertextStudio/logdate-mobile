@@ -74,11 +74,10 @@ open class NativeBackupAgent : BackupAgent() {
     override fun onFullBackup(data: FullBackupDataOutput) {
         if (data.transportFlags and FLAG_CROSS_PLATFORM_DATA_TRANSFER_IOS != 0) {
             val enabled =
-                FeatureFlag.IOS_SYSTEM_TRANSFER.availableForLaunch &&
-                    runBlocking(Dispatchers.IO) {
-                        DataStoreFeatureFlagStore(createAndroidMainDataStore(this@NativeBackupAgent))
-                            .isEnabled(FeatureFlag.IOS_SYSTEM_TRANSFER)
-                    }
+                runBlocking(Dispatchers.IO) {
+                    DataStoreFeatureFlagStore(createAndroidMainDataStore(this@NativeBackupAgent))
+                        .isEnabled(FeatureFlag.IOS_SYSTEM_TRANSFER)
+                }
             requireNativeIosExport(data.transportFlags, enabled)
             runBlocking {
                 AndroidNativeRestoreDeliveryGate.withLock {

@@ -65,11 +65,11 @@ fun SettingsOverviewScreen(
     campfireViewModel: CampfireViewModel = koinViewModel(),
     placesBetaViewModel: PlacesBetaSettingsViewModel = koinViewModel(),
     flags: FeatureFlagStore = koinInject(),
-    peopleSwitch: PeopleSwitch = koinInject(),
+    featureSwitches: FeatureSwitches = koinInject(),
 ) {
     val placesBetaState by placesBetaViewModel.state.collectAsStateWithLifecycle()
     val watchRedesign by remember(flags) { flags.observe(FeatureFlag.WATCH_EXPERIENCE_V2) }.collectAsStateWithLifecycle(false)
-    val optionalRows = rememberOptionalSettingsRows(peopleSwitch)
+    val optionalRows = rememberOptionalSettingsRows(featureSwitches)
     val deviceCards: (@Composable () -> Unit)? =
         if (watchRedesign && onNavigateToWatch != null) {
             {
