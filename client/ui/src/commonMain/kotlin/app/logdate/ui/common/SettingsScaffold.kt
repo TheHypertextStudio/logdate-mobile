@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +55,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param modifier Modifier applied to the root scaffold.
  * @param snackbarHostState Optional snackbar host; when non-null, a [SnackbarHost] is shown.
  * @param topBarColors Optional custom colors for the [LargeTopAppBar].
+ * @param listState Scroll state of the [LazyColumn]; pass one to scroll the list from outside.
  * @param content Items to display inside the [LazyColumn].
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,14 +69,16 @@ fun SettingsScaffold(
     maxContentWidth: Dp = 600.dp,
     actions: @Composable RowScope.() -> Unit = {},
     compactHeader: Boolean = false,
+    listState: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
     val layoutDirection = LocalLayoutDirection.current
-    val scrollBehavior = if (compactHeader) {
-        TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
-    } else {
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-    }
+    val scrollBehavior =
+        if (compactHeader) {
+            TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+        } else {
+            TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+        }
     val navigationIcon: @Composable () -> Unit = {
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.common_back))
@@ -118,6 +123,7 @@ fun SettingsScaffold(
     ) { paddingValues ->
         DefaultSettingsContentContainer(maxWidth = maxContentWidth) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxWidth().consumeWindowInsets(paddingValues),
                 // Add a margin on top of the scaffold inset so the first item keeps breathing
                 // room below the top bar — including when it is fully collapsed and would

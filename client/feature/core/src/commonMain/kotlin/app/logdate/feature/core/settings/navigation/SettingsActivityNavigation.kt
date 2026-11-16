@@ -8,8 +8,17 @@ import app.logdate.ui.navigation.asMetadata
 
 const val SETTINGS_CATEGORIES_METADATA_KEY = "logdate.settingsCategories"
 
+/**
+ * The Settings list that accompanies every Settings page: the overview, which is also the Settings
+ * root.
+ *
+ * @param firstCategory the route of the first category the list shows for this person, which opens
+ *   beside the list when Settings opens with room for two panes; null until it is known
+ * @param content the list, given the id of the open category, or null when none is open
+ */
 class SettingsActivityCategories(
-    val content: @Composable (String) -> Unit,
+    val firstCategory: @Composable () -> NavKey? = { null },
+    val content: @Composable (String?) -> Unit,
 )
 
 enum class SettingsCategory(
@@ -100,4 +109,29 @@ fun NavBackStack<NavKey>.navigateToSettingsCategory(route: NavKey) {
     if (lastOrNull()?.settingsCategory() == category) return
     while (lastOrNull()?.settingsCategory() != null) removeAt(lastIndex)
     add(route)
+}
+
+/**
+ * Closes the open Settings page. With [twoPanes], where the list is already beside the page, a
+ * category page closes together with the Settings root beneath it, so Settings is left.
+ */
+fun NavBackStack<NavKey>.closeSettingsPage(twoPanes: Boolean) {
+    val closed = removeLastOrNull() ?: return
+    if (!twoPanes || closed.settingsCategory() == null) return
+    if (lastOrNull() is SettingsRoute) removeLastOrNull()
+}
+
+/** Leaves Settings: closes every Settings page and the Settings root on top of the back stack. */
+fun NavBackStack<NavKey>.leaveSettings() {
+    while (lastOrNull()?.let { it is SettingsRoute || it.settingsCategory() != null } == true) removeAt(lastIndex)
+}
+
+/**
+ * Opens [route], the first category of the list, beside the Settings root when the root is on top
+ * of the back stack. Does nothing once a category page is open, so it never replaces a page the
+ * person chose or closed.
+ */
+fun NavBackStack<NavKey>.openDefaultSettingsCategory(route: NavKey) {
+    if (lastOrNull() !is SettingsRoute) return
+    navigateToSettingsCategory(route)
 }

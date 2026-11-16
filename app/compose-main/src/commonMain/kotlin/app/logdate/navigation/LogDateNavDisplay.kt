@@ -52,7 +52,10 @@ import app.logdate.feature.core.settings.navigation.SyncSettingsRoute
 import app.logdate.feature.core.settings.navigation.WatchNotificationSettingsRoute
 import app.logdate.feature.core.settings.navigation.WatchSettingsRoute
 import app.logdate.feature.core.settings.navigation.WatchTroubleshootingRoute
+import app.logdate.feature.core.settings.navigation.closeSettingsPage
+import app.logdate.feature.core.settings.navigation.leaveSettings
 import app.logdate.feature.core.settings.navigation.navigateToSettingsCategory
+import app.logdate.feature.core.settings.navigation.openDefaultSettingsCategory
 import app.logdate.feature.core.settings.navigation.settingsEntries
 import app.logdate.feature.core.settings.navigation.watchEntries
 import app.logdate.feature.core.sync.navigation.SyncIssuesRoute
@@ -201,6 +204,7 @@ fun LogDateNavDisplay(
     }
 
     val currentAppUiState by rememberUpdatedState(appUiState)
+    val settingsTwoPanes by rememberUpdatedState(rememberSettingsPanesFit())
     // Opens an app-wide shortcut's screen, from its keys or from a request such as a menu item.
     val openShortcut: (AppKeyboardShortcut) -> Boolean =
         remember(backStack) {
@@ -251,12 +255,18 @@ fun LogDateNavDisplay(
                         NavDisplay(
                             backStack = backStack,
                             onBack = { backStack.removeLastOrNull() },
-                            sceneStrategies = listOf(rememberSettingsActivitySceneStrategy(), sceneStrategy),
+                            sceneStrategies =
+                                listOf(
+                                    rememberSettingsActivitySceneStrategy(
+                                        openFirstCategory = { backStack.openDefaultSettingsCategory(it) },
+                                    ),
+                                    sceneStrategy,
+                                ),
                             modifier =
                                 Modifier
                                     .iosEdgeSwipeBack(
                                         enabled = backStack.size > 1,
-                                        onBack = { backStack.removeLastOrNull() },
+                                        onBack = { backStack.closeSettingsPage(settingsTwoPanes) },
                                     ).onPreviewKeyEvent { event ->
                                         AppKeyboardShortcut.match(event, AppShortcutScope.App)?.let(openShortcut) ?: false
                                     },
@@ -369,35 +379,36 @@ fun LogDateNavDisplay(
                                         onNavigateToBirthday = { backStack.add(BirthdaySettingsRoute) },
                                     )
                                     rewindDetailEntry(onExitRewind = { backStack.removeLastOrNull() })
-                                    settingsEntries(
-                                        onBack = { backStack.removeLastOrNull() },
-                                        onResetApp = {
-                                            backStack.clear()
-                                            backStack.add(BaseRoute)
-                                        },
-                                        onNavigateToProfile = { backStack.add(ProfileRoute) },
-                                        onNavigateToCloudAccountCreation = {
-                                            backStack.add(CloudAccountSetupRoute(startOnSignIn = false))
-                                        },
-                                        onNavigateToSignIn = {
-                                            backStack.add(CloudAccountSetupRoute(startOnSignIn = true))
-                                        },
-                                        onNavigateToEvent = { backStack.add(EventDetailRoute(it.toString())) },
-                                        onNavigateToWatch =
-                                            if (isWatchSupported) {
-                                                { backStack.add(WatchSettingsRoute) }
-                                            } else {
-                                                null
+                                    val settingsCategories =
+                                        settingsEntries(
+                                            onBack = { backStack.closeSettingsPage(settingsTwoPanes) },
+                                            onLeaveSettings = { backStack.leaveSettings() },
+                                            onResetApp = {
+                                                backStack.clear()
+                                                backStack.add(BaseRoute)
                                             },
-                                        onNavigateTo = { route -> backStack.add(route) },
-                                        onNavigateToCategory = { backStack.navigateToSettingsCategory(it) },
-                                    )
+                                            onNavigateToProfile = { backStack.add(ProfileRoute) },
+                                            onNavigateToCloudAccountCreation = {
+                                                backStack.add(CloudAccountSetupRoute(startOnSignIn = false))
+                                            },
+                                            onNavigateToSignIn = {
+                                                backStack.add(CloudAccountSetupRoute(startOnSignIn = true))
+                                            },
+                                            onNavigateToEvent = { backStack.add(EventDetailRoute(it.toString())) },
+                                            onNavigateToWatch =
+                                                if (isWatchSupported) {
+                                                    { backStack.add(WatchSettingsRoute) }
+                                                } else {
+                                                    null
+                                                },
+                                            onNavigateTo = { route -> backStack.add(route) },
+                                            onNavigateToCategory = { backStack.navigateToSettingsCategory(it) },
+                                        )
                                     if (isWatchSupported) {
                                         watchEntries(
+                                            categories = settingsCategories,
                                             onNavigateToDetail = { backStack.add(it) },
-                                            onNavigateToCategory = { backStack.navigateToSettingsCategory(it) },
-                                            onNavigateToProfile = { backStack.add(ProfileRoute) },
-                                            onBack = { backStack.removeLastOrNull() },
+                                            onBack = { backStack.closeSettingsPage(settingsTwoPanes) },
                                             onNavigateToNotifications = { backStack.add(WatchNotificationSettingsRoute) },
                                             onNavigateToTroubleshooting = { backStack.add(WatchTroubleshootingRoute) },
                                         )

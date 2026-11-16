@@ -11,29 +11,74 @@ import app.logdate.ui.foldable.FoldableSplitLayout
 import app.logdate.ui.navigation.ActivityPresentation
 import app.logdate.ui.navigation.activityPresentation
 
+/**
+ * Composes the Settings list with the Settings page open beside it.
+ *
+ * A scene is built when a Settings page is on top, and when only the Settings root is on top and
+ * the window holds two panes. In two panes the scene's previous entries skip the root beneath the
+ * page, because the list is already visible: Back from a category leaves Settings. With one pane,
+ * Back from a category returns to the list.
+ *
+ * @param supportsDualPane whether the window holds the list and a page side by side
+ * @param openFirstCategory opens the first category beside the list when Settings opens on the root
+ *   with room for two panes
+ */
 class SettingsActivitySceneStrategy<T : NavKey>(
     private val supportsDualPane: () -> Boolean,
     private val foldableSplitLayout: () -> FoldableSplitLayout = { FoldableSplitLayout.None },
+    private val openFirstCategory: (NavKey) -> Unit = {},
 ) : SceneStrategy<T> {
     override fun SceneStrategyScope<T>.calculateScene(entries: List<NavEntry<T>>): Scene<T>? {
-        val detail = entries.lastOrNull() ?: return null
-        val presentation = detail.activityPresentation() as? ActivityPresentation.SettingsDetail ?: return null
-        val categories = detail.metadata[SETTINGS_CATEGORIES_METADATA_KEY] as? SettingsActivityCategories ?: return null
+        val top = entries.lastOrNull() ?: return null
+        val categories = top.metadata[SETTINGS_CATEGORIES_METADATA_KEY] as? SettingsActivityCategories ?: return null
+        val twoPanes = supportsDualPane()
         val activityEntries =
             entries.takeLastWhile {
                 it.activityPresentation() is ActivityPresentation.SettingsDetail ||
                     it.activityPresentation() == ActivityPresentation.SettingsRoot
             }
         val root = activityEntries.lastOrNull { it.activityPresentation() == ActivityPresentation.SettingsRoot }
-        return SettingsActivityScene(
-            key = Pair("SettingsActivityScene", detail.contentKey),
-            previousEntries = entries.dropLast(1),
-            entries = listOfNotNull(root, detail),
-            detail = detail,
-            selectedSection = presentation.section,
-            categories = categories,
-            supportsDualPane = supportsDualPane(),
-            foldableSplitLayout = foldableSplitLayout(),
-        )
+        return when (val presentation = top.activityPresentation()) {
+            is ActivityPresentation.SettingsDetail -> {
+                val below = entries.dropLast(1)
+                val belowIsRoot = below.lastOrNull()?.activityPresentation() == ActivityPresentation.SettingsRoot
+                SettingsActivityScene(
+                    key = sceneKey(twoPanes, root, top),
+                    previousEntries = if (twoPanes && belowIsRoot) below.dropLast(1) else below,
+                    entries = listOfNotNull(root, top),
+                    detail = top,
+                    selectedSection = presentation.section,
+                    categories = categories,
+                    supportsDualPane = twoPanes,
+                    foldableSplitLayout = foldableSplitLayout(),
+                    openFirstCategory = openFirstCategory,
+                )
+            }
+
+            ActivityPresentation.SettingsRoot -> {
+                if (!twoPanes) return null
+                SettingsActivityScene(
+                    key = sceneKey(twoPanes, root, top),
+                    previousEntries = entries.dropLast(1),
+                    entries = listOf(top),
+                    detail = null,
+                    selectedSection = null,
+                    categories = categories,
+                    supportsDualPane = true,
+                    foldableSplitLayout = foldableSplitLayout(),
+                    openFirstCategory = openFirstCategory,
+                )
+            }
+
+            else -> {
+                null
+            }
+        }
     }
+
+    private fun sceneKey(
+        twoPanes: Boolean,
+        root: NavEntry<T>?,
+        top: NavEntry<T>,
+    ): Any = if (twoPanes) Pair("SettingsActivityTwoPanes", root?.contentKey) else Pair("SettingsActivityScene", top.contentKey)
 }

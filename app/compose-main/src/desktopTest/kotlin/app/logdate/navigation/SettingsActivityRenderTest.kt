@@ -25,7 +25,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.core.settings.ui.PrivacySettingsContent
-import app.logdate.feature.core.settings.ui.SettingsCategoryNavigation
+import app.logdate.feature.core.settings.ui.SettingsOverviewContent
+import app.logdate.feature.core.settings.ui.UserProfile
 import app.logdate.navigation.scenes.SettingsActivityLayout
 import app.logdate.ui.foldable.FoldableHingeBounds
 import app.logdate.ui.foldable.FoldablePaneBounds
@@ -118,11 +119,20 @@ class SettingsActivityRenderTest {
                         supportsDualPane = true,
                         foldableSplitLayout = split,
                         categories = {
-                            SettingsCategoryNavigation(
-                                selectedSection = "privacy",
-                                onNavigateTo = {},
+                            SettingsOverviewContent(
                                 onBack = {},
                                 onNavigateToProfile = {},
+                                onNavigateToAccount = {},
+                                onNavigateToDevices = {},
+                                onNavigateToReset = {},
+                                onNavigateToLocation = {},
+                                onNavigateToPrivacy = {},
+                                onNavigateToMemories = {},
+                                onNavigateToSync = {},
+                                onNavigateToExport = {},
+                                userProfile = UserProfile(name = "Alex Rivera", username = "alex", isAuthenticated = true),
+                                selectedSection = "privacy",
+                                modifier = Modifier.testTag("settings_categories"),
                             )
                         },
                         detail = {

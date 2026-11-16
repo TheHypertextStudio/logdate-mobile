@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -23,9 +26,16 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -306,9 +316,26 @@ private fun TextStyle.fittingWord(
 }
 
 /**
+ * Asks the selected [SettingsNavigationItem] beneath it to scroll into view once. Provide a new one
+ * each time the selection changes; a row that leaves and re-enters a lazy list does not scroll again.
+ */
+@Stable
+class SettingsSelectionReveal {
+    /** True until the selected row has been scrolled into view. */
+    var pending by mutableStateOf(true)
+}
+
+/** The [SettingsSelectionReveal] for the selected row beneath, or null to leave scrolling alone. */
+val LocalSettingsSelectionReveal = staticCompositionLocalOf<SettingsSelectionReveal?> { null }
+
+/**
  * A two-line settings row that navigates to a sub-screen on tap. Has a leading icon
  * slot, headline, supporting description, and a trailing chevron so the affordance
  * reads "tap to drill in" — the standard pattern for a settings hub.
+ *
+ * @param selected null for an ordinary row. In a list that shows its destination beside it, whether
+ *   this row's destination is the open one; the row is then selectable, so assistive technology
+ *   announces which destination is open, and scrolls into view as [LocalSettingsSelectionReveal] directs.
  */
 @Composable
 fun SettingsNavigationItem(
@@ -319,13 +346,31 @@ fun SettingsNavigationItem(
     enabled: Boolean = LocalSettingsEnabled.current,
     onClickLabel: String? = null,
     destructive: Boolean = false,
+    selected: Boolean? = null,
 ) {
+    val isSelected = selected == true
+    val colors = MaterialTheme.colorScheme
+    val bringIntoView = remember { BringIntoViewRequester() }
+    val reveal = LocalSettingsSelectionReveal.current
+    if (isSelected && reveal != null) {
+        LaunchedEffect(reveal.pending) {
+            if (!reveal.pending) return@LaunchedEffect
+            bringIntoView.bringIntoView()
+            reveal.pending = false
+        }
+    }
     SettingsRow(
         enabled = enabled,
+        selected = isSelected,
         headlineContent = {
             Text(
                 text = title,
-                color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                color =
+                    when {
+                        destructive -> colors.error
+                        isSelected -> colors.onSecondaryContainer
+                        else -> colors.onSurface
+                    },
             )
         },
         supportingContent = { Text(description) },
@@ -338,6 +383,14 @@ fun SettingsNavigationItem(
         },
         modifier =
             Modifier
-                .clickable(enabled = enabled, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick),
+                .bringIntoViewRequester(bringIntoView)
+                .then(if (isSelected) Modifier.clip(MaterialTheme.shapes.medium) else Modifier)
+                .then(
+                    if (selected == null) {
+                        Modifier.clickable(enabled = enabled, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+                    } else {
+                        Modifier.selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick)
+                    },
+                ),
     )
 }

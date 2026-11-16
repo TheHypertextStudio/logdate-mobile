@@ -26,7 +26,8 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import app.logdate.feature.core.settings.ui.SettingsCategoryNavigation
+import app.logdate.feature.core.settings.ui.SettingsOverviewContent
+import app.logdate.feature.core.settings.ui.UserProfile
 import app.logdate.navigation.scenes.SettingsActivityLayout
 import app.logdate.screenshots.shared.WatchCompanionAcceptanceContent
 import app.logdate.screenshots.shared.WatchCompanionAcceptanceScene
@@ -108,7 +109,21 @@ class WatchCompanionVisualAcceptanceTest {
                                 supportsDualPane = true,
                                 foldableSplitLayout = split,
                                 categories = {
-                                    SettingsCategoryNavigation("watch", {}, {}, {})
+                                    SettingsOverviewContent(
+                                        onBack = {},
+                                        onNavigateToProfile = {},
+                                        onNavigateToAccount = {},
+                                        onNavigateToDevices = {},
+                                        onNavigateToWatch = {},
+                                        onNavigateToReset = {},
+                                        onNavigateToLocation = {},
+                                        onNavigateToPrivacy = {},
+                                        onNavigateToMemories = {},
+                                        onNavigateToSync = {},
+                                        onNavigateToExport = {},
+                                        userProfile = UserProfile(name = "Alex Rivera", username = "alex", isAuthenticated = true),
+                                        selectedSection = "watch",
+                                    )
                                 },
                                 detail = {
                                     Box(Modifier.fillMaxSize().testTag("companion_visual_detail")) {

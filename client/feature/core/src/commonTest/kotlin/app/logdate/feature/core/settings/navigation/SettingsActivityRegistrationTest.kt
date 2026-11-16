@@ -26,6 +26,7 @@ class SettingsActivityRegistrationTest {
                 )
             }
         assertEquals(ActivityPresentation.SettingsRoot, entries(SettingsRoute()).activityPresentation())
+        assertNotNull(entries(SettingsRoute()).metadata[SETTINGS_CATEGORIES_METADATA_KEY])
         for (route in listOf(AccountSettingsRoute, HostingRoute, MoveServerRoute, RecoveryPhraseRoute)) {
             val entry = entries(route)
             assertEquals(ActivityPresentation.SettingsDetail("account"), entry.activityPresentation())

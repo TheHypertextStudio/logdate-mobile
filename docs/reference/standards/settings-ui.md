@@ -62,6 +62,12 @@ state explicit. Editors, segmented choice forms, diagnostic log previews,
 calendar event lists, journal insights and destructive confirmation dialogs keep
 their specialized content: they are not interchangeable preference rows.
 
+A list that shows its destination beside it, such as the Settings overview beside an open category,
+passes `selected` to `SettingsNavigationItem`, which uses the `secondaryContainer` and
+`onSecondaryContainer` roles through `SettingsRow` and exposes the row to assistive technology as
+selectable. Leave `selected` null in an ordinary list so rows are not announced as a selection.
+`LocalSettingsSelectionReveal` makes the selected row scroll into view once per selection.
+
 ```kotlin
 SettingsNavigationItem(title = title, description = description, onClick = openDetails)
 ToggleSettingsItem(title = title, description = description, checked = enabled,

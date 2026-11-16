@@ -28,8 +28,8 @@ that declares nothing is a `Replacement`.
 | `Home`                          | The Home browsing activity.                                                                                                     | `HomeRoute`                                                                                                                                                        |
 | `Collection(context)`           | A list that can accompany related details, named by a context string.                                                           | Journals overview (`journals`), Library overview (`library`)                                                                                                       |
 | `Detail(context, childContext)` | A detail that belongs to the collection whose context matches. `childContext` names the context its own children can accompany. | Journal details (`journals`, child `journal:<id>`), a note opened inside a journal (`journal:<id>`), media details (`library`), a day in the timeline (`timeline`) |
-| `SettingsRoot`                  | The Settings category list.                                                                                                     | `SettingsRoute`                                                                                                                                                    |
-| `SettingsDetail(section)`       | One Settings section, with the category list attached as metadata.                                                              | Each settings route, through `settingsDetailMetadata`                                                                                                              |
+| `SettingsRoot`                  | The Settings list: the overview, with the list attached as metadata.                                                            | `SettingsRoute`                                                                                                                                                    |
+| `SettingsDetail(section)`       | One Settings section, with the Settings list attached as metadata.                                                              | Each settings route, through `settingsDetailMetadata`                                                                                                              |
 
 Presentation is declared at registration, rather than inferred from route classes in a decorator or
 from the previous route, because two entries that happen to be adjacent on the stack are not
@@ -54,15 +54,32 @@ preferred, 440dp maximum) and the detail is the focus panel (480dp minimum, 720d
 maximum). The font scale multiplies every one of those widths except the focus maximum. A detail reached directly, such as from a link, has no matching collection beneath it and
 renders as a complete activity of its own, so a direct link never needs an artificial Home entry.
 
-**Settings.** `SettingsActivitySceneStrategy` handles a `SettingsDetail` on top of the stack. It builds
-a scene of the Settings root and the selected section, with the category list rendered from the
-metadata the section carries. Two panes appear only when each pane fits: at least 280dp for the
-categories, 360dp for the section, and 480dp of height, each multiplied by the font scale. Each pane's width is also padded by the 16dp panel gutters (three across a window without a hinge, two on each side of a vertical hinge), and the gutters are not scaled by font scale. At a
-vertical hinge, each pane must fit on its own side of the fold; at a horizontal hinge the section uses
-the larger half. Selection and Back survive a resize between the two layouts. When the panes do not fit, the section is shown alone, and the root and section are
-separate entries that Back moves between. Because the category list is attached as metadata, a direct
-link to a Settings section still shows its categories on a wide window without adding synthetic stack
-entries or a second view model.
+**Settings.** Settings has one list, the overview: the identity card, device cards and every category
+in the Personal, Privacy & Security, Data & Storage and About groups. It is attached to every Settings
+entry, the root included, as `SettingsActivityCategories`, so the root and the list pane beside a page
+are the same composable; the open category's row is shown selected and scrolled into view. The overview
+never divides itself across a hinge.
+
+`SettingsActivitySceneStrategy` builds a scene when a Settings page is on top, and when only the root is
+on top and the window holds two panes. Two panes appear only when each pane fits: at least 280dp for
+the list, 360dp for the page, and 480dp of height, each multiplied by the font scale. Each pane's width
+is also padded by the 16dp panel gutters (three across a window without a hinge, two on each side of a
+vertical hinge), and the gutters are not scaled by font scale. At a vertical hinge, each pane must fit
+on its own side of the fold, with the list at the start; at a horizontal hinge the page uses the larger
+half. `settingsPanesFit` holds these rules, and both the strategy, from the window, and the layout, from
+its measured bounds, use it.
+
+When the root is on top with room for two panes, the page beside the list is the first category the
+overview lists for this person. The scene adds that category above the root once, and never replaces a page the
+person chose. With two panes the scene's previous entries skip
+the root beneath the page, so Back from a category leaves Settings, and the back arrows in the list and
+the page do the same through `closeSettingsPage` and `leaveSettings`. A page nested under a category
+returns to that category. With one pane, Back from a category returns to the list, and the root fills
+the window as a single column. A resize keeps the stack: shrinking from two panes to one leaves the
+category on top with the list beneath, and growing while the root is on top opens the first category once.
+Choosing another category replaces the open one, and a nested page keeps its category selected. A direct
+link to a Settings page with no root beneath still shows the list pane, because the list is attached as
+metadata and no synthetic stack entries or second view model are needed.
 
 **Framing.** `rememberWorkspaceRouteDecorator` wraps only `Collection` and `Detail` entries in
 `ActivityRouteFrame`, which supplies safe insets, the shared search header and a surface canvas.

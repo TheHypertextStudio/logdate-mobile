@@ -36,7 +36,6 @@ import app.logdate.feature.core.settings.ui.RecoveryPhraseEntrySettingsScreen
 import app.logdate.feature.core.settings.ui.ReminderSettingsFix
 import app.logdate.feature.core.settings.ui.ResetAppSettingsScreen
 import app.logdate.feature.core.settings.ui.ResetSettingsScreen
-import app.logdate.feature.core.settings.ui.SettingsCategoryNavigationScreen
 import app.logdate.feature.core.settings.ui.SettingsOverviewScreen
 import app.logdate.feature.core.settings.ui.StreakSettingsScreen
 import app.logdate.feature.core.settings.ui.SyncSettingsScreen
@@ -44,6 +43,7 @@ import app.logdate.feature.core.settings.ui.TimelineSettingsScreen
 import app.logdate.feature.core.settings.ui.VoiceNotesSettingsScreen
 import app.logdate.feature.core.settings.ui.devices.DevicesScreen
 import app.logdate.feature.core.settings.ui.labs.LabsSettingsScreen
+import app.logdate.feature.core.settings.ui.rememberFirstSettingsCategoryRoute
 import app.logdate.feature.events.ui.calendar.EventsCalendarScreen
 import app.logdate.feature.events.ui.calendarsync.CalendarSyncActivityScreen
 import app.logdate.feature.events.ui.calendarsync.CalendarSyncCalendarsScreen
@@ -80,6 +80,11 @@ fun NavBackStack<NavKey>.navigateToSettings() {
  *   to hide it (iOS / desktop)
  * @param onNavigateToNotifications same shape as [onNavigateToWatch] but for the
  *   Notifications tile (currently unwired on every platform)
+ * @param onNavigateToCategory open a Settings category from the overview, replacing the category
+ *   page already open beside it
+ * @param onLeaveSettings leave Settings from the overview, whichever category is open beside it
+ * @return the overview as the list that accompanies every Settings page, for entries registered
+ *   outside this function
  */
 fun EntryProviderScope<NavKey>.settingsEntries(
     onBack: () -> Unit,
@@ -92,42 +97,42 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     onNavigateToNotifications: (() -> Unit)? = null,
     onNavigateTo: (NavKey) -> Unit,
     onNavigateToCategory: (NavKey) -> Unit = onNavigateTo,
-) {
+    onLeaveSettings: () -> Unit = onBack,
+): SettingsActivityCategories {
     val categories =
-        SettingsActivityCategories { section ->
-            SettingsCategoryNavigationScreen(
+        SettingsActivityCategories(
+            firstCategory = { rememberFirstSettingsCategoryRoute(hasWatch = onNavigateToWatch != null) },
+        ) { section ->
+            SettingsOverviewScreen(
                 selectedSection = section,
-                onNavigateTo = onNavigateToCategory,
-                onBack = onBack,
+                onBack = onLeaveSettings,
                 onNavigateToProfile = onNavigateToProfile,
-                onNavigateToWatch = onNavigateToWatch,
+                onNavigateToAccount = { onNavigateToCategory(AccountSettingsRoute) },
+                onNavigateToDevices = { onNavigateToCategory(DevicesRoute()) },
+                onNavigateToWatch = onNavigateToWatch?.let { { onNavigateToCategory(WatchSettingsRoute) } },
+                onNavigateToReset = { onNavigateToCategory(ResetSettingsRoute) },
+                onNavigateToLocation = { onNavigateToCategory(LocationSettingsRoute) },
+                onNavigateToPrivacy = { onNavigateToCategory(PrivacySettingsRoute) },
+                onNavigateToLibrarySettings = { onNavigateToCategory(LibrarySettingsRoute) },
+                onNavigateToMemories = { onNavigateToCategory(MemoriesSettingsRoute) },
+                onNavigateToVoiceNotes = { onNavigateToCategory(VoiceNotesSettingsRoute) },
+                onNavigateToNotifications = onNavigateToNotifications?.let { { onNavigateToCategory(WatchNotificationSettingsRoute) } },
+                onNavigateToStreaks = { onNavigateToCategory(StreakSettingsRoute) },
+                onNavigateToRewindSettings = { onNavigateToCategory(RewindSettingsRoute) },
+                onNavigateToEventsSettings = { onNavigateToCategory(EventsSettingsRoute) },
+                onNavigateToPeopleSettings = { onNavigateToCategory(PeopleSettingsRoute) },
+                onNavigateToTimeline = { onNavigateToCategory(TimelineSettingsRoute) },
+                onNavigateToSync = { onNavigateToCategory(SyncSettingsRoute) },
+                onNavigateToExport = { onNavigateToCategory(ExportSettingsRoute) },
+                onNavigateToAbout = { onNavigateToCategory(AdvancedSettingsRoute) },
+                onNavigateToCloudAccountCreation = onNavigateToCloudAccountCreation,
+                onNavigateToSignIn = onNavigateToSignIn,
             )
         }
-    taggedEntry<SettingsRoute>(metadata = ActivityPresentation.SettingsRoot.asMetadata()) {
-        SettingsOverviewScreen(
-            onBack = onBack,
-            onNavigateToProfile = onNavigateToProfile,
-            onNavigateToAccount = { onNavigateTo(AccountSettingsRoute) },
-            onNavigateToDevices = { onNavigateTo(DevicesRoute()) },
-            onNavigateToWatch = onNavigateToWatch,
-            onNavigateToReset = { onNavigateTo(ResetSettingsRoute) },
-            onNavigateToLocation = { onNavigateTo(LocationSettingsRoute) },
-            onNavigateToPrivacy = { onNavigateTo(PrivacySettingsRoute) },
-            onNavigateToLibrarySettings = { onNavigateTo(LibrarySettingsRoute) },
-            onNavigateToMemories = { onNavigateTo(MemoriesSettingsRoute) },
-            onNavigateToVoiceNotes = { onNavigateTo(VoiceNotesSettingsRoute) },
-            onNavigateToNotifications = onNavigateToNotifications,
-            onNavigateToStreaks = { onNavigateTo(StreakSettingsRoute) },
-            onNavigateToRewindSettings = { onNavigateTo(RewindSettingsRoute) },
-            onNavigateToEventsSettings = { onNavigateTo(EventsSettingsRoute) },
-            onNavigateToPeopleSettings = { onNavigateTo(PeopleSettingsRoute) },
-            onNavigateToTimeline = { onNavigateTo(TimelineSettingsRoute) },
-            onNavigateToSync = { onNavigateTo(SyncSettingsRoute) },
-            onNavigateToExport = { onNavigateTo(ExportSettingsRoute) },
-            onNavigateToAbout = { onNavigateTo(AdvancedSettingsRoute) },
-            onNavigateToCloudAccountCreation = onNavigateToCloudAccountCreation,
-            onNavigateToSignIn = onNavigateToSignIn,
-        )
+    taggedEntry<SettingsRoute>(
+        metadata = ActivityPresentation.SettingsRoot.asMetadata() + (SETTINGS_CATEGORIES_METADATA_KEY to categories),
+    ) {
+        categories.content(null)
     }
     taggedEntry<AccountSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
         AccountScreen(
@@ -360,6 +365,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
             )
         }
     }
+    return categories
 }
 
 /** Closes a route whose feature is not available, as soon as the route opens. */

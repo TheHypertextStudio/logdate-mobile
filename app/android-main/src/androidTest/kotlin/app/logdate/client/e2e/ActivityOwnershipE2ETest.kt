@@ -20,6 +20,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -53,12 +56,13 @@ import app.logdate.feature.core.settings.navigation.navigateToSettingsCategory
 import app.logdate.feature.core.settings.navigation.settingsDetailMetadata
 import app.logdate.feature.core.settings.ui.LocationSettingsContent
 import app.logdate.feature.core.settings.ui.PrivacySettingsContent
-import app.logdate.feature.core.settings.ui.SettingsCategoryNavigation
 import app.logdate.feature.core.settings.ui.SettingsOverviewContent
 import app.logdate.feature.core.settings.ui.UserProfile
 import app.logdate.navigation.rememberWorkspaceRouteDecorator
 import app.logdate.navigation.scenes.RelatedContentSceneStrategy
 import app.logdate.navigation.scenes.SettingsActivitySceneStrategy
+import app.logdate.navigation.scenes.settingsPanesFit
+import app.logdate.ui.foldable.FoldableSplitLayout
 import app.logdate.ui.navigation.ActivityPresentation
 import app.logdate.ui.navigation.asMetadata
 import app.logdate.ui.navigation.taggedEntry
@@ -86,24 +90,44 @@ class ActivityOwnershipE2ETest {
         val back: () -> Unit = { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
         val categories =
             SettingsActivityCategories { selected ->
-                SettingsCategoryNavigation(
-                    selectedSection = selected,
-                    onNavigateTo = stack::navigateToSettingsCategory,
+                SettingsOverviewContent(
                     onBack = back,
                     onNavigateToProfile = {},
-                    isAuthenticated = true,
+                    onNavigateToAccount = {},
+                    onNavigateToDevices = {},
+                    onNavigateToReset = {},
+                    onNavigateToLocation = { stack.navigateToSettingsCategory(LocationSettingsRoute) },
+                    onNavigateToPrivacy = { stack.navigateToSettingsCategory(PrivacySettingsRoute) },
+                    onNavigateToMemories = {},
+                    onNavigateToSync = {},
+                    onNavigateToExport = {},
+                    userProfile = UserProfile("Willie", "willie", isAuthenticated = true),
+                    selectedSection = selected,
+                    modifier = Modifier.testTag("settings_categories"),
                 )
             }
         compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
         compose.setContent {
             LogDateTheme {
                 CompositionLocalProvider(LocalWorkspaceEnabled provides true) {
+                    val windowSize = LocalWindowInfo.current.containerSize
+                    val density = LocalDensity.current
+                    val settingsPanesFit =
+                        with(density) {
+                            settingsPanesFit(
+                                windowSize.width.toDp(),
+                                windowSize.height.toDp(),
+                                fontScale,
+                                FoldableSplitLayout.None,
+                                LocalLayoutDirection.current,
+                            )
+                        }
                     NavDisplay(
                         backStack = stack,
                         onBack = back,
                         sceneStrategies =
                             listOf(
-                                SettingsActivitySceneStrategy<NavKey>({ true }),
+                                SettingsActivitySceneStrategy<NavKey>({ settingsPanesFit }),
                                 RelatedContentSceneStrategy<NavKey>({ true }),
                             ),
                         entryDecorators =
@@ -188,10 +212,10 @@ class ActivityOwnershipE2ETest {
         if (!wide) {
             compose.onNodeWithTag("privacy_detail").assertIsDisplayed()
             systemBack()
+            compose.onNodeWithTag("settings_overview").assertIsDisplayed()
+            assertHomeAbsent()
+            systemBack()
         }
-        compose.onNodeWithTag("settings_overview").assertIsDisplayed()
-        assertHomeAbsent()
-        systemBack()
         compose.onNodeWithTag("home_context").assertIsDisplayed()
         compose.onAllNodesWithTag("workspace_search").assertCountEquals(1)
         compose.onNodeWithTag("workspace_account").assertIsDisplayed()
