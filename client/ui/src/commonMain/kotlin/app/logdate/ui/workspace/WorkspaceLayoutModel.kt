@@ -144,7 +144,8 @@ private fun resolveLinearComposition(
             (if (fitBrowse) browse.minimumWidth + gutter else 0.dp)
     if (!fitBrowse && !fitInspector) {
         val bounds = PanelBounds(0.dp, 0.dp, width, height)
-        return WorkspaceComposition((if (width >= 600.dp) bounds.inset(gutter) else bounds).limitWidth(focus.maximumWidth))
+        val wideBounds = PanelBounds(gutter, 0.dp, (width - gutter * 2).coerceAtLeast(0.dp), (height - gutter).coerceAtLeast(0.dp))
+        return WorkspaceComposition((if (width >= 600.dp) wideBounds else bounds).limitWidth(focus.maximumWidth))
     }
     val supporting = listOfNotNull(browse.takeIf { fitBrowse }, inspector.takeIf { fitInspector })
     var remaining = available - focus.minimumWidth - supporting.fold(0.dp) { total, constraint -> total + constraint.minimumWidth + gutter }
@@ -158,10 +159,11 @@ private fun resolveLinearComposition(
     val browseWidth = browse?.takeIf { fitBrowse }?.let(::supportingWidth)
     val inspectorWidth = inspector?.takeIf { fitInspector }?.let(::supportingWidth)
     val focusWidth = available - (browseWidth?.plus(gutter) ?: 0.dp) - (inspectorWidth?.plus(gutter) ?: 0.dp)
-    val contentHeight = (height - gutter * 2).coerceAtLeast(0.dp)
+    // WorkspaceAppBar owns the top spacing above workspace panels; do not duplicate gutter on top.
+    val contentHeight = (height - gutter).coerceAtLeast(0.dp)
     var x = gutter
 
-    fun nextBounds(panelWidth: Dp): PanelBounds = PanelBounds(x, gutter, panelWidth, contentHeight).also { x += panelWidth + gutter }
+    fun nextBounds(panelWidth: Dp): PanelBounds = PanelBounds(x, 0.dp, panelWidth, contentHeight).also { x += panelWidth + gutter }
     val leadingBrowse = browseWidth?.takeIf { browseOnStart }?.let(::nextBounds)
     val focusBounds = nextBounds(focusWidth.coerceAtMost(focus.maximumWidth ?: focusWidth))
     val browseBounds = leadingBrowse ?: browseWidth?.let(::nextBounds)
