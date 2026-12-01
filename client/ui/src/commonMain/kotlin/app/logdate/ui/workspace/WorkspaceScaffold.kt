@@ -355,7 +355,7 @@ private fun RailJournals(journals: WorkspaceRailJournals) {
         stringResource(Res.string.workspace_journals_label),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = RAIL_ITEM_INSET, top = Spacing.lg, bottom = Spacing.sm),
+        modifier = Modifier.padding(start = RAIL_ITEM_INSET, top = Spacing.xs, bottom = 0.dp),
     )
     journals.items.take(WorkspaceRailJournals.MAX_VISIBLE).forEach { journal ->
         WideNavigationRailItem(

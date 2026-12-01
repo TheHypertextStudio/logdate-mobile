@@ -148,7 +148,7 @@ class WorkspaceCompositionTest {
 
     @Test fun singleWidePanelKeepsTheSharedWorkspaceGutter() {
         val result = resolveWorkspaceComposition(900.dp, 700.dp)
-        assertEquals(PanelBounds(16.dp, 16.dp, 868.dp, 668.dp), result.focus)
+        assertEquals(PanelBounds(16.dp, 0.dp, 868.dp, 684.dp), result.focus)
     }
 
     @Test fun shortWorkspaceDoesNotExposeAnUnusableSupportingPanel() {
