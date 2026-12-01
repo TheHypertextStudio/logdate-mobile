@@ -3,6 +3,7 @@
 package app.logdate.feature.location.timeline.ui.history
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -22,17 +23,13 @@ import androidx.compose.material.icons.automirrored.filled.DirectionsBike
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Train
-import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,16 +54,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.logdate.client.text.asString
 import app.logdate.shared.model.location.TravelMode
 import app.logdate.ui.audio.MomentAudioCard
 import app.logdate.ui.handwriting.HandwritingPreview
+import app.logdate.ui.theme.Spacing
+import app.logdate.ui.timeline.newstuff.TimelineMemoryTextBlock
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_add_memory
 import logdate.client.feature.location.timeline.generated.resources.history_add_visit_chip
 import logdate.client.feature.location.timeline.generated.resources.history_details
-import logdate.client.feature.location.timeline.generated.resources.history_open_memory
 import logdate.client.feature.location.timeline.generated.resources.history_overflow_count
 import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
@@ -207,16 +204,16 @@ private fun HistoryVisit(
             val overflow = visualMemories.size - shown.size
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 items(shown, key = { it.id }) { memory ->
-                    Surface(onClick = { actions.onOpenMemory(memory.id) }, shape = MaterialTheme.shapes.small, color = Color.Transparent) {
-                        HistoryMemoryThumbnail(memory.thumbnailUri.orEmpty(), memory.kind == HistoryMemoryKind.Video, 56.dp)
+                    Surface(onClick = { actions.onOpenMemory(memory.id) }, shape = RoundedCornerShape(12.dp), color = Color.Transparent) {
+                        HistoryMemoryThumbnail(memory.thumbnailUri.orEmpty(), memory.kind == HistoryMemoryKind.Video, 64.dp)
                     }
                 }
                 if (overflow > 0) {
                     item(key = "overflow") {
                         Surface(
                             onClick = { actions.onOpenDetail(item.id) },
-                            modifier = Modifier.size(56.dp),
-                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.size(64.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         ) {
@@ -276,55 +273,59 @@ internal fun HistoryMemoryPreview(
     onOpenMemory: (Uuid) -> Unit,
 ) {
     if (memory.kind == HistoryMemoryKind.Audio && memory.audio != null) {
-        Column(Modifier.fillMaxWidth()) {
-            MomentAudioCard(audio = memory.audio, timeOfDay = null, modifier = Modifier.fillMaxWidth())
-            TextButton(onClick = { onOpenMemory(memory.id) }, modifier = Modifier.align(Alignment.End)) {
-                Text(stringResource(Res.string.history_open_memory))
+        MomentAudioCard(
+            audio = memory.audio,
+            timeOfDay = null,
+            modifier = Modifier.fillMaxWidth().clickable { onOpenMemory(memory.id) },
+        )
+        return
+    }
+    if (memory.thumbnailUri != null) {
+        Surface(
+            onClick = { onOpenMemory(memory.id) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Row(
+                Modifier.padding(Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HistoryMemoryThumbnail(memory.thumbnailUri, memory.kind == HistoryMemoryKind.Video, 56.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        memory.title.asString(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val supporting = memory.supportingText?.asString().orEmpty()
+                    if (supporting.isNotBlank()) {
+                        Text(supporting, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
         return
     }
-    Surface(
-        onClick = { onOpenMemory(memory.id) },
-        modifier = Modifier.fillMaxWidth(),
-        color = Color.Transparent,
-        contentColor = LocalContentColor.current,
-    ) {
-        Row(
-            Modifier.heightIn(min = 44.dp).padding(vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    if (memory.handwriting != null && !memory.handwritingUnreadable) {
+        Surface(
+            onClick = { onOpenMemory(memory.id) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            if (memory.thumbnailUri != null) {
-                HistoryMemoryThumbnail(memory.thumbnailUri, memory.kind == HistoryMemoryKind.Video, 56.dp)
-            } else if (memory.handwriting != null && !memory.handwritingUnreadable) {
-                HandwritingPreview(memory.handwriting, Modifier.size(56.dp).clip(MaterialTheme.shapes.small))
-            } else {
-                Icon(
-                    when (memory.kind) {
-                        HistoryMemoryKind.Text -> Icons.AutoMirrored.Filled.Notes
-                        HistoryMemoryKind.Image -> Icons.Default.Photo
-                        HistoryMemoryKind.Audio -> Icons.Default.Mic
-                        HistoryMemoryKind.Video -> Icons.Default.Videocam
-                    },
-                    null,
-                    Modifier.size(20.dp),
-                    tint = LocalContentColor.current.copy(alpha = 0.78f),
-                )
-            }
-            val supporting = memory.supportingText?.asString().orEmpty()
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    memory.title.asString(),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
-                    color = LocalContentColor.current.copy(alpha = 0.78f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (supporting.isNotBlank()) Text(supporting, style = MaterialTheme.typography.bodySmall)
-            }
+            HandwritingPreview(memory.handwriting, Modifier.fillMaxWidth().height(96.dp).padding(Spacing.sm))
         }
+        return
     }
+    TimelineMemoryTextBlock(
+        text = memory.title.asString(),
+        maxLines = 3,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        onClick = { onOpenMemory(memory.id) },
+    )
 }
 
 internal fun travelModeIcon(mode: TravelMode?): ImageVector =

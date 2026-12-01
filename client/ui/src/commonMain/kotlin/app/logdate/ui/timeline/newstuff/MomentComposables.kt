@@ -466,11 +466,30 @@ private fun PersonAvatarRow(
 }
 
 @Composable
+fun MomentMediaCollage(
+    media: List<MomentMediaUiState>,
+    modifier: Modifier = Modifier,
+    emphasized: Boolean = false,
+    showOverflowBadge: Boolean = true,
+    onOpenNote: (Uuid) -> Unit = {},
+) {
+    MomentMediaGrid(
+        media = media,
+        layoutMode = TimelineDayLayoutMode.COMPACT,
+        emphasized = emphasized,
+        showOverflowBadge = showOverflowBadge,
+        modifier = modifier,
+        onOpenNote = onOpenNote,
+    )
+}
+
+@Composable
 internal fun MomentMediaGrid(
     media: List<MomentMediaUiState>,
     layoutMode: TimelineDayLayoutMode,
     emphasized: Boolean,
     modifier: Modifier = Modifier,
+    showOverflowBadge: Boolean = false,
     onOpenNote: (Uuid) -> Unit = {},
 ) {
     when (media.size) {
@@ -533,14 +552,32 @@ internal fun MomentMediaGrid(
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                     modifier = Modifier.weight(1f),
                 ) {
-                    media.drop(1).take(2).forEach { item ->
-                        TimelineMediaTile(
-                            media = TimelineMediaItemUiState(uri = item.uri, isVideo = item.isVideo),
-                            onOpenNote = onOpenNote,
-                            noteId = item.noteId,
-                            aspectRatio = 1.2f,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                    val tail = media.drop(1).take(2)
+                    val hiddenCount = (media.size - 3).coerceAtLeast(0)
+                    tail.forEachIndexed { index, item ->
+                        Box(Modifier.fillMaxWidth()) {
+                            TimelineMediaTile(
+                                media = TimelineMediaItemUiState(uri = item.uri, isVideo = item.isVideo),
+                                onOpenNote = onOpenNote,
+                                noteId = item.noteId,
+                                aspectRatio = 1.2f,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            if (showOverflowBadge && hiddenCount > 0 && index == tail.lastIndex) {
+                                Surface(
+                                    color = Color.Black.copy(alpha = 0.65f),
+                                    contentColor = Color.White,
+                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.sm),
+                                ) {
+                                    Text(
+                                        text = "+$hiddenCount",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

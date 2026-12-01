@@ -3,19 +3,24 @@
 package app.logdate.feature.location.timeline.ui.history
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EditLocationAlt
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.FilledTonalButton
@@ -23,6 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -92,29 +98,25 @@ fun HumanLocationHistoryDetailContent(
 ) {
     Column(
         modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                item.title.asString(),
-                Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            IconButton(onClick = actions.onCloseDetail) { Icon(Icons.Default.Close, stringResource(Res.string.history_close)) }
-        }
-        val supporting = item.supportingText?.asString().orEmpty()
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(item.timeLabel.asString(), style = MaterialTheme.typography.labelLarge)
-            if (supporting.isNotBlank()) {
-                Text(
-                    supporting,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        HistoryDetailHeader(item, actions.onCloseDetail)
+        if (!item.isApproximate && item.disambiguationCandidates.isNotEmpty() && actions.onConfirmPlace != null) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                item.disambiguationCandidates.forEach { chip ->
+                    SuggestionChip(
+                        onClick = { actions.onConfirmPlace.invoke(item.id, chip.place) },
+                        icon = if (chip.isConfirmation) ({ Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }) else null,
+                        label = { Text(chip.label.asString(), style = MaterialTheme.typography.labelMedium) },
+                    )
+                }
             }
         }
-        item.memories.forEach { HistoryMemoryPreview(it, actions.onOpenMemory) }
+        HistoryMemoriesShowcase(
+            memories = item.memories,
+            onOpenMemory = actions.onOpenMemory,
+            emphasized = true,
+        )
         if (item.kind == HistoryItemKind.Visit) {
             FilledTonalButton(onClick = { actions.onEdit(item.id, HistoryEditAction.AddMemory) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Add, null, Modifier.size(20.dp))
@@ -131,6 +133,59 @@ fun HumanLocationHistoryDetailContent(
             TextButton(onClick = onRequestDelete, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text(stringResource(Res.string.history_delete), color = MaterialTheme.colorScheme.error)
             }
+        }
+    }
+}
+
+@Composable
+private fun HistoryDetailHeader(
+    item: HistoryItemUi,
+    onCloseDetail: () -> Unit,
+) {
+    val badgeIcon =
+        when (item.kind) {
+            HistoryItemKind.Visit -> categoryIcon(item.placeCategory)
+            HistoryItemKind.Journey -> travelModeIcon(item.travelMode)
+            HistoryItemKind.Gap -> Icons.Default.MoreHoriz
+        }
+    val supporting = item.supportingText?.asString().orEmpty()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Surface(
+            modifier = Modifier.padding(top = 2.dp).size(40.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(badgeIcon, null, Modifier.size(20.dp))
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                item.title.asString(),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                item.timeLabel.asString(),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            if (supporting.isNotBlank()) {
+                Text(
+                    supporting,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        IconButton(onClick = onCloseDetail) {
+            Icon(Icons.Default.Close, stringResource(Res.string.history_close))
         }
     }
 }
