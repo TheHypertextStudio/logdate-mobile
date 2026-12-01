@@ -24,7 +24,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Text and its pending state use the same memory-block surface and framing. */
 @Composable
-internal fun TimelineMemoryTextBlock(
+fun TimelineMemoryTextBlock(
     text: String?,
     modifier: Modifier = Modifier,
     emphasized: Boolean = false,

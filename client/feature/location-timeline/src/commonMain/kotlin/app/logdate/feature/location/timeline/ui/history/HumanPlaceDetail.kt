@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -266,18 +264,14 @@ internal fun HumanPlaceDetail(
                     }
                 }
 
-                val visualMemories =
-                    row?.memories.orEmpty().filter {
-                        (it.kind == HistoryMemoryKind.Image || it.kind == HistoryMemoryKind.Video) && it.thumbnailUri != null
-                    }
-                if (visualMemories.isNotEmpty()) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(visualMemories, key = { it.id.toString() }) { memory ->
-                            Surface(onClick = { onMemory(memory.id) }, color = Color.Transparent, shape = MaterialTheme.shapes.small) {
-                                HistoryMemoryThumbnail(memory.thumbnailUri.orEmpty(), memory.kind == HistoryMemoryKind.Video, 72.dp)
-                            }
-                        }
-                    }
+                val placeMemories = row?.memories.orEmpty()
+                if (placeMemories.isNotEmpty()) {
+                    Text(stringResource(Res.string.history_memories_heading), style = MaterialTheme.typography.titleMedium)
+                    HistoryMemoriesShowcase(
+                        memories = placeMemories,
+                        onOpenMemory = onMemory,
+                        emphasized = false,
+                    )
                 }
 
                 Text(stringResource(Res.string.history_visits_heading), style = MaterialTheme.typography.titleMedium)
@@ -292,12 +286,6 @@ internal fun HumanPlaceDetail(
                             ),
                         )
                     }
-                }
-
-                val otherMemories = row?.memories.orEmpty().filterNot { it in visualMemories }
-                if (otherMemories.isNotEmpty()) {
-                    Text(stringResource(Res.string.history_memories_heading), style = MaterialTheme.typography.titleMedium)
-                    otherMemories.forEach { HistoryMemoryPreview(it, onMemory) }
                 }
 
                 if (snapshot.places.any { it.id == placeId }) {
