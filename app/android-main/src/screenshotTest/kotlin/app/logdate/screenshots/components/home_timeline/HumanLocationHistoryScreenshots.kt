@@ -1,7 +1,9 @@
 @file:Suppress("ktlint:standard:function-naming", "ktlint:standard:package-name")
+@file:OptIn(coil3.annotation.ExperimentalCoilApi::class)
 
 package app.logdate.screenshots.components.home_timeline
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -9,7 +11,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import app.logdate.client.text.UiText
 import app.logdate.feature.location.timeline.ui.history.HistoryItemKind
@@ -34,6 +39,9 @@ import app.logdate.shared.model.location.PlaceVisit
 import app.logdate.shared.model.location.SemanticPlace
 import app.logdate.shared.model.location.TravelMode
 import app.logdate.ui.timeline.MomentAudioUiState
+import coil3.asImage
+import coil3.compose.AsyncImagePreviewHandler
+import coil3.compose.LocalAsyncImagePreviewHandler
 import com.android.tools.screenshot.PreviewTest
 import kotlinx.datetime.LocalDate
 import logdate.client.feature.location.timeline.generated.resources.Res
@@ -309,23 +317,36 @@ fun HumanLocationHistoryDetailScreenshot() = HistoryDetailScene("cafe-morning")
 fun HumanLocationHistoryAudioScreenshot() = HistoryDetailScene("library")
 
 @Composable
+private fun WithSamplePreviewImages(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val image =
+        remember(context) {
+            BitmapFactory.decodeResource(context.resources, app.logdate.client.R.drawable.workspace_sample_photo).asImage()
+        }
+    val handler = remember(image) { AsyncImagePreviewHandler { image } }
+    CompositionLocalProvider(LocalAsyncImagePreviewHandler provides handler, content = content)
+}
+
+@Composable
 private fun HistoryScene(
     state: HumanLocationHistoryState,
     darkTheme: Boolean = false,
 ) {
     ScreenshotTheme(darkTheme = darkTheme) {
-        HumanLocationHistoryContent(
-            state,
-            HumanLocationHistoryActions(
-                onSelectDate = {},
-                onJumpToToday = {},
-                onConfirmPlace = { _, _ -> },
-                onPlacesCategoryFilter = {},
-                onPlacesSort = {},
-            ),
-            mapContent = { modifier -> HistoryMapFixture(modifier) },
-            toolbarActions = { IconButton(onClick = {}) { Icon(Icons.Default.MoreVert, "More location options") } },
-        )
+        WithSamplePreviewImages {
+            HumanLocationHistoryContent(
+                state,
+                HumanLocationHistoryActions(
+                    onSelectDate = {},
+                    onJumpToToday = {},
+                    onConfirmPlace = { _, _ -> },
+                    onPlacesCategoryFilter = {},
+                    onPlacesSort = {},
+                ),
+                mapContent = { modifier -> HistoryMapFixture(modifier) },
+                toolbarActions = { IconButton(onClick = {}) { Icon(Icons.Default.MoreVert, "More location options") } },
+            )
+        }
     }
 }
 
@@ -396,12 +417,14 @@ fun HumanLocationHistoryEmptyPlacesScreenshot() = HistoryScene(historyDay.copy(t
 @Composable
 private fun HistoryDetailScene(id: String) {
     ScreenshotTheme {
-        Surface(Modifier.fillMaxSize()) {
-            HumanLocationHistoryDetailContent(
-                item = historyDay.items.first { it.id == id },
-                actions = HumanLocationHistoryActions(),
-                onRequestDelete = {},
-            )
+        WithSamplePreviewImages {
+            Surface(Modifier.fillMaxSize()) {
+                HumanLocationHistoryDetailContent(
+                    item = historyDay.items.first { it.id == id },
+                    actions = HumanLocationHistoryActions(),
+                    onRequestDelete = {},
+                )
+            }
         }
     }
 }
