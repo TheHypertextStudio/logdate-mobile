@@ -2,13 +2,16 @@ package app.logdate.client.media.audio
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
@@ -239,6 +242,40 @@ internal class RecordingDraftLifecycleTest : RecordingManagerTestFixture() {
             advanceUntilIdle()
             assertTrue(notifications.isEmpty())
             assertFalse(controller.microphoneActive)
+        }
+
+    @Test
+    fun `draft preparation timeout fails start cleanly and leaves manager reusable`() =
+        testScope.runTest {
+            val staleDraft = Uuid.random()
+            var shouldTimeout = true
+            val session =
+                object : SuccessfulSession() {
+                    override var draftId: Uuid? = staleDraft
+
+                    override suspend fun prepare(
+                        blockId: Uuid,
+                        path: String,
+                    ) {
+                        if (shouldTimeout) {
+                            withTimeout(1L) { delay(1_000L) }
+                        }
+                        draftId = id
+                    }
+                }
+            val manager = buildManager(draftSession = session)
+
+            val started = manager.startRecording(Uuid.random())
+            assertFalse(started)
+            assertFalse(manager.isRecording)
+            assertNull(manager.currentRecordingTargetNoteId)
+            assertNull(manager.currentRecordingDraftId)
+            assertEquals(1, controller.shutdownCalls)
+
+            shouldTimeout = false
+            startAndConfirm(manager, Uuid.random())
+            assertEquals(session.id, manager.currentRecordingDraftId)
+            manager.stopRecording()
         }
 
     private open class SuccessfulSession : RecordingDraftLifecycle {

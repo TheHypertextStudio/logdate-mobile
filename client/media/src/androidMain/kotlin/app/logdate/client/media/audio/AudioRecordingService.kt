@@ -234,6 +234,16 @@ class AudioRecordingService : Service() {
         outputPath: String?,
         inputDeviceId: String?,
     ) {
+        mutableRecordingState.update {
+            it.copy(
+                isRecording = false,
+                isPaused = false,
+                pausedByInterruption = false,
+                recordedFilePath = null,
+                failureMessage = null,
+                quietSaveTriggered = false,
+            )
+        }
         try {
             val notification = notificationHandler.createRecordingNotification(true, System.currentTimeMillis())
 

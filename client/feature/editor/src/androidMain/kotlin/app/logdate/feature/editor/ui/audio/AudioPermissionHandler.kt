@@ -13,21 +13,22 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.logdate.client.permissions.PermissionManager
 import app.logdate.client.permissions.PermissionType
 import io.github.aakira.napier.Napier
-import kotlinx.coroutines.launch
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.allow_microphone_access
 import logdate.client.feature.editor.generated.resources.editor_audio_permission_request_description
@@ -47,6 +48,7 @@ import org.koin.compose.koinInject
 actual fun AudioPermissionWrapper(content: @Composable () -> Unit) {
     // Get permission manager from Koin
     val permissionManager: PermissionManager = koinInject()
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     // Track permission state
     var permissionState by remember {
@@ -56,15 +58,30 @@ actual fun AudioPermissionWrapper(content: @Composable () -> Unit) {
     }
 
     var showRationale by remember { mutableStateOf(false) }
+    var hasRequestedPermission by remember { mutableStateOf(false) }
+
+    val refreshPermissionState = {
+        val granted = permissionManager.isPermissionGranted(PermissionType.MICROPHONE)
+        permissionState = granted
+        showRationale = !granted && permissionManager.shouldShowRationale(PermissionType.MICROPHONE)
+    }
 
     // Check permissions on initial load
     LaunchedEffect(Unit) {
-        permissionState = permissionManager.isPermissionGranted(PermissionType.MICROPHONE)
-
-        showRationale = !permissionState &&
-            permissionManager.shouldShowRationale(PermissionType.MICROPHONE)
-
+        refreshPermissionState()
         Napier.d("Initial microphone permission state: $permissionState")
+    }
+
+    // Re-check when returning from system settings or a system permission dialog.
+    DisposableEffect(lifecycleOwner, permissionManager) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    refreshPermissionState()
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     // Create permission launcher for microphone permission
@@ -73,6 +90,7 @@ actual fun AudioPermissionWrapper(content: @Composable () -> Unit) {
             ActivityResultContracts.RequestPermission(),
         ) { isGranted: Boolean ->
             Napier.d("Microphone permission result: $isGranted")
+            hasRequestedPermission = true
             permissionState = isGranted
             if (!isGranted) {
                 showRationale = permissionManager.shouldShowRationale(PermissionType.MICROPHONE)
@@ -90,6 +108,7 @@ actual fun AudioPermissionWrapper(content: @Composable () -> Unit) {
         content()
     } else {
         // Permissions not granted, show request UI
+        val openAppSettings = hasRequestedPermission && !showRationale
         Box(
             modifier =
                 Modifier
@@ -103,7 +122,7 @@ actual fun AudioPermissionWrapper(content: @Composable () -> Unit) {
             ) {
                 Text(
                     text =
-                        if (showRationale) {
+                        if (openAppSettings || showRationale) {
                             stringResource(Res.string.editor_audio_permission_settings_rationale)
                         } else {
                             stringResource(Res.string.editor_audio_permission_request_description)
@@ -114,7 +133,7 @@ actual fun AudioPermissionWrapper(content: @Composable () -> Unit) {
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                if (showRationale) {
+                if (openAppSettings) {
                     Button(
                         onClick = {
                             permissionManager.openAppSettings()

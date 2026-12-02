@@ -21,6 +21,17 @@ class InstallTimeAudioTaggingServiceTest {
         }
 
     @Test
+    fun linkageErrorWhenLoadingInstallTimeFeatureReportsTaggingUnavailable() =
+        runTest {
+            val service =
+                InstallTimeAudioTaggingService {
+                    throw UnsatisfiedLinkError("libsherpa-onnx-jni.so missing")
+                }
+
+            assertEquals(AudioTaggingResult.Unavailable, service.tagAudio("recording.m4a").first())
+        }
+
+    @Test
     fun installedFeatureForwardsTaggingResults() =
         runTest {
             val service = InstallTimeAudioTaggingService { FakeAudioTaggingService }

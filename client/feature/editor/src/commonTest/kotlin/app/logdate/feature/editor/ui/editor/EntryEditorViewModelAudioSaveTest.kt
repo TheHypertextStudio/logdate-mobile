@@ -731,6 +731,25 @@ class EntryEditorViewModelAudioSaveTest {
             assertTrue(saved.any { it is JournalNote.Audio })
         }
 
+    @Test
+    fun `stale recording update without file path does not overwrite persisted recording path`() =
+        testScope.runTest {
+            val viewModel = buildViewModel()
+            viewModel.editorState.first()
+            val persistedPath = "/audio_notes/recording_123.m4a"
+            val persistedState = AudioCaptureState.Recording(filePath = persistedPath)
+            val audio = viewModel.seedAudioBlock(persistedState)
+            advanceUntilIdle()
+
+            viewModel.updateBlock(audio.copy(captureState = AudioCaptureState.Recording(filePath = null)))
+            advanceUntilIdle()
+
+            val stored =
+                viewModel.editorState.value.blocks
+                    .single { it.id == audio.id } as AudioBlockUiState
+            assertEquals(persistedState, stored.captureState)
+        }
+
     private class RecordingAudioBlockFinalizer : AudioBlockFinalizer {
         private val responses = mutableMapOf<Uuid, AudioCaptureState>()
         var invocationCount = 0
