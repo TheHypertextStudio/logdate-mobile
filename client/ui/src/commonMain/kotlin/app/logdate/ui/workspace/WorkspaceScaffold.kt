@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -310,7 +311,10 @@ private fun WorkspaceNavigationRail(
         }
     }
     val items: @Composable () -> Unit = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = if (railExpanded) Arrangement.Top else Arrangement.spacedBy(4.dp),
+        ) {
             destinations.forEach { destination ->
                 val isSelected = selectedKey == destination.key
                 WideNavigationRailItem(
@@ -327,11 +331,13 @@ private fun WorkspaceNavigationRail(
             if (railExpanded && !modal && journals != null) RailJournals(journals)
         }
     }
+    val railContentPadding = PaddingValues(top = Spacing.sm, bottom = Spacing.md)
     if (modal) {
         ModalWideNavigationRail(
             state = state,
             colors = WideNavigationRailDefaults.colors(containerColor = containerColor),
             windowInsets = WindowInsets(0, 0, 0, 0),
+            contentPadding = railContentPadding,
             header = header,
             modifier = Modifier.fillMaxHeight(),
             content = items,
@@ -341,6 +347,7 @@ private fun WorkspaceNavigationRail(
             state = state,
             colors = WideNavigationRailDefaults.colors(containerColor = containerColor),
             windowInsets = WindowInsets(0, 0, 0, 0),
+            contentPadding = railContentPadding,
             header = header,
             modifier = Modifier.fillMaxHeight(),
             content = items,
@@ -355,7 +362,7 @@ private fun RailJournals(journals: WorkspaceRailJournals) {
         stringResource(Res.string.workspace_journals_label),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = RAIL_ITEM_INSET, top = Spacing.xs, bottom = 0.dp),
+        modifier = Modifier.padding(start = RAIL_ITEM_INSET + 16.dp, top = Spacing.md, bottom = Spacing.xs),
     )
     journals.items.take(WorkspaceRailJournals.MAX_VISIBLE).forEach { journal ->
         WideNavigationRailItem(

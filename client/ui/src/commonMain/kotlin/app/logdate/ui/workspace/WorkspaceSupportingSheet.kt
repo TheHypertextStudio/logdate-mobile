@@ -198,7 +198,7 @@ fun WorkspaceSupportingSheet(
                                             true
                                         }
                                     }
-                                }.padding(horizontal = Spacing.lg),
+                                }.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm),
                         ) {
                             if (header != null) {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
