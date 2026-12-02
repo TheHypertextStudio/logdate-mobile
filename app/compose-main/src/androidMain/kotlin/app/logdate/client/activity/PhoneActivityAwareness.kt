@@ -32,8 +32,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.koin.core.context.GlobalContext
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -184,13 +183,7 @@ class PhoneActivityAwareness(
 }
 
 /** Hands each transition Play services reports to the phone's [ActivityTracker]. */
-class PhoneActivityTransitionReceiver :
-    BroadcastReceiver(),
-    KoinComponent {
-    private val tracker: ActivityTracker by inject()
-    private val registration: PhoneActivityRegistration by inject()
-    private val scope: CoroutineScope by inject()
-
+class PhoneActivityTransitionReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
@@ -206,6 +199,14 @@ class PhoneActivityTransitionReceiver :
                 activityTransitionOf(event.activityType, event.transitionType, event.elapsedRealTimeNanos, now, elapsedNow)
             }
         if (transitions.isEmpty()) return
+        val koin = GlobalContext.getOrNull()
+        if (koin == null) {
+            Napier.w("Koin context was not initialized; skipping phone activity transition.")
+            return
+        }
+        val tracker = koin.get<ActivityTracker>()
+        val registration = koin.get<PhoneActivityRegistration>()
+        val scope = koin.get<CoroutineScope>()
         val pending = goAsync()
         scope.launch {
             try {

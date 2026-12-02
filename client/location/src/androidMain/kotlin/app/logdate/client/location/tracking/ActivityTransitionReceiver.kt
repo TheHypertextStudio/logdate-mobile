@@ -16,42 +16,44 @@ import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionResult
 import com.google.android.gms.location.DetectedActivity
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.koin.core.context.GlobalContext
 import org.koin.core.qualifier.named
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.nanoseconds
 
 /** Saves transition evidence even when there is no running service instance. */
-class ActivityTransitionReceiver :
-    BroadcastReceiver(),
-    KoinComponent {
-    private val ownerProvider: CanonicalOwnerProvider by inject()
-    private val repository: ActivityHistoryRepository by inject()
-    private val settingsRepository: LocationTrackingSettingsRepository by inject()
-    private val deviceIdProvider: DeviceIdProvider by inject()
-    private val clock: Clock by inject()
-    private val dispatcher: CoroutineDispatcher by inject(named("io-dispatcher"))
-
+class ActivityTransitionReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
         if (!ActivityTransitionResult.hasResult(intent)) return
         val result = ActivityTransitionResult.extractResult(intent) ?: return
+        val koin = GlobalContext.getOrNull()
+        if (koin == null) {
+            Napier.w("Koin context was not initialized; skipping activity transition update.")
+            return
+        }
+        val clock = koin.get<Clock>()
+        val dispatcher = koin.get<CoroutineDispatcher>(named("io-dispatcher"))
         val recordedAt = clock.now()
         val elapsedNow = SystemClock.elapsedRealtimeNanos()
         val zoneId = TimeZone.currentSystemDefault().id
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + dispatcher).launch {
             try {
+                val settingsRepository = koin.get<LocationTrackingSettingsRepository>()
                 val settings = settingsRepository.getSettings()
                 if (!settings.backgroundTrackingEnabled || settings.captureMode != LocationCaptureMode.ACTIVE) return@launch
+                val ownerProvider = koin.get<CanonicalOwnerProvider>()
+                val repository = koin.get<ActivityHistoryRepository>()
+                val deviceIdProvider = koin.get<DeviceIdProvider>()
                 val ownerId = ownerProvider.getCanonicalOwnerId()
                 val deviceId = deviceIdProvider.getDeviceId().value.toString()
                 for (event in result.transitionEvents) {
@@ -80,6 +82,8 @@ class ActivityTransitionReceiver :
                         ActivityAwareLocationService.instance?.onActivityTransition(event.activityType, event.transitionType, timestamp)
                     }
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 Napier.w("Failed to receive activity transitions", error)
             } finally {

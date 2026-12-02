@@ -49,8 +49,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.koin.core.Koin
+import org.koin.core.context.GlobalContext
 import org.koin.core.qualifier.named
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -112,9 +112,7 @@ private fun isForegroundServiceStartNotAllowedApi31(error: Throwable): Boolean =
  * with the appropriate [LocationProfile]. When the activity recognition permission is not
  * granted, falls back to the [LocationProfile.ON_FOOT] profile permanently.
  */
-class ActivityAwareLocationService :
-    Service(),
-    KoinComponent {
+class ActivityAwareLocationService : Service() {
     companion object {
         const val ACTION_START = "app.logdate.location.action.START_ACTIVITY_AWARE_TRACKING"
         const val ACTION_STOP = "app.logdate.location.action.STOP_ACTIVITY_AWARE_TRACKING"
@@ -141,15 +139,31 @@ class ActivityAwareLocationService :
             private set
     }
 
-    private val ioDispatcher: CoroutineDispatcher by inject(named("io-dispatcher"))
-    private val serviceScope by lazy { CoroutineScope(SupervisorJob() + ioDispatcher) }
+    private var serviceScope: CoroutineScope? = null
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
-    private val settings: LocationTrackingSettingsRepository by inject()
-    private val locationTracker: LocationTracker by inject()
-    private val permissionManager: PermissionManager by inject()
-    private val readingRecorder by lazy { LocationReadingRecorder(serviceScope, settings, locationTracker) }
-    private val activityHistoryRepository: ActivityHistoryRepository? by lazy { getKoin().getOrNull<ActivityHistoryRepository>() }
-    private val deviceIdProvider: DeviceIdProvider? by lazy { getKoin().getOrNull<DeviceIdProvider>() }
+    private var readingRecorder: LocationReadingRecorder? = null
+
+    private fun currentKoin(): Koin? = GlobalContext.getOrNull()
+
+    private fun currentClock(): Clock = currentKoin()?.getOrNull() ?: Clock.System
+
+    private fun ensureServiceScope(koin: Koin): CoroutineScope =
+        serviceScope ?: CoroutineScope(SupervisorJob() + koin.get<CoroutineDispatcher>(named("io-dispatcher"))).also {
+            serviceScope = it
+        }
+
+    private fun recordReadings(readings: List<LocationReading>) {
+        if (readings.isEmpty()) return
+        val koin = currentKoin() ?: return
+        val recorder =
+            readingRecorder
+                ?: LocationReadingRecorder(
+                    ensureServiceScope(koin),
+                    koin.get<LocationTrackingSettingsRepository>(),
+                    koin.get<LocationTracker>(),
+                ).also { readingRecorder = it }
+        recorder.record(readings)
+    }
 
     private lateinit var fusedLocationClient: FusedLocationProviderClient
     private lateinit var activityRecognitionClient: ActivityRecognitionClient
@@ -164,7 +178,6 @@ class ActivityAwareLocationService :
 
     @Volatile
     private var currentActivitySince: Instant? = null
-    private val clock: Clock by inject()
     private var activityTransitionPendingIntent: PendingIntent? = null
 
     override fun onCreate() {
@@ -196,7 +209,9 @@ class ActivityAwareLocationService :
 
     override fun onDestroy() {
         stopTracking()
-        serviceScope.cancel()
+        serviceScope?.cancel()
+        serviceScope = null
+        readingRecorder = null
         instance = null
         super.onDestroy()
     }
@@ -209,7 +224,7 @@ class ActivityAwareLocationService :
     fun onActivityTransition(
         activityType: Int,
         transitionType: Int,
-        observedAt: Instant = clock.now(),
+        observedAt: Instant = currentClock().now(),
     ) {
         if (currentActivitySince?.let { observedAt < it } == true) return
         currentActivitySince = observedAt
@@ -247,14 +262,19 @@ class ActivityAwareLocationService :
         settlingTracker.reset()
         removeStayExitGeofence()
         currentActivityType = "ON_FOOT"
-        currentActivitySince = clock.now()
+        currentActivitySince = currentClock().now()
         mainHandler.post {
             applyLocationProfile(LocationProfile.ON_FOOT)
         }
-        triggeringLocation?.let(::toReading)?.let { readingRecorder.record(listOf(it)) }
+        triggeringLocation?.let(::toReading)?.let { recordReadings(listOf(it)) }
     }
 
     private fun startTracking() {
+        if (currentKoin() == null) {
+            Napier.w("Koin context was not initialized; stopping location service")
+            stopSelf()
+            return
+        }
         if (locationCallback != null) {
             if (activityTransitionPendingIntent == null) registerActivityTransitions()
             return
@@ -271,15 +291,15 @@ class ActivityAwareLocationService :
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
-        } catch (e: SecurityException) {
-            // Android 14+ enforces FGS type pre-conditions at startForeground() time.
-            // A SecurityException here means the app was not in an eligible state
-            // (e.g., no visible activity) when the service tried to promote itself.
-            // Stop gracefully rather than crashing; the service will be restarted
-            // once the app returns to the foreground.
-            Napier.w(e) { "Location FGS promotion denied; stopping service" }
-            stopSelf()
-            return
+        } catch (e: Exception) {
+            if (e is SecurityException || isForegroundServiceStartNotAllowed(e)) {
+                // Android 12+ / 14+ enforces FGS start & type preconditions at startForeground() time.
+                // Stop gracefully rather than crashing; the service will be restarted when eligible.
+                Napier.w(e) { "Location FGS promotion denied; stopping service" }
+                stopSelf()
+                return
+            }
+            throw e
         }
 
         LocationRecordingActionReceiver.clearPausedNotification(this)
@@ -289,13 +309,16 @@ class ActivityAwareLocationService :
     }
 
     private fun seedStartupProfile() {
-        serviceScope.launch {
+        val koin = currentKoin() ?: return
+        val activityHistoryRepository = koin.getOrNull<ActivityHistoryRepository>()
+        val deviceIdProvider = koin.getOrNull<DeviceIdProvider>()
+        ensureServiceScope(koin).launch {
             val seededProfile =
                 try {
                     val deviceId = deviceIdProvider?.getDeviceId()?.value?.toString()
                     val latest =
                         if (deviceId != null) {
-                            activityHistoryRepository?.latestForDevice(deviceId, clock.now() - 12.hours)
+                            activityHistoryRepository?.latestForDevice(deviceId, currentClock().now() - 12.hours)
                         } else {
                             null
                         }
@@ -355,8 +378,8 @@ class ActivityAwareLocationService :
             object : LocationCallback() {
                 override fun onLocationResult(result: LocationResult) {
                     if (result.locations.isEmpty()) return
-                    lastFixAt = clock.now()
-                    readingRecorder.record(result.locations.mapNotNull(::toReading))
+                    lastFixAt = currentClock().now()
+                    recordReadings(result.locations.mapNotNull(::toReading))
                 }
             }
 
@@ -404,7 +427,7 @@ class ActivityAwareLocationService :
         if (!androidLocation.isValidForCapture() || !androidLocation.isFreshForStream(MAX_LIVE_FIX_AGE_MS)) {
             return null
         }
-        val recordedAt = clock.now()
+        val recordedAt = currentClock().now()
         val observedAt = androidLocation.observedAt(recordedAt)
         lastFixAt = recordedAt
         val decision =
@@ -462,7 +485,8 @@ class ActivityAwareLocationService :
         latitude: Double,
         longitude: Double,
     ) {
-        if (!permissionManager.isPermissionGranted(PermissionType.LOCATION)) return
+        val permissions = currentKoin()?.getOrNull<PermissionManager>() ?: return
+        if (!permissions.isPermissionGranted(PermissionType.LOCATION)) return
         val geofence =
             Geofence
                 .Builder()
@@ -501,7 +525,8 @@ class ActivityAwareLocationService :
 
     @Suppress("MissingPermission")
     private fun registerActivityTransitions() {
-        if (!permissionManager.isPermissionGranted(PermissionType.ACTIVITY_RECOGNITION)) {
+        val permissions = currentKoin()?.getOrNull<PermissionManager>()
+        if (permissions?.isPermissionGranted(PermissionType.ACTIVITY_RECOGNITION) != true) {
             Napier.i("Activity recognition permission not granted, using ON_FOOT profile as fallback")
             return
         }

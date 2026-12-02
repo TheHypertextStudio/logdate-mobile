@@ -13,12 +13,13 @@ import app.logdate.shared.model.LocationAltitude
 import com.google.android.gms.location.LocationAvailability
 import com.google.android.gms.location.LocationResult
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.koin.core.Koin
+import org.koin.core.context.GlobalContext
 import org.koin.core.qualifier.named
 import kotlin.time.Clock
 import android.location.Location as AndroidLocation
@@ -36,14 +37,7 @@ import android.location.Location as AndroidLocation
  *
  * @see OptimizedBackgroundLocationRegistrar
  */
-class OptimizedBackgroundLocationReceiver :
-    BroadcastReceiver(),
-    KoinComponent {
-    private val settings: LocationTrackingSettingsRepository by inject()
-    private val locationTracker: LocationTracker by inject()
-    private val ioDispatcher: CoroutineDispatcher by inject(named("io-dispatcher"))
-    private val clock: Clock by inject()
-
+class OptimizedBackgroundLocationReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
@@ -61,23 +55,39 @@ class OptimizedBackgroundLocationReceiver :
             return
         }
 
+        val koin = GlobalContext.getOrNull()
+        if (koin == null) {
+            Napier.w("Koin context was not initialized; skipping passive background location update.")
+            return
+        }
+        val ioDispatcher = koin.get<CoroutineDispatcher>(named("io-dispatcher"))
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + ioDispatcher).launch {
             try {
                 locationResult.locations.forEach { androidLocation ->
-                    logPassiveLocation(androidLocation)
+                    logPassiveLocation(koin, androidLocation)
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Napier.w("Failed to process passive background location update", e)
             } finally {
                 pendingResult.finish()
             }
         }
     }
 
-    private suspend fun logPassiveLocation(androidLocation: AndroidLocation) {
+    private suspend fun logPassiveLocation(
+        koin: Koin,
+        androidLocation: AndroidLocation,
+    ) {
+        val settings = koin.get<LocationTrackingSettingsRepository>()
         if (!settings.getSettings().backgroundTrackingEnabled) return
         if (!androidLocation.isValidForCapture() || !androidLocation.isFreshForStream(MAX_PASSIVE_FIX_AGE_MS)) {
             return
         }
+        val clock = koin.get<Clock>()
+        val locationTracker = koin.get<LocationTracker>()
         val observedAt = androidLocation.observedAt(clock.now())
 
         locationTracker

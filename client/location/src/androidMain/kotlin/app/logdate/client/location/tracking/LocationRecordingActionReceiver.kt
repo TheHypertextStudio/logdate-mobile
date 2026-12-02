@@ -10,27 +10,29 @@ import app.logdate.client.location.R
 import app.logdate.client.location.settings.LocationTrackingSettingsRepository
 import app.logdate.client.notifications.LogDateNotificationChannelKey
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.koin.core.context.GlobalContext
 import org.koin.core.qualifier.named
 
 /** Explicit notification actions change the same durable switch used in settings. */
-class LocationRecordingActionReceiver :
-    BroadcastReceiver(),
-    KoinComponent {
-    private val settings: LocationTrackingSettingsRepository by inject()
-    private val manager: LocationTrackingManager by inject()
-    private val dispatcher: CoroutineDispatcher by inject(named("io-dispatcher"))
-
+class LocationRecordingActionReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
         if (intent.action != ACTION_PAUSE && intent.action != ACTION_RESUME) return
+        val koin = GlobalContext.getOrNull()
+        if (koin == null) {
+            Napier.w("Koin context was not initialized; skipping location recording action.")
+            return
+        }
+        val settings = koin.get<LocationTrackingSettingsRepository>()
+        val manager = koin.get<LocationTrackingManager>()
+        val dispatcher = koin.get<CoroutineDispatcher>(named("io-dispatcher"))
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + dispatcher).launch {
             try {
@@ -44,6 +46,8 @@ class LocationRecordingActionReceiver :
                     manager.startTracking()
                     NotificationManagerCompat.from(context).cancel(PAUSED_NOTIFICATION_ID)
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 Napier.w("Could not change location recording", error)
             } finally {
