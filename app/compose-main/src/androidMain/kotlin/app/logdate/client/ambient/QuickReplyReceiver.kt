@@ -11,10 +11,10 @@ import app.logdate.client.capture.internalCaptureIntent
 import app.logdate.client.domain.notes.AddNoteUseCase
 import app.logdate.client.notifications.LogDateNotificationChannelKey
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.koin.core.context.GlobalContext
 import studio.hypertext.logdate.R
 import kotlin.time.Clock
 import app.logdate.client.notifications.R as NotificationResources
@@ -40,17 +40,19 @@ private const val CONFIRMATION_TIMEOUT_MS = 6_000L
  * lock screen. If saving fails, the notification keeps the reply, with Retry and a way into LogDate,
  * so the words are never lost; its lock-screen version names only the failure.
  */
-class QuickReplyReceiver :
-    BroadcastReceiver(),
-    KoinComponent {
-    private val addNote: AddNoteUseCase by inject()
-    private val scope: CoroutineScope by inject()
-
+class QuickReplyReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
         if (intent.action != ACTION_QUICK_REPLY) return
+        val koin = GlobalContext.getOrNull()
+        if (koin == null) {
+            Napier.w("Koin context was not initialized; skipping quick reply.")
+            return
+        }
+        val addNote = koin.get<AddNoteUseCase>()
+        val scope = koin.get<CoroutineScope>()
         val notificationId = intent.getIntExtra(EXTRA_QUICK_REPLY_NOTIFICATION_ID, 0)
         val reply =
             RemoteInput.getResultsFromIntent(intent)?.getCharSequence(QUICK_REPLY_RESULT_KEY)
@@ -79,6 +81,10 @@ class QuickReplyReceiver :
                         Napier.e("Quick reply could not be saved", error)
                         notifications.notify(notificationId, failure(context, notificationId, note.content))
                     }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Napier.e("Quick reply processing failed", e)
             } finally {
                 pending.finish()
             }
