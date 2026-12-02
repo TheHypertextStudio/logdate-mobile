@@ -23,7 +23,7 @@
     <string name="history_change_time">Change time</string>
     <string name="history_add_visit">Add a missing visit</string>
     <string name="history_add_memory">Add a memory</string>
-    <string name="history_link_memory">Link an existing memory</string>
+    <string name="history_link_memory">Link existing memory</string>
     <string name="history_delete">Delete from history</string>
     <string name="history_delete_title">Delete this moment?</string>
     <string name="history_delete_body">This removes this moment from your location history. Your journal memories will remain.</string>

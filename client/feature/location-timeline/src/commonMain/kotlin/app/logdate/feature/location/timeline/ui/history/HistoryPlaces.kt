@@ -197,15 +197,17 @@ internal fun HistoryPlacesList(
         androidx.compose.foundation.lazy
             .rememberLazyListState(),
     modifier: Modifier = Modifier,
-    header: @Composable () -> Unit = {},
+    header: (@Composable () -> Unit)? = null,
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = listState,
-        contentPadding = PaddingValues(Spacing.lg),
+        contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs, bottom = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        item(contentType = "header") { header() }
+        if (header != null) {
+            item(contentType = "header") { header() }
+        }
         item(contentType = "search") { HistoryPlaceSearch(state, actions) }
         val places = state.filteredPlaces()
         if (places.isEmpty()) {
