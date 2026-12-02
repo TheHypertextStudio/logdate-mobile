@@ -59,7 +59,7 @@ internal fun HistoryDateHeader(
     state: HumanLocationHistoryState,
     actions: HumanLocationHistoryActions,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
         HistoryDateButton(state, actions, Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
