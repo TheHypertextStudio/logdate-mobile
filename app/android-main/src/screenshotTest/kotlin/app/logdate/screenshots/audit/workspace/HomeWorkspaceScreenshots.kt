@@ -153,7 +153,7 @@ private fun WorkspaceSceneContent(
             workspaceDestinations,
             key,
             {},
-            onCreate = {}.takeIf { key != "locations" },
+            onCreate = {},
             onSearch = {},
             journals = workspaceRailJournals,
             actions = {

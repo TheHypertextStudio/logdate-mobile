@@ -35,7 +35,8 @@ class WorkspaceRailSpacingTest {
             }
             val timeline = onNode(hasText("Timeline") and hasClickAction()).fetchSemanticsNode().boundsInRoot
             val places = onNode(hasText("Places") and hasClickAction()).fetchSemanticsNode().boundsInRoot
-            assertTrue(places.top - timeline.bottom >= 8f, "Navigation targets need visible spacing: $timeline / $places")
+            val gap = places.top - timeline.bottom
+            assertTrue(gap >= 0f && gap <= 4f, "Expanded rail items follow Material 3 defaults without stacked gaps: $timeline / $places")
         }
 
     @Test fun collapsingWideRailReclaimsItsContentSpace() =

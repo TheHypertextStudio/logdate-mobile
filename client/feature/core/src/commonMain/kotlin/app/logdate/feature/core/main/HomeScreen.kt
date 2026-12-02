@@ -141,12 +141,7 @@ fun HomeScreen(
         onSelect = {
             navigation.select(HomeRouteDestination.valueOf(it))
         },
-        onCreate =
-            if (currentDestination == HomeRouteDestination.LocationHistory) {
-                null
-            } else {
-                { if (currentDestination == HomeRouteDestination.Journals) onCreateJournal() else onNewEntry() }
-            },
+        onCreate = { if (currentDestination == HomeRouteDestination.Journals) onCreateJournal() else onNewEntry() },
         createLabel =
             stringResource(
                 if (currentDestination == HomeRouteDestination.Journals) {
