@@ -67,7 +67,14 @@ class LogDateApplication :
     override val workManagerConfiguration: Configuration
         get() = logDateWorkManagerConfiguration()
 
-    override fun newImageLoader(context: Context): ImageLoader = createLogDateImageLoader(context, getKoin())
+    override fun newImageLoader(context: Context): ImageLoader {
+        val koin = GlobalContext.getOrNull()
+        return if (koin != null) {
+            createLogDateImageLoader(context, koin)
+        } else {
+            ImageLoader.Builder(context).build()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()

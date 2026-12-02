@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import org.koin.core.context.GlobalContext
 import studio.hypertext.logdate.R
 import kotlin.time.Duration
 import app.logdate.client.feature.widgets.R as WidgetResources
@@ -108,16 +109,17 @@ class RecordingBubbleActivity :
 }
 
 /** Receives the recording notification's Float action and floats the recorder. */
-class FloatRecorderReceiver :
-    BroadcastReceiver(),
-    KoinComponent {
-    private val notifier: RecordingBubbleNotifier by inject()
-
+class FloatRecorderReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
         if (intent.action != ACTION_FLOAT_RECORDER) return
+        val notifier = GlobalContext.getOrNull()?.getOrNull<RecordingBubbleNotifier>()
+        if (notifier == null) {
+            Napier.w("Koin context was not initialized; skipping float recorder action.")
+            return
+        }
         notifier.float()
     }
 }

@@ -56,6 +56,10 @@ internal class StartedKoinWorkerFactory : WorkerFactory() {
             Napier.e("Startup did not reach Koin in time to create $workerClassName", tag = WORK_TAG)
             return null
         }
+        if (GlobalContext.getOrNull() == null) {
+            Napier.e("Koin is not initialized to create $workerClassName", tag = WORK_TAG)
+            return null
+        }
         return koin.createWorker(appContext, workerClassName, workerParameters)
     }
 }
