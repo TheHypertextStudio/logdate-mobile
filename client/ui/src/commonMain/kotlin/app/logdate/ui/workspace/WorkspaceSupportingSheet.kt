@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -198,10 +199,10 @@ fun WorkspaceSupportingSheet(
                                             true
                                         }
                                     }
-                                }.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm),
+                                }.padding(start = Spacing.lg, end = Spacing.lg, top = 10.dp),
                         ) {
                             if (header != null) {
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.weight(1f)) { header() }
                                     if (overlay) {
                                         val expandLabel =
