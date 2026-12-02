@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,6 +52,10 @@ class ShareReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Main.immediate).launch {
             try {
                 block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Napier.e("Share broadcast action failed", e)
             } finally {
                 pendingResult.finish()
             }
