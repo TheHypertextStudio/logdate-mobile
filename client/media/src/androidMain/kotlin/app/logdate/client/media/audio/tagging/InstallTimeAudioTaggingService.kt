@@ -3,6 +3,7 @@ package app.logdate.client.media.audio.tagging
 import android.content.Context
 import app.logdate.client.media.audio.SpeechFeatureProviderLoader
 import app.logdate.client.media.audio.download.ModelDownloadStatus
+import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +23,16 @@ internal class InstallTimeAudioTaggingService(
         },
     )
 
-    private val delegate = delegateFactory()
+    private val delegate =
+        try {
+            delegateFactory()
+        } catch (e: LinkageError) {
+            Napier.e("Install-time audio tagging failed native or class linkage", e)
+            null
+        } catch (e: Exception) {
+            Napier.e("Install-time audio tagging could not be initialized", e)
+            null
+        }
     private val notSupportedDownloadStatus: StateFlow<ModelDownloadStatus> =
         MutableStateFlow(ModelDownloadStatus.NotSupported).asStateFlow()
 

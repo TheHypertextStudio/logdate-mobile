@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -221,6 +222,8 @@ class AndroidAudioRecordingManager(
             serviceController.configureQuietSave(quietSaveForSession)
             val started = serviceController.start(target.path, audioRouteRepository.requestedInputDeviceIds.first())
             confirmed = started && awaitServiceStarted() != null
+        } catch (e: TimeoutCancellationException) {
+            Napier.e("Timed out preparing recording session", e)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -232,6 +235,7 @@ class AndroidAudioRecordingManager(
                 } finally {
                     recordingTarget = null
                     sessionTargetNoteId = null
+                    sessionDraftId = null
                 }
             }
         }

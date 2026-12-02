@@ -61,6 +61,20 @@ class InstallTimeTranscriptionServiceTest {
             assertFalse(InstallTimeTranscriptionService(backgroundScope) { null }.updatePreferredInputDevice("usb"))
         }
 
+    @Test
+    fun linkageErrorWhenLoadingInstallTimeFeatureReportsUnavailableWithoutCrashing() =
+        runTest {
+            val service =
+                InstallTimeTranscriptionService(backgroundScope) {
+                    throw UnsatisfiedLinkError("libsherpa-onnx-jni.so missing")
+                }
+
+            assertEquals(
+                TranscriptionStartResult.Failed(TranscriptionFailure.NotAvailable),
+                service.startLiveTranscription(),
+            )
+        }
+
     private class FakeTranscriptionService : TranscriptionService {
         var inputRequest: String? = null
         var inputAccepted = true

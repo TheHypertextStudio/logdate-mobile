@@ -307,7 +307,14 @@ internal fun EntryEditorViewModel.mergeCompletedMedia(
                 existing.captureState is AudioCaptureState.Ready &&
                     (updated.captureState is AudioCaptureState.Recording || updated.captureState is AudioCaptureState.Stopping)
             ) ||
-            (existing.captureState is AudioCaptureState.Stopping && updated.captureState is AudioCaptureState.Recording)
+            (existing.captureState is AudioCaptureState.Stopping && updated.captureState is AudioCaptureState.Recording) ||
+            (
+                existing.captureState is AudioCaptureState.Recording &&
+                    existing.captureState.filePath != null &&
+                    updated.captureState is AudioCaptureState.Recording &&
+                    updated.captureState.filePath == null &&
+                    existing.captureState.fallbackFilePath == updated.captureState.fallbackFilePath
+            )
         ) {
             return null
         }

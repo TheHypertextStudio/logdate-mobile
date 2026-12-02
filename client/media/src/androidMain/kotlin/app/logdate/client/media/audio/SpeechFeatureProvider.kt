@@ -36,6 +36,9 @@ internal class SpeechFeatureProviderLoader {
         } catch (e: ClassNotFoundException) {
             Napier.e("Install-time speech feature is missing from this app installation", e)
             null
+        } catch (e: LinkageError) {
+            Napier.e("Install-time speech feature failed native or class linkage", e)
+            null
         } catch (e: Exception) {
             Napier.e("Install-time speech feature could not be loaded", e)
             null

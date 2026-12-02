@@ -39,7 +39,16 @@ internal class InstallTimeTranscriptionService(
         },
     )
 
-    private val delegate: TranscriptionService? = delegateFactory()
+    private val delegate: TranscriptionService? =
+        try {
+            delegateFactory()
+        } catch (e: LinkageError) {
+            Napier.e("Install-time transcription failed native or class linkage", e)
+            null
+        } catch (e: Exception) {
+            Napier.e("Install-time transcription could not be initialized", e)
+            null
+        }
     private val results = MutableSharedFlow<TranscriptionResult>(replay = 1)
     private var forwardingJob: Job? = null
 
