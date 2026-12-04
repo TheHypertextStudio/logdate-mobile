@@ -1,5 +1,6 @@
 package app.logdate.client.domain.restore.archive3
 
+import app.logdate.client.domain.export.archive.ArchivePath
 import app.logdate.client.domain.export.archive.ArchivePathAllocator
 import app.logdate.client.domain.export.archive.ArchiveSnapshot
 import app.logdate.client.domain.export.archive.MediaFileNamer
@@ -17,6 +18,7 @@ import app.logdate.client.domain.export.archive.toArchiveSample
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.location.LocationHistoryItem
 import app.logdate.shared.model.EditorDraft
+import app.logdate.shared.model.HandwritingDocument
 import app.logdate.shared.model.Journal
 import app.logdate.shared.model.Place
 import app.logdate.shared.model.profile.LogDateProfile
@@ -25,7 +27,11 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.put
+import okio.Buffer
+import okio.ByteString.Companion.toByteString
 import okio.Source
 import kotlin.uuid.Uuid
 
@@ -92,6 +98,9 @@ object NativeArchive3SnapshotWriter {
             explicitNulls = false
         }
 
+    /** Every ink field is written, so the receiver never has to know Android's defaults. */
+    private val inkJson = Json { encodeDefaults = true }
+
     suspend fun write(
         input: NativeArchive3SnapshotInput,
         container: StagingDirectoryArchiveContainer,
@@ -146,6 +155,7 @@ object NativeArchive3SnapshotWriter {
                 .all { it in journalIds },
         )
         val media = MediaReferences(resolution)
+        val ink = handwritingOriginals(input.notes)
         return NativeArchive3ExportSource(
             exportedAt = input.exportedAt,
             journals =
@@ -159,13 +169,13 @@ object NativeArchive3SnapshotWriter {
                         it.lastUpdated.toString(),
                     )
                 },
-            notes = archiveNotes(input, media),
+            notes = archiveNotes(input, media, ink),
             drafts = JsonArray(input.drafts.map { json.encodeToJsonElement(it.toArchiveDraft(media)) }),
             media =
                 resolution.files.map { file ->
                     val original = sources.getValue(file.reference)
                     NativeArchive3MediaSource(file.path, file.type.mimeType, original.bytes, original.sha256, original.open)
-                },
+                } + ink.values,
             places = archivePlaces(input),
             semanticPlaces = input.semanticPlaces,
             profile = input.profile.toArchiveProfile()?.let { json.encodeToJsonElement(it) as JsonObject },
@@ -176,9 +186,27 @@ object NativeArchive3SnapshotWriter {
         )
     }
 
+    /**
+     * Archive 3.2 carries each handwriting note's ink as that note's original, encoded once so the bytes
+     * written and the digest recorded agree. Ink this app could not read has no faithful copy and is refused.
+     */
+    private fun handwritingOriginals(notes: List<JournalNote>): Map<Uuid, NativeArchive3MediaSource> =
+        notes.filterIsInstance<JournalNote.Handwriting>().associate { note ->
+            require(note.unreadableContent == null) { "Native transfer cannot retain unreadable handwriting" }
+            val bytes = inkJson.encodeToString(HandwritingDocument.serializer(), note.document).encodeToByteArray()
+            note.uid to
+                NativeArchive3MediaSource(
+                    ArchivePath.of("media/handwriting/${note.uid}.json"),
+                    NATIVE_HANDWRITING_MEDIA_TYPE,
+                    bytes.size.toLong(),
+                    bytes.toByteString().sha256().hex(),
+                ) { Buffer().write(bytes) }
+        }
+
     private fun archiveNotes(
         input: NativeArchive3SnapshotInput,
         media: MediaReferences,
+        ink: Map<Uuid, NativeArchive3MediaSource>,
     ): JsonArray =
         JsonArray(
             input.notes.map { note ->
@@ -186,7 +214,17 @@ object NativeArchive3SnapshotWriter {
                 val payload = json.encodeToJsonElement(archive) as JsonObject
                 JsonObject(
                     buildMap {
-                        putAll(payload)
+                        putAll(payload - setOf("handwriting", "unreadableHandwriting"))
+                        ink[note.uid]?.let { original ->
+                            put(
+                                "media",
+                                buildJsonObject {
+                                    put("status", "included")
+                                    put("path", original.path.value)
+                                    put("mediaType", original.mediaType)
+                                },
+                            )
+                        }
                         put("nativePrimaryJournalId", JsonPrimitive(input.journalIdsByNote[note.uid]?.firstOrNull()?.toString()))
                         input.noteSourceLocationMetadata[note.uid]?.let { put("nativeAndroidLocationMetadata", JsonPrimitive(it)) }
                     },
@@ -201,10 +239,11 @@ object NativeArchive3SnapshotWriter {
                 val (createdAt, updatedAt) = input.placeSourceTimes.getValue(place.id)
                 JsonObject(
                     payload +
-                        mapOf(
-                            "nativeCreatedAtMilliseconds" to JsonPrimitive(createdAt),
-                            "nativeUpdatedAtMilliseconds" to JsonPrimitive(updatedAt),
-                        ),
+                        buildMap {
+                            put("nativeCreatedAtMilliseconds", JsonPrimitive(createdAt))
+                            put("nativeUpdatedAtMilliseconds", JsonPrimitive(updatedAt))
+                            place.category?.let { put("category", JsonPrimitive(it)) }
+                        },
                 )
             },
         )
@@ -220,6 +259,16 @@ object NativeArchive3SnapshotWriter {
                         put("deviceId", JsonPrimitive(item.deviceId))
                         item.activityType?.let { put("activityType", JsonPrimitive(it)) }
                         item.timeZoneId?.let { put("timeZoneId", JsonPrimitive(it)) }
+                        // Archive 3.2 reading detail; any of these makes the writer choose 3.2.
+                        item.provider?.let { put("provider", JsonPrimitive(it)) }
+                        item.speedAccuracyMetersPerSecond?.let {
+                            put(
+                                "speedAccuracyMetersPerSecond",
+                                JsonPrimitive(it.toString().toDouble()),
+                            )
+                        }
+                        item.verticalAccuracyMeters?.let { put("verticalAccuracyMeters", JsonPrimitive(it.toString().toDouble())) }
+                        item.elapsedRealtimeNanos?.let { put("elapsedRealtimeNanos", JsonPrimitive(it)) }
                     },
             )
         }

@@ -39,11 +39,28 @@ internal data class NativeArchive3ExportSource(
 )
 
 /**
- * Writes 3.0, or 3.1 when some recording has unfinished transcription work. A reader that knows only 3.0
- * still opens every archive that carries no work.
+ * Writes the oldest version that carries the whole journal: 3.0, 3.1 when some recording has unfinished
+ * transcription work, or 3.2 when it has handwriting, location reading detail or place categories. A reader
+ * that knows only an older version still opens every archive that needs nothing newer.
  */
 internal object NativeArchive3Writer {
     private const val TRANSCRIPTION_WORK = "data/transcription-work.json"
+
+    /** Location sample fields that only archive 3.2 defines. */
+    internal val locationDetailFields =
+        listOf("provider", "speedAccuracyMetersPerSecond", "verticalAccuracyMeters", "elapsedRealtimeNanos")
+
+    /** The oldest version whose schemas admit everything in [source]. */
+    internal fun requiredVersion(source: NativeArchive3ExportSource): String =
+        when {
+            source.notes.any { it.jsonObject["type"] == JsonPrimitive("handwriting") } ||
+                source.places.any { "category" in it.jsonObject } ||
+                source.locationSamples.any { sample -> locationDetailFields.any { it in sample } } -> "3.2"
+
+            source.transcriptionWork.isNotEmpty() -> "3.1"
+
+            else -> "3.0"
+        }
 
     fun write(
         source: NativeArchive3ExportSource,
@@ -56,7 +73,7 @@ internal object NativeArchive3Writer {
             }
             source.validateContext()
             val writer = ArchiveWriter(container)
-            val version = if (source.transcriptionWork.isEmpty()) "3.0" else "3.1"
+            val version = requiredVersion(source)
             val media = writeMedia(source, writer)
             writeDocuments(source, writer, media, version)
             val manifest = manifest(source, media.size, version)
@@ -245,7 +262,7 @@ internal object NativeArchive3Writer {
                     put("semanticPlaces", source.semanticPlaces.size)
                     put("locationSamples", source.locationSamples.size)
                     put("hasProfile", source.profile != null)
-                    if (version == "3.1") put("transcriptionWork", source.transcriptionWork.size)
+                    if (version != "3.0") put("transcriptionWork", source.transcriptionWork.size)
                 },
             )
             put("contents", JsonArray(contents))

@@ -126,6 +126,7 @@ internal object NativeArchive3SchemaValidation {
             value.doubleOrNull?.let { number ->
                 schema["minimum"]?.jsonPrimitive?.doubleOrNull?.let { require(number >= it) }
                 schema["maximum"]?.jsonPrimitive?.doubleOrNull?.let { require(number <= it) }
+                schema["exclusiveMinimum"]?.jsonPrimitive?.doubleOrNull?.let { require(number > it) }
             }
         }
     }

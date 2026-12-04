@@ -368,10 +368,13 @@ sending device:
 - A journal's creation time is `createdAt`, then `nativeCreatedAtMilliseconds`, then `updatedAt`.
 - Originals are named `original` with no extension, so the importer takes the type from the
   inventory's `mediaType` and checks it against the file's leading bytes (WAV and QuickTime included).
+- A 3.2 handwriting note's ink original moves into the note's `handwriting` field, where 2.x keeps it,
+  and leaves the media the restore copies. The page restores as a handwriting note.
 
 What is not carried: 3.1 transcription work (the partial transcript stays on its note and Android
-transcribes the recording itself), semantic places (as in 2.x), and any 3.x version not yet pinned,
-such as one that adds handwriting. Location samples belong to the restoring account, as in 2.x.
+transcribes the recording itself), semantic places (as in 2.x), 3.2 place categories and location
+reading detail (2.x restore has no field for them, for Android's own backups too), and any 3.x version
+not yet pinned. Location samples belong to the restoring account, as in 2.x.
 
 ### Format 3.1: unfinished transcription
 
@@ -386,7 +389,7 @@ writes 3.0 when no recording has unfinished work, so a reader that only knows 3.
 archive, and 3.1 when some recording does. Work that 3.1 cannot carry, such as a recording still being
 captured or an unknown job phase, is still refused. `NativeArchive31Writer` and the `version:` overload
 pin one version. Android's `NativeArchive3Writer` follows the same rule: it writes 3.1 only when
-`NativeArchive3SnapshotInput.transcriptionWork` is not empty.
+`NativeArchive3SnapshotInput.transcriptionWork` is not empty and nothing needs 3.2.
 
 3.1 differs from 3.0 in exactly these ways:
 
@@ -436,6 +439,45 @@ the same rule the Apple app uses for a recording. A recording that was never que
 record; the receiver transcribes it anyway. `transcription_segments` is rebuilt from each transcript
 document and is not carried. A transcript that cannot be decoded, that the receiver's own validity
 rules would refuse, or that belongs to no recording stops the transfer.
+
+### Format 3.2: handwriting, place categories and location detail
+
+Before 3.2, Android refused to move a journal that had a handwriting note, a saved place with a
+category, or location samples with Android's reading detail, because 3.0 and 3.1 had nowhere to put
+them. Format 3.2 carries all three. `NativeArchive3Bundle.read` admits 3.0, 3.1 and 3.2. Writers emit
+the oldest version that holds the whole journal: 3.2 when any of the content below is present, 3.1 when
+only unfinished transcription work needs it, and 3.0 otherwise. A 3.0 or 3.1 reader refuses 3.2, so
+readers accept it before any writer emits it.
+
+3.2 differs from 3.1 in exactly these ways:
+
+- The manifest's `schemaVersion` is `3.2`. `counts.transcriptionWork` stays required, and 3.1's
+  transcription work rules are unchanged.
+- A location sample may have `provider` (the Android location provider, at least one character),
+  `speedAccuracyMetersPerSecond` and `verticalAccuracyMeters` (both at least zero), and
+  `elapsedRealtimeNanos` (the sending device's monotonic clock at the reading, at least zero; it only
+  orders readings from one boot of that device). Android's `ingestion_seq` orders local uploads and is
+  not carried.
+- A place in `places` may have `category`, at least one character, kept as the sending app wrote it.
+- A note may have type `handwriting`. Its `media` is the ink document, written as the note's original,
+  with media type `application/vnd.logdate.handwriting+json`. No other note type may use that media type,
+  and a handwriting note has no `text`, `textFormat`, `transcript`, `transcription` or `durationMs`. The
+  original must satisfy the new `schema/handwriting.schema.json`: version `1`, page `width` and `height`
+  above zero, and strokes with every field present (`id`, `tool` of `pen`, `highlighter` or `eraser`,
+  `color` as `#RRGGBB` or `#RRGGBBAA`, `width`, `points` with `x`, `y` and `pressure` from 0 to 1, and the
+  transform `x`, `y`, `rotation`, `scaleX`, `scaleY`, `zIndex`). Writers spell out every field so a
+  receiver never depends on the sender's defaults. Keeping ink as an original puts it under the same
+  checksum, size and inventory rules as photos and recordings, and keeps large pages out of
+  `notes.json`.
+
+Android writes each handwriting original to `media/handwriting/<note id>.json`. Ink that Android itself
+could not read (a newer document version) stops the transfer instead of travelling as an empty page.
+An empty provider or category also stops it, because the schema has no value for either.
+
+Both apps pin the same schema bytes for every 3.x version. Each side has a test that hashes each
+version's sorted schema set, `NativeArchive32SnapshotWriterTest` on Android and
+`NativeArchive32Tests.schemasMatchAndroid` on Apple, so a change on one side fails until the other
+matches.
 
 ## Checking the implementation
 
