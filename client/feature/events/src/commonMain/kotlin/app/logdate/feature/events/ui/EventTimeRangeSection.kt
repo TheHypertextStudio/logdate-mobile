@@ -30,7 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.DialogProperties
 import app.logdate.ui.common.DatePickerDialog
 import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.common.formatting.currentHourCycle
 import app.logdate.ui.theme.Spacing
+import app.logdate.util.HourCycle
 import app.logdate.util.toReadableDateShort
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -182,7 +184,7 @@ private fun DateTimeChipRow(
             rememberTimePickerState(
                 initialHour = localDateTime.hour,
                 initialMinute = localDateTime.minute,
-                is24Hour = false,
+                is24Hour = currentHourCycle() == HourCycle.TwentyFourHour,
             )
         // M3 1.11 doesn't ship a TimePickerDialog. We reuse DatePickerDialog purely as a
         // Material-styled dialog scaffold for the standalone TimePicker — it's the pattern

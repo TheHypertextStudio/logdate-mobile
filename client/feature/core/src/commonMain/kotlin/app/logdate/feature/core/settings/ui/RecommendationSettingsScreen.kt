@@ -38,7 +38,9 @@ import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
 import app.logdate.ui.common.disabledAlpha
 import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.common.formatting.currentHourCycle
 import app.logdate.ui.theme.Spacing
+import app.logdate.util.HourCycle
 import kotlinx.datetime.LocalTime
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.ambient_prompts
@@ -396,6 +398,7 @@ private fun PromptTimePickerDialog(
         rememberTimePickerState(
             initialHour = initialTime.hour,
             initialMinute = initialTime.minute,
+            is24Hour = currentHourCycle() == HourCycle.TwentyFourHour,
         )
 
     AlertDialog(

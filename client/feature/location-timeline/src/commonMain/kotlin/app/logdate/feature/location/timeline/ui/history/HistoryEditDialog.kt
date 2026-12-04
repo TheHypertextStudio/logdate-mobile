@@ -34,7 +34,9 @@ import app.logdate.shared.model.location.PlaceVisit
 import app.logdate.shared.model.location.SemanticPlace
 import app.logdate.ui.common.DatePickerDialog
 import app.logdate.ui.common.ModalBottomSheet
+import app.logdate.ui.common.formatting.currentHourCycle
 import app.logdate.ui.theme.Spacing
+import app.logdate.util.HourCycle
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -81,8 +83,9 @@ internal fun HistoryEditDialog(
     val initialEnd = (item?.end ?: viewModel.date.atStartOfDayIn(zone)).toLocalDateTime(zone)
     var arrivalDate by remember(item?.id) { mutableStateOf(initialStart.date) }
     var departureDate by remember(item?.id) { mutableStateOf(initialEnd.date) }
-    val startTimePicker = rememberTimePickerState(initialHour = initialStart.hour, initialMinute = initialStart.minute)
-    val endTimePicker = rememberTimePickerState(initialHour = initialEnd.hour, initialMinute = initialEnd.minute)
+    val is24Hour = currentHourCycle() == HourCycle.TwentyFourHour
+    val startTimePicker = rememberTimePickerState(initialHour = initialStart.hour, initialMinute = initialStart.minute, is24Hour = is24Hour)
+    val endTimePicker = rememberTimePickerState(initialHour = initialEnd.hour, initialMinute = initialEnd.minute, is24Hour = is24Hour)
     var useTimeInput by remember { mutableStateOf(false) }
     var place by remember(item?.id) { mutableStateOf(visit?.place) }
     var showMapPicker by remember(item?.id) { mutableStateOf(places.isEmpty() || action == HistoryEditAction.AddVisit) }
