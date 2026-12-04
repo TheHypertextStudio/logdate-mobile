@@ -22,8 +22,9 @@ import okio.use
  * separate requirements. Shared restore admits this format through `RestoreArchiveReader`, which projects
  * it onto the records it already applies; export still writes 2.x.
  *
- * Admits versions 3.0 and 3.1. Version 3.1 can also carry unfinished transcription work, one record per
- * recording, each bound to the exact original bytes it covers.
+ * Admits versions 3.0, 3.1 and 3.2. Version 3.1 can also carry unfinished transcription work, one record per
+ * recording, each bound to the exact original bytes it covers. Version 3.2 adds location reading detail,
+ * place categories and handwriting notes, whose original is the ink document.
  */
 class NativeArchive3Bundle private constructor(
     private val resources: Map<String, Resource>,
@@ -40,6 +41,8 @@ class NativeArchive3Bundle private constructor(
     val profile: JsonObject?,
     val locationSamples: List<JsonObject>,
     val transcriptionWork: JsonArray,
+    /** Each handwriting note's ink document by original path, validated against the pinned `handwriting` schema. */
+    val handwriting: Map<String, JsonObject>,
     val manifestSha256: String,
     val checksumsSha256: String,
 ) {
@@ -96,7 +99,7 @@ class NativeArchive3Bundle private constructor(
 
         private fun schemaPaths(schemas: Map<String, String>) = schemas.keys.map { "schema/$it.schema.json" }.toSet()
 
-        private val knownSchemas = schemaPaths(NativeArchive3Schemas.documents31)
+        private val knownSchemas = schemaPaths(NativeArchive3Schemas.documents32)
         private val optional =
             setOf("data/places.json", "data/profile.json", "data/location-history.jsonl", TRANSCRIPTION_WORK)
 
@@ -113,14 +116,15 @@ class NativeArchive3Bundle private constructor(
             val (resources, documents) = readResources(ledger, checksumData.first, capacity, open)
             val (version, schemas, manifest) = readManifest(documents)
             val journals = NativeArchive3JournalCodec.decode(documents.getValue("data/journals.json").strictText())
-            val notes = decodeArray("notes", "notes", documents)
-            val drafts = decodeArray("drafts", "drafts", documents)
-            val media = decodeArray("media", "files", documents)
-            val (places, semanticPlaces) = readPlaces(documents)
-            val profile = readProfile(documents)
-            val locationSamples = readLocationSamples(documents)
+            val notes = decodeArray("notes", "notes", documents, schemas)
+            val drafts = decodeArray("drafts", "drafts", documents, schemas)
+            val media = decodeArray("media", "files", documents, schemas)
+            val (places, semanticPlaces) = readPlaces(documents, schemas)
+            val profile = readProfile(documents, schemas)
+            val locationSamples = readLocationSamples(documents, schemas)
             val transcriptionWork = readTranscriptionWork(documents, schemas)
             validateRecords(journals, notes, drafts, media, resources)
+            val handwriting = readHandwritingOriginals(notes, resources, schemas, open)
             validateTranscriptionWork(transcriptionWork, notes, media)
             validateCounts(
                 manifest,
@@ -157,6 +161,7 @@ class NativeArchive3Bundle private constructor(
                 profile,
                 locationSamples,
                 transcriptionWork,
+                handwriting,
                 resources.getValue("manifest.json").sha256,
                 checksumData.first.sha256,
             )
@@ -172,16 +177,38 @@ class NativeArchive3Bundle private constructor(
             return Triple(version, schemas, manifest)
         }
 
-        private fun readProfile(documents: Map<String, ByteArray>) =
-            documents["data/profile.json"]?.let {
-                NativeArchive3SchemaValidation.document("profile", it.strictText()).getValue("profile").jsonObject
-            }
+        private fun readProfile(
+            documents: Map<String, ByteArray>,
+            schemas: Map<String, String>,
+        ) = documents["data/profile.json"]?.let {
+            NativeArchive3SchemaValidation.document("profile", it.strictText(), schemas).getValue("profile").jsonObject
+        }
 
-        private fun readLocationSamples(documents: Map<String, ByteArray>) =
-            documents["data/location-history.jsonl"]?.strictText()?.let { text ->
-                require(text.endsWith("\n"))
-                text.dropLast(1).split('\n').map { NativeArchive3SchemaValidation.document("location-sample", it) }
-            } ?: emptyList()
+        private fun readLocationSamples(
+            documents: Map<String, ByteArray>,
+            schemas: Map<String, String>,
+        ) = documents["data/location-history.jsonl"]?.strictText()?.let { text ->
+            require(text.endsWith("\n"))
+            text.dropLast(1).split('\n').map { NativeArchive3SchemaValidation.document("location-sample", it, schemas) }
+        } ?: emptyList()
+
+        /**
+         * Archive 3.2 carries each handwriting note's ink as its original. Reads every such original again,
+         * bound to the checksum already verified, and checks it against the pinned `handwriting` schema.
+         */
+        private fun readHandwritingOriginals(
+            notes: JsonArray,
+            resources: Map<String, Resource>,
+            schemas: Map<String, String>,
+            open: (String) -> Source,
+        ): Map<String, JsonObject> =
+            handwritingOriginals(notes).associateWith { path ->
+                require("handwriting" in schemas) { "Unsupported native archive note" }
+                val expected = resources.getValue(path)
+                val (resource, bytes) = scan(open(path), minOf(expected.bytes, METADATA_LIMIT), collect = true)
+                require(resource == expected) { "Native archive source changed" }
+                NativeArchive3SchemaValidation.document("handwriting", bytes.strictText(), schemas)
+            }
 
         private fun readTranscriptionWork(
             documents: Map<String, ByteArray>,
@@ -195,14 +222,13 @@ class NativeArchive3Bundle private constructor(
                 .jsonArray
         }
 
-        private fun readPlaces(documents: Map<String, ByteArray>): Pair<JsonArray, JsonArray> {
+        private fun readPlaces(
+            documents: Map<String, ByteArray>,
+            schemas: Map<String, String>,
+        ): Pair<JsonArray, JsonArray> {
             val placesDocument =
                 documents["data/places.json"]?.let {
-                    NativeArchive3SchemaValidation
-                        .document(
-                            "places",
-                            it.strictText(),
-                        )
+                    NativeArchive3SchemaValidation.document("places", it.strictText(), schemas)
                 }
             val places = placesDocument?.getValue("places")?.jsonArray ?: JsonArray(emptyList())
             val semanticPlaces = placesDocument?.get("nativeAndroidSemanticPlaces")?.jsonArray ?: JsonArray(emptyList())
@@ -321,8 +347,12 @@ class NativeArchive3Bundle private constructor(
             name: String,
             key: String,
             documents: Map<String, ByteArray>,
+            schemas: Map<String, String>,
         ): JsonArray =
-            NativeArchive3SchemaValidation.document(name, documents.getValue("data/$name.json").strictText()).getValue(key).jsonArray
+            NativeArchive3SchemaValidation
+                .document(name, documents.getValue("data/$name.json").strictText(), schemas)
+                .getValue(key)
+                .jsonArray
 
         private fun validateCounts(
             manifest: JsonObject,

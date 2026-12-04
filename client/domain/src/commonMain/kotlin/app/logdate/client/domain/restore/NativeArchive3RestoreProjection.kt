@@ -35,8 +35,14 @@ import kotlin.time.Instant
  * Unfinished transcription work (3.1) is not carried: the partial transcript stays on its note, and
  * Android transcribes the recording itself. Android semantic places in a 3.x archive are not restored,
  * the same as in a 2.x archive.
+ *
+ * A 3.2 handwriting note's original is its ink document. 2.x keeps that document inside the note, so the
+ * projection moves it there and leaves the ink file out of the media the restore copies. Place categories
+ * and location reading detail are not restored yet: 2.x restore has no field for them, for Android's own
+ * backups as much as for these.
  */
 internal fun NativeArchive3Bundle.toRestorableV2(): V2RestoreBundle {
+    val media = JsonArray(media.filterNot { it.jsonObject.string("path") in handwriting })
     val exportedAt = Instant.parse(manifest.string("exportedAt"))
     val generator = manifest.getValue("generator").jsonObject
     val restorableManifest =
@@ -66,7 +72,7 @@ internal fun NativeArchive3Bundle.toRestorableV2(): V2RestoreBundle {
                 ArchiveJournalFile.serializer(),
                 ArchiveJournalFile(projectJournals(exportedAt)),
             ),
-        notesJson = document("notes", JsonArray(notes.map { projectNote(it.jsonObject) })),
+        notesJson = document("notes", JsonArray(notes.map { projectNote(it.jsonObject, handwriting) })),
         draftsJson = document("drafts", JsonArray(drafts.map { projectDraft(it.jsonObject) })),
         profileJson = profile?.let { document("profile", it) },
         placesJson = places.takeIf { it.isNotEmpty() }?.let { document("places", it) },
@@ -103,8 +109,15 @@ private fun NativeArchive3Bundle.projectJournals(exportedAt: Instant): List<Arch
         )
     }
 
-private fun projectNote(note: JsonObject): JsonObject {
+private fun projectNote(
+    note: JsonObject,
+    handwriting: Map<String, JsonObject>,
+): JsonObject {
     val fields = note.toMutableMap()
+    if (note.string("type") == "handwriting") {
+        fields["handwriting"] = handwriting.getValue(note.getValue("media").jsonObject.string("path"))
+        fields.remove("media")
+    }
     note["nativeText"]?.let { current ->
         fields[if (note.string("type") == "text") "text" else "caption"] = current
     }

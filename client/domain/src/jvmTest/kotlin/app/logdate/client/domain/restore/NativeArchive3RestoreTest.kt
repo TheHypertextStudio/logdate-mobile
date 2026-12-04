@@ -10,6 +10,7 @@ import app.logdate.client.domain.restore.archive3.NativeArchive3MediaSource
 import app.logdate.client.domain.restore.archive3.NativeArchive3TranscriptionWork
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.mediaRefOrNull
+import app.logdate.shared.model.HandwritingDocument
 import app.logdate.shared.model.SerializableTextBlock
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -173,6 +174,31 @@ internal class NativeArchive3RestoreTest : RestoreArchiveTestFixture() {
         }
 
     @Test
+    fun `a handwriting page restores as handwriting and 3_2 places and samples still restore`() =
+        runTest {
+            val files =
+                write(
+                    notes = listOf(macTextNote(), handwritingNote()),
+                    media = listOf(media(INK_PATH, "application/vnd.logdate.handwriting+json", INK.encodeToByteArray())),
+                    places = listOf(PLACE),
+                    samples = listOf(SAMPLE),
+                )
+            val archive = RestoreArchiveReader.readBytes(files.keys) { files[it] }
+
+            assertEquals(ExportSchemaVersion(3, 2), assertIs<RestoreArchiveBundle.V3>(archive).schemaVersion)
+            ArchivePayloadValidator.validate(archive)
+            val result = useCase.restore(archive)
+
+            assertEquals(2, result.notesImported)
+            assertEquals(0, result.mediaImported)
+            val page = notesRepo.created.filterIsInstance<JournalNote.Handwriting>().single()
+            assertEquals(Uuid.parse(INK_ID), page.uid)
+            assertEquals(HandwritingDocument.decode(INK), page.document)
+            assertEquals(null, page.unreadableContent)
+            assertEquals(setOf(TEXT_ID to JOURNAL_ID, INK_ID to JOURNAL_ID), contentRepo.links.map { (n, j) -> "$n" to "$j" }.toSet())
+        }
+
+    @Test
     fun `changed bytes, undeclared files and files outside the folder fail admission`() {
         val corrupt = finderZip().toMutableMap()
         corrupt["LogDate Export/$PHOTO_PATH"] = byteArrayOf(1, 2, 3)
@@ -193,6 +219,7 @@ internal class NativeArchive3RestoreTest : RestoreArchiveTestFixture() {
         assertTrue(RestoreArchiveReader.canRestore(ExportSchemaVersion.V2_1))
         assertTrue(RestoreArchiveReader.canRestore(ExportSchemaVersion(3, 0)))
         assertTrue(RestoreArchiveReader.canRestore(ExportSchemaVersion(3, 1)))
+        assertTrue(RestoreArchiveReader.canRestore(ExportSchemaVersion(3, 2)))
         assertFalse(RestoreArchiveReader.canRestore(ExportSchemaVersion(3, 9)))
         assertFalse(RestoreArchiveReader.canRestore(ExportSchemaVersion(4, 0)))
     }
@@ -236,6 +263,8 @@ internal class NativeArchive3RestoreTest : RestoreArchiveTestFixture() {
         notes: List<String> = listOf(macTextNote(), macPhotoNote()),
         media: List<NativeArchive3MediaSource> = listOf(media(PHOTO_PATH, "image/jpeg", PHOTO)),
         work: List<NativeArchive3TranscriptionWork> = emptyList(),
+        places: List<String> = emptyList(),
+        samples: List<String> = emptyList(),
     ): Map<String, ByteArray> {
         val root = parent.resolve(Uuid.random().toString()).absolutePath.toPath()
         val bundle =
@@ -247,6 +276,8 @@ internal class NativeArchive3RestoreTest : RestoreArchiveTestFixture() {
                     drafts = Json.parseToJsonElement("[${macDraft()}]").jsonArray,
                     media = media,
                     transcriptionWork = work,
+                    places = JsonArray(places.map { Json.parseToJsonElement(it) }),
+                    locationSamples = samples.map { Json.parseToJsonElement(it).jsonObject },
                 ),
                 StagingDirectoryArchiveContainer(FileSystem.SYSTEM, root),
             )
@@ -285,6 +316,12 @@ internal class NativeArchive3RestoreTest : RestoreArchiveTestFixture() {
         "nativeDateSeconds":1790000000.0,"nativeUpdatedAt":null,"nativeText":"","nativeSourceMetadataPresent":false,
         "media":{"status":"included","path":"$AUDIO_PATH","mediaType":"audio/wav"}}"""
 
+    /** A page of ink; its original is the ink document itself. */
+    private fun handwritingNote() =
+        """{"id":"$INK_ID","type":"handwriting","createdAt":"2026-09-21T14:13:20Z","updatedAt":"2026-09-21T14:13:20Z",
+        "caption":"","journalIds":["$JOURNAL_ID"],"nativePrimaryJournalId":"$JOURNAL_ID",
+        "media":{"status":"included","path":"$INK_PATH","mediaType":"application/vnd.logdate.handwriting+json"}}"""
+
     private fun macDraft() =
         """{"id":"$DRAFT_ID","journalIds":[],"createdAt":"2026-09-21T14:13:20Z","updatedAt":"2026-09-21T14:20:00Z",
         "blocks":[{"id":"$BLOCK_ID","type":"text","timestamp":"2026-09-21T14:13:20Z","text":"Draft"}],
@@ -302,6 +339,21 @@ internal class NativeArchive3RestoreTest : RestoreArchiveTestFixture() {
         const val TEXT_UPDATED = "2026-09-22T08:00:00Z"
         const val PHOTO_PATH = "media/notes/$PHOTO_ID/original"
         const val AUDIO_PATH = "media/notes/$AUDIO_ID/original"
+        const val INK_ID = "77777777-7777-4777-8777-777777777777"
+        const val INK_PATH = "media/handwriting/$INK_ID.json"
+        const val INK =
+            """{"version":1,"width":720.0,"height":960.0,"strokes":[{"id":"88888888-8888-4888-8888-888888888888",""" +
+                """"tool":"highlighter","color":"#FFD60A80","width":18.0,"points":[{"x":30.0,"y":90.0,"pressure":0.4},""" +
+                """{"x":220.0,"y":90.0,"pressure":1.0}],"x":2.0,"y":-1.5,"rotation":3.0,"scaleX":1.25,"scaleY":1.0,"zIndex":1}]}"""
+        const val PLACE =
+            """{"id":"99999999-9999-4999-8999-999999999999","name":"Trailhead cafe","latitude":36.1,"longitude":-115.2,""" +
+                """"radiusMeters":75.0,"category":"cafe"}"""
+        const val SAMPLE =
+            """{"timestamp":"2026-12-04T00:00:00Z","loggedAt":"2026-12-04T00:00:00Z","latitude":36.1,"longitude":-115.2,""" +
+                """"altitudeMeters":610.0,"accuracyMeters":6.0,"confidence":0.9,"isGenuine":true,"isMock":false,""" +
+                """"capturePipeline":"LEGACY","captureSource":"BACKGROUND_PERIODIC","sampleId":"sample-1","userId":"owner",""" +
+                """"deviceId":"pixel","provider":"fused","speedAccuracyMetersPerSecond":0.5,"verticalAccuracyMeters":3.25,""" +
+                """"elapsedRealtimeNanos":987654321000}"""
         val PHOTO = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + ByteArray(64) { it.toByte() }
         val AUDIO = "RIFF".encodeToByteArray() + ByteArray(4) + "WAVE".encodeToByteArray() + ByteArray(32)
     }

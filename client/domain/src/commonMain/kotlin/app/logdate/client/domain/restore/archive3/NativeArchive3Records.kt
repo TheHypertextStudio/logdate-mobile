@@ -11,6 +11,22 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlin.math.floor
 
+/** The media type of an archive 3.2 handwriting note's original, a `handwriting` schema document. */
+internal const val NATIVE_HANDWRITING_MEDIA_TYPE = "application/vnd.logdate.handwriting+json"
+
+/** The original path of every handwriting note, in note order. */
+internal fun handwritingOriginals(notes: JsonArray): List<String> =
+    notes
+        .map { it.jsonObject }
+        .filter { it["type"] == JsonPrimitive("handwriting") }
+        .map {
+            it
+                .getValue("media")
+                .jsonObject
+                .getValue("path")
+                .string()
+        }
+
 internal fun validateRecords(
     journals: List<NativeArchive3JournalRecord>,
     notes: JsonArray,
@@ -87,6 +103,14 @@ private fun validateNote(
         )
     } else {
         mediaReference(requireNotNull(note["media"]), true, referencedMedia)
+    }
+    // Archive 3.2 handwriting keeps its ink as the note's original, and no other note may claim that type.
+    val inkOriginal = note["media"]?.jsonObject?.get("mediaType") == JsonPrimitive(NATIVE_HANDWRITING_MEDIA_TYPE)
+    require((kind == "handwriting") == inkOriginal) { "Invalid native handwriting note" }
+    if (kind == "handwriting") {
+        require(listOf("text", "textFormat", "transcript", "transcription", "durationMs").none { it in note }) {
+            "Invalid native handwriting note"
+        }
     }
     if (note["nativeSourceMetadataPresent"] == JsonPrimitive(false)) validateDerivedMetadata(note, kind, nativeTime)
     note["transcript"]?.jsonObject?.get("segments")?.jsonArray?.forEach { segment ->
