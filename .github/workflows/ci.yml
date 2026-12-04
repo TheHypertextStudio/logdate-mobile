@@ -114,22 +114,28 @@ jobs:
       - name: Prepare Codecov upload
         id: coverage
         if: ${{ always() }}
-        # Codecov accepts uploads without a token only from forks' pull requests.
+        # Codecov accepts uploads without a token only from forks' pull requests. A missing secret
+        # skips the upload with a notice rather than failing CI (logdate-web docs/ci.md, "Warnings fail CI").
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
           FORK_PULL_REQUEST: ${{ github.event.pull_request.head.repo.full_name != '' && github.event.pull_request.head.repo.full_name != github.repository }}
+          JOB_STATUS: ${{ job.status }}
         run: |
           files=""
           if [[ -f build/reports/kover/coverage.xml ]]; then
             files=build/reports/kover/coverage.xml
             echo "Coverage report: $files"
+          elif [[ "$JOB_STATUS" == "success" ]]; then
+            echo "::error title=No coverage report::koverXmlReport passed but wrote no build/reports/kover/coverage.xml."
+            exit 1
           else
-            echo "::warning title=No coverage uploaded::koverXmlReport wrote no merged report, so there is nothing to upload."
+            echo "::notice title=No coverage uploaded::An earlier step failed, so there is no merged coverage report to upload."
+          fi
+          if [[ -n "$files" && -z "$CODECOV_TOKEN" && "$FORK_PULL_REQUEST" != "true" ]]; then
+            echo "::notice title=Codecov upload skipped::The CODECOV_TOKEN repository secret is not set, so coverage isn't uploaded. Add the repository's upload token from codecov.io as CODECOV_TOKEN."
+            files=""
           fi
           echo "files=$files" >> "$GITHUB_OUTPUT"
-          if [[ -z "$CODECOV_TOKEN" && "$FORK_PULL_REQUEST" != "true" ]]; then
-            echo "::warning title=Codecov token missing::The CODECOV_TOKEN repository secret is not set. Codecov rejects this upload without it; add the repository's upload token from codecov.io as CODECOV_TOKEN."
-          fi
 
       - name: Upload coverage to Codecov
         if: ${{ steps.coverage.outputs.files != '' }}
