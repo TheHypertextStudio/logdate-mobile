@@ -65,8 +65,8 @@ their specialized content: they are not interchangeable preference rows.
 
 A list that shows its destination beside it, such as the Settings overview beside an open category,
 passes `selected` to `SettingsNavigationItem`, which uses the `secondaryContainer` and
-`onSecondaryContainer` roles through `SettingsRow` and exposes the row to assistive technology as
-selectable. Leave `selected` null in an ordinary list so rows are not announced as a selection.
+`onSecondaryContainer` roles through `SettingsRow`, springs the row's corners round with the theme's
+fast spatial motion, and exposes the row to assistive technology as selectable. Leave `selected` null in an ordinary list so rows are not announced as a selection.
 `LocalSettingsSelectionReveal` makes the selected row scroll into view once per selection.
 
 ```kotlin
