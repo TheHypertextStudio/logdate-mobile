@@ -381,6 +381,30 @@ Each record in `transcriptionWork` describes one job:
 
 Provider diagnostics, such as an error message from a speech service, are never written.
 
+### Android transcripts in a transfer
+
+`NativeArchive3Transcripts` in `client/data` turns each row of the Android `transcriptions` table into
+a transcript on its note and, when the work is unfinished, one 3.1 work record. A row describes the
+current recording when its stored media URI and duration match the note's (or are unset).
+
+| Android row | Transcript on the note | Work record |
+| --- | --- | --- |
+| Final transcript of the current recording, whatever the row status | Carried | None. The receiver does not refine a final transcript, so a refinement still queued on Android stays behind. |
+| `PENDING`, no partial transcript | None | `QUEUED` |
+| `IN_PROGRESS`, no partial transcript | None | `RUNNING` |
+| `PENDING` or `IN_PROGRESS` with a partial transcript | Carried | `REFINING`, building on the partial transcript's revision |
+| `FAILED` | Carried when partial | `RETRY`, one attempt, no retry time |
+| `COMPLETED` for an earlier recording | Left behind; Android discards it when it transcribes again | `COMPLETED` (stale), starting from no transcript |
+| `PENDING`, `IN_PROGRESS` or `FAILED` for an earlier recording | Left behind | `QUEUED`, `RUNNING` or `RETRY`, starting from no transcript |
+
+Android stores no attempt count or retry time for a job, so a failed job carries one attempt (the
+fewest it made) and no retry time: the receiver retries it at once, as Android does on its next
+launch. The Mac app runs carried work; the iPhone app keeps it but has no transcriber yet. The job's ID is the row's ID, and its `mediaRevision` is the SHA-256 of the archived original,
+the same rule the Apple app uses for a recording. A recording that was never queued has no work
+record; the receiver transcribes it anyway. `transcription_segments` is rebuilt from each transcript
+document and is not carried. A transcript that cannot be decoded, that the receiver's own validity
+rules would refuse, or that belongs to no recording stops the transfer.
+
 ## Checking the implementation
 
 ```bash

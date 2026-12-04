@@ -329,7 +329,13 @@ internal class NativeJournalTransferSnapshot(
         val journals = database.journalDao().getAll()
         if (journals.any { it.deletedAt != null || it.coverImageUri != null }) unsupported += "journalCoversOrDeletion"
         val queries = journalNoteQueries(database)
-        val notes = queries.allNotesObserved.first()
+        val transcripts =
+            NativeArchive3Transcripts.carry(
+                queries.allNotesObserved.first(),
+                database.transcriptionDao().getAllTranscriptions(),
+            )
+        unsupported += transcripts.unsupported
+        val notes = transcripts.notes
         val noteLocationMetadata = NativeArchive3SourceCensus.noteLocationMetadata(database.openHelper.readableDatabase)
         val semanticPlaces = NativeArchive3SourceCensus.semanticPlaceRows(database.openHelper.readableDatabase)
         val links = queries.getAllJournalNoteLinks().groupBy({ it.second }, { it.first })
@@ -351,6 +357,7 @@ internal class NativeJournalTransferSnapshot(
             originals = archiveOriginals(notes, drafts),
             unsupportedPopulatedCategories = unsupported,
             validateContext = archive3ContextValidator(databaseFile),
+            transcriptionWork = transcripts.work,
         )
     }
 
