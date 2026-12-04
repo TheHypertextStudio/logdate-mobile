@@ -23,12 +23,11 @@
         "app.logdate.client.e2e.EditorVideoBlockE2ETest",
         "app.logdate.client.e2e.AudioNoteViewerE2ETest",
         "app.logdate.client.e2e.NoteViewerVideoE2ETest",
-        "app.logdate.client.e2e.NativeMissingMediaE2ETest",
         "app.logdate.client.e2e.ExportFlowE2ETest",
         "app.logdate.client.e2e.ExportImportE2ETest",
         "app.logdate.client.e2e.ArchiveRoundTripTest"
       ],
-      "elsewhere": "Missing media across process restarts: Native Android restore acceptance."
+      "elsewhere": "Missing media (NativeMissingMediaE2ETest needs its host harness to restart the process and switch the network to metered or Data Saver): Native Android restore acceptance, publication scenario."
     },
     {
       "id": "photo-import",
@@ -37,7 +36,7 @@
         "app.logdate.client.media.AndroidManagedMediaImporterTest",
         "app.logdate.client.e2e.OnboardingJourneyE2ETest"
       ],
-      "elsewhere": "No instrumented test picks photos in the system picker yet; the importer and the onboarding offer are covered separately."
+      "elsewhere": "No instrumented test picks photos in the system picker yet; the importer and the first memory's photo start are covered separately."
     },
     {
       "id": "library",
