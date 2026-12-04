@@ -5,6 +5,8 @@ import app.logdate.server.identity.adoption.IdentityFenceOutcome
 import app.logdate.server.identity.adoption.IdentityWriteExpectation
 import app.logdate.server.identity.adoption.IdentityWriteRefusedException
 import app.logdate.shared.model.AccountIdentityKind
+import org.jetbrains.exposed.v1.core.vendors.PostgreSQLDialect
+import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import java.sql.Connection
 import kotlin.time.Clock
@@ -13,15 +15,21 @@ import kotlin.uuid.Uuid
 
 internal fun accountWriteConnection(): Connection = TransactionManager.current().connection.connection as Connection
 
+/**
+ * Whether this database is PostgreSQL, where advisory locks exist. Compares the dialect rather than
+ * [Database.vendor], whose text ("PostgreSQL") differs in case from the dialect name.
+ */
+internal fun Database.isPostgreSql(): Boolean = dialect is PostgreSQLDialect
+
 /** DID claims precede the account-ID claim and account row throughout account creation. */
 @OptIn(ExperimentalUuidApi::class)
 internal fun lockAccountCreationClaims(account: Account) {
     lockAccountDidClaims(account.did)
-    if (TransactionManager.current().db.vendor == "postgresql") accountWriteConnection().lockAccountIdClaim(account.id.toJavaUUID())
+    if (TransactionManager.current().db.isPostgreSql()) accountWriteConnection().lockAccountIdClaim(account.id.toJavaUUID())
 }
 
 internal fun lockAccountDidClaims(vararg dids: String?) {
-    if (TransactionManager.current().db.vendor != "postgresql") return
+    if (!TransactionManager.current().db.isPostgreSql()) return
     dids
         .filterNotNull()
         .distinct()
