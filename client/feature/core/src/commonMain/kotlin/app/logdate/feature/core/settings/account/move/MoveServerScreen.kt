@@ -1,4 +1,5 @@
 @file:Suppress("ktlint:standard:function-naming")
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.core.settings.account.move
 
@@ -16,8 +17,10 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +45,8 @@ import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.step.StepHeroIcon
+import app.logdate.ui.step.StepMark
+import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
 import app.logdate.ui.theme.Spacing
@@ -187,7 +192,7 @@ private fun ChooseServerStep(
         title = stringResource(Res.string.move_choose_title),
         onBack = onClose,
         supportingText = stringResource(Res.string.move_choose_body, state.source.name),
-        hero = { StepHeroIcon(Icons.Outlined.Dns) },
+        hero = { StepHeroIcon(Icons.Outlined.Dns, mark = StepMark(MaterialShapes.Pentagon, StepMarkTone.Secondary)) },
         actions = {
             StepPrimaryButton(
                 text = stringResource(Res.string.move_choose_continue),
@@ -239,7 +244,7 @@ private fun ReviewStep(
     StepScaffold(
         title = stringResource(Res.string.move_review_title, destination),
         onBack = onBack.takeUnless { state.isWorking },
-        hero = { StepHeroIcon(Icons.Outlined.CloudSync) },
+        hero = { StepHeroIcon(Icons.Outlined.CloudSync, mark = StepMark(MaterialShapes.Puffy)) },
         actions = {
             StepPrimaryButton(text = stringResource(Res.string.move_review_continue), onClick = onContinue, busy = state.isWorking)
         },

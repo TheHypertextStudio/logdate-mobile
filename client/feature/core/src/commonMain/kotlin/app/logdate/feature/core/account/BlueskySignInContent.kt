@@ -1,4 +1,5 @@
 @file:Suppress("ktlint:standard:function-naming")
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.core.account
 
@@ -8,6 +9,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -23,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import app.logdate.client.repository.account.BlueskySignInState
 import app.logdate.client.sync.SyncStatus
 import app.logdate.ui.step.StepHeroIcon
+import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
 import logdate.client.feature.core.generated.resources.Res
@@ -60,7 +64,7 @@ fun BlueskySignInContent(
         title = stringResource(blueskyTitle(ui, stage)),
         supportingText = blueskyDescription(ui, stage)?.let { stringResource(it) },
         onBack = onCancel,
-        hero = { StepHeroIcon(Icons.Rounded.Cloud) },
+        hero = { StepHeroIcon(Icons.Rounded.Cloud, mark = StepMark(MaterialShapes.Puffy)) },
         modifier = modifier.testTag("bluesky_screen"),
         actions = { BlueskyActions(ui, stage, onStart, onConfirm, onAdopt, onRestart) },
     ) {
@@ -90,7 +94,7 @@ private fun BlueskyFields(
     }
     if (!ui.available) return
     when (stage) {
-        BlueskySignInState.Idle, is BlueskySignInState.Failed ->
+        BlueskySignInState.Idle, is BlueskySignInState.Failed -> {
             OutlinedTextField(
                 value = ui.handle,
                 onValueChange = onHandleChange,
@@ -102,8 +106,11 @@ private fun BlueskyFields(
                 keyboardActions = KeyboardActions(onDone = { if (ui.handle.isNotBlank() && !ui.busy) onStart() }),
                 modifier = Modifier.fillMaxWidth().testTag("bluesky_handle"),
             )
-        is BlueskySignInState.AccountDetails -> Unit
-        else -> Unit
+        }
+
+        is BlueskySignInState.AccountDetails -> {}
+
+        else -> {}
     }
 }
 
@@ -118,7 +125,7 @@ private fun BlueskyActions(
 ) {
     if (!ui.availabilityResolved || !ui.available) return
     when (stage) {
-        BlueskySignInState.Idle, is BlueskySignInState.Failed ->
+        BlueskySignInState.Idle, is BlueskySignInState.Failed -> {
             StepPrimaryButton(
                 stringResource(Res.string.bluesky_continue),
                 onStart,
@@ -126,21 +133,30 @@ private fun BlueskyActions(
                 enabled = ui.handle.isNotBlank(),
                 modifier = Modifier.testTag("bluesky_start"),
             )
-        BlueskySignInState.ConfirmPasskey ->
+        }
+
+        BlueskySignInState.ConfirmPasskey -> {
             StepPrimaryButton(
                 stringResource(Res.string.bluesky_confirm_passkey),
                 onConfirm,
                 busy = ui.busy,
                 modifier = Modifier.testTag("bluesky_confirm"),
             )
-        is BlueskySignInState.LocalDataConsent ->
+        }
+
+        is BlueskySignInState.LocalDataConsent -> {
             if (!stage.requiresNewSignIn) {
                 StepPrimaryButton(stringResource(Res.string.bluesky_consent_action), onAdopt, busy = ui.busy)
             } else {
                 BlueskyRestart(onRestart)
             }
-        is BlueskySignInState.DeviceApproval, BlueskySignInState.AwaitingBrowser -> BlueskyRestart(onRestart)
-        else -> Unit
+        }
+
+        is BlueskySignInState.DeviceApproval, BlueskySignInState.AwaitingBrowser -> {
+            BlueskyRestart(onRestart)
+        }
+
+        else -> {}
     }
 }
 
