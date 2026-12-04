@@ -1,0 +1,104 @@
+{
+  "description": "Maps each Android acceptance journey in docs/RELEASE.md to the instrumented tests that run on their own on a Gradle Managed Device. Tests that need a host harness or a server stay in the lanes named under elsewhere. The release acceptance workflow runs one job per journey that has classes, and scripts/ci/android-acceptance-record.py turns the results into the acceptance record.",
+  "journeys": [
+    {
+      "id": "first-use",
+      "title": "First use",
+      "classes": [
+        "app.logdate.client.e2e.OnboardingJourneyE2ETest",
+        "app.logdate.client.e2e.AndroidDraftPersistenceE2ETest",
+        "app.logdate.client.e2e.DraftsE2ETest",
+        "app.logdate.client.e2e.EntryFocusDraftJourneyTest",
+        "app.logdate.client.e2e.TimelineLocalLoadingE2ETest",
+        "app.logdate.client.e2e.MainActivityRecreationE2ETest"
+      ],
+      "elsewhere": ""
+    },
+    {
+      "id": "journal-media",
+      "title": "Journal media",
+      "classes": [
+        "app.logdate.client.e2e.AudioRecordingE2ETest",
+        "app.logdate.client.e2e.EditorAudioBlockE2ETest",
+        "app.logdate.client.e2e.EditorVideoBlockE2ETest",
+        "app.logdate.client.e2e.AudioNoteViewerE2ETest",
+        "app.logdate.client.e2e.NoteViewerVideoE2ETest",
+        "app.logdate.client.e2e.NativeMissingMediaE2ETest",
+        "app.logdate.client.e2e.ExportFlowE2ETest",
+        "app.logdate.client.e2e.ExportImportE2ETest",
+        "app.logdate.client.e2e.ArchiveRoundTripTest"
+      ],
+      "elsewhere": "Missing media across process restarts: Native Android restore acceptance."
+    },
+    {
+      "id": "photo-import",
+      "title": "Photo import",
+      "classes": [
+        "app.logdate.client.media.AndroidManagedMediaImporterTest",
+        "app.logdate.client.e2e.OnboardingJourneyE2ETest"
+      ],
+      "elsewhere": "No instrumented test picks photos in the system picker yet; the importer and the onboarding offer are covered separately."
+    },
+    {
+      "id": "library",
+      "title": "Library",
+      "classes": [
+        "app.logdate.client.e2e.LibraryMediaDetailVideoE2ETest",
+        "app.logdate.client.e2e.SearchScreenE2ETest",
+        "app.logdate.client.e2e.EntrySearchResultItemE2ETest"
+      ],
+      "elsewhere": ""
+    },
+    {
+      "id": "weekly-rewind",
+      "title": "Weekly Rewind",
+      "classes": [
+        "app.logdate.client.e2e.CurrentWeekRewindE2ETest",
+        "app.logdate.client.e2e.RewindImmersiveE2ETest",
+        "app.logdate.client.e2e.RewindMemoryPresentationE2ETest",
+        "app.logdate.client.e2e.RewindScenePresentationE2ETest",
+        "app.logdate.client.e2e.RewindGeographicMapE2ETest",
+        "app.logdate.client.e2e.RewindTransparentBarsE2ETest"
+      ],
+      "elsewhere": ""
+    },
+    {
+      "id": "cloud-sync",
+      "title": "Cloud identity and sync",
+      "classes": [],
+      "elsewhere": "Two-emulator identity, account transitions, and sync restarts: Native Android restore acceptance. Protocol: CI Server / client e2e. Signing in to production Cloud: by hand on the Play build."
+    },
+    {
+      "id": "backup-restore",
+      "title": "Backup and restore",
+      "classes": [
+        "app.logdate.client.e2e.CloudBackupWorkerTest",
+        "app.logdate.client.e2e.CloudBackupReuseProgressTest",
+        "app.logdate.client.e2e.CloudRestoreWorkerTest",
+        "app.logdate.client.e2e.RestoreWorkerTest",
+        "app.logdate.client.e2e.SecureRestoreSignOutE2ETest"
+      ],
+      "elsewhere": "Restoring onto a second device and archive recovery across restarts: Native Android restore acceptance."
+    },
+    {
+      "id": "quiet-save",
+      "title": "Quiet Save",
+      "classes": [
+        "app.logdate.client.e2e.QuietSaveRuntimeE2ETest",
+        "app.logdate.client.e2e.QuietSaveRecoveryE2ETest",
+        "app.logdate.client.e2e.QuietSaveAudioRetentionTest"
+      ],
+      "elsewhere": ""
+    },
+    {
+      "id": "public-trust",
+      "title": "Public trust",
+      "classes": [
+        "app.logdate.client.e2e.SettingsStateE2ETest",
+        "app.logdate.client.e2e.SettingsFeedbackLifecycleTest",
+        "app.logdate.client.e2e.StorageCleanupE2ETest"
+      ],
+      "elsewhere": "TalkBack and recovery-state accessibility: Native Android restore acceptance. Store listing, data declarations, and the support contact: by hand."
+    }
+  ]
+}
