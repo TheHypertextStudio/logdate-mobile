@@ -82,10 +82,10 @@ enum class FeatureFlag(
     /**
      * New entry and Record voice tiles in Quick Settings.
      *
-     * Off until the tiles are verified on managed devices. While off, the tile services stay disabled
-     * in the manifest, so the tiles do not appear in the tile picker at all.
+     * On by default since the tiles passed on Android 17 managed phones and tablets. While off, the
+     * tile services stay disabled in the manifest, so the tiles do not appear in the tile picker.
      */
-    QUICK_SETTINGS_TILES(key = "quick_settings_tiles_enabled", defaultEnabled = false),
+    QUICK_SETTINGS_TILES(key = "quick_settings_tiles_enabled", defaultEnabled = true),
 
     /**
      * Recording, export, restore, and sync shown as promoted Live Updates in the status bar and on the

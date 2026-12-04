@@ -137,7 +137,7 @@ New surfaces are invisible until their flag is on. Flags live in
 
 | Flag                         | Default | What it hides                                                                                    |
 | ---------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `QUICK_SETTINGS_TILES`       | off     | Both tile services, through their manifest components                                            |
+| `QUICK_SETTINGS_TILES`       | on      | Both tile services, through their manifest components                                            |
 | `LIVE_UPDATES`               | on      | Promotion of recording, export, restore, and sync notifications                                  |
 | `NOTIFICATION_QUICK_REPLY`   | on      | The Write and Record actions on capture nudges                                                   |
 | `LOCK_SCREEN_CAPTURE_WIDGET` | on      | The keyguard widget receiver                                                                     |
