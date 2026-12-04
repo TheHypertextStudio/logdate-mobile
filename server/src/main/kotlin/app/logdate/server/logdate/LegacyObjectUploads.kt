@@ -50,6 +50,57 @@ class LegacyObjectUploads internal constructor(
         return result
     }
 
+    /**
+     * Writes one staged part of a backup sent in parts at [path] under a ticket bound to [owner]'s
+     * identity [epoch], so an identity change refuses it and recovery deletes it if the backup never
+     * completes. [write] returns whether the part was stored; the ticket settles either way.
+     */
+    suspend fun stagePart(
+        owner: UUID,
+        epoch: Long,
+        path: String,
+        write: suspend () -> Boolean,
+    ): Boolean {
+        val store = journal ?: return write()
+        val upload = store.stagePart(IdentityWriteExpectation(owner.toKotlinUuid(), epoch), path)
+        try {
+            return write()
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) {
+                try {
+                    store.stored(upload)
+                } catch (canceled: CancellationException) {
+                    throw canceled
+                } catch (_: Exception) {
+                    Napier.w("Staged part remains for recovery")
+                }
+            }
+        }
+    }
+
+    /**
+     * Deletes the staged parts at [paths] and retires their tickets. A part another request is still
+     * writing stays for recovery; a part staged without a ticket is deleted directly.
+     */
+    suspend fun discardParts(
+        owner: UUID,
+        paths: List<String>,
+        deleteObject: (String) -> Boolean,
+    ) {
+        val store = journal
+        for (path in paths) {
+            try {
+                val upload = store?.stagedPart(owner, path)
+                val deleted = if (store == null || upload == null) deleteObject(path) else store.cleanup(upload, deleteObject)
+                if (!deleted) Napier.w("Staged part remains for recovery")
+            } catch (canceled: CancellationException) {
+                throw canceled
+            } catch (_: Exception) {
+                Napier.w("Failed to delete a staged backup part")
+            }
+        }
+    }
+
     private fun writePath(write: () -> String): String =
         try {
             write()

@@ -11,8 +11,24 @@ import studio.hypertext.atproto.identity.AtprotoDid
 import java.sql.Connection
 import java.sql.Timestamp
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
+
+/**
+ * How long a staged backup part waits for its backup to complete before recovery deletes it. Long
+ * enough to send the largest backup over a slow connection.
+ */
+internal val BACKUP_PART_EXPIRY = 24.hours
+
+/**
+ * Tickets recovery may retire, given the attachment grace cutoff and then the part expiry cutoff: a
+ * settled write past its grace, or a staged part, written or cut off, past its expiry.
+ */
+private const val RECOVERABLE =
+    "(phase = 'DELETE_PENDING' " +
+        "OR (upload_kind <> 'BACKUP_PART' AND phase = 'STORED' AND settled_at <= ?) " +
+        "OR (upload_kind = 'BACKUP_PART' AND phase IN ('WRITING', 'STORED') AND settled_at <= ?))"
 
 /** Retires only completed, unattached writes. Uncertain provider outcomes keep their admission barrier. */
 internal class PostgreSQLObjectUploadCleanup(
@@ -58,11 +74,11 @@ internal class PostgreSQLObjectUploadCleanup(
                     "SELECT id, account_id, identity_epoch, repo_did, storage_path, upload_kind, space_uri, " +
                         "legacy_migration_id, legacy_migration_version " +
                         "FROM object_upload_intents " +
-                        "WHERE (phase = 'DELETE_PENDING' OR (phase = 'STORED' AND settled_at <= ?)) " +
-                        "AND id > ? ORDER BY id LIMIT 100",
+                        "WHERE $RECOVERABLE AND id > ? ORDER BY id LIMIT 100",
                 ).use {
                     it.setTimestamp(1, graceCutoff())
-                    it.setString(2, after ?: "")
+                    it.setTimestamp(2, partCutoff())
+                    it.setString(3, after ?: "")
                     it.executeQuery().use { rows ->
                         buildList {
                             while (rows.next()) {
@@ -90,8 +106,11 @@ internal class PostgreSQLObjectUploadCleanup(
     ): Admission {
         val connection = accountWriteConnection()
         connection.lockUploadOwner(upload)
+        // A part's write ends within its idle timeout, so a part still writing after its expiry was cut off.
+        val expiredPart = recovery && upload.kind == ObjectUploadKind.BACKUP_PART
         when (phase(connection, upload)) {
-            "WRITING", "ATTACHED" -> return Admission.SKIP
+            "WRITING" -> if (!expiredPart) return Admission.SKIP
+            "ATTACHED" -> return Admission.SKIP
             "RETIRED" -> return Admission.FINISHED
             "STORED", "DELETE_PENDING" -> Unit
             else -> throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
@@ -111,16 +130,19 @@ internal class PostgreSQLObjectUploadCleanup(
 
     private fun graceCutoff(): Timestamp = Timestamp.from(java.time.Instant.parse((clock.now() - 2.minutes).toString()))
 
+    private fun partCutoff(): Timestamp = Timestamp.from(java.time.Instant.parse((clock.now() - BACKUP_PART_EXPIRY).toString()))
+
     private fun eligible(
         connection: Connection,
         upload: ObjectUpload,
     ): Boolean =
         connection
             .prepareStatement(
-                "SELECT phase = 'DELETE_PENDING' OR (phase = 'STORED' AND settled_at <= ?) FROM object_upload_intents WHERE id = ?",
+                "SELECT $RECOVERABLE FROM object_upload_intents WHERE id = ?",
             ).use {
                 it.setTimestamp(1, graceCutoff())
-                it.setString(2, upload.id)
+                it.setTimestamp(2, partCutoff())
+                it.setString(3, upload.id)
                 it.executeQuery().use { rows -> rows.next() && rows.getBoolean(1) }
             }
 

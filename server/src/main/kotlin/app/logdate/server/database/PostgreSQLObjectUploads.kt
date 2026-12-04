@@ -14,7 +14,9 @@ import org.jetbrains.exposed.v1.core.java.javaUUID
 import org.jetbrains.exposed.v1.datetime.timestamp
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import studio.hypertext.atproto.identity.AtprotoDid
+import java.sql.Connection
 import java.sql.Timestamp
+import java.util.UUID
 import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -100,8 +102,103 @@ internal class PostgreSQLObjectUploads(
 
     override suspend fun stored(upload: ObjectUpload) {
         outsideTransaction()
-        dbQuery { update(upload, "WRITING", "STORED") }
+        dbQuery {
+            // A part sent twice at once settles twice; the later settlement refreshes its grace.
+            if (upload.kind == ObjectUploadKind.BACKUP_PART) settlePart(upload) else update(upload, "WRITING", "STORED")
+        }
     }
+
+    override suspend fun stagePart(
+        origin: IdentityWriteExpectation,
+        path: String,
+    ): ObjectUpload {
+        outsideTransaction()
+        return dbQuery {
+            requireAccountIdentityWrite(origin.accountId.toJavaUUID(), origin.identityEpoch)
+            requireUnretiredObjectPath(path)
+            val connection = accountWriteConnection()
+            val existing = connection.part(path, lock = true)
+            if (existing != null) {
+                if (existing.origin != origin) throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
+                connection.setPartPhase(existing, "WRITING", "'WRITING', 'STORED'")
+                return@dbQuery existing
+            }
+            connection.requireExclusiveObjectPath(origin.accountId.toJavaUUID(), LegacyObjectKind.UNREFERENCED, path, path)
+            val upload = ObjectUpload(Uuid.random().toString(), origin, null, path, ObjectUploadKind.BACKUP_PART)
+            connection
+                .prepareStatement(
+                    "INSERT INTO object_upload_intents(id, account_id, identity_epoch, storage_path, upload_kind, phase, settled_at) " +
+                        "VALUES (?, ?, ?, ?, 'BACKUP_PART', 'WRITING', ?)",
+                ).use {
+                    it.setString(1, upload.id)
+                    it.setObject(2, origin.accountId.toJavaUUID())
+                    it.setLong(3, origin.identityEpoch)
+                    it.setString(4, path)
+                    it.setTimestamp(5, now())
+                    check(it.executeUpdate() == 1)
+                }
+            upload
+        }
+    }
+
+    override suspend fun stagedPart(
+        owner: UUID,
+        path: String,
+    ): ObjectUpload? {
+        outsideTransaction()
+        return dbQuery { accountWriteConnection().part(path, lock = false)?.takeIf { it.origin.accountId.toJavaUUID() == owner } }
+    }
+
+    /** A part's ticket stays open until the backup completes, is abandoned or expires; each settlement restarts its expiry. */
+    private fun settlePart(upload: ObjectUpload) {
+        val connection = accountWriteConnection()
+        val current = connection.part(upload.path, lock = true)
+        if (current != upload) throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
+        connection.setPartPhase(upload, "STORED", "'WRITING', 'STORED'")
+    }
+
+    private fun Connection.part(
+        path: String,
+        lock: Boolean,
+    ): ObjectUpload? =
+        prepareStatement(
+            "SELECT id, account_id, identity_epoch, upload_kind FROM object_upload_intents WHERE storage_path = ?" +
+                if (lock) " FOR UPDATE" else "",
+        ).use {
+            it.setString(1, path)
+            it.executeQuery().use { rows ->
+                if (!rows.next()) return@use null
+                // Another kind of upload owns this path; a part can never take it over.
+                val kind = rows.getString(4)
+                if (kind != ObjectUploadKind.BACKUP_PART.name) throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
+                ObjectUpload(
+                    rows.getString(1),
+                    IdentityWriteExpectation(rows.getObject(2, UUID::class.java).toKotlinUuid(), rows.getLong(3)),
+                    null,
+                    path,
+                    ObjectUploadKind.BACKUP_PART,
+                )
+            }
+        }
+
+    private fun Connection.setPartPhase(
+        upload: ObjectUpload,
+        next: String,
+        previous: String,
+    ) {
+        val updated =
+            prepareStatement(
+                "UPDATE object_upload_intents SET phase = ?, settled_at = ? WHERE id = ? AND phase IN ($previous)",
+            ).use {
+                it.setString(1, next)
+                it.setTimestamp(2, now())
+                it.setString(3, upload.id)
+                it.executeUpdate()
+            }
+        if (updated != 1) throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
+    }
+
+    private fun now(): Timestamp = Timestamp.from(java.time.Instant.parse(clock.now().toString()))
 
     override suspend fun <T> attach(
         upload: ObjectUpload,
@@ -205,7 +302,7 @@ internal class PostgreSQLObjectUploads(
                         "AND legacy_migration_version IS NOT DISTINCT FROM ? AND phase = ?",
                 ).use {
                     it.setString(1, next)
-                    it.setTimestamp(2, if (next == "STORED") Timestamp.from(java.time.Instant.parse(clock.now().toString())) else null)
+                    it.setTimestamp(2, if (next == "STORED") now() else null)
                     it.setString(3, upload.id)
                     it.setObject(4, upload.origin.accountId.toJavaUUID())
                     it.setLong(5, upload.origin.identityEpoch)
@@ -247,6 +344,10 @@ internal class PostgreSQLObjectUploads(
             ObjectUploadKind.BACKUP -> {
                 if (repo != null) throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
                 requireAccountIdentityWrite(origin.accountId.toJavaUUID(), origin.identityEpoch)
+            }
+
+            ObjectUploadKind.BACKUP_PART -> {
+                throw IdentityLifecycleConflictException("Backup parts are staged with stagePart and never attached")
             }
         }
     }

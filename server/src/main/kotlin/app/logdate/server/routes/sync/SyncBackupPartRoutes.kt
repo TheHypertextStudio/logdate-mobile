@@ -8,12 +8,14 @@ import app.logdate.server.database.toJavaUUID
 import app.logdate.server.entitlements.EntitlementEnforcer
 import app.logdate.server.entitlements.QuotaCheck
 import app.logdate.server.identity.adoption.IdentityWriteExpectation
+import app.logdate.server.identity.adoption.IdentityWriteRefusedException
 import app.logdate.server.logdate.LegacyObjectUploads
 import app.logdate.server.logdate.LogDateBackupRepository
 import app.logdate.server.logdate.LogDateBlobNamespace
 import app.logdate.server.logdate.LogDateBlobStorage
 import app.logdate.server.logdate.LogDateBlobStreamRequest
 import app.logdate.server.logdate.copyBackupFile
+import app.logdate.server.logdate.deleteLegacyObject
 import app.logdate.server.ratelimit.RateLimitPolicy
 import app.logdate.server.ratelimit.SlidingWindowRateLimiter
 import app.logdate.server.responses.error
@@ -24,7 +26,6 @@ import app.logdate.server.transfer.TransferSlots
 import app.logdate.shared.model.sync.BackupPartUploadCompleteRequest
 import app.logdate.shared.model.sync.BackupPartUploadStartRequest
 import app.logdate.shared.model.sync.BackupPartUploadStartResponse
-import io.github.aakira.napier.Napier
 import io.github.smiley4.ktoropenapi.delete
 import io.github.smiley4.ktoropenapi.post
 import io.github.smiley4.ktoropenapi.put
@@ -46,7 +47,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.file.Files
 import java.util.UUID
-import kotlin.coroutines.cancellation.CancellationException
 
 /** The most parts one backup is sent in. */
 internal const val MAX_BACKUP_PARTS = 64
@@ -91,6 +91,10 @@ internal fun backupPartBlobId(
  * into blob storage as its own object, so parts may arrive at any instance and in any order, and a
  * part sent again replaces the earlier copy. Completing reads the parts back in order into the same
  * pipeline as a one-request upload, then deletes them.
+ *
+ * With a database, each part is staged under an upload ticket bound to the account's identity epoch:
+ * an identity change refuses further parts, and recovery deletes parts of an upload that is never
+ * completed or abandoned once they expire.
  */
 internal fun Route.syncBackupPartRoutes(
     tokenService: TokenService?,
@@ -107,7 +111,7 @@ internal fun Route.syncBackupPartRoutes(
     val layout = BackupPartLayout(transfers.limits.backupPartBytes)
     route("/uploads") {
         startBackupPartUploadRoute(tokenService, mediaStorage, entitlementEnforcer, rateLimiter, layout)
-        uploadBackupPartRoute(tokenService, mediaStorage, metrics, rateLimiter, transfers)
+        uploadBackupPartRoute(tokenService, mediaStorage, metrics, rateLimiter, transfers, objectUploads, accountAuth)
         completeBackupPartUploadRoute(
             tokenService,
             mediaStorage,
@@ -119,7 +123,7 @@ internal fun Route.syncBackupPartRoutes(
             val userId = extractUserId(call, tokenService) ?: return@delete
             val uploadId = call.parseUploadId() ?: return@delete
             val storage = mediaStorage ?: return@delete call.respondBackupStorageUnavailable()
-            withContext(Dispatchers.IO) { deleteBackupParts(storage, userId, uploadId, MAX_BACKUP_PARTS) }
+            discardBackupParts(storage, objectUploads, userId, uploadId, MAX_BACKUP_PARTS)
             call.respond(HttpStatusCode.NoContent)
         }
     }
@@ -174,12 +178,16 @@ private fun Route.uploadBackupPartRoute(
     metrics: SyncMetricsRegistry,
     rateLimiter: SlidingWindowRateLimiter?,
     transfers: TransferSlots,
+    objectUploads: LegacyObjectUploads,
+    accountAuth: LogDateAccountAuth?,
 ) {
     put("/{uploadId}/parts/{index}", BackupPartUploadDocs.uploadBackupPart) {
         val start = System.currentTimeMillis()
         var bytes = 0L
         try {
-            val userId = extractUserId(call, tokenService) ?: return@put
+            // A part is staged under the identity the account has now, so an identity change refuses it.
+            val authority = call.backupWriteAuthority(tokenService, accountAuth) ?: return@put
+            val userId = authority.accountId.toJavaUUID()
             val uploadId = call.parseUploadId() ?: return@put
             val index =
                 call.parameters["index"]?.toIntOrNull()?.takeIf { it in 0 until MAX_BACKUP_PARTS }
@@ -202,7 +210,17 @@ private fun Route.uploadBackupPartRoute(
                         blobId = backupPartBlobId(uploadId, index),
                         contentType = "application/octet-stream",
                     )
-                if (call.streamBackupPart(storage, blob, declared, transfers.limits.idleTimeout)) bytes = declared
+                val path = storage.storagePathFor(userId, LogDateBlobNamespace.BACKUP, blob.blobId)
+                val stored =
+                    try {
+                        objectUploads.stagePart(userId, authority.identityEpoch, path) {
+                            call.streamBackupPart(storage, blob, path, declared, transfers.limits.idleTimeout)
+                        }
+                    } catch (refused: IdentityWriteRefusedException) {
+                        call.respondIdentityWriteRefusal(refused)
+                        false
+                    }
+                if (stored) bytes = declared
             } finally {
                 slot.release()
             }
@@ -216,10 +234,15 @@ private fun Route.uploadBackupPartRoute(
 private suspend fun ApplicationCall.streamBackupPart(
     storage: LogDateBlobStorage,
     blob: LogDateBlobStreamRequest,
+    path: String,
     declared: Long,
     idleTimeout: kotlin.time.Duration,
 ): Boolean {
     val writer = withContext(Dispatchers.IO) { storage.openBlobWriter(blob) }
+    if (writer.storagePath != path) {
+        withContext(NonCancellable + Dispatchers.IO) { runCatching { writer.abort() } }
+        error("The provider opened an unexpected object path")
+    }
     val received =
         try {
             copyBodyExactly(writer.output, declared, idleTimeout)
@@ -348,8 +371,8 @@ private suspend fun ApplicationCall.storeBackupParts(
             deletePrivateBackupTempFile(assembled)
         }
     if (stored) {
-        withContext(NonCancellable + Dispatchers.IO) {
-            deleteBackupParts(storage, userId, uploadId, layout.partCount(request.sizeBytes))
+        withContext(NonCancellable) {
+            discardBackupParts(storage, store.objectUploads, userId, uploadId, layout.partCount(request.sizeBytes))
         }
     }
     return stored
@@ -420,23 +443,16 @@ private suspend fun assembleBackupParts(
         }
     }
 
-/** Deletes an upload's staged parts; a part that isn't there is already gone. */
-private fun deleteBackupParts(
+/** Deletes an upload's staged parts and retires their tickets; a part that isn't there is already gone. */
+private suspend fun discardBackupParts(
     storage: LogDateBlobStorage,
+    objectUploads: LegacyObjectUploads,
     userId: UUID,
     uploadId: UUID,
     partCount: Int,
 ) {
-    for (index in 0 until partCount) {
-        val path = storage.storagePathFor(userId, LogDateBlobNamespace.BACKUP, backupPartBlobId(uploadId, index))
-        try {
-            storage.deleteBlob(path)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (failure: Exception) {
-            Napier.w("Failed to delete a staged backup part")
-        }
-    }
+    val paths = (0 until partCount).map { storage.storagePathFor(userId, LogDateBlobNamespace.BACKUP, backupPartBlobId(uploadId, it)) }
+    withContext(Dispatchers.IO) { objectUploads.discardParts(userId, paths) { storage.deleteLegacyObject(it) } }
 }
 
 private suspend fun ApplicationCall.parseUploadId(): UUID? {

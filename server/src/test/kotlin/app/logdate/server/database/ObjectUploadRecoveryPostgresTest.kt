@@ -27,7 +27,8 @@ import kotlin.uuid.Uuid
 
 class ObjectUploadRecoveryPostgresTest {
     @Test fun settledOrphansAcrossAllNamespacesReleaseTheAdoptionBarrierAfterRestart() {
-        for (kind in ObjectUploadKind.entries) {
+        // Backup parts are staged, not begun; BackupPartStagingPostgresTest covers their recovery.
+        for (kind in ObjectUploadKind.entries - ObjectUploadKind.BACKUP_PART) {
             withIdentityAdoptionAuthorization {
                 authorize()
                 if (kind == ObjectUploadKind.SPACE) {
@@ -209,7 +210,7 @@ class ObjectUploadRecoveryPostgresTest {
             operation.binding.accountId.toJavaUUID(),
             when (kind) {
                 ObjectUploadKind.MEDIA -> LogDateBlobNamespace.MEDIA
-                ObjectUploadKind.BACKUP -> LogDateBlobNamespace.BACKUP
+                ObjectUploadKind.BACKUP, ObjectUploadKind.BACKUP_PART -> LogDateBlobNamespace.BACKUP
                 ObjectUploadKind.SPACE -> LogDateBlobNamespace.SPACE
                 ObjectUploadKind.HOSTED_REPO -> LogDateBlobNamespace.ATPROTO
             },
