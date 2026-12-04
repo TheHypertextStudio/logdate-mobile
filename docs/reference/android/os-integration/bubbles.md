@@ -1,7 +1,7 @@
 # Bubbles
 
-Status: the recording bubble is built and verified on Android 16 and 17 emulators, behind
-`RECORDING_BUBBLE` (Settings > Advanced > Developer tools > Feature previews). App Bubble readiness
+Status: the recording bubble is on by default, behind `RECORDING_BUBBLE`, and verified on Android 16
+and 17 emulators. App Bubble readiness
 ships without a flag and is verified on Android 17.
 
 ## What it is
@@ -107,9 +107,10 @@ for LogDate first (`cmd notification set_bubbles`), as a person would in setting
 ## Flag and rollout
 
 - App Bubble readiness: no flag.
-- Recording bubble: `RECORDING_BUBBLE`, off by default. `RecordingBubbleActivity` and
-  `FloatRecorderReceiver` are declared disabled and enabled by `PlatformComponentToggler`. With the
-  flag off, the recording notification has no Float action.
+- Recording bubble: `RECORDING_BUBBLE`, on by default. `RecordingBubbleActivity` and
+  `FloatRecorderReceiver` are declared disabled and enabled by `PlatformComponentToggler` while the
+  flag is on. Turning it off in Settings > Advanced > Developer tools > Feature previews removes the
+  Float action from the recording notification.
 
 ## Privacy
 

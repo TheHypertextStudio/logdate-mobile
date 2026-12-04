@@ -141,7 +141,7 @@ New surfaces are invisible until their flag is on. Flags live in
 | `LIVE_UPDATES`               | on      | Promotion of recording, export, restore, and sync notifications                                  |
 | `NOTIFICATION_QUICK_REPLY`   | on      | The Write and Record actions on capture nudges                                                   |
 | `LOCK_SCREEN_CAPTURE_WIDGET` | on      | The keyguard widget receiver                                                                     |
-| `RECORDING_BUBBLE`           | off     | The Float action and the recording bubble activity                                               |
+| `RECORDING_BUBBLE`           | on      | The Float action and the recording bubble activity                                               |
 | `APP_FUNCTIONS`              | off     | Registration of LogDate's AppFunctions                                                           |
 | `EDITOR_HANDOFF`             | off     | Offering editor windows to other devices. An editor launched by a handoff still opens its draft. |
 

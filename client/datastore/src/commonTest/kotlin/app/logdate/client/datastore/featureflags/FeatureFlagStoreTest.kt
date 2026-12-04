@@ -312,7 +312,6 @@ class FeatureFlagStoreTest {
         runTest {
             val surfaces =
                 listOf(
-                    FeatureFlag.RECORDING_BUBBLE,
                     FeatureFlag.APP_FUNCTIONS,
                     FeatureFlag.EDITOR_HANDOFF,
                 )
@@ -328,6 +327,7 @@ class FeatureFlagStoreTest {
         runTest {
             val shipped =
                 listOf(
+                    FeatureFlag.RECORDING_BUBBLE,
                     FeatureFlag.LOCK_SCREEN_CAPTURE_WIDGET,
                     FeatureFlag.NOTIFICATION_QUICK_REPLY,
                     FeatureFlag.LIVE_UPDATES,

@@ -1041,7 +1041,7 @@ class OsSurfaceScreenshotsTest {
 
     @Test fun recordingBubble() {
         OsSurfaceCapture.prepareOnboardedApp()
-        OsSurfaceCapture.enableFlags(FeatureFlag.RECORDING_BUBBLE)
+        OsSurfaceCapture.enableFlags()
         OsSurfaceCapture.allowBubbles()
 
         OsSurfaceCapture.openCapture(mode = "voice")
