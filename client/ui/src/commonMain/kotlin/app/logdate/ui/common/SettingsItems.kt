@@ -22,7 +22,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -140,7 +139,7 @@ fun ToggleSettingsItem(
         overlineContent = overline?.let { { Text(it) } },
         enabled = enabled,
         modifier = Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
-        trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
+        trailingContent = { SettingsSwitch(checked = checked, onCheckedChange = null, enabled = enabled) },
     )
 }
 
@@ -187,7 +186,7 @@ fun LinkedToggleSettingsItem(
                     .fillMaxHeight(),
             contentAlignment = Alignment.Center,
         ) {
-            Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+            SettingsSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
         }
     }
 }
@@ -232,7 +231,7 @@ fun MasterFeatureToggle(
             label = label,
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md),
         ) {
-            Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+            SettingsSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
         }
     }
 }
