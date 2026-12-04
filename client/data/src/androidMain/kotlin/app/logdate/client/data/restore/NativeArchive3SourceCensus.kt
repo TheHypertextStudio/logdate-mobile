@@ -64,8 +64,9 @@ internal object NativeArchive3SourceCensus {
             }
         }
 
-    // Source columns were reviewed against the exported Room 58 schema before claiming complete scope.
-    private const val REVIEWED_ROOM_IDENTITY = "d8b23ded9a1a82c49e39b8df9ef25e35"
+    // Source columns were reviewed against the exported Room 63 schema before claiming complete scope.
+    // NativeArchive3SourceCensusTest fails when a newer schema is exported, so each schema change is reviewed here.
+    internal const val REVIEWED_ROOM_IDENTITY = "5440244b79ef6d001d1c3d76890d98ee"
     private val represented =
         setOf(
             "journals",
@@ -97,6 +98,7 @@ internal object NativeArchive3SourceCensus {
             "entries_fts_vocab",
             "storage_metadata",
             "user_devices",
+            "place_resolution_cache",
         )
 
     fun unsupportedPopulatedTables(rows: Map<String, Long>): Set<String> =
@@ -125,6 +127,7 @@ internal object NativeArchive3SourceCensus {
         unsupported += deletedSourceRows(database)
         unsupported += unrepresentedNoteFields(database)
         unsupported += unrepresentedLocationFields(database)
+        unsupported += unrepresentedPlaceFields(database)
         if (hasUnresolvedNotePlace(database)) unsupported += "unresolvedNotePlace"
         if (hasUnrepresentedJournalLinks(database)) unsupported += "journalContentWithoutNote"
         if (hasUnrepresentedMediaCaptions(database)) unsupported += "mediaCaptionWithoutMediaNote"
@@ -147,6 +150,8 @@ internal object NativeArchive3SourceCensus {
                     add("noteCaptureActivity")
                 }
             }
+            // A handwriting note has no archive 3 block type.
+            if (hasUnexpectedValue(database, "text_notes", "content_format", listOf("text"), false)) add("handwritingNote")
             if (
                 hasUnexpectedValue(
                     database,
@@ -220,7 +225,22 @@ internal object NativeArchive3SourceCensus {
             if (hasUnexpectedValue(database, "location_logs", "capture_source", LocationCaptureSource.entries.map { it.name }, false)) {
                 add("locationCaptureSource")
             }
+            // The archive 3 location sample has no field for these readings. ingestion_seq only orders local uploads.
+            val details = listOf("provider", "speed_accuracy_mps", "vertical_accuracy_meters", "elapsed_realtime_nanos")
+            if (hasAnyValue(database, "location_logs", details)) add("locationCaptureDetail")
         }
+
+    fun unrepresentedPlaceFields(database: SupportSQLiteDatabase): Set<String> =
+        if (hasAnyValue(database, "user_places", listOf("category"))) setOf("userPlaceCategory") else emptySet()
+
+    private fun hasAnyValue(
+        database: SupportSQLiteDatabase,
+        table: String,
+        columns: List<String>,
+    ): Boolean {
+        val predicate = columns.joinToString(" OR ") { "$it IS NOT NULL" }
+        return database.query("SELECT 1 FROM $table WHERE $predicate LIMIT 1").use { it.moveToFirst() }
+    }
 
     fun hasUnresolvedNotePlace(database: SupportSQLiteDatabase): Boolean =
         listOf("text_notes", "image_notes", "audio_notes", "video_notes").any { table ->

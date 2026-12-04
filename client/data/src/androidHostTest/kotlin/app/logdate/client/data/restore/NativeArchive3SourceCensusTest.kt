@@ -7,10 +7,12 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -127,6 +129,7 @@ class NativeArchive3SourceCensusTest {
                 "user_places" to 1L,
                 "location_logs" to 4L,
                 "transcriptions" to 1L,
+                "place_resolution_cache" to 2L,
                 "audio_tags" to 1L,
                 "people" to 1L,
                 "unknown_future_table" to 1L,
@@ -160,7 +163,12 @@ class NativeArchive3SourceCensusTest {
                         object : SupportSQLiteOpenHelper.Callback(1) {
                             override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                                 for (table in listOf("text_notes", "image_notes", "audio_notes", "video_notes")) {
-                                    val presentationColumn = if (table == "image_notes") ", presentation TEXT" else ""
+                                    val presentationColumn =
+                                        when (table) {
+                                            "image_notes" -> ", presentation TEXT"
+                                            "text_notes" -> ", content_format TEXT NOT NULL DEFAULT 'text'"
+                                            else -> ""
+                                        }
                                     db.execSQL(
                                         "CREATE TABLE $table " +
                                             "(captured_on TEXT, captured_during TEXT, location_metadata TEXT$presentationColumn)",
@@ -178,16 +186,18 @@ class NativeArchive3SourceCensusTest {
             )
         try {
             val database = helper.writableDatabase
-            database.execSQL("INSERT INTO text_notes VALUES ('phone', 'moving', NULL)")
+            database.execSQL("INSERT INTO text_notes VALUES ('phone', 'moving', NULL, 'text')")
             database.execSQL("INSERT INTO image_notes VALUES ('watch', 'in_vehicle', NULL, 'Framed')")
             assertEquals(emptySet(), NativeArchive3SourceCensus.unrepresentedNoteFields(database))
-            database.execSQL("INSERT INTO text_notes VALUES ('future-device', NULL, NULL)")
+            database.execSQL("INSERT INTO text_notes VALUES ('future-device', NULL, NULL, 'text')")
             assertEquals(setOf("noteCaptureDevice"), NativeArchive3SourceCensus.unrepresentedNoteFields(database))
+            database.execSQL("INSERT INTO text_notes VALUES (NULL, NULL, NULL, 'handwriting')")
+            assertEquals(setOf("noteCaptureDevice", "handwritingNote"), NativeArchive3SourceCensus.unrepresentedNoteFields(database))
             database.execSQL("INSERT INTO audio_notes VALUES (NULL, 'future-activity', NULL)")
             database.execSQL("INSERT INTO video_notes VALUES (NULL, NULL, '{\"future\":true}')")
             database.execSQL("INSERT INTO image_notes VALUES (NULL, NULL, NULL, 'FuturePresentation')")
             assertEquals(
-                setOf("noteCaptureDevice", "noteCaptureActivity", "imagePresentation"),
+                setOf("noteCaptureDevice", "handwritingNote", "noteCaptureActivity", "imagePresentation"),
                 NativeArchive3SourceCensus.unrepresentedNoteFields(database),
             )
         } finally {
@@ -243,7 +253,12 @@ class NativeArchive3SourceCensusTest {
                     .callback(
                         object : SupportSQLiteOpenHelper.Callback(1) {
                             override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                                db.execSQL("CREATE TABLE location_logs (capture_pipeline TEXT, capture_source TEXT)")
+                                db.execSQL(
+                                    "CREATE TABLE location_logs (capture_pipeline TEXT, capture_source TEXT, provider TEXT, " +
+                                        "speed_accuracy_mps REAL, vertical_accuracy_meters REAL, elapsed_realtime_nanos INTEGER, " +
+                                        "ingestion_seq INTEGER NOT NULL DEFAULT 0)",
+                                )
+                                db.execSQL("CREATE TABLE user_places (id TEXT, category TEXT)")
                             }
 
                             override fun onUpgrade(
@@ -256,13 +271,26 @@ class NativeArchive3SourceCensusTest {
             )
         try {
             val database = helper.writableDatabase
-            database.execSQL("INSERT INTO location_logs VALUES ('HIGH_DETAIL', 'PASSIVE_UPDATE')")
+            database.execSQL(
+                "INSERT INTO location_logs (capture_pipeline, capture_source, ingestion_seq) VALUES ('HIGH_DETAIL', 'PASSIVE_UPDATE', 7)",
+            )
+            database.execSQL("INSERT INTO user_places VALUES ('a', NULL)")
             assertEquals(emptySet(), NativeArchive3SourceCensus.unrepresentedLocationFields(database))
-            database.execSQL("INSERT INTO location_logs VALUES ('FUTURE_PIPELINE', 'FUTURE_SOURCE')")
+            assertEquals(emptySet(), NativeArchive3SourceCensus.unrepresentedPlaceFields(database))
+            database.execSQL("INSERT INTO location_logs (capture_pipeline, capture_source) VALUES ('FUTURE_PIPELINE', 'FUTURE_SOURCE')")
             assertEquals(
                 setOf("locationCapturePipeline", "locationCaptureSource"),
                 NativeArchive3SourceCensus.unrepresentedLocationFields(database),
             )
+            for (column in listOf("provider", "speed_accuracy_mps", "vertical_accuracy_meters", "elapsed_realtime_nanos")) {
+                database.execSQL("DELETE FROM location_logs")
+                database.execSQL(
+                    "INSERT INTO location_logs (capture_pipeline, capture_source, $column) VALUES ('HIGH_DETAIL', 'PASSIVE_UPDATE', '1')",
+                )
+                assertEquals(setOf("locationCaptureDetail"), NativeArchive3SourceCensus.unrepresentedLocationFields(database), column)
+            }
+            database.execSQL("INSERT INTO user_places VALUES ('b', 'home')")
+            assertEquals(setOf("userPlaceCategory"), NativeArchive3SourceCensus.unrepresentedPlaceFields(database))
         } finally {
             helper.close()
         }
@@ -440,8 +468,25 @@ class NativeArchive3SourceCensusTest {
 
     @Test
     fun `unreviewed source schema cannot claim a complete archive`() {
-        assertEquals(true, NativeArchive3SourceCensus.reviewedRoomIdentity("d8b23ded9a1a82c49e39b8df9ef25e35"))
+        assertEquals(true, NativeArchive3SourceCensus.reviewedRoomIdentity("5440244b79ef6d001d1c3d76890d98ee"))
+        assertEquals(false, NativeArchive3SourceCensus.reviewedRoomIdentity("d8b23ded9a1a82c49e39b8df9ef25e35"))
         assertEquals(false, NativeArchive3SourceCensus.reviewedRoomIdentity("a future schema"))
+    }
+
+    /** A schema change must be reviewed here, or every Android-to-Apple transfer refuses the new schema. */
+    @Test
+    fun `the reviewed schema is the newest exported journal schema`() {
+        val schemas = File("../database/schemas/app.logdate.client.database.LogDateDatabase")
+        val newest = checkNotNull(schemas.listFiles()).maxBy { it.nameWithoutExtension.toInt() }
+        val identity =
+            Json
+                .parseToJsonElement(newest.readText())
+                .jsonObject
+                .getValue("database")
+                .jsonObject
+                .getValue("identityHash")
+                .jsonPrimitive.content
+        assertEquals(identity, NativeArchive3SourceCensus.REVIEWED_ROOM_IDENTITY, "Review ${newest.name} in NativeArchive3SourceCensus")
     }
 
     @Test
