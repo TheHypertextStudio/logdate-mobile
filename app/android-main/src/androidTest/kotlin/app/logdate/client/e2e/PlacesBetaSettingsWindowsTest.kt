@@ -1,8 +1,6 @@
 package app.logdate.client.e2e
 
-import android.graphics.Rect
 import android.os.Build
-import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -10,11 +8,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
 import app.logdate.client.datastore.LogdatePreferencesDataSource
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
@@ -23,15 +25,21 @@ import app.logdate.feature.core.settings.ui.labs.LabsSettingsScreen
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.koin.core.context.GlobalContext
 import java.io.File
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /** Real settings screens; wide captures use resized API 34 windows, not physical hinge hardware. */
 class PlacesBetaSettingsWindowsTest {
+    // Compose finds and clicks rows itself, so a system dialog over the window can't hide them.
+    val compose = createEmptyComposeRule()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(compose).around(ComposeFailureEvidenceRule(compose))
+
     @Test(timeout = 180_000)
     fun publicLabsKeepsPlacesReachableAtThreeWindowSizes() =
         runBlocking {
@@ -69,25 +77,23 @@ class PlacesBetaSettingsWindowsTest {
                                 }
                             }
                         }
-                        val entry = checkNotNull(device.wait(Until.findObject(By.textStartsWith("Labs")), 10_000))
-                        assertNull(device.findObject(By.textContains("Developer Tools")))
-                        entry.click()
-                        var previous: Rect? = null
-                        var stable = 0
-                        val deadline = SystemClock.elapsedRealtime() + 10_000
-                        while (stable < 3 && SystemClock.elapsedRealtime() < deadline) {
+                        compose.waitUntil(10_000) {
                             var matches = false
                             scenario.onActivity { activity ->
                                 val decor = activity.window.decorView
                                 matches = width == 0 || (decor.width == width && decor.height == 800)
                             }
-                            val bounds = device.findObject(By.textContains("Places & location history · Beta"))?.visibleBounds
-                            stable = if (matches && bounds != null && !bounds.isEmpty && bounds == previous) stable + 1 else 0
-                            previous = bounds
-                            SystemClock.sleep(100)
+                            matches
                         }
-                        assertTrue(stable >= 3, "Settings must settle inside the requested viewport at $label")
-                        assertNull(device.findObject(By.textContains("Redesigned watch app")))
+                        compose.waitUntil(10_000) { compose.onAllNodesWithText("Labs").fetchSemanticsNodes().isNotEmpty() }
+                        compose.onNodeWithText("Developer Tools").assertDoesNotExist()
+                        compose.onNodeWithText("Labs").performScrollTo().performClick()
+                        compose.waitUntil(10_000) {
+                            compose.onAllNodesWithText("Places & location history · Beta").fetchSemanticsNodes().isNotEmpty()
+                        }
+                        compose.onNodeWithText("Places & location history · Beta").performScrollTo().assertIsDisplayed()
+                        compose.onNodeWithText("Redesigned watch app").assertDoesNotExist()
+                        compose.waitForIdle()
                         check(device.takeScreenshot(File(output, "$label-labs.png")))
                         File(output, "$label-window.txt").writeText(
                             device.executeShellCommand("wm size") + device.executeShellCommand("wm density"),
