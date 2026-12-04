@@ -314,8 +314,9 @@ drafts are not included.
 Format 3.0 is the layout the native Apple app writes when it carries a journal, and the layout that
 Android code can write and verify. The schema, `NativeArchive3Writer`, `NativeArchive3SnapshotWriter`
 and the admission reader `NativeArchive3Bundle.read` live in `client/domain`, package
-`restore.archive3`. `NativeJournalTransferSnapshot.writeArchive3` in `client/data` can feed the writer
-from a pinned snapshot of the Android database, but no feature calls it. The Export feature, cloud
+`restore.archive3`. `NativeJournalTransferSnapshot.writeArchive3` in `client/data` feeds the writer
+from a pinned snapshot of the Android database; only the Android-to-iPhone transfer
+(`NativeIosTransferSender`, run by the backup agent) calls it. The Export feature, cloud
 backup and shared restore neither write nor read 3.0: a reader that supports major `2` refuses it, as
 [Versioning](#versioning) requires. The tests in `client/domain` read archives the native Apple app
 produced, kept as fixtures, so that Android agrees with its exact bytes.
@@ -352,8 +353,8 @@ emits it, and a writer emits 3.1 only when it has to. The native Apple app's `Na
 writes 3.0 when no recording has unfinished work, so a reader that only knows 3.0 still opens the
 archive, and 3.1 when some recording does. Work that 3.1 cannot carry, such as a recording still being
 captured or an unknown job phase, is still refused. `NativeArchive31Writer` and the `version:` overload
-pin one version. Android does not write 3.1: its 3.0 writer refuses a source that has any transcription
-rows, so it never has unfinished work to carry.
+pin one version. Android's `NativeArchive3Writer` follows the same rule: it writes 3.1 only when
+`NativeArchive3SnapshotInput.transcriptionWork` is not empty.
 
 3.1 differs from 3.0 in exactly these ways:
 

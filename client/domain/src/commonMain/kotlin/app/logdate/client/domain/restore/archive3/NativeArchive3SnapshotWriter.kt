@@ -37,6 +37,34 @@ data class NativeArchive3Original(
     val open: () -> Source,
 )
 
+/**
+ * One recording's unfinished transcription job, carried by archive 3.1. [sourcePhase] uses the native
+ * phase names the receiver resumes. The writer binds the job to the SHA-256 of the note's archived
+ * original, so the receiver can tell the job covers exactly the bytes it received.
+ */
+data class NativeArchive3TranscriptionWork(
+    val id: Uuid,
+    val entryId: Uuid,
+    val sourcePhase: Phase,
+    val baseTranscriptRevision: Int?,
+    val attempts: Int,
+) {
+    init {
+        require(attempts >= 0 && (baseTranscriptRevision ?: 0) >= 0)
+    }
+
+    /** The portable status follows from the phase, as the 3.1 schema requires. */
+    enum class Phase(
+        val status: String,
+    ) {
+        QUEUED("queued"),
+        RUNNING("queued"),
+        COMPLETED("queued"),
+        RETRY("retry"),
+        REFINING("paused"),
+    }
+}
+
 /** Reads only immutable, already-censused source content; the callback owns the source fence. */
 data class NativeArchive3SnapshotInput(
     val exportedAt: String,
@@ -53,6 +81,7 @@ data class NativeArchive3SnapshotInput(
     val originals: List<NativeArchive3Original>,
     val unsupportedPopulatedCategories: Set<String>,
     val validateContext: () -> Unit,
+    val transcriptionWork: List<NativeArchive3TranscriptionWork> = emptyList(),
 )
 
 /** Uses the established archive projections while requiring every original and category to survive. */
@@ -141,6 +170,7 @@ object NativeArchive3SnapshotWriter {
             semanticPlaces = input.semanticPlaces,
             profile = input.profile.toArchiveProfile()?.let { json.encodeToJsonElement(it) as JsonObject },
             locationSamples = archiveSamples(input.locationHistory),
+            transcriptionWork = input.transcriptionWork,
             unsupportedPopulatedCategories = input.unsupportedPopulatedCategories,
             validateContext = input.validateContext,
         )
