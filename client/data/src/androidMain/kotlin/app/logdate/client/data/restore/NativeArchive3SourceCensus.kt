@@ -79,6 +79,7 @@ internal object NativeArchive3SourceCensus {
             "location_logs",
             "user_places",
             "places",
+            "transcriptions",
         )
     private val regenerable =
         setOf(
@@ -98,6 +99,8 @@ internal object NativeArchive3SourceCensus {
             "entries_fts_vocab",
             "storage_metadata",
             "user_devices",
+            // Rebuilt from each transcript document, which travels on its note.
+            "transcription_segments",
             "place_resolution_cache",
         )
 

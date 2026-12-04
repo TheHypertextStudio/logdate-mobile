@@ -129,6 +129,7 @@ class NativeArchive3SourceCensusTest {
                 "user_places" to 1L,
                 "location_logs" to 4L,
                 "transcriptions" to 1L,
+                "transcription_segments" to 3L,
                 "place_resolution_cache" to 2L,
                 "audio_tags" to 1L,
                 "people" to 1L,
@@ -146,7 +147,7 @@ class NativeArchive3SourceCensusTest {
                 "storage_metadata" to 1L,
             )
         assertEquals(
-            setOf("transcriptions", "audio_tags", "people", "unknown_future_table", "entries_fts_future", "indexed_media"),
+            setOf("audio_tags", "people", "unknown_future_table", "entries_fts_future", "indexed_media"),
             NativeArchive3SourceCensus.unsupportedPopulatedTables(rows),
         )
     }
