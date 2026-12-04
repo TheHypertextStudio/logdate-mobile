@@ -63,5 +63,5 @@ class LocaleClockFormattingTest {
         assertEquals("3月5日", platformFormatMonthDay(date, includeYear = false))
     }
 
-    private fun String.withPlainSpaces(): String = replace(' ', ' ').replace(' ', ' ')
+    private fun String.withPlainSpaces(): String = replace('\u202F', ' ').replace('\u00A0', ' ')
 }

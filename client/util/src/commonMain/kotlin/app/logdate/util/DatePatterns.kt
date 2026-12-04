@@ -18,18 +18,20 @@ internal object DatePatterns {
 
     /**
      * Returns [pattern] with its hours on [hourCycle]. Converting to 24 hours drops the AM/PM
-     * marker and the space before it; converting to 12 hours adds one after the minutes.
+     * marker and the space before it. Converting to 12 hours adds one where [language] (an ISO 639
+     * code) puts it: before the time in Chinese, Japanese and Korean, after it elsewhere.
      */
     fun withHourCycle(
         pattern: String,
         hourCycle: HourCycle,
+        language: String = "",
     ): String {
         val tokens = tokenize(pattern)
         val is24Hour = tokens.any { it is Token.Field && it.letter in TWENTY_FOUR_HOUR_FIELDS }
         val is12Hour = tokens.any { it is Token.Field && it.letter in TWELVE_HOUR_FIELDS }
         return when (hourCycle) {
             HourCycle.TwentyFourHour -> if (is12Hour) toTwentyFourHour(tokens) else pattern
-            HourCycle.TwelveHour -> if (is24Hour && !is12Hour) toTwelveHour(tokens) else pattern
+            HourCycle.TwelveHour -> if (is24Hour && !is12Hour) toTwelveHour(tokens, language) else pattern
         }
     }
 
@@ -80,12 +82,19 @@ internal object DatePatterns {
         return result.joinToString(separator = "") { it.text }
     }
 
-    private fun toTwelveHour(tokens: List<Token>): String {
-        val converted =
-            tokens.map { token ->
-                if (token is Token.Field && token.letter in TWENTY_FOUR_HOUR_FIELDS) Token.Field('h', 1) else token
+    private fun toTwelveHour(
+        tokens: List<Token>,
+        language: String,
+    ): String {
+        val time =
+            tokens.joinToString(separator = "") { token ->
+                if (token is Token.Field && token.letter in TWENTY_FOUR_HOUR_FIELDS) "h" else token.text
             }
-        return converted.joinToString(separator = "") { it.text } + " a"
+        return when (language) {
+            "ja", "zh" -> "a$time"
+            "ko" -> "a $time"
+            else -> "$time a"
+        }
     }
 
     private fun Token.isSpace(): Boolean = this is Token.Literal && !quoted && text.isNotEmpty() && text.all { it.isWhitespace() }
