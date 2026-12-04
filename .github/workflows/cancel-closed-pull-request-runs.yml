@@ -1,0 +1,47 @@
+name: Cancel closed pull request runs
+run-name: Cancel runs of closed pull request ${{ github.event.pull_request.number }}
+
+# A closed or merged pull request's checks no longer gate anything: the merge queue tests what
+# lands on main. Concurrency groups only cancel a run when a newer run of the same pull request
+# starts, so a closed pull request's runs, or the runs of a branch reused for a new pull request,
+# keep holding the GitHub-hosted runners that main and open pull requests wait for.
+# See logdate-web docs/ci.md, "Superseded runs".
+#
+# pull_request_target gives the job a token that can cancel runs, a fork's included. It checks out
+# only the base branch for the route job and never runs pull request code.
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  route:
+    uses: ./.github/workflows/studio-route.yml
+    permissions:
+      actions: read
+      contents: read
+
+  cancel:
+    name: Cancel runs of the closed pull request
+    needs: route
+    runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - name: Cancel unfinished runs of the pull request's last commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for status in requested waiting pending queued in_progress; do
+            gh api "repos/$REPOSITORY/actions/runs?event=pull_request&head_sha=$HEAD_SHA&status=$status&per_page=100" \
+              --jq '.workflow_runs[] | "\(.id)\t\(.name)"'
+          done | sort -u | while IFS=$'\t' read -r run name; do
+            echo "Cancelling $name ($run)"
+            gh api -X POST "repos/$REPOSITORY/actions/runs/$run/cancel" >/dev/null \
+              || echo "::warning::$name ($run) could not be cancelled"
+          done
