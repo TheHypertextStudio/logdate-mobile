@@ -1,8 +1,9 @@
 # Widgets
 
 Status: done. Three home-screen widgets ship today, and pinning them from Settings works. The
-capture-only lock-screen and hub widget is built, behind `LOCK_SCREEN_CAPTURE_WIDGET`, and captured
-on the hub of an Android 17 tablet emulator. Every widget has rendered references in light, dark,
+capture-only lock-screen and hub widget is on by default, behind `LOCK_SCREEN_CAPTURE_WIDGET`, offered
+in the widget picker on Android 17 managed phones and tablets, and captured on the hub of an Android 17
+tablet emulator. Every widget has rendered references in light, dark,
 right-to-left, and 200% text.
 
 ## What it is
@@ -108,7 +109,9 @@ The code lives in `client/feature/android-widgets/src/androidMain/kotlin/app/log
 
 ## Flag and rollout
 
-Home-screen widgets have no flag. The lock-screen capture widget is behind `LOCK_SCREEN_CAPTURE_WIDGET`.
+Home-screen widgets have no flag. The lock-screen capture widget is behind `LOCK_SCREEN_CAPTURE_WIDGET`,
+which is on by default; turning it off in Settings > Advanced > Developer tools > Feature previews
+disables the widget's receiver, so the picker stops offering it.
 
 ## Privacy
 

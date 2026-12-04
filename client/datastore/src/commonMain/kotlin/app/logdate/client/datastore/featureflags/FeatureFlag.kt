@@ -100,8 +100,8 @@ enum class FeatureFlag(
     /** What connected assistants may see and do in LogDate; unavailable until the full connection is accepted. */
     CONNECTED_ASSISTANTS(key = "connected_assistants_enabled", defaultEnabled = false, availableForLaunch = false),
 
-    /** A capture-only widget for the lock screen and hub that never shows journal content. */
-    LOCK_SCREEN_CAPTURE_WIDGET(key = "lock_screen_capture_widget_enabled", defaultEnabled = false),
+    /** A capture-only widget for the lock screen and hub that never shows journal content; on by default. */
+    LOCK_SCREEN_CAPTURE_WIDGET(key = "lock_screen_capture_widget_enabled", defaultEnabled = true),
 
     /** Write and Record actions on capture nudges, so an entry can be written from the notification; on by default. */
     NOTIFICATION_QUICK_REPLY(key = "notification_quick_reply_enabled", defaultEnabled = true),
