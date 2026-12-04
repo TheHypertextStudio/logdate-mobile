@@ -1,8 +1,7 @@
 # Quick Settings Tiles
 
-Status: built, behind `QUICK_SETTINGS_TILES` (off by default; turn it on in Settings > Advanced >
-Developer tools > Feature previews). The Wear app has its own tiles; this guide covers phone and tablet
-Quick Settings.
+Status: on by default, behind `QUICK_SETTINGS_TILES`, and verified on Android 17 phone and tablet
+managed devices. The Wear app has its own tiles; this guide covers phone and tablet Quick Settings.
 
 ## What it is
 
@@ -59,10 +58,10 @@ was chosen over a direct start. A direct start from the tile was not prototyped.
 
 ## Flag and rollout
 
-`QUICK_SETTINGS_TILES`, off by default. The services are declared `android:enabled="false"`, and
-`PlatformComponentToggler` enables them when the flag turns on (see the hub guide's section on flags
-and manifest components). While the flag is off, the tiles do not appear in the tile picker at all.
-For now the flag is turned on from Settings > Advanced > Developer tools > Feature previews.
+`QUICK_SETTINGS_TILES`, on by default. The services are declared `android:enabled="false"`, and
+`PlatformComponentToggler` enables them while the flag is on, including on a fresh installation (see
+the hub guide's section on flags and manifest components). Turning the flag off in Settings >
+Advanced > Developer tools > Feature previews removes the tiles from the tile picker.
 
 ## Privacy
 

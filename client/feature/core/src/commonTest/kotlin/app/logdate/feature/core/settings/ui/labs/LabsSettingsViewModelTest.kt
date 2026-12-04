@@ -128,7 +128,7 @@ class LabsSettingsViewModelTest {
         assertTrue(withoutWording.isNotEmpty(), "the repo has flags that Labs does not describe")
         assertTrue(withoutWording.none { it in offered })
         assertFalse(FeatureFlag.JOURNAL_MERGE in offered, "journal merge stays gated until the server passes acceptance")
-        assertFalse(FeatureFlag.QUICK_SETTINGS_TILES in offered, "an unverified feature is not offered")
+        assertFalse(FeatureFlag.EDITOR_HANDOFF in offered, "an unverified feature is not offered")
     }
 
     @Test

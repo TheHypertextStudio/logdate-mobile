@@ -945,7 +945,7 @@ class OsSurfaceScreenshotsTest {
 
     @Test fun quickSettingsTilesAndLiveUpdate() {
         OsSurfaceCapture.prepareOnboardedApp()
-        OsSurfaceCapture.enableFlags(FeatureFlag.QUICK_SETTINGS_TILES)
+        OsSurfaceCapture.enableFlags()
         OsSurfaceCapture.addQuickSettingsTile("app.logdate.client.tiles.NewEntryTileService")
         OsSurfaceCapture.addQuickSettingsTile("app.logdate.client.tiles.RecordVoiceTileService")
 
@@ -982,7 +982,7 @@ class OsSurfaceScreenshotsTest {
      */
     @Test fun recordVoiceTileShowsRecordingWindow() {
         OsSurfaceCapture.prepareOnboardedApp()
-        OsSurfaceCapture.enableFlags(FeatureFlag.QUICK_SETTINGS_TILES)
+        OsSurfaceCapture.enableFlags()
         OsSurfaceCapture.addQuickSettingsTile("app.logdate.client.tiles.RecordVoiceTileService")
 
         val pkg = OsSurfaceCapture.packageName
