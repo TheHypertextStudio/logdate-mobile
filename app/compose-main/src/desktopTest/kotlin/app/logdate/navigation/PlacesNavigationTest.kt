@@ -1,12 +1,16 @@
 package app.logdate.navigation
 
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
 import app.logdate.client.ui.navigation.LocationTimelineRoute
 import app.logdate.feature.core.main.HomeRoute
 import app.logdate.feature.core.settings.navigation.SettingsRoute
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
+import app.logdate.ui.navigation.hasViewModelsPerVisit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
 class PlacesNavigationTest {
@@ -43,5 +47,14 @@ class PlacesNavigationTest {
         assertEquals(rewind, placesNavigationTarget(rewind, false))
         assertEquals(stack, placesBackStack(stack, false))
         assertEquals(listOf(LocationTimelineRoute), placesBackStack(listOf(LocationTimelineRoute), true))
+    }
+
+    @Test
+    fun eachOpeningOfPlacesStartsWithItsOwnHistoryState() {
+        val entries = entryProvider<NavKey> { locationTimelineEntry(placesEnabled = true, onAddMemory = {}, onOpenNote = {}) }
+        assertTrue(
+            entries(LocationTimelineRoute).hasViewModelsPerVisit(),
+            "Reopening Places must not show the visit detail left open on the last visit",
+        )
     }
 }
