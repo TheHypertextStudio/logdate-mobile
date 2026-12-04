@@ -1,7 +1,7 @@
 # Live Updates
 
-Status: recording, export, restore, and sync progress are built, behind `LIVE_UPDATES` (Settings >
-Advanced > Developer tools > Feature previews).
+Status: recording, export, restore, and sync progress are on by default, behind `LIVE_UPDATES`, and
+verified on Android 17 phone and tablet managed devices.
 
 ## What it is
 
@@ -91,7 +91,8 @@ The notification channels are defined in `client/notifications/.../LogDateNotifi
 
 ## Flag and rollout
 
-`LIVE_UPDATES`, off by default. With the flag off, every notification is built exactly as before.
+`LIVE_UPDATES`, on by default. Turning it off in Settings > Advanced > Developer tools > Feature
+previews builds every notification as a plain ongoing notification again.
 
 ## Privacy
 

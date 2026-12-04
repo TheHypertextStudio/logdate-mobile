@@ -194,7 +194,7 @@ class OsSurfaceScreenshotsTest {
      */
     @Test fun transferLiveUpdates() {
         OsSurfaceCapture.prepareOnboardedApp()
-        OsSurfaceCapture.enableFlags(FeatureFlag.LIVE_UPDATES)
+        OsSurfaceCapture.enableFlags()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val restore = RestoreNotificationHelper(context, Uuid.random())
         val export = ExportNotificationHelper(context, Uuid.random())
@@ -213,7 +213,7 @@ class OsSurfaceScreenshotsTest {
     /** A backup to LogDate Cloud as a Live Update, with the share of entries uploaded in its chip. */
     @Test fun syncLiveUpdate() {
         OsSurfaceCapture.prepareOnboardedApp()
-        OsSurfaceCapture.enableFlags(FeatureFlag.LIVE_UPDATES)
+        OsSurfaceCapture.enableFlags()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         OsSurfaceCapture.device.pressHome()
         OsSurfaceCapture.postTransferNotification(
@@ -943,7 +943,7 @@ class OsSurfaceScreenshotsTest {
 
     @Test fun quickSettingsTilesAndLiveUpdate() {
         OsSurfaceCapture.prepareOnboardedApp()
-        OsSurfaceCapture.enableFlags(FeatureFlag.QUICK_SETTINGS_TILES, FeatureFlag.LIVE_UPDATES)
+        OsSurfaceCapture.enableFlags(FeatureFlag.QUICK_SETTINGS_TILES)
         OsSurfaceCapture.addQuickSettingsTile("app.logdate.client.tiles.NewEntryTileService")
         OsSurfaceCapture.addQuickSettingsTile("app.logdate.client.tiles.RecordVoiceTileService")
 
@@ -1039,7 +1039,7 @@ class OsSurfaceScreenshotsTest {
 
     @Test fun recordingBubble() {
         OsSurfaceCapture.prepareOnboardedApp()
-        OsSurfaceCapture.enableFlags(FeatureFlag.RECORDING_BUBBLE, FeatureFlag.LIVE_UPDATES)
+        OsSurfaceCapture.enableFlags(FeatureFlag.RECORDING_BUBBLE)
         OsSurfaceCapture.allowBubbles()
 
         OsSurfaceCapture.openCapture(mode = "voice")

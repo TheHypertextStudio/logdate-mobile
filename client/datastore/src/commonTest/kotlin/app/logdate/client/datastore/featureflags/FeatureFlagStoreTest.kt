@@ -313,7 +313,6 @@ class FeatureFlagStoreTest {
             val surfaces =
                 listOf(
                     FeatureFlag.QUICK_SETTINGS_TILES,
-                    FeatureFlag.LIVE_UPDATES,
                     FeatureFlag.RECORDING_BUBBLE,
                     FeatureFlag.APP_FUNCTIONS,
                     FeatureFlag.LOCK_SCREEN_CAPTURE_WIDGET,
@@ -325,6 +324,20 @@ class FeatureFlagStoreTest {
             surfaces.forEach { flag -> store.setEnabled(flag, enabled = true) }
 
             surfaces.forEach { flag -> assertTrue(store.isEnabled(flag), "$flag should turn on") }
+        }
+
+    @Test
+    fun `OS integration surfaces that shipped are on until they are turned off`() =
+        runTest {
+            val shipped =
+                listOf(
+                    FeatureFlag.LIVE_UPDATES,
+                )
+            shipped.forEach { flag -> assertTrue(store.isEnabled(flag), "$flag should default on") }
+
+            shipped.forEach { flag -> store.setEnabled(flag, enabled = false) }
+
+            shipped.forEach { flag -> assertFalse(store.isEnabled(flag), "$flag should turn off") }
         }
 
     @Test

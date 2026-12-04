@@ -83,9 +83,10 @@ enum class FeatureFlag(
 
     /**
      * Recording, export, restore, and sync shown as promoted Live Updates in the status bar and on the
-     * lock screen. Off keeps the existing ongoing notifications.
+     * lock screen. On by default since they passed on Android 17 managed devices; off keeps the plain
+     * ongoing notifications.
      */
-    LIVE_UPDATES(key = "live_updates_enabled", defaultEnabled = false),
+    LIVE_UPDATES(key = "live_updates_enabled", defaultEnabled = true),
 
     /** A floating recorder bubble that keeps a voice entry recording while another app is open. */
     RECORDING_BUBBLE(key = "recording_bubble_enabled", defaultEnabled = false),

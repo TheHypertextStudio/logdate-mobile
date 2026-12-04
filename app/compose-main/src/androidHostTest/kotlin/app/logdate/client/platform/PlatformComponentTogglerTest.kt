@@ -59,9 +59,9 @@ class PlatformComponentTogglerTest {
     @Test
     fun `an unchanged flag does not switch components again`() =
         runTest {
-            PlatformComponentToggler(store, mapOf(FeatureFlag.LIVE_UPDATES to listOf("app.Receiver")), switch).start(backgroundScope)
+            PlatformComponentToggler(store, mapOf(FeatureFlag.APP_FUNCTIONS to listOf("app.Receiver")), switch).start(backgroundScope)
             runCurrent()
-            store.set(FeatureFlag.LIVE_UPDATES, false)
+            store.set(FeatureFlag.APP_FUNCTIONS, false)
             runCurrent()
 
             assertEquals(listOf("app.Receiver" to false), switch.changes)
