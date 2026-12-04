@@ -328,12 +328,21 @@ class EntryFocusDraftJourneyTest {
         scenario: ActivityScenario<EditorActivity>,
         visible: Boolean = true,
     ) {
-        compose.waitUntil(10_000) {
+        val dialogsBefore = EmulatorPlatformDialogRunListener.dismissedCount
+        fun keyboardMatches(): Boolean {
             var shown = false
             scenario.onActivity {
                 shown = ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
             }
-            shown == visible
+            return shown == visible
+        }
+        try {
+            compose.waitUntil(10_000) { keyboardMatches() }
+        } catch (timeout: Throwable) {
+            // An emulator system dialog took focus and closed the keyboard. Ask for it once more.
+            if (!visible || EmulatorPlatformDialogRunListener.dismissedCount == dialogsBefore) throw timeout
+            compose.onNodeWithTag("editor_text_input").performClick()
+            compose.waitUntil(10_000) { keyboardMatches() }
         }
     }
 }

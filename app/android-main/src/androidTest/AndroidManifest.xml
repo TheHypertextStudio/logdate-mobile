@@ -10,12 +10,12 @@
     </application>
 
     <!-- AndroidJUnitRunner reads its arguments from this meta-data as well as from the command line,
-         so the startup wait applies to Gradle and am instrument runs alike. -->
+         so the startup wait and the emulator dialog watcher apply to Gradle and am instrument runs alike. -->
     <instrumentation
         android:name="androidx.test.runner.AndroidJUnitRunner"
         tools:node="merge">
         <meta-data
             android:name="listener"
-            android:value="app.logdate.client.e2e.LogDateStartupRunListener" />
+            android:value="app.logdate.client.e2e.LogDateStartupRunListener,app.logdate.client.e2e.EmulatorPlatformDialogRunListener" />
     </instrumentation>
 </manifest>
