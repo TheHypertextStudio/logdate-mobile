@@ -116,23 +116,9 @@ class NativeArchive3Bundle private constructor(
             val drafts = decodeArray("drafts", "drafts", documents)
             val media = decodeArray("media", "files", documents)
             val (places, semanticPlaces) = readPlaces(documents)
-            val profile =
-                documents["data/profile.json"]?.let {
-                    NativeArchive3SchemaValidation.document("profile", it.strictText()).getValue("profile").jsonObject
-                }
-            val locationSamples =
-                documents["data/location-history.jsonl"]?.strictText()?.let { text ->
-                    require(text.endsWith("\n"))
-                    text.dropLast(1).split('\n').map { NativeArchive3SchemaValidation.document("location-sample", it) }
-                } ?: emptyList()
-            require(TRANSCRIPTION_WORK !in documents || "transcription-work" in schemas) { "Undeclared native archive resource" }
-            val transcriptionWork =
-                documents[TRANSCRIPTION_WORK]?.let {
-                    NativeArchive3SchemaValidation
-                        .document("transcription-work", it.strictText(), schemas)
-                        .getValue("transcriptionWork")
-                        .jsonArray
-                } ?: JsonArray(emptyList())
+            val profile = readProfile(documents)
+            val locationSamples = readLocationSamples(documents)
+            val transcriptionWork = readTranscriptionWork(documents, schemas)
             validateRecords(journals, notes, drafts, media, resources)
             validateTranscriptionWork(transcriptionWork, notes, media)
             validateCounts(
@@ -171,6 +157,29 @@ class NativeArchive3Bundle private constructor(
                 resources.getValue("manifest.json").sha256,
                 checksumData.first.sha256,
             )
+        }
+
+        private fun readProfile(documents: Map<String, ByteArray>) =
+            documents["data/profile.json"]?.let {
+                NativeArchive3SchemaValidation.document("profile", it.strictText()).getValue("profile").jsonObject
+            }
+
+        private fun readLocationSamples(documents: Map<String, ByteArray>) =
+            documents["data/location-history.jsonl"]?.strictText()?.let { text ->
+                require(text.endsWith("\n"))
+                text.dropLast(1).split('\n').map { NativeArchive3SchemaValidation.document("location-sample", it) }
+            } ?: emptyList()
+
+        private fun readTranscriptionWork(
+            documents: Map<String, ByteArray>,
+            schemas: Map<String, String>,
+        ): JsonArray {
+            val document = documents[TRANSCRIPTION_WORK] ?: return JsonArray(emptyList())
+            require("transcription-work" in schemas) { "Undeclared native archive resource" }
+            return NativeArchive3SchemaValidation
+                .document("transcription-work", document.strictText(), schemas)
+                .getValue("transcriptionWork")
+                .jsonArray
         }
 
         private fun readPlaces(documents: Map<String, ByteArray>): Pair<JsonArray, JsonArray> {
@@ -334,6 +343,8 @@ class NativeArchive3Bundle private constructor(
 
         private fun validateContents(manifest: JsonObject) {
             val contents = manifest.getValue("contents").jsonArray.map { it.jsonObject }
+            val counts = manifest.getValue("counts").jsonObject
+            val count = { key: String -> counts[key]?.jsonPrimitive?.longOrNull ?: 0L }
             val expected =
                 buildMap {
                     putAll(
@@ -346,45 +357,10 @@ class NativeArchive3Bundle private constructor(
                             "checksums" to "SHA256SUMS",
                         ),
                     )
-                    if (manifest
-                            .getValue("counts")
-                            .jsonObject
-                            .getValue("places")
-                            .jsonPrimitive.longOrNull != 0L ||
-                        (
-                            manifest
-                                .getValue("counts")
-                                .jsonObject["semanticPlaces"]
-                                ?.jsonPrimitive
-                                ?.longOrNull ?: 0L
-                        ) != 0L
-                    ) {
-                        put("places", "data/places.json")
-                    }
-                    if (manifest.getValue("counts").jsonObject.getValue("hasProfile") ==
-                        JsonPrimitive(true)
-                    ) {
-                        put("profile", "data/profile.json")
-                    }
-                    if (manifest
-                            .getValue("counts")
-                            .jsonObject
-                            .getValue("locationSamples")
-                            .jsonPrimitive.longOrNull !=
-                        0L
-                    ) {
-                        put("locationHistory", "data/location-history.jsonl")
-                    }
-                    if ((
-                            manifest
-                                .getValue("counts")
-                                .jsonObject["transcriptionWork"]
-                                ?.jsonPrimitive
-                                ?.longOrNull ?: 0L
-                        ) != 0L
-                    ) {
-                        put("transcriptionWork", TRANSCRIPTION_WORK)
-                    }
+                    if (count("places") != 0L || count("semanticPlaces") != 0L) put("places", "data/places.json")
+                    if (counts.getValue("hasProfile") == JsonPrimitive(true)) put("profile", "data/profile.json")
+                    if (count("locationSamples") != 0L) put("locationHistory", "data/location-history.jsonl")
+                    if (count("transcriptionWork") != 0L) put("transcriptionWork", TRANSCRIPTION_WORK)
                 }
             require(contents.size == expected.size && contents.map { it.getValue("role").string() }.toSet() == expected.keys)
             contents.forEach { item ->
