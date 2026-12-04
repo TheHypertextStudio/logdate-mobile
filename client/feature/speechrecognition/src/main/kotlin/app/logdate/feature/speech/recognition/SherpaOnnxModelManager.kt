@@ -10,9 +10,6 @@ import app.logdate.client.media.audio.download.downloadModelPackage
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.Flow
 import java.io.File
-import java.io.FileOutputStream
-import java.io.InputStream
-import java.util.zip.ZipInputStream
 
 /**
  * Manages the Sherpa-ONNX speech recognition and punctuation models on disk.
@@ -72,7 +69,7 @@ class SherpaOnnxModelManager(
      */
     suspend fun getVadModelPath(): String? {
         val modelFile = vadModelDir.resolve(VAD_MODEL_FILE_NAME)
-        if (modelFile.exists()) {
+        if (BundledModelInstaller.isInstalled(vadModelDir) && modelFile.exists()) {
             return modelFile.absolutePath
         }
         return try {
@@ -166,81 +163,21 @@ class SherpaOnnxModelManager(
         )
 
     private fun isSttModelReady(): Boolean =
-        sttModelDir.exists() &&
+        BundledModelInstaller.isInstalled(sttModelDir) &&
             sttModelDir.resolve("tokens.txt").exists() &&
             sttModelDir.listFiles()?.any { it.extension == "onnx" } == true
 
     private fun isPunctModelReady(): Boolean =
-        punctModelDir.exists() &&
+        BundledModelInstaller.isInstalled(punctModelDir) &&
             punctModelDir.listFiles()?.any { it.extension == "onnx" } == true
 
-    private fun extractModelFromAssets(
+    private suspend fun extractModelFromAssets(
         assetName: String,
         targetDir: File,
     ) {
         Napier.d("Extracting model from assets/$assetName")
-
-        if (targetDir.exists()) {
-            targetDir.deleteRecursively()
-        }
-        targetDir.mkdirs()
-
-        context.assets.open(assetName).use { inputStream ->
-            extractZip(inputStream, targetDir)
-        }
-
+        BundledModelInstaller.ensureInstalled(targetDir) { context.assets.open(assetName) }
         Napier.d("Model extracted to ${targetDir.absolutePath}")
-    }
-
-    private fun extractZip(
-        inputStream: InputStream,
-        targetDir: File,
-    ) {
-        ZipInputStream(inputStream).use { zip ->
-            var topLevelPrefix: String? = null
-
-            var entry = zip.nextEntry
-            while (entry != null) {
-                val entryName = entry.name
-
-                if (topLevelPrefix == null) {
-                    val slashIndex = entryName.indexOf('/')
-                    if (slashIndex > 0) {
-                        topLevelPrefix = entryName.substring(0, slashIndex + 1)
-                    }
-                }
-
-                val relativePath =
-                    if (topLevelPrefix != null && entryName.startsWith(topLevelPrefix)) {
-                        entryName.removePrefix(topLevelPrefix)
-                    } else {
-                        entryName
-                    }
-
-                if (relativePath.isEmpty()) {
-                    zip.closeEntry()
-                    entry = zip.nextEntry
-                    continue
-                }
-
-                val file = File(targetDir, relativePath)
-
-                if (!file.canonicalPath.startsWith(targetDir.canonicalPath)) {
-                    throw SecurityException("Zip entry outside target dir: $entryName")
-                }
-
-                if (entry.isDirectory) {
-                    file.mkdirs()
-                } else {
-                    file.parentFile?.mkdirs()
-                    FileOutputStream(file).use { output ->
-                        zip.copyTo(output, BUFFER_SIZE)
-                    }
-                }
-                zip.closeEntry()
-                entry = zip.nextEntry
-            }
-        }
     }
 
     private fun modelReady(check: () -> Boolean): Boolean =
@@ -275,7 +212,5 @@ class SherpaOnnxModelManager(
         private const val TAGGING_DOWNLOAD_URL =
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/audio-tagging-models/" +
                 "sherpa-onnx-ced-small-audio-tagging-2024-04-19.tar.bz2"
-
-        private const val BUFFER_SIZE = 8192
     }
 }
