@@ -170,3 +170,43 @@ private fun validateInventory(
     }
     require(inventory == referencedMedia.keys) { "Native media inventory mismatch" }
 }
+
+/**
+ * Archive 3.1 unfinished transcription work. Each record names an audio note whose original is in the
+ * archive, at most one record per note, and both generation hashes must equal that original's inventory
+ * hash. Work that covers different bytes from the ones being carried would transcribe the wrong recording.
+ */
+internal fun validateTranscriptionWork(
+    work: JsonArray,
+    notes: JsonArray,
+    media: JsonArray,
+) {
+    if (work.isEmpty()) return
+    recordIds(work)
+    val recordings =
+        notes
+            .map { it.jsonObject }
+            .filter { it["type"] == JsonPrimitive("audio") }
+            .associate { note ->
+                val original = note.getValue("media").jsonObject
+                note.getValue("id").string() to original.getValue("path").string()
+            }
+    val hashes =
+        media.associate { raw ->
+            val file = raw.jsonObject
+            file.getValue("path").string() to file.getValue("sha256").string()
+        }
+    val covered = mutableSetOf<String>()
+    for (raw in work) {
+        val item = raw.jsonObject
+        val entryId = item.getValue("entryId").string().also(::requireCanonicalId)
+        require(covered.add(entryId)) { "Repeated transcription work for one recording" }
+        val hash = hashes[recordings[entryId]]
+        requireNotNull(hash) { "Transcription work without its recording" }
+        val generation = item.getValue("generation").jsonObject
+        require(
+            generation.getValue("originalFileSHA256").string() == hash &&
+                generation.getValue("plaintextSHA256").string() == hash,
+        ) { "Transcription work covers a different recording" }
+    }
+}
