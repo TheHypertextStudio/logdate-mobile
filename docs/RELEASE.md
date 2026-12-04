@@ -105,6 +105,17 @@ Record the tested commit, Play version code, device or emulator, result, and evi
 journey. Run them on the installed internal Play artifact; a journey that was not observed blocks
 promotion.
 
+**Android release acceptance** runs the automated part. Dispatch it from the published commit with
+the internal version code: it runs the instrumented tests that each journey maps to in
+[`android-release-journeys.json`](../tests/e2e/android-release-journeys.json) on a Gradle Managed
+Device, checks that the Play signing certificate for that version code is listed in the
+`logdate.app` Digital Asset Links, and uploads the record as the `android-acceptance-record`
+artifact. A journey counts as observed only when nothing failed and each mapped class passed at
+least one test; a class whose every test skipped leaves it incomplete. Tests that need a host
+harness or a server stay in the lanes the manifest names, such as Native Android restore acceptance.
+The record covers the debug build of the same commit, so the installed-artifact and physical-device
+checks below still need their own evidence.
+
 - **First use.** A fresh offline install opens the production editor, and a saved entry appears on
   Home after a restart. An interrupted edit resumes a durable draft. No account is needed.
 - **Journal media.** Text, audio, photo, and video entries can be created, reopened, edited, deleted,

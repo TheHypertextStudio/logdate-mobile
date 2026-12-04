@@ -1,0 +1,230 @@
+name: Android release acceptance
+run-name: Android release acceptance for ${{ github.sha }}${{ inputs.version_code && format(' (Play {0})', inputs.version_code) || '' }}
+
+# Runs the Android acceptance journeys in docs/RELEASE.md on Gradle Managed Devices and writes
+# the acceptance record. Dispatch it from the commit published to the Play internal track, with
+# that release's version code, before promoting it.
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: Play internal version code built from this commit (checks the Play-signed artifact)
+        required: false
+        type: string
+      device:
+        description: Managed device for the journeys
+        required: false
+        type: choice
+        default: flagshipPhoneApi37
+        options:
+          - flagshipPhoneApi37
+          - phoneApi34
+          - oldestSupportedPhoneApi30
+          - foldableApi37
+          - largeScreenTabletApi37
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-release-acceptance.yml'
+      - 'tests/e2e/android-release-journeys.json'
+      - 'scripts/ci/android-acceptance-record.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-acceptance-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    name: Read the journey manifest
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      journeys: ${{ steps.read.outputs.journeys }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+      - name: Emit one matrix entry per journey
+        id: read
+        run: |
+          echo "journeys=$(jq -c '[.journeys[] | select(.classes | length > 0) | {id, title, classes: (.classes | join(","))}]' tests/e2e/android-release-journeys.json)" >> "$GITHUB_OUTPUT"
+
+  journey:
+    name: ${{ matrix.journey.title }}
+    needs: [plan]
+    # Studio platform gap (logdate-web docs/ci.md): x86_64 Android emulators need KVM and sudo.
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        journey: ${{ fromJSON(needs.plan.outputs.journeys) }}
+    env:
+      DEVICE: ${{ inputs.device || 'flagshipPhoneApi37' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          lfs: true
+      - name: Materialize debug configuration
+        uses: ./.github/actions/setup-firebase-configs
+        with:
+          android-google-services-json-base64: ${{ secrets.LOGDATE_ANDROID_GOOGLE_SERVICES_JSON_DEBUG_BASE64 }}
+          android-maps-api-key: ${{ secrets.LOGDATE_CI_GOOGLE_MAPS_API_KEY }}
+          google-server-client-id: ${{ vars.LOGDATE_GOOGLE_SERVER_CLIENT_ID_DEBUG }}
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6.0.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install the dedicated CI debug signer
+        env:
+          LOGDATE_CI_DEBUG_KEYSTORE_BASE64: ${{ secrets.LOGDATE_CI_DEBUG_KEYSTORE_BASE64 }}
+          LOGDATE_CI_DEBUG_CERT_SHA1: ${{ vars.LOGDATE_CI_DEBUG_CERT_SHA1 }}
+        run: python3 scripts/materialize-ci-debug-keystore.py "$HOME/.android/debug.keystore"
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v6.4.0
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Fit Gradle to the runner
+        uses: ./.github/actions/fit-gradle-to-runner
+      - name: Run the journey on the managed device
+        env:
+          CLASSES: ${{ matrix.journey.classes }}
+        run: >-
+          ./gradlew :app:android-main:${DEVICE}DebugAndroidTest
+          "-Plogdate.androidTestClass=${CLASSES}"
+          -Plogdate.androidTestCoverage=false
+          --max-workers=2 --continue --console=plain
+      - name: Collect journey results
+        if: always()
+        env:
+          JOURNEY: ${{ matrix.journey.id }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/results/$JOURNEY"
+          find app/android-main/build/outputs/androidTest-results/managedDevice -name 'TEST-*.xml' \
+            -exec cp {} "$RUNNER_TEMP/results/$JOURNEY/" \; 2>/dev/null || true
+      - name: Upload journey results
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-acceptance-results-${{ matrix.journey.id }}
+          path: ${{ runner.temp }}/results/
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Upload journey logs and captures
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-acceptance-logs-${{ matrix.journey.id }}
+          path: |
+            app/android-main/build/outputs/androidTest-results/managedDevice/**
+            app/android-main/build/outputs/managed_device_android_test_additional_output/**
+            app/android-main/build/intermediates/managed_device_android_test_additional_output/**
+          if-no-files-found: warn
+          retention-days: 30
+
+  play-artifact:
+    name: Play-signed artifact
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.version_code != '' && github.ref == 'refs/heads/main' }}
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      result: ${{ steps.check.outputs.result }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+      - name: Authenticate as the Play publishing service account
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.LOGDATE_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+      - name: Match the Play signing certificate to Digital Asset Links
+        id: check
+        env:
+          GOOGLE_API_TOKEN: ${{ steps.auth.outputs.access_token }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          set -euo pipefail
+          source scripts/lib/common.sh
+          source scripts/lib/google-api.sh
+          package=studio.hypertext.logdate
+          application="$PLAY_API/applications/$package"
+          edit="$(google_api POST "$application/edits" '{}' | jq -er '.id')"
+          trap 'google_api DELETE "$application/edits/$edit" >/dev/null' EXIT
+          internal="$(google_api GET "$application/edits/$edit/tracks/internal")"
+          jq -e --arg code "$VERSION_CODE" '[.releases[]?.versionCodes[]?] | index($code) != null' <<< "$internal" >/dev/null \
+            || { echo "Version code $VERSION_CODE is not on the internal track." >&2; echo "result=not on internal track" >> "$GITHUB_OUTPUT"; exit 1; }
+          play="$(google_api GET "$application/generatedApks/$VERSION_CODE" \
+            | jq -r '[.generatedApks[]?.certificateSha256Hash] | unique[] | ascii_downcase | gsub(":"; "")')"
+          links="$(curl -fsS https://logdate.app/.well-known/assetlinks.json \
+            | jq -r --arg package "$package" '[.[] | select(.target.package_name == $package) | .target.sha256_cert_fingerprints[]] | unique[] | ascii_downcase | gsub(":"; "")')"
+          {
+            echo "### Play-signed artifact for $VERSION_CODE"
+            echo
+            echo "- Play signing certificates: $(tr '\n' ' ' <<< "$play")"
+            echo "- logdate.app Digital Asset Links: $(tr '\n' ' ' <<< "$links")"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [[ -n "$play" ]] || { echo "result=no generated APKs" >> "$GITHUB_OUTPUT"; exit 1; }
+          while read -r cert; do
+            grep -qx "$cert" <<< "$links" || { echo "Play certificate $cert is missing from assetlinks.json." >&2; echo "result=certificate missing from assetlinks" >> "$GITHUB_OUTPUT"; exit 1; }
+          done <<< "$play"
+          echo "result=matches" >> "$GITHUB_OUTPUT"
+
+  record:
+    name: Acceptance record
+    needs: [plan, journey, play-artifact]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+      - name: Download journey results
+        uses: actions/download-artifact@v8.0.1
+        with:
+          pattern: android-acceptance-results-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/results
+      - name: Write the acceptance record
+        env:
+          DEVICE: ${{ inputs.device || 'flagshipPhoneApi37' }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          PLAY_ARTIFACT: ${{ needs.play-artifact.outputs.result || needs.play-artifact.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          status=0
+          python3 -B scripts/ci/android-acceptance-record.py \
+            --manifest tests/e2e/android-release-journeys.json \
+            --results "$RUNNER_TEMP/results" \
+            --commit "$GITHUB_SHA" --device "$DEVICE" --run-url "$RUN_URL" \
+            --version-code "$VERSION_CODE" \
+            --output "$RUNNER_TEMP/android-acceptance-record.md" || status=$?
+          echo "- Play-signed artifact: ${PLAY_ARTIFACT:-not checked}" >> "$RUNNER_TEMP/android-acceptance-record.md"
+          cat "$RUNNER_TEMP/android-acceptance-record.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Upload the acceptance record
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-acceptance-record
+          path: |
+            ${{ runner.temp }}/android-acceptance-record.md
+            ${{ runner.temp }}/android-acceptance-record.json
+          retention-days: 90
