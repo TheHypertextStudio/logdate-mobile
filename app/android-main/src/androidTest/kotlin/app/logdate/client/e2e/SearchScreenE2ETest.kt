@@ -311,12 +311,12 @@ class SearchScreenE2ETest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule
                 .onAllNodesWithText(
-                    "No results for \"zzz_no_match\"",
+                    "No results for “zzz_no_match”",
                 ).fetchSemanticsNodes()
                 .isNotEmpty()
         }
 
-        composeRule.onNodeWithText("No results for \"zzz_no_match\"").assertIsDisplayed()
+        composeRule.onNodeWithText("No results for “zzz_no_match”").assertIsDisplayed()
     }
 
     // region Adaptive search, on a managed device
