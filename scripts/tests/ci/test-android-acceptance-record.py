@@ -83,6 +83,35 @@ class AndroidAcceptanceRecordTest(unittest.TestCase):
         )
         self.assertIn("`a.B#broken`", text)
 
+    def check(self, results, journey):
+        with tempfile.TemporaryDirectory() as scratch:
+            manifest = Path(scratch) / "manifest.json"
+            manifest.write_text(json.dumps(MANIFEST))
+            return record.main(
+                ["--manifest", str(manifest), "--results", str(results), "--check-journey", journey]
+            )
+
+    def test_journey_check_passes_only_an_observed_journey(self):
+        with tempfile.TemporaryDirectory() as results:
+            write_report(Path(results) / "first-use", [("one", "")])
+            self.assertEqual(self.check(results, "first-use"), 0)
+            self.assertEqual(self.check(results, "cloud-sync"), 0)
+
+    def test_journey_check_fails_a_crashed_run_that_gradle_reported_green(self):
+        with tempfile.TemporaryDirectory() as results:
+            write_report(Path(results) / "first-use", [("one", "")])
+            crash = "<failure>Instrumentation run failed due to Process crashed.</failure>"
+            (Path(results) / "first-use" / "TEST-crash.xml").write_text(
+                f'<testsuite><testcase classname="android-test" name="testRunFailed">{crash}</testcase></testsuite>'
+            )
+            self.assertEqual(self.check(results, "first-use"), 1)
+
+    def test_journey_check_fails_a_run_with_no_tests(self):
+        with tempfile.TemporaryDirectory() as results:
+            (Path(results) / "first-use").mkdir()
+            (Path(results) / "first-use" / "TEST-device.xml").write_text('<testsuites tests="0" />')
+            self.assertEqual(self.check(results, "first-use"), 1)
+
     def test_manifest_classes_exist_in_the_android_test_sources(self):
         manifest = json.loads((ROOT / "tests/e2e/android-release-journeys.json").read_text())
         sources = ROOT / "app/android-main/src/androidTest/kotlin"

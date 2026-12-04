@@ -142,6 +142,17 @@ jobs:
             app/android-main/build/intermediates/managed_device_android_test_additional_output/**
           if-no-files-found: warn
           retention-days: 30
+      # Gradle reports success when the instrumentation process crashes partway or when no test
+      # ran, so the job fails on its own results the same way the acceptance record does.
+      - name: Fail on crashed, failed or empty results
+        if: always()
+        env:
+          JOURNEY: ${{ matrix.journey.id }}
+        run: >-
+          python3 scripts/ci/android-acceptance-record.py
+          --manifest tests/e2e/android-release-journeys.json
+          --results "$RUNNER_TEMP/results"
+          --check-journey "$JOURNEY"
 
   play-artifact:
     name: Play-signed artifact
