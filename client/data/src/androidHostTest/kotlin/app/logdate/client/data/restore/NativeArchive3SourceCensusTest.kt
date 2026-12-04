@@ -192,13 +192,16 @@ class NativeArchive3SourceCensusTest {
             assertEquals(emptySet(), NativeArchive3SourceCensus.unrepresentedNoteFields(database))
             database.execSQL("INSERT INTO text_notes VALUES ('future-device', NULL, NULL, 'text')")
             assertEquals(setOf("noteCaptureDevice"), NativeArchive3SourceCensus.unrepresentedNoteFields(database))
+            // Archive 3.2 carries handwriting; an unknown content format still has no archive type.
             database.execSQL("INSERT INTO text_notes VALUES (NULL, NULL, NULL, 'handwriting')")
-            assertEquals(setOf("noteCaptureDevice", "handwritingNote"), NativeArchive3SourceCensus.unrepresentedNoteFields(database))
+            assertEquals(setOf("noteCaptureDevice"), NativeArchive3SourceCensus.unrepresentedNoteFields(database))
+            database.execSQL("INSERT INTO text_notes VALUES (NULL, NULL, NULL, 'future-format')")
+            assertEquals(setOf("noteCaptureDevice", "noteContentFormat"), NativeArchive3SourceCensus.unrepresentedNoteFields(database))
             database.execSQL("INSERT INTO audio_notes VALUES (NULL, 'future-activity', NULL)")
             database.execSQL("INSERT INTO video_notes VALUES (NULL, NULL, '{\"future\":true}')")
             database.execSQL("INSERT INTO image_notes VALUES (NULL, NULL, NULL, 'FuturePresentation')")
             assertEquals(
-                setOf("noteCaptureDevice", "handwritingNote", "noteCaptureActivity", "imagePresentation"),
+                setOf("noteCaptureDevice", "noteContentFormat", "noteCaptureActivity", "imagePresentation"),
                 NativeArchive3SourceCensus.unrepresentedNoteFields(database),
             )
         } finally {
@@ -244,7 +247,7 @@ class NativeArchive3SourceCensusTest {
     }
 
     @Test
-    fun `unknown location capture values cannot be silently rewritten`() {
+    fun `unknown location capture values cannot be silently rewritten but 3_2 reading detail travels`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val helper =
             FrameworkSQLiteOpenHelperFactory().create(
@@ -288,9 +291,16 @@ class NativeArchive3SourceCensusTest {
                 database.execSQL(
                     "INSERT INTO location_logs (capture_pipeline, capture_source, $column) VALUES ('HIGH_DETAIL', 'PASSIVE_UPDATE', '1')",
                 )
-                assertEquals(setOf("locationCaptureDetail"), NativeArchive3SourceCensus.unrepresentedLocationFields(database), column)
+                // Archive 3.2 carries every reading detail.
+                assertEquals(emptySet(), NativeArchive3SourceCensus.unrepresentedLocationFields(database), column)
             }
+            database.execSQL(
+                "INSERT INTO location_logs (capture_pipeline, capture_source, provider) VALUES ('HIGH_DETAIL', 'PASSIVE_UPDATE', '')",
+            )
+            assertEquals(setOf("locationProvider"), NativeArchive3SourceCensus.unrepresentedLocationFields(database))
             database.execSQL("INSERT INTO user_places VALUES ('b', 'home')")
+            assertEquals(emptySet(), NativeArchive3SourceCensus.unrepresentedPlaceFields(database))
+            database.execSQL("INSERT INTO user_places VALUES ('c', '')")
             assertEquals(setOf("userPlaceCategory"), NativeArchive3SourceCensus.unrepresentedPlaceFields(database))
         } finally {
             helper.close()

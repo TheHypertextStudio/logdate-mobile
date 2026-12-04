@@ -336,6 +336,8 @@ internal class NativeJournalTransferSnapshot(
             )
         unsupported += transcripts.unsupported
         val notes = transcripts.notes
+        // Ink this app cannot read has no faithful copy to carry.
+        if (notes.any { it is JournalNote.Handwriting && it.unreadableContent != null }) unsupported += "unreadableHandwriting"
         val noteLocationMetadata = NativeArchive3SourceCensus.noteLocationMetadata(database.openHelper.readableDatabase)
         val semanticPlaces = NativeArchive3SourceCensus.semanticPlaceRows(database.openHelper.readableDatabase)
         val links = queries.getAllJournalNoteLinks().groupBy({ it.second }, { it.first })
@@ -428,6 +430,7 @@ internal class NativeJournalTransferSnapshot(
                     lng = row.longitude,
                     radiusMeters = row.radiusMeters,
                     description = row.description,
+                    category = row.category,
                 )
             }
         val placeSourceTimes = placeRows.associate { Uuid.parse(it.id) to (it.createdAt to it.updatedAt) }
