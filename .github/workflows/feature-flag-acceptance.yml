@@ -14,6 +14,7 @@ on:
       - 'app/compose-main/src/androidMain/kotlin/app/logdate/client/platform/PlatformComponentToggler.kt'
       - 'app/android-main/src/androidTest/**/osintegration/**'
       - 'app/android-main/src/androidTest/**/QuietSave*'
+      - 'app/android-main/src/androidTest/**/PlacesBeta*'
       - 'app/android-main/src/androidTest/**/PlatformKeyBackupE2ETest.kt'
       - 'client/device/src/*/kotlin/app/logdate/client/device/crypto/*KeyBackup*'
       - '.github/workflows/feature-flag-acceptance.yml'
@@ -82,6 +83,15 @@ jobs:
           - lane: platform-key-backup
             task: flagshipPhoneApi37DebugAndroidTest
             tests: app.logdate.client.e2e.PlatformKeyBackupE2ETest
+            arguments: ''
+          # The Places beta switch in Labs, Places on Home and as its own page, at phone and tablet sizes.
+          - lane: places-phone
+            task: flagshipPhoneApi37DebugAndroidTest
+            tests: app.logdate.client.e2e.PlacesBetaSettingsE2ETest,app.logdate.client.e2e.PlacesBetaSettingsWindowsTest
+            arguments: ''
+          - lane: places-tablet
+            task: largeScreenTabletApi37DebugAndroidTest
+            tests: app.logdate.client.e2e.PlacesBetaSettingsE2ETest,app.logdate.client.e2e.PlacesBetaSettingsWindowsTest
             arguments: ''
     steps:
       - name: Check out repository
