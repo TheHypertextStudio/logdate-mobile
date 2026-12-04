@@ -169,6 +169,7 @@ internal fun RestoreFailureCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
+    onContactSupport: (() -> Unit)? = null,
 ) {
     OperationFailureCard(
         title = stringResource(Res.string.restore_failed_title),
@@ -177,5 +178,6 @@ internal fun RestoreFailureCard(
         onDismiss = onDismiss,
         modifier = modifier,
         actionLabel = actionLabel ?: stringResource(UiRes.string.common_retry),
+        onContactSupport = onContactSupport,
     )
 }
