@@ -478,6 +478,10 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false
+      # Each scenario holds a GitHub-hosted runner for up to 75 minutes. Unbounded, one pull request
+      # takes most of the account's concurrent hosted jobs and main's CI queues behind it. Four at a
+      # time keeps room for main and other pull requests (logdate-web docs/ci.md, "Hosted capacity").
+      max-parallel: 4
       matrix:
         scenario:
           [
