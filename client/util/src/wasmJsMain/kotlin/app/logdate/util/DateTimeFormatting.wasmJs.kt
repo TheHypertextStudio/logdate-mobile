@@ -29,6 +29,8 @@ internal actual fun platformFormatMonthDay(
 
 private fun intlUsesTwelveHour(): Boolean = js("new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true")
 
+// The parameters are read by name inside the JavaScript, which detekt cannot see.
+@Suppress("UnusedParameter")
 private fun intlClockTime(
     hour: Int,
     minute: Int,
@@ -40,6 +42,8 @@ private fun intlClockTime(
             ".format(new Date(Date.UTC(2000, 0, 1, hour, minute)))",
     )
 
+// The parameters are read by name inside the JavaScript, which detekt cannot see.
+@Suppress("UnusedParameter")
 private fun intlMonthDay(
     year: Int,
     monthIndex: Int,
