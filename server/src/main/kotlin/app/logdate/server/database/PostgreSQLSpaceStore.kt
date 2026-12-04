@@ -266,7 +266,7 @@ class PostgreSQLSpaceStore(
                 if (reservation != null && (reservation.accountId != accountId || reservation.identityEpoch != identityEpoch)) {
                     throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
                 }
-                if (receiptLock != null && db.vendor == "postgresql") {
+                if (receiptLock != null && db.isPostgreSql()) {
                     // Derived signed integer only; no request text is interpolated into SQL.
                     exec("SELECT pg_advisory_xact_lock($receiptLock)") { it.next() }
                 }
