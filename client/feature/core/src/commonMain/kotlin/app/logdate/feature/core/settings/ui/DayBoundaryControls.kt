@@ -24,7 +24,9 @@ import app.logdate.client.domain.dayboundary.HealthConnectGateState
 import app.logdate.client.domain.dayboundary.HealthConnectMissingRequirement
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.common.formatting.currentHourCycle
 import app.logdate.ui.theme.Spacing
+import app.logdate.util.HourCycle
 import kotlinx.datetime.LocalTime
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.day_schedule_health_checking
@@ -233,6 +235,7 @@ internal fun TimePickerDialog(
         rememberTimePickerState(
             initialHour = initialHour,
             initialMinute = 0,
+            is24Hour = currentHourCycle() == HourCycle.TwentyFourHour,
         )
 
     AlertDialog(
