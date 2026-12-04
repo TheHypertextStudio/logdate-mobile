@@ -239,7 +239,7 @@ class OsSurfaceScreenshotsTest {
     /** A capture reminder answered from the notification shade with Write. */
     @Test fun notificationQuickReply() {
         OsSurfaceCapture.prepareOnboardedApp()
-        OsSurfaceCapture.enableFlags(FeatureFlag.NOTIFICATION_QUICK_REPLY)
+        OsSurfaceCapture.enableFlags()
         OsSurfaceCapture.postEveningCaptureReminder()
         OsSurfaceCapture.openNotifications()
         OsSurfaceCapture.waitForText("Write").click()

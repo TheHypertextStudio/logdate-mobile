@@ -103,8 +103,8 @@ enum class FeatureFlag(
     /** A capture-only widget for the lock screen and hub that never shows journal content. */
     LOCK_SCREEN_CAPTURE_WIDGET(key = "lock_screen_capture_widget_enabled", defaultEnabled = false),
 
-    /** Write and Record actions on capture nudges, so an entry can be written from the notification. */
-    NOTIFICATION_QUICK_REPLY(key = "notification_quick_reply_enabled", defaultEnabled = false),
+    /** Write and Record actions on capture nudges, so an entry can be written from the notification; on by default. */
+    NOTIFICATION_QUICK_REPLY(key = "notification_quick_reply_enabled", defaultEnabled = true),
 
     /** Android Handoff for the editor, so an unfinished entry continues on another Android device. */
     EDITOR_HANDOFF(key = "editor_handoff_enabled", defaultEnabled = false),

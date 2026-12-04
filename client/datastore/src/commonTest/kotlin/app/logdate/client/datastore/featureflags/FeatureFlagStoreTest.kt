@@ -316,7 +316,6 @@ class FeatureFlagStoreTest {
                     FeatureFlag.RECORDING_BUBBLE,
                     FeatureFlag.APP_FUNCTIONS,
                     FeatureFlag.LOCK_SCREEN_CAPTURE_WIDGET,
-                    FeatureFlag.NOTIFICATION_QUICK_REPLY,
                     FeatureFlag.EDITOR_HANDOFF,
                 )
             surfaces.forEach { flag -> assertFalse(store.isEnabled(flag), "$flag should default off") }
@@ -331,6 +330,7 @@ class FeatureFlagStoreTest {
         runTest {
             val shipped =
                 listOf(
+                    FeatureFlag.NOTIFICATION_QUICK_REPLY,
                     FeatureFlag.LIVE_UPDATES,
                 )
             shipped.forEach { flag -> assertTrue(store.isEnabled(flag), "$flag should default on") }
