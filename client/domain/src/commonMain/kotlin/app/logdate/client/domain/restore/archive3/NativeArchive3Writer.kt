@@ -5,8 +5,12 @@ import app.logdate.client.domain.export.archive.ArchiveWriter
 import app.logdate.client.domain.export.archive.ChecksumFile
 import app.logdate.client.domain.export.archive.StagingDirectoryArchiveContainer
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okio.Source
 import okio.use
@@ -29,11 +33,18 @@ internal data class NativeArchive3ExportSource(
     val semanticPlaces: JsonArray = JsonArray(emptyList()),
     val profile: JsonObject? = null,
     val locationSamples: List<JsonObject> = emptyList(),
+    val transcriptionWork: List<NativeArchive3TranscriptionWork> = emptyList(),
     val unsupportedPopulatedCategories: Set<String> = emptySet(),
     val validateContext: () -> Unit = {},
 )
 
+/**
+ * Writes 3.0, or 3.1 when some recording has unfinished transcription work. A reader that knows only 3.0
+ * still opens every archive that carries no work.
+ */
 internal object NativeArchive3Writer {
+    private const val TRANSCRIPTION_WORK = "data/transcription-work.json"
+
     fun write(
         source: NativeArchive3ExportSource,
         container: StagingDirectoryArchiveContainer,
@@ -45,9 +56,10 @@ internal object NativeArchive3Writer {
             }
             source.validateContext()
             val writer = ArchiveWriter(container)
+            val version = if (source.transcriptionWork.isEmpty()) "3.0" else "3.1"
             val media = writeMedia(source, writer)
-            writeDocuments(source, writer, media)
-            val manifest = manifest(source, media.size)
+            writeDocuments(source, writer, media, version)
+            val manifest = manifest(source, media.size, version)
             writer.text(path("manifest.json"), manifest.toString())
             writer.text(path("SHA256SUMS"), ChecksumFile.render(writer.ledger.entries))
             source.validateContext()
@@ -86,6 +98,7 @@ internal object NativeArchive3Writer {
         source: NativeArchive3ExportSource,
         writer: ArchiveWriter,
         media: List<NativeArchive3MediaSource>,
+        version: String,
     ) {
         writer.text(path("data/journals.json"), NativeArchive3JournalCodec.encode(source.journals))
         writer.text(path("data/notes.json"), buildJsonObject { put("notes", source.notes) }.toString())
@@ -114,15 +127,71 @@ internal object NativeArchive3Writer {
                 }
             }
         writer.text(path("data/media.json"), buildJsonObject { put("files", JsonArray(inventory)) }.toString())
-        writer.text(path("README.txt"), "LogDate native archive 3.0. No credentials are included.\n")
-        NativeArchive3Schemas.documents.forEach { (name, schema) ->
+        if (source.transcriptionWork.isNotEmpty()) {
+            val work = buildJsonObject { put("transcriptionWork", transcriptionWork(source, writer)) }
+            writer.text(path(TRANSCRIPTION_WORK), work.toString())
+        }
+        writer.text(path("README.txt"), "LogDate native archive $version. No credentials are included.\n")
+        checkNotNull(NativeArchive3Schemas.forVersion(version)).forEach { (name, schema) ->
             writer.text(path("schema/$name.schema.json"), schema)
         }
+    }
+
+    /** Each job is bound to the archived bytes of its recording; the receiver refuses work for other bytes. */
+    private fun transcriptionWork(
+        source: NativeArchive3ExportSource,
+        writer: ArchiveWriter,
+    ): JsonArray {
+        val recordings =
+            source.notes
+                .map { it.jsonObject }
+                .filter { it["type"] == JsonPrimitive("audio") }
+                .associate { note ->
+                    note.getValue("id").jsonPrimitive.content to
+                        note
+                            .getValue("media")
+                            .jsonObject
+                            .getValue("path")
+                            .jsonPrimitive.content
+                }
+        require(
+            source.transcriptionWork
+                .map { it.entryId }
+                .distinct()
+                .size == source.transcriptionWork.size,
+        ) {
+            "Repeated transcription work for one recording"
+        }
+        return JsonArray(
+            source.transcriptionWork.sortedBy { it.entryId.toString() }.map { work ->
+                val original = requireNotNull(recordings[work.entryId.toString()]) { "Transcription work without its recording" }
+                val sha256 = requireNotNull(writer.ledger[path(original)]).sha256
+                buildJsonObject {
+                    put("id", work.id.toString())
+                    put("entryId", work.entryId.toString())
+                    put("status", work.sourcePhase.status)
+                    put("sourcePhase", work.sourcePhase.name)
+                    put(
+                        "generation",
+                        buildJsonObject {
+                            // The original's digest is also its revision: the same rule the Apple app uses for a recording.
+                            put("mediaRevision", sha256)
+                            put("originalFileSHA256", sha256)
+                            put("plaintextSHA256", sha256)
+                        },
+                    )
+                    put("baseTranscriptRevision", work.baseTranscriptRevision?.let { JsonPrimitive(it) } ?: JsonNull)
+                    put("retryAt", JsonNull)
+                    put("attempts", work.attempts)
+                }
+            },
+        )
     }
 
     private fun manifest(
         source: NativeArchive3ExportSource,
         mediaCount: Int,
+        version: String,
     ): JsonObject {
         val contents =
             buildList {
@@ -143,17 +212,18 @@ internal object NativeArchive3Writer {
                         content("locationHistory", "data/location-history.jsonl", "location-sample"),
                     )
                 }
+                if (source.transcriptionWork.isNotEmpty()) add(content("transcriptionWork", TRANSCRIPTION_WORK, "transcription-work"))
             }
         return buildJsonObject {
             put("format", "logdate-export")
-            put("schemaVersion", "3.0")
+            put("schemaVersion", version)
             put("exportedAt", source.exportedAt)
             put("exportTimeZone", "UTC")
             put(
                 "generator",
                 buildJsonObject {
                     put("name", "LogDate native archive writer")
-                    put("version", "3.0")
+                    put("version", version)
                 },
             )
             put("owner", buildJsonObject {})
@@ -175,6 +245,7 @@ internal object NativeArchive3Writer {
                     put("semanticPlaces", source.semanticPlaces.size)
                     put("locationSamples", source.locationSamples.size)
                     put("hasProfile", source.profile != null)
+                    if (version == "3.1") put("transcriptionWork", source.transcriptionWork.size)
                 },
             )
             put("contents", JsonArray(contents))
