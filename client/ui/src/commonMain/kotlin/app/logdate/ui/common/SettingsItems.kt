@@ -35,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -387,7 +386,6 @@ fun SettingsNavigationItem(
         modifier =
             Modifier
                 .bringIntoViewRequester(bringIntoView)
-                .then(if (isSelected) Modifier.clip(MaterialTheme.shapes.medium) else Modifier)
                 .then(
                     if (selected == null) {
                         Modifier.clickable(enabled = enabled, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
