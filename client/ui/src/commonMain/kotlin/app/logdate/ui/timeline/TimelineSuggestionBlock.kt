@@ -2,7 +2,9 @@
 
 package app.logdate.ui.timeline
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,27 +16,36 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
@@ -170,8 +181,11 @@ enum class TimelineSuggestionBlockType {
 
 /**
  * A prompt to suggest adding memories to the timeline.
+ *
+ * One expressive card per suggestion: a shaped mark and label that say what kind of suggestion it
+ * is, the message, any media or place it is about, and its actions along the card's bottom edge.
+ * Every kind of suggestion has the same anatomy, so they read as one family on the timeline.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimelineSuggestionBlock(
     state: TimelineSuggestionBlockUiState,
@@ -184,99 +198,157 @@ fun TimelineSuggestionBlock(
     onUse: () -> Unit = {},
     onRecordVoice: () -> Unit = onStartWriting,
 ) {
-    val suggestedTypeTitle =
-        when (state.type) {
-            TimelineSuggestionBlockType.COMPLETE_DRAFT -> {
-                stringResource(Res.string.suggestion_label_draft)
-            }
-
-            TimelineSuggestionBlockType.EMPTY_DAY -> {
-                stringResource(Res.string.suggestion_label_today)
-            }
-
-            TimelineSuggestionBlockType.MEMORY_RECALL -> {
-                stringResource(Res.string.suggestion_label_memory)
-            }
-
-            TimelineSuggestionBlockType.UPCOMING_EVENT -> {
-                stringResource(Res.string.suggestion_label_upcoming)
-            }
-
-            TimelineSuggestionBlockType.AFTER_ACTIVITY -> {
-                stringResource(if (state.activityTrip) Res.string.suggestion_label_trip else Res.string.suggestion_label_activity)
-            }
-
-            TimelineSuggestionBlockType.MORNING_START -> {
-                stringResource(Res.string.suggestion_label_morning)
-            }
-        }
-
-    val containerColor =
-        when (state.type) {
-            TimelineSuggestionBlockType.EMPTY_DAY -> MaterialTheme.colorScheme.tertiaryContainer
-            else -> MaterialTheme.colorScheme.primaryContainer
-        }
-
-    val contentColor =
-        when (state.type) {
-            TimelineSuggestionBlockType.EMPTY_DAY -> MaterialTheme.colorScheme.onTertiaryContainer
-            else -> MaterialTheme.colorScheme.onPrimaryContainer
-        }
-
-    val labelColor =
-        when (state.type) {
-            TimelineSuggestionBlockType.EMPTY_DAY -> MaterialTheme.colorScheme.tertiary
-            else -> MaterialTheme.colorScheme.primary
-        }
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    val palette = SuggestionPalette.of(state.type)
+    Surface(
         modifier =
             modifier
                 .fillMaxWidth()
                 .widthIn(max = 560.dp),
+        color = palette.container,
+        contentColor = palette.content,
+        shape = MaterialTheme.shapes.extraLarge,
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = containerColor,
-            contentColor = contentColor,
-            shape = MaterialTheme.shapes.large,
-        ) {
-            Column {
-                Column(
-                    modifier =
-                        Modifier
-                            .padding(Spacing.lg)
-                            .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
+        Column {
+            Row(
+                modifier = Modifier.padding(Spacing.lg).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                verticalAlignment = Alignment.Top,
+            ) {
+                SuggestionMark(type = state.type, activityTrip = state.activityTrip, palette = palette)
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     Text(
-                        suggestedTypeTitle,
-                        style =
-                            MaterialTheme.typography.labelMedium.copy(
-                                color = labelColor,
-                            ),
+                        text = suggestionLabel(state),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = palette.accent,
                     )
-                    Text(state.message, style = MaterialTheme.typography.titleMedium)
+                    Text(state.message, style = MaterialTheme.typography.titleLarge)
                 }
-                if (state.mediaUris.isNotEmpty()) {
-                    RecentMediaCarousel(state.mediaUris)
+            }
+            if (state.mediaUris.isNotEmpty()) {
+                RecentMediaCarousel(state.mediaUris)
+            }
+            SuggestionMetadata(state)
+            SuggestionActions(
+                state = state,
+                palette = palette,
+                onStartWriting = onStartWriting,
+                onOpenDraft = onOpenDraft,
+                onViewMemoryDay = onViewMemoryDay,
+                onShareMemory = onShareMemory,
+                onDismiss = onDismiss,
+                onUse = onUse,
+                onRecordVoice = onRecordVoice,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
+            )
+        }
+    }
+}
+
+/** The card, text, accent and on-accent colors of one kind of suggestion. */
+private data class SuggestionPalette(
+    val container: Color,
+    val content: Color,
+    val accent: Color,
+    val onAccent: Color,
+) {
+    companion object {
+        @Composable
+        fun of(type: TimelineSuggestionBlockType): SuggestionPalette {
+            val scheme = MaterialTheme.colorScheme
+            return when (type) {
+                TimelineSuggestionBlockType.EMPTY_DAY -> {
+                    SuggestionPalette(scheme.tertiaryContainer, scheme.onTertiaryContainer, scheme.tertiary, scheme.onTertiary)
                 }
-                SuggestionMetadata(state)
+
+                else -> {
+                    SuggestionPalette(scheme.primaryContainer, scheme.onPrimaryContainer, scheme.primary, scheme.onPrimary)
+                }
             }
         }
+    }
+}
 
-        SuggestionActions(
-            state = state,
-            onStartWriting = onStartWriting,
-            onOpenDraft = onOpenDraft,
-            onViewMemoryDay = onViewMemoryDay,
-            onShareMemory = onShareMemory,
-            onDismiss = onDismiss,
-            onUse = onUse,
-            onRecordVoice = onRecordVoice,
-            modifier = Modifier.fillMaxWidth(),
-        )
+@Composable
+private fun suggestionLabel(state: TimelineSuggestionBlockUiState): String =
+    when (state.type) {
+        TimelineSuggestionBlockType.COMPLETE_DRAFT -> {
+            stringResource(Res.string.suggestion_label_draft)
+        }
+
+        TimelineSuggestionBlockType.EMPTY_DAY -> {
+            stringResource(Res.string.suggestion_label_today)
+        }
+
+        TimelineSuggestionBlockType.MEMORY_RECALL -> {
+            stringResource(Res.string.suggestion_label_memory)
+        }
+
+        TimelineSuggestionBlockType.UPCOMING_EVENT -> {
+            stringResource(Res.string.suggestion_label_upcoming)
+        }
+
+        TimelineSuggestionBlockType.AFTER_ACTIVITY -> {
+            stringResource(if (state.activityTrip) Res.string.suggestion_label_trip else Res.string.suggestion_label_activity)
+        }
+
+        TimelineSuggestionBlockType.MORNING_START -> {
+            stringResource(Res.string.suggestion_label_morning)
+        }
+    }
+
+private val SuggestionMarkSize = 44.dp
+private val SuggestionMarkIconSize = 24.dp
+
+/**
+ * A filled expressive shape with an icon, different for each kind of suggestion, so a draft, a
+ * memory and a morning prompt are told apart before their words are read. Decorative: the label
+ * beside it says the same thing.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SuggestionMark(
+    type: TimelineSuggestionBlockType,
+    activityTrip: Boolean,
+    palette: SuggestionPalette,
+) {
+    val (polygon, icon) =
+        when (type) {
+            TimelineSuggestionBlockType.COMPLETE_DRAFT -> {
+                MaterialShapes.Cookie9Sided to Icons.Rounded.EditNote
+            }
+
+            TimelineSuggestionBlockType.EMPTY_DAY -> {
+                MaterialShapes.Sunny to Icons.Rounded.WbSunny
+            }
+
+            TimelineSuggestionBlockType.MEMORY_RECALL -> {
+                MaterialShapes.Clover4Leaf to Icons.Rounded.History
+            }
+
+            TimelineSuggestionBlockType.UPCOMING_EVENT -> {
+                MaterialShapes.Cookie4Sided to Icons.Rounded.Event
+            }
+
+            TimelineSuggestionBlockType.AFTER_ACTIVITY -> {
+                MaterialShapes.SoftBurst to if (activityTrip) Icons.Rounded.DirectionsCar else Icons.AutoMirrored.Rounded.DirectionsWalk
+            }
+
+            TimelineSuggestionBlockType.MORNING_START -> {
+                MaterialShapes.VerySunny to Icons.Rounded.WbTwilight
+            }
+        }
+    Box(
+        modifier =
+            Modifier
+                .size(SuggestionMarkSize)
+                .clip(polygon.toShape())
+                .background(palette.accent),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = palette.onAccent, modifier = Modifier.size(SuggestionMarkIconSize))
     }
 }
 
@@ -356,11 +428,14 @@ private fun RecentMediaCarousel(
 }
 
 /**
- * Actions section for timeline suggestions that adapts based on suggestion type.
+ * The suggestion's actions, along the bottom edge of its card: the main one filled in the card's
+ * accent, any other as text beside it. Both change shape under the finger.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SuggestionActions(
     state: TimelineSuggestionBlockUiState,
+    palette: SuggestionPalette,
     onStartWriting: () -> Unit,
     onOpenDraft: (String) -> Unit,
     onViewMemoryDay: (LocalDate) -> Unit,
@@ -370,106 +445,93 @@ private fun SuggestionActions(
     onRecordVoice: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val primaryColors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.onAccent)
+    val secondaryColors = ButtonDefaults.textButtonColors(contentColor = palette.content)
+
+    @Composable
+    fun Primary(
+        label: String,
+        icon: ImageVector?,
+        tag: String?,
+        onClick: () -> Unit,
+    ) {
+        Button(
+            onClick = onClick,
+            shapes = ButtonDefaults.shapes(),
+            colors = primaryColors,
+            modifier = if (tag != null) Modifier.testTag(tag) else Modifier,
+        ) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            }
+            Text(label)
+        }
+    }
+
+    @Composable
+    fun Secondary(
+        label: String,
+        icon: ImageVector?,
+        tag: String?,
+        onClick: () -> Unit,
+    ) {
+        TextButton(
+            onClick = onClick,
+            shapes = ButtonDefaults.shapes(),
+            colors = secondaryColors,
+            modifier = if (tag != null) Modifier.testTag(tag) else Modifier,
+        ) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            }
+            Text(label)
+        }
+    }
+
     Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.End),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     ) {
         when (state.type) {
             TimelineSuggestionBlockType.COMPLETE_DRAFT -> {
-                AssistChip(
-                    onClick = { state.draftId?.let(onOpenDraft) },
-                    label = { Text(stringResource(Res.string.finish_draft)) },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.EditNote,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    },
-                )
+                Primary(stringResource(Res.string.finish_draft), Icons.Rounded.EditNote, null) {
+                    state.draftId?.let(onOpenDraft)
+                }
             }
 
             TimelineSuggestionBlockType.EMPTY_DAY -> {
-                AssistChip(
-                    onClick = onStartWriting,
-                    label = { Text(stringResource(Res.string.start_writing)) },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.EditNote,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.tertiary,
-                        )
-                    },
-                )
+                Primary(stringResource(Res.string.start_writing), Icons.Rounded.EditNote, null, onStartWriting)
             }
 
             TimelineSuggestionBlockType.MEMORY_RECALL -> {
-                AssistChip(
-                    onClick = { state.memoryDate?.let(onViewMemoryDay) },
-                    label = { Text(stringResource(Res.string.view_memory)) },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.History,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    },
-                )
-                AssistChip(
-                    onClick = { state.memoryDate?.let { onShareMemory(state) } },
-                    modifier = Modifier.testTag("timeline_memory_share_action"),
-                    label = { Text(stringResource(Res.string.share_link)) },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.Share,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    },
-                )
+                Secondary(stringResource(Res.string.share_link), Icons.Rounded.Share, "timeline_memory_share_action") {
+                    state.memoryDate?.let { onShareMemory(state) }
+                }
+                Primary(stringResource(Res.string.view_memory), Icons.Rounded.History, null) {
+                    state.memoryDate?.let(onViewMemoryDay)
+                }
             }
 
             TimelineSuggestionBlockType.AFTER_ACTIVITY, TimelineSuggestionBlockType.MORNING_START -> {
-                TextButton(onClick = onDismiss, modifier = Modifier.testTag(TimelineSuggestionTags.DISMISS)) {
-                    Text(stringResource(Res.string.common_dismiss))
-                }
+                Secondary(stringResource(Res.string.common_dismiss), null, TimelineSuggestionTags.DISMISS, onDismiss)
                 if (state.type == TimelineSuggestionBlockType.MORNING_START) {
-                    Button(
-                        onClick = {
-                            onUse()
-                            onRecordVoice()
-                        },
-                        modifier = Modifier.testTag(TimelineSuggestionTags.RECORD_VOICE),
-                    ) {
-                        Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                        Text(stringResource(Res.string.suggestion_record_voice))
+                    Primary(stringResource(Res.string.suggestion_record_voice), Icons.Rounded.Mic, TimelineSuggestionTags.RECORD_VOICE) {
+                        onUse()
+                        onRecordVoice()
                     }
                 } else {
-                    Button(
-                        onClick = {
-                            onUse()
-                            onStartWriting()
-                        },
-                        modifier = Modifier.testTag(TimelineSuggestionTags.ADD_MOMENT),
-                    ) {
-                        Text(stringResource(Res.string.suggestion_add_moment))
+                    Primary(stringResource(Res.string.suggestion_add_moment), null, TimelineSuggestionTags.ADD_MOMENT) {
+                        onUse()
+                        onStartWriting()
                     }
                 }
             }
 
             TimelineSuggestionBlockType.UPCOMING_EVENT -> {
-                AssistChip(
-                    onClick = onStartWriting,
-                    label = { Text(stringResource(Res.string.suggestion_capture_for_event)) },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.EditNote,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    },
-                )
+                Primary(stringResource(Res.string.suggestion_capture_for_event), Icons.Rounded.EditNote, null, onStartWriting)
             }
         }
     }
