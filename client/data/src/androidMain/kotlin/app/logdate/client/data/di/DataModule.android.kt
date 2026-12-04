@@ -50,7 +50,7 @@ import app.logdate.client.data.stickers.OfflineFirstStickerRepository
 import app.logdate.client.data.streak.DefaultStreakSettingsRepository
 import app.logdate.client.data.timeline.OfflineFirstActivityTimelineRepository
 import app.logdate.client.data.transcription.OfflineFirstTranscriptionRepository
-import app.logdate.client.data.user.DefaultUserDeviceRepository
+import app.logdate.client.data.user.LocalUserDeviceRepository
 import app.logdate.client.data.user.OfflineFirstUserStateRepository
 import app.logdate.client.database.databaseModule
 import app.logdate.client.datastore.SessionStorage
@@ -369,7 +369,8 @@ actual val dataModule: Module =
         }
 
         // User
-        single<UserDeviceRepository> { DefaultUserDeviceRepository(get(), get(), get()) }
+        // No Android code keeps a device inventory yet, so Places offers no device filter.
+        single<UserDeviceRepository> { LocalUserDeviceRepository }
         single<UserStateRepository> { OfflineFirstUserStateRepository(get()) }
 
         // Networking
