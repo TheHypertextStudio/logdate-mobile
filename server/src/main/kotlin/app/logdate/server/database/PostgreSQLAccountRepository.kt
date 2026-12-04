@@ -349,7 +349,8 @@ class PostgreSQLAccountRepository(
             val connection = accountWriteConnection()
             if (org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
                     .current()
-                    .db.vendor == "postgresql"
+                    .db
+                    .isPostgreSql()
             ) {
                 connection.lockAccountIdClaim(id)
             }

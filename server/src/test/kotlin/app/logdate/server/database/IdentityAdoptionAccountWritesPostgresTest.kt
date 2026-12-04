@@ -21,6 +21,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.sql.SQLException
 import javax.sql.DataSource
 import kotlin.test.Test
@@ -123,6 +125,13 @@ class IdentityAdoptionAccountWritesPostgresTest {
     @Test fun retirementExcludesCreateOnlyAfterDeletion() = retirement(Factory.CREATE_ONLY)
 
     @Test fun retirementExcludesSaveInsertionAfterDeletion() = retirement(Factory.SAVE)
+
+    @Test
+    fun accountWritesTakePostgreSqlClaimLocks() =
+        withFixture {
+            // Claim locks are skipped off PostgreSQL, so a wrong answer here silently drops them.
+            assertTrue(transaction { TransactionManager.current().db.isPostgreSql() })
+        }
 
     @Test
     fun genericCreationAndReservationHaveExactlyOneWinner() =
