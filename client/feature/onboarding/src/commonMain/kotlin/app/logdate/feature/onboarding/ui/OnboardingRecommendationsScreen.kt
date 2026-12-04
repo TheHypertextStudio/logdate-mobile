@@ -2,6 +2,7 @@
     "ktlint:standard:function-naming",
     "ktlint:standard:no-wildcard-imports",
 )
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.onboarding.ui
 
@@ -9,9 +10,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,8 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import app.logdate.ui.step.StepHeroIcon
+import app.logdate.ui.step.StepMark
+import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
+import app.logdate.ui.step.StepSecondaryButton
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.coroutines.launch
 import logdate.client.feature.onboarding.generated.resources.*
@@ -111,7 +116,7 @@ fun OnboardingRecommendationsContent(
         onBack = onBack,
         modifier = Modifier.testTag(ONBOARDING_RECOMMENDATIONS_ROOT_TAG),
         supportingText = stringResource(Res.string.onboarding_recommendations_body),
-        hero = { StepHeroIcon(Icons.Rounded.AutoAwesome) },
+        hero = { StepHeroIcon(Icons.Rounded.AutoAwesome, mark = StepMark(MaterialShapes.VerySunny, StepMarkTone.Secondary)) },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
             StepPrimaryButton(
@@ -120,13 +125,12 @@ fun OnboardingRecommendationsContent(
                 busy = isSaving,
                 modifier = Modifier.testTag(ONBOARDING_RECOMMENDATIONS_KEEP_ON_TAG),
             )
-            TextButton(
+            StepSecondaryButton(
+                text = stringResource(Res.string.onboarding_recommendations_turn_off),
                 onClick = onTurnOff,
                 enabled = !isSaving,
                 modifier = Modifier.testTag(ONBOARDING_RECOMMENDATIONS_TURN_OFF_TAG),
-            ) {
-                Text(stringResource(Res.string.onboarding_recommendations_turn_off))
-            }
+            )
             OnboardingActionError(errorMessage)
         },
     ) {

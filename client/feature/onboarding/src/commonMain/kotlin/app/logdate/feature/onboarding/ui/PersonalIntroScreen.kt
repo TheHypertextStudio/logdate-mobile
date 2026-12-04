@@ -1,4 +1,5 @@
 @file:Suppress("ktlint:standard:function-naming", "ktlint:standard:no-wildcard-imports")
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.onboarding.ui
 
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -21,10 +21,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.WavingHand
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -45,9 +45,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.step.StepHeroIcon
+import app.logdate.ui.step.StepMark
+import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepProgress
 import app.logdate.ui.step.StepScaffold
+import app.logdate.ui.step.StepTextField
 import app.logdate.ui.theme.LogDateTheme
 import app.logdate.ui.theme.Spacing
 import kotlinx.coroutines.delay
@@ -206,19 +209,18 @@ private fun NameStep(
         onBack = onBack,
         supportingText = stringResource(Res.string.lets_start_with_what_we_should_call_you),
         progress = StepProgress(current = 1, total = INTRO_QUESTION_COUNT),
-        hero = { StepHeroIcon(Icons.Rounded.Face) },
+        hero = { StepHeroIcon(Icons.Rounded.Face, mark = StepMark(MaterialShapes.Sunny)) },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
-            Button(
+            StepPrimaryButton(
+                text = stringResource(UiRes.string.common_continue),
                 onClick = onContinue,
                 enabled = canContinue,
-                modifier = Modifier.fillMaxWidth().testTag(PERSONAL_INTRO_NAME_CONTINUE_TAG),
-            ) {
-                Text(stringResource(UiRes.string.common_continue))
-            }
+                modifier = Modifier.testTag(PERSONAL_INTRO_NAME_CONTINUE_TAG),
+            )
         },
     ) {
-        OutlinedTextField(
+        StepTextField(
             value = name,
             onValueChange = onNameChanged,
             label = { Text(stringResource(Res.string.your_name)) },
@@ -271,7 +273,7 @@ private fun BioStep(
         onBack = onBack,
         supportingText = stringResource(Res.string.what_makes_you_you_share_whatever_feels_right),
         progress = StepProgress(current = 2, total = INTRO_QUESTION_COUNT),
-        hero = { StepHeroIcon(Icons.Rounded.Face) },
+        hero = { StepHeroIcon(Icons.Rounded.Face, mark = StepMark(MaterialShapes.Flower, StepMarkTone.Tertiary)) },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
             StepPrimaryButton(
@@ -283,7 +285,7 @@ private fun BioStep(
             )
         },
     ) {
-        OutlinedTextField(
+        StepTextField(
             value = bio,
             onValueChange = onBioChanged,
             label = { Text(stringResource(Res.string.about_you)) },
@@ -293,7 +295,6 @@ private fun BioStep(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(120.dp)
                     .testTag(PERSONAL_INTRO_BIO_FIELD_TAG)
                     .focusRequester(focusRequester),
             keyboardOptions =
@@ -307,6 +308,8 @@ private fun BioStep(
                         if (canContinue) onContinue()
                     },
                 ),
+            singleLine = false,
+            minLines = 3,
             maxLines = 4,
         )
     }
@@ -328,7 +331,7 @@ private fun LlmResponseStep(
                 stringResource(Res.string.let_me_think_about_that)
             },
         onBack = null,
-        hero = { StepHeroIcon(Icons.Rounded.WavingHand) },
+        hero = { StepHeroIcon(Icons.Rounded.WavingHand, mark = StepMark(MaterialShapes.SoftBoom, StepMarkTone.Secondary)) },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
             if (response == null) return@StepScaffold

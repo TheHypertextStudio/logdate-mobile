@@ -1,12 +1,14 @@
 @file:Suppress("ktlint:standard:function-naming")
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.onboarding.ui
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -19,6 +21,8 @@ import androidx.compose.runtime.setValue
 import app.logdate.feature.core.settings.ui.watch.WatchConnectionState
 import app.logdate.feature.core.settings.ui.watch.v2.WatchSetupState
 import app.logdate.ui.step.StepHeroIcon
+import app.logdate.ui.step.StepMark
+import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
 import app.logdate.ui.step.StepSecondaryButton
@@ -211,7 +215,7 @@ internal fun OnboardingWatchStepContent(
         title = stringResource(Res.string.watch_setup_title),
         supportingText = stringResource(message),
         onBack = onBack,
-        hero = { StepHeroIcon(Icons.Rounded.Watch) },
+        hero = { StepHeroIcon(Icons.Rounded.Watch, mark = StepMark(MaterialShapes.Cookie6Sided, StepMarkTone.Tertiary)) },
         actions = {
             if (checking != null) {
                 val nodeId = checking.nodeId
@@ -247,7 +251,7 @@ internal fun OnboardingWatchStepContent(
                     busy = busy,
                 )
             }
-            TextButton(onClick = onSkip, enabled = !saving) { Text(stringResource(Res.string.watch_setup_skip)) }
+            StepSecondaryButton(text = stringResource(Res.string.watch_setup_skip), onClick = onSkip, enabled = !saving)
         },
         content = { if (saveFailed) Text(stringResource(Res.string.watch_setup_save_failed), color = MaterialTheme.colorScheme.error) },
     )
