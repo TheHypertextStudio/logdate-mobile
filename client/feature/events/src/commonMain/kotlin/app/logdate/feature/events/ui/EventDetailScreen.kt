@@ -49,9 +49,9 @@ import app.logdate.shared.model.Event
 import app.logdate.shared.model.Place
 import app.logdate.shared.model.displayLabel
 import app.logdate.ui.adaptive.FoldableBookLayout
+import app.logdate.ui.common.formatting.dateAndClockTimeRange
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.toReadableDateTimeRangeShort
 import logdate.client.feature.events.generated.resources.Res
 import logdate.client.feature.events.generated.resources.cd_event_detail_back
 import logdate.client.feature.events.generated.resources.cd_event_detail_delete
@@ -393,7 +393,8 @@ private fun EventDetailItemsList(
  * The event's original time bounds as a short readable string, respecting its all-day flag.
  * All-day events render date-only; timed events render the date-time range.
  */
-private fun Event.originalTimeText(): String = startTime.toReadableDateTimeRangeShort(end = endTime, isAllDay = isAllDay)
+@Composable
+private fun Event.originalTimeText(): String = startTime.dateAndClockTimeRange(end = endTime, isAllDay = isAllDay)
 
 @Composable
 private fun EventPlaceSection(

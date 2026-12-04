@@ -36,12 +36,12 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.EntryDraft
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.ui.common.SwipeToAction
+import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.notes.NoteThumbnail
 import app.logdate.ui.notes.noteWords
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.PlatformSheet
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.toReadableDateTimeShort
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.clear_all
 import logdate.client.feature.editor.generated.resources.draft_item_count
@@ -282,7 +282,7 @@ private fun DraftListItemContent(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = draft.updatedAt.toReadableDateTimeShort(),
+                    text = draft.updatedAt.dateAndClockTime(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

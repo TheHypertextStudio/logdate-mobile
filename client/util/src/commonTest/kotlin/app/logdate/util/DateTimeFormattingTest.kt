@@ -1,8 +1,11 @@
 package app.logdate.util
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -51,24 +54,31 @@ class DateTimeFormattingTest {
     }
 
     /**
-     * Tests the [Instant.asTime] extension property.
+     * Tests [Instant.formatClockTime] on both hour cycles.
      *
-     * Verifies that:
-     * - The formatted time string is not empty or null
-     * - It contains a time separator (usually ":")
-     *
-     * The exact formatting depends on platform locale settings.
+     * The exact text depends on the platform locale, so this checks the parts every locale shares:
+     * the 24-hour clock shows the hour after noon as 15, and the 12-hour clock does not.
      */
     @Test
-    fun `instant as time`() {
-        val now = Clock.System.now()
-        val timeString = now.asTime
+    fun `clock time follows the requested hour cycle`() {
+        val afternoon = LocalTime(15, 30)
 
-        assertNotNull(timeString)
-        assertTrue(timeString.isNotEmpty(), "Time string should not be empty")
+        val twentyFourHour = afternoon.formatClockTime(HourCycle.TwentyFourHour)
+        val twelveHour = afternoon.formatClockTime(HourCycle.TwelveHour)
 
-        // Should contain either colon (for 12-hour format) or some time separator
-        assertTrue(timeString.contains(":"), "Time string should contain a time separator")
+        assertTrue(twentyFourHour.contains("15"), "24-hour time should show 15, was $twentyFourHour")
+        assertFalse(twelveHour.contains("15"), "12-hour time should not show 15, was $twelveHour")
+        assertTrue(twelveHour.contains("3"), "12-hour time should show 3, was $twelveHour")
+    }
+
+    @Test
+    fun `instant clock time reads the instant in the given time zone`() {
+        val instant = LocalDateTime(2026, 6, 17, 21, 5).toInstant(TimeZone.UTC)
+
+        assertEquals(
+            LocalTime(21, 5).formatClockTime(HourCycle.TwentyFourHour),
+            instant.formatClockTime(HourCycle.TwentyFourHour, TimeZone.UTC),
+        )
     }
 
     /**

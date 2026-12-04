@@ -2,49 +2,48 @@ package app.logdate.util
 
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format.MonthNames
-import kotlinx.datetime.format.Padding
-import kotlinx.datetime.format.char
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.number
 
-/**
- * Returns a formatted time string for this [Instant] based on the current system time zone.
- *
- * For example, "3:30 PM"
- */
-actual val Instant.asTime: String
-    get() {
-        val localDateTime = this.toLocalDateTime(TimeZone.currentSystemDefault())
-        val hour =
-            if (localDateTime.hour == 0) {
-                12
-            } else if (localDateTime.hour > 12) {
-                localDateTime.hour - 12
-            } else {
-                localDateTime.hour
-            }
-        val minute = localDateTime.minute.toString().padStart(2, '0')
-        val amPm = if (localDateTime.hour < 12) "AM" else "PM"
-        return "$hour:$minute $amPm"
-    }
-
-actual fun formatDateLocalized(date: LocalDate): String {
-    val format =
-        LocalDate.Format {
-            monthName(MonthNames.ENGLISH_FULL)
-            char(' ')
-            day(Padding.NONE)
-            char(',')
-            char(' ')
-            year()
-        }
-
-    return format.format(date)
-}
+actual fun formatDateLocalized(date: LocalDate): String = intlMonthDay(date.year, date.month.number - 1, date.day, includeYear = true)
 
 actual fun getLocaleFirstDayOfWeek(): DayOfWeek {
     // Default to Monday for web — no reliable browser API for locale first day of week
     return DayOfWeek.MONDAY
 }
+
+internal actual fun platformHourCycle(): HourCycle = if (intlUsesTwelveHour()) HourCycle.TwelveHour else HourCycle.TwentyFourHour
+
+internal actual fun platformFormatClockTime(
+    time: LocalTime,
+    hourCycle: HourCycle,
+): String = intlClockTime(time.hour, time.minute, hourCycle == HourCycle.TwelveHour)
+
+internal actual fun platformFormatMonthDay(
+    date: LocalDate,
+    includeYear: Boolean,
+): String = intlMonthDay(date.year, date.month.number - 1, date.day, includeYear)
+
+private fun intlUsesTwelveHour(): Boolean = js("new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true")
+
+private fun intlClockTime(
+    hour: Int,
+    minute: Int,
+    twelveHour: Boolean,
+): String =
+    js(
+        "new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hour12: twelveHour, timeZone: 'UTC' })" +
+            ".format(new Date(Date.UTC(2000, 0, 1, hour, minute)))",
+    )
+
+private fun intlMonthDay(
+    year: Int,
+    monthIndex: Int,
+    day: Int,
+    includeYear: Boolean,
+): String =
+    js(
+        "new Intl.DateTimeFormat(undefined, " +
+            "{ year: includeYear ? 'numeric' : undefined, month: 'long', day: 'numeric', timeZone: 'UTC' })" +
+            ".format(new Date(Date.UTC(year, monthIndex, day)))",
+    )

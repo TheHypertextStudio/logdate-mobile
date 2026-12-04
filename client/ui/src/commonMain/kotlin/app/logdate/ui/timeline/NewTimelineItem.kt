@@ -27,8 +27,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.conditional
 import app.logdate.ui.common.focusableWithRing
+import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.asTime
 import logdate.client.ui.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
@@ -147,7 +147,7 @@ fun TextTimelineDetailItem(
             )
         }
         Text(
-            timestamp.asTime,
+            timestamp.clockTime(),
             modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
         )
     }

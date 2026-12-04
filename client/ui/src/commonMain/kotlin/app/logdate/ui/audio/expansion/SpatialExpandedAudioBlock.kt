@@ -27,10 +27,9 @@ import app.logdate.ui.audio.formatAudioDuration
 import app.logdate.ui.audio.model.AudioPalette
 import app.logdate.ui.audio.model.AudioSegment
 import app.logdate.ui.audio.waveform.BezierAudioWaveform
+import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.playback_pause
 import logdate.client.ui.generated.resources.playback_play
@@ -130,7 +129,7 @@ fun SpatialExpandedAudioBlock(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = formatTime(createdAt),
+                            text = createdAt.clockTime(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -139,18 +138,4 @@ fun SpatialExpandedAudioBlock(
             }
         }
     }
-}
-
-private fun formatTime(instant: Instant): String {
-    val local = instant.toLocalDateTime(TimeZone.currentSystemDefault())
-    val hour =
-        if (local.hour == 0) {
-            12
-        } else if (local.hour > 12) {
-            local.hour - 12
-        } else {
-            local.hour
-        }
-    val amPm = if (local.hour < 12) "AM" else "PM"
-    return "$hour:${local.minute.toString().padStart(2, '0')} $amPm"
 }

@@ -26,6 +26,7 @@ import app.logdate.ui.common.ContextMenuArea
 import app.logdate.ui.common.ContextMenuItem
 import app.logdate.ui.common.EditorWindows
 import app.logdate.ui.common.LocalEditorWindows
+import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.noteDragSource
 import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.notes.ProportionalNoteMedia
@@ -38,7 +39,6 @@ import app.logdate.ui.timeline.NoteUiState
 import app.logdate.ui.timeline.TextNoteUiState
 import app.logdate.ui.timeline.VideoNoteUiState
 import app.logdate.util.toReadableDateShort
-import app.logdate.util.toReadableDateTimeShort
 import logdate.client.feature.timeline.generated.resources.*
 import logdate.client.feature.timeline.generated.resources.Res
 import org.jetbrains.compose.resources.stringResource
@@ -116,7 +116,7 @@ private fun TextNoteSnippet(uiState: TextNoteUiState) {
         modifier = Modifier.padding(vertical = Spacing.xs),
     ) {
         CaptureTimeLabel(
-            text = uiState.timestamp.toReadableDateTimeShort(),
+            text = uiState.timestamp.dateAndClockTime(),
             capturedOnWatch = uiState.capturedOnWatch,
             capturedDuring = uiState.capturedDuring,
         )
@@ -146,7 +146,7 @@ private fun ImageNoteSnippet(uiState: ImageNoteUiState) {
         modifier = Modifier.padding(vertical = Spacing.xs),
     ) {
         CaptureTimeLabel(
-            text = uiState.timestamp.toReadableDateTimeShort(),
+            text = uiState.timestamp.dateAndClockTime(),
             capturedOnWatch = uiState.capturedOnWatch,
             capturedDuring = uiState.capturedDuring,
         )
@@ -217,7 +217,7 @@ private fun VideoNoteSnippet(uiState: VideoNoteUiState) {
         modifier = Modifier.padding(vertical = Spacing.xs),
     ) {
         CaptureTimeLabel(
-            text = uiState.timestamp.toReadableDateTimeShort(),
+            text = uiState.timestamp.dateAndClockTime(),
             capturedOnWatch = uiState.capturedOnWatch,
             capturedDuring = uiState.capturedDuring,
         )

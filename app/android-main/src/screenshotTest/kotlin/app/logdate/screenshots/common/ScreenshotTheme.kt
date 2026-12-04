@@ -5,9 +5,11 @@ package app.logdate.screenshots.common
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import app.logdate.ui.common.formatting.LocalHourCycle
 import app.logdate.ui.common.formatting.LocalToday
 import app.logdate.ui.maps.LocalGoogleMapsAvailabilityOverride
 import app.logdate.ui.theme.LogDateTheme
+import app.logdate.util.HourCycle
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.LocalResourceReader
@@ -33,6 +35,9 @@ fun ScreenshotTheme(
         // date renders "Yesterday" when recorded and "May 4" the next day, and every reference
         // containing one rots on a timer with no code having changed.
         LocalToday provides SCREENSHOT_TODAY,
+        // Pin the clock too, so a reference doesn't depend on the recording machine's 12/24-hour
+        // setting. Previews choose the locale, which decides the rest of how a time reads.
+        LocalHourCycle provides HourCycle.TwelveHour,
         // The renderer cannot draw a live Google Map, so a configured Maps key would leave map
         // areas blank. Screenshots always use the static map preview, with or without a key.
         LocalGoogleMapsAvailabilityOverride provides false,

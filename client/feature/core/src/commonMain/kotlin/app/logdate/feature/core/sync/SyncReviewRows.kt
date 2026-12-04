@@ -22,8 +22,8 @@ import app.logdate.client.sync.TextConflictVersions
 import app.logdate.client.sync.metadata.SyncDeadLetterReason
 import app.logdate.client.sync.metadata.SyncDeadLetterRecord
 import app.logdate.client.sync.metadata.effectiveReason
+import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.asTime
 import app.logdate.util.formatDateLocalized
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -144,7 +144,7 @@ internal fun SyncRetryIssueRow(
                 Res.string.sync_review_context,
                 stringResource(kind),
                 formatDateLocalized(failed.toLocalDateTime(TimeZone.currentSystemDefault()).date),
-                failed.asTime,
+                failed.clockTime(),
             ),
             style = MaterialTheme.typography.labelLarge,
         )

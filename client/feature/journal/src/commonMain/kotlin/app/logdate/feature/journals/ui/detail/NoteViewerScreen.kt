@@ -51,12 +51,12 @@ import app.logdate.ui.LocalNavAnimatedVisibilityScope
 import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.common.MarkdownText
 import app.logdate.ui.common.StatusMessage
+import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.transitions.TransitionKeys
 import app.logdate.ui.handwriting.HandwritingPreview
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.toReadableDateTimeShort
 import coil3.compose.AsyncImage
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.error
@@ -255,7 +255,7 @@ fun TextNoteViewerContent(
                     Spacer(modifier = Modifier.height(Spacing.xl))
 
                     Text(
-                        text = shared.createdAt.toReadableDateTimeShort(),
+                        text = shared.createdAt.dateAndClockTime(),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     )
@@ -308,7 +308,7 @@ private fun ImageNoteViewer(
         Spacer(modifier = Modifier.height(Spacing.lg))
 
         Text(
-            text = shared.createdAt.toReadableDateTimeShort(),
+            text = shared.createdAt.dateAndClockTime(),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
         )

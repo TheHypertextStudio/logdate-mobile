@@ -23,10 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.notes.NoteThumbnail
 import app.logdate.ui.platform.PlatformSheet
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.toReadableDateTimeShort
 import logdate.client.feature.events.generated.resources.Res
 import logdate.client.feature.events.generated.resources.event_attach_capture_empty
 import logdate.client.feature.events.generated.resources.event_attach_capture_title
@@ -114,7 +114,7 @@ private fun AttachNoteList(
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         items(attachableNotes, key = { it.uid }) { note ->
-            val date = note.creationTimestamp.toReadableDateTimeShort()
+            val date = note.creationTimestamp.dateAndClockTime()
             val headline = note.headline()
             ListItem(
                 leadingContent = { NoteThumbnail(note, size = 48.dp) },
