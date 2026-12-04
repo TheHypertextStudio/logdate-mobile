@@ -11,6 +11,11 @@ on:
         description: Play internal version code built from this commit (checks the Play-signed artifact)
         required: false
         type: string
+      journey:
+        description: Run only this journey id from tests/e2e/android-release-journeys.json (all when empty)
+        required: false
+        type: string
+        default: ''
       device:
         description: Managed device for the journeys
         required: false
@@ -49,8 +54,13 @@ jobs:
         uses: actions/checkout@v7.0.1
       - name: Emit one matrix entry per journey
         id: read
+        env:
+          ONLY: ${{ inputs.journey }}
         run: |
-          echo "journeys=$(jq -c '[.journeys[] | select(.classes | length > 0) | {id, title, classes: (.classes | join(","))}]' tests/e2e/android-release-journeys.json)" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          journeys="$(jq -c --arg only "${ONLY:-}" '[.journeys[] | select(.classes | length > 0) | select($only == "" or .id == $only) | {id, title, classes: (.classes | join(","))}]' tests/e2e/android-release-journeys.json)"
+          [[ "$journeys" != "[]" ]] || { echo "No journey with classes matches '${ONLY}'." >&2; exit 1; }
+          echo "journeys=$journeys" >> "$GITHUB_OUTPUT"
 
   journey:
     name: ${{ matrix.journey.title }}
