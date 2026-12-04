@@ -12,11 +12,15 @@ always start, and for every watched repository:
 * reports each Studio pool that has no online runner;
 * keeps one issue open while anything is wrong and closes it once all is well.
 
+GitHub starts a scheduled workflow hours late, so the watchdog starts whenever a
+workflow that uses the pools does. It then repeats its check for as long as a
+job waits on a pool, or a run that was routed to one is still going.
+
 With STUDIO_WATCHDOG_TOKEN (organization self-hosted runners: read, Actions:
 read and write on every watched repository) it watches every repository and
 reads the runners' status. Without it, GITHUB_TOKEN only reaches this
-repository, so it watches this one and judges each pool by this repository's
-Studio heartbeat. Issues are always written with GITHUB_TOKEN, so the issue
+repository, so it watches this one and judges each pool by whether it answered
+this repository's last Studio heartbeat. Issues are always written with GITHUB_TOKEN, so the issue
 notifies the repository's watchers, including the token's owner.
 """
 
@@ -37,7 +41,10 @@ API = "https://api.github.com"
 POOLS = ("studio-macos", "studio-linux")
 ISSUE_TITLE = "Studio runner pool needs attention"
 HEARTBEAT_PATH = ".github/workflows/studio-heartbeat.yml"
+WATCHDOG_PATH = ".github/workflows/studio-runner-watchdog.yml"
 WAITING = ("queued", "waiting", "pending")
+# A run picks its runners when it starts, and a later job of it can reach the pool this much later.
+ROUTED_RUN_HOURS = 3
 
 _route_spec = importlib.util.spec_from_file_location(
     "studio_route", pathlib.Path(__file__).resolve().parent / "studio-route.py"
@@ -71,9 +78,27 @@ def online_pools(runners: list[dict]) -> set[str]:
     return online
 
 
-def beating_pools(beats: dict[str, dt.datetime], now: dt.datetime, max_age: dt.timedelta) -> set[str]:
-    """Returns the Studio pools whose heartbeat finished within max_age."""
-    return {pool for pool, finished in beats.items() if pool in POOLS and now - finished <= max_age}
+def answering_pools(heartbeats: list[list[dict]], now: dt.datetime, limit: dt.timedelta) -> set[str]:
+    """Returns the Studio pools that answered the last heartbeat they had time to answer.
+
+    Heartbeats start hours apart, so the age of the last answer says nothing about a pool. A
+    heartbeat that is still inside the queue limit doesn't count either way.
+
+    @param heartbeats: the jobs of each recent heartbeat run, newest run first
+    @param limit: how long a pool has to pick up its heartbeat job
+    """
+    answering, judged = set(), set()
+    for jobs in heartbeats:
+        for job in jobs:
+            pool = job.get("name")
+            if pool not in POOLS or pool in judged:
+                continue
+            if job.get("status") != "completed" and not stalled(job, now, limit):
+                continue
+            judged.add(pool)
+            if job.get("conclusion") == "success":
+                answering.add(pool)
+    return answering
 
 
 def stalled(job: dict, now: dt.datetime, limit: dt.timedelta) -> bool:
@@ -87,6 +112,24 @@ def stalled(job: dict, now: dt.datetime, limit: dt.timedelta) -> bool:
 
 def is_heartbeat(run: dict) -> bool:
     return run.get("path", "").split("@")[0] == HEARTBEAT_PATH
+
+
+def keep_watching(runs: list[dict], jobs: list[dict], last_beat: dt.datetime | None, now: dt.datetime) -> bool:
+    """Can a job still stall on a Studio pool, so that another check is worth a hosted runner?
+
+    @param runs: the queued and running runs of the watched repositories
+    @param jobs: the jobs of those runs that are waiting
+    @param last_beat: when a pool last answered a heartbeat, None if none is known
+    """
+    if any(job.get("status") in WAITING and pool_of(job.get("labels", [])) for job in jobs):
+        return True
+    # Only a run in a private repository, or one that started soon after a heartbeat, uses a pool.
+    recent = last_beat is not None and now - last_beat <= dt.timedelta(hours=ROUTED_RUN_HOURS)
+    return any(
+        recent or (run.get("repository") or {}).get("private", True)
+        for run in runs
+        if run.get("path", "").split("@")[0] != WATCHDOG_PATH
+    )
 
 
 def should_rerun(run: dict) -> bool:
@@ -152,13 +195,107 @@ def cancel_and_rerun(gh: GitHub, org: str, repo: str, run: dict) -> bool:
     return False
 
 
+def report(issues: GitHub, org: str, issue_repo: str, offline: list[str], basis: str, events: list[str]) -> None:
+    """Keeps one issue open while a pool is offline or a run was cancelled, and closes it after."""
+    now = dt.datetime.now(dt.timezone.utc)
+    base = f"/repos/{org}/{issue_repo}/issues"
+    open_issues = issues.paged(f"{base}?state=open", None)
+    issue = next((i for i in open_issues if i["title"] == ISSUE_TITLE and "pull_request" not in i), None)
+
+    if offline or events:
+        body = issue_body(offline, basis, now)
+        if not issue:
+            issues.request("POST", base, {"title": ISSUE_TITLE, "body": body + "\n\n" + "\n".join(events)})
+        else:
+            # Editing the body keeps the current state without notifying anyone each check.
+            issues.request("PATCH", f"{base}/{issue['number']}", {"body": body})
+            if events:
+                issues.request("POST", f"{base}/{issue['number']}/comments", {"body": "\n".join(f"- {e}" for e in events)})
+        for pool in offline:
+            print(f"::warning::No {pool} runner is online ({basis}).")
+        return
+
+    if issue:
+        issues.request("POST", f"{base}/{issue['number']}/comments", {"body": "Every Studio pool is online again."})
+        issues.request("PATCH", f"{base}/{issue['number']}", {"state": "closed", "state_reason": "completed"})
+    print("Every Studio pool has an online runner and no job is stalled.")
+
+
+def check(args: argparse.Namespace, issues: GitHub, reader: GitHub, repos: list[str], organization: bool) -> bool:
+    """Checks every watched repository once. Returns whether another check is needed.
+
+    @param organization: whether the reader's token can list the organization's runners
+    """
+    now = dt.datetime.now(dt.timezone.utc)
+    limit = dt.timedelta(minutes=args.max_queue_minutes)
+
+    home = f"/repos/{args.org}/{args.issue_repo}/actions"
+    listing = issues.request("GET", f"{home}/workflows/{pathlib.Path(HEARTBEAT_PATH).name}/runs?per_page=3")
+    heartbeats = [issues.paged(f"{home}/runs/{run['id']}/jobs", "jobs") for run in listing["workflow_runs"]]
+    beats = studio_route.latest_beats([({}, jobs) for jobs in heartbeats])
+
+    online: set[str] | None = None
+    basis = "organization runner list"
+    if organization:
+        try:
+            online = online_pools(reader.paged(f"/orgs/{args.org}/actions/runners", "runners"))
+        except urllib.error.HTTPError as error:
+            print(f"::warning::Couldn't list the organization's runners ({error.code}); using the heartbeat")
+    if online is None:
+        basis = "it didn't answer its last heartbeat"
+        online = answering_pools(heartbeats, now, limit)
+    offline = [pool for pool in POOLS if pool not in online]
+
+    events: list[str] = []
+    active: list[dict] = []
+    waiting: list[dict] = []
+    for repo in repos:
+        seen: set[int] = set()
+        for status in WAITING:
+            runs = reader.paged(f"/repos/{args.org}/{repo}/actions/runs?status={status}", "workflow_runs")
+            for run in runs:
+                if run["id"] in seen:
+                    continue
+                seen.add(run["id"])
+                jobs = reader.paged(f"/repos/{args.org}/{repo}/actions/runs/{run['id']}/jobs", "jobs")
+                late = [job for job in jobs if stalled(job, now, limit)]
+                if not late:
+                    active.append(run)
+                    waiting += jobs
+                    continue
+                pool = pool_of(late[0]["labels"])
+                try:
+                    rerun = cancel_and_rerun(reader, args.org, repo, run)
+                except urllib.error.HTTPError as error:
+                    # GitHub refuses to cancel a run that finished since it was listed. The next
+                    # check looks at this one again, and the other runs still get theirs now.
+                    print(f"::warning::Couldn't cancel {repo} run {run['id']} ({error.code})")
+                    active.append(run)
+                    waiting += jobs
+                    continue
+                if is_heartbeat(run):
+                    continue
+                event = (
+                    f"Cancelled [{repo} {run['name']}]({run['html_url']}): it waited more than "
+                    f"{args.max_queue_minutes} minutes for `{pool}`."
+                )
+                event += " Rerunning it on GitHub-hosted runners." if rerun else ""
+                events.append(event)
+                print(f"::warning::{event}")
+        active += reader.paged(f"/repos/{args.org}/{repo}/actions/runs?status=in_progress", "workflow_runs")
+
+    report(issues, args.org, args.issue_repo, offline, basis, events)
+    return keep_watching(active, waiting, max(beats.values(), default=None), now)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--org", default="TheHypertextStudio")
     parser.add_argument("--repos", required=True, help="space-separated repository names")
     parser.add_argument("--issue-repo", required=True)
     parser.add_argument("--max-queue-minutes", type=int, default=10)
-    parser.add_argument("--heartbeat-max-age-minutes", type=int, default=30)
+    parser.add_argument("--interval-minutes", type=int, default=5, help="time between two checks")
+    parser.add_argument("--watch-minutes", type=int, default=0, help="how long to repeat the check; 0 checks once")
     args = parser.parse_args()
 
     github_token = os.environ.get("GITHUB_TOKEN")
@@ -175,69 +312,18 @@ def main() -> int:
             "pools are judged by its Studio heartbeat"
         )
 
-    now = dt.datetime.now(dt.timezone.utc)
-    limit = dt.timedelta(minutes=args.max_queue_minutes)
-
-    online: set[str] | None = None
-    basis = "organization runner list"
-    if studio_token:
+    deadline = time.monotonic() + args.watch_minutes * 60
+    while True:
+        failed = False
         try:
-            online = online_pools(reader.paged(f"/orgs/{args.org}/actions/runners", "runners"))
-        except urllib.error.HTTPError as error:
-            print(f"::warning::Couldn't list the organization's runners ({error.code}); using the heartbeat")
-    if online is None:
-        basis = f"no heartbeat in {args.heartbeat_max_age_minutes} minutes"
-        beats = studio_route.read_beats(f"{args.org}/{args.issue_repo}", github_token, 6) or {}
-        online = beating_pools(beats, now, dt.timedelta(minutes=args.heartbeat_max_age_minutes))
-    offline = [pool for pool in POOLS if pool not in online]
-
-    events: list[str] = []
-    for repo in repos:
-        seen: set[int] = set()
-        for status in WAITING:
-            runs = reader.paged(f"/repos/{args.org}/{repo}/actions/runs?status={status}", "workflow_runs")
-            for run in runs:
-                if run["id"] in seen:
-                    continue
-                seen.add(run["id"])
-                jobs = reader.paged(f"/repos/{args.org}/{repo}/actions/runs/{run['id']}/jobs", "jobs")
-                waiting = [job for job in jobs if stalled(job, now, limit)]
-                if not waiting:
-                    continue
-                pool = pool_of(waiting[0]["labels"])
-                rerun = cancel_and_rerun(reader, args.org, repo, run)
-                if is_heartbeat(run):
-                    continue
-                event = (
-                    f"Cancelled [{repo} {run['name']}]({run['html_url']}): it waited more than "
-                    f"{args.max_queue_minutes} minutes for `{pool}`."
-                )
-                event += " Rerunning it on GitHub-hosted runners." if rerun else ""
-                events.append(event)
-                print(f"::warning::{event}")
-
-    open_issues = issues.paged(f"/repos/{args.org}/{args.issue_repo}/issues?state=open", None)
-    issue = next((i for i in open_issues if i["title"] == ISSUE_TITLE and "pull_request" not in i), None)
-    base = f"/repos/{args.org}/{args.issue_repo}/issues"
-
-    if offline or events:
-        body = issue_body(offline, basis, now)
-        if not issue:
-            issue = issues.request("POST", base, {"title": ISSUE_TITLE, "body": body + "\n\n" + "\n".join(events)})
-        else:
-            # Editing the body keeps the current state without notifying anyone each tick.
-            issues.request("PATCH", f"{base}/{issue['number']}", {"body": body})
-            if events:
-                issues.request("POST", f"{base}/{issue['number']}/comments", {"body": "\n".join(f"- {e}" for e in events)})
-        for pool in offline:
-            print(f"::warning::No {pool} runner is online ({basis}).")
-        return 0
-
-    if issue:
-        issues.request("POST", f"{base}/{issue['number']}/comments", {"body": "Every Studio pool is online again."})
-        issues.request("PATCH", f"{base}/{issue['number']}", {"state": "closed", "state_reason": "completed"})
-    print("Every Studio pool has an online runner and no job is stalled.")
-    return 0
+            again = check(args, issues, reader, repos, bool(studio_token))
+        except (urllib.error.URLError, TimeoutError) as error:
+            # One failed request must not end the watch while jobs still wait.
+            print(f"::warning::This check didn't finish: {error}")
+            failed = again = True
+        if not again or time.monotonic() + args.interval_minutes * 60 > deadline:
+            return 1 if failed else 0
+        time.sleep(args.interval_minutes * 60)
 
 
 if __name__ == "__main__":
