@@ -81,6 +81,15 @@ class QuietSaveRuntimeE2ETest {
                 flags.setEnabled(FeatureFlag.QUIET_SAVE, true)
                 val optOut = InstrumentationRegistry.getArguments().getString("logdate.quietSaveOptOut") == "true"
                 val expectNotification = InstrumentationRegistry.getArguments().getString("logdate.quietSaveNotification") != "false"
+                if (expectNotification) {
+                    // Clearing app data between tests, as release acceptance does, also takes back
+                    // the permission granted at install. Revoking would end this process, so the
+                    // denied scenario still relies on the runner.
+                    InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
+                        context.packageName,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    )
+                }
                 assertEquals(
                     expectNotification,
                     context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
