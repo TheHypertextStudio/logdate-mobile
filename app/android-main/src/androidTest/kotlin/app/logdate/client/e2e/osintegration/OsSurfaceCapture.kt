@@ -76,7 +76,15 @@ import kotlin.uuid.Uuid
  */
 object OsSurfaceCapture {
     const val APP_LABEL = "LogDate"
-    private const val TIMEOUT_MS = 10_000L
+
+    /**
+     * How long a step waits for the screen to change. Ten seconds suits a local emulator; hosted CI
+     * emulators render in software and pass a longer `logdate.osSurfaceTimeoutMs`.
+     */
+    private val waitMs: Long by lazy {
+        InstrumentationRegistry.getArguments().getString("logdate.osSurfaceTimeoutMs")?.toLongOrNull() ?: 10_000L
+    }
+
     private const val RECORDING_NOTIFICATION_ID = 1001
     private const val DEMO_MODE_ATTEMPTS = 10
     private const val RETURN_HOME_STEPS = 6
@@ -268,7 +276,7 @@ object OsSurfaceCapture {
         val width = device.displayWidth
         val height = device.displayHeight
         device.swipe(width / 2, height * 4 / 5, width / 2, height / 5, 12)
-        return device.wait(Until.findObject(By.text(APP_LABEL).desc(APP_LABEL)), TIMEOUT_MS)
+        return device.wait(Until.findObject(By.text(APP_LABEL).desc(APP_LABEL)), waitMs)
             ?: error("LogDate is not in the launcher's app list")
     }
 
@@ -284,7 +292,7 @@ object OsSurfaceCapture {
      */
     fun waitForText(
         text: String,
-        timeoutMs: Long = TIMEOUT_MS,
+        timeoutMs: Long = waitMs,
         partial: Boolean = false,
     ): UiObject2 {
         // Android 17 can show Quick Settings tiles as icons only, naming them in the description.
@@ -342,7 +350,7 @@ object OsSurfaceCapture {
     fun awaitComponentEnabled(className: String) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val component = ComponentName(context, className)
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        val deadline = System.currentTimeMillis() + waitMs
         while (System.currentTimeMillis() < deadline) {
             val state = context.packageManager.getComponentEnabledSetting(component)
             if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
@@ -425,7 +433,7 @@ object OsSurfaceCapture {
     /** Opens LogDate's main screen. */
     fun openMainActivity() {
         shell("am start -n $packageName/app.logdate.client.MainActivity -f 0x10000000")
-        device.wait(Until.hasObject(By.pkg(packageName).depth(0)), TIMEOUT_MS)
+        device.wait(Until.hasObject(By.pkg(packageName).depth(0)), waitMs)
         Thread.sleep(3_000L)
     }
 
@@ -508,7 +516,7 @@ object OsSurfaceCapture {
     /** Waits for autosave to keep a draft whose text includes [text], and returns its id. */
     fun awaitDraftContaining(
         text: String,
-        timeoutMs: Long = TIMEOUT_MS,
+        timeoutMs: Long = waitMs,
     ): Uuid {
         val drafts = GlobalContext.get().get<EntryDraftRepository>()
         val deadline = System.currentTimeMillis() + timeoutMs
@@ -757,7 +765,7 @@ object OsSurfaceCapture {
     /** Opens the journal [journalId] through its deep link. */
     fun openJournal(journalId: String) {
         shell("am start -a android.intent.action.VIEW -d logdate://journal/$journalId -f 0x10000000 $packageName")
-        device.wait(Until.hasObject(By.pkg(packageName).depth(0)), TIMEOUT_MS)
+        device.wait(Until.hasObject(By.pkg(packageName).depth(0)), waitMs)
         device.waitForIdle()
     }
 
@@ -769,7 +777,7 @@ object OsSurfaceCapture {
     /** Opens the editor through the public capture action, as a shortcut or tile would. */
     fun openCapture(mode: String) {
         shell("am start -a app.logdate.action.CAPTURE --es mode $mode -f 0x10000000 $packageName")
-        device.wait(Until.hasObject(By.pkg(packageName).depth(0)), TIMEOUT_MS)
+        device.wait(Until.hasObject(By.pkg(packageName).depth(0)), waitMs)
         device.waitForIdle()
     }
 

@@ -180,9 +180,12 @@ invisible to users. The flags are listed above.
 While a surface is being verified, its flag can be turned on in Settings > Advanced > Developer tools
 
 > Feature previews, in any build. A flag is ready to turn on for everyone when its guide records the
-> tests and captures that verify the surface. When a surface ships to everyone, its flag is deleted,
-> and the manifest `android:enabled="false"` and the `PlatformComponentToggler` entry go with it in the
-> same change.
+> tests and captures that verify the surface and the
+> [Feature flag acceptance](../../.github/workflows/feature-flag-acceptance.yml) workflow passes them
+> on managed emulators. Its default then turns on, and the flag stays for a release as a way to turn
+> the surface off again; `OsSurfaceDefaultsTest` checks that a fresh installation enables the
+> surface's manifest components. Once the surface has shipped, its flag is deleted, and the manifest
+> `android:enabled="false"` and the `PlatformComponentToggler` entry go with it in the same change.
 
 The editor handoff between two devices cannot be exercised on managed emulators. It needs two real
 devices signed in to the same Google account and LogDate account, with the draft delivered through
