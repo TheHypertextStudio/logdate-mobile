@@ -27,7 +27,7 @@ import kotlinx.datetime.LocalDate
 
 internal val catalogOnboardingMainScenes: List<SharedScreenshotSceneSpec> =
     listOf(
-        sharedScene(SharedScreenshotSceneId.OnboardingStartSplash, ScreenshotSceneGroup.ONBOARDING, standardMatrixVariants) {
+        onboardingScene(SharedScreenshotSceneId.OnboardingStartSplash, standardMatrixVariants) {
             OnTheOpeningsDay {
                 OnboardingStartScreenContent(
                     showLanding = false,
@@ -37,7 +37,7 @@ internal val catalogOnboardingMainScenes: List<SharedScreenshotSceneSpec> =
                 )
             }
         },
-        sharedScene(SharedScreenshotSceneId.OnboardingStartLanding, ScreenshotSceneGroup.ONBOARDING, standardMatrixVariants) {
+        onboardingScene(SharedScreenshotSceneId.OnboardingStartLanding, standardMatrixVariants) {
             OnTheOpeningsDay {
                 OnboardingStartScreenContent(
                     showLanding = true,
@@ -47,7 +47,7 @@ internal val catalogOnboardingMainScenes: List<SharedScreenshotSceneSpec> =
                 )
             }
         },
-        sharedScene(SharedScreenshotSceneId.PersonalIntroName, ScreenshotSceneGroup.ONBOARDING, onboardingStepVariants) {
+        onboardingScene(SharedScreenshotSceneId.PersonalIntroName, onboardingStepVariants) {
             PersonalIntroContent(
                 uiState =
                     PersonalIntroUiState(
@@ -64,7 +64,7 @@ internal val catalogOnboardingMainScenes: List<SharedScreenshotSceneSpec> =
                 animateStepTransitions = false,
             )
         },
-        sharedScene(SharedScreenshotSceneId.PersonalIntroBio, ScreenshotSceneGroup.ONBOARDING, onboardingStepVariants) {
+        onboardingScene(SharedScreenshotSceneId.PersonalIntroBio, onboardingStepVariants) {
             PersonalIntroContent(
                 uiState =
                     PersonalIntroUiState(
@@ -82,13 +82,13 @@ internal val catalogOnboardingMainScenes: List<SharedScreenshotSceneSpec> =
                 animateStepTransitions = false,
             )
         },
-        sharedScene(SharedScreenshotSceneId.OnboardingOverview, ScreenshotSceneGroup.ONBOARDING, onboardingStepVariants) {
+        onboardingScene(SharedScreenshotSceneId.OnboardingOverview, onboardingStepVariants) {
             OnboardingOverviewScreen(onBack = {}, onNext = {})
         },
-        sharedScene(SharedScreenshotSceneId.MemoriesImportInfo, ScreenshotSceneGroup.ONBOARDING, onboardingStepVariants) {
+        onboardingScene(SharedScreenshotSceneId.MemoriesImportInfo, onboardingStepVariants) {
             MemoriesImportInfoScreen(onBack = {}, onContinue = {})
         },
-        sharedScene(SharedScreenshotSceneId.MemorySelectionPopulated, ScreenshotSceneGroup.ONBOARDING, standardMatrixVariants) {
+        onboardingScene(SharedScreenshotSceneId.MemorySelectionPopulated, standardMatrixVariants) {
             val memories = sampleMemories()
             MemorySelectionScreen(
                 uiState =
@@ -106,29 +106,28 @@ internal val catalogOnboardingMainScenes: List<SharedScreenshotSceneSpec> =
                 onRefreshMemories = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.CloudAccountSetupCompact, ScreenshotSceneGroup.ONBOARDING, onboardingStepVariants) {
+        onboardingScene(SharedScreenshotSceneId.CloudAccountSetupCompact, onboardingStepVariants) {
             CloudAccountSetupContent(
                 onBack = {},
                 onContinue = {},
                 onSkip = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.OnboardingBirthday, ScreenshotSceneGroup.ONBOARDING, onboardingStepVariants) {
+        onboardingScene(SharedScreenshotSceneId.OnboardingBirthday, onboardingStepVariants) {
             OnboardingBirthdayContent(
                 onBack = {},
                 onBirthdaySelected = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.OnboardingRecommendations, ScreenshotSceneGroup.ONBOARDING, onboardingStepVariants) {
+        onboardingScene(SharedScreenshotSceneId.OnboardingRecommendations, onboardingStepVariants) {
             OnboardingRecommendationsContent(
                 onBack = {},
                 onKeepOn = {},
                 onTurnOff = {},
             )
         },
-        sharedScene(
+        onboardingScene(
             SharedScreenshotSceneId.OnboardingDayBoundariesConnected,
-            ScreenshotSceneGroup.ONBOARDING,
             onboardingStepVariants,
         ) {
             OnboardingDayBoundariesContent(
@@ -138,14 +137,14 @@ internal val catalogOnboardingMainScenes: List<SharedScreenshotSceneSpec> =
                 onSkip = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.OnboardingLocation, ScreenshotSceneGroup.ONBOARDING, onboardingStepVariants) {
+        onboardingScene(SharedScreenshotSceneId.OnboardingLocation, onboardingStepVariants) {
             OnboardingLocationContent(
                 onBack = {},
                 onEnable = {},
                 onSkip = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.OnboardingNotifications, ScreenshotSceneGroup.ONBOARDING, onboardingStepVariants) {
+        onboardingScene(SharedScreenshotSceneId.OnboardingNotifications, onboardingStepVariants) {
             OnboardingNotificationsContent(
                 onBack = {},
                 onPrimaryAction = {},
@@ -154,17 +153,17 @@ internal val catalogOnboardingMainScenes: List<SharedScreenshotSceneSpec> =
                 hasDecision = false,
             )
         },
-        sharedScene(SharedScreenshotSceneId.OnboardingCompletionCampfire, ScreenshotSceneGroup.ONBOARDING, onboardingStepVariants) {
+        onboardingScene(SharedScreenshotSceneId.OnboardingCompletionCampfire, onboardingStepVariants) {
             OnboardingCompletionCampfireScene()
         },
-        sharedScene(SharedScreenshotSceneId.OnboardingCompletionFinal, ScreenshotSceneGroup.ONBOARDING, standardMatrixVariants) {
+        onboardingScene(SharedScreenshotSceneId.OnboardingCompletionFinal, standardMatrixVariants) {
             OnboardingCompletionContent(
                 shouldShowFinish = true,
                 onContinue = {},
                 onFinish = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.OnboardingWelcomeBack, ScreenshotSceneGroup.ONBOARDING, onboardingStepVariants) {
+        onboardingScene(SharedScreenshotSceneId.OnboardingWelcomeBack, onboardingStepVariants) {
             WelcomeBackScreenContent(name = "Alex")
         },
     )

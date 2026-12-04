@@ -2,7 +2,13 @@
 
 package app.logdate.screenshots.shared
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import app.logdate.ui.theme.FirstLaunchTheme
 
 object SharedScreenshotCatalog {
     val onboardingMainScenes: List<SharedScreenshotSceneSpec> = catalogOnboardingMainScenes
@@ -52,3 +58,20 @@ internal fun sharedScene(
         variants = variants,
         content = content,
     )
+
+/**
+ * A scene of the first-launch flow, drawn the way the onboarding route draws every one of its
+ * steps: inside [FirstLaunchTheme], on that theme's background.
+ */
+internal fun onboardingScene(
+    id: SharedScreenshotSceneId,
+    variants: List<ScreenshotSceneVariant>,
+    content: @Composable () -> Unit,
+): SharedScreenshotSceneSpec =
+    sharedScene(id, ScreenshotSceneGroup.ONBOARDING, variants) {
+        FirstLaunchTheme {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                content()
+            }
+        }
+    }
