@@ -1,7 +1,7 @@
 # Notification Quick Reply
 
-Status: built, behind `NOTIFICATION_QUICK_REPLY` (Settings > Advanced > Developer tools > Feature
-previews). Verified on Android 17 phone and tablet emulators.
+Status: on by default, behind `NOTIFICATION_QUICK_REPLY`. Verified on Android 17 phone and tablet
+managed devices.
 
 ## What it is
 
@@ -61,8 +61,8 @@ Capture reminders now use a pencil status-bar icon (`ic_notification_capture` in
 
 ## Flag and rollout
 
-`NOTIFICATION_QUICK_REPLY`, off by default. With the flag off, nudges keep their current single tap
-action.
+`NOTIFICATION_QUICK_REPLY`, on by default. Turning it off in Settings > Advanced > Developer tools >
+Feature previews leaves nudges with their single tap action.
 
 ## Privacy
 
