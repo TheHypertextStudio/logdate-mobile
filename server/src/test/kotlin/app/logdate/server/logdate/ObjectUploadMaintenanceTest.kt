@@ -22,7 +22,7 @@ class ObjectUploadMaintenanceTest {
         val checked = CompletableDeferred<Unit>()
         val uploads =
             object : ObjectUploads by ObjectUploads.Direct {
-                override fun pendingCleanup(after: String?): List<ObjectUpload> {
+                override suspend fun pendingCleanup(after: String?): List<ObjectUpload> {
                     calls.incrementAndGet()
                     checked.complete(Unit)
                     return emptyList()
@@ -49,12 +49,12 @@ class ObjectUploadMaintenanceTest {
             val finished = CompletableDeferred<Unit>()
             val uploads =
                 object : ObjectUploads by ObjectUploads.Direct {
-                    override fun pendingCleanup(after: String?): List<ObjectUpload> =
+                    override suspend fun pendingCleanup(after: String?): List<ObjectUpload> =
                         tickets
                             .filter { after == null || it.id > after }
                             .take(100)
 
-                    override fun recover(
+                    override suspend fun recover(
                         upload: ObjectUpload,
                         deleteObject: (String) -> Boolean,
                     ): Boolean {

@@ -6,7 +6,6 @@ import app.logdate.server.identity.adoption.IdentityWriteRefusedException
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.java.javaUUID
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.sql.Connection
@@ -42,14 +41,14 @@ internal class PostgreSQLLegacyObjectDeletion {
         val path: String,
     )
 
-    fun cleanup(
+    suspend fun cleanup(
         accountId: UUID,
         path: String,
         epoch: Long,
         deleteObject: (String) -> Boolean,
     ): Boolean = delete(accountId, LegacyObjectKind.UNREFERENCED, path, epoch, deleteObject) {}
 
-    fun delete(
+    suspend fun delete(
         accountId: UUID,
         kind: LegacyObjectKind,
         resourceId: String,
@@ -65,14 +64,14 @@ internal class PostgreSQLLegacyObjectDeletion {
         return complete(accountId, kind, resourceId, epoch, work, finishMetadata)
     }
 
-    private fun prepare(
+    private suspend fun prepare(
         accountId: UUID,
         kind: LegacyObjectKind,
         resourceId: String,
         epoch: Long,
         finishMetadata: () -> Unit,
     ): Work? =
-        transaction {
+        dbQuery {
             requireAccountIdentityWrite(accountId, epoch)
             val connection = accountWriteConnection()
             val pending = connection.pending(accountId, kind, resourceId, epoch)
@@ -82,12 +81,12 @@ internal class PostgreSQLLegacyObjectDeletion {
                     throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
                 }
                 connection.requireExclusiveObjectPath(accountId, kind, resourceId, pending.path)
-                return@transaction pending
+                return@dbQuery pending
             }
             val path = connection.currentPath(accountId, kind, resourceId)
             if (path == null) {
                 finishMetadata()
-                return@transaction null
+                return@dbQuery null
             }
             connection.lockObjectPath(path)
             val previous = connection.previous(path)
@@ -96,7 +95,7 @@ internal class PostgreSQLLegacyObjectDeletion {
                     throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
                 }
                 // Completion and metadata deletion were committed together.
-                return@transaction null
+                return@dbQuery null
             }
             connection.requireExclusiveObjectPath(accountId, kind, resourceId, path)
             val work = Work(Uuid.random().toString(), path)
@@ -117,7 +116,7 @@ internal class PostgreSQLLegacyObjectDeletion {
             work
         }
 
-    private fun complete(
+    private suspend fun complete(
         accountId: UUID,
         kind: LegacyObjectKind,
         resourceId: String,
@@ -125,7 +124,7 @@ internal class PostgreSQLLegacyObjectDeletion {
         work: Work,
         finishMetadata: () -> Unit,
     ): Boolean =
-        transaction {
+        dbQuery {
             requireAccountIdentityWrite(accountId, epoch)
             val connection = accountWriteConnection()
             connection.lockObjectPath(work.path)
@@ -143,7 +142,7 @@ internal class PostgreSQLLegacyObjectDeletion {
                         it.setString(6, work.path)
                         it.executeUpdate()
                     }
-            if (completed == 0) return@transaction connection.previous(work.path) == (accountId to true)
+            if (completed == 0) return@dbQuery connection.previous(work.path) == (accountId to true)
             if (connection.currentPath(accountId, kind, resourceId) != work.path) {
                 throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
             }

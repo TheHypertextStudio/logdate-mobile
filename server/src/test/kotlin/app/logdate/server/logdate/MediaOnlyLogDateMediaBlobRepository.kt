@@ -9,7 +9,7 @@ import java.util.UUID
 class MediaOnlyLogDateMediaBlobRepository(
     private val mediaRepository: LogDateMediaRepository,
 ) : LogDateMediaBlobRepository {
-    override fun cleanupUnreferencedObject(
+    override suspend fun cleanupUnreferencedObject(
         userId: UUID,
         path: String,
         identityEpoch: Long,
@@ -22,7 +22,7 @@ class MediaOnlyLogDateMediaBlobRepository(
         identityEpoch: Long,
     ): LogDateMedia = mediaRepository.upsertMedia(userId, media, identityEpoch)
 
-    override fun deleteMediaWithObject(
+    override suspend fun deleteMediaWithObject(
         userId: UUID,
         mediaId: String,
         deletedAt: Long,

@@ -13,7 +13,6 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.java.javaUUID
 import org.jetbrains.exposed.v1.datetime.timestamp
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import studio.hypertext.atproto.identity.AtprotoDid
 import java.sql.Timestamp
 import kotlin.time.Clock
@@ -41,7 +40,7 @@ internal class PostgreSQLObjectUploads(
     private val migrationConfig: SpaceMigrationConfig = SpaceMigrationConfig(),
     private val clock: Clock = Clock.System,
 ) : ObjectUploads {
-    override fun begin(
+    override suspend fun begin(
         origin: IdentityWriteExpectation,
         repo: AtprotoDid?,
         path: String,
@@ -49,7 +48,7 @@ internal class PostgreSQLObjectUploads(
         space: String?,
     ): ObjectUpload = admit(origin, repo, path, kind, space, null, null)
 
-    override fun beginMigration(
+    override suspend fun beginMigration(
         origin: IdentityWriteExpectation,
         path: String,
         space: String,
@@ -57,7 +56,7 @@ internal class PostgreSQLObjectUploads(
         migrationVersion: Long,
     ): ObjectUpload = admit(origin, null, path, ObjectUploadKind.SPACE, space, migrationId, migrationVersion)
 
-    private fun admit(
+    private suspend fun admit(
         origin: IdentityWriteExpectation,
         repo: AtprotoDid?,
         path: String,
@@ -67,7 +66,7 @@ internal class PostgreSQLObjectUploads(
         migrationVersion: Long?,
     ): ObjectUpload {
         outsideTransaction()
-        return transaction {
+        return dbQuery {
             requireAuthority(origin, repo, kind, space)
             requireLegacyMigrationUploadAuthority(origin, migrationId, migrationVersion)
             requireUnretiredObjectPath(path)
@@ -99,12 +98,12 @@ internal class PostgreSQLObjectUploads(
         }
     }
 
-    override fun stored(upload: ObjectUpload) {
+    override suspend fun stored(upload: ObjectUpload) {
         outsideTransaction()
-        transaction { update(upload, "WRITING", "STORED") }
+        dbQuery { update(upload, "WRITING", "STORED") }
     }
 
-    override fun <T> attach(
+    override suspend fun <T> attach(
         upload: ObjectUpload,
         publish: () -> T,
         ownsResult: (T) -> Boolean,
@@ -113,7 +112,7 @@ internal class PostgreSQLObjectUploads(
         if (upload.kind == ObjectUploadKind.SPACE) {
             throw IdentityLifecycleConflictException("Space uploads finalize inside the space store transaction")
         }
-        return transaction {
+        return dbQuery {
             requireAuthority(upload.origin, upload.repo, upload.kind, upload.space)
             requireUnretiredObjectPath(upload.path)
             update(upload, "STORED", "ATTACHED")
@@ -166,7 +165,7 @@ internal class PostgreSQLObjectUploads(
                 }
             }
 
-    override fun cleanup(
+    override suspend fun cleanup(
         upload: ObjectUpload,
         deleteObject: (String) -> Boolean,
     ): Boolean {
@@ -174,12 +173,12 @@ internal class PostgreSQLObjectUploads(
         return PostgreSQLObjectUploadCleanup().cleanup(upload, deleteObject)
     }
 
-    override fun pendingCleanup(after: String?): List<ObjectUpload> {
+    override suspend fun pendingCleanup(after: String?): List<ObjectUpload> {
         outsideTransaction()
         return PostgreSQLObjectUploadCleanup(clock).pending(after)
     }
 
-    override fun recover(
+    override suspend fun recover(
         upload: ObjectUpload,
         deleteObject: (String) -> Boolean,
     ): Boolean {

@@ -158,7 +158,7 @@ class PdsBlobUploadAdmissionPostgresTest {
             val delegate = uploads
             uploads =
                 object : ObjectUploads by delegate {
-                    override fun <T> attach(
+                    override suspend fun <T> attach(
                         upload: ObjectUpload,
                         publish: () -> T,
                         ownsResult: (T) -> Boolean,

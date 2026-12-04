@@ -72,7 +72,7 @@ class LegacyObjectUploadAdmissionPostgresTest {
             val delegate = journal
             journal =
                 object : ObjectUploads by delegate {
-                    override fun <T> attach(
+                    override suspend fun <T> attach(
                         upload: ObjectUpload,
                         publish: () -> T,
                         ownsResult: (T) -> Boolean,

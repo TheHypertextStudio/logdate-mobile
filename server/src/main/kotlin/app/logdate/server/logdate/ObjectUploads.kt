@@ -18,7 +18,7 @@ internal data class ObjectUpload(
 
 /** No provider work takes place inside these short admission/finalization transactions. */
 internal interface ObjectUploads {
-    fun begin(
+    suspend fun begin(
         origin: IdentityWriteExpectation,
         repo: AtprotoDid?,
         path: String,
@@ -26,7 +26,7 @@ internal interface ObjectUploads {
         space: String? = null,
     ): ObjectUpload
 
-    fun beginMigration(
+    suspend fun beginMigration(
         origin: IdentityWriteExpectation,
         path: String,
         space: String,
@@ -34,30 +34,30 @@ internal interface ObjectUploads {
         migrationVersion: Long,
     ): ObjectUpload = begin(origin, null, path, ObjectUploadKind.SPACE, space)
 
-    fun stored(upload: ObjectUpload)
+    suspend fun stored(upload: ObjectUpload)
 
-    fun <T> attach(
+    suspend fun <T> attach(
         upload: ObjectUpload,
         publish: () -> T,
         ownsResult: (T) -> Boolean = { true },
     ): T
 
-    fun cleanup(
+    suspend fun cleanup(
         upload: ObjectUpload,
         deleteObject: (String) -> Boolean,
     ): Boolean = false
 
-    fun pendingCleanup(after: String? = null): List<ObjectUpload> = emptyList()
+    suspend fun pendingCleanup(after: String? = null): List<ObjectUpload> = emptyList()
 
     /** Recovery rechecks the settled-write grace under the owner lock. */
-    fun recover(
+    suspend fun recover(
         upload: ObjectUpload,
         deleteObject: (String) -> Boolean,
     ): Boolean = false
 
     /** Non-database servers do not advertise durable adoption. */
     object Direct : ObjectUploads {
-        override fun begin(
+        override suspend fun begin(
             origin: IdentityWriteExpectation,
             repo: AtprotoDid?,
             path: String,
@@ -65,9 +65,9 @@ internal interface ObjectUploads {
             space: String?,
         ) = ObjectUpload("", origin, repo, path, kind, space)
 
-        override fun stored(upload: ObjectUpload) = Unit
+        override suspend fun stored(upload: ObjectUpload) = Unit
 
-        override fun <T> attach(
+        override suspend fun <T> attach(
             upload: ObjectUpload,
             publish: () -> T,
             ownsResult: (T) -> Boolean,

@@ -17,7 +17,7 @@ import kotlin.math.absoluteValue
 import kotlin.random.Random
 
 internal class PostgreSQLLogDateMediaRepository : LogDateMediaRepository {
-    override fun cleanupUnreferencedObject(
+    override suspend fun cleanupUnreferencedObject(
         userId: UUID,
         path: String,
         identityEpoch: Long,
@@ -155,7 +155,7 @@ internal class PostgreSQLLogDateMediaRepository : LogDateMediaRepository {
                 ?.toLogDateMedia()
         }
 
-    override fun deleteMediaWithObject(
+    override suspend fun deleteMediaWithObject(
         userId: UUID,
         mediaId: String,
         deletedAt: Long,

@@ -20,7 +20,7 @@ data class LogDateBackup(
  * Internal boundary for encrypted backup metadata operations.
  */
 interface LogDateBackupRepository {
-    fun cleanupUnreferencedObject(
+    suspend fun cleanupUnreferencedObject(
         userId: UUID,
         path: String,
         identityEpoch: Long = 0,
@@ -37,7 +37,7 @@ interface LogDateBackupRepository {
         identityEpoch: Long = 0,
     ): LogDateBackup
 
-    fun deleteBackupWithObject(
+    suspend fun deleteBackupWithObject(
         userId: UUID,
         id: UUID,
         identityEpoch: Long = 0,

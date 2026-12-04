@@ -156,9 +156,11 @@ class IdentityAdoptionObjectDeletionPostgresTest {
             var calls = 0
             assertFailsWith<IdentityLifecycleConflictException> {
                 transaction {
-                    media.deleteMediaWithObject(accountId, original.mediaId, 99) {
-                        calls++
-                        true
+                    runBlocking {
+                        media.deleteMediaWithObject(accountId, original.mediaId, 99) {
+                            calls++
+                            true
+                        }
                     }
                 }
             }

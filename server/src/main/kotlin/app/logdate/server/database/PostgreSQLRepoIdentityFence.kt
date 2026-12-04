@@ -10,7 +10,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import studio.hypertext.atproto.identity.AtprotoDid
 import java.sql.Connection
 import kotlin.coroutines.AbstractCoroutineContextElement
@@ -96,7 +95,7 @@ internal suspend fun <T> ownedRepoMutation(
     val marker = currentCoroutineContext()[OwnedRepoTransaction]
     return withContext(Dispatchers.IO) {
         checkOwnedRepoTransaction(marker)
-        transaction {
+        dbQuery {
             requireHostedRepoAccount(origin)
             requireRepoBinding(origin, repo)
             action()

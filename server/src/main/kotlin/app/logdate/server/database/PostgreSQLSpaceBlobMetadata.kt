@@ -3,8 +3,6 @@ package app.logdate.server.database
 import app.logdate.server.space.SpaceBlob
 import app.logdate.server.space.SpaceQuota
 import app.logdate.server.space.SpaceUploadReservation
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.isNull
@@ -12,7 +10,6 @@ import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import java.util.UUID
 import kotlin.time.Clock
@@ -77,32 +74,27 @@ internal class PostgreSQLSpaceBlobMetadata(
         space: String,
         cid: String,
     ): SpaceBlob? =
-        withContext(Dispatchers.IO) {
-            transaction {
-                SpaceBlobsTable
-                    .selectAll()
-                    .where {
-                        (SpaceBlobsTable.spaceUri eq space) and (SpaceBlobsTable.cid eq cid) and
-                            SpaceBlobsTable.purgeOperationId.isNull()
-                    }.singleOrNull()
-                    ?.let {
-                        SpaceBlob(
-                            it[SpaceBlobsTable.cid],
-                            it[SpaceBlobsTable.mimeType],
-                            it[SpaceBlobsTable.sizeBytes],
-                            it[SpaceBlobsTable.storagePath],
-                        )
-                    }
-            }
+        dbQuery {
+            SpaceBlobsTable
+                .selectAll()
+                .where {
+                    (SpaceBlobsTable.spaceUri eq space) and (SpaceBlobsTable.cid eq cid) and
+                        SpaceBlobsTable.purgeOperationId.isNull()
+                }.singleOrNull()
+                ?.let {
+                    SpaceBlob(
+                        it[SpaceBlobsTable.cid],
+                        it[SpaceBlobsTable.mimeType],
+                        it[SpaceBlobsTable.sizeBytes],
+                        it[SpaceBlobsTable.storagePath],
+                    )
+                }
         }
 
     suspend fun getReceipt(
         space: String,
         intent: String,
-    ): SpaceBlob? =
-        withContext(Dispatchers.IO) {
-            transaction { receipt(space, intent) }
-        }
+    ): SpaceBlob? = dbQuery { receipt(space, intent) }
 
     fun receipt(
         space: String,

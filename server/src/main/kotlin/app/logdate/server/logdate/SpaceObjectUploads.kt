@@ -26,7 +26,7 @@ import kotlin.uuid.toKotlinUuid
 class SpaceObjectUploads internal constructor(
     private val journal: ObjectUploads?,
 ) {
-    internal fun begin(
+    internal suspend fun begin(
         owner: UUID,
         epoch: Long,
         space: String,
@@ -52,7 +52,7 @@ class SpaceObjectUploads internal constructor(
         )
     }
 
-    internal fun beginMigration(
+    internal suspend fun beginMigration(
         owner: UUID,
         migration: SpaceMigration?,
         space: String,
@@ -88,7 +88,7 @@ class SpaceObjectUploads internal constructor(
         if (upload == null) return publish()
         val store = requireNotNull(journal)
         return try {
-            withContext(Dispatchers.IO) { store.stored(upload) }
+            store.stored(upload)
             val result = publish()
             if (result.storagePath != upload.path) cleanup(upload, storage)
             result
