@@ -100,7 +100,7 @@ jobs:
         env:
           CLASSES: ${{ matrix.journey.classes }}
         run: >-
-          ./gradlew :app:android-main:${DEVICE}DebugAndroidTest
+          ./gradlew ":app:android-main:${DEVICE}DebugAndroidTest"
           "-Plogdate.androidTestClass=${CLASSES}"
           -Pandroid.testInstrumentationRunnerArguments.clearPackageData=true
           -Plogdate.androidTestCoverage=false
