@@ -94,8 +94,8 @@ enum class FeatureFlag(
      */
     LIVE_UPDATES(key = "live_updates_enabled", defaultEnabled = true),
 
-    /** A floating recorder bubble that keeps a voice entry recording while another app is open. */
-    RECORDING_BUBBLE(key = "recording_bubble_enabled", defaultEnabled = false),
+    /** A floating recorder bubble that keeps a voice entry recording while another app is open; on by default. */
+    RECORDING_BUBBLE(key = "recording_bubble_enabled", defaultEnabled = true),
 
     /**
      * LogDate's AppFunctions for on-device assistants: searching what the person shared while LogDate
