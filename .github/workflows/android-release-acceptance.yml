@@ -102,6 +102,7 @@ jobs:
         run: >-
           ./gradlew :app:android-main:${DEVICE}DebugAndroidTest
           "-Plogdate.androidTestClass=${CLASSES}"
+          -Pandroid.testInstrumentationRunnerArguments.clearPackageData=true
           -Plogdate.androidTestCoverage=false
           --max-workers=2 --continue --console=plain
       - name: Collect journey results
