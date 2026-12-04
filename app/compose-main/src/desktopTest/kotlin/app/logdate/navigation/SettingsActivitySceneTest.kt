@@ -13,8 +13,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.scene.SceneStrategyScope
 import androidx.navigation3.ui.NavDisplay
 import app.logdate.feature.core.main.HomeRoute
 import app.logdate.feature.core.settings.navigation.AccountSettingsRoute
@@ -119,6 +121,22 @@ class SettingsActivitySceneTest {
             assertTrue(list.right <= hinge.left.value, "the list ends before the hinge, at ${list.right}")
             onAllNodesWithTag("overview").assertCountEquals(0)
         }
+
+    @Test
+    fun aSettingsPageSceneHoldsOnlyThePageItDraws() {
+        val home = NavEntry<NavKey>(HomeRoute) {}
+        val root = NavEntry<NavKey>(SettingsRoute(), metadata = ActivityPresentation.SettingsRoot.asMetadata()) {}
+        val page = NavEntry<NavKey>(AccountSettingsRoute, metadata = detailMetadata()) {}
+        listOf(true, false).forEach { twoPanes ->
+            val scene =
+                with(SettingsActivitySceneStrategy<NavKey>({ twoPanes })) {
+                    SceneStrategyScope<NavKey>().calculateScene(listOf(home, root, page))
+                }
+            // The list comes from the page's metadata, so a scene that also claimed the root could
+            // keep it from the single-pane scene after the window shrinks.
+            assertEquals(listOf(page), scene?.entries, "two panes: $twoPanes")
+        }
+    }
 
     private fun verifyLayout(
         width: Int,

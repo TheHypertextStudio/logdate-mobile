@@ -45,7 +45,10 @@ class SettingsActivitySceneStrategy<T : NavKey>(
                 SettingsActivityScene(
                     key = sceneKey(twoPanes, root, top),
                     previousEntries = if (twoPanes && belowIsRoot) below.dropLast(1) else below,
-                    entries = listOfNotNull(root, top),
+                    // Only the page is drawn: the list comes from the page's categories metadata, never
+                    // from the root entry. Claiming the root here let a leftover two-pane scene keep
+                    // it after the window shrank, so Back to the list showed an empty screen.
+                    entries = listOf(top),
                     detail = top,
                     selectedSection = presentation.section,
                     categories = categories,
