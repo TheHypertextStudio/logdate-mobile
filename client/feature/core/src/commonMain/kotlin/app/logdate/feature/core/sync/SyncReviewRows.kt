@@ -4,10 +4,17 @@ package app.logdate.feature.core.sync
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,6 +35,8 @@ import app.logdate.util.formatDateLocalized
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import logdate.client.feature.core.generated.resources.Res
+import logdate.client.feature.core.generated.resources.feedback_contact_support
+import logdate.client.feature.core.generated.resources.feedback_still_stuck
 import logdate.client.feature.core.generated.resources.sync_issue_connection
 import logdate.client.feature.core.generated.resources.sync_issue_failed
 import logdate.client.feature.core.generated.resources.sync_issue_interrupted
@@ -151,5 +160,22 @@ internal fun SyncRetryIssueRow(
         Text(stringResource(message), style = MaterialTheme.typography.bodyLarge)
         TextButton(onClick = { onRetry(issue.id) }) { Text(stringResource(Res.string.sync_issue_retry)) }
         HorizontalDivider()
+    }
+}
+
+/** The way out when a sync problem can't be fixed here. */
+@Composable
+internal fun SyncContactSupport(onContactSupport: () -> Unit) {
+    Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Text(
+            stringResource(Res.string.feedback_still_stuck),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(onClick = onContactSupport) {
+            Icon(Icons.Rounded.SupportAgent, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+            Text(stringResource(Res.string.feedback_contact_support))
+        }
     }
 }
