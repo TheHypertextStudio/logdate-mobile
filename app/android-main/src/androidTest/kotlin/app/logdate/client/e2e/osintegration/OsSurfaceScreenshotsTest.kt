@@ -807,7 +807,7 @@ class OsSurfaceScreenshotsTest {
 
     @Test fun captureWidgetInPicker() {
         OsSurfaceCapture.prepareOnboardedApp()
-        OsSurfaceCapture.enableFlags(FeatureFlag.LOCK_SCREEN_CAPTURE_WIDGET)
+        OsSurfaceCapture.enableFlags()
         OsSurfaceCapture.awaitComponentEnabled("app.logdate.client.feature.widgets.CaptureWidgetReceiver")
         OsSurfaceCapture.openLauncherShortcuts()
         OsSurfaceCapture.waitForText("Widgets").click()
@@ -838,7 +838,7 @@ class OsSurfaceScreenshotsTest {
     private fun addCaptureWidgetToHub() {
         val device = OsSurfaceCapture.device
         OsSurfaceCapture.prepareOnboardedApp()
-        OsSurfaceCapture.enableFlags(FeatureFlag.LOCK_SCREEN_CAPTURE_WIDGET)
+        OsSurfaceCapture.enableFlags()
         OsSurfaceCapture.awaitComponentEnabled("app.logdate.client.feature.widgets.CaptureWidgetReceiver")
 
         OsSurfaceCapture.shell("locksettings set-disabled false")
