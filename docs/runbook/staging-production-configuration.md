@@ -7,10 +7,15 @@ resolved.
 
 ## Server Environments
 
+This page describes the Cloud Run deployment, which is paused while Google Cloud billing is off.
+Staging deploys automatically only when the repository variable `LOGDATE_CLOUD_RUN_DEPLOY_ENABLED`
+is `true`. While it is paused, the server releases through the
+[self-hosted bundle](../../infra/selfhost/README.md), which has no staging environment.
+
 | Concern                 | Staging                                       | Production                                       |
 | ----------------------- | --------------------------------------------- | ------------------------------------------------ |
 | Deploy workflow         | `.github/workflows/deploy-server-staging.yml` | `.github/workflows/deploy-server-production.yml` |
-| Trigger                 | Successful `CI` workflow on `main`            | `server-v*` tag push only                        |
+| Trigger                 | Successful `CI` on `main`, when enabled       | `server-v*` tag push only                        |
 | GitHub Environment      | `staging`                                     | `production`                                     |
 | Terraform file          | `infra/terraform/staging.tfvars`              | `infra/terraform/production.tfvars`              |
 | GCP project             | `logdate-dev`                                 | `logdate`                                        |
