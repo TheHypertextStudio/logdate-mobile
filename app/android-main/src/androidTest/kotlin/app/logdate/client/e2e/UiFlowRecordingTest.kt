@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import app.logdate.client.MainActivity
@@ -72,9 +73,8 @@ class UiFlowRecordingTest {
     fun flowTimelineBrowse() =
         record("timeline_browse") {
             hold(2_000)
+            // Only scroll up: pulling down at the top of the Timeline starts a new entry.
             swipeUp()
-            hold()
-            swipeDown()
             hold()
             // Visit the other Home destinations the way the Mac flow visits Journals, then return.
             for (destination in listOf("Journals", "Library")) {
@@ -108,10 +108,10 @@ class UiFlowRecordingTest {
             await(By.text("Personal"), "the Settings list")
             hold(2_000)
             // Settings is one list; scroll through every group to its end.
-            for (page in 0 until 8) {
+            for (page in 0 until 16) {
                 if (device.hasObject(By.text("About LogDate"))) break
-                swipeUp()
-                hold(900)
+                device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 0.7f) ?: swipeUp()
+                hold(700)
             }
             hold(2_000)
         }
@@ -217,8 +217,6 @@ class UiFlowRecordingTest {
     }
 
     private fun swipeUp() = swipeVertically(fromY = device.displayHeight * 3 / 4, toY = device.displayHeight / 4)
-
-    private fun swipeDown() = swipeVertically(fromY = device.displayHeight / 4, toY = device.displayHeight * 3 / 4)
 
     private fun swipeVertically(
         fromY: Int,
