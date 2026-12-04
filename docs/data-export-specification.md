@@ -7,7 +7,8 @@ explains what is in it, how to read it, and how the app builds it. It describes 
 - **Format 1.x**, the legacy import-only layout. Restore continues to read versions 1.0 through 1.2.
 - **Format 3.0**, a variant of the 2.x layout that the native Apple app writes and that Android code can
   write and verify but no export or restore feature uses. See [Format 3.0](#format-30-native-transfer).
-  **Format 3.1** adds unfinished transcription work to it; Android verifies 3.1 but does not write it.
+  **Format 3.1** adds unfinished transcription work to it; the Apple app writes it only when that work
+  exists, and Android verifies 3.1 but does not write it.
   See [Format 3.1](#format-31-unfinished-transcription).
 
 If you only want to open an export, read [Reading an archive](#reading-an-archive). If you are
@@ -343,12 +344,16 @@ The schemas are embedded in the archive, as in 2.x.
 
 A 3.0 writer refuses to export while a recording still has queued, retrying or refining transcription
 work, so a person has to wait for that work to finish before moving the journal. Format 3.1 carries the
-work instead. The native Apple app writes 3.1 with `NativeArchive31Writer`; `NativeArchive3Bundle.read`
-admits 3.0 and 3.1 and exposes the work as `transcriptionWork`. Android does not write 3.1.
+work instead. `NativeArchive3Bundle.read` admits 3.0 and 3.1 and exposes the work as `transcriptionWork`.
 
 A 3.0 reader refuses 3.1, because native readers pin their schemas and the 3.0 manifest schema allows
 only version `3.0` and no `transcriptionWork` count. Readers must therefore accept 3.1 before any writer
-emits it.
+emits it, and a writer emits 3.1 only when it has to. The native Apple app's `NativeArchive3Writer.write`
+writes 3.0 when no recording has unfinished work, so a reader that only knows 3.0 still opens the
+archive, and 3.1 when some recording does. Work that 3.1 cannot carry, such as a recording still being
+captured or an unknown job phase, is still refused. `NativeArchive31Writer` and the `version:` overload
+pin one version. Android does not write 3.1: its 3.0 writer refuses a source that has any transcription
+rows, so it never has unfinished work to carry.
 
 3.1 differs from 3.0 in exactly these ways:
 
