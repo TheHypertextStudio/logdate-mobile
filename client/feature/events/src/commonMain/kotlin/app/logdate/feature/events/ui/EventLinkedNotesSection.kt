@@ -19,10 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.logdate.client.repository.journals.JournalNote
+import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.notes.NoteThumbnail
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.toReadableDateTimeShort
 import logdate.client.feature.events.generated.resources.Res
 import logdate.client.feature.events.generated.resources.cd_event_linked_note_detach
 import logdate.client.feature.events.generated.resources.event_attach_capture_title
@@ -107,7 +107,7 @@ private fun LinkedNoteCard(
         ) {
             NoteThumbnail(note, shape = RoundedCornerShape(Spacing.sm))
             Column(modifier = Modifier.weight(1f)) {
-                val date = note.creationTimestamp.toReadableDateTimeShort()
+                val date = note.creationTimestamp.dateAndClockTime()
                 val headline = note.headline()
                 Text(
                     text = headline ?: date,

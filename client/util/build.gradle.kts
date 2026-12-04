@@ -24,12 +24,18 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
         }
 
+        androidMain.dependencies {
+            implementation(libs.androidx.startup.runtime)
+        }
+
         commonTest.dependencies {
             implementation(libs.kotlinx.datetime)
         }
 
         findByName("androidHostTest")?.dependencies {
             implementation(libs.kotlin.test.junit)
+            implementation(libs.androidx.test.core)
+            implementation(libs.robolectric)
         }
     }
 }

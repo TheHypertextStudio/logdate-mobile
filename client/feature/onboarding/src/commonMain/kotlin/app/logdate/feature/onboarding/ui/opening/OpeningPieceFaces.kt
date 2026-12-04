@@ -35,16 +35,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import app.logdate.util.asTime
+import app.logdate.ui.common.formatting.clockTime
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format.DayOfWeekNames
 import kotlinx.datetime.format.MonthNames
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.number
-import kotlinx.datetime.toInstant
 import logdate.client.feature.onboarding.generated.resources.Res
 import logdate.client.feature.onboarding.generated.resources.onboarding_scene_beach
 import logdate.client.feature.onboarding.generated.resources.onboarding_scene_concert
@@ -137,18 +133,12 @@ internal fun PieceFace(
 ) {
     when (val content = piece.content) {
         is StampContent -> StampFace(today, content.tone)
-        is PrintContent -> PrintFace(content, content.time?.onClock(today))
-        is NoteContent -> NoteFace(content, content.time?.onClock(today), pill = piece.height <= PILL_TALLEST)
+        is PrintContent -> PrintFace(content, content.time?.clockTime())
+        is NoteContent -> NoteFace(content, content.time?.clockTime(), pill = piece.height <= PILL_TALLEST)
         is VoiceContent -> VoiceFace(content)
         is SketchContent -> SketchFace(content)
     }
 }
-
-/**
- * A time of day the way the rest of LogDate writes one, "4:42 PM" where the person's language
- * uses a twelve-hour clock. The date only places the time; any day gives the same words.
- */
-private fun LocalTime.onClock(today: LocalDate): String = LocalDateTime(today, this).toInstant(TimeZone.currentSystemDefault()).asTime
 
 /** A date: the weekday, the day large, and the month. */
 @Composable

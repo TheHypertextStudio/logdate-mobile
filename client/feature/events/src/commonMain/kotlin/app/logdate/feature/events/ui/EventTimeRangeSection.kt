@@ -29,8 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.DialogProperties
 import app.logdate.ui.common.DatePickerDialog
+import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.localTime
 import app.logdate.util.toReadableDateShort
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -147,7 +147,7 @@ private fun DateTimeChipRow(
             )
             AssistChip(
                 onClick = { timePickerOpen = true },
-                label = { Text(instant.localTime) },
+                label = { Text(instant.clockTime()) },
             )
         }
     }

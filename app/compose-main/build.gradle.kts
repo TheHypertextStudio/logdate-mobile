@@ -258,6 +258,9 @@ val requireDesktopScreenshots = providers.environmentVariable("LOGDATE_REQUIRE_D
 fun Test.configureDesktopScreenshots() {
     systemProperty("skiko.renderApi", "SOFTWARE_COMPAT")
     systemProperty("apple.awt.UIElement", "true")
+    // Dates and times follow the default locale, so pin it to keep references machine-independent.
+    systemProperty("user.language", "en")
+    systemProperty("user.country", "US")
     systemProperty("logdate.desktopScreenshots.referenceDir", desktopScreenshotReferenceDir.asFile.absolutePath)
     systemProperty("logdate.desktopScreenshots.actualDir", desktopScreenshotActualDir.get().asFile.absolutePath)
     systemProperty("logdate.desktopScreenshots.diffDir", desktopScreenshotDiffDir.get().asFile.absolutePath)

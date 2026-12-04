@@ -2,6 +2,7 @@ package app.logdate.util
 
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.number
 import platform.Foundation.NSCalendar
@@ -9,32 +10,11 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateFormatterLongStyle
 import platform.Foundation.NSDateFormatterNoStyle
-import platform.Foundation.NSDateFormatterShortStyle
 import platform.Foundation.NSLocale
 import platform.Foundation.NSTimeZone
 import platform.Foundation.currentLocale
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.timeZoneWithName
-import kotlin.time.Instant
-
-/**
- * Returns a formatted time string for this [Instant] based on the current system time zone and locale.
- *
- * For example, "3:30 p.m."
- */
-actual val Instant.asTime: String
-    get() {
-        val date = NSDate.dateWithTimeIntervalSince1970(epochSeconds.toDouble())
-        val formatter =
-            NSDateFormatter().apply {
-                dateStyle = NSDateFormatterNoStyle
-                timeStyle = NSDateFormatterShortStyle
-                // TODO: Verify this won't actually return a null value
-                this.timeZone = NSTimeZone.timeZoneWithName(timeZone.name)!!
-                locale = NSLocale.currentLocale
-            }
-        return formatter.stringFromDate(date)
-    }
 
 /**
  * iOS implementation of localized date formatting.
@@ -80,3 +60,45 @@ actual fun getLocaleFirstDayOfWeek(): DayOfWeek {
         else -> DayOfWeek.MONDAY
     }
 }
+
+/** Reads the 24-Hour Time setting, which iOS applies to the current locale's time format. */
+internal actual fun platformHourCycle(): HourCycle {
+    val pattern =
+        NSDateFormatter()
+            .apply {
+                locale = NSLocale.currentLocale
+                setLocalizedDateFormatFromTemplate("j")
+            }.dateFormat
+    return if (DatePatterns.usesTwentyFourHour(pattern)) HourCycle.TwentyFourHour else HourCycle.TwelveHour
+}
+
+internal actual fun platformFormatClockTime(
+    time: LocalTime,
+    hourCycle: HourCycle,
+): String {
+    val formatter =
+        NSDateFormatter().apply {
+            locale = NSLocale.currentLocale
+            timeZone = utc()
+            setLocalizedDateFormatFromTemplate(if (hourCycle == HourCycle.TwentyFourHour) "Hm" else "hm")
+        }
+    return formatter.stringFromDate(NSDate.dateWithTimeIntervalSince1970(time.toSecondOfDay().toDouble()))
+}
+
+internal actual fun platformFormatMonthDay(
+    date: LocalDate,
+    includeYear: Boolean,
+): String {
+    val formatter =
+        NSDateFormatter().apply {
+            locale = NSLocale.currentLocale
+            timeZone = utc()
+            setLocalizedDateFormatFromTemplate(if (includeYear) "yMMMMd" else "MMMMd")
+        }
+    val secondsSinceEpoch = date.toEpochDays() * SECONDS_PER_DAY
+    return formatter.stringFromDate(NSDate.dateWithTimeIntervalSince1970(secondsSinceEpoch.toDouble()))
+}
+
+private const val SECONDS_PER_DAY = 86_400L
+
+private fun utc(): NSTimeZone = checkNotNull(NSTimeZone.timeZoneWithName("UTC")) { "UTC is always available" }

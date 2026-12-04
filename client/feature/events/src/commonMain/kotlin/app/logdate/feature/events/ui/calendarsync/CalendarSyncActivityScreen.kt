@@ -23,8 +23,8 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.formatting.dateAndClockTimeRange
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.toReadableDateTimeRangeShort
 import logdate.client.feature.events.generated.resources.Res
 import logdate.client.feature.events.generated.resources.calendar_sync_activity_empty
 import logdate.client.feature.events.generated.resources.calendar_sync_activity_title
@@ -170,7 +170,7 @@ private fun ImportedEventRow(
         headlineContent = { Text(event.title) },
         supportingContent = {
             Text(
-                text = event.startTime.toReadableDateTimeRangeShort(end = event.endTime, isAllDay = event.isAllDay),
+                text = event.startTime.dateAndClockTimeRange(end = event.endTime, isAllDay = event.isAllDay),
             )
         },
         modifier =
