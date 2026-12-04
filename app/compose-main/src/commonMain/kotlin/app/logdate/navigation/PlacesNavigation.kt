@@ -5,11 +5,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.ui.navigation.LocationTimelineRoute
 import app.logdate.feature.core.main.HomeRoute
+import app.logdate.feature.location.timeline.ui.LocationTimelineScreen
+import app.logdate.shared.model.location.VisitMemoryContext
+import app.logdate.ui.navigation.ViewModelsPerVisit
+import app.logdate.ui.navigation.taggedEntry
+import kotlin.uuid.Uuid
 
 internal fun placesNavigationTarget(
     target: NavKey,
@@ -77,4 +83,21 @@ internal suspend fun openPlacesDeepLink(
 ) {
     val target = requireNotNull(placesNavigationTarget(LocationTimelineRoute, flags.isEnabled(FeatureFlag.PLACES_BETA)))
     addPlacesSafeTarget(stack, target)
+}
+
+/**
+ * Places opened as a page of its own, from a link, a notification or a day. Each opening starts
+ * fresh, on today, rather than reopening the visit detail or day that was open last time. The Home
+ * destination keeps its own history state across tab switches.
+ */
+internal fun EntryProviderScope<NavKey>.locationTimelineEntry(
+    placesEnabled: Boolean?,
+    onAddMemory: (VisitMemoryContext) -> Unit,
+    onOpenNote: (Uuid) -> Unit,
+) {
+    taggedEntry<LocationTimelineRoute>(metadata = ViewModelsPerVisit) {
+        if (placesEnabled == true) {
+            LocationTimelineScreen(onAddMemory = onAddMemory, onOpenNote = onOpenNote)
+        }
+    }
 }

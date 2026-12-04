@@ -525,14 +525,11 @@ fun LogDateNavDisplay(
                                         )
                                     }
                                     // Location timeline (top-level)
-                                    taggedEntry<LocationTimelineRoute> {
-                                        if (placesEnabled == true) {
-                                            LocationTimelineScreen(
-                                                onAddMemory = { backStack.add(EntryEditorRoute(visitContext = it)) },
-                                                onOpenNote = { backStack.navigateToNoteDetail(it) },
-                                            )
-                                        }
-                                    }
+                                    locationTimelineEntry(
+                                        placesEnabled = placesEnabled,
+                                        onAddMemory = { backStack.add(EntryEditorRoute(visitContext = it)) },
+                                        onOpenNote = { backStack.navigateToNoteDetail(it) },
+                                    )
                                     // Timeline per-day detail
                                     taggedEntry<TimelineDetailRoute>(
                                         metadata = ActivityPresentation.Detail("timeline").asMetadata(),
