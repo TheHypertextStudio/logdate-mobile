@@ -8,7 +8,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -53,6 +52,10 @@ class LibraryMediaDetailVideoE2ETest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(VideoPlayerTags.ROOT).assertIsDisplayed()
+        // On a phone the presenter controls sit with the memory's details in the supporting sheet,
+        // which opens at its peek.
+        composeRule.onNodeWithText("Browse").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("External display audio").assertIsDisplayed()
         composeRule
             .onAllNodesWithTag(MediaDeviceSelectorTags.chip("Audio output"))[0]
@@ -67,7 +70,7 @@ class LibraryMediaDetailVideoE2ETest {
             .assertHasClickAction()
 
         UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
-        composeRule.onAllNodesWithText("Stop Presenting")[0].assertIsDisplayed().performClick()
+        composeRule.onAllNodesWithContentDescription("Stop presenting")[0].assertIsDisplayed().performClick()
 
         assertEquals(1, stopPresentingCount)
     }
