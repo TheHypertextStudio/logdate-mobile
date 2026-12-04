@@ -9,33 +9,25 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
 import org.junit.Test
-import org.junit.runner.Description
 import org.junit.runner.RunWith
 import java.io.File
 import java.security.MessageDigest
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Deliberately never acquires UiAutomation: inner LogDate probes own that connection. */
+/**
+ * Holds one managed emulator open for the host's native restore acceptance.
+ *
+ * AGP 9.5 runs the whole class on every managed device and no longer passes `numShards` or
+ * `shardIndex`, so the host assigns each device its role after discovering it. Deliberately never
+ * acquires UiAutomation: inner LogDate probes own that connection.
+ */
 @RunWith(AndroidJUnit4::class)
 class NativeRestoreDriverTest {
     @Test
-    fun retainsManagedLifecycle1() = hold("source")
-
-    @Test
-    fun retainsManagedLifecycle2() = hold("destination")
-
-    private fun hold(role: String) {
+    fun retainsManagedLifecycle() {
         val arguments = InstrumentationRegistry.getArguments()
         check(arguments.getString("nativeManagedTransport") == "true")
-        check(arguments.getString("numShards") == "2") { "Both managed instances must be acquired concurrently" }
-        val shard = checkNotNull(arguments.getString("shardIndex")?.toIntOrNull())
-        check(shard in 0..1)
-        val partitions =
-            listOf("retainsManagedLifecycle1", "retainsManagedLifecycle2").map { method ->
-                kotlin.math.abs(Description.createTestDescription(NativeRestoreDriverTest::class.java, method).hashCode()) % 2
-            }
-        assertEquals(setOf(0, 1), partitions.toSet(), "Each role must occupy a different instrumentation shard")
         check(Build.HARDWARE in setOf("ranchu", "goldfish"))
         val nonce = checkNotNull(arguments.getString("nativeManagedNonce"))
         check(nonce.matches(Regex("[a-f0-9-]{36}")))
@@ -48,6 +40,8 @@ class NativeRestoreDriverTest {
         val ready = File(directory, "managed-restore-$nonce.json")
         val completion = File(directory, "managed-restore-$nonce-complete.json")
         check(!ready.exists() && !completion.exists()) { "Use a new managed test generation" }
+        val assignment = File(directory, "managed-restore-$nonce-assignment.json")
+        val (role, shard) = awaitAssignment(assignment, nonce, SystemClock.elapsedRealtime() + lifetime)
         val startTicks = File("/proc/self/stat").readText().substringAfterLast(") ").split(' ')[19]
         val receipt =
             JSONObject()
@@ -84,6 +78,26 @@ class NativeRestoreDriverTest {
             throw failure
         }
     }
+}
+
+private val managedRoles = listOf("source", "destination")
+
+/** Waits for the host to name this device's role; the host writes it once per discovered emulator. */
+private fun awaitAssignment(
+    file: File,
+    nonce: String,
+    deadline: Long,
+): Pair<String, Int> {
+    while (!file.exists()) {
+        check(SystemClock.elapsedRealtime() < deadline) { "The host never assigned this managed device a role" }
+        Thread.sleep(200)
+    }
+    val assignment = JSONObject(file.readText())
+    assertEquals(nonce, assignment.getString("nonce"))
+    val role = assignment.getString("role")
+    val shard = assignment.getInt("shardIndex")
+    check(role in managedRoles && managedRoles.indexOf(role) == shard) { "The host assigned an unknown managed role" }
+    return role to shard
 }
 
 internal fun requireAttestedApks() {

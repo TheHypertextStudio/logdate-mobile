@@ -2,8 +2,10 @@ from unittest.mock import Mock
 import tempfile
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import os
 import re
+import shlex
 import runpy
 import unittest
 import subprocess
@@ -251,26 +253,71 @@ class ManagedDriverControllerTest(unittest.TestCase):
                 "../../other", "emulator-5558", Path("a"), Path("b"), Path("c")
             )
 
-    def test_exact_driver_method_names_occupy_different_android_runner_shards(self):
+    def test_driver_has_one_waiting_case_that_takes_its_role_from_the_host(self):
+        # AGP 9.5 runs the whole class on every shard without shard arguments, so a
+        # second test method would hold each device twice in sequence.
         driver = (
             Path(__file__).parents[2]
             / "tools/native-restore-driver/src/androidTest/kotlin/app/logdate/tools/restoredriver/NativeRestoreDriverTest.kt"
-        )
-        names = re.findall(r"@Test\s+fun (\w+)\(", driver.read_text())
+        ).read_text()
         self.assertEqual(
-            ["retainsManagedLifecycle1", "retainsManagedLifecycle2"], names
+            ["retainsManagedLifecycle"], re.findall(r"@Test\s+fun (\w+)\(", driver)
         )
-        shards = []
-        for name in names:
-            value = 0
-            for (
-                character
-            ) in f"{name}(app.logdate.tools.restoredriver.NativeRestoreDriverTest)":
-                value = (31 * value + ord(character)) & 0xFFFFFFFF
-            if value >= 2**31:
-                value -= 2**32
-            shards.append(abs(value) % 2)
-        self.assertEqual({0, 1}, set(shards))
+        self.assertNotIn('"numShards"', driver)
+        self.assertNotIn('getString("shardIndex")', driver)
+        self.assertIn("managed-restore-$nonce-assignment.json", driver)
+
+    def test_role_assignment_is_written_atomically_to_the_driver_storage(self):
+        calls = []
+
+        def run(arguments, **options):
+            calls.append((arguments, options))
+            return SimpleNamespace(returncode=0)
+
+        candidate = {"pid": 41, "identity": {"birth": "b", "command": "qemu"}}
+        self.assertTrue(
+            MODULE["assign_driver_role"](
+                "adb",
+                "emulator-5556",
+                "nonce-1",
+                candidate,
+                "destination",
+                1,
+                run=run,
+                process_identity=lambda pid: candidate["identity"],
+            )
+        )
+        (arguments, options), = calls
+        self.assertEqual(["adb", "-s", "emulator-5556", "shell"], arguments[:4])
+        script = shlex.split(arguments[4])
+        self.assertEqual(["run-as", "app.logdate.tools.restoredriver", "sh", "-c"], script[:4])
+        self.assertIn("managed-restore-nonce-1-assignment.json.part", script[4])
+        self.assertIn("&& mv", script[4])
+        self.assertEqual(
+            {"nonce": "nonce-1", "role": "destination", "shardIndex": 1},
+            json.loads(options["input"]),
+        )
+
+    def test_role_assignment_retries_until_the_driver_is_installed(self):
+        candidate = {"pid": 41, "identity": {"birth": "b", "command": "qemu"}}
+
+        def assign(**overrides):
+            arguments = {
+                "run": lambda *a, **k: SimpleNamespace(returncode=1),
+                "process_identity": lambda pid: candidate["identity"],
+                **overrides,
+            }
+            return MODULE["assign_driver_role"](
+                "adb", "emulator-5554", "n", candidate, "source", 0, **arguments
+            )
+
+        self.assertFalse(assign())
+        self.assertFalse(
+            assign(
+                run=lambda *a, **k: SimpleNamespace(returncode=0),
+                process_identity=lambda pid: {"birth": "replaced", "command": "qemu"},
+            )
+        )
 
     def test_driver_and_harness_use_the_same_package_despite_inherited_overrides(self):
         environment = MODULE["managed_environment"](

@@ -126,7 +126,6 @@ def run_managed_pair(
     results = (
         h.ROOT
         / "tools/native-restore-driver/build/outputs/androidTest-results/managedDevice/debug"
-        / device_name
     )
     results_started_ns = h.time.time_ns()
     with (output / "gradle.log").open("wb") as log:
@@ -331,18 +330,18 @@ def run_managed_pair(
                         "Could not remove private managed SDK facade: "
                         + type(failure).__name__,
                     )
-            if len(custody["targets"]) == 2:
-                try:
-                    h.retain_terminal_results(
-                        process, results, output, results_started_ns
-                    )
-                except Exception as failure:
-                    if primary is None:
-                        raise
-                    h.add_failure_note(
-                        primary,
-                        "Could not retain managed results: " + type(failure).__name__,
-                    )
+            # A pair that never became ready keeps its device-side results as evidence too.
+            try:
+                h.retain_terminal_results(
+                    process, results, output, results_started_ns, device=device_name
+                )
+            except Exception as failure:
+                if primary is None:
+                    raise
+                h.add_failure_note(
+                    primary,
+                    "Could not retain managed results: " + type(failure).__name__,
+                )
         if primary is not None:
             raise primary
         if process.poll() is None:
@@ -397,6 +396,7 @@ def discover_managed_pair(
             output / "managed-emulator-launches", candidates, nonce
         )
         observed_managed_pids.update(candidates)
+        listed_pids = set(candidates)
         try:
             candidates = h.live_managed_candidates(
                 candidates, avd, diagnostics=output / "ambiguous-managed-processes.json"
@@ -404,6 +404,12 @@ def discover_managed_pair(
         except h.ManagedPairAmbiguousError as ambiguity:
             candidates = ambiguity.candidates
         custody["observedCandidates"] = candidates
+        assignments = custody.setdefault("assignments", {})
+        for serial, assignment in list(assignments.items()):
+            # A role stays reserved while its QEMU process is listed at all, even when a
+            # slow identity read hides it from this pass: its driver may already hold it.
+            if serial not in custody["targets"] and assignment["pid"] not in listed_pids:
+                del assignments[serial]
         if candidates:
             deadline = h.managed_boot_deadline(
                 deadline, h.time.monotonic(), budget["boot"]
@@ -451,6 +457,40 @@ def discover_managed_pair(
             serial = f"emulator-{port}"
             if serial in custody["targets"]:
                 continue
+            assignment = assignments.get(serial)
+            if assignment is None or assignment["pid"] != pid:
+                taken = {
+                    other["role"]
+                    for other_serial, other in assignments.items()
+                    if other_serial != serial
+                }
+                free = [
+                    (shard, role)
+                    for shard, role in enumerate(("source", "destination"))
+                    if role not in taken
+                ]
+                if not free:
+                    continue
+                shard, role = free[0]
+                # Reserve before writing: a write that times out may still have landed.
+                assignment = {
+                    "pid": pid,
+                    "role": role,
+                    "shardIndex": shard,
+                    "written": False,
+                }
+                assignments[serial] = assignment
+            if not assignment["written"]:
+                if not h.assign_driver_role(
+                    adb,
+                    serial,
+                    nonce,
+                    candidate,
+                    assignment["role"],
+                    assignment["shardIndex"],
+                ):
+                    continue
+                assignment["written"] = True
             receipt = h.observe_driver_receipt(adb, serial, nonce, candidate)
             if not isinstance(receipt, dict):
                 continue
@@ -458,6 +498,14 @@ def discover_managed_pair(
                 receipt, nonce, receipt.get("pid")
             ):
                 continue
+            if (receipt.get("role"), receipt.get("shardIndex")) != (
+                assignment["role"],
+                assignment["shardIndex"],
+            ):
+                raise RuntimeError(
+                    "The managed driver did not adopt its assigned role, so the pair lacks "
+                    "distinct source/destination roles on both managed shards"
+                )
             reported = (
                 h.command(adb, "-s", serial, "emu", "avd", "name")
                 .stdout.decode()

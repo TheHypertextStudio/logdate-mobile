@@ -26,12 +26,16 @@ host timeouts and cancellation remain attached to that ADB process. Failed probe
 remote instrumentation through the owned endpoint cleanup.
 Do not invoke a native harness against an independently selected emulator.
 
-One managed-device task requests two concurrent shards. Each driver method occupies a
-different AndroidJUnitRunner shard and publishes its source or destination role.
-Two named tasks in the same project cannot replace this arrangement: the reviewed
-UTP task retains the project lock while waiting for instrumentation. The driver
-rejects reduced shard allocation before publishing readiness. The controller pins
-the reviewed UTP backend, requires both roles, and checks both final test methods.
+One managed-device task requests two concurrent shards. Since AGP 9.5, Gradle's
+Android test engine runs the whole driver class on every shard and passes no
+`numShards` or `shardIndex` instrumentation arguments. The single driver method
+therefore waits for the controller to assign its role: the controller writes
+`no_backup/managed-restore-<nonce>-assignment.json` to the first discovered
+emulator as source (shard 0) and the second as destination (shard 1), and admits a
+target only when its readiness receipt repeats that assignment.
+Two named tasks in the same project cannot replace this arrangement: the test task
+retains the project lock while waiting for instrumentation. The controller requires
+both roles and checks one completed driver case on each device.
 
 The controller cold boots each read-only test instance through a private SDK facade, preserving
 Gradle's device ownership and the installed SDK. It requires current launch receipts and distinct
@@ -43,7 +47,8 @@ Only a live QEMU process with this generation's launch receipt and matching PID 
 discovery; Gradle's snapshot-setup process is excluded. Each run uses a single-use daemon with the
 configuration cache disabled because its SDK facade is temporary. The shared device limit leaves
 bounded headroom for other jobs while this task still requests exactly two shards. A reduced pair
-remains a failure.
+remains a failure: its single driver never sees a second role assigned, and discovery fails when
+the boot deadline expires.
 
 Before readiness, each driver verifies the installed app and probe APK hashes,
 matching signing certificates, and instrumentation target. The controller copies both
