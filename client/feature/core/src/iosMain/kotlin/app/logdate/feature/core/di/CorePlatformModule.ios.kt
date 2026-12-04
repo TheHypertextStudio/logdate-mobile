@@ -8,6 +8,8 @@ import app.logdate.feature.core.IosBiometricGatekeeper
 import app.logdate.feature.core.export.ExportLauncher
 import app.logdate.feature.core.export.IosExportLauncher
 import app.logdate.feature.core.export.IosMediaSourceOpener
+import app.logdate.feature.core.feedback.FeedbackComposer
+import app.logdate.feature.core.feedback.IosFeedbackComposer
 import app.logdate.feature.core.restore.IosRestoreLauncher
 import app.logdate.feature.core.restore.RestoreLauncher
 import app.logdate.feature.core.settings.ui.DiagnosticArchiveExporter
@@ -46,6 +48,7 @@ actual val corePlatformModule: Module =
                 },
             )
         }
+        single<FeedbackComposer> { IosFeedbackComposer() }
         single<DiagnosticArchiveExporter> {
             IosDiagnosticArchiveExporter(
                 rootViewController = {

@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Feedback
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -15,12 +16,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.text.asString
+import app.logdate.feature.core.feedback.FeedbackSheet
+import app.logdate.feature.core.feedback.FeedbackTopic
 import app.logdate.feature.core.settings.updates.AppUpdateFlowType
 import app.logdate.feature.core.settings.updates.AppUpdateStatus
 import app.logdate.feature.core.settings.updates.AppUpdateUiState
@@ -49,6 +53,9 @@ import logdate.client.feature.core.generated.resources.check_for_updates
 import logdate.client.feature.core.generated.resources.developer_mode_save_failed
 import logdate.client.feature.core.generated.resources.developer_tools
 import logdate.client.feature.core.generated.resources.developer_tools_description
+import logdate.client.feature.core.generated.resources.feedback_section_title
+import logdate.client.feature.core.generated.resources.feedback_send_description
+import logdate.client.feature.core.generated.resources.feedback_send_title
 import logdate.client.feature.core.generated.resources.hide_developer_mode
 import logdate.client.feature.core.generated.resources.labs_settings_description
 import logdate.client.feature.core.generated.resources.labs_settings_title
@@ -66,6 +73,7 @@ fun AdvancedSettingsScreen(
     val appUpdateUiState by viewModel.appUpdateUiState.collectAsStateWithLifecycle()
     val developerModeEnabled by viewModel.developerModeEnabled.collectAsStateWithLifecycle()
     val developerModeSaveFailed by viewModel.developerModeSaveFailed.collectAsStateWithLifecycle()
+    var showFeedback by rememberSaveable { mutableStateOf(false) }
 
     AdvancedSettingsContent(
         onBack = onBack,
@@ -77,7 +85,11 @@ fun AdvancedSettingsScreen(
         developerModeEnabled = developerModeEnabled,
         onSetDeveloperModeEnabled = viewModel::setDeveloperModeEnabled,
         developerModeSaveFailed = developerModeSaveFailed,
+        onSendFeedback = { showFeedback = true },
     )
+    if (showFeedback) {
+        FeedbackSheet(topic = FeedbackTopic.GENERAL, onDismiss = { showFeedback = false })
+    }
 }
 
 @Composable
@@ -91,6 +103,7 @@ fun AdvancedSettingsContent(
     developerModeEnabled: Boolean = false,
     onSetDeveloperModeEnabled: (Boolean) -> Unit = {},
     developerModeSaveFailed: Boolean = false,
+    onSendFeedback: () -> Unit = {},
 ) {
     var versionTaps by rememberSaveable { mutableIntStateOf(0) }
     SettingsScaffold(title = stringResource(Res.string.about_logdate), onBack = onBack) {
@@ -140,6 +153,19 @@ fun AdvancedSettingsContent(
                         modifier = Modifier.padding(Spacing.lg),
                     )
                 }
+            }
+        }
+        item {
+            SettingsSection(
+                title = stringResource(Res.string.feedback_section_title),
+                modifier = Modifier.padding(horizontal = Spacing.lg),
+            ) {
+                SettingsNavigationItem(
+                    title = stringResource(Res.string.feedback_send_title),
+                    description = stringResource(Res.string.feedback_send_description),
+                    icon = { Icon(Icons.Outlined.Feedback, contentDescription = null) },
+                    onClick = onSendFeedback,
+                )
             }
         }
         item {

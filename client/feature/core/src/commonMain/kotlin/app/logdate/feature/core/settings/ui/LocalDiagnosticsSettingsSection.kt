@@ -160,7 +160,7 @@ private fun DiagnosticsActionItem(
 }
 
 @Composable
-private fun DiagnosticsPreviewDialog(
+internal fun DiagnosticsPreviewDialog(
     preview: String?,
     onDismiss: () -> Unit,
 ) {

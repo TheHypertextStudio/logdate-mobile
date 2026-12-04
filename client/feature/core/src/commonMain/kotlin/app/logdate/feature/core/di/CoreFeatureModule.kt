@@ -27,6 +27,7 @@ import app.logdate.feature.core.AppViewModel
 import app.logdate.feature.core.account.CloudAccountOnboardingViewModel
 import app.logdate.feature.core.assistants.AndroidAssistantsViewModel
 import app.logdate.feature.core.export.UserDataExportViewModel
+import app.logdate.feature.core.feedback.FeedbackViewModel
 import app.logdate.feature.core.main.HomeViewModel
 import app.logdate.feature.core.people.ui.PeopleDirectoryViewModel
 import app.logdate.feature.core.people.ui.PeopleInboxViewModel
@@ -216,6 +217,7 @@ val coreFeatureModule: Module =
             )
         }
         viewModel { LocalDiagnosticsViewModel(get(), get(), get()) }
+        viewModel { FeedbackViewModel(get(), get(), get()) }
         viewModel {
             SignInMethodsViewModel(
                 accountRepository = get(),
