@@ -20,6 +20,7 @@ for workflow in "${workflow_files[@]}"; do
 done
 
 assert_file_contains "name: Deploy Server Staging" .github/workflows/deploy-server-staging.yml
+assert_file_contains "vars.LOGDATE_CLOUD_RUN_DEPLOY_ENABLED == 'true'" .github/workflows/deploy-server-staging.yml
 assert_file_contains "name: Deploy Server Production" .github/workflows/deploy-server-production.yml
 assert_file_contains "name: Deploy Server Cloud Run" .github/workflows/deploy-server-cloud-run.yml
 assert_file_contains "Verify staging before production" .github/workflows/deploy-server-production.yml

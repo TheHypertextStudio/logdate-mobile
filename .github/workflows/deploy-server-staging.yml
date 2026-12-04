@@ -3,7 +3,7 @@ run-name: Deploy staging server from ${{ github.event_name == 'workflow_run' && 
 
 on:
   workflow_run:
-    workflows: ["CI"]
+    workflows: ['CI']
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -18,10 +18,16 @@ jobs:
     # The workflow_run trigger above could never satisfy a workflow_dispatch-only guard, so
     # staging only ever deployed by hand - and production, which requires a successful staging
     # deploy for the same SHA, could not be released without someone remembering to dispatch it.
+    # The variable keeps automatic deploys off while Google Cloud billing is disabled, because every
+    # deploy fails then and leaves a red run on main.
     if: >-
       ${{
         github.event_name == 'workflow_dispatch' ||
-        (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+        (
+          vars.LOGDATE_CLOUD_RUN_DEPLOY_ENABLED == 'true' &&
+          github.event_name == 'workflow_run' &&
+          github.event.workflow_run.conclusion == 'success'
+        )
       }}
     uses: ./.github/workflows/deploy-server-cloud-run.yml
     with:

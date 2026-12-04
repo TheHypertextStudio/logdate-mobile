@@ -15,7 +15,7 @@ operating contracts.
 
 | Part                      | Candidate                   | Production                                         | Trigger for production                                           |
 | ------------------------- | --------------------------- | -------------------------------------------------- | ---------------------------------------------------------------- |
-| Server                    | Staging on Cloud Run        | Production on Cloud Run                            | `server-v*` tag on a commit already deployed to staging          |
+| Server                    | Self-hosted bundle, locally | Self-hosted bundle on one machine                  | Running `deploy.sh` on that machine                              |
 | Android phone and Wear OS | Play internal testing track | Play production, in stages                         | Manual workflow run naming a tested `android-v*` tag             |
 | iOS                       | TestFlight internal build   | App Store review                                   | `ios-v*` tag, after approval in the `ios-production` environment |
 | AT Protocol libraries     | Local publication           | GitHub Packages, and Maven Central when configured | `atproto-v*` tag                                                 |
@@ -23,14 +23,22 @@ operating contracts.
 
 ### Server
 
-After CI passes on `main`, the server deploys to staging (`cloud-staging.logdate.app`) on its own.
-Production (`cloud.logdate.app`) deploys only from a `server-v*` tag. The production workflow first
-confirms that the same commit deployed to staging, that staging's health check reaches its database,
-and that the passkey smoke test passes against staging. It then runs the database migrations
-explicitly, deploys a candidate revision that receives no traffic, smoke-tests it, moves all traffic
-to it, and verifies the public service.
+The server releases through the [self-hosted bundle](../infra/selfhost/README.md), because Google
+Cloud billing is off and Cloud Run cannot serve `cloud.logdate.app` without it. On the host, run
+`./backup.sh`, update the checkout to a commit on `main` that passed CI, and run `./deploy.sh`. The
+script builds the server image, restarts the server, and waits until the health check reaches the
+database. The server applies database migrations as it starts and is unavailable for a few seconds.
 
-Before tagging, follow the server [pre-release checks](runbook/staging-production-configuration.md#pre-release-checks).
+The bundle has no staging environment. Before a risky change, run the bundle on another machine with
+its own secrets and an empty database.
+
+The Cloud Run workflows remain so that the server can move back. To use them, restore billing on the
+staging and production Google Cloud projects and set the repository variable
+`LOGDATE_CLOUD_RUN_DEPLOY_ENABLED` to `true`. The server then deploys to staging after CI passes on
+`main`, and production deploys from a `server-v*` tag on a commit that already deployed to staging.
+[Staging and production configuration](runbook/staging-production-configuration.md) is the contract
+for both environments and lists the
+[pre-release checks](runbook/staging-production-configuration.md#pre-release-checks).
 
 ### Android phone and Wear OS
 
@@ -81,8 +89,8 @@ local verification artifacts until a signed desktop release path exists.
 A release candidate is accepted only when all of these hold:
 
 - The commit is on `main`, its pull request was merged with a rebase, and CI passed for it.
-- The candidate was observed working in its candidate environment, not only built: staging for the
-  server, the Play internal track for Android, and TestFlight for iOS.
+- The candidate was observed working in its candidate environment, not only built: a local copy of the
+  self-hosted bundle for the server, the Play internal track for Android, and TestFlight for iOS.
 - For Android, every [acceptance journey](#android-acceptance-journeys) was observed on the
   installed Play internal artifact for that exact version code, with no open data-loss or
   release-blocking defect, and internal crash and backup signals are stable.
@@ -134,22 +142,21 @@ environment.
 
 ### Server
 
-If any step after the traffic switch fails, the deploy workflow moves traffic back to the revision
-that was serving before. To back out a production release that already succeeded, move traffic
-back to the previous revision:
+To back out a release, check out the previous commit on the host and run `./deploy.sh` again. This
+does not undo database migrations or the data the newer version wrote, so the previous version must
+still work with the migrated schema. If it does not, fix the problem on `main` and deploy that commit.
+
+If the data itself is damaged, restore the backup made before the release by following
+[Backups](../infra/selfhost/README.md#backups). Anything saved after that backup is lost.
+
+On Cloud Run, the deploy workflow moves traffic back to the previous revision when a step after the
+traffic switch fails. To back out a Cloud Run release that already succeeded, move the traffic back:
 
 ```bash
 gcloud run revisions list --service logdate-server --project logdate --region us-central1
 gcloud run services update-traffic logdate-server --project logdate --region us-central1 \
   --to-revisions <previous-revision>=100
 ```
-
-Then fix forward with a new `server-v*` tag that goes through staging again. A traffic rollback
-does not undo database migrations or the data the new revision wrote, because migrations run before
-the candidate and are never reversed automatically. The previous revision must still work with the
-migrated schema; if it does not, recovery is a forward fix, not a rollback. Recovery uses the
-same reviewed workflow and contract as a normal deploy, so a manual traffic change is not
-authoritative until the equivalent state is reconciled in the committed contract.
 
 ### Android phone and Wear OS
 
@@ -170,9 +177,8 @@ Published versions are immutable. Fix a bad release by publishing a new patch ve
 
 ## Abort conditions
 
-- **Server:** the production deploy stops before any traffic moves if the commit never deployed to
-  staging, staging fails its health or passkey checks, a migration fails, or the candidate fails
-  its smoke tests.
+- **Server:** stop if the backup fails. If `deploy.sh` reports that the server did not become
+  healthy, back out with the steps under [Recovery](#server-1).
 - **Android:** halt promotion on a data-loss, restore, sign-in, or material stability regression,
   and record the stop decision and recovery action before resuming.
 - **iOS:** withhold `ios-production` approval, or withdraw the submission, when the TestFlight build

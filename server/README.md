@@ -122,12 +122,16 @@ and `:server:validateOpenApi` checks them.
 
 ## Deployment
 
-The server is built into a container image from the repository's `Dockerfile` and runs on Google
-Cloud Run, with Cloud SQL for PostgreSQL and Cloud Storage for media and backups. Staging deploys
-after CI passes on `main`; production deploys from a `server-v*` tag on a commit already running in
-staging. A deploy applies the Flyway migrations as a separate step before the new revision starts,
-because production runs with `AUTO_MIGRATE=false`. The Terraform for the environments is in
-`infra/terraform`. See [Release and recovery](../docs/RELEASE.md),
+The server is built into a container image from the repository's `Dockerfile`. It runs on one machine
+through the [self-hosted bundle](../infra/selfhost/README.md), with PostgreSQL in Docker and media on
+disk, and applies its Flyway migrations at startup.
+
+The same image also runs on Google Cloud Run, with managed PostgreSQL and Cloud Storage for media and
+backups. Those deploys are paused while Google Cloud billing is off. They apply the migrations as a
+separate step before the new revision starts, because Cloud Run uses `AUTO_MIGRATE=false`. The
+Terraform for the environments is in `infra/terraform`.
+
+See [Release and recovery](../docs/RELEASE.md),
 [Staging and production configuration](../docs/runbook/staging-production-configuration.md),
 [`docs/google-cloud-architecture.md`](docs/google-cloud-architecture.md), and
 [`docs/google-cloud-production.md`](docs/google-cloud-production.md).
