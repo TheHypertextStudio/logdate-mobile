@@ -23,6 +23,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -32,6 +36,8 @@ import app.logdate.client.text.asString
 import app.logdate.feature.core.common.DataTransferIntroduction
 import app.logdate.feature.core.common.DataTransferModal
 import app.logdate.feature.core.common.DataTransferSheetScrollContent
+import app.logdate.feature.core.feedback.FeedbackSheet
+import app.logdate.feature.core.feedback.FeedbackTopic
 import app.logdate.ui.common.SettingsChoiceItem
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.ToggleSettingsItem
@@ -152,11 +158,16 @@ internal fun ExportBottomSheet(
                     }
 
                     is ExportState.Failed -> {
+                        var showFeedback by rememberSaveable { mutableStateOf(false) }
                         ExportFailureCard(
                             reason = state.reason.asString(),
                             onRetry = onRetry,
                             onDismiss = onDismiss,
+                            onContactSupport = { showFeedback = true },
                         )
+                        if (showFeedback) {
+                            FeedbackSheet(topic = FeedbackTopic.EXPORT_FAILED, onDismiss = { showFeedback = false })
+                        }
                     }
 
                     is ExportState.Idle -> {
