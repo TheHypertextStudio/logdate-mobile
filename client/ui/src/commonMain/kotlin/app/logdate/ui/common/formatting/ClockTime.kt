@@ -3,6 +3,7 @@ package app.logdate.ui.common.formatting
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import app.logdate.util.HourCycle
 import app.logdate.util.SystemClockFormat
@@ -64,7 +65,9 @@ fun Instant.dateAndClockTimeRange(
  * clock setting changes, without each label running its own collector.
  */
 private object SystemHourCycle {
-    private val mutableState = mutableStateOf(SystemClockFormat.hourCycle.value)
+    // First use is usually inside a composition's snapshot. Creating the state in the global
+    // snapshot keeps it readable from every other snapshot, including ones taken earlier.
+    private val mutableState = Snapshot.global { mutableStateOf(SystemClockFormat.hourCycle.value) }
     val state: State<HourCycle> = mutableState
 
     init {

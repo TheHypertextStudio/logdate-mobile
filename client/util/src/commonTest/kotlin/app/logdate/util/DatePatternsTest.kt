@@ -9,7 +9,7 @@ class DatePatternsTest {
     @Test
     fun `twelve hour locale patterns become twenty four hour without the day period`() {
         assertEquals("HH:mm", DatePatterns.withHourCycle("h:mm a", HourCycle.TwentyFourHour))
-        assertEquals("HH:mm", DatePatterns.withHourCycle("h:mm a", HourCycle.TwentyFourHour))
+        assertEquals("HH:mm", DatePatterns.withHourCycle("h:mm\u202Fa", HourCycle.TwentyFourHour))
         assertEquals("HH:mm", DatePatterns.withHourCycle("a h:mm", HourCycle.TwentyFourHour))
         assertEquals("HH:mm", DatePatterns.withHourCycle("aK:mm", HourCycle.TwentyFourHour))
         assertEquals("HH:mm", DatePatterns.withHourCycle("Bh:mm", HourCycle.TwentyFourHour))
@@ -19,6 +19,8 @@ class DatePatternsTest {
     fun `twenty four hour locale patterns gain a day period on a twelve hour clock`() {
         assertEquals("h:mm a", DatePatterns.withHourCycle("HH:mm", HourCycle.TwelveHour))
         assertEquals("h 'h' mm a", DatePatterns.withHourCycle("HH 'h' mm", HourCycle.TwelveHour))
+        assertEquals("ah:mm", DatePatterns.withHourCycle("H:mm", HourCycle.TwelveHour, language = "ja"))
+        assertEquals("ah:mm", DatePatterns.withHourCycle("HH:mm", HourCycle.TwelveHour, language = "zh"))
     }
 
     @Test

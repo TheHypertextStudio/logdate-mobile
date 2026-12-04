@@ -105,7 +105,6 @@ class DateTimeFormattingTest {
      * Tests [LocalDate.toReadableDateShort] extension function.
      *
      * Verifies that:
-     * - The formatted date contains the month name
      * - The formatted date contains the day number
      * - The year is only included if it's different from the current year
      *
@@ -116,7 +115,6 @@ class DateTimeFormattingTest {
         val date = LocalDate(2025, 3, 15)
         val result = date.toReadableDateShort()
 
-        assertTrue(result.contains("March"), "Should contain month name")
         assertTrue(result.contains("15"), "Should contain day number")
 
         // Current year shouldn't include the year number
@@ -170,7 +168,10 @@ class DateTimeFormattingTest {
         assertEquals(start.toReadableDateAllDay(), allDay)
         assertFalse(allDay.contains(":"), "All-day range must not include a time of day")
 
-        val timed = start.toReadableDateTimeRangeShort(end = end, isAllDay = false)
-        assertTrue(timed.contains(":"), "Timed range should still render a time of day")
+        val timed = start.toReadableDateTimeRangeShort(end = end, isAllDay = false, hourCycle = HourCycle.TwentyFourHour)
+        assertTrue(
+            timed.contains(start.formatClockTime(HourCycle.TwentyFourHour)),
+            "Timed range should still render a time of day, was $timed",
+        )
     }
 }

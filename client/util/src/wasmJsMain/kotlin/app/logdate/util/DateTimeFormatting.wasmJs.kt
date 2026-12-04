@@ -1,9 +1,12 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
 package app.logdate.util
 
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.number
+import kotlin.js.ExperimentalWasmJsInterop
 
 actual fun formatDateLocalized(date: LocalDate): String = intlMonthDay(date.year, date.month.number - 1, date.day, includeYear = true)
 
@@ -32,7 +35,8 @@ private fun intlClockTime(
     twelveHour: Boolean,
 ): String =
     js(
-        "new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hour12: twelveHour, timeZone: 'UTC' })" +
+        "new Intl.DateTimeFormat(undefined, " +
+            "{ hour: 'numeric', minute: '2-digit', hourCycle: twelveHour ? 'h12' : 'h23', timeZone: 'UTC' })" +
             ".format(new Date(Date.UTC(2000, 0, 1, hour, minute)))",
     )
 
