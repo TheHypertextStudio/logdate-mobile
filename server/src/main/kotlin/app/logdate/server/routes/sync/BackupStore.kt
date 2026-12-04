@@ -111,53 +111,12 @@ private suspend fun ApplicationCall.uploadAndRecordBackup(
     checkActive: () -> Unit,
 ): LogDateBackup? {
     val userId = authority.accountId.toJavaUUID()
-    val write =
-        LogDateBlobFileWriteRequest(
-            ownerId = userId,
-            namespace = LogDateBlobNamespace.BACKUP,
-            blobId = backupId.toString(),
-            fileName = null,
-            contentType = "application/octet-stream",
-            path = encryptedFile,
-            checkActive = checkActive,
-        )
     var candidate: String? = null
     return try {
         withContext(Dispatchers.IO) {
-            objectUploads.upload(
-                owner = userId,
-                namespace = LogDateBlobNamespace.BACKUP,
-                epoch = authority.identityEpoch,
-                plannedPath = {
-                    storage.plannedPath(
-                        LogDateBlobWriteRequest(
-                            ownerId = userId,
-                            namespace = write.namespace,
-                            blobId = write.blobId,
-                            contentType = write.contentType,
-                            bytes = ByteArray(0),
-                        ),
-                    )
-                },
-                write = { storage.putBlobFile(write).also { candidate = it } },
-                canonicalPath = LogDateBackup::storagePath,
-                publish = { path, epoch ->
-                    backupRepository.createBackup(
-                        userId,
-                        LogDateBackup(
-                            id = backupId,
-                            userId = userId,
-                            deviceId = received.deviceId,
-                            manifest = received.manifest,
-                            storagePath = path,
-                            createdAt = System.currentTimeMillis(),
-                            sizeBytes = received.sizeBytes,
-                        ),
-                        epoch,
-                    )
-                },
-                deleteObject = { storage.deleteLegacyObject(it) },
-            )
+            uploadBackupObject(authority, backupId, received, encryptedFile, storage, backupRepository, objectUploads, checkActive) {
+                candidate = it
+            }
         }
     } catch (cancellation: CancellationException) {
         val path = candidate
@@ -177,4 +136,66 @@ private suspend fun ApplicationCall.uploadAndRecordBackup(
         respond(HttpStatusCode.InternalServerError, error("BACKUP_METADATA_WRITE_FAILED", "Failed to store backup metadata"))
         null
     }
+}
+
+/**
+ * Uploads [encryptedFile] and publishes its backup record under the identity epoch in [authority].
+ * Reports the written storage path through [onWritten] before publishing, so a caller can clean it up.
+ */
+private suspend fun uploadBackupObject(
+    authority: IdentityWriteExpectation,
+    backupId: UUID,
+    received: ParsedBackupMultipartFile,
+    encryptedFile: Path,
+    storage: LogDateBlobStorage,
+    backupRepository: LogDateBackupRepository,
+    objectUploads: LegacyObjectUploads,
+    checkActive: () -> Unit,
+    onWritten: (String) -> Unit,
+): LogDateBackup {
+    val userId = authority.accountId.toJavaUUID()
+    val write =
+        LogDateBlobFileWriteRequest(
+            ownerId = userId,
+            namespace = LogDateBlobNamespace.BACKUP,
+            blobId = backupId.toString(),
+            fileName = null,
+            contentType = "application/octet-stream",
+            path = encryptedFile,
+            checkActive = checkActive,
+        )
+    return objectUploads.upload(
+        owner = userId,
+        namespace = LogDateBlobNamespace.BACKUP,
+        epoch = authority.identityEpoch,
+        plannedPath = {
+            storage.plannedPath(
+                LogDateBlobWriteRequest(
+                    ownerId = userId,
+                    namespace = write.namespace,
+                    blobId = write.blobId,
+                    contentType = write.contentType,
+                    bytes = ByteArray(0),
+                ),
+            )
+        },
+        write = { storage.putBlobFile(write).also(onWritten) },
+        canonicalPath = LogDateBackup::storagePath,
+        publish = { path, epoch ->
+            backupRepository.createBackup(
+                userId,
+                LogDateBackup(
+                    id = backupId,
+                    userId = userId,
+                    deviceId = received.deviceId,
+                    manifest = received.manifest,
+                    storagePath = path,
+                    createdAt = System.currentTimeMillis(),
+                    sizeBytes = received.sizeBytes,
+                ),
+                epoch,
+            )
+        },
+        deleteObject = { storage.deleteLegacyObject(it) },
+    )
 }
