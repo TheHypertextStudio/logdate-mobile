@@ -81,7 +81,8 @@ internal object BackupPartUploadDocs {
             Sends part `index` (counting from 0) of an upload as the raw request body. Every part except the last
             is exactly `partSizeBytes` long; the last holds the rest. `Content-Length` is required and must match
             the body. Parts may be sent in any order, and sending a part again replaces it, so a client retries a
-            failed part by sending just that part.
+            failed part by sending just that part. A part of an upload that is never completed or abandoned is
+            deleted a day after it arrives.
             """,
         )
         request {
@@ -107,6 +108,20 @@ internal object BackupPartUploadDocs {
                 ),
             )
             syncUnauthorized()
+            syncError(
+                HttpStatusCode.Conflict,
+                ErrorCase(
+                    "IDENTITY_WRITE_HELD",
+                    "An identity change has paused writes; the part was not stored.",
+                    "Sync is paused while your account changes.",
+                ),
+                ErrorCase(
+                    "IDENTITY_CHANGED",
+                    "The request belongs to an earlier identity epoch, the upload started under an earlier identity, or the " +
+                        "upload already completed. Start a new upload.",
+                    "Refresh your account before syncing.",
+                ),
+            )
             syncError(
                 HttpStatusCode.RequestTimeout,
                 ErrorCase(
