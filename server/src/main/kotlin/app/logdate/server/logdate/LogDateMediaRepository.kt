@@ -77,7 +77,7 @@ data class LogDateMedia(
  * Internal boundary for media metadata operations.
  */
 interface LogDateMediaRepository {
-    fun cleanupUnreferencedObject(
+    suspend fun cleanupUnreferencedObject(
         userId: UUID,
         path: String,
         identityEpoch: Long = 0,
@@ -94,7 +94,7 @@ interface LogDateMediaRepository {
         identityEpoch: Long = 0,
     ): LogDateMedia
 
-    fun deleteMediaWithObject(
+    suspend fun deleteMediaWithObject(
         userId: UUID,
         mediaId: String,
         deletedAt: Long,

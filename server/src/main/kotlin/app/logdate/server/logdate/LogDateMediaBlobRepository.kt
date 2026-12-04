@@ -9,7 +9,7 @@ import java.util.UUID
  * current persistence layer still stores sync media rows and ATProto blob rows separately.
  */
 interface LogDateMediaBlobRepository {
-    fun cleanupUnreferencedObject(
+    suspend fun cleanupUnreferencedObject(
         userId: UUID,
         path: String,
         identityEpoch: Long = 0,
@@ -26,7 +26,7 @@ interface LogDateMediaBlobRepository {
         identityEpoch: Long = 0,
     ): LogDateMedia
 
-    fun deleteMediaWithObject(
+    suspend fun deleteMediaWithObject(
         userId: UUID,
         mediaId: String,
         deletedAt: Long,
@@ -74,7 +74,7 @@ class CompositeLogDateMediaBlobRepository(
     private val mediaRepository: LogDateMediaRepository,
     private val atprotoBlobRepository: LogDateAtprotoBlobRepository,
 ) : LogDateMediaBlobRepository {
-    override fun cleanupUnreferencedObject(
+    override suspend fun cleanupUnreferencedObject(
         userId: UUID,
         path: String,
         identityEpoch: Long,
@@ -87,7 +87,7 @@ class CompositeLogDateMediaBlobRepository(
         identityEpoch: Long,
     ): LogDateMedia = mediaRepository.upsertMedia(userId, media, identityEpoch)
 
-    override fun deleteMediaWithObject(
+    override suspend fun deleteMediaWithObject(
         userId: UUID,
         mediaId: String,
         deletedAt: Long,

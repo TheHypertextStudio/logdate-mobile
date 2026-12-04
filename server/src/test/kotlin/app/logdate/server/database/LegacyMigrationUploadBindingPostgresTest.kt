@@ -16,6 +16,7 @@ import app.logdate.server.space.SpaceBlob
 import app.logdate.shared.model.AccountStorageMode
 import app.logdate.shared.model.sync.SpaceMigrationPhase
 import app.logdate.space.SpaceRef
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import studio.hypertext.atproto.repo.Cid
 import java.sql.SQLException
@@ -146,13 +147,13 @@ class LegacyMigrationUploadBindingPostgresTest {
                 )
             val path = storage.plannedPath(request)
             requests[path] = request
-            return journal.beginMigration(IdentityWriteExpectation(owner.id, 0), path, space, migrationId, version)
+            return runBlocking { journal.beginMigration(IdentityWriteExpectation(owner.id, 0), path, space, migrationId, version) }
         }
 
         fun store(upload: ObjectUpload) {
             assertNull(TransactionManager.currentOrNull())
             assertEquals(upload.path, storage.putBlob(requests.getValue(upload.path)))
-            journal.stored(upload)
+            runBlocking { journal.stored(upload) }
         }
 
         suspend fun attach(upload: ObjectUpload): SpaceBlob =

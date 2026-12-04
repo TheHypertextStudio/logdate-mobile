@@ -28,7 +28,7 @@ internal suspend fun cleanupBackupObject(
     repository.cleanupUnreferencedObject(userId, path) { storage.deleteLegacyObject(it) }
 }
 
-private suspend fun cleanupCandidate(action: () -> Boolean) =
+private suspend fun cleanupCandidate(action: suspend () -> Boolean) =
     withContext(Dispatchers.IO) {
         try {
             if (!action()) Napier.w("Upload object retained because cleanup was not confirmed")

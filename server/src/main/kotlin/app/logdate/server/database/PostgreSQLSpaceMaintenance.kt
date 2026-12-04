@@ -19,7 +19,6 @@ import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import java.sql.Connection
 import java.util.UUID
@@ -61,10 +60,10 @@ internal class PostgreSQLSpaceMaintenance(
             SpacePurgeResult(deleted, failed)
         }
 
-    private fun purgeExpiredReservations() {
+    private suspend fun purgeExpiredReservations() {
         val now = Clock.System.now()
         val owners =
-            transaction {
+            dbQuery {
                 SpaceUploadReservationsTable
                     .select(SpaceUploadReservationsTable.accountId)
                     .where { SpaceUploadReservationsTable.expiresAt lessEq now }
@@ -72,9 +71,9 @@ internal class PostgreSQLSpaceMaintenance(
                     .map { it[SpaceUploadReservationsTable.accountId] }
             }
         owners.forEach { owner ->
-            transaction {
-                val epoch = currentEpoch(owner) ?: return@transaction
-                if (identityOutcome(owner, epoch) != IdentityFenceOutcome.ALLOWED) return@transaction
+            dbQuery {
+                val epoch = currentEpoch(owner) ?: return@dbQuery
+                if (identityOutcome(owner, epoch) != IdentityFenceOutcome.ALLOWED) return@dbQuery
                 SpaceUploadReservationsTable.deleteWhere { (accountId eq owner) and (expiresAt lessEq now) }
             }
         }
@@ -85,10 +84,10 @@ internal class PostgreSQLSpaceMaintenance(
      * locked after the account fence, and its purged-through sequence number is raised to the
      * highest tombstone deleted, in the same transaction.
      */
-    private fun purgeTombstones(before: Instant) {
+    private suspend fun purgeTombstones(before: Instant) {
         val old = (SpaceRecordsTable.deleted eq true) and (SpaceRecordsTable.deletedAt less before)
         val repositories =
-            transaction {
+            dbQuery {
                 SpaceRecordsTable
                     .select(SpaceRecordsTable.accountId, SpaceRecordsTable.spaceUri, SpaceRecordsTable.authorDid)
                     .where { old }
@@ -96,16 +95,16 @@ internal class PostgreSQLSpaceMaintenance(
                     .map { Triple(it[SpaceRecordsTable.accountId], it[SpaceRecordsTable.spaceUri], it[SpaceRecordsTable.authorDid]) }
             }
         repositories.forEach { (owner, space, author) ->
-            transaction {
-                val epoch = currentEpoch(owner) ?: return@transaction
-                if (identityOutcome(owner, epoch, space, author) != IdentityFenceOutcome.ALLOWED) return@transaction
+            dbQuery {
+                val epoch = currentEpoch(owner) ?: return@dbQuery
+                if (identityOutcome(owner, epoch, space, author) != IdentityFenceOutcome.ALLOWED) return@dbQuery
                 val purgedThrough =
                     SpaceStatesTable
                         .select(SpaceStatesTable.purgedThroughSeq)
                         .where { stateKey(space, author) and (SpaceStatesTable.accountId eq owner) }
                         .forUpdate()
                         .singleOrNull()
-                        ?.get(SpaceStatesTable.purgedThroughSeq) ?: return@transaction
+                        ?.get(SpaceStatesTable.purgedThroughSeq) ?: return@dbQuery
                 val tombstones =
                     old and (SpaceRecordsTable.spaceUri eq space) and (SpaceRecordsTable.authorDid eq author) and
                         (SpaceRecordsTable.accountId eq owner)
@@ -114,7 +113,7 @@ internal class PostgreSQLSpaceMaintenance(
                     SpaceRecordsTable
                         .select(highest)
                         .where { tombstones }
-                        .single()[highest] ?: return@transaction
+                        .single()[highest] ?: return@dbQuery
                 SpaceRecordsTable.deleteWhere { tombstones }
                 if (highestSeq > purgedThrough) {
                     SpaceStatesTable.update({ stateKey(space, author) }) { it[SpaceStatesTable.purgedThroughSeq] = highestSeq }
@@ -128,11 +127,11 @@ internal class PostgreSQLSpaceMaintenance(
      * [createdBefore] and that no record refers to. Paging by key rather than restarting from the
      * first keeps a blob whose object delete failed from being picked again in the same purge.
      */
-    private fun purgeCandidates(
+    private suspend fun purgeCandidates(
         createdBefore: Instant,
         after: Pair<String, String>?,
     ): List<Pair<String, String>> =
-        transaction {
+        dbQuery {
             SpaceBlobsTable
                 .select(SpaceBlobsTable.spaceUri, SpaceBlobsTable.cid)
                 .where {
@@ -153,7 +152,7 @@ internal class PostgreSQLSpaceMaintenance(
                 .map { it[SpaceBlobsTable.spaceUri] to it[SpaceBlobsTable.cid] }
         }
 
-    private fun purgeBlob(
+    private suspend fun purgeBlob(
         space: String,
         cid: String,
         createdBefore: Instant,

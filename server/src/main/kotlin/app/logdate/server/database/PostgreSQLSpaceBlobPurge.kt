@@ -6,7 +6,6 @@ import app.logdate.server.space.SpaceObjectDeleteException
 import app.logdate.server.space.deleteObjectOrThrow
 import app.logdate.server.space.logObjectDeleteFailure
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.sql.Connection
 import java.util.UUID
 import kotlin.time.Clock
@@ -32,7 +31,7 @@ internal class PostgreSQLSpaceBlobPurge(
         val epoch: Long?,
     )
 
-    fun purge(
+    suspend fun purge(
         space: String,
         cid: String,
         before: Instant,
@@ -48,30 +47,30 @@ internal class PostgreSQLSpaceBlobPurge(
         return complete(space, cid, work)
     }
 
-    private fun quarantine(
+    private suspend fun quarantine(
         space: String,
         cid: String,
         before: Instant,
     ): Work? =
-        transaction(transactionIsolation = Connection.TRANSACTION_READ_COMMITTED) {
+        dbQuery(transactionIsolation = Connection.TRANSACTION_READ_COMMITTED) {
             val connection = connection()
-            val candidate = connection.blob(space, cid, lock = false) ?: return@transaction null
-            val epoch = candidate.epoch ?: connection.epoch(candidate.accountId) ?: return@transaction null
+            val candidate = connection.blob(space, cid, lock = false) ?: return@dbQuery null
+            val epoch = candidate.epoch ?: connection.epoch(candidate.accountId) ?: return@dbQuery null
             val outcome =
                 connection.lockIdentityWrite(
                     IdentityWriteExpectation(candidate.accountId.toKotlinUuid(), epoch),
                     Clock.System.now(),
                     space,
                 )
-            if (outcome != IdentityFenceOutcome.ALLOWED) return@transaction null
-            val current = connection.blob(space, cid, lock = true) ?: return@transaction null
+            if (outcome != IdentityFenceOutcome.ALLOWED) return@dbQuery null
+            val current = connection.blob(space, cid, lock = true) ?: return@dbQuery null
             if (current.accountId != candidate.accountId ||
                 (current.operationId == null && current.createdAt >= before) ||
                 (current.epoch != null && current.epoch != epoch) ||
                 connection.referenced(space, cid) ||
                 connection.identityAdoptionRetainsObject(current.path)
             ) {
-                return@transaction null
+                return@dbQuery null
             }
             val operation = current.operationId ?: Uuid.random().toString()
             connection
@@ -87,12 +86,12 @@ internal class PostgreSQLSpaceBlobPurge(
             current.copy(operationId = operation, epoch = epoch)
         }
 
-    private fun complete(
+    private suspend fun complete(
         space: String,
         cid: String,
         work: Work,
     ): SpaceBlobPurgeOutcome =
-        transaction(transactionIsolation = Connection.TRANSACTION_READ_COMMITTED) {
+        dbQuery(transactionIsolation = Connection.TRANSACTION_READ_COMMITTED) {
             val connection = connection()
             if (connection.lockIdentityWrite(
                     IdentityWriteExpectation(work.accountId.toKotlinUuid(), requireNotNull(work.epoch)),
@@ -100,7 +99,7 @@ internal class PostgreSQLSpaceBlobPurge(
                     space,
                 ) != IdentityFenceOutcome.ALLOWED
             ) {
-                return@transaction SpaceBlobPurgeOutcome.FAILED
+                return@dbQuery SpaceBlobPurgeOutcome.FAILED
             }
             val deleted =
                 connection
@@ -116,7 +115,7 @@ internal class PostgreSQLSpaceBlobPurge(
                         it.setLong(6, requireNotNull(work.epoch))
                         it.executeUpdate()
                     }
-            if (deleted == 0) return@transaction SpaceBlobPurgeOutcome.KEPT
+            if (deleted == 0) return@dbQuery SpaceBlobPurgeOutcome.KEPT
             adjustUsage(work.accountId, -work.size)
             SpaceBlobPurgeOutcome.DELETED
         }

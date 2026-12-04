@@ -24,6 +24,7 @@ import app.logdate.server.space.SpaceBlob
 import app.logdate.shared.model.AccountStorageMode
 import app.logdate.shared.model.sync.SpaceMigrationPhase
 import app.logdate.space.SpaceRef
+import kotlinx.coroutines.runBlocking
 import studio.hypertext.atproto.repo.Cid
 import javax.sql.DataSource
 import kotlin.test.Test
@@ -241,15 +242,17 @@ class SpaceUploadAdmissionPostgresTest {
                     bytes = bytes,
                 )
             val ticket =
-                uploads.begin(
-                    IdentityWriteExpectation(owner.id, 0),
-                    null,
-                    storage.plannedPath(request),
-                    ObjectUploadKind.SPACE,
-                    space,
-                )
+                runBlocking {
+                    uploads.begin(
+                        IdentityWriteExpectation(owner.id, 0),
+                        null,
+                        storage.plannedPath(request),
+                        ObjectUploadKind.SPACE,
+                        space,
+                    )
+                }
             val path = storage.putBlob(request)
-            uploads.stored(ticket)
+            runBlocking { uploads.stored(ticket) }
             return ticket to SpaceBlob(Cid.rawSha256(bytes).value, request.contentType, bytes.size.toLong(), path)
         }
 

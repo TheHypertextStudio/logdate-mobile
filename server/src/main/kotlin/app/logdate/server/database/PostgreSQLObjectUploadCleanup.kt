@@ -7,7 +7,6 @@ import app.logdate.server.identity.adoption.IdentityWriteExpectation
 import app.logdate.server.identity.adoption.IdentityWriteRefusedException
 import app.logdate.server.logdate.ObjectUpload
 import app.logdate.server.logdate.ObjectUploadKind
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import studio.hypertext.atproto.identity.AtprotoDid
 import java.sql.Connection
 import java.sql.Timestamp
@@ -21,18 +20,18 @@ internal class PostgreSQLObjectUploadCleanup(
 ) {
     private enum class Admission { SKIP, FINISHED, DELETE }
 
-    fun cleanup(
+    suspend fun cleanup(
         upload: ObjectUpload,
         deleteObject: (String) -> Boolean,
         recovery: Boolean = false,
     ): Boolean {
-        when (transaction { prepare(upload, recovery) }) {
+        when (dbQuery { prepare(upload, recovery) }) {
             Admission.SKIP -> return false
             Admission.FINISHED -> return true
             Admission.DELETE -> Unit
         }
         if (!deleteObject(upload.path)) return false
-        transaction {
+        dbQuery {
             val connection = accountWriteConnection()
             connection.lockUploadOwner(upload)
             requirePhase(connection, upload, "DELETE_PENDING")
@@ -52,8 +51,8 @@ internal class PostgreSQLObjectUploadCleanup(
         return true
     }
 
-    fun pending(after: String?): List<ObjectUpload> =
-        transaction {
+    suspend fun pending(after: String?): List<ObjectUpload> =
+        dbQuery {
             accountWriteConnection()
                 .prepareStatement(
                     "SELECT id, account_id, identity_epoch, repo_did, storage_path, upload_kind, space_uri, " +

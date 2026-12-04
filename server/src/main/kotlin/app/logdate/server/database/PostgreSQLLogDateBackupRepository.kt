@@ -13,7 +13,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.UUID
 
 internal class PostgreSQLLogDateBackupRepository : LogDateBackupRepository {
-    override fun cleanupUnreferencedObject(
+    override suspend fun cleanupUnreferencedObject(
         userId: UUID,
         path: String,
         identityEpoch: Long,
@@ -63,7 +63,7 @@ internal class PostgreSQLLogDateBackupRepository : LogDateBackupRepository {
                 .map { row -> row.toLogDateBackup() }
         }
 
-    override fun deleteBackupWithObject(
+    override suspend fun deleteBackupWithObject(
         userId: UUID,
         id: UUID,
         identityEpoch: Long,
