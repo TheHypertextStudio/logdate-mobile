@@ -205,8 +205,8 @@ internal fun LocationDayItem.historyTimeRange(zone: TimeZone): UiText =
         UiText.Resource(
             Res.string.history_time_range,
             listOf(
-                "${start.toReadableDateShort()}, ${start.formatLocalTime(zone)}",
-                "${end.toReadableDateShort()}, ${end.formatLocalTime(zone)}",
+                "${start.toLocalDateTime(zone).date.toReadableDateShort()}, ${start.formatLocalTime(zone)}",
+                "${end.toLocalDateTime(zone).date.toReadableDateShort()}, ${end.formatLocalTime(zone)}",
             ),
         )
     }
