@@ -60,6 +60,7 @@ class DiscoveryFixture:
             command=self.command,
             console_port=ENTRY["console_port"],
             observe_driver_receipt=self.receipt,
+            assign_driver_role=self.assign,
             save=Mock(),
         )
 
@@ -93,6 +94,10 @@ class DiscoveryFixture:
         if args[-3:] == ("emu", "avd", "name"):
             return SimpleNamespace(stdout=b"managed-avd\n")
         return SimpleNamespace(stdout=b"1\n")
+
+    def assign(self, adb, serial, nonce, selected, role, shard):
+        self.operations.append((self.now, "assign", (serial, role, shard)))
+        return True
 
     def receipt(self, adb, serial, nonce, selected):
         pid = selected["pid"]
@@ -331,6 +336,123 @@ class ManagedPairDiscoveryTest(unittest.TestCase):
         f.h.TARGET["require_binding"] = delayed
         with self.assertRaisesRegex(RuntimeError, "boot"):
             f.run(budget=5)
+
+    def test_host_assigns_one_role_per_discovered_driver_before_reading_receipts(self):
+        f = DiscoveryFixture([{p: candidate(p) for p in (101, 202)}])
+        f.run()
+        assigned = [detail for _, operation, detail in f.operations if operation == "assign"]
+        self.assertEqual(
+            [("emulator-5554", "source", 0), ("emulator-5556", "destination", 1)],
+            assigned,
+        )
+        self.assertEqual(
+            {"emulator-5554": "source", "emulator-5556": "destination"},
+            {serial: t["role"] for serial, t in f.custody["targets"].items()},
+        )
+        first_assign = next(
+            i for i, (_, op, _) in enumerate(f.operations) if op == "assign"
+        )
+        first_receipt = next(
+            i for i, (_, op, _) in enumerate(f.operations) if op == "receipt"
+        )
+        self.assertLess(first_assign, first_receipt)
+
+    def test_unwritten_role_is_retried_unchanged_before_its_receipt_is_read(self):
+        f = DiscoveryFixture([{p: candidate(p) for p in (101, 202)}])
+        attempts = []
+
+        def assign(adb, serial, nonce, selected, role, shard):
+            # A failed or timed-out write may still have landed, so retries keep the role.
+            attempts.append((serial, role, shard))
+            written = len(attempts) > 2
+            f.operations.append((f.now, "assign", (serial, role, shard, written)))
+            return written
+
+        f.h.assign_driver_role = assign
+        f.run()
+        self.assertEqual(
+            {
+                ("emulator-5554", "source", 0),
+                ("emulator-5556", "destination", 1),
+            },
+            set(attempts),
+        )
+        written_at = {}
+        for index, (_, operation, detail) in enumerate(f.operations):
+            if operation == "assign" and detail[3]:
+                written_at.setdefault(detail[0], index)
+            if operation == "receipt":
+                serial = {101: "emulator-5554", 202: "emulator-5556"}[detail]
+                self.assertIn(serial, written_at)
+                self.assertLess(written_at[serial], index)
+        self.assertEqual(
+            {"emulator-5554": "source", "emulator-5556": "destination"},
+            {serial: t["role"] for serial, t in f.custody["targets"].items()},
+        )
+
+    def test_listed_emulator_hidden_by_a_slow_identity_read_keeps_its_role(self):
+        f = DiscoveryFixture(
+            [
+                {101: candidate(101)},
+                {p: candidate(p) for p in (101, 202)},
+                {p: candidate(p) for p in (101, 202)},
+            ],
+            unready={(1, 101)},
+        )
+        receipts = []
+        original = f.receipt
+
+        def receipt(adb, serial, nonce, selected):
+            receipts.append(selected["pid"])
+            # The first emulator's driver is not ready until both have booted.
+            if selected["pid"] == 101 and f.index == 0:
+                return None
+            return original(adb, serial, nonce, selected)
+
+        f.h.observe_driver_receipt = receipt
+        f.run()
+        self.assertEqual(
+            {"emulator-5554": "source", "emulator-5556": "destination"},
+            {serial: t["role"] for serial, t in f.custody["targets"].items()},
+        )
+        assigned = [detail for _, op, detail in f.operations if op == "assign"]
+        self.assertEqual(
+            [("emulator-5554", "source", 0), ("emulator-5556", "destination", 1)],
+            assigned,
+        )
+
+    def test_a_driver_that_ignores_its_assignment_is_never_admitted(self):
+        f = DiscoveryFixture(
+            [{p: candidate(p) for p in (101, 202)}],
+            roles={101: ("destination", 1), 202: ("source", 0)},
+        )
+        with self.assertRaisesRegex(RuntimeError, "assigned role"):
+            f.run()
+        self.assertEqual({}, f.custody["targets"])
+
+    def test_role_of_an_emulator_that_left_before_admission_is_reassigned(self):
+        f = DiscoveryFixture(
+            [
+                {101: candidate(101)},
+                {p: candidate(p) for p in (202, 303)},
+            ],
+            unready={(0, 101)},
+            roles={202: ("source", 0), 303: ("destination", 1)},
+        )
+        f.custody["assignments"] = {
+            "emulator-5554": {
+                "pid": 101,
+                "role": "source",
+                "shardIndex": 0,
+                "written": True,
+            }
+        }
+        f.run()
+        self.assertNotIn("emulator-5554", f.custody["assignments"])
+        self.assertEqual(
+            {"emulator-5556": "source", "emulator-5558": "destination"},
+            {serial: t["role"] for serial, t in f.custody["targets"].items()},
+        )
 
     def test_root_api_keeps_live_caller_overrides_after_extraction(self):
         function = ENTRY["run_managed_pair"]

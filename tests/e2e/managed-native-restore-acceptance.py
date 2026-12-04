@@ -72,17 +72,32 @@ for _concern in ("pair", "profiles", "artifacts"):
     )
 
 
-def retain_terminal_results(process, results, output, started_ns):
+def retain_terminal_results(process, results, output, started_ns, *, device=None):
+    """Copy this generation's results; `device` keeps only its own result directories.
+
+    AGP names a sharded device's results `<device>_<shard>`, beside other devices' results.
+    """
     if process.poll() is None or not results.is_dir():
         return None
     retained = output / "managed-results"
     retained.mkdir(mode=0o700)
+    if device is not None:
+        directories = [path.name for path in results.iterdir() if path.is_dir()]
+        shards = [
+            name
+            for name in directories
+            if re.fullmatch(rf"{re.escape(device)}_\d+", name)
+        ]
+        # Per-shard directories are the device evidence; a merged one would count twice.
+        owned = set(shards) or {device} & set(directories)
     for source in results.rglob("*"):
         if (
             source.is_symlink()
             or not source.is_file()
             or source.stat().st_mtime_ns < started_ns
         ):
+            continue
+        if device is not None and source.relative_to(results).parts[0] not in owned:
             continue
         target = retained / source.relative_to(results)
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -312,6 +327,53 @@ def observe_driver_receipt(
     return receipt if same_process() else None
 
 
+def assign_driver_role(
+    adb,
+    serial,
+    nonce,
+    candidate,
+    role,
+    shard,
+    *,
+    run=subprocess.run,
+    process_identity=TARGET["process_identity"],
+):
+    """Name the role a waiting driver publishes; AGP 9.5 no longer passes shard arguments.
+
+    Returns whether the assignment reached the driver's private storage. Until the driver
+    package is installed, run-as fails and discovery retries on its next pass.
+    """
+    if (
+        discovery_identity(candidate["pid"], process_identity=process_identity)
+        != candidate["identity"]
+    ):
+        return False
+    remote = f"no_backup/managed-restore-{nonce}-assignment.json"
+    script = (
+        f"mkdir -p no_backup && cat > {shlex.quote(remote + '.part')}"
+        f" && mv {shlex.quote(remote + '.part')} {shlex.quote(remote)}"
+    )
+    try:
+        result = run(
+            [
+                adb,
+                "-s",
+                serial,
+                "shell",
+                shlex.join(["run-as", DRIVER, "sh", "-c", script]),
+            ],
+            input=json.dumps(
+                {"nonce": nonce, "role": role, "shardIndex": shard}
+            ).encode(),
+            capture_output=True,
+            check=False,
+            timeout=15,
+        )
+    except subprocess.TimeoutExpired:
+        return False
+    return result.returncode == 0
+
+
 def save(path, contents):
     temporary = path.with_suffix(path.suffix + ".part")
     with open(
@@ -337,15 +399,18 @@ def console_port(listeners):
 
 def require_outer_results(directory):
     reports = list(directory.glob("**/TEST-*.xml"))
-    cases = []
+    cases = {}
     for report in reports:
+        # Sharded results have one directory per device; a flat report has one suite each.
+        top = report.relative_to(directory).parts[0]
+        shard = top if re.search(r"_\d+$", top) else None
         root = ET.parse(report).getroot()
         if any(
             re.search(r"\bcancel(?:ed|led|lation)\b", error.text or "", re.IGNORECASE)
             for error in root.iter("system-err")
         ):
             raise RuntimeError("The managed driver was canceled")
-        for suite in root.iter("testsuite"):
+        for index, suite in enumerate(root.iter("testsuite")):
             if any(
                 int(suite.get(attribute, "0"))
                 for attribute in ("failures", "errors", "skipped")
@@ -353,26 +418,29 @@ def require_outer_results(directory):
                 raise RuntimeError(
                     "The managed driver reported a failed or skipped suite"
                 )
-        for case in root.iter("testcase"):
-            try:
-                duration = float(case.get("time", "0"))
-            except ValueError as error:
-                raise RuntimeError(
-                    "The managed case has an invalid duration"
-                ) from error
-            if not math.isfinite(duration) or duration < 0:
-                raise RuntimeError(
-                    "The managed case did not complete with a valid duration"
+            device = shard or f"{report}#{index}"
+            for case in suite.findall("testcase"):
+                try:
+                    duration = float(case.get("time", "0"))
+                except ValueError as error:
+                    raise RuntimeError(
+                        "The managed case has an invalid duration"
+                    ) from error
+                if not math.isfinite(duration) or duration < 0:
+                    raise RuntimeError(
+                        "The managed case did not complete with a valid duration"
+                    )
+                if any(
+                    case.find(tag) is not None
+                    for tag in ("failure", "error", "skipped")
+                ):
+                    raise RuntimeError("The managed driver failed or skipped")
+                cases.setdefault(device, []).append(
+                    (case.get("classname"), case.get("name"))
                 )
-            if any(
-                case.find(tag) is not None for tag in ("failure", "error", "skipped")
-            ):
-                raise RuntimeError("The managed driver failed or skipped")
-            cases.append((case.get("classname"), case.get("name")))
-    if sorted(cases) != [
-        (DRIVER_CASE, "retainsManagedLifecycle1"),
-        (DRIVER_CASE, "retainsManagedLifecycle2"),
-    ]:
+    if len(cases) != 2 or any(
+        found != [(DRIVER_CASE, "retainsManagedLifecycle")] for found in cases.values()
+    ):
         raise RuntimeError(
             "Expected exactly one completed waiting driver on each managed device"
         )
