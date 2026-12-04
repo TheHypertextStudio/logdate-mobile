@@ -20,9 +20,13 @@ import okio.use
 /**
  * Lossless, verified native wire content. Owner/key authorization and atomic database application are
  * separate requirements. Public export/restore still do not admit this format.
+ *
+ * Admits versions 3.0 and 3.1. Version 3.1 can also carry unfinished transcription work, one record per
+ * recording, each bound to the exact original bytes it covers.
  */
 class NativeArchive3Bundle private constructor(
     private val resources: Map<String, Resource>,
+    val schemaVersion: String,
     internal val journals: List<NativeArchive3JournalRecord>,
     val notes: JsonArray,
     val drafts: JsonArray,
@@ -30,6 +34,7 @@ class NativeArchive3Bundle private constructor(
     val semanticPlaces: JsonArray,
     val profile: JsonObject?,
     val locationSamples: List<JsonObject>,
+    val transcriptionWork: JsonArray,
     val manifestSha256: String,
     val checksumsSha256: String,
 ) {
@@ -82,11 +87,13 @@ class NativeArchive3Bundle private constructor(
                 "data/drafts.json",
                 "data/media.json",
             )
-        private val schemas =
-            NativeArchive3Schemas.documents.keys
-                .map { "schema/$it.schema.json" }
-                .toSet()
-        private val optional = setOf("data/places.json", "data/profile.json", "data/location-history.jsonl")
+        private const val TRANSCRIPTION_WORK = "data/transcription-work.json"
+
+        private fun schemaPaths(schemas: Map<String, String>) = schemas.keys.map { "schema/$it.schema.json" }.toSet()
+
+        private val knownSchemas = schemaPaths(NativeArchive3Schemas.documents31)
+        private val optional =
+            setOf("data/places.json", "data/profile.json", "data/location-history.jsonl", TRANSCRIPTION_WORK)
 
         fun read(
             names: Iterable<String>,
@@ -99,7 +106,10 @@ class NativeArchive3Bundle private constructor(
             val checksumData = scan(open("SHA256SUMS"), METADATA_LIMIT, collect = true)
             val ledger = readChecksumLedger(checksumData.second, paths)
             val (resources, documents) = readResources(ledger, checksumData.first, capacity, open)
-            val manifest = NativeArchive3SchemaValidation.document("manifest", documents.getValue("manifest.json").strictText())
+            val manifestText = documents.getValue("manifest.json").strictText()
+            val version = declaredVersion(manifestText)
+            val schemas = requireNotNull(NativeArchive3Schemas.forVersion(version)) { "Unsupported native archive version" }
+            val manifest = NativeArchive3SchemaValidation.document("manifest", manifestText, schemas)
             validateManifest(manifest)
             val journals = NativeArchive3JournalCodec.decode(documents.getValue("data/journals.json").strictText())
             val notes = decodeArray("notes", "notes", documents)
@@ -115,7 +125,16 @@ class NativeArchive3Bundle private constructor(
                     require(text.endsWith("\n"))
                     text.dropLast(1).split('\n').map { NativeArchive3SchemaValidation.document("location-sample", it) }
                 } ?: emptyList()
+            require(TRANSCRIPTION_WORK !in documents || "transcription-work" in schemas) { "Undeclared native archive resource" }
+            val transcriptionWork =
+                documents[TRANSCRIPTION_WORK]?.let {
+                    NativeArchive3SchemaValidation
+                        .document("transcription-work", it.strictText(), schemas)
+                        .getValue("transcriptionWork")
+                        .jsonArray
+                } ?: JsonArray(emptyList())
             validateRecords(journals, notes, drafts, media, resources)
+            validateTranscriptionWork(transcriptionWork, notes, media)
             validateCounts(
                 manifest,
                 journals.size,
@@ -126,17 +145,21 @@ class NativeArchive3Bundle private constructor(
                 semanticPlaces.size,
                 locationSamples.size,
                 profile != null,
+                transcriptionWork.size.takeIf { "transcription-work" in schemas },
             )
             validateDeclaredResources(
                 paths,
+                schemaPaths(schemas),
                 media,
                 places.isNotEmpty() || semanticPlaces.isNotEmpty(),
                 profile != null,
                 locationSamples.isNotEmpty(),
+                transcriptionWork.isNotEmpty(),
                 documents,
             )
             return NativeArchive3Bundle(
                 resources,
+                version,
                 journals,
                 notes,
                 drafts,
@@ -144,6 +167,7 @@ class NativeArchive3Bundle private constructor(
                 semanticPlaces,
                 profile,
                 locationSamples,
+                transcriptionWork,
                 resources.getValue("manifest.json").sha256,
                 checksumData.first.sha256,
             )
@@ -163,12 +187,21 @@ class NativeArchive3Bundle private constructor(
             return places to semanticPlaces
         }
 
+        /** Reads only the version string, so the matching pinned schema set can validate the whole manifest. */
+        private fun declaredVersion(manifest: String): String {
+            val version = (Json.parseToJsonElement(manifest) as? JsonObject)?.get("schemaVersion") as? JsonPrimitive
+            require(version != null && version.isString) { "Invalid native archive manifest" }
+            return version.content
+        }
+
         private fun validateDeclaredResources(
             paths: Set<String>,
+            schemas: Set<String>,
             media: JsonArray,
             hasPlaces: Boolean,
             hasProfile: Boolean,
             hasLocationSamples: Boolean,
+            hasTranscriptionWork: Boolean,
             documents: Map<String, ByteArray>,
         ) {
             val mediaPaths = media.map { it.jsonObject.getValue("path").string() }.toSet()
@@ -177,6 +210,7 @@ class NativeArchive3Bundle private constructor(
                     if (hasPlaces) add("data/places.json")
                     if (hasProfile) add("data/profile.json")
                     if (hasLocationSamples) add("data/location-history.jsonl")
+                    if (hasTranscriptionWork) add(TRANSCRIPTION_WORK)
                 }
             require(paths.toSet() == fixed + schemas + mediaPaths + declaredOptional) { "Undeclared native archive resource" }
             schemas.forEach { path ->
@@ -192,8 +226,9 @@ class NativeArchive3Bundle private constructor(
                 require(paths.add(path)) { "Repeated native resource" }
             }
             paths.forEach { requireNotNull(ArchivePath.parse(it)) { "Unsafe native archive path" } }
-            require(paths.containsAll(fixed + schemas)) { "Incomplete native archive" }
-            require(paths.all { it in fixed || it in schemas || it in optional || it.startsWith("media/") }) { "Unknown native resource" }
+            require(paths.containsAll(fixed)) { "Incomplete native archive" }
+            val known = fixed + knownSchemas + optional
+            require(paths.all { it in known || it.startsWith("media/") }) { "Unknown native resource" }
             return paths
         }
 
@@ -277,6 +312,7 @@ class NativeArchive3Bundle private constructor(
             semanticPlaces: Int,
             locationSamples: Int,
             hasProfile: Boolean,
+            transcriptionWork: Int?,
         ) {
             val counts = manifest.getValue("counts").jsonObject
             mapOf(
@@ -291,6 +327,9 @@ class NativeArchive3Bundle private constructor(
             }
             require(counts["hasProfile"] == JsonPrimitive(hasProfile))
             require((counts["semanticPlaces"]?.jsonPrimitive?.longOrNull ?: 0L) == semanticPlaces.toLong())
+            require(counts["transcriptionWork"]?.jsonPrimitive?.longOrNull == transcriptionWork?.toLong()) {
+                "Native archive record count mismatch"
+            }
         }
 
         private fun validateContents(manifest: JsonObject) {
@@ -335,6 +374,16 @@ class NativeArchive3Bundle private constructor(
                         0L
                     ) {
                         put("locationHistory", "data/location-history.jsonl")
+                    }
+                    if ((
+                            manifest
+                                .getValue("counts")
+                                .jsonObject["transcriptionWork"]
+                                ?.jsonPrimitive
+                                ?.longOrNull ?: 0L
+                        ) != 0L
+                    ) {
+                        put("transcriptionWork", TRANSCRIPTION_WORK)
                     }
                 }
             require(contents.size == expected.size && contents.map { it.getValue("role").string() }.toSet() == expected.keys)

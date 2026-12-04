@@ -7,6 +7,8 @@ explains what is in it, how to read it, and how the app builds it. It describes 
 - **Format 1.x**, the legacy import-only layout. Restore continues to read versions 1.0 through 1.2.
 - **Format 3.0**, a variant of the 2.x layout that the native Apple app writes and that Android code can
   write and verify but no export or restore feature uses. See [Format 3.0](#format-30-native-transfer).
+  **Format 3.1** adds unfinished transcription work to it; Android verifies 3.1 but does not write it.
+  See [Format 3.1](#format-31-unfinished-transcription).
 
 If you only want to open an export, read [Reading an archive](#reading-an-archive). If you are
 changing what gets exported, read [Adding a new kind of data](#adding-a-new-kind-of-data).
@@ -336,6 +338,42 @@ that the receiving app can keep what the sending device knew:
   directory.
 
 The schemas are embedded in the archive, as in 2.x.
+
+### Format 3.1: unfinished transcription
+
+A 3.0 writer refuses to export while a recording still has queued, retrying or refining transcription
+work, so a person has to wait for that work to finish before moving the journal. Format 3.1 carries the
+work instead. The native Apple app writes 3.1 with `NativeArchive31Writer`; `NativeArchive3Bundle.read`
+admits 3.0 and 3.1 and exposes the work as `transcriptionWork`. Android does not write 3.1.
+
+A 3.0 reader refuses 3.1, because native readers pin their schemas and the 3.0 manifest schema allows
+only version `3.0` and no `transcriptionWork` count. Readers must therefore accept 3.1 before any writer
+emits it.
+
+3.1 differs from 3.0 in exactly these ways:
+
+- The manifest's `schemaVersion` is `3.1`, and `counts` has a required `transcriptionWork`, the number of
+  work records. The `schema/` folder holds the 3.0 schemas with the 3.1 manifest schema in place of the
+  3.0 one, plus `transcription-work.schema.json`.
+- When the count is above zero, the archive has `data/transcription-work.json`, listed in `contents` with
+  role `transcriptionWork`. When the count is zero, the file is absent, like the other optional data files.
+- The partial transcript stays on its note in `notes.json`. A recording that is still being captured is
+  still refused, and so is a job whose phase the reader would not understand.
+
+Each record in `transcriptionWork` describes one job:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | The job's ID. |
+| `entryId` | The audio note the job transcribes. At most one record per note. |
+| `status` | `queued`, `retry` or `paused`. |
+| `sourcePhase` | The sending app's job phase. `queued` comes from `QUEUED`, `RUNNING`, `INSTALLING_MODEL` or a stale `COMPLETED` (the recording changed after the job finished); `retry` from `RETRY`; `paused` from `REFINING`, where a partial transcript exists. |
+| `generation` | `mediaRevision` (the sending app's opaque revision string), and `originalFileSHA256` and `plaintextSHA256`, which must both equal the SHA-256 of the note's original in `data/media.json`. Work that covers other bytes is refused. |
+| `baseTranscriptRevision` | The transcript revision the job builds on, or `null`. |
+| `retryAt` | `null`, or `{"kind": "nativeDate", "referenceSeconds": n}`: seconds since 2001-01-01T00:00:00Z, kept as the exact binary64 value the sending app stored. |
+| `attempts` | How many attempts the job has made. |
+
+Provider diagnostics, such as an error message from a speech service, are never written.
 
 ## Checking the implementation
 

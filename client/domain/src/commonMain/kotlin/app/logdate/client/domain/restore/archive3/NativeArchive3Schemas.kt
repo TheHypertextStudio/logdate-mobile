@@ -1,6 +1,6 @@
 package app.logdate.client.domain.restore.archive3
 
-/** Canonical native Apple archive 3.0 schemas, shared byte-for-byte on the wire. */
+/** Canonical native archive 3.x schemas, shared byte-for-byte with the Apple app on the wire. */
 internal object NativeArchive3Schemas {
     val documents: Map<String, String> =
         mapOf(
@@ -21,4 +21,25 @@ internal object NativeArchive3Schemas {
             "profile" to
                 """{"${'$'}schema":"https://json-schema.org/draft/2020-12/schema","title":"LogDate export profile","type":"object","required":["profile"],"properties":{"profile":{"type":"object","properties":{"displayName":{"type":"string"},"birthday":{"anyOf":[{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}${'$'}"},{"${'$'}ref":"#/${'$'}defs/instant"}]},"bio":{"type":"string"},"originalBio":{"type":"string"},"createdAt":{"${'$'}ref":"#/${'$'}defs/instant"},"updatedAt":{"${'$'}ref":"#/${'$'}defs/instant"}},"additionalProperties":false}},"${'$'}defs":{"instant":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})${'$'}"}},"additionalProperties":false}""",
         )
+
+    /**
+     * Archive 3.1 adds unfinished transcription work. It keeps every 3.0 document except the
+     * manifest, which records version 3.1 and a `transcriptionWork` count.
+     */
+    val documents31: Map<String, String> =
+        documents +
+            mapOf(
+                "manifest" to
+                    """{"${'$'}schema":"https://json-schema.org/draft/2020-12/schema","title":"LogDate export manifest","type":"object","required":["format","schemaVersion","exportedAt","exportTimeZone","generator","owner","scope","counts","contents"],"properties":{"format":{"const":"logdate-export"},"schemaVersion":{"const":"3.1"},"exportedAt":{"${'$'}ref":"#/${'$'}defs/instant"},"exportTimeZone":{"type":"string","minLength":1},"generator":{"type":"object","required":["name","version"],"properties":{"name":{"type":"string"},"version":{"type":"string"}},"additionalProperties":false},"owner":{"type":"object","properties":{"displayName":{"type":"string"}},"additionalProperties":false},"scope":{"type":"object","required":["complete"],"properties":{"complete":{"type":"boolean"},"dateRange":{"type":"object","properties":{"from":{"${'$'}ref":"#/${'$'}defs/instant"},"to":{"${'$'}ref":"#/${'$'}defs/instant"}},"additionalProperties":false},"omitted":{"type":"array","items":{"type":"object","required":["category","reason"],"properties":{"category":{"type":"string","enum":["journals","notes","drafts","editorDrafts","media","profile","places","locationHistory","transcripts","audioTags","people","events","rewinds","postcards","stickers","healthSnapshots","favorites","journalCovers","profilePhoto","settings"]},"reason":{"type":"string","enum":["notRequested","outsideDateRange","unreadable","notYetSupported"]}},"additionalProperties":false}}},"additionalProperties":false},"counts":{"type":"object","required":["journals","notes","drafts","media","places","locationSamples","hasProfile","transcriptionWork"],"properties":{"journals":{"type":"integer","minimum":0},"notes":{"type":"integer","minimum":0},"drafts":{"type":"integer","minimum":0},"media":{"type":"integer","minimum":0},"places":{"type":"integer","minimum":0},"semanticPlaces":{"type":"integer","minimum":0},"locationSamples":{"type":"integer","minimum":0},"hasProfile":{"type":"boolean"},"transcriptionWork":{"type":"integer","minimum":0}},"additionalProperties":false},"contents":{"type":"array","items":{"type":"object","required":["role","path","mediaType"],"properties":{"role":{"type":"string","enum":["readme","journals","notes","drafts","places","profile","locationHistory","mediaInventory","checksums","readableIndex","transcriptionWork"]},"path":{"${'$'}ref":"#/${'$'}defs/path"},"mediaType":{"type":"string","minLength":1},"schema":{"${'$'}ref":"#/${'$'}defs/path"}},"additionalProperties":false}}},"${'$'}defs":{"instant":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})${'$'}"},"path":{"type":"string","minLength":1,"maxLength":120,"pattern":"^(?!/)(?!.*(^|/)\\.\\.?(/|${'$'}))[^\\\\:*?\"<>|\\u0000-\\u001f]+${'$'}"}},"additionalProperties":false}""",
+                "transcription-work" to
+                    """{"${'$'}schema":"https://json-schema.org/draft/2020-12/schema","title":"LogDate export unfinished transcription work","type":"object","required":["transcriptionWork"],"properties":{"transcriptionWork":{"type":"array","items":{"${'$'}ref":"#/${'$'}defs/work"}}},"${'$'}defs":{"uuid":{"type":"string","pattern":"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}${'$'}"},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}${'$'}"},"nativeDate":{"type":"object","required":["kind","referenceSeconds"],"properties":{"kind":{"const":"nativeDate"},"referenceSeconds":{"type":"number"}},"additionalProperties":false},"work":{"type":"object","required":["id","entryId","status","sourcePhase","generation","baseTranscriptRevision","retryAt","attempts"],"properties":{"id":{"${'$'}ref":"#/${'$'}defs/uuid"},"entryId":{"${'$'}ref":"#/${'$'}defs/uuid"},"status":{"type":"string","enum":["queued","retry","paused"]},"sourcePhase":{"type":"string","enum":["QUEUED","RUNNING","INSTALLING_MODEL","COMPLETED","RETRY","REFINING"]},"generation":{"type":"object","required":["mediaRevision","originalFileSHA256","plaintextSHA256"],"properties":{"mediaRevision":{"type":"string"},"originalFileSHA256":{"${'$'}ref":"#/${'$'}defs/sha256"},"plaintextSHA256":{"${'$'}ref":"#/${'$'}defs/sha256"}},"additionalProperties":false},"baseTranscriptRevision":{"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},"retryAt":{"anyOf":[{"${'$'}ref":"#/${'$'}defs/nativeDate"},{"type":"null"}]},"attempts":{"type":"integer","minimum":0}},"allOf":[{"if":{"properties":{"status":{"const":"queued"}}},"then":{"properties":{"sourcePhase":{"enum":["QUEUED","RUNNING","INSTALLING_MODEL","COMPLETED"]}}}},{"if":{"properties":{"status":{"const":"retry"}}},"then":{"properties":{"sourcePhase":{"const":"RETRY"}}}},{"if":{"properties":{"status":{"const":"paused"}}},"then":{"properties":{"sourcePhase":{"const":"REFINING"}}}}],"additionalProperties":false}},"additionalProperties":false}""",
+            )
+
+    /** The pinned schema set for a native schema version, or null for a version this app cannot read. */
+    fun forVersion(version: String): Map<String, String>? =
+        when (version) {
+            "3.0" -> documents
+            "3.1" -> documents31
+            else -> null
+        }
 }

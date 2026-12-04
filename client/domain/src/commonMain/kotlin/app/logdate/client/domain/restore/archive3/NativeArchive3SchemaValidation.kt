@@ -19,10 +19,11 @@ internal object NativeArchive3SchemaValidation {
     fun document(
         name: String,
         text: String,
+        schemas: Map<String, String> = NativeArchive3Schemas.documents,
     ): JsonObject {
         ArchiveJsonKeyValidation.requireUnique(text)
         val value = Json.parseToJsonElement(text)
-        val schema = Json.parseToJsonElement(NativeArchive3Schemas.documents.getValue(name)).jsonObject
+        val schema = Json.parseToJsonElement(schemas.getValue(name)).jsonObject
         validate(value, schema, schema)
         return value as? JsonObject ?: throw IllegalArgumentException("Invalid native archive document")
     }
