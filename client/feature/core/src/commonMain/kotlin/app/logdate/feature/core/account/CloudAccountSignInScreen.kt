@@ -1,4 +1,5 @@
 @file:Suppress("ktlint:standard:function-naming")
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.core.account
 
@@ -13,7 +14,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import app.logdate.ui.step.StepHeroIcon
+import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
 import app.logdate.ui.step.StepSecondaryButton
@@ -129,7 +133,7 @@ fun CloudAccountSignInContent(
                 } else {
                     stringResource(Res.string.server_domain_sign_in_hint, serverDisplayName)
                 },
-            hero = { StepHeroIcon(Icons.Rounded.Cloud) },
+            hero = { StepHeroIcon(Icons.Rounded.Cloud, mark = StepMark(MaterialShapes.Puffy)) },
             headerAlignment = Alignment.CenterHorizontally,
             actions = {
                 StepPrimaryButton(

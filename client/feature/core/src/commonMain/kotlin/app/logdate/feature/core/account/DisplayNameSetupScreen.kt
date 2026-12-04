@@ -1,4 +1,5 @@
 @file:Suppress("ktlint:standard:function-naming", "ktlint:standard:no-wildcard-imports")
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.core.account
 
@@ -8,6 +9,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +22,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import app.logdate.ui.step.StepHeroIcon
+import app.logdate.ui.step.StepMark
+import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepProgress
 import app.logdate.ui.step.StepScaffold
@@ -81,7 +86,7 @@ private fun DisplayNameSetupContent(
             modifier = modifier,
             supportingText = stringResource(Res.string.account_display_name_description),
             progress = StepProgress(current = 1, total = 3),
-            hero = { StepHeroIcon(Icons.Rounded.Badge) },
+            hero = { StepHeroIcon(Icons.Rounded.Badge, mark = StepMark(MaterialShapes.Slanted, StepMarkTone.Tertiary)) },
             headerAlignment = Alignment.CenterHorizontally,
             actions = {
                 StepPrimaryButton(

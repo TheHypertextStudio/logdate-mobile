@@ -1,4 +1,5 @@
 @file:Suppress("ktlint:standard:function-naming", "ktlint:standard:no-wildcard-imports", "ktlint:standard:max-line-length")
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.core.account
 
@@ -9,6 +10,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +24,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.step.StepHeroIcon
+import app.logdate.ui.step.StepMark
+import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepProgress
 import app.logdate.ui.step.StepScaffold
@@ -114,7 +119,7 @@ private fun UsernameSetupContent(
             modifier = modifier,
             supportingText = stringResource(Res.string.account_username_network_address_description),
             progress = if (stepCount > 0) StepProgress(current = stepNumber, total = stepCount) else null,
-            hero = { StepHeroIcon(Icons.Rounded.AlternateEmail) },
+            hero = { StepHeroIcon(Icons.Rounded.AlternateEmail, mark = StepMark(MaterialShapes.Cookie7Sided, StepMarkTone.Secondary)) },
             headerAlignment = Alignment.CenterHorizontally,
             // The host is part of the name being chosen, so this is where it is named and where it
             // can be changed. It is one quiet line: almost everyone leaves it as it is.
