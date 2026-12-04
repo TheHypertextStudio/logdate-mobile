@@ -210,7 +210,6 @@ internal class PostgreSQLIdentityAdoptionSourceInventory(
         rows: ResultSet,
         table: IdentityAdoptionSourceTable,
         limit: Int,
-        exact: Boolean = false,
     ): Pair<List<IdentityAdoptionSourceItem>, List<String>?> {
         val items = mutableListOf<IdentityAdoptionSourceItem>()
         var bytes = 0L
