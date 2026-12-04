@@ -84,10 +84,9 @@
       "title": "Quiet Save",
       "classes": [
         "app.logdate.client.e2e.QuietSaveRuntimeE2ETest",
-        "app.logdate.client.e2e.QuietSaveRecoveryE2ETest",
         "app.logdate.client.e2e.QuietSaveAudioRetentionTest"
       ],
-      "elsewhere": ""
+      "elsewhere": "Recovery after the app is stopped mid-recording (QuietSaveRecoveryE2ETest runs in two phases and needs a driver that stops the app between them): no CI lane runs it yet. Run it by hand on an emulator as docs/features/quiet-save.md describes."
     },
     {
       "id": "public-trust",
