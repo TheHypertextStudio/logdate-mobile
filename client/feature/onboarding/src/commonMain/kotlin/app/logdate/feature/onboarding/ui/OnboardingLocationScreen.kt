@@ -2,15 +2,17 @@
     "ktlint:standard:function-naming",
     "ktlint:standard:no-wildcard-imports",
 )
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.onboarding.ui
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,8 +26,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import app.logdate.client.permissions.rememberLocationPermissionState
 import app.logdate.ui.step.StepHeroIcon
+import app.logdate.ui.step.StepMark
+import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
+import app.logdate.ui.step.StepSecondaryButton
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.coroutines.launch
 import logdate.client.feature.onboarding.generated.resources.*
@@ -111,7 +116,7 @@ fun OnboardingLocationContent(
         onBack = onBack,
         modifier = Modifier.testTag(ONBOARDING_LOCATION_ROOT_TAG),
         supportingText = stringResource(Res.string.onboarding_location_body),
-        hero = { StepHeroIcon(Icons.Rounded.Explore) },
+        hero = { StepHeroIcon(Icons.Rounded.Explore, mark = StepMark(MaterialShapes.PuffyDiamond, StepMarkTone.Tertiary)) },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
             StepPrimaryButton(
@@ -120,13 +125,12 @@ fun OnboardingLocationContent(
                 busy = isSaving,
                 modifier = Modifier.testTag(ONBOARDING_LOCATION_ENABLE_TAG),
             )
-            TextButton(
+            StepSecondaryButton(
+                text = stringResource(Res.string.onboarding_location_not_now),
                 onClick = onSkip,
                 enabled = !isSaving,
                 modifier = Modifier.testTag(ONBOARDING_LOCATION_SKIP_TAG),
-            ) {
-                Text(stringResource(Res.string.onboarding_location_not_now))
-            }
+            )
             OnboardingActionError(errorMessage)
         },
     ) {

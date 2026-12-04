@@ -2,6 +2,7 @@
     "ktlint:standard:function-naming",
     "ktlint:standard:no-wildcard-imports",
 )
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.onboarding.ui
 
@@ -12,9 +13,10 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.WbTwilight
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,8 +38,10 @@ import app.logdate.client.domain.dayboundary.HealthConnectStatus
 import app.logdate.client.domain.dayboundary.reduceHealthConnectGateState
 import app.logdate.client.permissions.rememberHealthConnectPermissionState
 import app.logdate.ui.step.StepHeroIcon
+import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
+import app.logdate.ui.step.StepSecondaryButton
 import app.logdate.ui.theme.LogDateTheme
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.launch
@@ -234,7 +238,7 @@ fun OnboardingDayBoundariesContent(
         onBack = onBack,
         modifier = Modifier.testTag(ONBOARDING_DAY_BOUNDARIES_ROOT_TAG),
         supportingText = stringResource(Res.string.onboarding_day_boundaries_body),
-        hero = { StepHeroIcon(Icons.Rounded.Bedtime) },
+        hero = { StepHeroIcon(Icons.Rounded.Bedtime, mark = StepMark(MaterialShapes.Arch)) },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
             StepPrimaryButton(
@@ -244,13 +248,12 @@ fun OnboardingDayBoundariesContent(
                 enabled = gateState.kind != HealthConnectGateKind.CHECKING,
                 modifier = Modifier.testTag(ONBOARDING_DAY_BOUNDARIES_ENABLE_TAG),
             )
-            TextButton(
+            StepSecondaryButton(
+                text = stringResource(Res.string.onboarding_day_boundaries_not_now),
                 onClick = onSkip,
                 enabled = !isSaving,
                 modifier = Modifier.testTag(ONBOARDING_DAY_BOUNDARIES_SKIP_TAG),
-            ) {
-                Text(stringResource(Res.string.onboarding_day_boundaries_not_now))
-            }
+            )
             OnboardingActionError(errorMessage)
         },
     ) {

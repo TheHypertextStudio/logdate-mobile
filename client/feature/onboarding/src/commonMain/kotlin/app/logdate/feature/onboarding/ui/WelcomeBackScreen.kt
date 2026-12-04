@@ -1,6 +1,7 @@
 @file:Suppress(
     "ktlint:standard:function-naming",
 )
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.onboarding.ui
 
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,6 +42,7 @@ import app.logdate.feature.onboarding.flow.OnboardingStep
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.step.StepHero
+import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepScaffoldDefaults
 import app.logdate.ui.theme.LogDateTheme
 import app.logdate.ui.theme.Spacing
@@ -179,7 +183,7 @@ private fun WelcomeBackBodyPane(modifier: Modifier = Modifier) {
 
 @Composable
 private fun WelcomeBackMonogram(name: String) {
-    StepHero {
+    StepHero(mark = StepMark(MaterialShapes.Clover8Leaf)) {
         Text(
             text = name.trim().firstOrNull()?.uppercase() ?: "",
             style = MaterialTheme.typography.displaySmall,

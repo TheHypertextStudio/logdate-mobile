@@ -2,20 +2,18 @@
 
 package app.logdate.ui.step
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,11 +21,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
@@ -35,25 +31,19 @@ import androidx.compose.ui.unit.dp
 
 private val HeroSize = 88.dp
 private val HeroIconSize = 44.dp
+private val BusyIndicatorSize = 32.dp
 
-/** A tonal circle for a [StepScaffold] hero, holding an icon, a monogram, or similar mark. */
+/**
+ * A [StepScaffold] hero: the step's [mark] holding an icon, a monogram, or a similar sign. The mark
+ * grows out of a circle into its own shape as the step appears.
+ */
 @Composable
 fun StepHero(
     modifier: Modifier = Modifier,
+    mark: StepMark = StepMark.Default,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Box(
-        modifier =
-            modifier
-                .size(HeroSize)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimaryContainer) {
-            content()
-        }
-    }
+    StepMarkSurface(mark = mark, size = HeroSize, modifier = modifier, content = content)
 }
 
 /** A [StepHero] holding a single icon. The icon is decorative; the step title carries meaning. */
@@ -61,8 +51,9 @@ fun StepHero(
 fun StepHeroIcon(
     icon: ImageVector,
     modifier: Modifier = Modifier,
+    mark: StepMark = StepMark.Default,
 ) {
-    StepHero(modifier = modifier) {
+    StepHero(modifier = modifier, mark = mark) {
         Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(HeroIconSize))
     }
 }
@@ -71,9 +62,9 @@ fun StepHeroIcon(
  * The main action of a step: one wide, tall button that changes shape under the finger.
  *
  * Every step uses this for its main action, so it is the same size and in the same place from one
- * step to the next. While [busy], the label keeps its place at zero alpha under a spinner, so the
- * button never changes size and nothing around it shifts. The label stays in the semantics tree
- * for screen readers.
+ * step to the next. While [busy], the label keeps its place at zero alpha under the expressive
+ * loading indicator, so the button never changes size and nothing around it shifts. The label
+ * stays in the semantics tree for screen readers.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -100,9 +91,8 @@ fun StepPrimaryButton(
                 modifier = Modifier.alpha(if (busy) 0f else 1f),
             )
             if (busy) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    strokeWidth = 2.dp,
+                LoadingIndicator(
+                    modifier = Modifier.size(BusyIndicatorSize),
                     color = LocalContentColor.current,
                 )
             }
@@ -145,11 +135,12 @@ fun StepSecondaryButton(
 }
 
 /**
- * The one line of text a step asks for: a filled, rounded field with no outline and no underline.
+ * The text a step asks for: a filled, rounded field with no outline and no underline.
  *
  * Every step that asks for something uses this, so a field looks the same from one step to the
- * next. It takes the same slots as a Material text field. [containerColor] is for a field that
- * sits on something other than the step's own background.
+ * next. It takes the same slots as a Material text field. It holds one line unless [singleLine] is
+ * false, when it grows from [minLines] to [maxLines]. [containerColor] is for a field that sits on
+ * something other than the step's own background.
  */
 @Composable
 fun StepTextField(
@@ -168,6 +159,9 @@ fun StepTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
 ) {
     TextField(
         value = value,
@@ -182,7 +176,9 @@ fun StepTextField(
         suffix = suffix,
         supportingText = supportingText,
         isError = isError,
-        singleLine = true,
+        singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         shape = MaterialTheme.shapes.large,
