@@ -27,14 +27,17 @@ import app.logdate.ui.theme.LogDateTheme
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import java.io.File
 import kotlin.uuid.Uuid
 
 @RunWith(AndroidJUnit4::class)
 class EditorAudioBlockE2ETest {
-    @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(composeRule).around(ComposeFailureEvidenceRule(composeRule))
 
     @Test
     fun `compact editor audio block exposes playback route controls`() {
