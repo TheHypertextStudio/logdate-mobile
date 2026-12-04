@@ -97,17 +97,44 @@ def record(manifest, results, commit, device, run_url, version_code):
     return "\n".join(lines) + "\n", verdicts
 
 
+def check_journey(manifest, results, journey_id):
+    """Print one journey's verdict and whether its job should pass.
+
+    Gradle reports success when the instrumentation process crashes partway or when no test ran,
+    so the journey job checks its own results the same way the record does.
+    """
+    journey = next((item for item in manifest["journeys"] if item["id"] == journey_id), None)
+    if journey is None:
+        print(f"No journey '{journey_id}' in the manifest.", file=sys.stderr)
+        return 1
+    classes, failures, _ = tally(Path(results) / journey_id)
+    result = verdict(journey["classes"], classes)
+    print(f"{journey['title']}: {result} ({total(classes, 'passed')} passed, {total(classes, 'failed')} failed)")
+    for name in failures:
+        print(f"  failed: {name}")
+    for name in journey["classes"]:
+        if classes.get(name, {}).get("passed", 0) == 0:
+            print(f"  passed no test: {name}")
+    return 0 if result in (OBSERVED, ELSEWHERE) else 1
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--results", required=True)
-    parser.add_argument("--commit", required=True)
-    parser.add_argument("--device", required=True)
-    parser.add_argument("--run-url", required=True)
+    parser.add_argument("--check-journey", help="check one journey's results and write no record")
+    parser.add_argument("--commit")
+    parser.add_argument("--device")
+    parser.add_argument("--run-url")
     parser.add_argument("--version-code", default="")
-    parser.add_argument("--output", required=True)
+    parser.add_argument("--output")
     args = parser.parse_args(argv)
     manifest = json.loads(Path(args.manifest).read_text())
+    if args.check_journey:
+        return check_journey(manifest, args.results, args.check_journey)
+    missing = [flag for flag in ("commit", "device", "run_url", "output") if not getattr(args, flag)]
+    if missing:
+        parser.error("the record needs " + ", ".join("--" + flag.replace("_", "-") for flag in missing))
     text, verdicts = record(
         manifest, args.results, args.commit, args.device, args.run_url, args.version_code
     )
