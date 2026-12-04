@@ -153,8 +153,8 @@ internal object NativeArchive3SourceCensus {
                     add("noteCaptureActivity")
                 }
             }
-            // A handwriting note has no archive 3 block type.
-            if (hasUnexpectedValue(database, "text_notes", "content_format", listOf("text"), false)) add("handwritingNote")
+            // Archive 3.2 carries handwriting; any other format has no archive note type.
+            if (hasUnexpectedValue(database, "text_notes", "content_format", listOf("text", "handwriting"), false)) add("noteContentFormat")
             if (
                 hasUnexpectedValue(
                     database,
@@ -228,22 +228,20 @@ internal object NativeArchive3SourceCensus {
             if (hasUnexpectedValue(database, "location_logs", "capture_source", LocationCaptureSource.entries.map { it.name }, false)) {
                 add("locationCaptureSource")
             }
-            // The archive 3 location sample has no field for these readings. ingestion_seq only orders local uploads.
-            val details = listOf("provider", "speed_accuracy_mps", "vertical_accuracy_meters", "elapsed_realtime_nanos")
-            if (hasAnyValue(database, "location_logs", details)) add("locationCaptureDetail")
+            // Archive 3.2 carries provider and the reading accuracies. ingestion_seq only orders local uploads.
+            // An empty provider has no archive value (the schema requires at least one character).
+            if (database.query("SELECT 1 FROM location_logs WHERE provider = '' LIMIT 1").use { it.moveToFirst() }) {
+                add("locationProvider")
+            }
         }
 
+    /** Archive 3.2 carries a place category; an empty one has no archive value. */
     fun unrepresentedPlaceFields(database: SupportSQLiteDatabase): Set<String> =
-        if (hasAnyValue(database, "user_places", listOf("category"))) setOf("userPlaceCategory") else emptySet()
-
-    private fun hasAnyValue(
-        database: SupportSQLiteDatabase,
-        table: String,
-        columns: List<String>,
-    ): Boolean {
-        val predicate = columns.joinToString(" OR ") { "$it IS NOT NULL" }
-        return database.query("SELECT 1 FROM $table WHERE $predicate LIMIT 1").use { it.moveToFirst() }
-    }
+        if (database.query("SELECT 1 FROM user_places WHERE category = '' LIMIT 1").use { it.moveToFirst() }) {
+            setOf("userPlaceCategory")
+        } else {
+            emptySet()
+        }
 
     fun hasUnresolvedNotePlace(database: SupportSQLiteDatabase): Boolean =
         listOf("text_notes", "image_notes", "audio_notes", "video_notes").any { table ->
