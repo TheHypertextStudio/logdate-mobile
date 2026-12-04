@@ -32,6 +32,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import java.io.File
 import kotlin.time.Clock
@@ -39,8 +40,10 @@ import kotlin.uuid.Uuid
 
 @RunWith(AndroidJUnit4::class)
 class LibraryMediaDetailVideoE2ETest {
-    @get:Rule
     val composeRule = createAndroidComposeRule<VideoPlaybackHostActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(composeRule).around(ComposeFailureEvidenceRule(composeRule))
 
     @Test
     fun `compact video detail shows presenter output route controls`() {

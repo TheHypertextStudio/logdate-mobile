@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.koin.core.context.GlobalContext
 import java.io.File
 import kotlin.test.assertEquals
@@ -47,7 +48,10 @@ import kotlin.uuid.Uuid
 
 /** Blank production editor, real Android IME, and real draft storage. No entry fixtures. */
 class EntryFocusDraftJourneyTest {
-    @get:Rule val compose = createEmptyComposeRule()
+    val compose = createEmptyComposeRule()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(compose).around(ComposeFailureEvidenceRule(compose))
 
     @Test(timeout = 240_000)
     fun typedTextAndDrawnInkSurviveDraftReopen() {
@@ -329,6 +333,7 @@ class EntryFocusDraftJourneyTest {
         visible: Boolean = true,
     ) {
         val dialogsBefore = EmulatorPlatformDialogRunListener.dismissedCount
+
         fun keyboardMatches(): Boolean {
             var shown = false
             scenario.onActivity {
