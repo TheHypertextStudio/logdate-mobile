@@ -7,6 +7,8 @@ import app.logdate.feature.core.account.di.blueskySignInFeatureModule
 import app.logdate.feature.core.export.DesktopExportLauncher
 import app.logdate.feature.core.export.DesktopMediaSourceOpener
 import app.logdate.feature.core.export.ExportLauncher
+import app.logdate.feature.core.feedback.DesktopFeedbackComposer
+import app.logdate.feature.core.feedback.FeedbackComposer
 import app.logdate.feature.core.restore.DesktopRestoreLauncher
 import app.logdate.feature.core.restore.RestoreLauncher
 import app.logdate.feature.core.settings.ui.DesktopDiagnosticArchiveExporter
@@ -30,6 +32,7 @@ actual val corePlatformModule: Module =
         single<ExportLauncher> { DesktopExportLauncher() }
         single<RestoreLauncher> { DesktopRestoreLauncher() }
         single<DiagnosticArchiveExporter> { DesktopDiagnosticArchiveExporter() }
+        single<FeedbackComposer> { DesktopFeedbackComposer() }
 
         single(named("supportsSystemSearchVisibilityToggle")) { false }
     }
