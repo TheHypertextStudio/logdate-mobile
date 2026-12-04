@@ -9,7 +9,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
-import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import app.logdate.client.MainActivity
@@ -108,10 +107,11 @@ class UiFlowRecordingTest {
             await(By.text("Personal"), "the Settings list")
             hold(2_000)
             // Settings is one list; scroll through every group to its end.
-            for (page in 0 until 16) {
+            // A slow drag moves this list only a row or two, so each step is a short fling.
+            for (page in 0 until 24) {
                 if (device.hasObject(By.text("About LogDate"))) break
-                device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 0.7f) ?: swipeUp()
-                hold(700)
+                swipeVertically(fromY = device.displayHeight * 4 / 5, toY = device.displayHeight / 5, steps = 12)
+                hold(600)
             }
             hold(2_000)
         }
@@ -221,7 +221,8 @@ class UiFlowRecordingTest {
     private fun swipeVertically(
         fromY: Int,
         toY: Int,
-    ) = device.swipe(device.displayWidth / 2, fromY, device.displayWidth / 2, toY, 40)
+        steps: Int = 40,
+    ) = device.swipe(device.displayWidth / 2, fromY, device.displayWidth / 2, toY, steps)
 
     /** Holds the screen still long enough for a viewer to read it. */
     private fun hold(millis: Long = 1_200) = SystemClock.sleep(millis)
