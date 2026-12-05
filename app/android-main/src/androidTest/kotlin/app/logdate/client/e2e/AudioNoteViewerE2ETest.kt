@@ -33,6 +33,7 @@ import app.logdate.ui.theme.LogDateTheme
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -40,8 +41,10 @@ import kotlin.uuid.Uuid
 
 @RunWith(AndroidJUnit4::class)
 class AudioNoteViewerE2ETest {
-    @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(composeRule).around(ComposeFailureEvidenceRule(composeRule))
 
     private val noteId = Uuid.parse("00000000-0000-0000-0000-000000009291")
 
@@ -91,7 +94,9 @@ class AudioNoteViewerE2ETest {
                                 durationMs = 182_000L,
                                 createdAt = Clock.System.now(),
                                 context = audioContext(),
-                                playbackState = AudioPlaybackUiState(progress = 0.38f, isPlaying = true),
+                                // Paused: while a recording plays, the viewer hides its controls after a few seconds,
+                                // and the output chip is one of them.
+                                playbackState = AudioPlaybackUiState(progress = 0.38f, isPlaying = false),
                             ),
                         onGoBack = {},
                     )
@@ -123,7 +128,7 @@ class AudioNoteViewerE2ETest {
         AudioPlaybackState(
             currentlyPlayingId = noteId,
             currentUri = "content://logdate/audio/viewer.m4a",
-            isPlaying = true,
+            isPlaying = false,
             progress = 0.38f,
             duration = 182_000L.milliseconds,
             displayInfo =
