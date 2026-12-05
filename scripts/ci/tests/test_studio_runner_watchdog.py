@@ -186,3 +186,7 @@ class MainFirstTests(unittest.TestCase):
 
     def test_a_run_that_failed_is_not_resumed(self):
         self.assertFalse(watchdog.should_resume(pr_run(conclusion="failure"), [hosted(status="completed")], True, NOW))
+
+    def test_a_paused_run_whose_required_job_reported_still_resumes(self):
+        jobs = [hosted(status="completed", steps=[]), hosted(status="completed", name="required", steps=[{}])]
+        self.assertTrue(watchdog.should_resume(pr_run(conclusion="cancelled"), jobs, True, NOW))
