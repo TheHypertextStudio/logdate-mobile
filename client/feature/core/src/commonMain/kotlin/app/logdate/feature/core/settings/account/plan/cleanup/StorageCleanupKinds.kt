@@ -3,9 +3,9 @@
 package app.logdate.feature.core.settings.account.plan.cleanup
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Notes
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
@@ -73,7 +73,7 @@ internal fun StoredKind.icon(): ImageVector =
         StoredKind.Photos -> Icons.Rounded.Image
         StoredKind.Videos -> Icons.Rounded.Videocam
         StoredKind.Recordings -> Icons.Rounded.Mic
-        StoredKind.WrittenEntries -> Icons.Rounded.Notes
+        StoredKind.WrittenEntries -> Icons.AutoMirrored.Rounded.Notes
     }
 
 /** The same shape each kind has on the Storage screen. */

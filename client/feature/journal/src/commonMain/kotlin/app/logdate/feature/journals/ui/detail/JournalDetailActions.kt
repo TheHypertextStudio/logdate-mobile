@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -172,7 +172,7 @@ internal fun JournalDetailBookSummaryPane(
             )
             LocalHomeScreenPins.current?.takeIf { it.canPin }?.let { pins ->
                 JournalDetailPaneAction(
-                    icon = Icons.Rounded.AddToHomeScreen,
+                    icon = Icons.AutoMirrored.Rounded.AddToHomeScreen,
                     label = stringResource(Res.string.journal_add_to_home_screen),
                     onClick = { pins.pinJournal(uiState.journalId, uiState.title) },
                 )

@@ -6,6 +6,7 @@ import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.flavours.gfm.GFMElementTypes
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes
+import org.intellij.markdown.parser.CancellationToken
 import org.intellij.markdown.parser.MarkdownParser
 
 class MarkdownDocument internal constructor(
@@ -19,7 +20,11 @@ class MarkdownDocument internal constructor(
 
 /** Parses once for editing, compact previews, and full reading on every Compose platform. */
 fun parseMarkdownDocument(source: String): MarkdownDocument {
-    val root = MarkdownParser(GFMFlavourDescriptor()).buildMarkdownTreeFromString(source)
+    // Typed as CharSequence to pick the parser's current overload over the deprecated String one.
+    val text: CharSequence = source
+    val root =
+        MarkdownParser(GFMFlavourDescriptor(), cancellationToken = CancellationToken.NonCancellable)
+            .buildMarkdownTreeFromString(text)
     return MarkdownDocumentBuilder(source).build(root)
 }
 
