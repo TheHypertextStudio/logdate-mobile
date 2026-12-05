@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsSection
@@ -92,12 +92,13 @@ internal fun ProfilePersonalInformationSection(
         var bioDraft by rememberSaveable(profile.editableBio) { mutableStateOf(profile.editableBio.orEmpty()) }
         if (editingBio) {
             Column(modifier = Modifier.padding(Spacing.lg)) {
-                OutlinedTextField(
+                FilledTextField(
                     value = bioDraft,
                     onValueChange = { bioDraft = it },
                     label = { Text(stringResource(Res.string.profile_bio_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3,
+                    singleLine = false,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                     IconButton(onClick = { editingBio = false }) {
