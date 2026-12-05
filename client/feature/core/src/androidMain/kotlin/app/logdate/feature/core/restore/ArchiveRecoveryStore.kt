@@ -82,13 +82,18 @@ internal class ArchiveRecoveryStore(
         source: File,
         options: ImportOptions,
         label: String,
+        takeSource: Boolean = false,
     ): ArchiveRecoveryRecord {
         read(id)?.let { existing ->
             check(existing.scope == scope) { "Archive recovery scope changed" }
             return existing.copy(options = options).also(::save)
         }
         val generation = Uuid.random().toString()
-        atomicWrite(sourceFile(id, generation)) { output -> source.inputStream().use { it.copyTo(output) } }
+        // A restore's own copy of the archive moves in rather than being written a second time,
+        // so a large archive needs room for one copy, not two.
+        if (!takeSource || !moveIn(source, sourceFile(id, generation))) {
+            atomicWrite(sourceFile(id, generation)) { output -> source.inputStream().use { it.copyTo(output) } }
+        }
         return ArchiveRecoveryRecord(
             id,
             scope,
@@ -191,6 +196,20 @@ internal class ArchiveRecoveryStore(
 
     private companion object {
         val recordLock = Any()
+    }
+
+    private fun moveIn(
+        source: File,
+        destination: File,
+    ): Boolean {
+        if (destination.parentFile?.mkdirs() != true && destination.parentFile?.isDirectory != true) return false
+        return try {
+            FileOutputStream(source, true).use { it.fd.sync() }
+            Files.move(source.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            true
+        } catch (_: java.io.IOException) {
+            false
+        }
     }
 
     private fun atomicWrite(
