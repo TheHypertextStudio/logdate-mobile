@@ -187,6 +187,23 @@ class MainFirstTests(unittest.TestCase):
     def test_a_run_that_failed_is_not_resumed(self):
         self.assertFalse(watchdog.should_resume(pr_run(conclusion="failure"), [hosted(status="completed")], True, NOW))
 
+    def test_a_paused_run_whose_always_aggregator_ran_after_the_cancel_still_resumes(self):
+        jobs = [
+            hosted(status="completed") | {"conclusion": "cancelled", "completed_at": "2026-11-23T19:00:00Z"},
+            hosted(status="completed", name="Acceptance record", steps=[{}])
+            | {"conclusion": "failure", "started_at": "2026-11-23T19:20:00Z", "completed_at": "2026-11-23T19:20:10Z"},
+        ]
+        self.assertTrue(watchdog.should_resume(pr_run(conclusion="cancelled"), jobs, True, NOW))
+
+    def test_a_job_that_ran_before_the_cancel_keeps_the_run_cancelled(self):
+        jobs = [
+            hosted(status="completed", steps=[{}])
+            | {"conclusion": "cancelled", "started_at": "2026-11-23T18:50:00Z", "completed_at": "2026-11-23T19:00:00Z"},
+            hosted(status="completed", name="Acceptance record", steps=[{}])
+            | {"conclusion": "failure", "started_at": "2026-11-23T19:20:00Z", "completed_at": "2026-11-23T19:20:10Z"},
+        ]
+        self.assertFalse(watchdog.should_resume(pr_run(conclusion="cancelled"), jobs, True, NOW))
+
     def test_a_paused_run_whose_required_job_reported_still_resumes(self):
         jobs = [hosted(status="completed", steps=[]), hosted(status="completed", name="required", steps=[{}])]
         self.assertTrue(watchdog.should_resume(pr_run(conclusion="cancelled"), jobs, True, NOW))
