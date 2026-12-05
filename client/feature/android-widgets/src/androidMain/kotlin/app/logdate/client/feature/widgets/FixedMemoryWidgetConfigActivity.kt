@@ -26,9 +26,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Notes
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
@@ -78,7 +78,7 @@ private const val LOAD_MORE_THRESHOLD = 10
 private const val SEARCH_THRESHOLD = 8
 
 class FixedMemoryWidgetConfigActivity : SecureWidgetConfigActivity() {
-    internal override val widgetSetupTarget = WidgetSetupTarget.PINNED_MEMORY
+    override val widgetSetupTarget = WidgetSetupTarget.PINNED_MEMORY
     private val notesRepository: JournalNotesRepository by inject()
     private val transcriptionRepository: TranscriptionRepository by inject()
     private val userStateRepository: UserStateRepository by inject()
@@ -238,7 +238,7 @@ private fun FixedMemorySetup(
                                         val icon =
                                             when (content.kind) {
                                                 WidgetEntryKind.AUDIO -> Icons.Rounded.Mic
-                                                WidgetEntryKind.TEXT -> Icons.Rounded.Notes
+                                                WidgetEntryKind.TEXT -> Icons.AutoMirrored.Rounded.Notes
                                                 else -> Icons.Rounded.PhotoLibrary
                                             }
                                         Icon(
