@@ -25,7 +25,7 @@ class WorkingJournalPassphraseTest {
                 val context = mockk<Context> { every { filesDir } returns directory }
                 val oldBackup =
                     File(directory, "db_recovery/passphrase_backup").apply {
-                        parentFile.mkdirs()
+                        parentFile?.mkdirs()
                         writeText(Base64.encode(original))
                     }
                 val secure = mockk<SecureStorage>(relaxed = true)

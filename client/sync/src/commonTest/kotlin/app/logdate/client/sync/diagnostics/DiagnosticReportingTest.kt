@@ -6,6 +6,7 @@ import app.logdate.shared.model.diagnostics.DiagnosticPhase
 import app.logdate.shared.model.diagnostics.SyncDiagnosticEvent
 import app.logdate.shared.model.diagnostics.SyncDiagnosticReport
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -15,6 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DiagnosticReportingTest {
     private class Storage : DiagnosticStorage {
         var value: String? = null

@@ -10,6 +10,7 @@ import app.logdate.client.sync.metadata.PendingOperation
 import app.logdate.client.sync.metadata.UploadScope
 import app.logdate.shared.config.DefaultLogDateConfigRepository
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -17,6 +18,7 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RecoveryOutboxScopeTest {
     @Test
     fun `waiting recovery enqueue keeps its captured owner and server after a scope change`() =

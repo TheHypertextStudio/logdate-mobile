@@ -20,7 +20,7 @@ class SelectionTransformTest {
     @Test
     fun `select element sets selected id`() {
         val elementId = Uuid.random()
-        var selectedId: Uuid?
+        val selectedId: Uuid?
 
         // Simulate onElementTap callback
         selectedId = elementId

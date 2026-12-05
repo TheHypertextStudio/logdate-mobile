@@ -22,7 +22,6 @@ import app.logdate.client.feature.widgets.WidgetInstanceSettings
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import kotlinx.coroutines.runBlocking
-import kotlinx.datetime.Instant
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
@@ -30,6 +29,7 @@ import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 @RunWith(AndroidJUnit4::class)
 class WidgetSetupScreenshotsTest {

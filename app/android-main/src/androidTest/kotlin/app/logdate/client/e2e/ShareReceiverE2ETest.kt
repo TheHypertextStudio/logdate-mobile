@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import androidx.core.content.IntentCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -100,16 +101,10 @@ class ShareReceiverE2ETest {
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 
         assertEquals(Intent.ACTION_CHOOSER, startedActivityIntent.action)
-        val shareIntent =
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                startedActivityIntent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
-            } else {
-                @Suppress("DEPRECATION")
-                startedActivityIntent.getParcelableExtra(Intent.EXTRA_INTENT)
-            }
+        val shareIntent = IntentCompat.getParcelableExtra(startedActivityIntent, Intent.EXTRA_INTENT, Intent::class.java)
         assertNotNull(shareIntent)
         assertEquals(Intent.ACTION_SEND, shareIntent.action)
-        assertEquals(qrCodeUri, shareIntent.getParcelableExtra(Intent.EXTRA_STREAM))
+        assertEquals(qrCodeUri, IntentCompat.getParcelableExtra(shareIntent, Intent.EXTRA_STREAM, Uri::class.java))
         assertEquals(sharedLink, shareIntent.getStringExtra(Intent.EXTRA_TEXT))
     }
 }

@@ -6,6 +6,7 @@ import app.logdate.shared.config.PrivacyScopeEpoch
 import app.logdate.shared.model.diagnostics.DiagnosticOutcome
 import app.logdate.shared.model.diagnostics.DiagnosticPhase
 import app.logdate.shared.model.diagnostics.SyncDiagnosticEvent
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -14,10 +15,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DiagnosticReportingControllerTest {
-    private class Storage :
-        DiagnosticStorage,
-        PrivacyEpochStorage {
+    private class Storage : DiagnosticStorage {
         var value: String? = null
 
         override suspend fun read() = value
@@ -31,13 +31,23 @@ class DiagnosticReportingControllerTest {
         }
     }
 
+    private class EpochStorage : PrivacyEpochStorage {
+        var epoch: String? = null
+
+        override suspend fun read() = epoch
+
+        override suspend fun write(epoch: String) {
+            this.epoch = epoch
+        }
+    }
+
     private val owner = UploadScope("owner-a", "https://private-a.invalid")
     private val failed = SyncDiagnosticEvent(DiagnosticPhase.APPLY, DiagnosticOutcome.FAILED)
 
     @Test
     fun `off and preconsent queued events stay local while new consent permits only new failures`() =
         runTest {
-            val epoch = PrivacyScopeEpoch(Storage())
+            val epoch = PrivacyScopeEpoch(EpochStorage())
             epoch.initialize()
             var sends = 0
             val controller =
@@ -76,7 +86,7 @@ class DiagnosticReportingControllerTest {
     @Test
     fun `unsupported servers never offer consent or send reports`() =
         runTest {
-            val epoch = PrivacyScopeEpoch(Storage())
+            val epoch = PrivacyScopeEpoch(EpochStorage())
             var sends = 0
             val controller =
                 DiagnosticReportingController(

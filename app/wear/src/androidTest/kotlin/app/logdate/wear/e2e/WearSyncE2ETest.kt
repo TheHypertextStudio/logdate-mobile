@@ -51,7 +51,7 @@ class WearSyncE2ETest {
         assertTrue(restored is JournalNote.Audio)
         assertEquals(noteId, restored.uid)
         assertEquals(4200, restored.durationMs)
-        assertEquals(note.mediaRef, (restored as JournalNote.Audio).mediaRef)
+        assertEquals(note.mediaRef, restored.mediaRef)
     }
 
     @Test
@@ -221,9 +221,8 @@ class WearSyncE2ETest {
         assertEquals(watchNote.creationTimestamp, phoneReceivedNote.creationTimestamp)
         assertEquals(watchNote.lastUpdated, phoneReceivedNote.lastUpdated)
         assertTrue(phoneReceivedNote is JournalNote.Audio)
-        val audioNote = phoneReceivedNote as JournalNote.Audio
-        assertEquals(watchNote.mediaRef, audioNote.mediaRef)
-        assertEquals(watchNote.durationMs, audioNote.durationMs)
+        assertEquals(watchNote.mediaRef, phoneReceivedNote.mediaRef)
+        assertEquals(watchNote.durationMs, phoneReceivedNote.durationMs)
     }
 
     // =======================================================================

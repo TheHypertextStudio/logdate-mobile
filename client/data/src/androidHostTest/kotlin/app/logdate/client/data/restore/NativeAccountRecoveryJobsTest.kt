@@ -3,6 +3,7 @@ package app.logdate.client.data.restore
 import android.app.Application
 import android.app.job.JobInfo
 import android.app.job.JobScheduler
+import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -11,6 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -26,7 +28,12 @@ class NativeAccountRecoveryJobsTest {
         assertTrue(scheduleNativeAccountRecovery(context, request))
         val job = assertNotNull(context.getSystemService(JobScheduler::class.java).allPendingJobs.singleOrNull())
         assertTrue(job.isPersisted)
-        assertEquals(JobInfo.NETWORK_TYPE_ANY, job.networkType)
+        // JobInfo.NETWORK_TYPE_ANY: any internet connection, not only an unmetered, unroaming or cellular one.
+        val network = assertNotNull(job.requiredNetwork)
+        assertTrue(network.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
+        assertFalse(network.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
+        assertFalse(network.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING))
+        assertFalse(network.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR))
         assertEquals(false, job.isRequireCharging)
         assertEquals(JobInfo.BACKOFF_POLICY_EXPONENTIAL, job.backoffPolicy)
         assertEquals(Json.encodeToString(request), job.extras.getString("request"))
