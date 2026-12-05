@@ -9,32 +9,52 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class QuietSaveReturnTest {
     @Test
-    fun `acknowledgement is consumed when shown even if the visit ends early`() =
+    fun `a visit that ends while the message is showing leaves it for the next visit`() =
         runTest {
             val host = SnackbarHostState()
             var consumed = 0
             val visit = launch { showQuietSaveReturn(host, "Saved", "Open draft") { consumed++ } }
             runCurrent()
             assertNotNull(host.currentSnackbarData)
-            assertEquals(1, consumed)
+            assertEquals(0, consumed)
             visit.cancel()
             runCurrent()
-            assertEquals(1, consumed)
+            assertNull(host.currentSnackbarData)
+            assertEquals(0, consumed)
+
+            val nextVisit = launch { showQuietSaveReturn(host, "Saved", "Open draft") { consumed++ } }
+            runCurrent()
+            assertEquals("Saved", host.currentSnackbarData?.visuals?.message)
+            nextVisit.cancel()
         }
 
     @Test
-    fun `consumption leaves the draft action available`() =
+    fun `dismissing the message acknowledges it once`() =
         runTest {
             val host = SnackbarHostState()
             var consumed = 0
             var result: SnackbarResult? = null
             launch { result = showQuietSaveReturn(host, "Saved", "Open draft") { consumed++ } }
             runCurrent()
+            host.currentSnackbarData!!.dismiss()
+            runCurrent()
+            assertEquals(SnackbarResult.Dismissed, result)
             assertEquals(1, consumed)
+        }
+
+    @Test
+    fun `opening the draft from the message acknowledges it once`() =
+        runTest {
+            val host = SnackbarHostState()
+            var consumed = 0
+            var result: SnackbarResult? = null
+            launch { result = showQuietSaveReturn(host, "Saved", "Open draft") { consumed++ } }
+            runCurrent()
             host.currentSnackbarData!!.performAction()
             runCurrent()
             assertEquals(SnackbarResult.ActionPerformed, result)

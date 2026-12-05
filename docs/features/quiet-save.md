@@ -15,6 +15,8 @@ return can explain that the recording was saved last night. Bedtime wording uses
 sleep information already available to LogDate; Quiet Save does not request health
 access or infer that you fell asleep from a quiet microphone. Without reliable
 bedtime context, it uses a neutral message. Older recordings use a date.
+The message stays until it times out, you close it, or you open the draft from it.
+If you leave Home before then, it shows again the next time you come back.
 
 ## Recording preferences
 
@@ -62,8 +64,9 @@ speech, sustained sound, interrupted input, and resets. Recording lifecycle test
 cover preparation before microphone capture, checkpointing, overlapping stop
 requests, failed storage, and notification ordering. Draft tests cover atomic
 writes, account ownership, repeated recovery, retained content, and acknowledgement
-persistence. Return-message tests cover a single acknowledgement and a working
-Open draft action in phone and tablet workspaces.
+persistence. Return-message tests cover acknowledgement only after the message
+times out, is dismissed or opens the draft, a message that returns when the visit
+ends early, and a working Open draft action in phone and tablet workspaces.
 
 `QuietSaveRuntimeE2ETest` exercises native capture on an Android emulator, a locked
 screen, a playable saved file, the notification's Open draft action, Back to Home

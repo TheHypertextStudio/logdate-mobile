@@ -10,7 +10,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,10 +25,7 @@ import app.logdate.client.repository.journals.JournalNote
 import app.logdate.util.formatDateLocalized
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -150,18 +146,22 @@ internal fun QuietSaveReturnEffect(
     }
 }
 
+/**
+ * Shows Home's return message and acknowledges it once the person has had it: when it times out,
+ * is dismissed, or its Open draft action is used.
+ *
+ * A visit that ends while the message is still on screen leaves it unacknowledged, so the next Home
+ * shows it again. Leaving Home, the app going to the background, or Home being composed again
+ * during a navigation transition all end the visit. Acknowledging as soon as the host took the
+ * message lost it whenever that Home was replaced before anyone saw it.
+ */
 internal suspend fun showQuietSaveReturn(
     host: SnackbarHostState,
     message: String,
     actionLabel: String,
     acknowledge: suspend () -> Unit,
-): SnackbarResult =
-    coroutineScope {
-        val shown =
-            async(start = CoroutineStart.UNDISPATCHED) {
-                host.showSnackbar(message, actionLabel, withDismissAction = true, duration = SnackbarDuration.Long)
-            }
-        snapshotFlow { host.currentSnackbarData }.first { it?.visuals?.message == message }
-        acknowledge()
-        shown.await()
-    }
+): SnackbarResult {
+    val result = host.showSnackbar(message, actionLabel, withDismissAction = true, duration = SnackbarDuration.Long)
+    acknowledge()
+    return result
+}
