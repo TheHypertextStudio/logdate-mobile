@@ -1,3 +1,4 @@
+@file:kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.editor.ui.video
@@ -36,9 +37,10 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -672,9 +674,8 @@ private fun VideoPickerCard(
                 }
 
                 ManagedMediaSelectionState.Importing -> {
-                    CircularProgressIndicator(
+                    LoadingIndicator(
                         modifier = Modifier.size(28.dp),
-                        strokeWidth = 2.5.dp,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(

@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.editor.handoff
@@ -18,8 +19,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -95,7 +97,7 @@ fun HandoffDraftArrivalContent(
                     }
 
                     else -> {
-                        CircularProgressIndicator(modifier = Modifier.size(StatusSize))
+                        LoadingIndicator(modifier = Modifier.size(StatusSize))
                         Message(
                             title = stringResource(Res.string.handoff_waiting_title),
                             body = stringResource(Res.string.handoff_waiting_body),

@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.editor.ui.image
@@ -20,8 +21,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -170,9 +172,8 @@ internal fun ImagePickerBrowser(
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     ImagePickerMessageCard(
                         icon = {
-                            CircularProgressIndicator(
+                            LoadingIndicator(
                                 modifier = Modifier.size(28.dp),
-                                strokeWidth = 2.5.dp,
                             )
                         },
                         message = stringResource(Res.string.adding_selected_photo),
@@ -210,9 +211,8 @@ internal fun ImagePickerBrowser(
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     ImagePickerMessageCard(
                         icon = {
-                            CircularProgressIndicator(
+                            LoadingIndicator(
                                 modifier = Modifier.size(28.dp),
-                                strokeWidth = 2.5.dp,
                             )
                         },
                         message = stringResource(Res.string.loading_recent_photos),

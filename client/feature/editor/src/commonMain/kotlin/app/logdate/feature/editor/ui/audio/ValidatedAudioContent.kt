@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.editor.ui.audio
@@ -6,7 +7,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,7 +70,7 @@ internal fun ValidatedAudioContent(
                     style = MaterialTheme.typography.titleMedium,
                 )
                 if (knownDurationMs > 0) Text(formatMediaDuration(knownDurationMs, true), style = MaterialTheme.typography.labelLarge)
-                CircularProgressIndicator()
+                LoadingIndicator()
             }
         } else {
             AudioUnavailableContent(knownDurationMs, onRetry = { retry++ })
