@@ -3,10 +3,10 @@ package app.logdate.client.e2e
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.AndroidComposeTestRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -43,10 +43,11 @@ class MainActivityRecreationE2ETest {
     @Test
     fun `entry editor remains open across activity recreation`() {
         // The row of ways to add something comes in once the entry has loaded.
+        // The tools ignore taps until their entrance settles, so wait for Write to be enabled.
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithContentDescription("Write").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodes(hasContentDescription("Write") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithContentDescription("Write").performClick()
+        composeRule.onNode(hasContentDescription("Write") and isEnabled()).performClick()
         waitForTag("editor_text_input")
 
         composeRule.onNodeWithTag("editor_text_input").performTextInput("Keep me in the editor")

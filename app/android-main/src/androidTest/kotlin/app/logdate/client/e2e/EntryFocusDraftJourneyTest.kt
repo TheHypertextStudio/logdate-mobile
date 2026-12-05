@@ -8,7 +8,9 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.activity.BackEventCompat
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -157,6 +159,15 @@ class EntryFocusDraftJourneyTest {
                     compose.onNodeWithText(text).assertIsDisplayed()
                     predictiveBack(scenario, "02d-text-back-commit", commit = true)
                     compose.onNodeWithTag("entry_mode_overview").assertIsDisplayed()
+                    // With a memory on the page the overview offers Add to entry; the ways to capture
+                    // come with the new memory it opens, and ignore taps until their entrance settles.
+                    compose.waitUntil(5_000) {
+                        compose.onAllNodes(hasText("Add to entry") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+                    }
+                    compose.onNode(hasText("Add to entry") and isEnabled()).performClick()
+                    compose.waitUntil(5_000) {
+                        compose.onAllNodes(hasContentDescription("Handwrite") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+                    }
                     compose.mainClock.autoAdvance = false
                     compose.onNodeWithContentDescription("Handwrite").performClick()
                     compose.mainClock.advanceTimeBy(64)
