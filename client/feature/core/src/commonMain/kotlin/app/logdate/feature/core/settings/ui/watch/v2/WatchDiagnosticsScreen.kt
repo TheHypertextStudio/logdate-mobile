@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material.icons.rounded.WatchOff
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -525,6 +526,7 @@ private fun DiagnosticFixButton(
         onClick = { onFix(fix) },
         enabled = !busy,
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        shapes = ButtonDefaults.shapes(),
     ) {
         Text(stringResource(fix.label()))
     }

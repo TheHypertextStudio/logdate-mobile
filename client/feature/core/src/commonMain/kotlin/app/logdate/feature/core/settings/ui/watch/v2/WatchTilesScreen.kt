@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui.watch.v2
@@ -6,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -219,7 +222,11 @@ fun WatchMicrophoneScreen(
         item {
             MaterialContainer(Modifier.padding(horizontal = Spacing.lg)) {
                 Text(stringResource(Res.string.watch_v2_microphone_fix), Modifier.padding(Spacing.md))
-                TextButton(onClick = onOpenWatch, enabled = !sendingRequest) { Text(stringResource(Res.string.watch_v2_fix_open)) }
+                TextButton(
+                    onClick = onOpenWatch,
+                    enabled = !sendingRequest,
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(Res.string.watch_v2_fix_open)) }
                 requestFailure?.let { WatchRequestFailureMessage(it, Modifier.padding(Spacing.md)) }
             }
         }

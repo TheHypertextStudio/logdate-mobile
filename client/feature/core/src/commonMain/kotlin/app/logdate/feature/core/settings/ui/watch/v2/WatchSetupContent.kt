@@ -64,7 +64,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
@@ -1374,7 +1375,7 @@ private fun WatchSetupAction(
 }
 
 /**
- * Turnkey step screen using Material 3's collapsing [LargeTopAppBar] so the step's real title owns
+ * Turnkey step screen using Material 3 Expressive's collapsing [LargeFlexibleTopAppBar] so the step's real title owns
  * the header cleanly instead of stacking a generic bar title above a second headline.
  */
 @Composable
@@ -1405,7 +1406,7 @@ internal fun WatchFlowScaffold(
         val titleModifier = if (announce) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
         val navigationIcon: @Composable () -> Unit = {
             if (onBack != null) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(UiRes.string.common_back))
                 }
             }
@@ -1430,7 +1431,7 @@ internal fun WatchFlowScaffold(
                         scrollBehavior = scrollBehavior,
                     )
                 } else {
-                    LargeTopAppBar(
+                    LargeFlexibleTopAppBar(
                         title = {
                             Text(
                                 text = title,
@@ -1683,7 +1684,7 @@ private fun WatchPresencePill(
             }
         }
         onSwitch?.let { switch ->
-            TextButton(onClick = switch) {
+            TextButton(onClick = switch, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(Res.string.watch_setup_switch_watch))
             }
         }

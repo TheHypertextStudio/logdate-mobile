@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
@@ -7,7 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -136,12 +139,13 @@ internal fun HealthConnectGateCard(
                         }
                     },
                     enabled = !isRequestInFlight,
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(stringResource(labelRes))
                 }
             }
             if (showDisableAction) {
-                TextButton(onClick = onDisableSleepBased, enabled = !isChangingPreference) {
+                TextButton(onClick = onDisableSleepBased, enabled = !isChangingPreference, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(Res.string.day_schedule_health_turn_off))
                 }
             }
@@ -241,12 +245,12 @@ internal fun TimePickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = { onConfirm(state.hour) }) {
+            TextButton(onClick = { onConfirm(state.hour) }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(UiRes.string.common_confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(UiRes.string.common_cancel))
             }
         },

@@ -1,8 +1,11 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
 
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -192,8 +195,18 @@ private fun SwitchBackDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.journal_storage_switch_back_dialog_title)) },
         text = { Text(stringResource(Res.string.journal_storage_switch_back_dialog_message)) },
-        confirmButton = { Button(onClick = onConfirm) { Text(stringResource(Res.string.journal_storage_switch_back)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiRes.string.common_cancel)) } },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(Res.string.journal_storage_switch_back)) }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(UiRes.string.common_cancel)) }
+        },
     )
 }
 

@@ -18,8 +18,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.FilledTextField
 
 private val HeroSize = 88.dp
 private val HeroIconSize = 44.dp
@@ -135,7 +134,7 @@ fun StepSecondaryButton(
 }
 
 /**
- * The text a step asks for: a filled, rounded field with no outline and no underline.
+ * The text a step asks for: a [FilledTextField], so a field looks the same in every step.
  *
  * Every step that asks for something uses this, so a field looks the same from one step to the
  * next. It takes the same slots as a Material text field. It holds one line unless [singleLine] is
@@ -163,7 +162,7 @@ fun StepTextField(
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
 ) {
-    TextField(
+    FilledTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
@@ -176,22 +175,11 @@ fun StepTextField(
         suffix = suffix,
         supportingText = supportingText,
         isError = isError,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        containerColor = containerColor,
         singleLine = singleLine,
         minLines = minLines,
         maxLines = maxLines,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        shape = MaterialTheme.shapes.large,
-        colors =
-            TextFieldDefaults.colors(
-                focusedContainerColor = containerColor,
-                unfocusedContainerColor = containerColor,
-                disabledContainerColor = containerColor,
-                errorContainerColor = containerColor,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-                errorIndicatorColor = Color.Transparent,
-            ),
     )
 }

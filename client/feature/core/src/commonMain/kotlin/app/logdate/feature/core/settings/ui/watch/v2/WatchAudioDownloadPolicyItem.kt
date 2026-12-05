@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui.watch.v2
@@ -5,6 +6,8 @@ package app.logdate.feature.core.settings.ui.watch.v2
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,7 +66,12 @@ internal fun WatchAudioDownloadPolicyItem(
             },
             confirmButton = {
             },
-            dismissButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(Res.string.watch_library_days_cancel)) } },
+            dismissButton = {
+                TextButton(
+                    onClick = { choosing = false },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(Res.string.watch_library_days_cancel)) }
+            },
         )
     }
 }

@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui.devices
@@ -6,7 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Watch
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -90,7 +93,7 @@ fun LinkedDeviceRows(
 
         is LinkedDevicesUiState.Failed -> {
             SimpleSettingsItem(title = loadFailureMessage(state.failure), description = null) {
-                TextButton(onClick = onRetry) { Text(stringResource(UiRes.string.common_try_again)) }
+                TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_try_again)) }
             }
         }
 
@@ -142,7 +145,7 @@ fun LinkedDeviceNoticeMessage(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                TextButton(onClick = onDismiss) { Text(stringResource(UiRes.string.common_dismiss)) }
+                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_dismiss)) }
             }
 
             is LinkedDeviceNotice.ClearedUnsent -> {
@@ -153,7 +156,7 @@ fun LinkedDeviceNoticeMessage(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                TextButton(onClick = onDismiss) { Text(stringResource(UiRes.string.common_dismiss)) }
+                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_dismiss)) }
             }
 
             is LinkedDeviceNotice.RemoveFailed -> {
@@ -163,7 +166,10 @@ fun LinkedDeviceNoticeMessage(
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                TextButton(onClick = { onRetryRemove(notice.deviceId) }) { Text(stringResource(UiRes.string.common_try_again)) }
+                TextButton(
+                    onClick = { onRetryRemove(notice.deviceId) },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(UiRes.string.common_try_again)) }
             }
         }
     }

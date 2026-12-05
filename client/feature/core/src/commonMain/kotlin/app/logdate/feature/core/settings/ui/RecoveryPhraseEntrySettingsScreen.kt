@@ -12,12 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +41,7 @@ import androidx.lifecycle.viewModelScope
 import app.logdate.client.sync.RecoverIdentityUseCase
 import app.logdate.client.sync.RecoveryPhraseVerificationException
 import app.logdate.client.sync.RecoveryPhraseVerificationReason
+import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.theme.Spacing
 import io.github.aakira.napier.Napier
@@ -206,6 +207,7 @@ internal fun RecoveryPhraseEntrySettingsContent(
                     },
                     enabled = !isSubmitting,
                     modifier = Modifier.fillMaxWidth(),
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(stringResource(Res.string.recovery_phrase_entry_settings_submit))
                 }
@@ -230,7 +232,7 @@ internal fun RecoveryPhraseWordFields(
                     rowWords.forEachIndexed { colIndex, word ->
                         val index = rowIndex * columns + colIndex
                         val last = index == words.lastIndex
-                        OutlinedTextField(
+                        FilledTextField(
                             value = word,
                             onValueChange = { onWordChange(index, it) },
                             label = { Text(stringResource(Res.string.recovery_phrase_entry_word_number, index + 1)) },

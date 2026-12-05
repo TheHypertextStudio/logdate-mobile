@@ -63,7 +63,11 @@ class KmpLibraryPluginTest {
             """
             rootProject.name = "kmp-library-test"
             dependencyResolutionManagement {
-                repositories { google(); mavenCentral() }
+                repositories {
+                    google()
+                    maven("https://maven-central.storage-download.googleapis.com/maven2/")
+                    mavenCentral()
+                }
                 versionCatalogs {
                     create("libs") {
                         version("android-compileSdk", "36")

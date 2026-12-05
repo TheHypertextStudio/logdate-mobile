@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.restore
@@ -6,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -106,7 +109,7 @@ internal fun RestoreSuccessCard(
             iconTint = statusTint,
         )
         if (needsAction) {
-            Button(onClick = onRecoverMedia, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = onRecoverMedia, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(if (summary.canResume) Res.string.restore_resume_import else Res.string.restore_recover_media))
             }
         }
@@ -151,11 +154,11 @@ internal fun RestoreSuccessCard(
                 ),
         )
         if (needsAction) {
-            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End), shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(UiRes.string.common_done))
             }
         } else {
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(UiRes.string.common_done))
             }
         }

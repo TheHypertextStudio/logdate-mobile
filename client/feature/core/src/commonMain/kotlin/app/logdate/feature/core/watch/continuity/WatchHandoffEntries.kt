@@ -3,6 +3,7 @@
 package app.logdate.feature.core.watch.continuity
 
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
@@ -109,7 +110,7 @@ fun EntryProviderScope<NavKey>.watchHandoffEntries(
             }
             if (state != WatchHandoffUiState.Waiting) {
                 item {
-                    Button(onClick = { retry++ }) { Text(stringResource(Res.string.watch_handoff_retry)) }
+                    Button(onClick = { retry++ }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.watch_handoff_retry)) }
                 }
             }
         }

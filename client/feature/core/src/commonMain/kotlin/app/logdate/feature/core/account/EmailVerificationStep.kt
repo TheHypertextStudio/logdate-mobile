@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.MailOutline
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -101,6 +102,7 @@ fun EmailVerificationStep(
                     Button(
                         onClick = onContinue,
                         modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(stringResource(Res.string.email_verification_continue_button))
                     }
@@ -110,12 +112,14 @@ fun EmailVerificationStep(
                     Button(
                         onClick = onVerifyClick,
                         modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(stringResource(Res.string.email_verification_verify_button))
                     }
                     OutlinedButton(
                         onClick = onSkip,
                         modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(stringResource(Res.string.email_verification_skip_button))
                     }

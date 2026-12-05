@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.account
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -144,7 +147,7 @@ fun CloudAccountOnboardingScreen(
             title = { Text(stringResource(Res.string.sign_in_help_title)) },
             text = { Text(stringResource(Res.string.sign_in_help_body)) },
             confirmButton = {
-                TextButton(onClick = { showRecoveryInfo.value = false }) {
+                TextButton(onClick = { showRecoveryInfo.value = false }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(UiRes.string.common_dismiss))
                 }
             },
@@ -160,12 +163,12 @@ fun CloudAccountOnboardingScreen(
             title = { Text(stringResource(Res.string.account_adopt_local_data_title)) },
             text = { Text(stringResource(Res.string.account_adopt_local_data_body)) },
             confirmButton = {
-                TextButton(onClick = { viewModel.signInAdoptingLocalData(pendingUsername) }) {
+                TextButton(onClick = { viewModel.signInAdoptingLocalData(pendingUsername) }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(Res.string.account_adopt_local_data_confirm))
                 }
             },
             dismissButton = {
-                TextButton(onClick = viewModel::dismissLocalDataAdoption) {
+                TextButton(onClick = viewModel::dismissLocalDataAdoption, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(UiRes.string.common_cancel))
                 }
             },

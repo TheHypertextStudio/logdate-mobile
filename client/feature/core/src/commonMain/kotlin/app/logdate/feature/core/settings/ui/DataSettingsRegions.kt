@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +35,7 @@ internal fun AccountLoadingRegion(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         if (failed) {
             Text(stringResource(Res.string.data_state_account_failed), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = onRetry) { Text(stringResource(Res.string.data_state_retry)) }
+            TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.data_state_retry)) }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 LoadingIndicator(Modifier.size(20.dp))
@@ -66,7 +67,7 @@ internal fun QuotaSettingsRegion(
 
             is QuotaAvailability.Unavailable -> {
                 Text(stringResource(Res.string.data_state_quota_failed), color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = onRetry) { Text(stringResource(Res.string.data_state_retry)) }
+                TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.data_state_retry)) }
             }
         }
     }

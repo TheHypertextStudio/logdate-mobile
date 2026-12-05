@@ -247,7 +247,7 @@ internal fun DataTransferProgressCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = onCancel) {
+                TextButton(onClick = onCancel, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(UiRes.string.common_cancel))
                 }
             }
@@ -432,6 +432,7 @@ internal fun OperationFailureCard(
                     onClick = onContactSupport,
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),
                     contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Icon(
                         Icons.Rounded.SupportAgent,
@@ -448,12 +449,13 @@ internal fun OperationFailureCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(UiRes.string.common_dismiss))
                 }
                 Button(
                     onClick = onRetry,
                     modifier = Modifier.padding(start = Spacing.sm),
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(actionLabel)
                 }

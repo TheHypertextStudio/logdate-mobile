@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
@@ -10,7 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -204,7 +207,11 @@ fun DayBoundarySettingsContent(
                             Text(stringResource(Res.string.day_schedule_fallback_time_description))
                         },
                         trailingContent = {
-                            TextButton(onClick = { showTimePicker = true }, enabled = fallbackWrite !is DaySettingWriteState.Saving) {
+                            TextButton(
+                                onClick = { showTimePicker = true },
+                                enabled = fallbackWrite !is DaySettingWriteState.Saving,
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
                                 Text(
                                     text = formatHour(fallbackStartHour),
                                     style = MaterialTheme.typography.titleMedium,
@@ -299,6 +306,7 @@ fun DayBoundarySettingsContent(
                                     TextButton(
                                         onClick = { showTimePicker = true },
                                         enabled = fallbackWrite !is DaySettingWriteState.Saving,
+                                        shapes = ButtonDefaults.shapes(),
                                     ) {
                                         Text(
                                             text = formatHour(fallbackStartHour),

@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.export
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -269,6 +271,7 @@ private fun ExportConfigActions(
         TextButton(
             onClick = onDismiss,
             enabled = buttonsEnabled,
+            shapes = ButtonDefaults.shapes(),
         ) {
             Text(stringResource(UiRes.string.common_cancel))
         }
@@ -276,6 +279,7 @@ private fun ExportConfigActions(
             onClick = onConfirm,
             enabled = buttonsEnabled && hasAnySelected,
             modifier = Modifier.padding(start = Spacing.sm),
+            shapes = ButtonDefaults.shapes(),
         ) {
             Text(stringResource(Res.string.export))
         }
