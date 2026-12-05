@@ -65,7 +65,7 @@ import org.koin.android.ext.android.inject
 import kotlin.time.Clock
 
 class NewEntryWidgetConfigActivity : SecureWidgetConfigActivity() {
-    internal override val widgetSetupTarget = WidgetSetupTarget.PHOTO_PROMPT
+    override val widgetSetupTarget = WidgetSetupTarget.PHOTO_PROMPT
     private val mediaManager: MediaManager by inject()
     private val userStateRepository: UserStateRepository by inject()
 
@@ -160,7 +160,7 @@ private fun NewEntrySetup(
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val photoUri = previewState.photoUri
-                    val photoBitmap = remember(photoUri) { photoUri?.let { loadScaledThumbnail(context, it)?.asImageBitmap() } }
+                    val photoBitmap = remember(photoUri) { loadScaledThumbnail(context, photoUri)?.asImageBitmap() }
                     val photoPainter = photoBitmap?.let(::BitmapPainter) ?: painterResource(R.drawable.widget_photo_sample)
                     val systemRadius = systemWidgetCornerRadiusDp(context)
                     for ((option, label) in listOf(

@@ -10,6 +10,8 @@ import app.logdate.shared.model.ServerProtocolFeature
 import kotlinx.serialization.json.Json
 import java.net.URI
 
+private val restoredDescriptorJson = Json { ignoreUnknownKeys = true }
+
 /** Rejects incomplete or cross-origin restored configuration before contacting any server. */
 internal fun nativeRestoreConfiguration(preferences: Preferences): PinnedLogDateConfigRepository? =
     runCatching {
@@ -20,7 +22,7 @@ internal fun nativeRestoreConfiguration(preferences: Preferences): PinnedLogDate
         require(parsed.path.isNullOrEmpty() || parsed.path == "/")
         val descriptor =
             preferences[stringPreferencesKey("server_descriptor")]?.let {
-                Json { ignoreUnknownKeys = true }.decodeFromString<ServerDescriptor>(it)
+                restoredDescriptorJson.decodeFromString<ServerDescriptor>(it)
             }
         val canonical = origin.trimEnd('/')
         if (descriptor != null) {

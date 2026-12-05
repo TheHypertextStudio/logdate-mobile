@@ -179,25 +179,23 @@ class GoogleWearDataLayerClient(
             withTimeoutOrNull(audioTransferTimeoutMs) {
                 suspendCancellableCoroutine { continuation ->
                     var completed = false
-                    lateinit var callback: ChannelClient.ChannelCallback
                     val scope = CoroutineScope(coroutineScope.coroutineContext + SupervisorJob() + ioDispatcher)
-
-                    fun finish(success: Boolean) {
-                        if (completed) return
-                        completed = true
-                        scope.cancel()
-                        runCatching {
-                            channelClient.unregisterChannelCallback(callback)
-                        }.onFailure { error ->
-                            Napier.w("Failed to unregister channel callback for $transferPath", error)
-                        }
-                        if (continuation.isActive) {
-                            continuation.resume(success)
-                        }
-                    }
-
-                    callback =
+                    val callback =
                         object : ChannelClient.ChannelCallback() {
+                            fun finish(success: Boolean) {
+                                if (completed) return
+                                completed = true
+                                scope.cancel()
+                                runCatching {
+                                    channelClient.unregisterChannelCallback(this)
+                                }.onFailure { error ->
+                                    Napier.w("Failed to unregister channel callback for $transferPath", error)
+                                }
+                                if (continuation.isActive) {
+                                    continuation.resume(success)
+                                }
+                            }
+
                             override fun onChannelOpened(channel: ChannelClient.Channel) {
                                 if (channel.path != transferPath) return
 
@@ -238,7 +236,7 @@ class GoogleWearDataLayerClient(
                     scope.launch {
                         val sent = sendMessage(requestPath)
                         if (!sent) {
-                            finish(false)
+                            callback.finish(false)
                         }
                     }
                 }
