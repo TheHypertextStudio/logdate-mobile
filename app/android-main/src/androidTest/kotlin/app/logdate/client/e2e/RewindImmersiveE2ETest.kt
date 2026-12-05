@@ -62,11 +62,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import java.io.File
 
 /** Exercises production route framing and playback on Gradle Managed Devices only. */
 class RewindImmersiveE2ETest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(compose).around(ComposeFailureEvidenceRule(compose))
 
     private val folded = mutableStateOf(false)
     private val externallyPaused = mutableStateOf(true)
@@ -131,6 +135,8 @@ class RewindImmersiveE2ETest {
     }
 
     private fun advance() {
+        // Opening the story is a Navigation 3 transition; give its entry time to compose before tapping it.
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithTag("rewind_fullscreen").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("rewind_fullscreen").performTouchInput {
             click(Offset(width * 0.75f, height * 0.5f))
         }
