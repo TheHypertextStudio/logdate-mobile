@@ -329,7 +329,7 @@ private fun DeleteConfirmationCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = onDismissRequest) {
+                TextButton(onClick = onDismissRequest, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(UiRes.string.common_cancel))
                 }
                 TextButton(
@@ -338,6 +338,7 @@ private fun DeleteConfirmationCard(
                         ButtonDefaults.textButtonColors(
                             contentColor = MaterialTheme.colorScheme.error,
                         ),
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(stringResource(UiRes.string.common_delete))
                 }
