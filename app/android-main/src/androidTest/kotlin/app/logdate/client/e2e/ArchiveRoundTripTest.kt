@@ -57,6 +57,9 @@ import app.logdate.shared.model.Journal
 import app.logdate.shared.model.SerializableTextBlock
 import app.logdate.shared.model.profile.LogDateProfile
 import app.logdate.shared.model.user.UserData
+import io.github.aakira.napier.Antilog
+import io.github.aakira.napier.LogLevel
+import io.github.aakira.napier.Napier
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -613,7 +616,28 @@ class ArchiveRoundTripTest {
                                 .build(),
                         ).build()
 
-                assertIs<ListenableWorker.Result.Success>(worker.doWork())
+                // The worker turns a failure into Retry and logs only through Napier, which logcat
+                // redacts, so keep its log lines for the failure message.
+                val workerLog = mutableListOf<String>()
+                val sink =
+                    object : Antilog() {
+                        override fun performLog(
+                            priority: LogLevel,
+                            tag: String?,
+                            throwable: Throwable?,
+                            message: String?,
+                        ) {
+                            if (priority >= LogLevel.WARNING) workerLog += "$priority ${message.orEmpty()}"
+                        }
+                    }
+                Napier.base(sink)
+                val result =
+                    try {
+                        worker.doWork()
+                    } finally {
+                        Napier.takeLogarithm(sink)
+                    }
+                assertIs<ListenableWorker.Result.Success>(result, "RestoreWorker returned $result; it logged: $workerLog")
                 val restoredImage = assertIs<JournalNote.Image>(destNotesRepo.getNoteById(imageNote.uid))
                 val mediaUri = restoredImage.mediaRef
                 restoredMediaUri = mediaUri
