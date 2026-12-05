@@ -106,6 +106,10 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
+      - name: Size the managed emulator
+        uses: ./.github/actions/size-managed-emulator
+        with:
+          setup-tasks: :app:android-main:${{ env.DEVICE }}Setup
       - name: Run the journey on the managed device
         env:
           CLASSES: ${{ matrix.journey.classes }}
