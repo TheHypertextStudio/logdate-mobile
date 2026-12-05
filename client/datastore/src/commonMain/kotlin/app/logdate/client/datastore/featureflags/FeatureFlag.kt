@@ -44,7 +44,13 @@ enum class FeatureFlag(
     /** Optional account authorization; enable only after connection lifecycle acceptance. */
     ATPROTO_CONNECTION(key = "atproto_connection_enabled", defaultEnabled = false),
 
-    /** Stop quiet phone recordings and preserve them as drafts. */
+    /**
+     * Stop quiet phone recordings and preserve them as drafts.
+     *
+     * Off in shared code, because only Android phones record with Quiet Save. The Android phone app
+     * turns it on by default through its build default, which a build can set to false to withdraw it.
+     * The person's own Quiet Save setting in Voice notes stays separate from this rollout switch.
+     */
     QUIET_SAVE(key = "quiet_save_available", defaultEnabled = false),
 
     /**

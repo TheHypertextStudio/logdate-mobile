@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -18,7 +19,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import app.logdate.client.EditorActivity
-import app.logdate.client.MainActivity
 import app.logdate.client.datastore.LogdatePreferencesDataSource
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
@@ -78,8 +78,8 @@ class QuietSaveRuntimeE2ETest {
             var encoderBackpressure: QuietSaveEncoderBackpressure? = null
             try {
                 val koin = GlobalContext.get()
-                val flags = koin.get<FeatureFlagStore>()
-                flags.setEnabled(FeatureFlag.QUIET_SAVE, true)
+                // Quiet Save is available by default; the test never turns its rollout switch on.
+                assertTrue(koin.get<FeatureFlagStore>().isEnabled(FeatureFlag.QUIET_SAVE))
                 val optOut = InstrumentationRegistry.getArguments().getString("logdate.quietSaveOptOut") == "true"
                 val expectNotification = InstrumentationRegistry.getArguments().getString("logdate.quietSaveNotification") != "false"
                 if (expectNotification) {
@@ -227,31 +227,40 @@ class QuietSaveRuntimeE2ETest {
                     }
                 assertNotNull(notification)
                 assertEquals("Quiet Save", notification!!.notification.extras.getString("android.title"))
+                val journey =
+                    QuietSaveJourneyEvidence(device, if (injectEncoderBackpressure) "encoder-backpressure" else "quiet-recording") {
+                        repository
+                            .getDraft(draftId)
+                            .first()
+                            .getOrNull()
+                            ?.quietSave
+                    }
                 device.wakeUp()
                 device.openNotification()
                 val target = device.wait(Until.findObject(By.text("Quiet Save")), 10_000)
                 assertNotNull(target)
                 device.waitForIdle()
-                device.takeScreenshot(File(context.getExternalFilesDir(null), "quiet-save-notification.png"))
+                journey.capture("notification")
                 target!!.click()
                 assertTrue(device.wait(Until.hasObject(By.text(content)), 15_000))
                 device.waitForIdle()
-                device.takeScreenshot(File(context.getExternalFilesDir(null), "quiet-save-draft.png"))
+                journey.capture("draft-opened")
+                // Back keeps the reopened draft and returns to the Home underneath it, which shows the
+                // return message once and acknowledges it there.
+                // Hosted emulators take about 16 seconds to draw Home again after the editor (one frame
+                // alone took 11 seconds in run 47461498702), so the message gets a generous window and
+                // the journey records how long it took.
+                val backPressedAt = SystemClock.elapsedRealtime()
                 device.pressBack()
                 device.waitForIdle()
-                // Home marks the recording acknowledged the moment it shows the message, so read it on
-                // the Home that Back lands on. Relaunching Home after that would find nothing to say.
-                val returnedHome =
-                    if (device.currentPackageName == context.packageName) {
-                        null
-                    } else {
-                        ActivityScenario.launch<MainActivity>(
-                            context.packageManager.getLaunchIntentForPackage(context.packageName)!!,
-                        )
-                    }
-                val acknowledgement = device.wait(Until.findObject(By.text(QUIET_SAVE_RETURN_MESSAGE)), 15_000)
+                val acknowledgement = device.wait(Until.findObject(By.text(QUIET_SAVE_RETURN)), RETURN_MESSAGE_TIMEOUT_MS)
+                journey.note("return message after ${SystemClock.elapsedRealtime() - backPressedAt}ms: ${acknowledgement != null}")
+                journey.capture(if (acknowledgement == null) "home-without-acknowledgement" else "acknowledgement")
+                assertFalse(
+                    "Back from the reopened draft must keep it rather than ask to discard it",
+                    device.hasObject(By.text("Discard changes?")),
+                )
                 assertNotNull("Home must acknowledge the saved recording", acknowledgement)
-                device.takeScreenshot(File(context.getExternalFilesDir(null), "quiet-save-acknowledgement.png"))
                 device.findObject(By.text("Open draft")).click()
                 assertTrue(device.wait(Until.hasObject(By.text(content)), 15_000))
                 assertTrue(
@@ -264,10 +273,11 @@ class QuietSaveRuntimeE2ETest {
                 )
                 device.pressBack()
                 assertFalse(
-                    device.wait(Until.hasObject(By.text(QUIET_SAVE_RETURN_MESSAGE)), 2_000),
+                    "Home acknowledges a saved recording only once",
+                    device.wait(Until.hasObject(By.text(QUIET_SAVE_RETURN)), REPEAT_MESSAGE_WINDOW_MS),
                 )
+                journey.capture("home-after-acknowledgement")
                 File(audio.mediaRef).copyTo(File(context.getExternalFilesDir(null), "quiet-save-recording.m4a"), overwrite = true)
-                returnedHome?.close()
             } finally {
                 encoderBackpressure?.close()
                 durationEvidence?.close()
@@ -276,11 +286,45 @@ class QuietSaveRuntimeE2ETest {
             }
         }
 
+    /**
+     * Screenshots, window hierarchies and the saved draft's Quiet Save result at each step of the
+     * return journey, kept with the managed device's test output so a failure shows where it stopped.
+     */
+    private class QuietSaveJourneyEvidence(
+        private val device: UiDevice,
+        scenarioName: String,
+        private val outcome: suspend () -> Any?,
+    ) {
+        private val output =
+            File(
+                checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")),
+                "$scenarioName/journey",
+            ).apply { mkdirs() }
+        private val log = File(output, "journey.txt")
+
+        suspend fun capture(step: String) {
+            device.takeScreenshot(File(output, "$step.png"))
+            runCatching { device.dumpWindowHierarchy(File(output, "$step.xml")) }
+            note("$step: quietSave=${outcome()}")
+        }
+
+        fun note(line: String) {
+            Log.i("QuietSaveJourney", line)
+            log.appendText("$line\n")
+        }
+    }
+
     private companion object {
         /**
-         * Home words the return message by the time of day the recording was saved (bedtime,
-         * morning, an earlier day or neutral), so the check accepts every wording.
+         * Home's return message. Its wording follows the time of day the recording was saved (bedtime,
+         * the next morning, another day, or plain), so the test accepts every variant.
          */
-        val QUIET_SAVE_RETURN_MESSAGE: Pattern = Pattern.compile(".*Quiet Save saved your recording.*")
+        val QUIET_SAVE_RETURN: Pattern = Pattern.compile(".*Quiet Save saved your recording.*")
+
+        /** How long Back to Home may take to show the return message on a hosted emulator. */
+        const val RETURN_MESSAGE_TIMEOUT_MS = 45_000L
+
+        /** Long enough for a slow Home to show the message again if it had not been acknowledged. */
+        const val REPEAT_MESSAGE_WINDOW_MS = 20_000L
     }
 }

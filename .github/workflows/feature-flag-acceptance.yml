@@ -68,16 +68,25 @@ jobs:
             tests: >-
               app.logdate.client.e2e.osintegration.OsSurfaceScreenshotsTest#quickSettingsTilesAndLiveUpdate,app.logdate.client.e2e.osintegration.OsSurfaceScreenshotsTest#recordVoiceTileShowsRecordingWindow,app.logdate.client.e2e.osintegration.OsSurfaceScreenshotsTest#recordingBubble
             arguments: -Plogdate.skipPasskeyTestProvider=true
-          # A slow encoder must not shorten the quiet window Quiet Save keeps. The locked-capture
-          # journey runs here only with the opt-out until Home's return message is verified.
-          - lane: quiet-save
+          # Native capture of a quiet recording, saved while locked, opened from its notification, and
+          # acknowledged once by Home; on the phone, also a slow encoder that must not shorten the quiet window.
+          - lane: quiet-save-phone
             task: flagshipPhoneApi37DebugAndroidTest
-            tests: app.logdate.client.e2e.QuietSaveRuntimeE2ETest#encoderBackpressureCannotShortenTheSavedQuietWindow
+            tests: app.logdate.client.e2e.QuietSaveRuntimeE2ETest
+            arguments: ''
+          - lane: quiet-save-tablet
+            task: largeScreenTabletApi37DebugAndroidTest
+            tests: app.logdate.client.e2e.QuietSaveRuntimeE2ETest#nativeQuietRecordingIsSavedWhileLockedAndOpensFromItsNotification
             arguments: ''
           - lane: quiet-save-opt-out
             task: flagshipPhoneApi37DebugAndroidTest
             tests: app.logdate.client.e2e.QuietSaveRuntimeE2ETest#nativeQuietRecordingIsSavedWhileLockedAndOpensFromItsNotification
             arguments: -Pandroid.testInstrumentationRunnerArguments.logdate.quietSaveOptOut=true
+          # Notifications denied: Quiet Save still saves the recording and leaves it for Home to acknowledge.
+          - lane: quiet-save-no-notification
+            task: flagshipPhoneApi37DebugAndroidTest
+            tests: app.logdate.client.e2e.QuietSaveRuntimeE2ETest#nativeQuietRecordingIsSavedWhileLockedAndOpensFromItsNotification
+            arguments: -Pandroid.testInstrumentationRunnerArguments.logdate.quietSaveNotification=false
           # The journal key's Block Store copy against real Google Play services.
           - lane: platform-key-backup
             task: flagshipPhoneApi37DebugAndroidTest
