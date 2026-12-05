@@ -6,14 +6,17 @@ the background. Sound resets the timer; pausing the recording or changing the
 microphone starts a fresh quiet window.
 
 The silent **Quiet Save** notification confirms that the draft was saved. Choose
-**Open draft** to return to the recording. Notification permission is optional:
-saving still works when notifications are disabled.
+**Open draft** to return to the recording. Going back from it keeps the draft as it
+is and returns to Home. Notification permission is optional: saving still works
+when notifications are disabled.
 
 When you return to LogDate, the acknowledgement fits the time you see it. A morning
 return can explain that the recording was saved last night. Bedtime wording uses
 sleep information already available to LogDate; Quiet Save does not request health
 access or infer that you fell asleep from a quiet microphone. Without reliable
 bedtime context, it uses a neutral message. Older recordings use a date.
+The message stays until it times out, you close it, or you open the draft from it.
+If you leave Home before then, it shows again the next time you come back.
 
 ## Recording preferences
 
@@ -22,8 +25,8 @@ Turn it off for an intentional ambient recording. The choice applies to the next
 recording; it does not change one already running. The timeout is fixed at two
 minutes, and Quiet Save keeps the whole recording, including its quiet ending.
 
-The setting appears only in builds where Quiet Save is available. Its rollout
-control is separate from the saved on/off preference.
+The setting appears in every Android phone build, where Quiet Save is available
+by default. Its rollout control is separate from the saved on/off preference.
 
 ## Recovery
 
@@ -61,11 +64,16 @@ speech, sustained sound, interrupted input, and resets. Recording lifecycle test
 cover preparation before microphone capture, checkpointing, overlapping stop
 requests, failed storage, and notification ordering. Draft tests cover atomic
 writes, account ownership, repeated recovery, retained content, and acknowledgement
-persistence. Return-message tests cover a single acknowledgement and a working
-Open draft action in phone and tablet workspaces.
+persistence. Return-message tests cover acknowledgement only after the message
+times out, is dismissed or opens the draft, a message that returns when the visit
+ends early, and a working Open draft action in phone and tablet workspaces.
 
 `QuietSaveRuntimeE2ETest` exercises native capture on an Android emulator, a locked
-screen, a playable saved file, and the notification's Open draft action. The
+screen, a playable saved file, the notification's Open draft action, Back to Home
+without a discard prompt, and a return message Home shows once. Each step of that
+journey keeps a screenshot, window hierarchy and the draft's acknowledgement state in
+the Managed Device's additional test output. A journey that runs past ten minutes
+fails and keeps a thread dump, screenshot and window hierarchy under `hangs/`. The
 `logdate.quietSaveMinimumDurationMs` instrumentation argument supports audio
 injection before the first quiet window ends. `logdate.quietSaveNotification=false`
 checks saving with notification permission denied; `logdate.quietSaveOptOut=true`
@@ -98,12 +106,17 @@ the notification, saved draft, and return message are in
 
 ## Internal distribution
 
-The ordinary build default remains disabled. Android builds may opt into the
-rollout with `-Plogdate.quietSaveDefault=true`; this sets the default for an unset
-rollout flag without changing the saved recording preference. An explicit rollout
-override still wins. The Play internal publishing workflow enables this default
-for the phone app. Its `publish_wear` option can be disabled for a phone-only
-internal release. Quiet Save remains unavailable on Wear OS and other platforms.
+Quiet Save is available by default in every Android phone build, after
+`QuietSaveRuntimeE2ETest` passed on Android 17 managed phone and tablet emulators,
+and on the phone with the opt-out and with notifications denied, in the Feature flag
+acceptance workflow. A person
+turns it off in Settings → Voice notes. The phone app's build default,
+`logdate.quietSaveDefault`, is true unless a build passes
+`-Plogdate.quietSaveDefault=false`; it sets the default for an unset rollout flag
+without changing the saved recording preference, and the rollout flag stays in code as
+a way to withdraw Quiet Save in a later release. The Play internal publishing workflow's
+`publish_wear` option can be disabled for a phone-only internal release. Quiet Save
+remains unavailable on Wear OS and other platforms, where the shared flag stays off.
 
 An internal upload begins release acceptance. Promotion to production requires the
 existing [Android release acceptance](../RELEASE.md#android-acceptance-journeys), including

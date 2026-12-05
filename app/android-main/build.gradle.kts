@@ -108,11 +108,12 @@ extensions.configure<ApplicationExtension> {
                 .map(String::toBooleanStrict)
                 .getOrElse(false)
                 .toString()
+        // Quiet Save is on by default on Android phones; -Plogdate.quietSaveDefault=false withdraws it.
         manifestPlaceholders["quietSaveDefault"] =
             providers
                 .gradleProperty("logdate.quietSaveDefault")
                 .map(String::toBooleanStrict)
-                .getOrElse(false)
+                .getOrElse(true)
                 .toString()
         // Maps and Places use a dedicated Android-restricted credential. Never fall back to the
         // general Firebase API key generated from google-services.json.

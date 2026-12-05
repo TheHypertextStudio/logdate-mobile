@@ -164,7 +164,10 @@ internal fun EntryEditorViewModel.loadDraftImpl(draftId: Uuid) {
                                     errorMessage = null,
                                 )
                             }
-                        if (accepted) savedStateHandle["editor.draftId"] = loaded.draftId.toString()
+                        if (accepted) {
+                            savedStateHandle["editor.draftId"] = loaded.draftId.toString()
+                            reopenedDraftId = loaded.draftId
+                        }
                     },
                     onFailure = { error -> throw error },
                 )

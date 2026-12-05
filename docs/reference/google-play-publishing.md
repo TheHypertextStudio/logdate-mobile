@@ -241,8 +241,6 @@ The workflow has two publish paths:
     to `gradle.properties` can never retarget Play builds
   - `-Plogdate.watchExperienceDefault=true`, so the internal phone and watch
     open the redesigned companion by default
-  - `-Plogdate.quietSaveDefault=true`, so the internal phone starts with
-    [Quiet Save](../features/quiet-save.md) on unless the person turned it off
   - `LOGDATE_PLAY_TRACK=internal`
   - `LOGDATE_VERSION_NAME=<derived>` (Play assigns the `versionCode`)
   - `--release-name "<internal release name with short SHA>"`

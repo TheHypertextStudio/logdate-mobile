@@ -122,6 +122,9 @@ class EntryEditorViewModel(
     internal var activeLoadRequest: LoadRequest? = null
     internal var loadGeneration = 0L
 
+    /** The saved draft this editor opened, such as one a person reopens from Home or a notification. */
+    internal var reopenedDraftId: Uuid? = null
+
     private var detachedMarkContext: String? = null
 
     fun initializeMarkContext(markId: String?) {
@@ -303,6 +306,17 @@ class EntryEditorViewModel(
     ): Boolean = persistCameraCaptureTargetImpl(blockId, filePath, mediaType)
 
     suspend fun saveAsDraft(state: EditorState): Boolean = saveAsDraftImpl(state)
+
+    /**
+     * Whether Back keeps this editor's content in the draft it reopened, edits included, instead of
+     * asking to discard it. A reopened draft is already saved, so leaving it never offers to delete it;
+     * an emptied one still asks.
+     */
+    fun keepsReopenedDraftOnBack(): Boolean {
+        val state = mutableEditorState.value
+        val reopened = reopenedDraftId ?: return false
+        return state.draftState == DraftState.Active(reopened) && state.hasContent()
+    }
 
     suspend fun discardAndExit(): Boolean = discardAndExitImpl()
 

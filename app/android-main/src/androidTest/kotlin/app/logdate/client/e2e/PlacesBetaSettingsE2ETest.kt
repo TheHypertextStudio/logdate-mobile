@@ -1,17 +1,23 @@
 package app.logdate.client.e2e
 
 import android.os.Build
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -22,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.printToString
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -44,6 +51,7 @@ import app.logdate.feature.core.main.HomeRoute
 import app.logdate.feature.core.settings.navigation.AdvancedSettingsRoute
 import app.logdate.feature.core.settings.navigation.LabsSettingsRoute
 import app.logdate.feature.core.settings.navigation.SettingsRoute
+import app.logdate.feature.core.settings.ui.SETTINGS_OVERVIEW_TAG
 import app.logdate.navigation.LogDateNavDisplay
 import app.logdate.shared.config.LogDateConfigRepository
 import app.logdate.shared.model.location.HistoryPayload
@@ -58,6 +66,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 import org.koin.core.qualifier.named
@@ -71,7 +80,10 @@ import kotlin.uuid.Uuid
 /** Production Settings/Home/NavDisplay with real app preferences; no onboarding or data resets. */
 @RunWith(AndroidJUnit4::class)
 class PlacesBetaSettingsE2ETest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(compose).around(ComposeFailureEvidenceRule(compose))
     private var pending by mutableStateOf<NavKey?>(null)
     private var current by mutableStateOf<NavKey?>(null)
     private val flags get() = GlobalContext.get().get<FeatureFlagStore>()
@@ -105,6 +117,9 @@ class PlacesBetaSettingsE2ETest {
                 }
                 assertEquals(developer, preferences.observeDeveloperModeEnabled().first())
                 assertEquals(originalTracking, tracking.getSettings())
+            } catch (failure: Throwable) {
+                keepEvidenceBeforeCleanup()
+                throw failure
             } finally {
                 try {
                     restoreFlag(FeatureFlag.PLACES_BETA, original)
@@ -200,6 +215,9 @@ class PlacesBetaSettingsE2ETest {
                 awaitText(memory.content)
                 compose.onNodeWithText(memory.content).performScrollTo().assertIsDisplayed()
                 capture("places-history-retained-after-reenable")
+            } catch (failure: Throwable) {
+                keepEvidenceBeforeCleanup()
+                throw failure
             } finally {
                 try {
                     // Identify only this fixture, including partial writes before an earlier failure.
@@ -258,25 +276,32 @@ class PlacesBetaSettingsE2ETest {
         }
     }
 
+    /** Places opens on today, with both sections reachable from the section menu in the panel header. */
     private fun assertHumanBrowser() {
-        awaitText("Your day")
-        // The compact workspace exposes the other section in its menu, not as a second tab.
-        val compact = compose.onAllNodesWithContentDescription("Choose section").fetchSemanticsNodes().isNotEmpty()
-        if (compact) compose.onNodeWithContentDescription("Choose section").performClick()
-        compose.onNodeWithText("Your places").assertIsDisplayed().performClick()
-        awaitText("Your places")
-        if (compact) compose.onNodeWithContentDescription("Choose section").performClick()
-        compose.onNodeWithText("Your day").assertIsDisplayed().performClick()
-        awaitText("Your day")
-        if (compact) {
-            // Peek shows only the summary; use the real panel controls before querying visits.
-            for (action in listOf("Browse", "Expand")) {
-                if (compose.onAllNodesWithContentDescription(action).fetchSemanticsNodes().isNotEmpty()) {
-                    compose.onNodeWithContentDescription(action).performClick()
-                }
+        awaitSection("Your day")
+        chooseSection("Your places")
+        chooseSection("Your day")
+        // A phone's sheet peeks with only the summary; use the real panel controls before querying visits.
+        for (action in listOf("Browse", "Expand")) {
+            if (compose.onAllNodesWithContentDescription(action).fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNodeWithContentDescription(action).performClick()
             }
         }
     }
+
+    private fun chooseSection(label: String) {
+        compose.onNode(sectionSwitch).performClick()
+        compose.onNode(hasText(label) and hasAnyAncestor(isPopup())).assertIsDisplayed().performClick()
+        awaitSection(label)
+    }
+
+    private fun awaitSection(label: String) {
+        val selected = sectionSwitch and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, label)
+        compose.waitUntil(15_000) { compose.onAllNodes(selected).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(selected).assertIsDisplayed()
+    }
+
+    private val sectionSwitch = hasContentDescription("Choose section") and hasClickAction()
 
     private fun showApp() {
         compose.setContent {
@@ -334,22 +359,42 @@ class PlacesBetaSettingsE2ETest {
 
     private fun openLabs() {
         compose.onNodeWithText("Places & location history · Beta").assertDoesNotExist()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("About LogDate"))
-        compose.onNodeWithText("About LogDate").performClick()
+        // With room for two panes, a Settings page scrolls beside the list, so scroll the list itself.
+        val overviewList = hasScrollAction() and hasAnyAncestor(hasTestTag(SETTINGS_OVERVIEW_TAG))
+        compose.onNode(overviewList).performScrollToNode(hasText("About LogDate"))
+        compose.onNode(hasText("About LogDate") and hasAnyAncestor(overviewList)).performClick()
         compose.waitUntil(10_000) { current == AdvancedSettingsRoute }
         compose.onNodeWithText("Labs").performScrollTo().performClick()
         compose.waitUntil(10_000) { current == LabsSettingsRoute }
     }
 
+    /**
+     * Presses Back until Home shows. One pane takes a Back per page; two panes leave Settings from a
+     * category page at once, and another Back on Home would close the app.
+     */
     private fun leaveSettings() {
-        repeat(3) {
+        repeat(4) {
+            if (current == HomeRoute) return
+            val before = current
             device.pressBack()
-            compose.waitForIdle()
+            compose.waitUntil(10_000) { current != before }
         }
         compose.waitUntil(10_000) { current == HomeRoute }
     }
 
     private val device get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+
+    /** Logs the semantics tree and saves the screen while the failure is still on screen, before cleanup changes it. */
+    private fun keepEvidenceBeforeCleanup() {
+        runCatching {
+            compose
+                .onAllNodes(isRoot(), useUnmergedTree = true)
+                .printToString(maxDepth = Int.MAX_VALUE)
+                .lineSequence()
+                .forEach { Log.e("PlacesBetaFailure", it) }
+        }
+        runCatching { capture("failure-before-cleanup") }
+    }
 
     private fun capture(name: String) {
         compose.waitForIdle()

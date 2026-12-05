@@ -171,6 +171,23 @@ fun EntryEditorContent(
     var showDraftsDialog by remember { mutableStateOf(false) }
     var isExitDraftSaving by remember { mutableStateOf(false) }
 
+    val saveDraftAndExit: () -> Unit = {
+        if (!isExitDraftSaving) {
+            isExitDraftSaving = true
+            scope.launch {
+                // Read the latest state at click time. The dialog can remain composed
+                // while the text field is dispatching its final edit, so the captured
+                // composition value may otherwise persist stale content.
+                val saved = viewModel.saveAsDraft(viewModel.editorState.value)
+                isExitDraftSaving = false
+                if (saved) {
+                    showExitConfirmation = false
+                    onNavigateBack()
+                }
+            }
+        }
+    }
+
     val handleEditorBack: () -> Unit = {
         audioCaptureStartGate.runWhenIdle {
             when {
@@ -182,6 +199,10 @@ fun EntryEditorContent(
 
                 shouldReturnToPickerOnBack -> {
                     viewModel.clearSingleEmptyBlock()
+                }
+
+                viewModel.keepsReopenedDraftOnBack() -> {
+                    saveDraftAndExit()
                 }
 
                 !editorState.canExitWithoutSaving -> {
@@ -262,22 +283,7 @@ fun EntryEditorContent(
                     }
                 }
             },
-            onSaveAsDraft = {
-                if (!isExitDraftSaving) {
-                    isExitDraftSaving = true
-                    scope.launch {
-                        // Read the latest state at click time. The dialog can remain composed
-                        // while the text field is dispatching its final edit, so the captured
-                        // composition value may otherwise persist stale content.
-                        val saved = viewModel.saveAsDraft(viewModel.editorState.value)
-                        isExitDraftSaving = false
-                        if (saved) {
-                            showExitConfirmation = false
-                            onNavigateBack()
-                        }
-                    }
-                }
-            },
+            onSaveAsDraft = saveDraftAndExit,
             actionsEnabled = !isExitDraftSaving && !editorState.isSaving,
         )
     }

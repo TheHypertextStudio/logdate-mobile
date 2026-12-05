@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.datastore.featureflags.FeatureFlag
@@ -126,6 +127,9 @@ fun SettingsOverviewScreen(
     )
 }
 
+/** Test tag of the Settings overview, which is the list pane when Settings has room for two panes. */
+const val SETTINGS_OVERVIEW_TAG = "settings_overview"
+
 /**
  * The Settings overview without its view models. It always renders one column; a window that
  * can hold two panes shows it as the start pane.
@@ -183,7 +187,7 @@ fun SettingsOverviewContent(
         SettingsScaffold(
             title = stringResource(Res.string.screen_title_settings),
             onBack = onBack,
-            modifier = modifier,
+            modifier = modifier.testTag(SETTINGS_OVERVIEW_TAG),
             listState = listState,
         ) {
             item {

@@ -103,6 +103,12 @@ class ArchiveLowStorageRecoveryTest {
         storageShell("cmd devicestoragemonitor $command -f")
         withTimeout(10_000) {
             while (platformStorageState() != expected) delay(100)
+            // The storage monitor reports the new level before JobScheduler hears about it. Work
+            // enqueued in between runs at once, even though storage is low.
+            if (command != "reset") {
+                val notLow = expected.second != "LOW"
+                while (storageShell("cmd jobscheduler get-storage-not-low").trim().toBooleanStrictOrNull() != notLow) delay(100)
+            }
         }
     }
 
