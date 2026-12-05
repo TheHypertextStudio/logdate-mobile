@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -81,7 +82,7 @@ class SettingsFeedbackLifecycleTest {
         try {
             compose.runOnUiThread { fixture.model.syncNow() }
             compose.waitUntil(timeoutMillis = 5_000) { fixture.model.syncFeedbackDelivery.value != null }
-            settleFrames()
+            awaitMessage(STARTED_MESSAGE)
             compose.onNodeWithText(STARTED_MESSAGE).assertIsDisplayed()
             val first = requireNotNull(fixture.model.syncFeedbackDelivery.value)
 
@@ -105,7 +106,7 @@ class SettingsFeedbackLifecycleTest {
             compose.onNodeWithText(STARTED_MESSAGE).assertDoesNotExist()
 
             compose.runOnUiThread { fixture.owner.lifecycle.currentState = Lifecycle.State.STARTED }
-            settleFrames()
+            awaitMessage(STARTED_MESSAGE)
             compose.onNodeWithText(STARTED_MESSAGE).assertIsDisplayed()
             assertEquals(
                 first.id,
@@ -153,7 +154,7 @@ class SettingsFeedbackLifecycleTest {
             assertEquals(0, signInActions)
 
             compose.runOnUiThread { fixture.owner.lifecycle.currentState = Lifecycle.State.STARTED }
-            settleFrames()
+            awaitMessage(NEEDS_ACCOUNT_MESSAGE)
             compose.onNodeWithText(NEEDS_ACCOUNT_MESSAGE).assertIsDisplayed()
             assertEquals(
                 pending.id,
@@ -208,6 +209,20 @@ class SettingsFeedbackLifecycleTest {
         // Advance entrance/exit frames without auto-advancing through the short snackbar timeout.
         compose.mainClock.advanceTimeBy(400)
         compose.waitForIdle()
+    }
+
+    /**
+     * Waits for a snackbar message. Its words are read from resources off the main thread, which
+     * Compose does not wait for, so a fixed number of frames can end before the message arrives.
+     */
+    private fun awaitMessage(message: String) {
+        val deadline = System.currentTimeMillis() + 5_000
+        while (compose.onAllNodesWithText(message).fetchSemanticsNodes().isEmpty()) {
+            check(System.currentTimeMillis() < deadline) { "\"$message\" did not appear within 5000 ms" }
+            compose.mainClock.advanceTimeByFrame()
+            Thread.sleep(16)
+        }
+        settleFrames()
     }
 
     private fun dismissSnackbar() {

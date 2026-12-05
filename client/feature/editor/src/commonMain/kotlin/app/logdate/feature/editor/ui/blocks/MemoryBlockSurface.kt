@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,7 @@ import app.logdate.feature.editor.ui.layout.EditorBlockMinHeight
 import app.logdate.feature.editor.ui.layout.LocalEditorRecordingActive
 import app.logdate.feature.editor.ui.layout.clipEntryContentToSafeWindow
 import app.logdate.feature.editor.ui.layout.isChoosingMedia
+import app.logdate.feature.editor.ui.video.LocalVideoPlayerTrailingActionInset
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.platform.PlatformIcons
@@ -178,7 +180,17 @@ internal fun MemoryBlockSurface(
                         Modifier
                     },
                 ),
-            ) { content() }
+            ) {
+                // The block's actions sit over the top end of a clip; keep the player's own top-end
+                // controls, such as picture-in-picture, beside them rather than underneath.
+                val blockActionsWidth =
+                    when {
+                        recordingActive || expanded -> 0.dp
+                        showFocusAction -> 96.dp
+                        else -> 48.dp
+                    }
+                CompositionLocalProvider(LocalVideoPlayerTrailingActionInset provides blockActionsWidth) { content() }
+            }
             if (!recordingActive && !expanded) {
                 val menuTopInset =
                     if (block is AudioBlockUiState && block.uri != null) {

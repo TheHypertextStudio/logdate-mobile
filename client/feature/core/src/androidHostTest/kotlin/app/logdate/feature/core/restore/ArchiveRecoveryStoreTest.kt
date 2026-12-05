@@ -13,6 +13,45 @@ import kotlin.uuid.Uuid
 
 class ArchiveRecoveryStoreTest {
     @Test
+    fun `a restore's own archive copy becomes the retained source without a second copy`() {
+        val root = Files.createTempDirectory("archive-take-source-").toFile()
+        try {
+            val scope = ArchiveRecoveryScope("owner", "https://example.test")
+            val store = ArchiveRecoveryStore(root.resolve("recovery"), root.resolve("cache"))
+            val id = Uuid.random().toString()
+            val bytes = byteArrayOf(4, 5, 6)
+            val copy = root.resolve("cache-copy.zip").apply { writeBytes(bytes) }
+            val inode = Files.getAttribute(copy.toPath(), "unix:ino")
+
+            store.begin(id, scope, copy, ImportOptions(), "Archive", takeSource = true)
+
+            assertFalse(copy.exists(), "The restore's own copy moves into the recovery store")
+            assertContentEquals(bytes, store.source(id).readBytes())
+            assertEquals(inode, Files.getAttribute(store.source(id).toPath(), "unix:ino"))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `a source the restore does not own is copied and left in place`() {
+        val root = Files.createTempDirectory("archive-copy-source-").toFile()
+        try {
+            val scope = ArchiveRecoveryScope("owner", "https://example.test")
+            val store = ArchiveRecoveryStore(root.resolve("recovery"), root.resolve("cache"))
+            val id = Uuid.random().toString()
+            val source = root.resolve("picked.zip").apply { writeBytes(byteArrayOf(7, 8, 9)) }
+
+            store.begin(id, scope, source, ImportOptions(), "Archive")
+
+            assertContentEquals(byteArrayOf(7, 8, 9), source.readBytes())
+            assertContentEquals(byteArrayOf(7, 8, 9), store.source(id).readBytes())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `paused applied metadata resumes its retained pending media after restart`() {
         val root = Files.createTempDirectory("archive-paused-media-resume-").toFile()
         try {

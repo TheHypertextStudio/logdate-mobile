@@ -39,7 +39,7 @@ import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
-    private fun workerParameters(requestId: UUID = UUID.randomUUID()): WorkerParameters =
+    private fun restoreWorkerParameters(requestId: UUID = UUID.randomUUID()): WorkerParameters =
         mockk(relaxed = true) {
             every { id } returns requestId
             every { inputData } returns Data.EMPTY
@@ -52,7 +52,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
             val worker =
                 CloudRestoreWorker(
                     context,
-                    workerParameters(),
+                    restoreWorkerParameters(),
                     cloud,
                     UnavailableSessionStorage,
                     archiveCipher,
@@ -87,7 +87,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
             try {
                 for (activeChild in listOf(true, false)) {
                     val workId = UUID.randomUUID()
-                    val params = workerParameters(workId)
+                    val params = restoreWorkerParameters(workId)
                     val archive = File(isolatedContext.noBackupFilesDir, "cloud-restore-$workId.zip")
                     archive.writeBytes(byteArrayOf('P'.code.toByte(), 'K'.code.toByte()))
                     every { params.inputData } returns input
@@ -132,7 +132,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
     fun `cloud restore retries while the persisted session owner is unavailable`() =
         runTest {
             val cloud = FakeCloudBackupDataSource(Result.success(BackupUploadResult("unused", 1L, 1L)))
-            val params = workerParameters()
+            val params = restoreWorkerParameters()
             every { params.inputData } returns
                 Data
                     .Builder()
@@ -177,7 +177,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
             val delivery = requireNotNull(detector.pendingContentRecoveryId())
             val input = NativeRestoreWorkState.bind(Data.Builder(), delivery, session.getOriginBoundSession()).build()
             val workId = UUID.randomUUID()
-            val params = workerParameters(workId)
+            val params = restoreWorkerParameters(workId)
             val handedOffArchive = File(isolatedContext.noBackupFilesDir, "cloud-restore-$workId.zip")
             handedOffArchive.writeBytes(byteArrayOf('P'.code.toByte(), 'K'.code.toByte()))
             every { params.inputData } returns input
@@ -208,7 +208,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
     fun `cloud restore retries when persisted session validation temporarily fails`() =
         runTest {
             val cloud = FakeCloudBackupDataSource(Result.success(BackupUploadResult("unused", 1L, 1L)))
-            val params = workerParameters()
+            val params = restoreWorkerParameters()
             every { params.inputData } returns
                 Data
                     .Builder()
@@ -234,7 +234,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
     fun `cloud restore retries when session becomes unavailable after owner validation`() =
         runTest {
             val cloud = FakeCloudBackupDataSource(Result.success(BackupUploadResult("unused", 1L, 1L)))
-            val params = workerParameters()
+            val params = restoreWorkerParameters()
             every { params.inputData } returns
                 Data
                     .Builder()
@@ -300,7 +300,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
             detector.recordRestoreCompleted()
             val delivery = requireNotNull(detector.pendingContentRecoveryId())
             val input = NativeRestoreWorkState.bind(Data.Builder(), delivery, session.getOriginBoundSession()).build()
-            val params = workerParameters()
+            val params = restoreWorkerParameters()
             every { params.inputData } returns input
             val cloud = FakeCloudBackupDataSource(Result.success(BackupUploadResult("unused", 1L, 1L)))
             val worker = CloudRestoreWorker(isolatedContext, params, cloud, session, archiveCipher)
@@ -341,7 +341,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
             detector.recordRestoreCompleted()
             val delivery = requireNotNull(detector.pendingContentRecoveryId())
             val input = NativeRestoreWorkState.bind(Data.Builder(), delivery, session.getOriginBoundSession()).build()
-            val params = workerParameters()
+            val params = restoreWorkerParameters()
             every { params.inputData } returns input
             val cloud = FakeCloudBackupDataSource(Result.success(BackupUploadResult("unused", 1L, 1L)))
             val worker = CloudRestoreWorker(isolatedContext, params, cloud, session, archiveCipher)
@@ -371,7 +371,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
             val delivery = requireNotNull(detector.pendingContentRecoveryId())
             val input = NativeRestoreWorkState.bind(Data.Builder(), delivery, session.getOriginBoundSession()).build()
             val workId = UUID.randomUUID()
-            val params = workerParameters(workId)
+            val params = restoreWorkerParameters(workId)
             val handedOffArchive = File(isolatedContext.noBackupFilesDir, "cloud-restore-$workId.zip")
             handedOffArchive.writeBytes(byteArrayOf('P'.code.toByte(), 'K'.code.toByte()))
             every { params.inputData } returns input
@@ -412,7 +412,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
     private fun verifyObsoleteWork(input: Data) =
         runTest {
             val cloud = FakeCloudBackupDataSource(Result.success(BackupUploadResult("unused", 1L, 1L)))
-            val params = workerParameters()
+            val params = restoreWorkerParameters()
             every { params.inputData } returns input
             val worker =
                 CloudRestoreWorker(
@@ -503,7 +503,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
                     backups = listOf(backup)
                     downloadedFile = encrypted
                 }
-            val params = workerParameters()
+            val params = restoreWorkerParameters()
             var restored: File? = null
             val worker =
                 CloudRestoreWorker(
@@ -557,7 +557,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
                             Result.failure(IOException("No space left on device"))
                         }
                     }
-                val params = workerParameters(workId)
+                val params = restoreWorkerParameters(workId)
                 var handoffCalled = false
                 val worker =
                     CloudRestoreWorker(
@@ -576,7 +576,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
                 val retry =
                     CloudRestoreWorker(
                         context,
-                        workerParameters(workId),
+                        restoreWorkerParameters(workId),
                         cloud,
                         FakeSessionStorage(UserSession("access", "refresh", "account")),
                         archiveCipher,
@@ -611,7 +611,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
                         throw CancellationException("download cancelled after a partial write")
                     }
                 }
-            val params = workerParameters(workId)
+            val params = restoreWorkerParameters(workId)
             var handoffCalled = false
             val worker =
                 CloudRestoreWorker(
@@ -651,7 +651,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
                 }
             val session = FakeSessionStorage(UserSession("access", "refresh", "account"))
             var enqueued: File? = null
-            val params = workerParameters()
+            val params = restoreWorkerParameters()
             val worker =
                 CloudRestoreWorker(
                     context,
@@ -727,7 +727,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
                     downloaded = BackupFile("device", CloudArchiveCipher.MANIFEST, encryptedArchive)
                 }
             var enqueued: File? = null
-            val params = workerParameters()
+            val params = restoreWorkerParameters()
             val worker =
                 CloudRestoreWorker(
                     context,
@@ -768,7 +768,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
                     backups = listOf(backup)
                     downloaded = BackupFile("device", CloudArchiveCipher.MANIFEST, encryptedArchive)
                 }
-            val params = workerParameters()
+            val params = restoreWorkerParameters()
             var decryptedArchive: File? = null
             val worker =
                 CloudRestoreWorker(
@@ -797,7 +797,7 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
                     downloaded = BackupFile("device", "legacy-manifest", legacyZip)
                 }
             var enqueued: File? = null
-            val params = workerParameters()
+            val params = restoreWorkerParameters()
             val worker =
                 CloudRestoreWorker(
                     context,

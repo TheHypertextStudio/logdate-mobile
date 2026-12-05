@@ -57,6 +57,9 @@ import app.logdate.shared.model.Journal
 import app.logdate.shared.model.SerializableTextBlock
 import app.logdate.shared.model.profile.LogDateProfile
 import app.logdate.shared.model.user.UserData
+import io.github.aakira.napier.Antilog
+import io.github.aakira.napier.LogLevel
+import io.github.aakira.napier.Napier
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -198,6 +201,9 @@ class ArchiveRoundTripTest {
                 syncMetadataService = destSyncMeta,
                 dispatcher = dispatcher,
                 externalScope = kotlinx.coroutines.CoroutineScope(dispatcher),
+                // The worker restores into the account it is signed in to, and refuses repositories
+                // that belong to another one.
+                currentScope = { restoreWorkerTestScope },
             )
 
         destNotesRepo =
@@ -212,6 +218,7 @@ class ArchiveRoundTripTest {
                 notePlaceResolver = EmptyNotePlaceResolver,
                 syncMetadataService = destSyncMeta,
                 syncScope = kotlinx.coroutines.CoroutineScope(dispatcher),
+                currentRecoveryScope = { restoreWorkerTestScope },
             )
 
         destContentRepo =
@@ -609,7 +616,35 @@ class ArchiveRoundTripTest {
                                 .build(),
                         ).build()
 
-                assertIs<ListenableWorker.Result.Success>(worker.doWork())
+                // The worker turns a failure into Retry and logs only through Napier, which logcat
+                // redacts, so keep its log lines for the failure message.
+                val workerLog = mutableListOf<String>()
+                val sink =
+                    object : Antilog() {
+                        override fun performLog(
+                            priority: LogLevel,
+                            tag: String?,
+                            throwable: Throwable?,
+                            message: String?,
+                        ) {
+                            if (priority < LogLevel.WARNING) return
+                            val stack =
+                                throwable
+                                    ?.stackTraceToString()
+                                    ?.lines()
+                                    ?.take(12)
+                                    ?.joinToString("\n")
+                            workerLog += listOfNotNull("$priority ${message.orEmpty()}", stack).joinToString("\n")
+                        }
+                    }
+                Napier.base(sink)
+                val result =
+                    try {
+                        worker.doWork()
+                    } finally {
+                        Napier.takeLogarithm(sink)
+                    }
+                assertIs<ListenableWorker.Result.Success>(result, "RestoreWorker returned $result; it logged: $workerLog")
                 val restoredImage = assertIs<JournalNote.Image>(destNotesRepo.getNoteById(imageNote.uid))
                 val mediaUri = restoredImage.mediaRef
                 restoredMediaUri = mediaUri
@@ -636,6 +671,9 @@ class ArchiveRoundTripTest {
                 originalBindings?.restore()
                 restoredMediaUri?.let { mediaManager.deleteOwnedMedia(it) }
                 archiveFile.delete()
+                // A restore that stops early keeps its own 1 GiB copy of the archive for a retry.
+                context.filesDir.resolve("archive_recovery").deleteRecursively()
+                context.cacheDir.resolve("archive_recovery_staging").deleteRecursively()
             }
         }
 

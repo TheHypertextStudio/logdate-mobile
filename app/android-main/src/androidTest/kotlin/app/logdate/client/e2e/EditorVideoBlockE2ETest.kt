@@ -8,12 +8,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
 import app.logdate.feature.editor.ui.MainEditorContent
 import app.logdate.feature.editor.ui.editor.BlockType
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
@@ -21,7 +18,6 @@ import app.logdate.feature.editor.ui.editor.VideoBlockUiState
 import app.logdate.feature.editor.ui.state.BlocksUiState
 import app.logdate.feature.editor.ui.video.VideoPlayerTags
 import app.logdate.shared.model.Journal
-import app.logdate.ui.media.MediaDeviceSelectorTags
 import app.logdate.ui.theme.LogDateTheme
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -29,14 +25,22 @@ import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import java.io.File
+import kotlin.test.assertFalse
 import kotlin.uuid.Uuid
 
 @RunWith(AndroidJUnit4::class)
 class EditorVideoBlockE2ETest {
     val composeRule = createAndroidComposeRule<VideoPlaybackHostActivity>()
 
+    private val outputRoutes = PlaybackOutputRouteRule()
+    private val videoBlockId = Uuid.random()
+
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(composeRule).around(ComposeFailureEvidenceRule(composeRule))
+    val rules: RuleChain =
+        RuleChain
+            .outerRule(composeRule)
+            .around(outputRoutes)
+            .around(ComposeFailureEvidenceRule(composeRule))
 
     @Test
     fun `compact editor video block exposes playback route and pip controls`() {
@@ -57,25 +61,22 @@ class EditorVideoBlockE2ETest {
     }
 
     private fun assertEditorVideoControlsAreUsable() {
-        composeRule.onNodeWithTag(VideoPlayerTags.ROOT).assertIsDisplayed()
+        // A memory that is not open is one tappable card, so the player's frame merges into the
+        // card's semantics; its own controls stay separate.
+        composeRule.onNodeWithTag(VideoPlayerTags.ROOT, useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag(VideoPlayerTags.PIP_BUTTON).assertIsDisplayed().assertHasClickAction()
-        composeRule
-            .onAllNodesWithTag(MediaDeviceSelectorTags.chip("Audio output"))[0]
-            .assertIsDisplayed()
-            .assertHasClickAction()
-            .performClick()
+        assertBlockMenuLeavesPictureInPictureReachable()
+        composeRule.assertPlaybackMovesToHeadphones(outputRoutes.routes)
+    }
 
-        composeRule.onNodeWithText("Open output switcher").assertIsDisplayed()
-        composeRule
-            .onNodeWithTag(MediaDeviceSelectorTags.systemSettingsButton("Audio output"))
-            .assertIsDisplayed()
-            .assertHasClickAction()
-
-        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
+    private fun assertBlockMenuLeavesPictureInPictureReachable() {
+        val menu = composeRule.onAllNodesWithTag("block_menu_$videoBlockId").fetchSemanticsNodes().firstOrNull() ?: return
+        val pip = composeRule.onNodeWithTag(VideoPlayerTags.PIP_BUTTON).fetchSemanticsNode().boundsInRoot
+        val overlaps = menu.boundsInRoot.overlaps(pip)
+        assertFalse(overlaps, "The block menu at ${menu.boundsInRoot} covers picture-in-picture at $pip")
     }
 
     private fun setEditorVideoContent(expandVideoBlock: Boolean) {
-        val videoBlockId = Uuid.random()
         val videoBlock =
             VideoBlockUiState(
                 id = videoBlockId,

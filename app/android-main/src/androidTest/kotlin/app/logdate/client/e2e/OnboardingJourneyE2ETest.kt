@@ -71,14 +71,17 @@ class OnboardingJourneyE2ETest {
         awaitNode(hasContentDescription(PHOTOS))
         assertRetiredStepsAreGone()
 
+        // The opening is gone, and the editor settles on its own like everywhere else in the app,
+        // so the clock runs by itself again from here, as it does in the other editor journeys.
+        composeRule.mainClock.autoAdvance = true
         // The capture tools ignore taps until their entrance settles, and say so by being disabled.
-        awaitNode(hasContentDescription(WRITE) and isEnabled())
+        waitFor(hasContentDescription(WRITE) and isEnabled())
         composeRule.onNode(hasContentDescription(WRITE)).performClick()
-        awaitNode(hasTestTag(EDITOR_TEXT_INPUT))
+        waitFor(hasTestTag(EDITOR_TEXT_INPUT))
         composeRule.onNodeWithTag(EDITOR_TEXT_INPUT).performTextInput(FIRST_MEMORY)
         composeRule.onNode(hasContentDescription(SAVE_ENTRY)).performClick()
 
-        awaitNode(hasContentDescription(HOME_ACCOUNT_ACTION), timeoutMillis = 15_000)
+        waitFor(hasContentDescription(HOME_ACCOUNT_ACTION), timeoutMillis = 15_000)
         assertRetiredStepsAreGone()
         assertTrue(environment.userStateRepository.current.value.isOnboarded, "Saving the first memory must finish onboarding")
         val saved = runBlocking { environment.journalNotesRepository.allNotesObserved.first() }
@@ -120,12 +123,28 @@ class OnboardingJourneyE2ETest {
         matcher: SemanticsMatcher,
         timeoutMillis: Long = 5_000,
     ) {
-        val deadline = System.currentTimeMillis() + timeoutMillis
+        // The wait has to give the app [timeoutMillis] on both clocks. Each step reads the whole
+        // semantics tree, which a slow emulator can take hundreds of milliseconds to do, so a wall
+        // clock limit alone can end after the screen's own clock has moved a fraction of that.
+        val started = System.currentTimeMillis()
+        var advanced = 0L
         while (!hasNode(matcher)) {
-            check(System.currentTimeMillis() < deadline) { "Nothing on screen matched ${matcher.description} within $timeoutMillis ms" }
+            val waited = System.currentTimeMillis() - started
+            check((waited < timeoutMillis || advanced < timeoutMillis) && waited < timeoutMillis * WALL_CLOCK_ALLOWANCE) {
+                "Nothing on screen matched ${matcher.description} within $timeoutMillis ms (waited $waited ms, advanced $advanced ms)"
+            }
             composeRule.mainClock.advanceTimeBy(FRAME_STEP_MILLIS)
+            advanced += FRAME_STEP_MILLIS
             Thread.sleep(FRAME_STEP_MILLIS)
         }
+    }
+
+    /** Waits with the clock running by itself. */
+    private fun waitFor(
+        matcher: SemanticsMatcher,
+        timeoutMillis: Long = 10_000,
+    ) {
+        composeRule.waitUntil(timeoutMillis) { hasNode(matcher) }
     }
 
     private fun hasNode(matcher: SemanticsMatcher): Boolean =
@@ -148,6 +167,7 @@ class OnboardingJourneyE2ETest {
 
     private companion object {
         const val FRAME_STEP_MILLIS = 50L
+        const val WALL_CLOCK_ALLOWANCE = 6
         const val OVERVIEW_BACK = "onboarding_overview_back"
         const val EDITOR_TEXT_INPUT = "editor_text_input"
         const val FIRST_MEMORY = "Evening walk along the water."

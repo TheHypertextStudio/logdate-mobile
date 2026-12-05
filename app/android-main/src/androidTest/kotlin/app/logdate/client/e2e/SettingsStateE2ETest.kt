@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.SystemClock
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -64,7 +65,9 @@ import app.logdate.feature.core.settings.ui.devices.DeviceOperationState
 import app.logdate.feature.core.settings.ui.devices.DeviceRefreshState
 import app.logdate.feature.core.settings.ui.devices.DevicesScreenContent
 import app.logdate.feature.core.settings.ui.devices.DevicesUiState
+import app.logdate.ui.common.formatting.LocalHourCycle
 import app.logdate.ui.theme.LogDateTheme
+import app.logdate.util.HourCycle
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -239,7 +242,8 @@ class SettingsStateE2ETest {
         compose.onAllNodes(isToggleable())[0].assertIsNotEnabled()
         compose.onNodeWithText("Saving…").assertIsDisplayed()
         compose.onNodeWithText("Default start time").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("4:00 AM").assertIsEnabled()
+        // A no-break space keeps "AM" on the same line as the time.
+        compose.onNodeWithText("4:00\u00A0AM").assertIsEnabled()
         capture("day-boundary-sleep-saving")
         compose.runOnUiThread { saved.complete(Unit) }
         compose.onAllNodes(isToggleable())[0].assertIsOn()
@@ -320,11 +324,14 @@ class SettingsStateE2ETest {
     private fun render(content: @Composable () -> Unit) {
         compose.runOnUiThread {
             compose.activity.setContent {
-                LogDateTheme(
-                    dynamicColor = false,
-                    darkTheme = InstrumentationRegistry.getArguments().getString("settingsDark") == "true",
-                    content = content,
-                )
+                // Times follow the phone's clock setting, so pin it: "4:00 AM" is the 12-hour reading.
+                CompositionLocalProvider(LocalHourCycle provides HourCycle.TwelveHour) {
+                    LogDateTheme(
+                        dynamicColor = false,
+                        darkTheme = InstrumentationRegistry.getArguments().getString("settingsDark") == "true",
+                        content = content,
+                    )
+                }
             }
         }
     }
