@@ -1,9 +1,10 @@
 # detekt configuration for LogDate.
 #
-# Two kinds of rule are active: size limits (see docs/reference/standards/entrypoint-structure.md)
-# and the unused-declaration rules of the dead-code gate (see the Lint section of
-# docs/DEVELOPMENT.md). Everything else stays off until detekt 2.0 is stable; the repo runs a 2.0
-# alpha because no stable detekt release supports Kotlin 2.3.
+# Three kinds of rule are active: size limits (see docs/reference/standards/entrypoint-structure.md),
+# the unused-declaration rules of the dead-code gate (see the Lint section of docs/DEVELOPMENT.md),
+# and the two style checks the compiler's warning gate leaves to detekt. Everything else stays off
+# until detekt 2.0 is stable; the repo runs a 2.0 alpha because no stable detekt release supports
+# Kotlin 2.3.
 
 comments:
   active: false
@@ -40,6 +41,15 @@ style:
   UnusedPrivateProperty:
     active: true
   UnusedVariable:
+    active: true
+  # The compiler checks the warning gate leaves off because generated code trips them (see
+  # DeadCodeGatePlugin): redundant visibility modifiers and never-reassigned vars. The root build
+  # passes each module's explicit API mode on, so `public` stays required where explicit API is on.
+  # VarCouldBeVal needs type resolution: the plain `detekt` task skips it until the type-resolution
+  # tasks are turned on in gradle.properties.
+  RedundantVisibilityModifier:
+    active: true
+  VarCouldBeVal:
     active: true
   # Everything else in the ruleset is explicitly off so defaults can't creep in on upgrade.
   AbstractClassCanBeConcreteClass:
@@ -142,8 +152,6 @@ style:
     active: false
   RedundantHigherOrderMapUsage:
     active: false
-  RedundantVisibilityModifier:
-    active: false
   ReturnCount:
     active: false
   SafeCast:
@@ -215,8 +223,6 @@ style:
   UselessCallOnNotNull:
     active: false
   UtilityClassWithPublicConstructor:
-    active: false
-  VarCouldBeVal:
     active: false
   WildcardImport:
     active: false
