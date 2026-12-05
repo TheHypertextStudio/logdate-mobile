@@ -51,10 +51,7 @@ class IosMediaManager(
     override suspend fun getMedia(uri: String): MediaObject =
         withContext(Dispatchers.Default) {
             if (uri.isPhotoLibraryUri()) {
-                val localIdentifier =
-                    uri.photoLibraryLocalIdentifier() ?: return@withContext error(
-                        "Invalid photo library URI: $uri",
-                    )
+                val localIdentifier = uri.photoLibraryLocalIdentifier() ?: error("Invalid photo library URI: $uri")
                 val asset = photoLibrary.fetchPhotoLibraryAsset(localIdentifier)
                 return@withContext asset?.let { photoLibrary.mediaObject(it) } ?: error("Unsupported or missing media at $uri")
             }

@@ -64,7 +64,7 @@ fun AtprotoConnectionSection(
                 state.hasPendingDisconnect ||
                     state.waitingForBrowser ||
                     !disconnect ||
-                    (snapshot?.canDisconnect == true && !state.observationFailed)
+                    (snapshot.canDisconnect && !state.observationFailed)
             )
 
     SettingsSection(title = stringResource(R.string.account_connection_title), modifier = Modifier.padding(horizontal = Spacing.lg)) {
@@ -130,15 +130,39 @@ private fun connectionDescription(state: AccountConnectionState): String? {
     val needsPasskey = state.snapshot?.let { it.state == AtprotoConnectionState.CONNECTED && !it.canDisconnect } == true
     val resource =
         when (state.problem) {
-            AccountConnectionProblem.BROWSER_UNAVAILABLE -> R.string.account_connection_browser_unavailable
-            AccountConnectionProblem.UNAVAILABLE -> R.string.account_connection_observation_failed
-            AccountConnectionProblem.CHANGED -> R.string.account_connection_changed
-            AccountConnectionProblem.PROOF_INVALID -> R.string.account_connection_proof_invalid
-            AccountConnectionProblem.PROOF_EXPIRED -> R.string.account_connection_proof_expired
-            AccountConnectionProblem.LAST_SIGN_IN_FACTOR -> R.string.account_connection_last_method
-            AccountConnectionProblem.INELIGIBLE -> R.string.account_connection_ineligible
-            AccountConnectionProblem.RATE_LIMITED -> R.string.account_connection_rate_limited
-            null ->
+            AccountConnectionProblem.BROWSER_UNAVAILABLE -> {
+                R.string.account_connection_browser_unavailable
+            }
+
+            AccountConnectionProblem.UNAVAILABLE -> {
+                R.string.account_connection_observation_failed
+            }
+
+            AccountConnectionProblem.CHANGED -> {
+                R.string.account_connection_changed
+            }
+
+            AccountConnectionProblem.PROOF_INVALID -> {
+                R.string.account_connection_proof_invalid
+            }
+
+            AccountConnectionProblem.PROOF_EXPIRED -> {
+                R.string.account_connection_proof_expired
+            }
+
+            AccountConnectionProblem.LAST_SIGN_IN_FACTOR -> {
+                R.string.account_connection_last_method
+            }
+
+            AccountConnectionProblem.INELIGIBLE -> {
+                R.string.account_connection_ineligible
+            }
+
+            AccountConnectionProblem.RATE_LIMITED -> {
+                R.string.account_connection_rate_limited
+            }
+
+            null -> {
                 when {
                     state.newerConnectionPreserved -> R.string.account_connection_newer_preserved
                     state.remoteRevocationUnconfirmed -> R.string.account_connection_remote_unconfirmed
@@ -146,6 +170,7 @@ private fun connectionDescription(state: AccountConnectionState): String? {
                     needsPasskey -> R.string.account_connection_needs_passkey
                     else -> null
                 }
+            }
         }
     return resource?.let { stringResource(it) }
 }
