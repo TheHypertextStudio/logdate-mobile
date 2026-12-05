@@ -809,12 +809,14 @@ class OsSurfaceScreenshotsTest {
         OsSurfaceCapture.prepareOnboardedApp()
         OsSurfaceCapture.enableFlags()
         OsSurfaceCapture.awaitComponentEnabled("app.logdate.client.feature.widgets.CaptureWidgetReceiver")
-        OsSurfaceCapture.openLauncherShortcuts()
-        OsSurfaceCapture.waitForText("Widgets").click()
-        OsSurfaceCapture.waitForText("Memories")
-        OsSurfaceCapture.scrollUntilText("Capture")
-        Thread.sleep(2_000L)
-        OsSurfaceCapture.capture(surface = "widgets", state = "capture-widget-picker")
+        OsSurfaceCapture.withoutAnimations {
+            OsSurfaceCapture.openLauncherShortcuts()
+            OsSurfaceCapture.waitForText("Widgets").click()
+            OsSurfaceCapture.waitForText("Memories")
+            OsSurfaceCapture.scrollUntilText("Capture")
+            Thread.sleep(2_000L)
+            OsSurfaceCapture.capture(surface = "widgets", state = "capture-widget-picker")
+        }
     }
 
     /**

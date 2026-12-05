@@ -20,6 +20,7 @@ import android.provider.MediaStore
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.content.FileProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -95,6 +96,11 @@ object OsSurfaceCapture {
     private const val HOVER_STEP_PX = 8
     private const val HOVER_FRAME_MS = 16L
     private const val SPLASH_WAIT_MS = 5_000L
+    private const val APP_LIST_ATTEMPTS = 3
+
+    /** An item of the menu Pixel Launcher opens for a long press on empty home screen space. */
+    private const val HOME_MENU_ITEM = "Home settings"
+    private val ANIMATION_SCALES = listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
 
     /** `FLAG_ACTIVITY_NEW_TASK` with `FLAG_ACTIVITY_CLEAR_TASK`, so the activity starts over. */
     private const val FLAGS_NEW_CLEARED_TASK = "0x10008000"
@@ -208,20 +214,72 @@ object OsSurfaceCapture {
         error("The splash screen did not appear within ${SPLASH_WAIT_MS}ms")
     }
 
-    /** Swipes up through a list until [text] is fully on screen, then centers it a little. */
+    /**
+     * Scrolls a list until [text] is fully on screen, then centers it a little.
+     *
+     * The list scrolls through its accessibility action rather than a swipe where it offers one. A
+     * hosted tablet emulator can take seconds to deliver an injected swipe, and a swipe that arrives
+     * that slowly is a long press: in the launcher's widget picker it picks a widget up and drops it
+     * on the home screen, closing the picker.
+     */
     fun scrollUntilText(
         text: String,
-        maxSwipes: Int = 8,
+        maxScrolls: Int = 8,
     ) {
         val width = device.displayWidth
         val height = device.displayHeight
-        repeat(maxSwipes) {
+        repeat(maxScrolls) {
             val found = device.findObject(By.text(text))
             if (found != null && found.visibleBounds.bottom < height * 3 / 4) return
-            device.swipe(width / 2, height * 3 / 4, width / 2, height / 3, 20)
+            when (scrollForward()) {
+                true -> Unit
+
+                // The end of the list: text is as far up as it goes.
+                false -> if (found != null) return
+
+                null -> device.swipe(width / 2, height * 3 / 4, width / 2, height / 3, 20)
+            }
             device.waitForIdle()
         }
         waitForText(text)
+    }
+
+    /**
+     * Scrolls the largest scrollable view in the active window forward by its accessibility action.
+     * Returns whether it moved, or null when the window has no scrollable view.
+     */
+    private fun scrollForward(): Boolean? {
+        val root = InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow ?: return null
+        val scrollables = mutableListOf<Pair<AccessibilityNodeInfo, Int>>()
+        val pending = ArrayDeque(listOf(root))
+        while (pending.isNotEmpty()) {
+            val node = pending.removeFirst()
+            if (node.isScrollable && node.isVisibleToUser) {
+                val bounds = Rect().also(node::getBoundsInScreen)
+                scrollables += node to bounds.width() * bounds.height()
+            }
+            for (index in 0 until node.childCount) node.getChild(index)?.let(pending::addLast)
+        }
+        val list = scrollables.maxByOrNull { it.second }?.first ?: return null
+        return list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+    }
+
+    /**
+     * Runs [block] with window, transition and animator animations off, then restores them. The
+     * launcher's own transitions (the app list opening, the widget picker sliding up) otherwise take
+     * seconds on a hosted tablet emulator, which renders in software, and gestures sent meanwhile
+     * arrive late.
+     */
+    fun <T> withoutAnimations(block: () -> T): T {
+        val previous = ANIMATION_SCALES.associateWith { shell("settings get global $it").trim() }
+        ANIMATION_SCALES.forEach { shell("settings put global $it 0") }
+        try {
+            return block()
+        } finally {
+            previous.forEach { (key, value) ->
+                if (value.isEmpty() || value == "null") shell("settings delete global $key") else shell("settings put global $key $value")
+            }
+        }
     }
 
     /** Saves the current view hierarchy under `failures/` for debugging; it is never published. */
@@ -271,13 +329,20 @@ object OsSurfaceCapture {
      * prediction offers to pin it instead of listing the app's shortcuts.
      */
     fun findAppIconInLauncher(): UiObject2 {
-        device.pressHome()
-        device.waitForIdle()
         val width = device.displayWidth
         val height = device.displayHeight
-        device.swipe(width / 2, height * 4 / 5, width / 2, height / 5, 12)
-        return device.wait(Until.findObject(By.text(APP_LABEL).desc(APP_LABEL)), waitMs)
-            ?: error("LogDate is not in the launcher's app list")
+        val icon = By.text(APP_LABEL).desc(APP_LABEL)
+        repeat(APP_LIST_ATTEMPTS) {
+            device.pressHome()
+            device.waitForIdle()
+            device.swipe(width / 2, height * 4 / 5, width / 2, height / 5, 12)
+            device.wait(Until.findObject(icon), waitMs)?.let { return it }
+            // A slow emulator can deliver the swipe as a long press on the home screen, which opens
+            // its menu (Wallpaper & style, Widgets, Home settings) instead of the app list.
+            if (device.hasObject(By.text(HOME_MENU_ITEM))) device.pressBack()
+        }
+        dumpHierarchy("launcher-app-list")
+        error("LogDate is not in the launcher's app list")
     }
 
     /** Long-presses LogDate's launcher icon so the launcher shows its shortcuts. */
