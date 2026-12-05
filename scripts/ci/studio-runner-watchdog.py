@@ -152,7 +152,8 @@ def is_route(job: dict) -> bool:
     force, and its steps say nothing about whether the run did any work.
     """
     name = job.get("name", "")
-    return name.startswith("route") or name in ("required", "Detect code changes")
+    # A workflow that CI calls (restore acceptance) names its route job "<caller job> / route / ...".
+    return name.startswith("route") or " / route / " in name or name in ("required", "Detect code changes")
 
 
 def is_main_run(run: dict) -> bool:

@@ -169,6 +169,10 @@ class MainFirstTests(unittest.TestCase):
         jobs = [hosted(status="completed", name="Detect code changes", steps=[{}]), hosted()]
         self.assertTrue(watchdog.can_pause(pr_run(), jobs))
 
+    def test_a_called_workflow_s_route_job_is_not_work(self):
+        jobs = [hosted(status="completed", name="Restore acceptance / route / Choose runners", steps=[{}]), hosted()]
+        self.assertTrue(watchdog.can_pause(pr_run(), jobs))
+
     def test_a_run_with_only_its_route_job_is_not_paused(self):
         self.assertFalse(watchdog.can_pause(pr_run(), [hosted(name="route / Choose runners")]))
 
