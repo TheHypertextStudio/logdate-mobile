@@ -1,51 +1,29 @@
 package app.logdate.client.e2e
 
-import android.content.pm.ActivityInfo
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.logdate.client.MainActivity
+import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.testing.launch.ActivityLaunchTestOverrides
 import app.logdate.client.testing.onboarding.OnboardingTestFixture
 import app.logdate.feature.onboarding.ui.CLOUD_ACCOUNT_SETUP_ROOT_TAG
-import app.logdate.feature.onboarding.ui.CLOUD_ACCOUNT_SETUP_SKIP_ACTION_TAG
-import app.logdate.feature.onboarding.ui.MEMORIES_IMPORT_INFO_CONTINUE_TAG
 import app.logdate.feature.onboarding.ui.MEMORIES_IMPORT_INFO_ROOT_TAG
-import app.logdate.feature.onboarding.ui.MEMORY_SELECTION_CONTINUE_TAG
-import app.logdate.feature.onboarding.ui.MEMORY_SELECTION_ROOT_TAG
-import app.logdate.feature.onboarding.ui.ONBOARDING_BIRTHDAY_CONFIRM_TAG
 import app.logdate.feature.onboarding.ui.ONBOARDING_BIRTHDAY_ROOT_TAG
-import app.logdate.feature.onboarding.ui.ONBOARDING_BIRTHDAY_SET_TAG
-import app.logdate.feature.onboarding.ui.ONBOARDING_COMPLETION_CONTINUE_TAG
-import app.logdate.feature.onboarding.ui.ONBOARDING_COMPLETION_FINAL_TAG
-import app.logdate.feature.onboarding.ui.ONBOARDING_COMPLETION_ROOT_TAG
-import app.logdate.feature.onboarding.ui.ONBOARDING_DAY_BOUNDARIES_ROOT_TAG
-import app.logdate.feature.onboarding.ui.ONBOARDING_LOCATION_ROOT_TAG
-import app.logdate.feature.onboarding.ui.ONBOARDING_LOCATION_SKIP_TAG
-import app.logdate.feature.onboarding.ui.ONBOARDING_NOTIFICATIONS_ROOT_TAG
-import app.logdate.feature.onboarding.ui.ONBOARDING_NOTIFICATIONS_SKIP_TAG
 import app.logdate.feature.onboarding.ui.ONBOARDING_OVERVIEW_CONTINUE_TAG
-import app.logdate.feature.onboarding.ui.ONBOARDING_OVERVIEW_ROOT_TAG
-import app.logdate.feature.onboarding.ui.ONBOARDING_RECOMMENDATIONS_KEEP_ON_TAG
-import app.logdate.feature.onboarding.ui.ONBOARDING_RECOMMENDATIONS_ROOT_TAG
-import app.logdate.feature.onboarding.ui.ONBOARDING_RECOMMENDATIONS_TURN_OFF_TAG
 import app.logdate.feature.onboarding.ui.ONBOARDING_START_FROM_BACKUP_TAG
 import app.logdate.feature.onboarding.ui.ONBOARDING_START_GET_STARTED_TAG
 import app.logdate.feature.onboarding.ui.ONBOARDING_START_ROOT_TAG
-import app.logdate.feature.onboarding.ui.PERSONAL_INTRO_BIO_CONTINUE_TAG
-import app.logdate.feature.onboarding.ui.PERSONAL_INTRO_BIO_FIELD_TAG
-import app.logdate.feature.onboarding.ui.PERSONAL_INTRO_NAME_CONTINUE_TAG
-import app.logdate.feature.onboarding.ui.PERSONAL_INTRO_NAME_FIELD_TAG
 import app.logdate.feature.onboarding.ui.PERSONAL_INTRO_ROOT_TAG
-import app.logdate.feature.onboarding.ui.WELCOME_BACK_ROOT_TAG
-import io.github.aakira.napier.Napier
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -53,14 +31,15 @@ import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.junit.runners.model.Statement
-import java.time.LocalDate
+import kotlin.test.assertTrue
 
 /**
- * Comprehensive E2E tests for the multi-step user onboarding journey.
+ * The first launch a new person sees, end to end in the app: the opening, the overview it turns
+ * into, the first memory in the editor, and Home once that memory is saved
+ * (`client/feature/onboarding/README.md`, "First launch").
  *
- * This suite walks through the entire first-run experience, verifying that
- * profile creation, feature education, permission requests, and cloud setup
- * steps are correctly sequenced and maintain state across configuration changes.
+ * The opening deals its pieces with animations that do not end on their own, so the Compose clock
+ * is driven by hand: every wait advances it in small steps instead of waiting for the screen to idle.
  */
 @RunWith(AndroidJUnit4::class)
 class OnboardingJourneyE2ETest {
@@ -70,258 +49,93 @@ class OnboardingJourneyE2ETest {
     private val composeRule = createAndroidComposeRule<MainActivity>()
 
     @get:Rule
-    val ruleChain: RuleChain = RuleChain.outerRule(koinRule).around(launchOverrideRule).around(composeRule)
+    val ruleChain: RuleChain =
+        RuleChain
+            .outerRule(koinRule)
+            .around(launchOverrideRule)
+            .around(composeRule)
+            .around(ComposeFailureEvidenceRule(composeRule))
 
     @Test
-    fun `fresh onboarding journey reaches completion screen and captures screens`() {
-        advanceToStartActions()
-        capture(ONBOARDING_START_ROOT_TAG, "fresh", "01_start.png")
+    fun `first launch goes from the opening to the first memory and then Home`() {
+        awaitOpening()
+        capture(ONBOARDING_START_ROOT_TAG, "fresh", "01_opening.png")
+
         composeRule.onNodeWithTag(ONBOARDING_START_GET_STARTED_TAG).performClick()
-        waitForTag(PERSONAL_INTRO_ROOT_TAG)
+        awaitNode(hasTestTag(ONBOARDING_OVERVIEW_CONTINUE_TAG))
+        capture(ONBOARDING_START_ROOT_TAG, "fresh", "02_overview.png")
 
-        composeRule.onNodeWithTag(PERSONAL_INTRO_ROOT_TAG).assertIsDisplayed()
-        capture(PERSONAL_INTRO_ROOT_TAG, "fresh", "02_personal_intro.png")
-        composeRule.onNodeWithTag(PERSONAL_INTRO_NAME_FIELD_TAG).performTextInput("Alice")
-        composeRule.onNodeWithTag(PERSONAL_INTRO_NAME_CONTINUE_TAG).performClick()
-        waitForTag(PERSONAL_INTRO_BIO_FIELD_TAG)
-        composeRule.onNodeWithTag(PERSONAL_INTRO_BIO_FIELD_TAG).performTextInput("I like journaling and long walks.")
-        composeRule.onNodeWithTag(PERSONAL_INTRO_BIO_CONTINUE_TAG).performClick()
-        composeRule.mainClock.advanceTimeBy(2_200)
-        composeRule.waitForIdle()
-        waitForTag(ONBOARDING_OVERVIEW_ROOT_TAG)
-
-        composeRule.onNodeWithTag(ONBOARDING_OVERVIEW_ROOT_TAG).assertIsDisplayed()
-        capture(ONBOARDING_OVERVIEW_ROOT_TAG, "fresh", "03_overview.png")
-        composeRule.onNodeWithTag(ONBOARDING_OVERVIEW_CONTINUE_TAG).performScrollTo()
         composeRule.onNodeWithTag(ONBOARDING_OVERVIEW_CONTINUE_TAG).performClick()
-        waitForTag(MEMORIES_IMPORT_INFO_ROOT_TAG)
+        awaitNode(hasContentDescription(WRITE))
+        // The first memory can start from a photo as well as from words.
+        awaitNode(hasContentDescription(PHOTOS))
+        assertRetiredStepsAreGone()
 
-        composeRule.onNodeWithTag(MEMORIES_IMPORT_INFO_ROOT_TAG).assertIsDisplayed()
-        capture(MEMORIES_IMPORT_INFO_ROOT_TAG, "fresh", "04_memory_import.png")
-        composeRule.onNodeWithTag(MEMORIES_IMPORT_INFO_CONTINUE_TAG).performScrollTo()
-        composeRule.onNodeWithTag(MEMORIES_IMPORT_INFO_CONTINUE_TAG).performClick()
-        waitForTag(MEMORY_SELECTION_ROOT_TAG)
+        // The capture tools ignore taps until their entrance settles, and say so by being disabled.
+        awaitNode(hasContentDescription(WRITE) and isEnabled())
+        composeRule.onNode(hasContentDescription(WRITE)).performClick()
+        awaitNode(hasTestTag(EDITOR_TEXT_INPUT))
+        composeRule.onNodeWithTag(EDITOR_TEXT_INPUT).performTextInput(FIRST_MEMORY)
+        composeRule.onNode(hasContentDescription(SAVE_ENTRY)).performClick()
 
-        composeRule.onNodeWithTag(MEMORY_SELECTION_ROOT_TAG).assertIsDisplayed()
-        capture(MEMORY_SELECTION_ROOT_TAG, "fresh", "05_memory_selection.png")
-        // The Continue button is pinned to the Scaffold's bottomBar, not inside the paginating
-        // list, so it is always on screen without needing to scroll to it.
-        composeRule.onNodeWithTag(MEMORY_SELECTION_CONTINUE_TAG).performClick()
-        waitForTag(CLOUD_ACCOUNT_SETUP_ROOT_TAG)
-
-        composeRule.onNodeWithTag(CLOUD_ACCOUNT_SETUP_ROOT_TAG).assertIsDisplayed()
-        capture(CLOUD_ACCOUNT_SETUP_ROOT_TAG, "fresh", "06_backup_sync.png")
-        skipCloudAccountSetup()
-        waitForTag(ONBOARDING_BIRTHDAY_ROOT_TAG)
-
-        composeRule.onNodeWithTag(ONBOARDING_BIRTHDAY_ROOT_TAG).assertIsDisplayed()
-        capture(ONBOARDING_BIRTHDAY_ROOT_TAG, "fresh", "07_birthday.png")
-        selectBirthday()
-
-        composeRule.onNodeWithTag(ONBOARDING_RECOMMENDATIONS_ROOT_TAG).assertIsDisplayed()
-        capture(ONBOARDING_RECOMMENDATIONS_ROOT_TAG, "fresh", "08_recommendations.png")
-        composeRule.onNodeWithTag(ONBOARDING_RECOMMENDATIONS_TURN_OFF_TAG).performClick()
-
-        composeRule.onNodeWithTag(ONBOARDING_LOCATION_ROOT_TAG).assertIsDisplayed()
-        capture(ONBOARDING_LOCATION_ROOT_TAG, "fresh", "09_location.png")
-        composeRule.onNodeWithTag(ONBOARDING_LOCATION_SKIP_TAG).performClick()
-
-        composeRule.onNodeWithTag(ONBOARDING_NOTIFICATIONS_ROOT_TAG).assertIsDisplayed()
-        capture(ONBOARDING_NOTIFICATIONS_ROOT_TAG, "fresh", "10_notifications.png")
-        composeRule.onNodeWithTag(ONBOARDING_NOTIFICATIONS_SKIP_TAG).performScrollTo()
-        composeRule.onNodeWithTag(ONBOARDING_NOTIFICATIONS_SKIP_TAG).performClick()
-
-        composeRule.onNodeWithTag(ONBOARDING_COMPLETION_ROOT_TAG).assertIsDisplayed()
-        capture(ONBOARDING_COMPLETION_ROOT_TAG, "fresh", "11_completion_streak.png")
-        composeRule.onNodeWithTag(ONBOARDING_COMPLETION_CONTINUE_TAG).performScrollTo()
-        composeRule.onNodeWithTag(ONBOARDING_COMPLETION_CONTINUE_TAG).performClick()
-
-        composeRule.onNodeWithTag(ONBOARDING_COMPLETION_FINAL_TAG).assertIsDisplayed()
-        capture(ONBOARDING_COMPLETION_FINAL_TAG, "fresh", "12_completion_final.png")
+        awaitNode(hasContentDescription(HOME_ACCOUNT_ACTION), timeoutMillis = 15_000)
+        assertRetiredStepsAreGone()
+        assertTrue(environment.userStateRepository.current.value.isOnboarded, "Saving the first memory must finish onboarding")
+        val saved = runBlocking { environment.journalNotesRepository.allNotesObserved.first() }
+        assertTrue(saved.any { it is JournalNote.Text && it.content == FIRST_MEMORY }, "The first memory was not saved: $saved")
     }
 
     @Test
-    fun `personal intro state and current step survive activity recreation`() {
-        advanceToStartActions()
+    fun `the overview survives recreation and Back returns to the opening`() {
+        awaitOpening()
         composeRule.onNodeWithTag(ONBOARDING_START_GET_STARTED_TAG).performClick()
-        waitForTag(PERSONAL_INTRO_ROOT_TAG)
+        awaitNode(hasTestTag(ONBOARDING_OVERVIEW_CONTINUE_TAG))
 
-        composeRule.onNodeWithTag(PERSONAL_INTRO_ROOT_TAG).assertIsDisplayed()
-        composeRule.onNodeWithTag(PERSONAL_INTRO_NAME_FIELD_TAG).performTextInput("Alice")
         composeRule.activityRule.scenario.recreate()
-        waitForTag(PERSONAL_INTRO_ROOT_TAG)
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag(PERSONAL_INTRO_ROOT_TAG).assertIsDisplayed()
-        composeRule.onNodeWithTag(PERSONAL_INTRO_NAME_FIELD_TAG).assertTextContains("Alice")
+        awaitNode(hasTestTag(ONBOARDING_OVERVIEW_CONTINUE_TAG))
+        capture(ONBOARDING_START_ROOT_TAG, "recreation", "01_overview_after_recreate.png")
 
-        composeRule.onNodeWithTag(PERSONAL_INTRO_NAME_CONTINUE_TAG).performClick()
-        waitForTag(PERSONAL_INTRO_BIO_FIELD_TAG)
-        composeRule.onNodeWithTag(PERSONAL_INTRO_BIO_FIELD_TAG).performTextInput("I write every day.")
-        composeRule.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        waitForTag(PERSONAL_INTRO_BIO_FIELD_TAG)
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag(PERSONAL_INTRO_ROOT_TAG).assertIsDisplayed()
-        composeRule.onNodeWithTag(PERSONAL_INTRO_BIO_FIELD_TAG).assertTextContains("I write every day.")
-        capture(PERSONAL_INTRO_ROOT_TAG, "rotation", "01_personal_intro_bio_landscape.png")
+        composeRule.onNodeWithTag(OVERVIEW_BACK).performClick()
+        awaitNode(hasTestTag(ONBOARDING_START_GET_STARTED_TAG))
+        awaitNode(hasTestTag(ONBOARDING_START_FROM_BACKUP_TAG))
     }
 
     @Test
-    fun `birthday step survives activity recreation and continues forward`() {
-        advanceToStartActions()
-        composeRule.onNodeWithTag(ONBOARDING_START_GET_STARTED_TAG).performClick()
-        waitForTag(PERSONAL_INTRO_NAME_FIELD_TAG)
-        composeRule.onNodeWithTag(PERSONAL_INTRO_NAME_FIELD_TAG).performTextInput("Alice")
-        composeRule.onNodeWithTag(PERSONAL_INTRO_NAME_CONTINUE_TAG).performClick()
-        waitForTag(PERSONAL_INTRO_BIO_FIELD_TAG)
-        composeRule.onNodeWithTag(PERSONAL_INTRO_BIO_FIELD_TAG).performTextInput("I want onboarding to survive rotation.")
-        composeRule.onNodeWithTag(PERSONAL_INTRO_BIO_CONTINUE_TAG).performClick()
-        composeRule.mainClock.advanceTimeBy(2_200)
-        composeRule.waitForIdle()
-        waitForTag(ONBOARDING_OVERVIEW_ROOT_TAG)
-
-        composeRule.onNodeWithTag(ONBOARDING_OVERVIEW_CONTINUE_TAG).performScrollTo()
-        composeRule.onNodeWithTag(ONBOARDING_OVERVIEW_CONTINUE_TAG).performClick()
-        waitForTag(MEMORIES_IMPORT_INFO_CONTINUE_TAG)
-        composeRule.onNodeWithTag(MEMORIES_IMPORT_INFO_CONTINUE_TAG).performScrollTo()
-        composeRule.onNodeWithTag(MEMORIES_IMPORT_INFO_CONTINUE_TAG).performClick()
-        waitForTag(MEMORY_SELECTION_CONTINUE_TAG)
-        // The Continue button is pinned to the Scaffold's bottomBar, not inside the paginating
-        // list, so it is always on screen without needing to scroll to it.
-        composeRule.onNodeWithTag(MEMORY_SELECTION_CONTINUE_TAG).performClick()
-        skipCloudAccountSetup()
-        waitForTag(ONBOARDING_BIRTHDAY_ROOT_TAG)
-
-        composeRule.onNodeWithTag(ONBOARDING_BIRTHDAY_ROOT_TAG).assertIsDisplayed()
-        capture(ONBOARDING_BIRTHDAY_ROOT_TAG, "rotation", "02_birthday_before_recreate.png")
-        composeRule.activityRule.scenario.recreate()
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithTag(ONBOARDING_BIRTHDAY_ROOT_TAG).assertIsDisplayed()
-        capture(ONBOARDING_BIRTHDAY_ROOT_TAG, "rotation", "03_birthday_after_recreate.png")
-        selectBirthday()
-
-        composeRule.onNodeWithTag(ONBOARDING_RECOMMENDATIONS_ROOT_TAG).assertIsDisplayed()
-        capture(ONBOARDING_RECOMMENDATIONS_ROOT_TAG, "rotation", "04_recommendations_after_birthday.png")
-    }
-
-    @Test
-    fun `continue setup flow uses canonical setup order and reaches welcome back`() {
-        logStep("continue-setup: waiting for onboarding start")
-        advanceToStartActions()
-        logStep("continue-setup: tapping start-from-backup")
+    fun `I already have an account opens passkey sign in`() {
+        awaitOpening()
         composeRule.onNodeWithTag(ONBOARDING_START_FROM_BACKUP_TAG).performClick()
-        logStep("continue-setup: waiting for personal intro root")
-        waitForTag(PERSONAL_INTRO_ROOT_TAG)
-
-        composeRule.onNodeWithTag(PERSONAL_INTRO_ROOT_TAG).assertIsDisplayed()
-        capture(PERSONAL_INTRO_ROOT_TAG, "continue_setup", "01_personal_intro.png")
-        composeRule.onNodeWithTag(PERSONAL_INTRO_NAME_FIELD_TAG).performTextInput("Alice")
-        composeRule.onNodeWithTag(PERSONAL_INTRO_NAME_CONTINUE_TAG).performClick()
-        waitForTag(PERSONAL_INTRO_BIO_FIELD_TAG)
-        composeRule.onNodeWithTag(PERSONAL_INTRO_BIO_FIELD_TAG).performTextInput("I restore my apps carefully.")
-        composeRule.onNodeWithTag(PERSONAL_INTRO_BIO_CONTINUE_TAG).performClick()
-        composeRule.mainClock.advanceTimeBy(2_200)
-        composeRule.waitForIdle()
-        waitForTag(CLOUD_ACCOUNT_SETUP_ROOT_TAG)
-
-        composeRule.onNodeWithTag(CLOUD_ACCOUNT_SETUP_ROOT_TAG).assertIsDisplayed()
-        capture(CLOUD_ACCOUNT_SETUP_ROOT_TAG, "continue_setup", "02_account.png")
-        skipCloudAccountSetup()
-        waitForTag(ONBOARDING_BIRTHDAY_ROOT_TAG)
-
-        composeRule.onNodeWithTag(ONBOARDING_BIRTHDAY_ROOT_TAG).assertIsDisplayed()
-        capture(ONBOARDING_BIRTHDAY_ROOT_TAG, "continue_setup", "03_birthday.png")
-        selectBirthday()
-
-        composeRule.onNodeWithTag(ONBOARDING_RECOMMENDATIONS_ROOT_TAG).assertIsDisplayed()
-        capture(ONBOARDING_RECOMMENDATIONS_ROOT_TAG, "continue_setup", "04_recommendations.png")
-        composeRule.onNodeWithTag(ONBOARDING_RECOMMENDATIONS_KEEP_ON_TAG).performClick()
-
-        composeRule.onNodeWithTag(ONBOARDING_LOCATION_ROOT_TAG).assertIsDisplayed()
-        capture(ONBOARDING_LOCATION_ROOT_TAG, "continue_setup", "05_location.png")
-        composeRule.onNodeWithTag(ONBOARDING_LOCATION_SKIP_TAG).performClick()
-
-        composeRule.onNodeWithTag(ONBOARDING_NOTIFICATIONS_ROOT_TAG).assertIsDisplayed()
-        capture(ONBOARDING_NOTIFICATIONS_ROOT_TAG, "continue_setup", "06_notifications.png")
-        composeRule.onNodeWithTag(ONBOARDING_NOTIFICATIONS_SKIP_TAG).performClick()
-
-        composeRule.onNodeWithTag(WELCOME_BACK_ROOT_TAG).assertIsDisplayed()
-        capture(WELCOME_BACK_ROOT_TAG, "continue_setup", "07_welcome_back.png")
+        awaitNode(hasText(SIGN_IN_WITH_PASSKEY))
+        assertRetiredStepsAreGone()
     }
 
-    @Test
-    fun `fresh flow shows day boundaries when health connect is available`() {
-        environment.healthRepository.available = true
-        environment.healthRepository.sleepPermissionsGranted = false
-
-        advanceToStartActions()
-        composeRule.onNodeWithTag(ONBOARDING_START_GET_STARTED_TAG).performClick()
-        waitForTag(PERSONAL_INTRO_NAME_FIELD_TAG)
-        composeRule.onNodeWithTag(PERSONAL_INTRO_NAME_FIELD_TAG).performTextInput("Alice")
-        composeRule.onNodeWithTag(PERSONAL_INTRO_NAME_CONTINUE_TAG).performClick()
-        waitForTag(PERSONAL_INTRO_BIO_FIELD_TAG)
-        composeRule.onNodeWithTag(PERSONAL_INTRO_BIO_FIELD_TAG).performTextInput("I want sleep-aware day boundaries.")
-        composeRule.onNodeWithTag(PERSONAL_INTRO_BIO_CONTINUE_TAG).performClick()
-        composeRule.mainClock.advanceTimeBy(2_200)
-        composeRule.waitForIdle()
-        waitForTag(ONBOARDING_OVERVIEW_CONTINUE_TAG)
-
-        composeRule.onNodeWithTag(ONBOARDING_OVERVIEW_CONTINUE_TAG).performClick()
-        waitForTag(MEMORIES_IMPORT_INFO_CONTINUE_TAG)
-        composeRule.onNodeWithTag(MEMORIES_IMPORT_INFO_CONTINUE_TAG).performScrollTo()
-        composeRule.onNodeWithTag(MEMORIES_IMPORT_INFO_CONTINUE_TAG).performClick()
-        waitForTag(MEMORY_SELECTION_CONTINUE_TAG)
-        // The Continue button is pinned to the Scaffold's bottomBar, not inside the paginating
-        // list, so it is always on screen without needing to scroll to it.
-        composeRule.onNodeWithTag(MEMORY_SELECTION_CONTINUE_TAG).performClick()
-        skipCloudAccountSetup()
-        waitForTag(ONBOARDING_BIRTHDAY_ROOT_TAG)
-        selectBirthday()
-
-        composeRule.onNodeWithTag(ONBOARDING_RECOMMENDATIONS_ROOT_TAG).assertIsDisplayed()
-        composeRule.onNodeWithTag(ONBOARDING_RECOMMENDATIONS_KEEP_ON_TAG).performClick()
-
-        composeRule.onNodeWithTag(ONBOARDING_DAY_BOUNDARIES_ROOT_TAG).assertIsDisplayed()
-        capture(ONBOARDING_DAY_BOUNDARIES_ROOT_TAG, "health_connect", "01_day_boundaries.png")
-    }
-
-    private fun advanceToStartActions() {
+    private fun awaitOpening() {
         composeRule.mainClock.autoAdvance = false
-        waitForTag(ONBOARDING_START_ROOT_TAG)
+        awaitNode(hasTestTag(ONBOARDING_START_ROOT_TAG), timeoutMillis = 15_000)
+        awaitNode(hasTestTag(ONBOARDING_START_GET_STARTED_TAG))
+        // Let the pieces land, so a tap on an action is not a tap on a piece in flight.
         composeRule.mainClock.advanceTimeBy(3_200)
-        composeRule.waitForIdle()
-        waitForTag(ONBOARDING_START_GET_STARTED_TAG)
     }
 
-    private fun waitForTag(
-        tag: String,
+    private fun awaitNode(
+        matcher: SemanticsMatcher,
         timeoutMillis: Long = 5_000,
     ) {
-        composeRule.mainClock.advanceTimeBy(100)
-        composeRule.waitUntil(timeoutMillis = timeoutMillis) {
-            hasTag(tag)
+        val deadline = System.currentTimeMillis() + timeoutMillis
+        while (!hasNode(matcher)) {
+            check(System.currentTimeMillis() < deadline) { "Nothing on screen matched ${matcher.description} within $timeoutMillis ms" }
+            composeRule.mainClock.advanceTimeBy(FRAME_STEP_MILLIS)
+            Thread.sleep(FRAME_STEP_MILLIS)
         }
     }
 
-    private fun hasTag(tag: String): Boolean =
-        composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() ||
-            composeRule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    private fun hasNode(matcher: SemanticsMatcher): Boolean =
+        composeRule.onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() ||
+            composeRule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
 
-    private fun selectBirthday() {
-        composeRule.onNodeWithTag(ONBOARDING_BIRTHDAY_SET_TAG).performScrollTo()
-        composeRule.onNodeWithTag(ONBOARDING_BIRTHDAY_SET_TAG).performClick()
-        composeRule.waitForIdle()
-        val dayOfMonth = LocalDate.now().dayOfMonth.toString()
-        composeRule.onAllNodesWithText(dayOfMonth, useUnmergedTree = true)[0].performClick()
-        composeRule.onNodeWithTag(ONBOARDING_BIRTHDAY_CONFIRM_TAG).performClick()
-        composeRule.waitForIdle()
-    }
-
-    private fun skipCloudAccountSetup() {
-        waitForTag(CLOUD_ACCOUNT_SETUP_SKIP_ACTION_TAG)
-        // The action buttons are pinned to the Scaffold's bottomBar, not inside the
-        // scrollable plan list, so they are always on screen without needing to scroll.
-        composeRule.onNodeWithTag(CLOUD_ACCOUNT_SETUP_SKIP_ACTION_TAG).performClick()
+    /** The setup steps first launch used to walk through are no longer part of it. */
+    private fun assertRetiredStepsAreGone() {
+        listOf(PERSONAL_INTRO_ROOT_TAG, MEMORIES_IMPORT_INFO_ROOT_TAG, CLOUD_ACCOUNT_SETUP_ROOT_TAG, ONBOARDING_BIRTHDAY_ROOT_TAG)
+            .forEach { tag -> check(!hasNode(hasTestTag(tag))) { "First launch showed the retired step $tag" } }
     }
 
     private fun capture(
@@ -332,8 +146,18 @@ class OnboardingJourneyE2ETest {
         composeRule.onNodeWithTag(rootTag).captureStepScreenshot(composeRule, testName, fileName)
     }
 
-    private fun logStep(message: String) {
-        Napier.i(message, tag = "OnboardingJourneyE2E")
+    private companion object {
+        const val FRAME_STEP_MILLIS = 50L
+        const val OVERVIEW_BACK = "onboarding_overview_back"
+        const val EDITOR_TEXT_INPUT = "editor_text_input"
+        const val FIRST_MEMORY = "Evening walk along the water."
+
+        // The words a person reads. A change to the copy has to be made here too.
+        const val WRITE = "Write"
+        const val PHOTOS = "Photos"
+        const val SAVE_ENTRY = "Save entry"
+        const val SIGN_IN_WITH_PASSKEY = "Sign in with passkey"
+        const val HOME_ACCOUNT_ACTION = "Account, backup and settings"
     }
 }
 

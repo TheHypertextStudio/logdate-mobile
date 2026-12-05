@@ -25,13 +25,16 @@ import app.logdate.ui.theme.LogDateTheme
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class NoteViewerVideoE2ETest {
-    @get:Rule
     val composeRule = createAndroidComposeRule<VideoPlaybackHostActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(composeRule).around(ComposeFailureEvidenceRule(composeRule))
 
     @Test
     fun `compact video note viewer exposes playback route and pip controls`() {

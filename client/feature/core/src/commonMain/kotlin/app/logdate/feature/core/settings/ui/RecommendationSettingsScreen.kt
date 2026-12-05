@@ -37,13 +37,11 @@ import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
 import app.logdate.ui.common.disabledAlpha
+import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.common.formatting.currentHourCycle
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.asTime
-import kotlinx.datetime.LocalDateTime
+import app.logdate.util.HourCycle
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
-import kotlinx.datetime.todayIn
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.ambient_prompts
 import logdate.client.feature.core.generated.resources.ambient_prompts_description
@@ -73,7 +71,6 @@ import logdate.client.ui.generated.resources.common_confirm
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.time.Clock
 import logdate.client.ui.generated.resources.Res as UiRes
 
 /**
@@ -401,6 +398,7 @@ private fun PromptTimePickerDialog(
         rememberTimePickerState(
             initialHour = initialTime.hour,
             initialMinute = initialTime.minute,
+            is24Hour = currentHourCycle() == HourCycle.TwentyFourHour,
         )
 
     AlertDialog(
@@ -425,8 +423,5 @@ private fun PromptTimePickerDialog(
     )
 }
 
-private fun formatPromptTime(time: AmbientPromptTime): String {
-    val timeZone = TimeZone.currentSystemDefault()
-    val today = Clock.System.todayIn(timeZone)
-    return LocalDateTime(today, LocalTime(time.hour, time.minute)).toInstant(timeZone).asTime
-}
+@Composable
+private fun formatPromptTime(time: AmbientPromptTime): String = LocalTime(time.hour, time.minute).clockTime()

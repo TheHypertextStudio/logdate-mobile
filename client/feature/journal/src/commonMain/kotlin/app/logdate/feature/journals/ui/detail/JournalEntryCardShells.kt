@@ -31,9 +31,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.CaptureActivity
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.provenance.CaptureTimeLabel
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.localTime
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.journal_settings_label
 import logdate.client.feature.journal.generated.resources.remove_from_journal
@@ -55,7 +55,7 @@ internal fun VerticalEntryCardShell(
     var showMenu by remember { mutableStateOf(false) }
 
     Column(modifier = modifier) {
-        CaptureTimeLabel(text = timestamp.localTime, capturedOnWatch = capturedOnWatch, capturedDuring = capturedDuring)
+        CaptureTimeLabel(text = timestamp.clockTime(), capturedOnWatch = capturedOnWatch, capturedDuring = capturedDuring)
 
         Card(
             onClick = onClick,
@@ -100,7 +100,7 @@ internal fun InlineEntryCardShell(
     var showMenu by remember { mutableStateOf(false) }
 
     Column(modifier = modifier) {
-        CaptureTimeLabel(text = timestamp.localTime, capturedOnWatch = capturedOnWatch, capturedDuring = capturedDuring)
+        CaptureTimeLabel(text = timestamp.clockTime(), capturedOnWatch = capturedOnWatch, capturedDuring = capturedDuring)
 
         Card(
             onClick = onClick,

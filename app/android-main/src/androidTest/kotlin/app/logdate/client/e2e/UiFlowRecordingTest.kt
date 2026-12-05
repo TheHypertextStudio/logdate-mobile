@@ -72,11 +72,17 @@ class UiFlowRecordingTest {
     fun flowTimelineBrowse() =
         record("timeline_browse") {
             hold(2_000)
-            val width = device.displayWidth
-            val height = device.displayHeight
-            device.swipe(width / 2, height * 3 / 4, width / 2, height / 4, 40)
+            // Only scroll up: pulling down at the top of the Timeline starts a new entry.
+            swipeUp()
             hold()
-            device.swipe(width / 2, height / 4, width / 2, height * 3 / 4, 40)
+            // Visit the other Home destinations the way the Mac flow visits Journals, then return.
+            for (destination in listOf("Journals", "Library")) {
+                device.findObject(By.text(destination))?.let {
+                    it.click()
+                    hold(2_500)
+                }
+            }
+            await(By.text("Timeline"), "the Timeline destination").click()
             hold(2_000)
         }
 
@@ -97,8 +103,29 @@ class UiFlowRecordingTest {
         record("settings") {
             await(By.desc("Account, backup and settings"), "the account action").click()
             hold(2_000)
-            device.findObject(By.text("Settings"))?.click()
+            await(By.text("Settings"), "the Settings menu item").click()
+            await(By.text("Personal"), "the Settings list")
+            hold(2_000)
+            // Settings is one list; scroll through every group to its end.
+            // A slow drag moves this list only a row or two, so each step is a short fling. About
+            // LogDate is composed just before it scrolls into view, so keep going a little past it.
+            var swipesPastEnd = 0
+            for (page in 0 until 24) {
+                if (device.hasObject(By.text("About LogDate"))) swipesPastEnd++
+                if (swipesPastEnd > 2) break
+                swipeVertically(fromY = device.displayHeight * 4 / 5, toY = device.displayHeight / 5, steps = 12)
+                hold(600)
+            }
+            hold(2_000)
+        }
+
+    @Test(timeout = 120_000)
+    fun flowRewind() =
+        record("rewind") {
+            await(By.text("Rewind"), "the Rewind destination").click()
             hold(3_000)
+            swipeUp()
+            hold(2_000)
         }
 
     private fun record(
@@ -191,6 +218,14 @@ class UiFlowRecordingTest {
                 .toList()
         return "Package ${device.currentPackageName} shows: ${labels.joinToString(" | ")}"
     }
+
+    private fun swipeUp() = swipeVertically(fromY = device.displayHeight * 3 / 4, toY = device.displayHeight / 4)
+
+    private fun swipeVertically(
+        fromY: Int,
+        toY: Int,
+        steps: Int = 40,
+    ) = device.swipe(device.displayWidth / 2, fromY, device.displayWidth / 2, toY, steps)
 
     /** Holds the screen still long enough for a viewer to read it. */
     private fun hold(millis: Long = 1_200) = SystemClock.sleep(millis)

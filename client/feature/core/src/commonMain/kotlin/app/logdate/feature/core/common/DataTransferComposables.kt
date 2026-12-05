@@ -25,8 +25,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -60,6 +63,7 @@ import logdate.client.feature.core.generated.resources.export_category_drafts
 import logdate.client.feature.core.generated.resources.export_category_journals
 import logdate.client.feature.core.generated.resources.export_category_media
 import logdate.client.feature.core.generated.resources.export_category_notes
+import logdate.client.feature.core.generated.resources.feedback_contact_support
 import logdate.client.feature.core.generated.resources.restore_archive_exported_date
 import logdate.client.feature.core.generated.resources.restore_archive_metadata_pair
 import logdate.client.feature.core.generated.resources.restore_archive_version
@@ -391,6 +395,7 @@ internal fun OperationFailureCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     actionLabel: String = stringResource(UiRes.string.common_retry),
+    onContactSupport: (() -> Unit)? = null,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -426,6 +431,23 @@ internal fun OperationFailureCard(
             )
 
             Spacer(modifier = Modifier.height(Spacing.md))
+
+            if (onContactSupport != null) {
+                TextButton(
+                    onClick = onContactSupport,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),
+                    contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
+                ) {
+                    Icon(
+                        Icons.Rounded.SupportAgent,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                    Text(stringResource(Res.string.feedback_contact_support))
+                }
+                Spacer(modifier = Modifier.height(Spacing.sm))
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

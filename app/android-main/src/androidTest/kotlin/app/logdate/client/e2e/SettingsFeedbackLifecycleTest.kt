@@ -36,6 +36,7 @@ import app.logdate.client.repository.journals.JournalMergeOperation
 import app.logdate.client.repository.journals.JournalRepository
 import app.logdate.client.sync.SyncManager
 import app.logdate.client.sync.SyncStatus
+import app.logdate.client.sync.metadata.SyncDeadLetterRecord
 import app.logdate.feature.core.settings.ui.CloudArchivePhase
 import app.logdate.feature.core.settings.ui.CloudArchiveStatus
 import app.logdate.feature.core.settings.ui.CloudArchiveStatusSource
@@ -53,6 +54,7 @@ import kotlinx.coroutines.flow.flowOf
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import java.lang.reflect.Proxy
 import kotlin.test.assertEquals
@@ -62,8 +64,10 @@ import kotlin.test.assertNull
 /** Drives the real Sync screen and its production feedback effect using disposable account data. */
 @RunWith(AndroidJUnit4::class)
 class SettingsFeedbackLifecycleTest {
-    @get:Rule
     val compose = createComposeRule()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(compose).around(ComposeFailureEvidenceRule(compose))
 
     @Before
     fun emulatorOnly() {
@@ -244,7 +248,12 @@ class SettingsFeedbackLifecycleTest {
             feedbackDependency<SyncManager> { method ->
                 when (method) {
                     "getSyncStatusFlow" -> MutableStateFlow(SyncStatus(true, null, 0, false, false))
+
                     "requestBackup" -> Unit
+
+                    // Data settings counts backup issues that need review for the signed-in account.
+                    "observeDeadLetters" -> flowOf(emptyList<SyncDeadLetterRecord>())
+
                     else -> error("Unexpected sync operation: $method")
                 }
             }

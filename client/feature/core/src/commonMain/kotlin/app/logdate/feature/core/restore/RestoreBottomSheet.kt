@@ -24,6 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -37,6 +40,8 @@ import app.logdate.feature.core.common.DataTransferModal
 import app.logdate.feature.core.common.DataTransferSheetScrollContent
 import app.logdate.feature.core.common.archiveDetails
 import app.logdate.feature.core.common.dataTransferCountsSummary
+import app.logdate.feature.core.feedback.FeedbackSheet
+import app.logdate.feature.core.feedback.FeedbackTopic
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.ToggleSettingsItem
 import app.logdate.ui.platform.PlatformIcons
@@ -143,6 +148,7 @@ internal fun RestoreBottomSheet(
                     }
 
                     is RestoreState.Failed -> {
+                        var showFeedback by rememberSaveable { mutableStateOf(false) }
                         RestoreFailureCard(
                             reason = resolveErrorText(state.error),
                             onRetry = onRetry,
@@ -157,7 +163,11 @@ internal fun RestoreBottomSheet(
                                 } else {
                                     null
                                 },
+                            onContactSupport = { showFeedback = true },
                         )
+                        if (showFeedback) {
+                            FeedbackSheet(topic = FeedbackTopic.RESTORE_FAILED, onDismiss = { showFeedback = false })
+                        }
                     }
 
                     is RestoreState.Idle -> {

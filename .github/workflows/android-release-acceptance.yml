@@ -11,6 +11,11 @@ on:
         description: Play internal version code built from this commit (checks the Play-signed artifact)
         required: false
         type: string
+      journey:
+        description: Run only this journey id from tests/e2e/android-release-journeys.json (all when empty)
+        required: false
+        type: string
+        default: ''
       device:
         description: Managed device for the journeys
         required: false
@@ -49,8 +54,13 @@ jobs:
         uses: actions/checkout@v7.0.1
       - name: Emit one matrix entry per journey
         id: read
+        env:
+          ONLY: ${{ inputs.journey }}
         run: |
-          echo "journeys=$(jq -c '[.journeys[] | select(.classes | length > 0) | {id, title, classes: (.classes | join(","))}]' tests/e2e/android-release-journeys.json)" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          journeys="$(jq -c --arg only "${ONLY:-}" '[.journeys[] | select(.classes | length > 0) | select($only == "" or .id == $only) | {id, title, classes: (.classes | join(","))}]' tests/e2e/android-release-journeys.json)"
+          [[ "$journeys" != "[]" ]] || { echo "No journey with classes matches '${ONLY}'." >&2; exit 1; }
+          echo "journeys=$journeys" >> "$GITHUB_OUTPUT"
 
   journey:
     name: ${{ matrix.journey.title }}
@@ -96,6 +106,10 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
+      - name: Size the managed emulator
+        uses: ./.github/actions/size-managed-emulator
+        with:
+          setup-tasks: :app:android-main:${{ env.DEVICE }}Setup
       - name: Run the journey on the managed device
         env:
           CLASSES: ${{ matrix.journey.classes }}
@@ -132,6 +146,17 @@ jobs:
             app/android-main/build/intermediates/managed_device_android_test_additional_output/**
           if-no-files-found: warn
           retention-days: 30
+      # Gradle reports success when the instrumentation process crashes partway or when no test
+      # ran, so the job fails on its own results the same way the acceptance record does.
+      - name: Fail on crashed, failed or empty results
+        if: always()
+        env:
+          JOURNEY: ${{ matrix.journey.id }}
+        run: >-
+          python3 scripts/ci/android-acceptance-record.py
+          --manifest tests/e2e/android-release-journeys.json
+          --results "$RUNNER_TEMP/results"
+          --check-journey "$JOURNEY"
 
   play-artifact:
     name: Play-signed artifact

@@ -43,11 +43,12 @@ import app.logdate.feature.editor.ui.formatMediaDuration
 import app.logdate.ui.audio.model.AudioPalette
 import app.logdate.ui.audio.model.AudioSegment
 import app.logdate.ui.audio.waveform.BezierAudioWaveform
+import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.media.MediaDeviceSelector
 import app.logdate.ui.platform.PlatformIcons
+import app.logdate.util.formatDateLocalized
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.audio_output
@@ -263,34 +264,9 @@ private fun formatProgress(
     return formatMediaDuration(currentMs, false)
 }
 
-private fun formatDateTime(instant: Instant): String {
-    val local = instant.toLocalDateTime(TimeZone.currentSystemDefault())
-    val months =
-        listOf(
-            "January",
-            "February",
-            "March",
-            "April",
-            "May",
-            "June",
-            "July",
-            "August",
-            "September",
-            "October",
-            "November",
-            "December",
-        )
-    val hour =
-        if (local.hour == 0) {
-            12
-        } else if (local.hour > 12) {
-            local.hour - 12
-        } else {
-            local.hour
-        }
-    val amPm = if (local.hour < 12) "AM" else "PM"
-    return "${months[local.month.number - 1]} ${local.day}, ${local.year}\n$hour:${local.minute.toString().padStart(2, '0')} $amPm"
-}
+@Composable
+private fun formatDateTime(instant: Instant): String =
+    "${formatDateLocalized(instant.toLocalDateTime(TimeZone.currentSystemDefault()).date)}\n${instant.clockTime()}"
 
 /**
  * A wrapping row of pill-shaped chips listing the ambient sounds the

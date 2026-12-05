@@ -11,8 +11,8 @@ import app.logdate.shared.model.location.PlaceVisit
 import app.logdate.shared.model.location.SemanticPlace
 import app.logdate.shared.model.location.TravelMode
 import app.logdate.ui.timeline.MomentAudioUiState
+import app.logdate.util.formatClockTime
 import app.logdate.util.toReadableDateShort
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import logdate.client.feature.location.timeline.generated.resources.Res
@@ -196,17 +196,7 @@ private fun resolveZone(
 
 internal fun Instant.formatLocalTimeLabel(zone: TimeZone): String = formatLocalTime(zone)
 
-private fun Instant.formatLocalTime(zone: TimeZone): String {
-    val dt: LocalDateTime = toLocalDateTime(zone)
-    val hour12 =
-        when (val h = dt.hour % 12) {
-            0 -> 12
-            else -> h
-        }
-    val minute = dt.minute.toString().padStart(2, '0')
-    val suffix = if (dt.hour < 12) "AM" else "PM"
-    return "$hour12:$minute $suffix"
-}
+private fun Instant.formatLocalTime(zone: TimeZone): String = formatClockTime(timeZone = zone)
 
 internal fun LocationDayItem.historyTimeRange(zone: TimeZone): UiText =
     if (start.toLocalDateTime(zone).date == end.toLocalDateTime(zone).date) {
@@ -215,8 +205,8 @@ internal fun LocationDayItem.historyTimeRange(zone: TimeZone): UiText =
         UiText.Resource(
             Res.string.history_time_range,
             listOf(
-                "${start.toReadableDateShort()}, ${start.formatLocalTime(zone)}",
-                "${end.toReadableDateShort()}, ${end.formatLocalTime(zone)}",
+                "${start.toLocalDateTime(zone).date.toReadableDateShort()}, ${start.formatLocalTime(zone)}",
+                "${end.toLocalDateTime(zone).date.toReadableDateShort()}, ${end.formatLocalTime(zone)}",
             ),
         )
     }

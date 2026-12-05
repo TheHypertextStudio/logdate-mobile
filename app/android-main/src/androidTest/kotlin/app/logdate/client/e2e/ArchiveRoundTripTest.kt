@@ -37,7 +37,6 @@ import app.logdate.client.domain.restore.RestoreArchiveReader
 import app.logdate.client.domain.restore.RestoreOptions
 import app.logdate.client.domain.restore.RestoreUserDataUseCase
 import app.logdate.client.media.AndroidMediaManager
-import app.logdate.client.media.MediaManager
 import app.logdate.client.repository.journals.DraftRepository
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.NoteCoordinates
@@ -73,9 +72,6 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.dsl.module
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -586,7 +582,7 @@ class ArchiveRoundTripTest {
                 }
 
             val archiveFile = File.createTempFile("restore-worker-1gib", ".zip", context.noBackupFilesDir)
-            var koinStarted = false
+            var originalBindings: RestoreWorkerTestBindings? = null
             var restoredMediaUri: String? = null
             val mediaManager = AndroidMediaManager(context.contentResolver, context, Dispatchers.IO)
             val restoreLauncher = mockk<RestoreLauncher>(relaxed = true)
@@ -598,17 +594,10 @@ class ArchiveRoundTripTest {
                 }
                 assertTrue(archiveFile.length() >= paddingSize, "fixture must be at least 1 GiB on disk")
 
-                runCatching { stopKoin() }
-                startKoin {
-                    modules(
-                        module {
-                            single<RestoreUserDataUseCase> { restoreUseCase }
-                            single<MediaManager> { mediaManager }
-                            single<RestoreLauncher> { restoreLauncher }
-                        },
-                    )
-                }
-                koinStarted = true
+                // The worker reads the account scope, configuration and session from the app's
+                // Koin graph, so only the restore collaborators are replaced, and put back after.
+                originalBindings = RestoreWorkerTestBindings()
+                installRestoreWorkerTestBindings(restoreUseCase, mediaManager, restoreLauncher)
 
                 val worker =
                     TestListenableWorkerBuilder<RestoreWorker>(context)
@@ -644,7 +633,7 @@ class ArchiveRoundTripTest {
                     restoreNetworkState(device, previousNetworkState)
                 }
             } finally {
-                if (koinStarted) stopKoin()
+                originalBindings?.restore()
                 restoredMediaUri?.let { mediaManager.deleteOwnedMedia(it) }
                 archiveFile.delete()
             }

@@ -35,8 +35,8 @@ import app.logdate.feature.core.sync.AccountSyncStatus
 import app.logdate.feature.core.sync.SyncProgressIndicator
 import app.logdate.feature.core.sync.messageResource
 import app.logdate.ui.common.MaterialCard
+import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.asTime
 import app.logdate.util.formatDateLocalized
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -177,7 +177,7 @@ internal fun BackupStatusItem(
                             stringResource(
                                 Res.string.backup_overview_date_time,
                                 formatDateLocalized(lastSaved.toLocalDateTime(TimeZone.currentSystemDefault()).date),
-                                lastSaved.asTime,
+                                lastSaved.clockTime(),
                             ),
                             style = MaterialTheme.typography.bodyMedium,
                         )

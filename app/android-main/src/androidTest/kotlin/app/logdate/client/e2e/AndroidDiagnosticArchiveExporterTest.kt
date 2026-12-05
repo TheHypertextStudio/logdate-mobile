@@ -11,6 +11,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -28,7 +29,7 @@ class AndroidDiagnosticArchiveExporterTest {
             val exporter =
                 AndroidDiagnosticArchiveExporter(
                     context,
-                    enqueueCleanup = { file ->
+                    enqueueCleanup = { file, _ ->
                         archive = file
                         assertTrue(file.isFile)
                         throw CancellationException("cancelled while enqueueing")
@@ -47,7 +48,7 @@ class AndroidDiagnosticArchiveExporterTest {
             val exporter =
                 AndroidDiagnosticArchiveExporter(
                     context,
-                    enqueueCleanup = { true },
+                    enqueueCleanup = { _, _ -> true },
                     launchShare = { file ->
                         archive = file
                         throw CancellationException("cancelled before share")
@@ -62,12 +63,14 @@ class AndroidDiagnosticArchiveExporterTest {
     fun `successful share keeps private zip only after expiry has been scheduled`() =
         runTest {
             var scheduled: File? = null
+            var scheduledExpiryMinutes: Long? = null
             var shared: File? = null
             val exporter =
                 AndroidDiagnosticArchiveExporter(
                     context,
-                    enqueueCleanup = { file ->
+                    enqueueCleanup = { file, expiryMinutes ->
                         scheduled = file
+                        scheduledExpiryMinutes = expiryMinutes
                         true
                     },
                     launchShare = { file ->
@@ -78,6 +81,7 @@ class AndroidDiagnosticArchiveExporterTest {
             try {
                 assertTrue(exporter.export(bundle))
                 assertTrue(scheduled === shared)
+                assertEquals(30L, scheduledExpiryMinutes)
                 assertTrue(shared?.isFile == true)
             } finally {
                 shared?.delete()

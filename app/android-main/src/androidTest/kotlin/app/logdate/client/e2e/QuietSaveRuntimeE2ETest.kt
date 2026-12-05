@@ -48,6 +48,7 @@ import org.junit.runner.RunWith
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 import org.koin.core.context.GlobalContext
 import java.io.File
+import java.util.regex.Pattern
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
@@ -81,6 +82,15 @@ class QuietSaveRuntimeE2ETest {
                 flags.setEnabled(FeatureFlag.QUIET_SAVE, true)
                 val optOut = InstrumentationRegistry.getArguments().getString("logdate.quietSaveOptOut") == "true"
                 val expectNotification = InstrumentationRegistry.getArguments().getString("logdate.quietSaveNotification") != "false"
+                if (expectNotification) {
+                    // Clearing app data between tests, as release acceptance does, also takes back
+                    // the permission granted at install. Revoking would end this process, so the
+                    // denied scenario still relies on the runner.
+                    InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
+                        context.packageName,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    )
+                }
                 assertEquals(
                     expectNotification,
                     context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
@@ -228,15 +238,18 @@ class QuietSaveRuntimeE2ETest {
                 device.waitForIdle()
                 device.takeScreenshot(File(context.getExternalFilesDir(null), "quiet-save-draft.png"))
                 device.pressBack()
+                device.waitForIdle()
+                // Home marks the recording acknowledged the moment it shows the message, so read it on
+                // the Home that Back lands on. Relaunching Home after that would find nothing to say.
                 val returnedHome =
-                    ActivityScenario.launch<MainActivity>(
-                        context.packageManager.getLaunchIntentForPackage(context.packageName)!!,
-                    )
-                val acknowledgement =
-                    device.wait(
-                        Until.findObject(By.text("Quiet Save saved your recording as a draft after 2 minutes of quiet.")),
-                        15_000,
-                    )
+                    if (device.currentPackageName == context.packageName) {
+                        null
+                    } else {
+                        ActivityScenario.launch<MainActivity>(
+                            context.packageManager.getLaunchIntentForPackage(context.packageName)!!,
+                        )
+                    }
+                val acknowledgement = device.wait(Until.findObject(By.text(QUIET_SAVE_RETURN_MESSAGE)), 15_000)
                 assertNotNull("Home must acknowledge the saved recording", acknowledgement)
                 device.takeScreenshot(File(context.getExternalFilesDir(null), "quiet-save-acknowledgement.png"))
                 device.findObject(By.text("Open draft")).click()
@@ -251,10 +264,10 @@ class QuietSaveRuntimeE2ETest {
                 )
                 device.pressBack()
                 assertFalse(
-                    device.wait(Until.hasObject(By.text("Quiet Save saved your recording as a draft after 2 minutes of quiet.")), 2_000),
+                    device.wait(Until.hasObject(By.text(QUIET_SAVE_RETURN_MESSAGE)), 2_000),
                 )
                 File(audio.mediaRef).copyTo(File(context.getExternalFilesDir(null), "quiet-save-recording.m4a"), overwrite = true)
-                returnedHome.close()
+                returnedHome?.close()
             } finally {
                 encoderBackpressure?.close()
                 durationEvidence?.close()
@@ -262,4 +275,12 @@ class QuietSaveRuntimeE2ETest {
                 scenario.close()
             }
         }
+
+    private companion object {
+        /**
+         * Home words the return message by the time of day the recording was saved (bedtime,
+         * morning, an earlier day or neutral), so the check accepts every wording.
+         */
+        val QUIET_SAVE_RETURN_MESSAGE: Pattern = Pattern.compile(".*Quiet Save saved your recording.*")
+    }
 }

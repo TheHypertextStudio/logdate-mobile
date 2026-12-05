@@ -43,8 +43,8 @@ import app.logdate.shared.model.Event
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.formatting.dateAndClockTimeRange
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.toReadableDateTimeRangeShort
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -417,7 +417,7 @@ private fun DayEventsList(
                 headlineContent = { Text(event.title) },
                 supportingContent = {
                     Text(
-                        text = event.startTime.toReadableDateTimeRangeShort(end = event.endTime, isAllDay = event.isAllDay),
+                        text = event.startTime.dateAndClockTimeRange(end = event.endTime, isAllDay = event.isAllDay),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 },
