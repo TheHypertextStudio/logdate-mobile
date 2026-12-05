@@ -10,9 +10,9 @@ import org.junit.runner.RunWith
  * Records the app's baseline profile from the paths people take most: a cold start to Home, the
  * editor opened from a notification and Back to Home, and search from Home's bar.
  *
- * The Android macrobenchmarks workflow's baseline-profile lane runs this and uploads the result;
- * it is committed as app/android-main/src/main/baselineProfiles/baseline-prof.txt, which ships in
- * release builds so this code is compiled ahead of time right after an install or update.
+ * A manual run of the Android macrobenchmarks workflow with baseline_profile set runs this and
+ * uploads the result. Committed as app/android-main/src/main/baselineProfiles/baseline-prof.txt,
+ * it ships in release builds, so this code is compiled ahead of time right after an install.
  */
 @RunWith(AndroidJUnit4::class)
 class HomeJourneyBaselineProfile {
@@ -24,6 +24,8 @@ class HomeJourneyBaselineProfile {
         baselineProfileRule.collect(
             packageName = PhoneBenchmarkConfig.PACKAGE_NAME,
             includeInStartupProfile = true,
+            // Each journey takes minutes on a hosted emulator; the default 15 tries can outlast it.
+            maxIterations = MAX_ITERATIONS,
         ) {
             PhoneBenchmarkConfig.run {
                 killProcess()
@@ -35,5 +37,9 @@ class HomeJourneyBaselineProfile {
                 leaveEditorForHome()
             }
         }
+    }
+
+    private companion object {
+        const val MAX_ITERATIONS = 5
     }
 }

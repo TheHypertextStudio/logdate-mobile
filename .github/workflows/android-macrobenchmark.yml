@@ -20,6 +20,13 @@ on:
         type: choice
         options: [none, MethodTracing]
         default: none
+      baseline_profile:
+        description: >-
+          Also record the app's baseline profile in a second lane. Commit its *-baseline-prof.txt
+          as app/android-main/src/main/baselineProfiles/baseline-prof.txt.
+        required: false
+        type: boolean
+        default: false
   pull_request:
     branches: [main]
     paths:
@@ -45,16 +52,14 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      # Pull requests run only the timing lane. Method traces (the profiling input) and the
+      # baseline profile (a lane that has twice starved a hosted runner until it lost contact) come
+      # from manual runs, which keeps hosted runners free for other checks.
       matrix:
-        lane:
-          # Method traces come only from a manual run with the profiling input, which keeps a
-          # hosted runner free on pull requests and keeps this lane's timings comparable.
-          - name: timing
-            benchmark: true
-          # Records the app's baseline profile; commit its *-baseline-prof.txt as
-          # app/android-main/src/main/baselineProfiles/baseline-prof.txt.
-          - name: baseline-profile
-            benchmark: false
+        lane: >-
+          ${{ fromJSON(inputs.baseline_profile
+          && '[{"name":"timing","benchmark":true},{"name":"baseline-profile","benchmark":false}]'
+          || '[{"name":"timing","benchmark":true}]') }}
     env:
       TEST_CLASS: >-
         ${{ !matrix.lane.benchmark && 'app.logdate.benchmark.phone.HomeJourneyBaselineProfile'
