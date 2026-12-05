@@ -4,6 +4,7 @@ import app.logdate.client.device.storage.SecureStorage
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -12,6 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class WatchRemovalWriteRaceTest {
     @Test
     fun `prepare waits for an in-flight capture and refuses a nonempty outbox`() =

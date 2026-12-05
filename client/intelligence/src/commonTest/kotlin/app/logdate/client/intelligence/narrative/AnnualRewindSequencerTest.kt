@@ -57,7 +57,7 @@ class AnnualRewindSequencerTest {
             panels.firstOrNull { it is RewindContent.NarrativeContext } as? RewindContent.NarrativeContext
         assertTrue(firstNarrative != null)
         assertTrue(
-            firstNarrative!!.contextText.startsWith("A year shaped by travel"),
+            firstNarrative.contextText.startsWith("A year shaped by travel"),
             "expected LLM-origin Rewind to lead with the overallNarrative prose",
         )
     }
@@ -70,7 +70,7 @@ class AnnualRewindSequencerTest {
         assertTrue(firstNarrative != null)
         assertEquals(
             "travel · social",
-            firstNarrative!!.contextText,
+            firstNarrative.contextText,
             "expected local-origin Rewind to lead with the themes card",
         )
     }

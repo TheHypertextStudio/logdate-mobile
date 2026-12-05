@@ -250,12 +250,13 @@ class ArchiveLowStorageRecoveryTest {
 
     private suspend fun awaitSingleWork(state: JSONObject): WorkInfo =
         withTimeout(15_000) {
-            while (true) {
-                val works = manager.getWorkInfosForUniqueWork(workName(state)).get()
-                if (works.isNotEmpty()) return@withTimeout works.single()
-                delay(100)
+            pollUntilNotNull(100) {
+                manager
+                    .getWorkInfosForUniqueWork(workName(state))
+                    .get()
+                    .takeIf { it.isNotEmpty() }
+                    ?.single()
             }
-            error("Unreachable")
         }
 
     private fun workName(state: JSONObject) = "archive_metadata_recovery_${state.getString("recoveryId")}"

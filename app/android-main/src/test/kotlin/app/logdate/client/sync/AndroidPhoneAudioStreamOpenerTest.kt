@@ -56,7 +56,7 @@ class AndroidPhoneAudioStreamOpenerTest {
     @Test
     fun `single-slash file URI from the canonical media store opens the file`() {
         val payload = "synced-audio".encodeToByteArray()
-        val audioFile = File(filesDir, "media/objects/sha256/ab/abcd.m4a").apply { parentFile.mkdirs() }
+        val audioFile = File(filesDir, "media/objects/sha256/ab/abcd.m4a").apply { parentFile?.mkdirs() }
         audioFile.writeBytes(payload)
 
         val stream = opener.open(audioFile.toURI().toString())

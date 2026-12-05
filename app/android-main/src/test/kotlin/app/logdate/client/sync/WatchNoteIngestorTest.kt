@@ -10,6 +10,7 @@ import app.logdate.client.sync.datalayer.copyToDigesting
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runCurrent
@@ -35,6 +36,7 @@ import kotlin.uuid.Uuid
  * order, so the invariants are: a watch audio note is stored only once its file is on the phone,
  * it is queued for backup exactly once, and the watch is told when it is safe to stop retrying.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class WatchNoteIngestorTest {
     private val mapper = NoteDataMapper()
     private val store = InMemoryWatchAudioStore()

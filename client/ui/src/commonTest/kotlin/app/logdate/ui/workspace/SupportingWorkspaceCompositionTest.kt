@@ -19,7 +19,7 @@ class SupportingWorkspaceCompositionTest {
     @Test fun landscapeKeepsTheVisualPanelDominant() {
         val result = resolveSupportingWorkspaceComposition(1200.dp, 700.dp)
         assertTrue(result.browse != null)
-        assertTrue(result.focus.width >= result.browse!!.width * 1.6f)
+        assertTrue(result.focus.width >= result.browse.width * 1.6f)
         assertTrue(result.focus.width >= 360.dp)
     }
 }

@@ -596,7 +596,7 @@ class OsSurfaceScreenshotsTest {
         OsSurfaceCapture.writeEvidence(
             surface = "large-screens-and-desktop-windowing",
             state = "editor-handoff-data",
-            text = "component=${offered?.componentName?.flattenToShortString()}\n$EXTRA_HANDOFF_DRAFT_ID=$offeredDraft\n",
+            text = "component=${offered.componentName?.flattenToShortString()}\n$EXTRA_HANDOFF_DRAFT_ID=$offeredDraft\n",
         )
         OsSurfaceCapture.onResumedActivity { it.finish() }
 

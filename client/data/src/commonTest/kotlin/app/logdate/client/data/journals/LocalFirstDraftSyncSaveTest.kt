@@ -7,6 +7,7 @@ import app.logdate.client.device.storage.SecureStorage
 import app.logdate.shared.config.DefaultLogDateConfigRepository
 import app.logdate.shared.model.EditorDraft
 import app.logdate.shared.model.SerializableTextBlock
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -22,6 +23,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class LocalFirstDraftSyncSaveTest {
     @Test
     fun `sync read reports scoped storage failure instead of an empty draft list`() =

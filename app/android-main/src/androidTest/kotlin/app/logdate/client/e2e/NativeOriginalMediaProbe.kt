@@ -109,15 +109,15 @@ internal class NativeOriginalMediaProbe(
         val checkpoint = JSONObject(marker.readText())
         val row =
             withTimeout(90_000) {
-                while (true) {
+                pollUntilNotNull(50) {
                     val current = database.downloadInboxDao().get(scope.ownerId, scope.serverOrigin, "MEDIA_NATIVE_NOTE", noteId.toString())
                     if (current != null && current.payload == checkpoint.getString("missing") && current.reason == "NETWORK_POLICY") {
                         assertNotEquals("APPLIED", current.state)
-                        return@withTimeout current
+                        current
+                    } else {
+                        null
                     }
-                    delay(50)
                 }
-                error("Unreachable")
             }
         withTimeout(10_000) {
             while (true) {
@@ -142,7 +142,7 @@ internal class NativeOriginalMediaProbe(
         var persistenceFailureReported = false
         val recovered =
             withTimeout(120_000) {
-                while (true) {
+                pollUntilNotNull(50) {
                     if (!persistenceFailureReported) {
                         val pending =
                             database.downloadInboxDao().get(
@@ -157,14 +157,11 @@ internal class NativeOriginalMediaProbe(
                         }
                     }
                     val note = database.imageNoteDao().getNoteOneOff(noteId)
-                    if (note.contentUri != checkpoint.getString("missing") &&
-                        media.isRecoveredOriginal(note.contentUri, koin.get<StoredMediaReferences>())
-                    ) {
-                        return@withTimeout note
+                    note.takeIf {
+                        it.contentUri != checkpoint.getString("missing") &&
+                            media.isRecoveredOriginal(it.contentUri, koin.get<StoredMediaReferences>())
                     }
-                    delay(50)
                 }
-                error("Unreachable")
             }
         assertEquals(checkpoint.getString("sha256"), digest(media.readMedia(recovered.contentUri).data))
         assertEquals(checkpoint.getLong("created"), recovered.created.toEpochMilliseconds())

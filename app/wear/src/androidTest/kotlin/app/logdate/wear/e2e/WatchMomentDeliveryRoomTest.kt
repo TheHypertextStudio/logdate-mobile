@@ -60,7 +60,7 @@ class WatchMomentDeliveryRoomTest {
             val envelope = (EnvelopeDataMap.fromDataMap(sent.second) as Decoded.Supported).value
             assertEquals(f.peer, envelope.context)
             assertEquals(f.pending().operationId, envelope.operationId)
-            assertEquals(f.mark.id, MomentEnvelopeBody.decode(envelope)?.id)
+            assertEquals(f.mark.id, MomentEnvelopeBody.decode(envelope).id)
             assertTrue(f.metadata.hasPending(EntityType.MOMENT, f.mark.id.toString()))
             f.transport.prove = true
             assertEquals(1, f.delivery.deliverIfActive()?.uploadedItems)

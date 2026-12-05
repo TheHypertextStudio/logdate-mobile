@@ -15,7 +15,7 @@ class MediaSyncRefOriginScopingTest {
     @Test
     fun `a reference is reused on the server it was made on`() =
         runTest {
-            var origin = serverA
+            val origin = serverA
             val store = KeyValueMediaSyncRefStore(InMemoryKeyValueStorage(), currentOrigin = { origin })
 
             store.upsert(ref())

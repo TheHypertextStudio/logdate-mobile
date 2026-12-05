@@ -25,6 +25,7 @@ import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -44,6 +45,7 @@ import kotlin.test.assertTrue
  * anything leaves the phone, and both buttons picked whichever watch was listed first. These pin
  * which watch each request goes to, which link it sends, and how each failure reads.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class AndroidWatchConnectionManagerTest {
     private val withLogDate = watch(nodeId = "watch-with-logdate")
     private val withoutLogDate = watch(nodeId = "watch-without-logdate")

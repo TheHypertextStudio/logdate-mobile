@@ -1,7 +1,6 @@
 package app.logdate.client.e2e
 
 import android.content.Context
-import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -87,7 +86,7 @@ class EditorEditingScreenshotsTest {
         val listState = LazyListState()
         compose.runOnUiThread {
             compose.activity.enableEdgeToEdge()
-            compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            compose.activity.window.matchMainActivitySoftInputMode()
             compose.activity.setContent {
                 provideFoldableLayoutInfo(fold.value) {
                     LogDateTheme(dynamicColor = false, darkTheme = false) {
