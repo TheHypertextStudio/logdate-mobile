@@ -32,11 +32,15 @@ class AndroidLogDateSyncWorker(
 
     override suspend fun doWork(): Result {
         val isManualRequest = inputData.getBoolean(KEY_USER_INITIATED, false)
-        val hasMobileDataConsentTag = MOBILE_DATA_SYNC_TAG in tags
+        // Requests enqueued before KEY_REQUESTED existed still carry their manual or consent marks.
+        val isRequested = inputData.getBoolean(KEY_REQUESTED, false) || isManualRequest || MOBILE_DATA_SYNC_TAG in tags
         return executionGate.withGate(
             onBusy = {
-                Napier.i("Skipping overlapping sync worker run")
-                if (isManualRequest || hasMobileDataConsentTag) Result.retry() else Result.success()
+                Napier.i("Sync already running; deferring this run")
+                when (SyncWorkerRetryPolicy.overlapping(isRequested)) {
+                    SyncWorkerRetryPolicy.Outcome.RETRY -> Result.retry()
+                    else -> Result.success()
+                }
             },
         ) {
             runGuardedWork(isManualRequest)
@@ -161,6 +165,9 @@ class AndroidLogDateSyncWorker(
     companion object {
         const val KEY_SYNC_TYPE = "sync_type"
         const val KEY_USER_INITIATED = "user_initiated"
+
+        /** Set on every `immediate_sync` request; periodic wakes leave it unset. */
+        const val KEY_REQUESTED = "requested"
         const val SYNC_TYPE_UPLOAD = "upload"
         const val SYNC_TYPE_DOWNLOAD = "download"
         const val SYNC_TYPE_FULL = "full"

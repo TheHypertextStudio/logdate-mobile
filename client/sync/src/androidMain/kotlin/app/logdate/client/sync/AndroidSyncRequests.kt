@@ -25,6 +25,7 @@ internal fun immediateSyncRequest(
             .putAll(mobileDataSyncInput(consent))
             .putString(AndroidLogDateSyncWorker.KEY_SYNC_TYPE, syncType)
             .putBoolean(AndroidLogDateSyncWorker.KEY_USER_INITIATED, expedited)
+            .putBoolean(AndroidLogDateSyncWorker.KEY_REQUESTED, true)
             .build()
 
     val request =

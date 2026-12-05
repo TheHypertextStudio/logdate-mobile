@@ -46,6 +46,11 @@ if [[ -d "$additional" ]]; then
   cp -R "$additional" "$output/additional-output"
 fi
 if (( managed_status != 0 )); then
+  # A Play Store image that booted but rejects this host's key lists as "unauthorized" here.
+  adb="${ANDROID_HOME:-}/platform-tools/adb"
+  if [[ -x "$adb" ]]; then
+    "$adb" devices -l > "$output/adb-devices.txt" 2>&1 || true
+  fi
   exit "$managed_status"
 fi
 python3 tests/e2e/native-instrumentation-results.py \
