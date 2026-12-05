@@ -39,10 +39,19 @@ jobs:
           # Timing numbers come only from the lane without method tracing, which slows the app.
           - name: timing
             profiling: none
+            benchmark: true
           - name: method-tracing
             profiling: MethodTracing
+            benchmark: true
+          # Records the app's baseline profile; commit its *-baseline-prof.txt as
+          # app/android-main/src/main/baselineProfiles/baseline-prof.txt.
+          - name: baseline-profile
+            profiling: none
+            benchmark: false
     env:
-      TEST_CLASS: ${{ inputs.test_class || 'app.logdate.benchmark.phone.HomeAfterEditorBenchmark' }}
+      TEST_CLASS: >-
+        ${{ !matrix.lane.benchmark && 'app.logdate.benchmark.phone.HomeJourneyBaselineProfile'
+        || inputs.test_class || 'app.logdate.benchmark.phone.HomeAfterEditorBenchmark' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
