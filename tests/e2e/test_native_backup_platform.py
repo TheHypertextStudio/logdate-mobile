@@ -63,7 +63,19 @@ class NativeD2DRestoreEvidenceTest(unittest.TestCase):
             )
             return matched[0]
 
-        backup_call = single_call("backup_d2d_source")
+        # The backup goes through back_up_through_d2d, which retries once only after a GMS restart.
+        backup_call = single_call("back_up_through_d2d")
+        backup_helper = next(
+            node
+            for node in ast.parse(harness).body
+            if isinstance(node, ast.FunctionDef) and node.name == "back_up_through_d2d"
+        )
+        self.assertTrue(
+            any(
+                isinstance(node, ast.Call) and ast.unparse(node.func) == "backup_d2d_source"
+                for node in ast.walk(backup_helper)
+            )
+        )
         mutation_probe = single_call("HARNESS.probe", mode="post-backup-mutation")
         restore_call = single_call(
             "HARNESS.adb", adb_prefix=["shell", "bmgr", "restore"]
