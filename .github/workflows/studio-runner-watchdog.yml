@@ -5,6 +5,8 @@ run-name: Studio runner watchdog
 # hosted runners always start, so it checks the LogDate repositories every 5 minutes while a job can
 # wait on a pool: it cancels any run waiting on a Studio pool for more than 10 minutes, reruns it on
 # hosted runners where the repository is public, and keeps one issue open while a pool is offline.
+# It also lets main go first on hosted runners: while a push or merge queue run waits more than five
+# minutes, it pauses pull request runs that haven't started a job and resumes them afterwards.
 # See logdate-web docs/ci.md and scripts/ci/studio-runner-watchdog.py.
 on:
   # GitHub starts a schedule this frequent only every few hours, so the workflows that use the pools
