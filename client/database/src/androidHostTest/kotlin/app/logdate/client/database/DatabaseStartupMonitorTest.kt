@@ -4,6 +4,7 @@ import app.logdate.client.database.encryption.DatabaseKeyRecoveryRequiredExcepti
 import app.logdate.client.device.restore.NativeRestoreDeliveryGate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -18,6 +19,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DatabaseStartupMonitorTest {
     @Test
     fun `a readable newer journal stops key probing without trying a replacement key`() {

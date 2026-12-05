@@ -60,9 +60,9 @@ class NativeInitialMediaCallbackRoutingTest {
                     File::class.java,
                     ParcelFileDescriptor::class.java,
                     Long::class.javaPrimitiveType,
-                    java.lang.Boolean::class.java,
+                    Boolean::class.javaObjectType,
                     Int::class.javaPrimitiveType,
-                    kotlin.jvm.functions.Function2::class.java,
+                    Function2::class.java,
                 ).apply { isAccessible = true }
 
         fun deliver(

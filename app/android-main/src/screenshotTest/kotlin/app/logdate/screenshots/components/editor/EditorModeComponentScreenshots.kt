@@ -37,6 +37,7 @@ import app.logdate.screenshots.common.ScreenshotTestData.TABLET_PORTRAIT
 import app.logdate.screenshots.common.ScreenshotTheme
 import app.logdate.ui.audio.expansion.SpatialExpandedAudioBlock
 import app.logdate.ui.audio.model.AudioPalette
+import coil3.annotation.ExperimentalCoilApi
 import coil3.asImage
 import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
@@ -366,6 +367,7 @@ fun EditorMode_CameraInEntry_Recording() {
 private const val SAMPLE_PHOTO_URI = "android.resource://studio.hypertext.logdate.debug/drawable/workspace_sample_photo"
 
 /** Serves the sample photo for every image the camera header's filmstrip asks for. */
+@OptIn(ExperimentalCoilApi::class)
 @Composable
 private fun CameraInEntryFrame(content: @Composable () -> Unit) {
     val context = LocalContext.current

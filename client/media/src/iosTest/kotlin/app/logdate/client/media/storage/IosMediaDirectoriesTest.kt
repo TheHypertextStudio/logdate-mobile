@@ -10,7 +10,6 @@ import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSHomeDirectory
-import platform.Foundation.NSURL
 import platform.Foundation.NSUserDomainMask
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -119,14 +118,13 @@ class IosMediaDirectoriesTest {
 
     private fun systemDirectory(directory: ULong): String =
         requireNotNull(
-            (
-                NSFileManager.defaultManager.URLForDirectory(
+            NSFileManager.defaultManager
+                .URLForDirectory(
                     directory = directory,
                     inDomain = NSUserDomainMask,
                     appropriateForURL = null,
                     create = true,
                     error = null,
-                ) as NSURL?
-            )?.path,
+                )?.path,
         ).let { IosMediaDirectories().canonicalPath(it) }
 }

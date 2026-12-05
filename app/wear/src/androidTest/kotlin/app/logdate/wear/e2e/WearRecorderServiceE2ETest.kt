@@ -180,7 +180,7 @@ class WearRecorderServiceE2ETest {
 
             val file = File(requireNotNull(path)).also { recordedFiles += it }
             assertEquals("m4a", file.extension)
-            assertNotNull(AndroidAudioDurationResolver(context).resolveDurationMs(path!!))
+            assertNotNull(AndroidAudioDurationResolver(context).resolveDurationMs(path))
             assertTrue(
                 "The raw file marks the recording as unsaved until its note exists",
                 CrashSafeRecording.inFlightFile(file).isFile,

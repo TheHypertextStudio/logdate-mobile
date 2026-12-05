@@ -175,6 +175,9 @@ class NativePrivacyRepairIntentTest {
     fun `cancellation after durable policy leaves the receipt pending for exact resume`() =
         fixture { f ->
             coroutineScope {
+                // The intent below cancels the operation that records it, so the operation is a forward
+                // reference. A val can't be captured before it's assigned.
+                @Suppress("CAN_BE_VAL_LATEINIT")
                 lateinit var operation: Deferred<Boolean>
                 operation =
                     async(start = CoroutineStart.LAZY) {

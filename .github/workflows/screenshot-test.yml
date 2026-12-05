@@ -17,27 +17,26 @@ on:
       - 'scripts/ci/screenshot-build-cache.gradle.kts'
       - 'scripts/tests/ci/test-acceptance-parallelism.py'
       - 'gradle/**'
+  # Tiered checks (logdate-web docs/ci.md): screenshots run on main after a UI change merges, not on
+  # every pull request. In 60 days of pull request runs they took 45,000 macOS runner minutes, and
+  # nearly every failure was a stale or off-host reference, not a visual regression. A pull request
+  # still runs them when it edits screenshot tests or references, so a re-record is checked before it
+  # lands.
   pull_request:
     branches: [main, develop]
     # Closing a pull request (including merging it) starts a run that only cancels the one still
     # holding macOS runners for it. Every job skips on that event.
     types: [opened, synchronize, reopened, closed]
     paths:
-      - 'app/android-main/**'
-      - 'app/wear/**'
-      - 'app/compose-main/**'
-      - 'client/feature/**'
-      - 'client/ui/**'
-      - 'client/theme/**'
+      - 'app/android-main/src/screenshotTest/**'
+      - 'app/android-main/src/screenshotTestDebug/**'
+      - 'app/wear/src/screenshotTest/**'
+      - 'app/wear/src/screenshotTestDebug/**'
+      - 'app/compose-main/src/desktopTest/reference/**'
+      - 'app/compose-main/src/desktopTest/kotlin/app/logdate/screenshots/**'
       - '.github/workflows/screenshot-test.yml'
       - 'scripts/ci/screenshot-build-cache.gradle.kts'
       - 'scripts/tests/ci/test-acceptance-parallelism.py'
-      - 'build-logic/**'
-      - 'gradle/**'
-      - '*.gradle.kts'
-      - 'gradle.properties'
-  merge_group:
-    types: [checks_requested]
   workflow_dispatch:
 
 # A newer push to the same pull request, or closing it, makes the older run moot, and every

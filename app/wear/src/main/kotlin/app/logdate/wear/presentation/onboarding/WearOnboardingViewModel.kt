@@ -59,7 +59,6 @@ class WearOnboardingViewModel(
                 when (link) {
                     is PhoneCheckState.Connected -> phoneHandoff.open(PHONE_WATCH_SETTINGS_LINK, link.nodeId)
                     is PhoneCheckState.AppMissing -> phoneHandoff.openAppListing(link.nodeId)
-                    else -> return@launch
                 }
             mutablePhoneActionState.value = if (result == HandoffResult.SENT) PhoneActionState.SENT else PhoneActionState.FAILED
         }

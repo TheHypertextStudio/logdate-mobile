@@ -38,7 +38,7 @@ import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.route
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -380,7 +380,7 @@ private fun isRecordKey(value: String): Boolean = RecordKey.parse(value).isSucce
 private suspend fun ApplicationCall.receiveBytesUpTo(limit: Long): ByteArray? {
     val declared = request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
     if (declared != null && declared > limit) return null
-    val bytes = receiveChannel().readRemaining(limit + 1).readByteArray()
+    val bytes = receiveChannel().readBuffer(limit + 1).readByteArray()
     return bytes.takeIf { it.size <= limit }
 }
 

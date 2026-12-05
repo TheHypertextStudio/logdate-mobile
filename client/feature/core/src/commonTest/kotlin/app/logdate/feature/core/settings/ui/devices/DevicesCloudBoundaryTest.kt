@@ -135,7 +135,7 @@ class DevicesCloudBoundaryTest {
                         .map { it.id },
                 )
                 assertEquals(DeviceRefreshState.Running, fixture.model.uiState.value.refresh)
-                release?.complete(Unit)
+                release.complete(Unit)
                 runCurrent()
                 assertEquals(DeviceListAvailability.Available, fixture.model.uiState.value.availability)
                 assertEquals(DeviceRefreshState.Failed, fixture.model.uiState.value.refresh)
@@ -230,7 +230,7 @@ class DevicesCloudBoundaryTest {
                         .map { it.id },
                 )
                 assertEquals(DeviceRefreshState.Running, fixture.model.uiState.value.refresh)
-                release?.complete(Unit)
+                release.complete(Unit)
                 runCurrent()
                 assertEquals(DeviceRefreshState.Idle, fixture.model.uiState.value.refresh)
                 fixture.model.stopObserving()
@@ -259,7 +259,7 @@ class DevicesCloudBoundaryTest {
                 fixture.model.loadDevices()
                 runCurrent()
                 fixture.model.stopObserving()
-                release?.complete(Unit)
+                release.complete(Unit)
                 runCurrent()
                 assertEquals(
                     rows,

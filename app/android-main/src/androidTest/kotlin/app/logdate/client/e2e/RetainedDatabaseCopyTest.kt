@@ -31,8 +31,8 @@ class RetainedDatabaseCopyTest {
             val root = Files.createTempDirectory(context.cacheDir.toPath(), "retained-copy-test-").toFile()
             val oldKey = ByteArray(32) { (it + 1).toByte() }
             val workingKey = ByteArray(32) { (it + 51).toByte() }
-            val oldFile = File(root, "source/logdate").also { it.parentFile.mkdirs() }
-            val workingFile = File(root, "working/logdate").also { it.parentFile.mkdirs() }
+            val oldFile = File(root, "source/logdate").also { it.parentFile?.mkdirs() }
+            val workingFile = File(root, "working/logdate").also { it.parentFile?.mkdirs() }
             val oldDb =
                 getRoomDatabase(
                     getDatabaseBuilder(context, oldKey.copyOf(), oldFile).setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING),

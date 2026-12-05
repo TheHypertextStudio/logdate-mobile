@@ -36,13 +36,14 @@ class PlaybackSessionCallback(
         controller: MediaSession.ControllerInfo,
     ): MediaSession.ConnectionResult =
         MediaSession.ConnectionResult
-            .AcceptedResultBuilder(session)
+            .AcceptedResultBuilder()
             .setAvailableSessionCommands(
                 MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
                     .buildUpon()
                     .add(PlaybackSessionCommands.SET_SKIP_SILENCE)
                     .build(),
-            ).build()
+            ).setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
+            .build()
 
     override fun onCustomCommand(
         session: MediaSession,

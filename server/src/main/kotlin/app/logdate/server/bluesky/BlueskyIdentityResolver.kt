@@ -5,7 +5,7 @@ import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentLength
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.Json
@@ -91,7 +91,7 @@ internal class BlueskyIdentityResolver(
                     } else {
                         require(response.status.value in 200..299)
                         require(response.contentLength()?.let { it <= limit } != false)
-                        val bytes = response.bodyAsChannel().readRemaining(limit + 1).readByteArray()
+                        val bytes = response.bodyAsChannel().readBuffer(limit + 1).readByteArray()
                         require(bytes.size <= limit)
                         Reply.Body(bytes.decodeToString())
                     }

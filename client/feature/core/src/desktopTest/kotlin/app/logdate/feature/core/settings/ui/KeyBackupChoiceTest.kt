@@ -12,6 +12,7 @@ import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.device.crypto.KeyBackupPreference
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -26,7 +27,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class KeyBackupChoiceTest {
     private val flag = KeyBackupFlag()
     private val preference = FakeKeyBackupPreference()

@@ -65,6 +65,10 @@ private class KeyboardContentInterceptor(
     ): Nothing {
         val withContent =
             object : PlatformTextInputMethodRequest {
+                // The replacement createWrapper(View, ...) routes commits to the View's
+                // OnReceiveContentListener, and a platform text input interceptor has no View. Moving
+                // to Compose's contentReceiver modifier on each field would retire this wrapper.
+                @Suppress("DEPRECATION")
                 override fun createInputConnection(outAttributes: EditorInfo): InputConnection {
                     val connection = request.createInputConnection(outAttributes)
                     EditorInfoCompat.setContentMimeTypes(outAttributes, keyboardContentMimeTypes.toTypedArray())

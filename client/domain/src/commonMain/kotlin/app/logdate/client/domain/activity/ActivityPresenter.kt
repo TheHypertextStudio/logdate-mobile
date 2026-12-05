@@ -80,7 +80,7 @@ class ActivityPresenter(
                 !capturedAfter &&
                 now - endedAt <= SHOWN_FOR &&
                 endedAt - ended.startedAt >= ended.kind.minimum
-        if (!offered || ended == null || endedAt == null) return ActivityUiState(voiceFirst = voiceFirst)
+        if (!offered) return ActivityUiState(voiceFirst = voiceFirst)
         return when (ended.kind) {
             ActivityKind.MOVING, ActivityKind.IN_VEHICLE -> {
                 ActivityUiState(

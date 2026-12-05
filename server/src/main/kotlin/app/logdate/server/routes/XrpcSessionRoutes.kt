@@ -116,7 +116,7 @@ private fun Route.registerXrpcCreateSession(context: XrpcRouteContext) {
                     ?.trim()
                     ?.lowercase()
                     ?.takeIf { it.length in 1..255 }
-            val session = if (identifier != null && input != null) login(identifier, input.password) else null
+            val session = if (identifier != null) login(identifier, input.password) else null
             if (session == null) {
                 call.respond(HttpStatusCode.Unauthorized, PdsErrorResponse("AuthenticationRequired", "Invalid login"))
                 return@post

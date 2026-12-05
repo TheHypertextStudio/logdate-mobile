@@ -30,7 +30,6 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.layout.LocalEditorIsCompact
 import app.logdate.shared.model.Journal
+import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.content.JournalContentCover
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.PlatformPredictiveBackHandler
@@ -506,12 +506,12 @@ private fun JournalPickerList(
 /**
  * Placeholder row shown inside [JournalPickerList] when [availableJournals] is empty.
  *
- * Uses the same [ListItem] structure as [JournalItem] so the picker card maintains a
+ * Uses the same [ClassicListItem] structure as [JournalItem] so the picker card maintains a
  * consistent minimum height rather than collapsing to just its header.
  */
 @Composable
 private fun EmptyJournalItem() {
-    ListItem(
+    ClassicListItem(
         headlineContent = {
             Text(
                 text = stringResource(Res.string.journal_selector_no_journals),
@@ -574,7 +574,7 @@ private fun JournalItem(
         } else {
             Modifier
         }
-    ListItem(
+    ClassicListItem(
         headlineContent = {
             Text(
                 text = journal.title,

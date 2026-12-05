@@ -30,12 +30,12 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Notes
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -321,7 +321,7 @@ private fun kindMark(type: CloudObjectType?): KindMark =
         CloudObjectType.IMAGE_NOTES -> KindMark(Icons.Rounded.Image, MaterialShapes.Cookie9Sided.toShape())
         CloudObjectType.VIDEO_NOTES -> KindMark(Icons.Rounded.Videocam, MaterialShapes.Sunny.toShape())
         CloudObjectType.VOICE_NOTES -> KindMark(Icons.Rounded.Mic, MaterialShapes.Clover4Leaf.toShape())
-        CloudObjectType.TEXT_NOTES -> KindMark(Icons.Rounded.Notes, MaterialShapes.Cookie4Sided.toShape())
+        CloudObjectType.TEXT_NOTES -> KindMark(Icons.AutoMirrored.Rounded.Notes, MaterialShapes.Cookie4Sided.toShape())
         CloudObjectType.JOURNAL_DATA -> KindMark(Icons.Filled.Book, MaterialShapes.Flower.toShape())
         else -> KindMark(Icons.Outlined.Storage, CircleShape)
     }

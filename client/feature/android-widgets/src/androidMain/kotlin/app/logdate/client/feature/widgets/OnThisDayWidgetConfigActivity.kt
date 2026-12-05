@@ -19,10 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Notes
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,7 +67,7 @@ import org.koin.android.ext.android.inject
  * Lets the user choose recall mode and content types for one widget instance.
  */
 class OnThisDayWidgetConfigActivity : SecureWidgetConfigActivity() {
-    internal override val widgetSetupTarget = WidgetSetupTarget.MEMORIES
+    override val widgetSetupTarget = WidgetSetupTarget.MEMORIES
     private val settingsRepository: MemoriesSettingsRepository by inject()
     private val getMemoryRecall: GetMemoryRecallUseCase by inject()
     private val notesRepository: JournalNotesRepository by inject()
@@ -212,7 +212,7 @@ private fun WidgetConfigScreen(
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     for ((type, label, icon) in listOf(
-                        Triple(WidgetContentType.TEXT, stringResource(R.string.widget_config_show_text), Icons.Rounded.Notes),
+                        Triple(WidgetContentType.TEXT, stringResource(R.string.widget_config_show_text), Icons.AutoMirrored.Rounded.Notes),
                         Triple(WidgetContentType.PHOTOS, stringResource(R.string.widget_config_content_photos), Icons.Rounded.PhotoLibrary),
                         Triple(WidgetContentType.AUDIO, stringResource(R.string.widget_config_show_audio), Icons.Rounded.Mic),
                     )) {

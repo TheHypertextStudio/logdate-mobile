@@ -103,7 +103,7 @@ class WatchCloudStatusTest {
             watchCloudStatus(MutableStateFlow(WatchCloudPath.ACTIVE)) { error("The cloud engine has no database") }.test {
                 val failed = awaitItem()
                 assertTrue(failed?.hasErrors == true)
-                assertEquals(false, failed?.lastError?.retryable)
+                assertEquals(false, failed.lastError?.retryable)
             }
         }
 

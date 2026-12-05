@@ -329,7 +329,7 @@ class ArchiveRecoveryReadinessTest {
     fun `startup coalesces queued work while no active recovery is running`() =
         runTest {
             val gate = ArchiveRecoveryScheduleGate()
-            var queued = true
+            val queued = true
             var enqueues = 0
             var replacements = 0
 

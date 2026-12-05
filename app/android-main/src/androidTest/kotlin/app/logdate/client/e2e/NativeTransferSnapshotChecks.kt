@@ -192,17 +192,15 @@ internal suspend fun verifyPendingCameraTransferDraft(context: android.content.C
         withTimeoutOrNull(90_000) {
             delay(10_000)
             Napier.i("Pending camera admission after 10s: ${custodyDiagnostics()}", tag = "NativeBackupTransferProbe")
-            while (true) {
-                val drafts =
-                    draftsStore.getAllDrafts().filter { draft ->
+            pollUntilNotNull(100) {
+                draftsStore
+                    .getAllDrafts()
+                    .filter { draft ->
                         draft.pendingMedia.any {
                             it.mediaType == PendingMediaType.CAMERA_PHOTO || it.mediaType == PendingMediaType.CAMERA_VIDEO
                         }
-                    }
-                if (drafts.size >= 2) return@withTimeoutOrNull drafts
-                delay(100)
+                    }.takeIf { it.size >= 2 }
             }
-            error("unreachable")
         } ?: run {
             error(
                 "Pending camera draft admission timed out: ${custodyDiagnostics()}",

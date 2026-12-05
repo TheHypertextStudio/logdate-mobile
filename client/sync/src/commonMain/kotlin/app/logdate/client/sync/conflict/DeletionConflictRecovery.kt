@@ -261,7 +261,7 @@ class DeletionConflictRecovery(
         }
         // Keep a canonical app-owned copy when the old entry used an external or legacy file.
         val file = mediaFiles?.filePath(local)
-        if (file != null && mediaFiles?.refFor(file) != null) return requireNotNull(mediaFiles).storedReference(local)
+        if (file != null && mediaFiles.refFor(file) != null) return mediaFiles.storedReference(local)
         val preserved =
             if (file != null) {
                 val source = manager.openMedia(local)

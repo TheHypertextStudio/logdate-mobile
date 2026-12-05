@@ -18,8 +18,6 @@ kotlin {
     jvm("desktop")
 
     sourceSets {
-        val desktopMain by getting
-
         commonMain.dependencies {
             // Project dependencies
             implementation(projects.client.media)
@@ -48,23 +46,24 @@ buildConfig {
     buildConfigField("META_APP_ID", configProperties.getProperty("logdate.metaAppId") ?: "")
 }
 
-val generateFacebookResources by tasks.registering {
-    val outputDir = layout.buildDirectory.dir("generated/res/facebook")
-    val appId = configProperties.getProperty("logdate.metaAppId") ?: ""
-    outputs.dir(outputDir)
-    doLast {
-        val valuesDir = outputDir.get().asFile.resolve("values")
-        valuesDir.mkdirs()
-        valuesDir.resolve("facebook.xml").writeText(
-            """
+val generateFacebookResources =
+    tasks.register("generateFacebookResources") {
+        val outputDir = layout.buildDirectory.dir("generated/res/facebook")
+        val appId = configProperties.getProperty("logdate.metaAppId") ?: ""
+        outputs.dir(outputDir)
+        doLast {
+            val valuesDir = outputDir.get().asFile.resolve("values")
+            valuesDir.mkdirs()
+            valuesDir.resolve("facebook.xml").writeText(
+                """
             |<?xml version="1.0" encoding="utf-8"?>
             |<resources>
             |    <string name="facebook_app_id" translatable="false">$appId</string>
             |</resources>
-            """.trimMargin(),
-        )
+                """.trimMargin(),
+            )
+        }
     }
-}
 
 extensions.getByType(com.android.build.api.variant.AndroidComponentsExtension::class.java).onVariants { variant ->
     variant.sources.res?.addStaticSourceDirectory(

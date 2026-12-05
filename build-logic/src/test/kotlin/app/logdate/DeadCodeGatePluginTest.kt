@@ -1,15 +1,18 @@
 package app.logdate
 
 import org.gradle.testkit.runner.GradleRunner
+import org.gradle.testkit.runner.TaskOutcome
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 
 /**
  * Applies `app.logdate.dead-code-gate` to the root of a real build: a Kotlin module with an unused
- * local must fail to compile, and an Android application must lint its libraries for unused
- * resources.
+ * local or a deprecated call must fail to compile, one with the redundant `public` modifiers and
+ * never-reassigned vars that generated code carries must still compile, and an Android application
+ * must lint its libraries for unused resources.
  */
 class DeadCodeGatePluginTest {
     private val project: File = createTempDirectory("dead-code-gate").toFile()
@@ -19,13 +22,15 @@ class DeadCodeGatePluginTest {
             """
             rootProject.name = "dead-code-gate-test"
             dependencyResolutionManagement { repositories { google(); mavenCentral() } }
-            include(":service", ":app")
+            include(":service", ":legacy", ":generated", ":app")
             """.trimIndent(),
         )
         project.resolve("gradle.properties").writeText("kotlin.compiler.execution.strategy=in-process\n")
         project.resolve("build.gradle.kts").writeText("""plugins { id("app.logdate.dead-code-gate") }""")
-        listOf("service", "app").forEach { project.resolve(it).mkdirs() }
-        project.resolve("service/build.gradle.kts").writeText("""plugins { id("org.jetbrains.kotlin.jvm") }""")
+        listOf("service", "legacy", "generated", "app").forEach { project.resolve(it).mkdirs() }
+        listOf("service", "legacy", "generated").forEach {
+            project.resolve("$it/build.gradle.kts").writeText("""plugins { id("org.jetbrains.kotlin.jvm") }""")
+        }
         project.resolve("service/src/main/kotlin/Greeting.kt").apply {
             parentFile.mkdirs()
             writeText(
@@ -33,6 +38,30 @@ class DeadCodeGatePluginTest {
                 fun greeting(name: String): String {
                     val forgotten = name.length
                     return "Hello, ${'$'}name"
+                }
+                """.trimIndent(),
+            )
+        }
+        project.resolve("legacy/src/main/kotlin/Legacy.kt").apply {
+            parentFile.mkdirs()
+            writeText(
+                """
+                @Deprecated("Use welcome.")
+                fun hello(): String = "Hello"
+
+                fun caller(): String = hello()
+                """.trimIndent(),
+            )
+        }
+        project.resolve("generated/src/main/kotlin/Model.kt").apply {
+            parentFile.mkdirs()
+            writeText(
+                """
+                public class Model {
+                    public fun label(): String {
+                        var label = "model"
+                        return label
+                    }
                 }
                 """.trimIndent(),
             )
@@ -71,6 +100,20 @@ class DeadCodeGatePluginTest {
         val output = runner(":service:compileKotlin").buildAndFail().output
 
         assertContains(output, Regex("""e: \S+/Greeting\.kt:2:9 Variable is unused\."""))
+    }
+
+    @Test
+    fun `a deprecated call fails the compilation that makes it`() {
+        val output = runner(":legacy:compileKotlin").buildAndFail().output
+
+        assertContains(output, Regex("""e: \S+/Legacy\.kt:4:24 'fun hello\(\): String' is deprecated\. Use welcome\."""))
+    }
+
+    @Test
+    fun `redundant public modifiers and never-reassigned vars still compile`() {
+        val result = runner(":generated:compileKotlin").build()
+
+        assertEquals(TaskOutcome.SUCCESS, result.task(":generated:compileKotlin")?.outcome, result.output)
     }
 
     @Test

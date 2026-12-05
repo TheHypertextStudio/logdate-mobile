@@ -86,7 +86,7 @@ class NativeRestorePrivacyGuardTest {
     fun `restored draft storage requires privacy even before a note exists`() =
         runTest {
             val draft = File(files, "datastore/entry_drafts.preferences_pb")
-            draft.parentFile.mkdirs()
+            draft.parentFile?.mkdirs()
             draft.writeText("retained draft")
             assertFailsWith<NativeRestorePrivacyMetadataRequiredException> {
                 NativeRestorePrivacyGuard(context, store).verifyBeforeContent { false }

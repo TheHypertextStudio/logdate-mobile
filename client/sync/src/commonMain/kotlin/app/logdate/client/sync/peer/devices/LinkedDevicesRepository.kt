@@ -159,7 +159,7 @@ class AccountLinkedDevicesRepository(
                     pairedWatchNodeId =
                         paired?.context?.watchNode?.takeIf { _ ->
                             it.id ==
-                                paired?.sessionId
+                                paired.sessionId
                         },
                 )
             },

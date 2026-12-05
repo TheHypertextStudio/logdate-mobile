@@ -13,6 +13,7 @@ on:
   # start the watchdog too. The list is checked by test_studio_runner_watchdog.py.
   workflow_run:
     workflows:
+      - Cancel closed pull request runs
       - CI
       - Check Handle Resolution
       - Deploy Server Production

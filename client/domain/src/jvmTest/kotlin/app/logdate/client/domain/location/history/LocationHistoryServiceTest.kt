@@ -193,17 +193,17 @@ class LocationHistoryServiceTest {
                 HistoryPayload.Observation(historyTestObservation("other-device", start - 74.hours - 10.minutes, tablet)),
             )
             runCurrent()
-            assertTrue(snapshot!!.items.single().id != originalId)
+            assertTrue(snapshot.items.single().id != originalId)
             assertEquals(
                 "late",
-                snapshot!!
+                snapshot
                     .items
                     .single()
                     .evidenceIds
                     .first(),
             )
             assertTrue(
-                snapshot!!
+                snapshot
                     .items
                     .single()
                     .evidenceIds

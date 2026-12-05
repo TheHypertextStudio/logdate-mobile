@@ -32,7 +32,7 @@ class NativeRetainedJournalWorkspaceTest {
             val originalKey = ByteArray(32).also(SecureRandom()::nextBytes)
             val workingKey = ByteArray(32).also(SecureRandom()::nextBytes)
             val seed = File(root, "seed")
-            val database = File(root, "database/logdate").apply { parentFile.mkdirs() }
+            val database = File(root, "database/logdate").apply { parentFile?.mkdirs() }
             CipherDatabase
                 .openDatabase(
                     seed.absolutePath,
@@ -54,7 +54,7 @@ class NativeRetainedJournalWorkspaceTest {
                 }
             val portable =
                 File(root, "keys/passphrase_backup.part").apply {
-                    parentFile.mkdirs()
+                    parentFile?.mkdirs()
                     writeText("Original incomplete key bytes")
                 }
             val dbFiles = listOf("logdate", "logdate-wal", "logdate-shm").associate { "database/$it" to File(database.parentFile, it) }

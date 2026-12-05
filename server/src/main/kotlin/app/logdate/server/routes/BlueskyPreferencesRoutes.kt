@@ -12,7 +12,7 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -59,7 +59,7 @@ private suspend fun ApplicationCall.allowBlueskyPreferences(principal: XrpcPrinc
 }
 
 private suspend fun ApplicationCall.readBlueskyPreferences(): List<JsonElement>? {
-    val bytes = receiveChannel().readRemaining(MAX_BLUESKY_PREFERENCES_BYTES + 1).readByteArray()
+    val bytes = receiveChannel().readBuffer(MAX_BLUESKY_PREFERENCES_BYTES + 1).readByteArray()
     if (bytes.size > MAX_BLUESKY_PREFERENCES_BYTES) {
         respond(HttpStatusCode.PayloadTooLarge, PdsErrorResponse("PayloadTooLarge", "The preferences are too large."))
         return null

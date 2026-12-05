@@ -15,6 +15,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -58,7 +59,7 @@ class JournalMergeVisualAcceptanceTest {
                     )
         }
 
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>(effectContext = systemMotionScale)
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>(ComposeUiTestConfig(effectContext = systemMotionScale))
 
     @Test(timeout = 120_000)
     fun populatedDynamicColorsAndSystemReducedMotion() {

@@ -31,7 +31,7 @@ kotlin {
             implementation(libs.koin.android)
         }
 
-        val jvmTest by getting {
+        getByName("jvmTest") {
             dependencies {
                 implementation(libs.kotlin.test.junit)
             }

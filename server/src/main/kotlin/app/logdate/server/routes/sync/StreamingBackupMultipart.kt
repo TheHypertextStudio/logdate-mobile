@@ -9,7 +9,7 @@ import io.ktor.server.request.receiveChannel
 import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readAvailable
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -183,13 +183,13 @@ private class BackupMultipartReader(
             try {
                 read(event)
             } catch (failure: Exception) {
-                // release() drains a part body; cancel first so rejection never drains an unbounded request.
+                // releaseSuspend() drains a part body; cancel first so rejection never drains an unbounded request.
                 events.cancel()
                 pump.cancel()
                 if (event is MultipartEvent.MultipartPart) event.body.cancel(failure)
                 throw failure
             } finally {
-                event.release()
+                event.releaseSuspend()
             }
         }
     }
@@ -234,7 +234,7 @@ private class BackupMultipartReader(
         val target = backupStorage { Files.newOutputStream(output).buffered() }
         try {
             while (true) {
-                val chunk = body.readRemaining(CHUNK_BYTES).readByteArray()
+                val chunk = body.readBuffer(CHUNK_BYTES).readByteArray()
                 if (chunk.isEmpty()) break
                 size += chunk.size
                 if (size > MAX_BACKUP_BYTES) throw InvalidBackupMultipart("Backup payload is larger than 2 GiB")
@@ -251,7 +251,7 @@ private class BackupMultipartReader(
         body: ByteReadChannel,
     ): String {
         val limit = if (name == "deviceId") 256L else MAX_MANIFEST_BYTES
-        val bytes = body.readRemaining(limit + 1).readByteArray()
+        val bytes = body.readBuffer(limit + 1).readByteArray()
         if (bytes.size > limit) throw InvalidBackupMultipart()
         return try {
             bytes.decodeToString(throwOnInvalidSequence = true)

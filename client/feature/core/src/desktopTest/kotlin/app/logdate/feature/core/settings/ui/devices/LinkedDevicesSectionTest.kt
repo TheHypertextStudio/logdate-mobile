@@ -13,7 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import app.logdate.client.sync.peer.devices.LinkedDevicesFailure
 import app.logdate.client.text.toUiText
 import app.logdate.feature.core.settings.ui.watch.WatchStatus

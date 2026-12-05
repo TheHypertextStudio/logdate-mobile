@@ -298,7 +298,7 @@ private fun SupportingMomentContainer(
                         modifier = Modifier.weight(1f - imageWeight),
                     ) {
                         TextQuoteContainer(
-                            text = moment.textSnippet.orEmpty(),
+                            text = moment.textSnippet,
                             maxLines = 5,
                             onClick = moment.openTextEntryAction(onOpenTextNote),
                         )
