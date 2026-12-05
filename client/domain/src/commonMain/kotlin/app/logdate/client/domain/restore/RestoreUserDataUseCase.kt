@@ -95,6 +95,20 @@ class RestoreUserDataUseCase(
                     expectedNoteScope,
                 )
             }
+
+            is RestoreArchiveBundle.V3 -> {
+                val restored =
+                    restore(
+                        archive.restorable,
+                        options,
+                        mediaImporter,
+                        onProgress,
+                        onPendingMedia,
+                        mediaRecoveryId,
+                        expectedNoteScope,
+                    )
+                restored.copy(metadata = restored.metadata.copy(version = archive.schemaVersion))
+            }
         }
 
     suspend fun restore(

@@ -38,6 +38,7 @@
     <string name="restore_entries_from_a_logdate_export_archive">Import a LogDate archive</string>
     <string name="restoring_backup">Restoring backup...</string>
     <string name="restore_choose_file">Choose archive</string>
+    <string name="restore_choose_folder">Choose folder</string>
     <string name="restore_confirm_description">Import entries alongside your existing journal.</string>
     <string name="restore_merge_info">Newer edits are kept.</string>
     <string name="restore_preview_description">Review what&apos;s in this archive.</string>

@@ -53,6 +53,7 @@ fun ExportSettingsScreen(
         isRestoreSheetVisible = isRestoreSheetVisible,
         onShowRestoreSheet = restoreViewModel::showRestoreSheet,
         onSelectRestoreFile = restoreViewModel::selectFile,
+        onSelectRestoreFolder = restoreViewModel::selectFolder.takeIf { restoreViewModel.canSelectFolder },
         onUpdateImportOptions = restoreViewModel::updateImportOptions,
         onConfirmImport = restoreViewModel::confirmImport,
         onCancelRestore = restoreViewModel::cancelRestore,
@@ -77,6 +78,7 @@ fun ExportSettingsContent(
     isRestoreSheetVisible: Boolean = restoreState !is RestoreState.Idle,
     onShowRestoreSheet: () -> Unit,
     onSelectRestoreFile: () -> Unit,
+    onSelectRestoreFolder: (() -> Unit)? = null,
     onUpdateImportOptions: (ImportOptions) -> Unit,
     onConfirmImport: () -> Unit,
     onCancelRestore: () -> Unit,
@@ -115,6 +117,7 @@ fun ExportSettingsContent(
             RestoreBottomSheet(
                 restoreState = restoreState,
                 onSelectFile = onSelectRestoreFile,
+                onSelectFolder = onSelectRestoreFolder,
                 onUpdateOptions = onUpdateImportOptions,
                 onConfirmImport = onConfirmImport,
                 onCancel = onCancelRestore,

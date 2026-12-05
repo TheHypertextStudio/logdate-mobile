@@ -2,9 +2,9 @@ package app.logdate.feature.core.restore
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.logdate.client.domain.export.ExportSchemaVersion
 import app.logdate.client.domain.restore.ArchivePreview
 import app.logdate.client.domain.restore.PreviewArchiveUseCase
+import app.logdate.client.domain.restore.RestoreArchiveReader
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -106,7 +106,7 @@ class UserDataRestoreViewModel(
             try {
                 val metadataJson = fileInfo.metadataJson ?: throw IllegalArgumentException("Missing archive metadata")
                 val preview = previewArchiveUseCase.preview(metadataJson)
-                if (preview.version.major > ExportSchemaVersion.CURRENT.major) {
+                if (!RestoreArchiveReader.canRestore(preview.version)) {
                     _restoreState.update {
                         RestoreState.Failed(RestoreError.UNSUPPORTED_VERSION, recoveryId = recoveryIdentity(selectionRecoveryState))
                     }
@@ -167,6 +167,15 @@ class UserDataRestoreViewModel(
         selectionRecoveryState = null
         _restoreState.update { RestoreState.Selecting }
         restoreLauncher.startFileSelection()
+    }
+
+    /** Whether the person can pick an export folder as well as a ZIP. */
+    val canSelectFolder: Boolean get() = restoreLauncher.supportsFolderSelection
+
+    fun selectFolder() {
+        selectionRecoveryState = null
+        _restoreState.update { RestoreState.Selecting }
+        restoreLauncher.startFolderSelection()
     }
 
     fun updateImportOptions(options: ImportOptions) {

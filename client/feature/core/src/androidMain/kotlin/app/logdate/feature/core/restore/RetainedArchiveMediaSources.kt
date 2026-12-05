@@ -7,6 +7,7 @@ import app.logdate.client.domain.restore.RestoreArchiveReader
 import app.logdate.client.domain.restore.UnavailableMediaAsset
 import app.logdate.client.domain.restore.mediaIntegrity
 import io.github.aakira.napier.Napier
+import okio.source
 import java.io.Closeable
 import java.security.MessageDigest
 import java.util.zip.ZipFile
@@ -37,9 +38,11 @@ internal class RetainedArchiveMediaSources(
             try {
                 val zip = ZipFile(file).also { opened = it }
                 val archive =
-                    RestoreArchiveReader.readBytes(zip.entries().toList().map { it.name }) { name ->
-                        zip.getEntry(name)?.let { zip.getInputStream(it).use { input -> input.readBytes() } }
-                    }
+                    RestoreArchiveReader.read(
+                        zip.entries().toList().map { it.name },
+                        { name -> zip.getEntry(name)?.let { zip.getInputStream(it).use { input -> input.readBytes() } } },
+                        { name -> zip.getEntry(name)?.let { zip.getInputStream(it).source() } },
+                    )
                 sources +=
                     Source(
                         record.id,
