@@ -467,6 +467,7 @@ dependencies {
     androidTestImplementation(projects.client.sharing)
     androidTestImplementation(projects.client.sync)
     androidTestImplementation(projects.client.device)
+    androidTestImplementation(projects.client.util)
     androidTestImplementation(projects.client.feature.rewind)
     androidTestImplementation(projects.shared.config)
     androidTestImplementation(projects.shared.model)
