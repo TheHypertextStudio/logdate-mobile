@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.account
@@ -16,7 +17,8 @@ import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.MailOutline
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -87,7 +89,7 @@ fun EmailVerificationStep(
 
             when {
                 isVerifying -> {
-                    CircularProgressIndicator()
+                    LoadingIndicator()
                     Text(
                         text = stringResource(Res.string.email_verification_in_progress),
                         style = MaterialTheme.typography.bodySmall,

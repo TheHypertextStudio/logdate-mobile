@@ -8,8 +8,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -89,7 +89,7 @@ private fun BlueskyFields(
     onStart: () -> Unit,
 ) {
     if (!ui.availabilityResolved || stage is BlueskySignInState.Working || stage is BlueskySignInState.Complete) {
-        CircularProgressIndicator()
+        LoadingIndicator()
         return
     }
     if (!ui.available) return

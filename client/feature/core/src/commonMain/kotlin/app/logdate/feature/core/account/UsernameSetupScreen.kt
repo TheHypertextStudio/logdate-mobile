@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -159,9 +160,8 @@ private fun UsernameSetupContent(
                 trailingIcon = {
                     when (usernameAvailability) {
                         UsernameAvailability.Checking -> {
-                            CircularProgressIndicator(
+                            LoadingIndicator(
                                 modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
                             )
                         }
 
