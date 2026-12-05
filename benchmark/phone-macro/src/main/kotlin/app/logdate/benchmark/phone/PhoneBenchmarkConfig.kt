@@ -26,6 +26,8 @@ internal object PhoneBenchmarkConfig {
     private const val HOME_SEARCH_HINT = "Search your log"
     private const val HOME_AFTER_BACK_TIMEOUT_MS = 15_000L
     private const val MAX_BACK_PRESSES = 3
+    private const val APP_NAME = "LogDate"
+    private const val SYSTEM_DIALOG_TIMEOUT_MS = 5_000L
     private const val ADDITIONAL_OUTPUT_ARGUMENT = "additionalTestOutputDir"
     private const val PROCESS_TERMINATION_TIMEOUT_MS = 2_000L
     private const val EDITOR_ENTRY_TILE_X_DIVISOR = 4
@@ -68,6 +70,7 @@ internal object PhoneBenchmarkConfig {
             },
         )
         device.waitForIdle()
+        dismissEmulatorSystemDialog(device)
         check(!device.hasObject(By.text(HOME_SEARCH_HINT))) {
             "The notification intent opened Home instead of the editor; screen saved as ${saveScreenEvidence(device, "home-instead-of-editor")}"
         }
@@ -79,11 +82,29 @@ internal object PhoneBenchmarkConfig {
      */
     fun MacrobenchmarkScope.leaveEditorForHome() {
         repeat(MAX_BACK_PRESSES) {
+            dismissEmulatorSystemDialog(device)
             device.pressBack()
             if (device.wait(Until.hasObject(By.text(HOME_SEARCH_HINT)), HOME_AFTER_BACK_TIMEOUT_MS)) return
         }
         val evidence = saveScreenEvidence(device, "home-missing-after-back")
         error("Home did not appear after $MAX_BACK_PRESSES Back presses from the editor; screen saved as $evidence")
+    }
+
+    /**
+     * Answers "Wait" on a hosted emulator's own "System UI isn't responding"-style dialog, which
+     * otherwise takes the Back presses meant for LogDate. A dialog about LogDate itself stays up, so
+     * an app hang still fails the benchmark with the dialog on screen.
+     */
+    fun dismissEmulatorSystemDialog(device: UiDevice) {
+        val title = device.findObject(By.pkg("android").res("android:id/alertTitle")) ?: return
+        val text = title.text.orEmpty()
+        if (text.contains(APP_NAME)) return
+        val action =
+            device.findObject(By.pkg("android").res("android:id/aerr_wait"))
+                ?: device.findObject(By.pkg("android").res("android:id/aerr_close"))
+                ?: return
+        action.click()
+        device.wait(Until.gone(By.pkg("android").res("android:id/alertTitle")), SYSTEM_DIALOG_TIMEOUT_MS)
     }
 
     /**
