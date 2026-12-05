@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
@@ -6,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,7 +36,10 @@ internal fun JournalMergeRecoveryItem(
         Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Text(stringResource(Res.string.journal_merge_recovery_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(Res.string.journal_merge_recovery_message, operation.sourceTitle, operation.destinationTitle))
-            TextButton(onClick = onChooseDestination) { Text(stringResource(Res.string.journal_merge_recovery_choose)) }
+            TextButton(
+                onClick = onChooseDestination,
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(Res.string.journal_merge_recovery_choose)) }
         }
     }
 }

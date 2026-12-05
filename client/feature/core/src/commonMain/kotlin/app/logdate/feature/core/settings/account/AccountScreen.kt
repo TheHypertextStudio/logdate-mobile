@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -273,10 +274,14 @@ fun AccountContent(
                         confirmSignOut = false
                         onSignOut()
                     },
+                    shapes = ButtonDefaults.shapes(),
                 ) { Text(stringResource(Res.string.account_sign_out_action)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(UiRes.string.common_cancel)) }
+                TextButton(
+                    onClick = { confirmSignOut = false },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(UiRes.string.common_cancel)) }
             },
         )
     }
@@ -496,10 +501,10 @@ private fun SignedOutPrompt(destinations: AccountDestinations) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = destinations.onSignIn, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = destinations.onSignIn, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
             Text(stringResource(Res.string.account_signed_out_sign_in))
         }
-        OutlinedButton(onClick = destinations.onCreateAccount, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = destinations.onCreateAccount, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
             Text(stringResource(Res.string.account_signed_out_create))
         }
     }

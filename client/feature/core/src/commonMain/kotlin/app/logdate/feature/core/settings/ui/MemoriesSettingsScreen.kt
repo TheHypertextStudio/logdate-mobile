@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -298,16 +301,19 @@ private fun MemoriesWidgetSection(
                     Button(
                         onClick = { onAddWidgetKind(HomeWidgetKind.RECALL) },
                         modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(stringResource(Res.string.widget_add_to_home_screen))
                     }
                     Button(
                         onClick = { onAddWidgetKind(HomeWidgetKind.FIXED_MEMORY) },
                         modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapes(),
                     ) { Text(stringResource(Res.string.widget_add_fixed_memory)) }
                     Button(
                         onClick = { onAddWidgetKind(HomeWidgetKind.NEW_ENTRY) },
                         modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapes(),
                     ) { Text(stringResource(Res.string.widget_add_new_entry)) }
                 }
             }

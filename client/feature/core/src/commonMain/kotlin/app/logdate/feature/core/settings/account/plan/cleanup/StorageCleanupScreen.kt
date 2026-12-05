@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -279,11 +280,16 @@ private fun ConfirmDelete(
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.testTag(STORAGE_CLEANUP_CONFIRM_TAG)) {
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag(STORAGE_CLEANUP_CONFIRM_TAG), shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(Res.string.storage_cleanup_delete), color = MaterialTheme.colorScheme.error)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.storage_cleanup_cancel)) } },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(Res.string.storage_cleanup_cancel)) }
+        },
     )
 }
 

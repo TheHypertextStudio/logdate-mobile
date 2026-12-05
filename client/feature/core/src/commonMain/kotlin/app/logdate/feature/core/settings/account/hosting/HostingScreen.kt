@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -176,7 +177,10 @@ private fun StatusItem(
             if (check != ServerCheckState.Checking &&
                 (check == ServerCheckState.Failed || displayedHealth == null || displayedHealth == ServerHealth.Unreachable)
             ) {
-                TextButton(onClick = onCheckAgain) { Text(stringResource(Res.string.hosting_check_again)) }
+                TextButton(
+                    onClick = onCheckAgain,
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(Res.string.hosting_check_again)) }
             }
         },
     )

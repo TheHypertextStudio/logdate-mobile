@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
@@ -12,6 +13,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -132,10 +135,13 @@ internal fun LocalDiagnosticsSettingsSection(
                 TextButton(onClick = {
                     confirmClear = false
                     onClear()
-                }) { Text(stringResource(Res.string.diagnostics_clear)) }
+                }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.diagnostics_clear)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClear = false }) { Text(stringResource(UiRes.string.common_cancel)) }
+                TextButton(
+                    onClick = { confirmClear = false },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(UiRes.string.common_cancel)) }
             },
         )
     }
@@ -177,7 +183,7 @@ internal fun DiagnosticsPreviewDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiRes.string.common_close)) }
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_close)) }
         },
     )
 }

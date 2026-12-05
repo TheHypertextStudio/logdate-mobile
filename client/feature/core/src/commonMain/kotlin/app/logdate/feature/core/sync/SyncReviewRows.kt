@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.sync
@@ -11,6 +12,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -107,7 +109,7 @@ private fun SavedWritingVersionsLayout(
     var expanded by remember(versions) { mutableStateOf(false) }
     Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Text(stringResource(Res.string.sync_review_versions), style = MaterialTheme.typography.titleMedium)
-        TextButton(onClick = { expanded = !expanded }) {
+        TextButton(onClick = { expanded = !expanded }, shapes = ButtonDefaults.shapes()) {
             Text(stringResource(if (expanded) Res.string.sync_review_hide_versions else Res.string.sync_review_show_versions))
         }
         if (expanded) {
@@ -158,7 +160,7 @@ internal fun SyncRetryIssueRow(
             style = MaterialTheme.typography.labelLarge,
         )
         Text(stringResource(message), style = MaterialTheme.typography.bodyLarge)
-        TextButton(onClick = { onRetry(issue.id) }) { Text(stringResource(Res.string.sync_issue_retry)) }
+        TextButton(onClick = { onRetry(issue.id) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.sync_issue_retry)) }
         HorizontalDivider()
     }
 }
@@ -172,7 +174,7 @@ internal fun SyncContactSupport(onContactSupport: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedButton(onClick = onContactSupport) {
+        OutlinedButton(onClick = onContactSupport, shapes = ButtonDefaults.shapes()) {
             Icon(Icons.Rounded.SupportAgent, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             Text(stringResource(Res.string.feedback_contact_support))

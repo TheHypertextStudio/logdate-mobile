@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
@@ -6,6 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assistant
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -230,12 +233,13 @@ fun PrivacySettingsContent(
                         onSetBiometricsEnabled(false)
                         showDisableBiometricsDialog = false
                     },
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(stringResource(UiRes.string.common_confirm))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDisableBiometricsDialog = false }) {
+                TextButton(onClick = { showDisableBiometricsDialog = false }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(UiRes.string.common_cancel))
                 }
             },

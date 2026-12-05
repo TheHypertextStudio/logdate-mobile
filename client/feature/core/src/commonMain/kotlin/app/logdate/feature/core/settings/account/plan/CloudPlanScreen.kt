@@ -22,6 +22,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -368,7 +369,7 @@ private fun UnavailablePlan(
         )
         // Signing in and switching provider happen elsewhere; trying again only helps the rest.
         if (problem != CloudPlanProblem.SignedOut && problem != CloudPlanProblem.NoBilling) {
-            FilledTonalButton(onClick = onRetry) { Text(stringResource(Res.string.cloud_plan_try_again)) }
+            FilledTonalButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cloud_plan_try_again)) }
         }
     }
 }
@@ -528,7 +529,7 @@ private fun Notice(
                         .padding(start = Spacing.md, top = Spacing.sm, bottom = Spacing.sm)
                         .then(if (messageTag != null) Modifier.testTag(messageTag) else Modifier),
             )
-            TextButton(onClick = onAction, enabled = enabled) {
+            TextButton(onClick = onAction, enabled = enabled, shapes = ButtonDefaults.shapes()) {
                 Text(action, color = if (isError) colors.onErrorContainer else colors.primary)
             }
         }
@@ -669,7 +670,7 @@ private fun Offer(
             val buttonModifier = Modifier.testTag(cloudPlanActionTag(plan.id))
             when (action) {
                 PlanAction.Buy -> {
-                    Button(onClick = onAction, enabled = !state.working, modifier = buttonModifier) {
+                    Button(onClick = onAction, enabled = !state.working, modifier = buttonModifier, shapes = ButtonDefaults.shapes()) {
                         Text(
                             stringResource(
                                 if (state.subscription.planId == null) {
@@ -684,11 +685,16 @@ private fun Offer(
 
                 PlanAction.Switch -> {
                     if (isMore) {
-                        Button(onClick = onAction, enabled = !state.working, modifier = buttonModifier) {
+                        Button(onClick = onAction, enabled = !state.working, modifier = buttonModifier, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(Res.string.cloud_plan_action_upgrade))
                         }
                     } else {
-                        FilledTonalButton(onClick = onAction, enabled = !state.working, modifier = buttonModifier) {
+                        FilledTonalButton(
+                            onClick = onAction,
+                            enabled = !state.working,
+                            modifier = buttonModifier,
+                            shapes = ButtonDefaults.shapes(),
+                        ) {
                             Text(stringResource(Res.string.cloud_plan_switch_confirm))
                         }
                     }
@@ -952,8 +958,8 @@ private fun ConfirmChange(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(body) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(dismiss) } },
+        confirmButton = { TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) { Text(confirm) } },
+        dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(dismiss) } },
     )
 }
 

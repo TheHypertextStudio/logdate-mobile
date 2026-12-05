@@ -593,6 +593,7 @@ private fun CategoryRow(
                         contentColor = MaterialTheme.colorScheme.secondaryContainer,
                     ),
                 modifier = Modifier.padding(start = MARK_SIZE + Spacing.md, bottom = Spacing.sm).testTag(actionTag),
+                shapes = ButtonDefaults.shapes(),
             ) {
                 Text(action?.label.orEmpty())
             }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LoadingIndicator
@@ -169,7 +170,7 @@ fun DeletionRecoveryContent(
             item {
                 Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(Res.string.sync_recovery_error), color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = onRetry) { Text(stringResource(Res.string.sync_recovery_retry)) }
+                    TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.sync_recovery_retry)) }
                 }
             }
         }
@@ -202,7 +203,7 @@ fun DeletionRecoveryContent(
                     if (record.recovered) {
                         Text(stringResource(Res.string.sync_recovery_saved), color = MaterialTheme.colorScheme.primary)
                     } else {
-                        Button(onClick = { onSave(record.id) }, enabled = savingId == null) {
+                        Button(onClick = { onSave(record.id) }, enabled = savingId == null, shapes = ButtonDefaults.shapes()) {
                             Text(
                                 stringResource(
                                     if (savingId ==
@@ -291,10 +292,13 @@ private fun RecoveryAudio(note: JournalNote.Audio) {
     var startedHere by remember(note.uid) { mutableStateOf(false) }
     DisposableEffect(note.uid) { onDispose { if (startedHere) playback.stop() } }
     val playing = playback.currentlyPlayingId == note.uid && playback.isPlaying
-    TextButton(onClick = {
-        startedHere = true
-        if (playing) playback.pause() else playback.play(note.uid, note.mediaRef, null)
-    }) { Text(stringResource(if (playing) Res.string.sync_recovery_pause else Res.string.sync_recovery_play)) }
+    TextButton(
+        onClick = {
+            startedHere = true
+            if (playing) playback.pause() else playback.play(note.uid, note.mediaRef, null)
+        },
+        shapes = ButtonDefaults.shapes(),
+    ) { Text(stringResource(if (playing) Res.string.sync_recovery_pause else Res.string.sync_recovery_play)) }
 }
 
 @Composable

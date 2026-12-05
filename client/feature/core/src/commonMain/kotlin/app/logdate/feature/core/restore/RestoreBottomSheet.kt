@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.restore
@@ -387,12 +388,13 @@ private fun RestorePreviewActions(
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = onDismiss) {
+        TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
             Text(stringResource(UiRes.string.common_cancel))
         }
         Button(
             onClick = onConfirmImport,
             modifier = Modifier.padding(start = Spacing.sm),
+            shapes = ButtonDefaults.shapes(),
         ) {
             Text(stringResource(Res.string.restore_confirm_import))
         }

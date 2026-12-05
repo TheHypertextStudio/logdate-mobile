@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
@@ -116,7 +119,7 @@ private fun ClearDataActionPane(
                 .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        OutlinedButton(onClick = onClearDataClicked) {
+        OutlinedButton(onClick = onClearDataClicked, shapes = ButtonDefaults.shapes()) {
             Text(stringResource(Res.string.clear_data))
         }
     }
@@ -161,7 +164,7 @@ private fun ClearDataDetails(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (showAction && onClearDataClicked != null) {
-            OutlinedButton(onClick = onClearDataClicked) {
+            OutlinedButton(onClick = onClearDataClicked, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(Res.string.clear_data))
             }
         }

@@ -115,7 +115,7 @@ fun DeleteAccountContent(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Button(onClick = onBack) { Text(stringResource(UiRes.string.common_done)) }
+                    Button(onClick = onBack, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_done)) }
                     return@Column
                 }
 
@@ -155,6 +155,7 @@ fun DeleteAccountContent(
                             contentColor = MaterialTheme.colorScheme.onError,
                         ),
                     modifier = Modifier.fillMaxWidth(),
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     if (phase == DeleteAccountUiState.Phase.Deleting) {
                         LoadingIndicator(
@@ -190,10 +191,14 @@ fun DeleteAccountContent(
                         confirming = false
                         onDelete()
                     },
+                    shapes = ButtonDefaults.shapes(),
                 ) { Text(stringResource(Res.string.delete_account_action), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { confirming = false }) { Text(stringResource(UiRes.string.common_cancel)) }
+                TextButton(
+                    onClick = { confirming = false },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(UiRes.string.common_cancel)) }
             },
         )
     }
