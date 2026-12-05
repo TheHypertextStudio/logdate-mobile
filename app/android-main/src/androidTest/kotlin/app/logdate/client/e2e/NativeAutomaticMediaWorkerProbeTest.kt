@@ -148,7 +148,11 @@ class NativeAutomaticMediaWorkerProbeTest {
         lifecycle: String,
     ) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val output = File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")))
+        // The harness runs some stages through `am instrument`, which passes no output folder.
+        // A missing folder must not replace the failure this diagnostic is meant to explain.
+        val output =
+            InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
+                ?: File(context.filesDir, "native-diagnostics")
         check(output.isDirectory || output.mkdirs())
         val main = Looper.getMainLooper().thread
         val stacks = Thread.getAllStackTraces().entries.sortedBy { if (it.key === main) 0 else 1 }
@@ -163,7 +167,9 @@ class NativeAutomaticMediaWorkerProbeTest {
         File(output, "automatic-media-$mode-$stage-lifecycle.txt").writeText(diagnostic)
         instrumentation.sendStatus(
             0,
-            Bundle().apply { putString("nativeMediaLifecycleDiagnostic", "retained mode=$mode stage=$stage lifecycle=$lifecycle") },
+            Bundle().apply {
+                putString("nativeMediaLifecycleDiagnostic", "retained mode=$mode stage=$stage lifecycle=$lifecycle in $output")
+            },
         )
     }
 
