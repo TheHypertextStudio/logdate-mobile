@@ -5,7 +5,7 @@ run-name: Cancel runs of closed pull request ${{ github.event.pull_request.numbe
 # lands on main. Concurrency groups only cancel a run when a newer run of the same pull request
 # starts, so a closed pull request's runs, or the runs of a branch reused for a new pull request,
 # keep holding the GitHub-hosted runners that main and open pull requests wait for.
-# See logdate-web docs/ci.md, "Superseded runs".
+# See logdate-web docs/ci.md, "Superseded runs and hosted capacity".
 #
 # pull_request_target gives the job a token that can cancel runs, a fork's included. It checks out
 # only the base branch for the route job and never runs pull request code.

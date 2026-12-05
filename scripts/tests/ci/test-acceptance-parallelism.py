@@ -93,7 +93,7 @@ class AcceptanceParallelismTest(unittest.TestCase):
             self.assertIn('"$GITHUB_SHA"', body)
             self.assertIn("native-acceptance-apks.sha256", body)
 
-    def test_every_managed_scenario_remains_parallel_and_fail_closed(self):
+    def test_every_managed_scenario_runs_with_bounded_parallelism_and_fail_closed(self):
         body = job(self.native, "native-transfer-scenarios")
         matrix = re.search(r"scenario:\s*\[([^\]]+)\]", body).group(1)
         scenarios = [item.strip() for item in matrix.split(",") if item.strip()]
@@ -115,7 +115,9 @@ class AcceptanceParallelismTest(unittest.TestCase):
             ],
         )
         self.assertIn("fail-fast: false", body)
-        self.assertNotIn("max-parallel:", body)
+        # Unbounded, the scenarios take most of the organization's concurrent hosted jobs and main's
+        # CI queues behind them (logdate-web docs/ci.md, "Superseded runs and hosted capacity").
+        self.assertRegex(body, r"\n      max-parallel: 4\n")
         self.assertIn("managed-native-restore-acceptance.py", body)
         self.assertIn("writeAndroidHistoryHarnessClasspath", body)
         aggregate = job(self.native, "native-transfer")
