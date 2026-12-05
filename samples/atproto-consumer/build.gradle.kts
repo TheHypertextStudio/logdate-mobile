@@ -15,6 +15,10 @@ repositories {
     // mavenLocal first so `./gradlew :shared:atproto-bom:publishToMavenLocal …`
     // output is consumed without round-tripping Sonatype.
     mavenLocal()
+    // Google's mirror of Maven Central first: Maven Central rate-limits shared CI runners (HTTP 429).
+    maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+        name = "MavenCentralMirror"
+    }
     mavenCentral()
     // GitHub Packages release target. See docs/reference/atproto-library.md.
     // Only registered when credentials are present so an unauth'd dev doesn't
