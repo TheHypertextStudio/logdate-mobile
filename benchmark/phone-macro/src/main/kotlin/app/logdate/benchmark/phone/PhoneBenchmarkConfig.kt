@@ -24,8 +24,10 @@ internal object PhoneBenchmarkConfig {
     private const val AMBIENT_PROMPT_TARGET_EXTRA = "ambient_prompt_target"
     private const val AMBIENT_PROMPT_NEW_ENTRY = "new_entry"
     private const val HOME_SEARCH_HINT = "Search your log"
-    private const val HOME_AFTER_BACK_TIMEOUT_MS = 15_000L
-    private const val MAX_BACK_PRESSES = 3
+    private const val HOME_AFTER_BACK_TIMEOUT_MS = 30_000L
+    private const val HOME_POLL_MS = 1_000L
+    private const val KEYBOARD_WAIT_MS = 8_000L
+    private const val KEYBOARD_POLL_MS = 250L
     private const val APP_NAME = "LogDate"
     private const val SYSTEM_DIALOG_TIMEOUT_MS = 5_000L
     private const val ADDITIONAL_OUTPUT_ARGUMENT = "additionalTestOutputDir"
@@ -74,21 +76,42 @@ internal object PhoneBenchmarkConfig {
         check(!device.hasObject(By.text(HOME_SEARCH_HINT))) {
             "The notification intent opened Home instead of the editor; screen saved as ${saveScreenEvidence(device, "home-instead-of-editor")}"
         }
+        closeKeyboard()
     }
 
     /**
-     * Presses Back until Home's search bar shows. The first Back may only close the keyboard, so
-     * Back repeats a few times while Home has not appeared.
+     * Presses Back once and waits for Home's search bar. The keyboard must already be closed (see
+     * [startEditorFromNotification]), so this Back is the one that leaves the editor.
      */
     fun MacrobenchmarkScope.leaveEditorForHome() {
-        repeat(MAX_BACK_PRESSES) {
+        dismissEmulatorSystemDialog(device)
+        device.pressBack()
+        val deadline = System.currentTimeMillis() + HOME_AFTER_BACK_TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            if (device.wait(Until.hasObject(By.text(HOME_SEARCH_HINT)), HOME_POLL_MS)) return
             dismissEmulatorSystemDialog(device)
-            device.pressBack()
-            if (device.wait(Until.hasObject(By.text(HOME_SEARCH_HINT)), HOME_AFTER_BACK_TIMEOUT_MS)) return
         }
         val evidence = saveScreenEvidence(device, "home-missing-after-back")
-        error("Home did not appear after $MAX_BACK_PRESSES Back presses from the editor; screen saved as $evidence")
+        error("Home did not appear within ${HOME_AFTER_BACK_TIMEOUT_MS}ms of Back from the editor; screen saved as $evidence")
     }
+
+    /**
+     * Closes the soft keyboard the editor focuses on open, so the measured Back leaves the editor.
+     * The keyboard can arrive seconds after the editor on a hosted emulator, so this waits for it.
+     */
+    private fun MacrobenchmarkScope.closeKeyboard() {
+        val deadline = System.currentTimeMillis() + KEYBOARD_WAIT_MS
+        while (!isKeyboardShown()) {
+            if (System.currentTimeMillis() > deadline) return
+            Thread.sleep(KEYBOARD_POLL_MS)
+        }
+        device.pressBack()
+        device.waitForIdle()
+        check(!isKeyboardShown()) { "The keyboard stayed open; screen saved as ${saveScreenEvidence(device, "keyboard-open")}" }
+    }
+
+    private fun MacrobenchmarkScope.isKeyboardShown(): Boolean =
+        device.executeShellCommand("dumpsys input_method").lineSequence().any { "mInputShown=true" in it }
 
     /**
      * Answers "Wait" on a hosted emulator's own "System UI isn't responding"-style dialog, which

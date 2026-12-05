@@ -15,16 +15,23 @@ import org.junit.runner.RunWith
  * shortcut does, and Back is the first time Home composes.
  *
  * Each iteration starts a fresh process on the editor and measures only the Back press and the
- * frames until Home's new-entry action is on screen, so the longest frame is Home's first one.
+ * frames until Home's search bar is on screen, so the longest frame is Home's first one.
  */
 @RunWith(AndroidJUnit4::class)
 class HomeAfterEditorBenchmark {
     @get:Rule
     val benchmarkRule = MacrobenchmarkRule()
 
-    @OptIn(ExperimentalMetricApi::class)
+    /** Home after the editor with ahead-of-time compiled profiles, as on a phone that has used LogDate a while. */
     @Test
-    fun firstHomeFrameAfterEditor() {
+    fun firstHomeFrameAfterEditor() = measureHomeAfterEditor(CompilationMode.Partial())
+
+    /** Home after the editor with nothing compiled ahead of time, as on the first days after an install or update. */
+    @Test
+    fun firstHomeFrameAfterEditorUncompiled() = measureHomeAfterEditor(CompilationMode.None())
+
+    @OptIn(ExperimentalMetricApi::class)
+    private fun measureHomeAfterEditor(compilationMode: CompilationMode) {
         benchmarkRule.measureRepeated(
             packageName = PhoneBenchmarkConfig.PACKAGE_NAME,
             metrics =
@@ -35,7 +42,7 @@ class HomeAfterEditorBenchmark {
                 ),
             iterations = ITERATIONS,
             startupMode = null,
-            compilationMode = CompilationMode.Partial(),
+            compilationMode = compilationMode,
             setupBlock = {
                 killProcess()
                 PhoneBenchmarkConfig.run {
@@ -48,7 +55,7 @@ class HomeAfterEditorBenchmark {
     }
 
     private companion object {
-        const val ITERATIONS = 8
+        const val ITERATIONS = 6
         const val DO_FRAME_SECTION = "Choreographer#doFrame%"
     }
 }
