@@ -166,6 +166,10 @@ class MainFirstTests(unittest.TestCase):
     def test_main_runs_are_never_paused(self):
         self.assertFalse(watchdog.can_pause(pr_run("push", "main"), [hosted()]))
 
+    def test_a_run_whose_changes_job_finished_can_still_pause(self):
+        jobs = [hosted(status="completed", name="Detect code changes", steps=[{}]), hosted()]
+        self.assertTrue(watchdog.can_pause(pr_run(), jobs))
+
     def test_a_run_with_only_its_route_job_is_not_paused(self):
         self.assertFalse(watchdog.can_pause(pr_run(), [hosted(name="route / Choose runners")]))
 
