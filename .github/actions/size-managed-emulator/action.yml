@@ -1,0 +1,30 @@
+name: Size the managed emulator
+description: |
+  Give Gradle Managed Device emulators more RAM than AGP allows. AGP caps every managed
+  AVD at 2 GiB and ManagedVirtualDevice has no RAM setting; on API 37 images the emulator
+  then runs out of memory, lowmemorykiller kills the instrumentation services and Gradle
+  reports "Process crashed". This runs the setup tasks to create the AVDs, raises their
+  RAM and clears the snapshot taken at the old size. The test task's own setup then takes
+  a new snapshot at the new size. Run it after fit-gradle-to-runner and before the test task.
+
+inputs:
+  setup-tasks:
+    description: Space-separated Gradle setup tasks, such as :app:android-main:flagshipPhoneApi37Setup.
+    required: true
+  ram-mb:
+    description: RAM for each managed emulator, in MB. A hosted runner has 16 GB.
+    required: false
+    default: '4096'
+
+runs:
+  using: composite
+  steps:
+    - name: Create the managed AVDs and raise their RAM
+      shell: bash
+      env:
+        SETUP_TASKS: ${{ inputs.setup-tasks }}
+        RAM_MB: ${{ inputs.ram-mb }}
+      run: |
+        read -r -a tasks <<< "$SETUP_TASKS"
+        ./gradlew "${tasks[@]}" --console=plain
+        python3 scripts/ci/size-managed-emulator.py --ram-mb "$RAM_MB"
