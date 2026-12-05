@@ -11,16 +11,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -120,11 +124,11 @@ class SettingsStateE2ETest {
         compose.onAllNodes(isToggleable()).assertCountEquals(1)
         capture("privacy-loading")
         compose.runOnUiThread { state = state.copy(biometrics = PrivacyPreferenceState.Available(false)) }
-        compose.onAllNodes(isToggleable())[0].performScrollTo().performClick()
-        compose.onAllNodes(isToggleable())[0].assertIsNotEnabled()
-        compose.onAllNodes(isToggleable())[1].assertIsEnabled()
+        awaitShown(BIOMETRICS_TOGGLE).performClick()
+        compose.onNode(BIOMETRICS_TOGGLE).assertIsNotEnabled()
+        awaitShown(SYSTEM_SEARCH_TOGGLE).assertIsEnabled()
         capture("privacy-authenticating")
-        compose.onAllNodes(isToggleable())[1].performScrollTo().performClick()
+        awaitShown(SYSTEM_SEARCH_TOGGLE).performClick()
         assertEquals(1, searchWrites)
         compose.runOnUiThread {
             state =
@@ -136,8 +140,8 @@ class SettingsStateE2ETest {
                         ),
                 )
         }
-        compose.onNodeWithText("Couldn’t save this change. Try again.").performScrollTo().assertIsDisplayed()
-        compose.onAllNodes(isToggleable())[1].assertIsEnabled()
+        awaitShown(hasText("Couldn’t save this change. Try again.")).assertIsDisplayed()
+        awaitShown(SYSTEM_SEARCH_TOGGLE).assertIsEnabled()
         capture("privacy-failed")
     }
 
@@ -282,17 +286,17 @@ class SettingsStateE2ETest {
         compose.onNodeWithText("Phone passkey").assertIsDisplayed()
         capture("sign-in-refreshing")
         compose.runOnUiThread { state = state.copy(refresh = SignInMethodsRefreshState.Failed(SignInMethodsLoadError.OFFLINE)) }
-        compose.onNodeWithText("Couldn’t reach the server. Check your connection and try again.").performScrollTo().assertIsDisplayed()
+        awaitShown(hasText(OFFLINE_MESSAGE)).assertIsDisplayed()
         capture("sign-in-refresh-failed")
-        compose.onNodeWithText("Phone passkey").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Tablet passkey").performScrollTo().assertIsDisplayed()
+        awaitShown(hasText("Phone passkey")).assertIsDisplayed()
+        awaitShown(hasText("Tablet passkey")).assertIsDisplayed()
         compose.runOnUiThread {
             state =
                 state.copy(refresh = SignInMethodsRefreshState.Idle, add = AddPasskeyState.Failed(AddPasskeyFailure.OFFLINE))
         }
-        compose.onNodeWithText("Couldn’t reach the server. Check your connection and try again.").performScrollTo().assertIsDisplayed()
+        awaitShown(hasText(OFFLINE_MESSAGE)).assertIsDisplayed()
         capture("sign-in-add-failed")
-        compose.onNodeWithText("Tablet passkey").performScrollTo().assertIsDisplayed()
+        awaitShown(hasText("Tablet passkey")).assertIsDisplayed()
     }
 
     @Test
@@ -319,6 +323,19 @@ class SettingsStateE2ETest {
         slider.assertIsEnabled()
         compose.runOnIdle { assertEquals(1, repository.intervalWrites) }
         capture("location-interval-saved")
+    }
+
+    /**
+     * Settings copy is read from resources off the main thread, which Compose's idling doesn't
+     * wait for, and rows below the fold of a lazy list aren't composed at all. So wait for the
+     * node, scrolling the list to it, before acting on it.
+     */
+    private fun awaitShown(matcher: SemanticsMatcher): SemanticsNodeInteraction {
+        compose.waitUntil(COPY_TIMEOUT_MS) {
+            runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(matcher) }
+            compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+        }
+        return compose.onNode(matcher).performScrollTo()
     }
 
     private fun render(content: @Composable () -> Unit) {
@@ -406,5 +423,12 @@ class SettingsStateE2ETest {
             checks++
             return pending?.await() ?: ServerHealth.Unreachable
         }
+    }
+
+    private companion object {
+        const val COPY_TIMEOUT_MS = 10_000L
+        const val OFFLINE_MESSAGE = "Couldn’t reach the server. Check your connection and try again."
+        val BIOMETRICS_TOGGLE = isToggleable() and hasText("Require biometrics")
+        val SYSTEM_SEARCH_TOGGLE = isToggleable() and hasText("Show LogDate in system search")
     }
 }
