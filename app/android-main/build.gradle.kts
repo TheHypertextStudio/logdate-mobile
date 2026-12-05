@@ -108,6 +108,8 @@ extensions.configure<ApplicationExtension> {
                 .map(String::toBooleanStrict)
                 .getOrElse(false)
                 .toString()
+        // Only the benchmark build type, which never ships, reads launch-intent test fixtures.
+        manifestPlaceholders["acceptsTestFixtures"] = "false"
         // Quiet Save is on by default on Android phones; -Plogdate.quietSaveDefault=false withdraws it.
         manifestPlaceholders["quietSaveDefault"] =
             providers
@@ -180,6 +182,8 @@ extensions.configure<ApplicationExtension> {
             // Inherited from release; resource shrinking requires code shrinking to be on.
             isShrinkResources = false
             isProfileable = true
+            // Lets macrobenchmarks start past onboarding, as debug builds already can.
+            manifestPlaceholders["acceptsTestFixtures"] = "true"
         }
         create("dogfood") {
             initWith(getByName("debug"))

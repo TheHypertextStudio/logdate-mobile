@@ -23,7 +23,9 @@ android {
                     create("flagshipPhoneApi36") {
                         device = "Pixel 9 Pro"
                         apiLevel = 36
-                        pageAlignment = ManagedVirtualDevice.PageAlignment.FORCE_16KB_PAGES
+                        // Perfetto loses ftrace pages on the 16 KB-page emulator kernel
+                        // (FTRACE_STATUS_PARTIAL_PAGE_READ), which leaves every trace empty and
+                        // breaks frame metrics, so benchmarks measure on 4 KB pages.
                         systemImageSource = "google"
                     }
             }
