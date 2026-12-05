@@ -406,8 +406,6 @@ dependencies {
     }
     implementation(libs.androidx.work.runtime)
 
-    // Names composables in the benchmark build's Perfetto traces; release builds stay without it.
-    "benchmarkImplementation"(libs.androidx.compose.runtime.tracing)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
     debugImplementation(projects.client.media)

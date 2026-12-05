@@ -80,7 +80,6 @@ jobs:
           fi
           ./gradlew :benchmark:phone-macro:flagshipPhoneApi36BenchmarkAndroidTest \
             "-Pandroid.testInstrumentationRunnerArguments.class=${TEST_CLASS}" \
-            -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.fullTracing.enable=true \
             "${profiling[@]}" \
             -Plogdate.allowDebugReleaseSigning=true \
             --max-workers=2 --continue --console=plain
