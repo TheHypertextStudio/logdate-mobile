@@ -32,8 +32,10 @@ jobs:
       actions: read
       contents: read
 
-  # Decides whether this run has code to check. Only a pull request that changes nothing but
-  # Markdown files and docs/ skips the gating jobs; `required` then accepts them as skipped.
+  # Decides which tiers this run needs (logdate-web docs/ci.md, "Tiered checks"). A pull request runs
+  # the fast gate; the merge queue and main add the shrunk release build and, when restore-related
+  # code changed, native restore acceptance. A pull request that changes nothing but Markdown and
+  # docs/ skips the gate, and `required` accepts those jobs as skipped.
   # Runs beside route rather than after it, so the jobs that don't need route wait on one job start.
   changes:
     name: Detect code changes
@@ -44,7 +46,15 @@ jobs:
       pull-requests: read
     outputs:
       code: ${{ steps.changes.outputs.code }}
+      heavy: ${{ steps.changes.outputs.heavy }}
+      restore: ${{ steps.changes.outputs.restore }}
     steps:
+      - name: Check out the tier rules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+
       - name: Detect code changes
         id: changes
         env:
@@ -52,18 +62,9 @@ jobs:
           EVENT: ${{ github.event_name }}
           NUMBER: ${{ github.event.pull_request.number }}
           REPOSITORY: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          code=true
-          if [[ "$EVENT" == pull_request ]]; then
-            files="$(gh api --paginate "repos/$REPOSITORY/pulls/$NUMBER/files?per_page=100" \
-              --jq '.[] | .filename, (.previous_filename // empty)')"
-            if [[ -n "$files" ]] && ! grep -qvE '\.md$|^docs/' <<<"$files"; then
-              code=false
-              echo "::notice::Only Markdown and docs/ changed, so the gating jobs are skipped."
-            fi
-          fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
+          BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.merge_group.head_sha || github.sha }}
+        run: python3 -B scripts/ci/ci-changes.py
 
   test:
     name: Unit tests and coverage
@@ -339,8 +340,9 @@ jobs:
       - name: Check hardcoded Compose literals
         run: ./scripts/check_hardcoded_compose_literals.sh
 
+      # The server's ktlint ran inside the removed Server artifact job's `build`; it lives here now.
       - name: Run lint
-        run: ./gradlew lint detekt
+        run: ./gradlew lint detekt :server:ktlintCheck
 
       - name: Check the published AT Protocol API
         run: ./gradlew apiCheck
@@ -386,10 +388,12 @@ jobs:
       - name: Run script tests
         run: ./scripts/tests/run-all.sh
 
+  # Heavy tier: the merge queue and main only. It is the slowest gate job, and in 60 days it failed
+  # alone once (a release-only compile error), which the merge queue still catches before main.
   android-release:
     name: Android release artifact
     needs: [changes]
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.heavy == 'true' }}
     # Studio platform gap (logdate-web docs/ci.md): the Android toolchain has no Linux ARM64 build.
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -449,40 +453,18 @@ jobs:
           path: app/android-main/build/outputs/mapping/release/mapping.txt
           retention-days: 7
 
-  build:
-    name: Server artifact
-    needs: [route, changes]
-    if: ${{ needs.changes.outputs.code == 'true' }}
-    runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-latest' }}
-    timeout-minutes: 15
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7.0.1
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v6.0.1
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Set up Gradle cache
-        uses: gradle/actions/setup-gradle@v6.4.0
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-
-      - name: Fit Gradle to the runner
-        uses: ./.github/actions/fit-gradle-to-runner
-
-      - name: Build server
-        run: ./gradlew :server:build -x test -x jacocoTestCoverageVerification
-
-      - name: Upload server artifact
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: server-jar
-          path: server/build/libs/logdate-server.jar
-          retention-days: 7
+  # Heavy tier: native restore acceptance protects people's journals across backup, restore and device
+  # transfer, so it gates the merge queue whenever code it covers changes, and reruns on main. A pull
+  # request runs it only when it edits the acceptance harness itself.
+  restore:
+    name: Restore acceptance
+    needs: [changes]
+    if: ${{ needs.changes.outputs.restore == 'true' }}
+    uses: ./.github/workflows/native-restore-acceptance.yml
+    permissions:
+      actions: read
+      contents: read
+    secrets: inherit
 
   # Lints every workflow with actionlint and shellcheck and tests the shared CI scripts
   # (logdate-web docs/ci.md, "Warnings fail CI").
@@ -544,7 +526,7 @@ jobs:
             -format '{{range $err := .}}::error file={{$err.Filepath}},line={{$err.Line}},col={{$err.Column}},title=actionlint {{$err.Kind}}::{{$err.Message}}\n{{end}}'
 
       - name: Test the shared CI scripts
-        run: python3 -B -m unittest scripts/ci/tests/test_studio_route.py scripts/ci/tests/test_warnings_gate.py
+        run: python3 -B -m unittest scripts/ci/tests/test_studio_route.py scripts/ci/tests/test_warnings_gate.py scripts/ci/tests/test_ci_changes.py
 
   # The one check branch rules require (logdate-web docs/ci.md, "Hands-off merging"). It fails
   # unless every job it needs succeeded, so a skipped check never counts as a pass, and adding a job
@@ -553,7 +535,7 @@ jobs:
   required:
     name: required
     if: ${{ always() }}
-    needs: [route, changes, test, multiplatform-tests, e2e-tests, lint, scripts, android-release, build, workflow-lint]
+    needs: [route, changes, test, multiplatform-tests, e2e-tests, lint, scripts, android-release, restore, workflow-lint]
     runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
@@ -565,10 +547,19 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
           CODE: ${{ needs.changes.outputs.code }}
+          HEAVY: ${{ needs.changes.outputs.heavy }}
+          RESTORE: ${{ needs.changes.outputs.restore }}
         run: |
-          # A job may be skipped only when the changes job found nothing but docs to check.
-          failed="$(jq -r --arg code "$CODE" 'to_entries[]
-            | select(.value.result != "success" and ($code != "false" or .value.result != "skipped" or .key == "changes"))
+          # A job may be skipped only when the changes job decided its tier doesn't apply: the gate
+          # for a docs-only pull request, the release build on a pull request, restore acceptance
+          # when nothing it covers changed.
+          failed="$(jq -r --arg code "$CODE" --arg heavy "$HEAVY" --arg restore "$RESTORE" 'to_entries[]
+            | select(.value.result != "success")
+            | select(.value.result != "skipped"
+                or .key == "changes" or .key == "route"
+                or (.key == "android-release" and $heavy == "true")
+                or (.key == "restore" and $restore == "true")
+                or (.key != "android-release" and .key != "restore" and $code != "false"))
             | .key' <<<"$RESULTS")"
           if [[ -n "$failed" ]]; then
             echo "::error::These jobs did not succeed: $(tr '\n' ' ' <<<"$failed")"

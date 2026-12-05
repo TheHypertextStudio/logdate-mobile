@@ -94,10 +94,9 @@ class NativeWorkflowSafety:
         self.assertIn("PostRestoreType.CONTENT_RESTORED", probe)
         self.assertIn("native-transfer-api-36-1:", workflow)
         self.assertIn("platforms;android-36.1", workflow)
-        self.assertIn(
-            "NativeBackgroundCredentialCallbackTest",
-            workflow,
-        )
+        # CI runs the lanes when a file on scripts/ci/ci-changes.py's restore lists changes.
+        tiers = (ROOT / "scripts/ci/ci-changes.py").read_text()
+        self.assertIn("NativeBackgroundCredentialCallbackTest", tiers)
 
     def test_api_36_1_uses_managed_lifecycle_and_requires_the_exact_minor_sdk(self):
         workflow = (
@@ -196,11 +195,13 @@ class NativeWorkflowSafety:
             '"missing-media": "native-missing-media-acceptance.py"', controller
         )
         self.assertIn('"--synthetic-data"', controller)
-        self.assertIn("ArchiveMediaRecoveryE2ETest.kt", workflow)
-        self.assertIn("CloudArchiveWorkerFixture.kt", workflow)
-        self.assertIn("app/compose-main/src/androidMain/", workflow)
-        self.assertIn("client/**", workflow)
-        self.assertIn("shared/model/**", workflow)
+        # CI runs the lanes when a file on scripts/ci/ci-changes.py's restore lists changes.
+        tiers = (ROOT / "scripts/ci/ci-changes.py").read_text()
+        self.assertIn("ArchiveMediaRecoveryE2ETest.kt", tiers)
+        self.assertIn("CloudArchiveWorkerFixture.kt", tiers)
+        self.assertIn("app/compose-main/src/androidMain/", tiers)
+        self.assertIn("client/**", tiers)
+        self.assertIn("shared/model/**", tiers)
 
     def test_modern_callback_contract_covers_every_source_case_without_a_stale_driver_count(
         self,
