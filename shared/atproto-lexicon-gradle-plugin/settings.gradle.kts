@@ -6,8 +6,10 @@ pluginManagement {
         maven("https://maven-central.storage-download.googleapis.com/maven2/") {
             name = "MavenCentralMirror"
         }
-        mavenCentral()
+        // The Plugin Portal comes before Maven Central: plugin markers live only on the portal, and a
+        // 429 from Maven Central fails resolution instead of falling through to the next repository.
         gradlePluginPortal()
+        mavenCentral()
     }
 }
 
@@ -18,8 +20,10 @@ dependencyResolutionManagement {
         maven("https://maven-central.storage-download.googleapis.com/maven2/") {
             name = "MavenCentralMirror"
         }
-        mavenCentral()
+        // The Plugin Portal comes before Maven Central: plugin markers live only on the portal, and a
+        // 429 from Maven Central fails resolution instead of falling through to the next repository.
         gradlePluginPortal()
+        mavenCentral()
     }
 }
 
