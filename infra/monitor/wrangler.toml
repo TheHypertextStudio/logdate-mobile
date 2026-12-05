@@ -1,0 +1,22 @@
+name = "logdate-monitor"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# setup.sh creates the namespace and writes its id here.
+[[kv_namespaces]]
+binding = "STATE"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+# Machines that must post /heartbeat/<name> at least every STALE_MINUTES.
+HEARTBEAT_SOURCES = "studio"
+STALE_MINUTES = "15"
+DISK_MIN_FREE_PCT = "10"
+# Probed from Cloudflare's network every run; two failures in a row alert.
+PROBES = '[{"name":"LogDate Cloud","url":"https://cloud.logdate.app/health","expect":"\"db_connected\":true","health_token":true},{"name":"logdate.app","url":"https://logdate.app/"}]'
+
+# Secrets (wrangler secret put): HEARTBEAT_TOKEN, NTFY_TOPIC, HEALTH_INTERNAL_TOKEN (the server's).
