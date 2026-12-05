@@ -240,7 +240,7 @@ class PublicRepoPrivacyTest {
             val personal = "at://${alice.did}/space/app.logdate.space.personal/self"
             val circle = "at://${alice.did}/space/app.logdate.space.circle/MARKERCIRCLEKEY"
             spaces.put(SpaceRecordWrite(owner, personal, alice.did!!, "MARKERPERSONALREC", sealedEnvelope(), emptyList(), null, false))
-            spaces.put(SpaceRecordWrite(owner, circle, alice.did!!, "MARKERCIRCLEREC", sealedEnvelope(), emptyList(), null, false))
+            spaces.put(SpaceRecordWrite(owner, circle, alice.did, "MARKERCIRCLEREC", sealedEnvelope(), emptyList(), null, false))
             val blobPath =
                 h.blobStorage.putBlob(
                     LogDateBlobWriteRequest(
@@ -272,7 +272,7 @@ class PublicRepoPrivacyTest {
             assertNoMarker(seen)
             assertNoMarker(h.crawlRequests.map { it.encodeToByteArray() })
             assertTrue(seen.any { "A story I chose to publish" in it.decodeToString() }, "the public story is announced")
-            assertEquals(1, spaces.changes(personal, alice.did!!, 0, 10).changes.size, "the space still holds its record")
+            assertEquals(1, spaces.changes(personal, alice.did, 0, 10).changes.size, "the space still holds its record")
         }
 
     @Test

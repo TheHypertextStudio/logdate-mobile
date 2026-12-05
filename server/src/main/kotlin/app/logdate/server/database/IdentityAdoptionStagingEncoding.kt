@@ -78,7 +78,7 @@ internal fun stagingEnvelope(
     stagingCheck(
         record.keys == setOf("\$type", "version", "keyId", "nonce", "ciphertext") &&
             version?.isString == false &&
-            version?.longOrNull == 1L &&
+            version.longOrNull == 1L &&
             checkSealedRecord(record) == null,
         failure,
     )
