@@ -5,6 +5,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
+import org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile
 import java.util.concurrent.Callable
 
 /**
@@ -14,6 +15,8 @@ import java.util.concurrent.Callable
  * Every Kotlin compilation in every module, test source sets included, turns on the compiler's extra
  * checkers and fails on unused locals, never-read assignments, unused lambda parameters and
  * discarded expressions. Without the extra checkers the Kotlin 2.3 compiler reports none of these.
+ * Every other compiler warning fails the compilation too, apart from the exceptions
+ * [failOnWarnings] names.
  *
  * Every Android application analyzes its library modules with it (`checkDependencies`), so a
  * resource one module declares and another uses counts as used, and fails on resources and view IDs
@@ -29,6 +32,7 @@ class DeadCodeGatePlugin : Plugin<Project> {
     override fun apply(project: Project) {
         project.subprojects {
             failOnUnusedLocals(this)
+            failOnWarnings(this)
             failOnUnusedResources(this)
             lintAfterGeneratedSources(this)
         }
@@ -52,6 +56,37 @@ private fun failOnUnusedLocals(project: Project) {
                 "-Xwarning-level=UNUSED_ANONYMOUS_PARAMETER:error",
                 "-Xwarning-level=UNUSED_EXPRESSION:error",
                 "-Xwarning-level=UNUSED_LAMBDA_EXPRESSION:error",
+            )
+        }
+    }
+}
+
+/**
+ * Every compiler warning fails the compilation that reports it, so a new deprecation, unchecked
+ * opt-in or unreachable branch can't land as noise in the build log.
+ *
+ * Two of the extra checkers stay off because generated code trips them and its generators can't be
+ * told otherwise: Room's KSP output, Compose resource accessors and the lexicon models (which spell
+ * out `public` for explicit-API consumers) carry redundant `public` modifiers and `var` properties
+ * that are never reassigned. detekt's `RedundantVisibilityModifier` rule checks the sources LogDate
+ * writes instead. Its `VarCouldBeVal` rule is on too, but it needs type resolution, so it only runs
+ * once the type-resolution detekt tasks do (see config/detekt/detekt.yml).
+ *
+ * The metadata compilations of shared native source sets (`compileIosMainKotlinMetadata` and the
+ * like) only report warnings. Compose Multiplatform's own metadata depends on both its internal
+ * copies of AndroidX libraries and the AndroidX originals, so the KLIB loader warns that their
+ * unique names repeat whatever this build declares, and no compiler option silences it. The
+ * platform compilations of the same sources, `iosArm64` and `iosSimulatorArm64`, still fail on
+ * every warning.
+ */
+private fun failOnWarnings(project: Project) {
+    project.tasks.withType(KotlinCompilationTask::class.java).configureEach {
+        val sharedNativeMetadata = this is KotlinNativeCompile && name.endsWith("KotlinMetadata")
+        compilerOptions {
+            allWarningsAsErrors.set(!sharedNativeMetadata)
+            freeCompilerArgs.addAll(
+                "-Xwarning-level=REDUNDANT_VISIBILITY_MODIFIER:disabled",
+                "-Xwarning-level=CAN_BE_VAL:disabled",
             )
         }
     }

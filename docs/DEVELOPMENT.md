@@ -199,10 +199,16 @@ Each layer looks at the code from a different place, so each finds something the
 - **The Kotlin compiler** fails every compilation, tests included, on unused local variables,
   assignments nothing reads, unused lambda parameters (rename them to `_`), and expressions whose
   value is thrown away. The `app.logdate.dead-code-gate` plugin in `build-logic` turns these on, so
-  they fail `assembleDebug`, every test run and the pre-push hook, not only lint.
-- **detekt** reads one file at a time and reports unused imports, unused parameters, and private
-  classes, functions and properties nothing in the file uses. Its rules are in
-  `config/detekt/detekt.yml`.
+  they fail `assembleDebug`, every test run and the pre-push hook, not only lint. The same plugin
+  fails a compilation on every other warning too, such as a deprecated call or a missing opt-in.
+  Migrate to the replacement API; when that would change behavior, put `@Suppress` on the smallest
+  declaration with a comment that says why and what would let it go. Only the metadata
+  compilations of shared iOS source sets, such as `compileIosMainKotlinMetadata`, still just warn.
+- **detekt** reads one file at a time and reports unused imports, unused parameters, private
+  classes, functions and properties nothing in the file uses, and redundant visibility modifiers
+  outside explicit-API modules. Its rules are in `config/detekt/detekt.yml`. `VarCouldBeVal` is
+  configured too, but it needs type resolution, which the plain `detekt` task doesn't have, so
+  `var`s that are never reassigned are not checked yet.
 - **Android Lint** reports Android resources and view IDs nothing references. Each app module lints
   its library modules too (`checkDependencies`), so a string declared in one module and shown by
   another counts as used. Lint cannot see Compose Multiplatform resources under `composeResources`.
