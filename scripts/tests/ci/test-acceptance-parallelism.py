@@ -39,12 +39,22 @@ class AcceptanceParallelismTest(unittest.TestCase):
         self.assertRegex(shards, r"needs: \[route, android-screenshot-compile\]")
         self.assertIn("actions/download-artifact@", shards)
         self.assertIn("validateDebugScreenshotTest --continue", shards)
-        self.assertIn("app.logdate.screenshots.audit.*", shards)
-        self.assertIn("app.logdate.screenshots.components.*", shards)
-        self.assertIn(
-            "exclude: app.logdate.screenshots.audit.*,app.logdate.screenshots.components.*",
-            shards,
-        )
+        # The last shard excludes exactly what the others include, so no preview goes unvalidated.
+        includes = [
+            pattern
+            for line in shards.splitlines()
+            if line.strip().startswith("include: app.logdate.screenshots.")
+            for pattern in line.split(":", 1)[1].strip().split(",")
+        ]
+        excludes = [
+            line.split(":", 1)[1].strip().split(",")
+            for line in shards.splitlines()
+            if line.strip().startswith("exclude: app.logdate.screenshots.")
+        ]
+        self.assertIn("app.logdate.screenshots.audit.*", includes)
+        self.assertIn("app.logdate.screenshots.components.*", includes)
+        self.assertEqual(len(excludes), 1)
+        self.assertEqual(sorted(excludes[0]), sorted(includes))
         self.assertNotIn("-x compile", shards)
         self.assertNotIn("continue-on-error:", producer + shards)
 
