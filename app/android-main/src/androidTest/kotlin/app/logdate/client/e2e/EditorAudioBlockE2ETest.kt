@@ -4,17 +4,10 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.ui.test.assertHasClickAction
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
 import app.logdate.feature.editor.ui.MainEditorContent
 import app.logdate.feature.editor.ui.editor.AudioBlockUiState
 import app.logdate.feature.editor.ui.editor.AudioCaptureState
@@ -22,7 +15,6 @@ import app.logdate.feature.editor.ui.editor.BlockType
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.state.BlocksUiState
 import app.logdate.shared.model.Journal
-import app.logdate.ui.media.MediaDeviceSelectorTags
 import app.logdate.ui.theme.LogDateTheme
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -36,8 +28,14 @@ import kotlin.uuid.Uuid
 class EditorAudioBlockE2ETest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
+    private val outputRoutes = PlaybackOutputRouteRule()
+
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(composeRule).around(ComposeFailureEvidenceRule(composeRule))
+    val rules: RuleChain =
+        RuleChain
+            .outerRule(composeRule)
+            .around(outputRoutes)
+            .around(ComposeFailureEvidenceRule(composeRule))
 
     @Test
     fun `compact editor audio block exposes playback route controls`() {
@@ -58,19 +56,7 @@ class EditorAudioBlockE2ETest {
     }
 
     private fun assertPlaybackRouteControlsAreUsable() {
-        composeRule
-            .onAllNodesWithTag(MediaDeviceSelectorTags.chip("Audio output"))[0]
-            .assertIsDisplayed()
-            .assertHasClickAction()
-            .performClick()
-
-        composeRule.onNodeWithText("Open output switcher").assertIsDisplayed()
-        composeRule
-            .onNodeWithTag(MediaDeviceSelectorTags.systemSettingsButton("Audio output"))
-            .assertIsDisplayed()
-            .assertHasClickAction()
-
-        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
+        composeRule.assertPlaybackMovesToHeadphones(outputRoutes.routes)
     }
 
     private fun setEditorAudioContent() {
