@@ -35,7 +35,7 @@ import kotlin.uuid.Uuid
  * Stored AT Protocol password credential for standards-compatible session creation.
  */
 @OptIn(ExperimentalUuidApi::class)
-public data class AtprotoPasswordCredential(
+data class AtprotoPasswordCredential(
     val accountId: Uuid,
     val salt: String,
     val hash: String,
@@ -48,7 +48,7 @@ public data class AtprotoPasswordCredential(
  * Persistent hosted AT Protocol session metadata.
  */
 @OptIn(ExperimentalUuidApi::class)
-public data class AtprotoSession(
+data class AtprotoSession(
     val id: String,
     val accountId: Uuid,
     val createdAtEpochMillis: Long,
@@ -61,35 +61,35 @@ public data class AtprotoSession(
  * Password credential persistence for standard AT Protocol account sessions.
  */
 @OptIn(ExperimentalUuidApi::class)
-public interface AtprotoPasswordCredentialRepository {
-    public suspend fun save(credential: AtprotoPasswordCredential): AtprotoPasswordCredential
+interface AtprotoPasswordCredentialRepository {
+    suspend fun save(credential: AtprotoPasswordCredential): AtprotoPasswordCredential
 
-    public suspend fun findByAccountId(accountId: Uuid): AtprotoPasswordCredential?
+    suspend fun findByAccountId(accountId: Uuid): AtprotoPasswordCredential?
 }
 
 /**
  * Session persistence for standard AT Protocol account sessions.
  */
 @OptIn(ExperimentalUuidApi::class)
-public interface AtprotoSessionRepository {
-    public suspend fun save(session: AtprotoSession): AtprotoSession
+interface AtprotoSessionRepository {
+    suspend fun save(session: AtprotoSession): AtprotoSession
 
-    public suspend fun findById(sessionId: String): AtprotoSession?
+    suspend fun findById(sessionId: String): AtprotoSession?
 
-    public suspend fun isAppPasswordActive(
+    suspend fun isAppPasswordActive(
         accountId: Uuid,
         passwordId: Uuid,
         did: String,
     ): Boolean = false
 
-    public suspend fun revoke(sessionId: String): Boolean
+    suspend fun revoke(sessionId: String): Boolean
 }
 
 /**
  * In-memory password credential repository for tests and local runtime fallback.
  */
 @OptIn(ExperimentalUuidApi::class)
-public class InMemoryAtprotoPasswordCredentialRepository : AtprotoPasswordCredentialRepository {
+class InMemoryAtprotoPasswordCredentialRepository : AtprotoPasswordCredentialRepository {
     private val credentials = linkedMapOf<Uuid, AtprotoPasswordCredential>()
 
     override suspend fun save(credential: AtprotoPasswordCredential): AtprotoPasswordCredential {
@@ -103,7 +103,7 @@ public class InMemoryAtprotoPasswordCredentialRepository : AtprotoPasswordCreden
 /**
  * In-memory hosted AT Protocol session repository for tests and local runtime fallback.
  */
-public class InMemoryAtprotoSessionRepository : AtprotoSessionRepository {
+class InMemoryAtprotoSessionRepository : AtprotoSessionRepository {
     private val sessions = linkedMapOf<String, AtprotoSession>()
 
     override suspend fun save(session: AtprotoSession): AtprotoSession {
@@ -124,12 +124,12 @@ public class InMemoryAtprotoSessionRepository : AtprotoSessionRepository {
  * Password hashing and verification for hosted AT Protocol credentials.
  */
 @OptIn(ExperimentalUuidApi::class)
-public class AtprotoPasswordService(
+class AtprotoPasswordService(
     private val repository: AtprotoPasswordCredentialRepository,
     private val secureRandom: SecureRandom = SecureRandom(),
     private val clock: Clock = Clock.System,
 ) {
-    public suspend fun setPassword(
+    suspend fun setPassword(
         accountId: Uuid,
         password: String,
     ): AtprotoPasswordCredential {
@@ -149,7 +149,7 @@ public class AtprotoPasswordService(
         )
     }
 
-    public suspend fun verifyPassword(
+    suspend fun verifyPassword(
         accountId: Uuid,
         password: String,
     ): Boolean {
@@ -158,7 +158,7 @@ public class AtprotoPasswordService(
         return MessageDigest.isEqual(candidateHash.encodeToByteArray(), credential.hash.encodeToByteArray())
     }
 
-    public suspend fun hasPassword(accountId: Uuid): Boolean = repository.findByAccountId(accountId) != null
+    suspend fun hasPassword(accountId: Uuid): Boolean = repository.findByAccountId(accountId) != null
 
     private fun hashPassword(
         password: String,
@@ -187,14 +187,14 @@ public class AtprotoPasswordService(
  * Stateful access/refresh token service for hosted AT Protocol sessions.
  */
 @OptIn(ExperimentalUuidApi::class)
-public class AtprotoSessionTokenService(
+class AtprotoSessionTokenService(
     private val sessionRepository: AtprotoSessionRepository,
     private val secret: String,
     private val issuer: String = "logdate.app",
     private val audience: String = "atproto-pds",
     private val clock: Clock = Clock.System,
 ) {
-    public suspend fun createSession(account: Account): IssuedAtprotoSession {
+    suspend fun createSession(account: Account): IssuedAtprotoSession {
         val session =
             AtprotoSession(
                 id = Uuid.random().toString(),
@@ -226,7 +226,7 @@ public class AtprotoSessionTokenService(
         return issueSessionTokens(account, session)
     }
 
-    public suspend fun refreshSession(
+    suspend fun refreshSession(
         refreshJwt: String,
         accountRepository: AccountRepository,
         identityService: AtprotoIdentityService,
@@ -238,7 +238,7 @@ public class AtprotoSessionTokenService(
         return issueSessionTokens(account = current, session = session)
     }
 
-    public suspend fun getAccessAccount(
+    suspend fun getAccessAccount(
         accessJwt: String,
         accountRepository: AccountRepository,
         identityService: AtprotoIdentityService,
@@ -277,7 +277,7 @@ public class AtprotoSessionTokenService(
         return account.takeIf { sessionRepository.isAppPasswordActive(account.id, passwordId, token.did) }
     }
 
-    public suspend fun revokeRefreshToken(refreshJwt: String): Boolean {
+    suspend fun revokeRefreshToken(refreshJwt: String): Boolean {
         val token = validateToken(refreshJwt, expectedType = REFRESH_TOKEN_TYPE) ?: return false
         return sessionRepository.revoke(token.sessionId)
     }
@@ -397,7 +397,7 @@ public class AtprotoSessionTokenService(
  * Hosted PDS session service for the standard AT Protocol account/session endpoints.
  */
 @OptIn(ExperimentalUuidApi::class)
-public class AtprotoPdsSessionService(
+class AtprotoPdsSessionService(
     private val accountRepository: AccountRepository,
     private val identityService: AtprotoIdentityService,
     private val passwordService: AtprotoPasswordService,
@@ -568,13 +568,13 @@ public class AtprotoPdsSessionService(
 /**
  * Result of issuing a hosted AT Protocol session.
  */
-public data class IssuedAtprotoSession(
+data class IssuedAtprotoSession(
     val accessJwt: String,
     val refreshJwt: String,
     val sessionId: String,
     internal val appPassword: Boolean = false,
 ) {
-    public val accessSubject: String
+    val accessSubject: String
         get() = decodeSubject(accessJwt)
 
     private fun decodeSubject(token: String): String =
