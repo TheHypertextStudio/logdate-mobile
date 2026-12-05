@@ -40,15 +40,13 @@ fun getDatabaseBuilder(
     if (passphrase != null) {
         System.loadLibrary("sqlcipher")
         if (hasExistingDb) {
-            val opensWithCurrent = canOpenEncryptedDatabaseWithCurrentSettings(dbFile, passphrase)
-            needsLegacyHook = !opensWithCurrent && canOpenEncryptedDatabaseWithLegacySettings(dbFile, passphrase)
-            if (opensWithCurrent || needsLegacyHook) {
-                requireSupportedDatabaseVersion(
-                    openAndPingEncryptedDatabase(dbFile, passphrase, if (needsLegacyHook) createLegacySqlCipherHook() else null),
-                )
-            }
+            // Each open derives the key again, which takes a noticeable part of a cold start, so
+            // one probe answers both which settings apply and which schema version is on disk.
+            val probe = probeEncryptedDatabase(dbFile, passphrase)
+            needsLegacyHook = probe?.needsLegacySettings == true
+            probe?.let { requireSupportedDatabaseVersion(it.version) }
             Napier.i(
-                "Existing encrypted DB probe: opensWithCurrent=$opensWithCurrent needsLegacyHook=$needsLegacyHook",
+                "Existing encrypted DB probe: opens=${probe != null} needsLegacyHook=$needsLegacyHook",
                 tag = DB_MIGRATION_TAG,
             )
         }
@@ -114,22 +112,11 @@ fun migratePlaintextDatabaseIfNeeded(
     System.loadLibrary("sqlcipher")
 
     if (!isPlaintextSqliteDatabase(dbFile)) {
-        if (canOpenEncryptedDatabaseWithCurrentSettings(dbFile, passphrase)) {
-            Napier.i("Existing database opens with current SQLCipher settings; skipping plaintext migration", tag = DB_MIGRATION_TAG)
-            return
-        }
-        if (canOpenEncryptedDatabaseWithLegacySettings(dbFile, passphrase)) {
-            Napier.i("Existing database opens with legacy SQLCipher settings; skipping plaintext migration", tag = DB_MIGRATION_TAG)
-            return
-        }
-
-        // An unreadable encrypted file may have a valid later key candidate. Replacing it with
-        // an older plaintext migration backup here would destroy the journal before the caller
-        // has tried every retained key. Preserve both files and let the ordered opener decide.
-        Napier.w(
-            "Existing encrypted database did not open with this key candidate; preserving it for remaining candidates",
-            tag = DB_MIGRATION_TAG,
-        )
+        // An encrypted file is never migrated, whichever key opens it. Trying the key here would
+        // only repeat the slow key derivation that the opener does next. An unreadable encrypted
+        // file may also have a valid later key candidate, and replacing it with an older plaintext
+        // backup would destroy the journal before the caller has tried every retained key.
+        Napier.i("Existing database is encrypted; skipping plaintext migration", tag = DB_MIGRATION_TAG)
         return
     }
     android.database.sqlite.SQLiteDatabase
@@ -265,6 +252,40 @@ internal fun canOpenEncryptedDatabaseWithLegacySettings(
         )
     }.isSuccess
 }
+
+/** How an existing encrypted journal opens with one key: its schema version and SQLCipher settings. */
+internal data class EncryptedDatabaseProbe(
+    val version: Int,
+    val needsLegacySettings: Boolean,
+)
+
+/**
+ * Opens the journal with current SQLCipher settings, then with legacy settings, and returns the
+ * first that works, or null when this key opens neither. [open] returns the schema version.
+ */
+internal fun probeEncryptedDatabase(open: (legacy: Boolean) -> Int): EncryptedDatabaseProbe? {
+    for (legacy in listOf(false, true)) {
+        val version =
+            runCatching { open(legacy) }
+                .onFailure { error ->
+                    val settings = if (legacy) "legacy" else "current"
+                    Napier.w(
+                        "Database did not open with $settings SQLCipher settings: ${error::class.java.simpleName}: ${error.message}",
+                        tag = DB_MIGRATION_TAG,
+                    )
+                }.getOrNull()
+        if (version != null) return EncryptedDatabaseProbe(version, needsLegacySettings = legacy)
+    }
+    return null
+}
+
+private fun probeEncryptedDatabase(
+    encryptedFile: File,
+    passphrase: ByteArray,
+): EncryptedDatabaseProbe? =
+    probeEncryptedDatabase { legacy ->
+        openAndPingEncryptedDatabase(encryptedFile, passphrase, if (legacy) createLegacySqlCipherHook() else null)
+    }
 
 private fun openAndPingEncryptedDatabase(
     encryptedFile: File,
