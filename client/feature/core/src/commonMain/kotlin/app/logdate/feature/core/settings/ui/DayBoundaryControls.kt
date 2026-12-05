@@ -23,13 +23,11 @@ import app.logdate.client.domain.dayboundary.HealthConnectGateKind
 import app.logdate.client.domain.dayboundary.HealthConnectGateState
 import app.logdate.client.domain.dayboundary.HealthConnectMissingRequirement
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.common.formatting.currentHourCycle
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.asTime
-import kotlinx.datetime.LocalDateTime
+import app.logdate.util.HourCycle
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
-import kotlinx.datetime.todayIn
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.day_schedule_health_checking
 import logdate.client.feature.core.generated.resources.day_schedule_health_checking_detail
@@ -52,7 +50,6 @@ import logdate.client.ui.generated.resources.common_cancel
 import logdate.client.ui.generated.resources.common_confirm
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 import logdate.client.ui.generated.resources.Res as UiRes
 
 internal fun shouldShowSleepBasedToggle(gateState: HealthConnectGateState): Boolean = gateState.kind == HealthConnectGateKind.READY
@@ -238,6 +235,7 @@ internal fun TimePickerDialog(
         rememberTimePickerState(
             initialHour = initialHour,
             initialMinute = 0,
+            is24Hour = currentHourCycle() == HourCycle.TwentyFourHour,
         )
 
     AlertDialog(
@@ -258,8 +256,5 @@ internal fun TimePickerDialog(
     )
 }
 
-internal fun formatHour(hour: Int): String {
-    val tz = TimeZone.currentSystemDefault()
-    val today = Clock.System.todayIn(tz)
-    return LocalDateTime(today, LocalTime(hour, 0)).toInstant(tz).asTime
-}
+@Composable
+internal fun formatHour(hour: Int): String = LocalTime(hour, 0).clockTime()

@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <!-- Reads the "Use 24-hour format" setting so times follow the phone's clock. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="app.logdate.util.ClockSettingsInitializer"
+                android:value="androidx.startup" />
+        </provider>
+    </application>
+</manifest>

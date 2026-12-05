@@ -3,12 +3,7 @@ package app.logdate.util
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format
-import kotlinx.datetime.format.MonthNames
-import kotlinx.datetime.format.Padding
-import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -24,45 +19,17 @@ fun LocalDate.Companion.now(timeZone: TimeZone = TimeZone.currentSystemDefault()
         .toLocalDateTime(timeZone)
         .date
 
-fun LocalDateTime.toReadableDateShort(): String =
-    format(
-        LocalDateTime.Format {
-            monthName(MonthNames.ENGLISH_FULL)
-            char(' ')
-            day(Padding.SPACE)
-            if (year !=
-                Clock.System
-                    .now()
-                    .toLocalDateTime(TimeZone.currentSystemDefault())
-                    .year
-            ) {
-                // TODO: Add support for multiple locales
-                char(',')
-                char(' ')
-                year()
-            }
-        },
-    )
+/**
+ * Formats this date's month and day in the default locale, adding the year when it is not the
+ * current year. For example, "March 13", "13 mars", or "March 13, 2024".
+ */
+fun LocalDateTime.toReadableDateShort(): String = date.toReadableDateShort()
 
-fun LocalDate.toReadableDateShort(): String =
-    format(
-        LocalDate.Format {
-            monthName(MonthNames.ENGLISH_FULL)
-            char(' ')
-            day(Padding.SPACE)
-            if (year !=
-                Clock.System
-                    .now()
-                    .toLocalDateTime(TimeZone.currentSystemDefault())
-                    .year
-            ) {
-                // TODO: Add support for multiple locales
-                char(',')
-                char(' ')
-                year()
-            }
-        },
-    )
+/**
+ * Formats this date's month and day in the default locale, adding the year when it is not the
+ * current year. For example, "March 13", "13 mars", or "March 13, 2024".
+ */
+fun LocalDate.toReadableDateShort(): String = platformFormatMonthDay(this, includeYear = year != LocalDate.now().year)
 
 /**
  * Converts an [Instant] into a short readable form
@@ -75,13 +42,13 @@ fun Instant.toReadableDateShort(): String {
 }
 
 /**
- * Converts an [Instant] into a short readable form with time
+ * Converts an [Instant] into a short readable form with time, on the given [hourCycle].
  *
- * For example, "March 13, 3:30 p.m.".
+ * For example, "March 13, 3:30 PM" or "March 13, 15:30".
  */
-fun Instant.toReadableDateTimeShort(): String {
+fun Instant.toReadableDateTimeShort(hourCycle: HourCycle = systemHourCycle()): String {
     val localDatetime = toLocalDateTime(TimeZone.currentSystemDefault())
-    return "${localDatetime.toReadableDateShort()}, $localTime"
+    return "${localDatetime.toReadableDateShort()}, ${localDatetime.time.formatClockTime(hourCycle)}"
 }
 
 /**
@@ -100,7 +67,8 @@ fun Instant.toReadableDateAllDay(): String = toLocalDateTime(TimeZone.UTC).date.
  * the range collapses to a single moment (no end, or end equal to start). Otherwise returns
  * `"start – end"` separated by an en-dash.
  *
- * Both bounds are converted to the device's local time zone via [toReadableDateTimeShort].
+ * Both bounds are converted to the device's local time zone via [toReadableDateTimeShort], on
+ * [hourCycle].
  *
  * When [isAllDay] is true the event has no time of day: the result is the start date alone via
  * [toReadableDateAllDay]. The end is intentionally dropped — calendar sources disagree on whether
@@ -110,39 +78,18 @@ fun Instant.toReadableDateAllDay(): String = toLocalDateTime(TimeZone.UTC).date.
 fun Instant.toReadableDateTimeRangeShort(
     end: Instant?,
     isAllDay: Boolean = false,
+    hourCycle: HourCycle = systemHourCycle(),
 ): String {
     if (isAllDay) {
         return toReadableDateAllDay()
     }
-    val startText = toReadableDateTimeShort()
+    val startText = toReadableDateTimeShort(hourCycle)
     return if (end == null || end == this) {
         startText
     } else {
-        "$startText – ${end.toReadableDateTimeShort()}"
+        "$startText – ${end.toReadableDateTimeShort(hourCycle)}"
     }
 }
-
-val Instant.localTime: String
-    get() {
-        val localDateTime = toLocalDateTime(TimeZone.currentSystemDefault()).time
-        return localDateTime.format(
-            LocalTime.Format {
-                // TODO: Support 24-hour times
-                amPmHour(padding = Padding.ZERO)
-                char(':')
-                minute()
-                char(' ')
-                amPmMarker("a.m.", "p.m.")
-            },
-        )
-    }
-
-/**
- * Returns a formatted time string for this [Instant] based on the current system time zone and locale.
- *
- * For example, "3:30 p.m."
- */
-expect val Instant.asTime: String
 
 /**
  * Formats a LocalDate according to the current locale's full date format.
@@ -159,3 +106,9 @@ expect fun formatDateLocalized(date: LocalDate): String
  * For example, Sunday in the US, Monday in most of Europe.
  */
 expect fun getLocaleFirstDayOfWeek(): DayOfWeek
+
+/** Formats [date]'s month and day, and its year when [includeYear], in the default locale. */
+internal expect fun platformFormatMonthDay(
+    date: LocalDate,
+    includeYear: Boolean,
+): String

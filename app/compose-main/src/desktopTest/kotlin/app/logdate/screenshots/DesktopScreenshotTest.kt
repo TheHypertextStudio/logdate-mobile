@@ -22,8 +22,10 @@ import app.logdate.screenshots.shared.SharedScreenshotCatalog
 import app.logdate.screenshots.shared.SharedScreenshotSceneId
 import app.logdate.screenshots.shared.SharedScreenshotSceneSpec
 import app.logdate.screenshots.shared.screenshotBaselineName
+import app.logdate.ui.common.formatting.LocalHourCycle
 import app.logdate.ui.foldable.provideFoldableLayoutInfo
 import app.logdate.ui.theme.LogDateTheme
+import app.logdate.util.HourCycle
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
 import java.awt.image.BufferedImage
@@ -138,6 +140,8 @@ private fun ScreenshotSurface(
     CompositionLocalProvider(
         LocalDensity provides Density(density = density.density, fontScale = fontScale),
         LocalLayoutDirection provides if (rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr,
+        // Pin the clock so references don't depend on the recording machine's 12/24-hour setting.
+        LocalHourCycle provides HourCycle.TwelveHour,
     ) {
         LogDateTheme(
             dynamicColor = false,

@@ -9,33 +9,35 @@ This module provides common utility functions and extensions used throughout the
 - **Date Formatting**: Platform-specific date formatting with consistent cross-platform APIs
 - **Time Calculations**: Functions for calculating time differences, week numbers, and relative dates
 - **ISO 8601 Compliance**: Week calculations following the ISO standard
-- **Locale Awareness**: Date formatting respecting device locale settings
+- **Locale Awareness**: Dates and times follow the device locale, and times follow the person's
+  12- or 24-hour clock setting (`HourCycle`, `SystemClockFormat`)
 
 ## Usage Examples
 
 ### Date Formatting
 
 ```kotlin
-import app.logdate.util.asTime
+import app.logdate.util.formatClockTime
 import app.logdate.util.formatDateLocalized
 import app.logdate.util.toReadableDateShort
-import kotlinx.datetime.Clock
-import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 
 // Get readable time from an Instant
 val now = Clock.System.now()
-val timeString = now.asTime // e.g. "3:30 p.m."
+val timeString = now.formatClockTime() // e.g. "3:30 PM", or "15:30" on a 24-hour clock
 
 // Format a date according to the current locale
 val date = LocalDate(2025, 6, 5)
 val formattedDate = formatDateLocalized(date) // e.g. "June 5, 2025"
 
 // Get a short readable date (omits year if current year)
-val shortDate = date.toReadableDateShort() // e.g. "June 5"
+val shortDate = date.toReadableDateShort() // e.g. "June 5", or "5 juin" in French
 ```
+
+In Compose, use `clockTime()` and `dateAndClockTime()` from `app.logdate.ui.common.formatting`
+instead. They recompose when the clock setting changes and honor `LocalHourCycle`, which
+screenshot scenes pin.
 
 ### Week Calculations
 

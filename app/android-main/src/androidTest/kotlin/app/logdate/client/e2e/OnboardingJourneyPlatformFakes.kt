@@ -19,7 +19,7 @@ import app.logdate.client.media.MediaPayload
 import app.logdate.client.networking.NetworkAvailabilityMonitor
 import app.logdate.client.networking.NetworkState
 import app.logdate.client.repository.journals.JournalNote
-import app.logdate.client.repository.journals.JournalNotesRepository
+import app.logdate.client.repository.journals.SyncableJournalNotesRepository
 import app.logdate.client.repository.streak.StreakSettingsRepository
 import app.logdate.feature.onboarding.flow.OnboardingDeviceState
 import app.logdate.feature.onboarding.flow.OnboardingDeviceStateRepository
@@ -256,7 +256,11 @@ internal class OnboardingFakeHealthRepository : LocalFirstHealthRepository {
     ): DayBounds = DayBounds(start = Clock.System.now(), end = Clock.System.now())
 }
 
-internal class OnboardingFakeJournalNotesRepository : JournalNotesRepository {
+/**
+ * Notes kept in memory for onboarding. It is syncable because the app's sync graph reads the note
+ * repository as [SyncableJournalNotesRepository] once an account screen builds the sync manager.
+ */
+internal class OnboardingFakeJournalNotesRepository : SyncableJournalNotesRepository {
     private val notes = MutableStateFlow<List<JournalNote>>(emptyList())
     override val allNotesObserved: Flow<List<JournalNote>> = notes.asStateFlow()
 
@@ -307,6 +311,25 @@ internal class OnboardingFakeJournalNotesRepository : JournalNotesRepository {
     override suspend fun removeFromJournal(
         noteId: Uuid,
         journalId: Uuid,
+    ) = Unit
+
+    override suspend fun createFromSync(note: JournalNote) {
+        notes.value = notes.value + note
+    }
+
+    override suspend fun deleteFromSync(noteId: Uuid) {
+        removeById(noteId)
+    }
+
+    override suspend fun updateSyncMetadata(
+        note: JournalNote,
+        syncVersion: Long,
+        syncedAt: Instant,
+    ) = Unit
+
+    override suspend fun updateMediaRef(
+        noteId: Uuid,
+        mediaRef: String,
     ) = Unit
 }
 

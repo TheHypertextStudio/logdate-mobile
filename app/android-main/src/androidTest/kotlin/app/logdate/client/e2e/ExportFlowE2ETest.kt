@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -73,9 +74,11 @@ class ExportFlowE2ETest {
             )
         }
 
-        composeRule.onNodeWithText("Export data").assertIsDisplayed()
-        composeRule.onNodeWithText("Export").assertIsDisplayed()
-        composeRule.onNodeWithText("Export").assertIsEnabled()
+        composeRule
+            .onNodeWithText("Export data")
+            .assertIsDisplayed()
+            .assertHasClickAction()
+            .assertIsEnabled()
     }
 
     @Test
@@ -106,7 +109,7 @@ class ExportFlowE2ETest {
             )
         }
 
-        composeRule.onNodeWithText("Export").performClick()
+        composeRule.onNodeWithText("Export data").performClick()
         assert(showOptionsCalled) { "Expected showExportOptions to be called" }
     }
 
@@ -136,7 +139,7 @@ class ExportFlowE2ETest {
             )
         }
 
-        composeRule.onAllNodesWithText("Export")[1].assertIsNotEnabled()
+        composeRule.onNodeWithText("Export").assertIsNotEnabled()
     }
 
     @Test
@@ -241,7 +244,7 @@ class ExportFlowE2ETest {
 
         composeRule.onNodeWithText("Export complete").assertIsDisplayed()
         composeRule.onNodeWithText("logdate_export.zip").assertIsDisplayed()
-        composeRule.onNodeWithText("3 journals, 42 notes, 5 drafts, 10 media files").assertIsDisplayed()
+        composeRule.onNodeWithText("Journals: 3 · Notes: 42 · Drafts: 5 · Media: 10").assertIsDisplayed()
         composeRule.onNodeWithText("Open").assertDoesNotExist()
         composeRule.onNodeWithText("Done").assertIsDisplayed()
     }
@@ -315,7 +318,7 @@ class ExportFlowE2ETest {
 
         composeRule.onNodeWithText("Export complete").assertIsDisplayed()
         composeRule.onNodeWithText("export.zip").assertIsDisplayed()
-        composeRule.onAllNodesWithText("media files", substring = true).fetchSemanticsNodes().let {
+        composeRule.onAllNodesWithText("Media: ", substring = true).fetchSemanticsNodes().let {
             assert(it.isEmpty()) { "Stats should not be shown when stats is null" }
         }
     }
@@ -515,7 +518,7 @@ class ExportFlowE2ETest {
         composeRule.onNodeWithText("Export data").assertIsDisplayed()
 
         // Trigger state transition
-        composeRule.onNodeWithText("Export").performClick()
+        composeRule.onNodeWithText("Export data").performClick()
         composeRule.waitForIdle()
 
         // After transition: progress card visible
@@ -637,8 +640,7 @@ class ExportFlowE2ETest {
         composeRule.onNodeWithText("Dismiss").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Export data").assertIsDisplayed()
-        composeRule.onNodeWithText("Export").assertIsEnabled()
+        composeRule.onNodeWithText("Export data").assertIsDisplayed().assertIsEnabled()
     }
 
     @Test

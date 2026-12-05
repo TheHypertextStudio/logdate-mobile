@@ -70,6 +70,7 @@ internal fun ExportFailureCard(
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onContactSupport: (() -> Unit)? = null,
 ) {
     OperationFailureCard(
         title = stringResource(Res.string.export_failed_title),
@@ -77,5 +78,6 @@ internal fun ExportFailureCard(
         onRetry = onRetry,
         onDismiss = onDismiss,
         modifier = modifier,
+        onContactSupport = onContactSupport,
     )
 }

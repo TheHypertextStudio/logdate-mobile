@@ -21,11 +21,11 @@ import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.notes.NoteThumbnail
 import app.logdate.ui.notes.noteWords
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.toReadableDateShort
-import app.logdate.util.toReadableDateTimeShort
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.person_aliases_label
 import logdate.client.feature.core.generated.resources.person_detail_linked_entries
@@ -147,7 +147,7 @@ private fun PersonEntryRow(
     val words = entry.noteWords()?.take(ENTRY_PREVIEW_LENGTH)
     val date = entry.creationTimestamp.toReadableDateShort()
     val title = words ?: date
-    val description = if (words != null) date else entry.creationTimestamp.toReadableDateTimeShort()
+    val description = if (words != null) date else entry.creationTimestamp.dateAndClockTime()
     val thumbnail: @Composable () -> Unit = { NoteThumbnail(entry, size = 40.dp, shape = RoundedCornerShape(8.dp)) }
     if (onOpenEntry == null) {
         SimpleSettingsItem(

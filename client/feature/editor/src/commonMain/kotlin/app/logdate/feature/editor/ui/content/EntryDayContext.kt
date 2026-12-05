@@ -21,7 +21,7 @@ import app.logdate.feature.editor.ui.editor.EditorState
 import app.logdate.feature.editor.ui.handwriting.EarlierEntryContent
 import app.logdate.feature.editor.ui.layout.EditorBlockMinHeight
 import app.logdate.feature.editor.ui.layout.clipEntryContentToSafeWindow
-import app.logdate.util.localTime
+import app.logdate.ui.common.formatting.clockTime
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.entry_start_earlier_today
 import org.jetbrains.compose.resources.stringResource
@@ -60,7 +60,7 @@ internal fun EarlierNoteCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                note.creationTimestamp.localTime,
+                note.creationTimestamp.clockTime(),
                 Modifier.clipEntryContentToSafeWindow(),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,

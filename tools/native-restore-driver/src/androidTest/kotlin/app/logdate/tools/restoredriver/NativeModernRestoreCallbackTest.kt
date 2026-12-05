@@ -41,6 +41,8 @@ class NativeModernRestoreCallbackTest {
         val command =
             "am instrument -w -r --no-hidden-api-checks -e class ${classnames.joinToString(",")} " +
                 "-e nativeRestoreRequiredSdkFull 3600001 " +
+                // This test holds UiAutomation for the shell command, so the app's dialog watcher cannot have it.
+                "-e emulatorPlatformDialogs false " +
                 "studio.hypertext.logdate.debug.test/androidx.test.runner.AndroidJUnitRunner"
         val output = File(checkNotNull(arguments.getString("additionalTestOutputDir")))
         check(output.isDirectory || output.mkdirs())

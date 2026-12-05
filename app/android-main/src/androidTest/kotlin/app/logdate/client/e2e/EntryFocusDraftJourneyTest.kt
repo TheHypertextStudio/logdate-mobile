@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.koin.core.context.GlobalContext
 import java.io.File
 import kotlin.test.assertEquals
@@ -47,7 +48,10 @@ import kotlin.uuid.Uuid
 
 /** Blank production editor, real Android IME, and real draft storage. No entry fixtures. */
 class EntryFocusDraftJourneyTest {
-    @get:Rule val compose = createEmptyComposeRule()
+    val compose = createEmptyComposeRule()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(compose).around(ComposeFailureEvidenceRule(compose))
 
     @Test(timeout = 240_000)
     fun typedTextAndDrawnInkSurviveDraftReopen() {
@@ -328,12 +332,22 @@ class EntryFocusDraftJourneyTest {
         scenario: ActivityScenario<EditorActivity>,
         visible: Boolean = true,
     ) {
-        compose.waitUntil(10_000) {
+        val dialogsBefore = EmulatorPlatformDialogRunListener.dismissedCount
+
+        fun keyboardMatches(): Boolean {
             var shown = false
             scenario.onActivity {
                 shown = ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
             }
-            shown == visible
+            return shown == visible
+        }
+        try {
+            compose.waitUntil(10_000) { keyboardMatches() }
+        } catch (timeout: Throwable) {
+            // An emulator system dialog took focus and closed the keyboard. Ask for it once more.
+            if (!visible || EmulatorPlatformDialogRunListener.dismissedCount == dialogsBefore) throw timeout
+            compose.onNodeWithTag("editor_text_input").performClick()
+            compose.waitUntil(10_000) { keyboardMatches() }
         }
     }
 }

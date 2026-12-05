@@ -26,7 +26,7 @@ import app.logdate.feature.editor.ui.editor.CameraBlockUiState
 import app.logdate.feature.editor.ui.editor.EditorState
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
-import app.logdate.util.localTime
+import app.logdate.util.formatClockTime
 import org.junit.Test
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -48,7 +48,7 @@ class CameraEntryHeaderTest {
             setContent { CameraPage(EditorState(blocks = listOf(photo, note, camera), expandedBlockId = camera.id)) }
 
             onNodeWithTag("entry_camera_header").assertIsDisplayed()
-            onNodeWithText("\u2068${now.localTime}\u2069").assertIsDisplayed()
+            onNodeWithText("\u2068${now.formatClockTime()}\u2069").assertIsDisplayed()
             onNodeWithTag("entry_camera_filmstrip_${photo.id}").assertIsDisplayed()
             onNodeWithTag("entry_camera_filmstrip_${note.id}").assertIsDisplayed()
             onAllNodesWithTag("entry_camera_filmstrip_${camera.id}").assertCountEquals(0)
@@ -61,7 +61,7 @@ class CameraEntryHeaderTest {
             val camera = CameraBlockUiState()
             setContent { CameraPage(EditorState(blocks = listOf(camera), expandedBlockId = camera.id)) }
 
-            onNodeWithText("\u2068${now.localTime}\u2069").assertIsDisplayed()
+            onNodeWithText("\u2068${now.formatClockTime()}\u2069").assertIsDisplayed()
             onAllNodesWithTag("entry_camera_filmstrip").assertCountEquals(0)
         }
 
@@ -71,7 +71,7 @@ class CameraEntryHeaderTest {
             val note = TextBlockUiState(content = "Lunch by the water")
             var camera by mutableStateOf(CameraBlockUiState())
             setContent { CameraPage(EditorState(blocks = listOf(note, camera), expandedBlockId = camera.id)) }
-            onNodeWithText("\u2068${now.localTime}\u2069").assertIsDisplayed()
+            onNodeWithText("\u2068${now.formatClockTime()}\u2069").assertIsDisplayed()
 
             runOnIdle { camera = camera.copy(pendingFilePath = "file:///clip.mp4") }
             waitForIdle()

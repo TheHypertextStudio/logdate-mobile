@@ -3,3 +3,5 @@ secrets.env
 tunnel.env
 .env
 backups/
+escrow/
+escrow-identity*.txt

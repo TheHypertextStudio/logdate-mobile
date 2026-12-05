@@ -43,9 +43,10 @@ cd logdate-mobile/infra/selfhost
 ./deploy.sh             # builds the image, starts everything, waits for /health
 ```
 
-Copy `secrets.env` to a password manager right away. `SERVER_ENCRYPTION_KEY` and
-`ATPROTO_SIGNING_KEY_KEK` encrypt stored journals and identity keys; without them a backup of
-the database is unreadable.
+Seal `secrets.env` into the escrow right away (`./escrow.sh seal`, set up in
+[Recovering LogDate Cloud on a new machine](../../docs/runbook/selfhost-recovery.md#the-escrow)).
+`SERVER_ENCRYPTION_KEY` and `ATPROTO_SIGNING_KEY_KEK` encrypt stored journals and identity keys;
+without them a backup of the database is unreadable.
 
 `deploy.sh` records the commit it built as `RELEASE_VERSION` in `.env`, which every later
 `docker compose` command in this directory reads, then waits for the server to report
@@ -58,13 +59,13 @@ curl https://cloud.logdate.app/api/v1/server/info
 
 ### Moving from Cloud Run
 
-If the Cloud Run secrets are still readable, put their values in `secrets.env` before the first
-start instead of generating new ones, and restore the database from Neon with `pg_restore`.
-Accounts and journals then carry over. Media in Cloud Storage does not move with this bundle;
-copy the bucket's objects into the `blob-data` volume under the same paths.
-
-If the secrets are gone, the old data cannot be decrypted. Start with an empty database;
-existing accounts sign up again.
+Never start with generated secrets on production data: anything the old server sealed stays
+unreadable. Copy the secrets and media out of Google Cloud with `rescue-from-gcp.sh` (it needs a
+billing account linked for a few minutes), check the key with `verify-server-key.py`, and use
+`selfhost-secrets.env` as `secrets.env`. Then restore the database from Neon with
+`pg_restore` and copy the bucket's objects into the `blob-data` volume under the same paths.
+[Recovering LogDate Cloud on a new machine](../../docs/runbook/selfhost-recovery.md#getting-data-out-of-google-cloud)
+has the steps.
 
 ## Updating
 

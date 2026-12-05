@@ -19,6 +19,8 @@ import app.logdate.feature.core.export.CloudArchiveCipher
 import app.logdate.feature.core.export.CloudBackupScheduler
 import app.logdate.feature.core.export.ExportLauncher
 import app.logdate.feature.core.export.ExportWorker
+import app.logdate.feature.core.feedback.AndroidFeedbackComposer
+import app.logdate.feature.core.feedback.FeedbackComposer
 import app.logdate.feature.core.restore.AndroidRestoreCredentialCleanupScheduler
 import app.logdate.feature.core.restore.AndroidRestoreLauncher
 import app.logdate.feature.core.restore.CloudRestoreScheduler
@@ -93,7 +95,17 @@ actual val corePlatformModule: Module =
         }
         single { AndroidNativeBackupStatusSource(androidContext()) }
         single<RestoreDiagnosticEvents> { DefaultRestoreDiagnosticEvents(get(), get()) }
-        single<DiagnosticArchiveExporter> { AndroidDiagnosticArchiveExporter(androidContext()) }
+        single { AndroidDiagnosticArchiveExporter(androidContext()) }
+        single<DiagnosticArchiveExporter> { get<AndroidDiagnosticArchiveExporter>() }
+        single<FeedbackComposer> {
+            val exporter = get<AndroidDiagnosticArchiveExporter>()
+            AndroidFeedbackComposer(
+                context = androidContext(),
+                prepareArchive = { bundle ->
+                    exporter.prepare(bundle, AndroidDiagnosticArchiveExporter.EMAIL_ATTACHMENT_EXPIRY_MINUTES)
+                },
+            )
+        }
 
         single(named("supportsSystemSearchVisibilityToggle")) { true }
         // AppFunctions, which Android assistants use, arrived in Android 16.

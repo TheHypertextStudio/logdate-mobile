@@ -122,12 +122,19 @@ class CloudBackupWorkerTest : CloudArchiveWorkerFixture() {
                     largeArchiveCipher,
                 )
 
-            val result = worker.doWork()
+            val probe = ProcessMemoryProbe("one-gibibyte-backup")
+            val result = probe.use { worker.doWork() }
             assertTrue(
                 result is androidx.work.ListenableWorker.Result.Success,
                 "workerResult=$result, exportCompleted=$exportCompleted, " +
                     "cipherKeyRequests=$cipherKeyRequests, fileUploadCalls=${cloud.fileUploadCalls}, " +
                     "uploadedSize=${cloud.uploadedFileSize}",
+            )
+            // Export, sealing and upload all stream through files, so the app's own memory must stay
+            // far below the archive: growth near its size would mean a step holds the data.
+            assertTrue(
+                probe.peakAnonGrowthKb < MAX_STREAMING_ANON_GROWTH_KB,
+                "anonymous memory grew by ${probe.peakAnonGrowthKb} kB during a 1 GiB backup",
             )
             assertEquals(1, cloud.fileUploadCalls)
             assertEquals(0, cloud.uploadCalls)
@@ -431,4 +438,9 @@ class CloudBackupWorkerTest : CloudArchiveWorkerFixture() {
             assertEquals(0, cloud.fileUploadCalls)
             assertEquals(0, cloud.uploadCalls)
         }
+
+    private companion object {
+        /** A quarter of the 1 GiB archive, which leaves room for ordinary heap growth and GC timing. */
+        const val MAX_STREAMING_ANON_GROWTH_KB = 256L * 1024L
+    }
 }

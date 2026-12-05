@@ -1,0 +1,20 @@
+<resources>
+    <string name="feedback_section_title">Help</string>
+    <string name="feedback_send_title">Send feedback</string>
+    <string name="feedback_send_description">Report a problem or share an idea</string>
+    <string name="feedback_contact_support">Contact support</string>
+    <string name="feedback_sheet_body">Your email app opens with a message ready for you to write. You see everything before it sends.</string>
+    <string name="feedback_failure_body">Tell us what you were doing when this happened. Your email app opens with your app details filled in.</string>
+    <string name="feedback_included_title">Included with your message</string>
+    <string name="feedback_app_details_title">App and device</string>
+    <string name="feedback_diagnostics_title">Attach diagnostic report</string>
+    <string name="feedback_diagnostics_description">Sync and restore steps, result codes and timings. Never your entries, titles, media, file names or keys.</string>
+    <string name="feedback_diagnostics_preview">Preview the report</string>
+    <string name="feedback_diagnostics_preview_description">See exactly what gets attached</string>
+    <string name="feedback_write_email">Write email</string>
+    <string name="feedback_open_support_page">Open support page</string>
+    <string name="feedback_email_prompt">What happened, and what did you expect?</string>
+    <string name="feedback_failed">No email app or browser could open. Write to %1$s.</string>
+    <string name="feedback_report_failed">The diagnostic report couldn't be prepared. Turn it off to send your message without it.</string>
+    <string name="feedback_still_stuck">Still stuck? Send the details to support.</string>
+</resources>

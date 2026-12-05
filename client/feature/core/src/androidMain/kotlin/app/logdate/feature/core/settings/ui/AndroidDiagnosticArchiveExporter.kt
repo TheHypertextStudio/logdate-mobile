@@ -25,10 +25,10 @@ import kotlin.coroutines.resume
 /** A shareable ZIP stays in private cache and has a durable expiry worker. */
 class AndroidDiagnosticArchiveExporter(
     private val context: Context,
-    private val enqueueCleanup: suspend (File) -> Boolean = { archive ->
+    private val enqueueCleanup: suspend (File, Long) -> Boolean = { archive, expiryMinutes ->
         val cleanup =
             OneTimeWorkRequestBuilder<DiagnosticReportCleanupWorker>()
-                .setInitialDelay(REPORT_EXPIRY_MINUTES, TimeUnit.MINUTES)
+                .setInitialDelay(expiryMinutes, TimeUnit.MINUTES)
                 .setInputData(workDataOf(DiagnosticReportCleanupWorker.FILE_NAME_KEY to archive.name))
                 .build()
         val future = WorkManager.getInstance(context).enqueue(cleanup).result
@@ -59,27 +59,11 @@ class AndroidDiagnosticArchiveExporter(
     },
 ) : DiagnosticArchiveExporter {
     override suspend fun export(bundle: DiagnosticReportBundle): Boolean {
-        var prepared: File? = null
         val shared = AtomicBoolean(false)
+        var prepared: File? = null
         try {
-            val file =
-                withContext(Dispatchers.IO) {
-                    val directory = reportDirectory(context)
-                    if (!directory.exists() && !directory.mkdirs()) return@withContext null
-                    val archive = File.createTempFile("report-", ".zip", directory)
-                    prepared = archive
-                    try {
-                        DiagnosticBundleArchive.write(FileSystem.SYSTEM, archive.absolutePath.toPath(), bundle)
-                        if (!enqueueCleanup(archive)) error("Unable to schedule private report expiry")
-                        archive
-                    } catch (cancelled: CancellationException) {
-                        archive.delete()
-                        throw cancelled
-                    } catch (_: Exception) {
-                        archive.delete()
-                        null
-                    }
-                } ?: return false
+            val file = prepare(bundle) ?: return false
+            prepared = file
             return withContext(Dispatchers.Main) {
                 try {
                     launchShare(file).also { shared.set(it) }
@@ -96,8 +80,44 @@ class AndroidDiagnosticArchiveExporter(
         }
     }
 
-    private companion object {
-        const val REPORT_EXPIRY_MINUTES = 30L
+    /**
+     * Writes the report into private cache with its expiry scheduled, or returns null. The file is
+     * shareable through the app's FileProvider; callers delete it if they don't hand it off.
+     */
+    suspend fun prepare(
+        bundle: DiagnosticReportBundle,
+        expiryMinutes: Long = REPORT_EXPIRY_MINUTES,
+    ): File? {
+        var written: File? = null
+        try {
+            return withContext(Dispatchers.IO) {
+                val directory = reportDirectory(context)
+                if (!directory.exists() && !directory.mkdirs()) return@withContext null
+                val archive = File.createTempFile("report-", ".zip", directory)
+                written = archive
+                try {
+                    DiagnosticBundleArchive.write(FileSystem.SYSTEM, archive.absolutePath.toPath(), bundle)
+                    if (!enqueueCleanup(archive, expiryMinutes)) error("Unable to schedule private report expiry")
+                    archive
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    archive.delete()
+                    null
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            // Also covers cancellation after the file was written but before it reached the caller.
+            written?.delete()
+            throw cancelled
+        }
+    }
+
+    companion object {
+        private const val REPORT_EXPIRY_MINUTES = 30L
+
+        /** Long enough for a person to finish and send an email draft that holds the report. */
+        const val EMAIL_ATTACHMENT_EXPIRY_MINUTES = 24 * 60L
     }
 }
 

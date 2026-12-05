@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -35,6 +36,8 @@ import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.sync.DefaultSyncManager
 import app.logdate.client.sync.SyncManager
 import app.logdate.client.sync.conflict.SyncConflictRecord
+import app.logdate.feature.core.feedback.FeedbackSheet
+import app.logdate.feature.core.feedback.FeedbackTopic
 import app.logdate.feature.journals.ui.detail.VideoNoteViewerContent
 import app.logdate.shared.model.textContent
 import app.logdate.ui.audio.LocalAudioPlaybackState
@@ -77,6 +80,7 @@ fun DeletionRecoveryScreen(
     val feedback = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val issues by remember(syncManager) { syncManager.observeDeadLetters() }.collectAsState(emptyList())
+    var showFeedback by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(sessions, refresh) {
         sessions.getSessionFlow().collect {
             records = emptyList()
@@ -128,7 +132,10 @@ fun DeletionRecoveryScreen(
                 error = true
             }
         }
-    })
+    }, onContactSupport = { showFeedback = true })
+    if (showFeedback) {
+        FeedbackSheet(topic = FeedbackTopic.SYNC_REVIEW, onDismiss = { showFeedback = false })
+    }
 }
 
 @Composable
@@ -144,6 +151,7 @@ fun DeletionRecoveryContent(
     onRetryIssue: (String) -> Unit = {},
     feedback: SnackbarHostState? = null,
     earlierIssues: Int = 0,
+    onContactSupport: (() -> Unit)? = null,
 ) {
     SettingsScaffold(title = stringResource(Res.string.sync_recovery_title), onBack = onBack, snackbarHostState = feedback) {
         if (earlierIssues > 0) item { EarlierSyncIssues(earlierIssues) }
@@ -269,6 +277,10 @@ fun DeletionRecoveryContent(
         }
         items(issues, key = { "issue:${it.id}" }) { issue ->
             SyncRetryIssueRow(issue, onRetryIssue)
+        }
+        val needsHelp = error || records.any { it.deletedEdit != null && !it.recovered } || issues.isNotEmpty() || earlierIssues > 0
+        if (onContactSupport != null && !loading && needsHelp) {
+            item(key = "contact-support") { SyncContactSupport(onContactSupport) }
         }
     }
 }

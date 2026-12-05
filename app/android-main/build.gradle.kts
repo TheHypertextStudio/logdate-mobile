@@ -556,6 +556,7 @@ dependencies {
     screenshotTestImplementation(projects.client.location)
     screenshotTestImplementation(projects.client.repository)
     screenshotTestImplementation(projects.client.ui)
+    screenshotTestImplementation(projects.client.util)
     screenshotTestImplementation(projects.client.billing)
     screenshotTestImplementation(projects.client.theme)
     screenshotTestImplementation(projects.shared.model)

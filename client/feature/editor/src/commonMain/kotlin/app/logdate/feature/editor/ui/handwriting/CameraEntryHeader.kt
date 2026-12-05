@@ -69,9 +69,9 @@ import app.logdate.feature.editor.ui.editor.isEmptyCreationBlock
 import app.logdate.feature.editor.ui.layout.LocalEntryChromeHeight
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.IconTooltip
+import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.rememberSystemReduceMotion
-import app.logdate.util.localTime
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import logdate.client.feature.editor.generated.resources.Res
@@ -161,8 +161,8 @@ internal fun CameraEntryHeader(
                     Text(" · ", style = MaterialTheme.typography.labelMedium, color = CameraHeaderMuted)
                 }
                 Text(
-                    // The time is formatted in Latin script; isolate it so right-to-left text keeps its order.
-                    "\u2068${now.localTime}\u2069",
+                    // Isolate the time so right-to-left text around it keeps its order.
+                    "\u2068${now.clockTime()}\u2069",
                     Modifier.testTag("entry_camera_header_time"),
                     style = MaterialTheme.typography.labelMedium,
                     color = CameraHeaderMuted,

@@ -92,6 +92,7 @@ import app.logdate.client.media.device.MediaDeviceKind
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.media.device.systemControlledSelection
 import app.logdate.feature.editor.ui.video.VideoPlayerContent
+import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.media.MediaDeviceSelector
 import app.logdate.ui.platform.PlatformIcons
@@ -99,7 +100,6 @@ import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.PanelHeader
 import app.logdate.ui.workspace.WorkspacePanel
 import app.logdate.ui.workspace.WorkspaceSupportingSheet
-import app.logdate.util.toReadableDateTimeShort
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import logdate.client.feature.library.generated.resources.Res
@@ -1217,7 +1217,7 @@ private fun MetadataContent(
         MetadataRow(
             icon = { Icon(Icons.Filled.CalendarMonth, contentDescription = null) },
             label = stringResource(Res.string.library_metadata_captured),
-            value = createdAt.toReadableDateTimeShort(),
+            value = createdAt.dateAndClockTime(),
         )
 
         // Type
