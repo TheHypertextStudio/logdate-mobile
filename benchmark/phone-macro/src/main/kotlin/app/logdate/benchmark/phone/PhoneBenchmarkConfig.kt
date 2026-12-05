@@ -3,9 +3,11 @@ package app.logdate.benchmark.phone
 import android.content.Intent
 import android.net.Uri
 import androidx.benchmark.macro.MacrobenchmarkScope
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import java.io.File
 
 internal object PhoneBenchmarkConfig {
     const val PACKAGE_NAME = "studio.hypertext.logdate"
@@ -24,6 +26,7 @@ internal object PhoneBenchmarkConfig {
     private const val HOME_SEARCH_HINT = "Search your log"
     private const val HOME_AFTER_BACK_TIMEOUT_MS = 15_000L
     private const val MAX_BACK_PRESSES = 3
+    private const val ADDITIONAL_OUTPUT_ARGUMENT = "additionalTestOutputDir"
     private const val PROCESS_TERMINATION_TIMEOUT_MS = 2_000L
     private const val EDITOR_ENTRY_TILE_X_DIVISOR = 4
     private const val EDITOR_ENTRY_TILE_Y_PERCENT = 40
@@ -65,7 +68,9 @@ internal object PhoneBenchmarkConfig {
             },
         )
         device.waitForIdle()
-        check(!device.hasObject(By.text(HOME_SEARCH_HINT))) { "The notification intent opened Home instead of the editor" }
+        check(!device.hasObject(By.text(HOME_SEARCH_HINT))) {
+            "The notification intent opened Home instead of the editor; screen saved as ${saveScreenEvidence(device, "home-instead-of-editor")}"
+        }
     }
 
     /**
@@ -77,7 +82,26 @@ internal object PhoneBenchmarkConfig {
             device.pressBack()
             if (device.wait(Until.hasObject(By.text(HOME_SEARCH_HINT)), HOME_AFTER_BACK_TIMEOUT_MS)) return
         }
-        error("Home did not appear after Back from the editor")
+        val evidence = saveScreenEvidence(device, "home-missing-after-back")
+        error("Home did not appear after $MAX_BACK_PRESSES Back presses from the editor; screen saved as $evidence")
+    }
+
+    /**
+     * Saves a screenshot and the window hierarchy where the managed device collects additional test
+     * output, and returns their base name, so a failed journey shows what was on screen.
+     */
+    fun saveScreenEvidence(
+        device: UiDevice,
+        name: String,
+    ): String {
+        val directory =
+            InstrumentationRegistry.getArguments().getString(ADDITIONAL_OUTPUT_ARGUMENT)?.let(::File)
+                ?: return "nowhere (no $ADDITIONAL_OUTPUT_ARGUMENT)"
+        directory.mkdirs()
+        val base = "$name-${System.currentTimeMillis()}"
+        device.takeScreenshot(File(directory, "$base.png"))
+        File(directory, "$base.xml").outputStream().use { device.dumpWindowHierarchy(it) }
+        return base
     }
 
     fun MacrobenchmarkScope.openSearchFromHome() {
