@@ -3,6 +3,7 @@ package app.logdate.client.e2e
 import app.logdate.client.datastore.SessionStorage
 import app.logdate.client.domain.restore.RestoreUserDataUseCase
 import app.logdate.client.media.MediaManager
+import app.logdate.client.repository.journals.JournalMergeScope
 import app.logdate.client.sync.diagnostics.DiagnosticSource
 import app.logdate.client.sync.metadata.UploadScope
 import app.logdate.feature.core.restore.ImportOptions
@@ -21,6 +22,13 @@ import org.koin.core.context.loadKoinModules
 import org.koin.dsl.module
 import kotlin.test.assertTrue
 
+/**
+ * The account [installRestoreWorkerTestBindings] gives the worker. A restore checks that the
+ * repositories it writes to belong to the same account, so repositories built for a worker test
+ * report this scope.
+ */
+internal val restoreWorkerTestScope = JournalMergeScope("synthetic-archive-worker", "https://example.test")
+
 internal fun installRestoreWorkerTestBindings(
     restoreUseCase: RestoreUserDataUseCase,
     mediaManager: MediaManager,
@@ -33,14 +41,14 @@ internal fun installRestoreWorkerTestBindings(
             single<MediaManager> { mediaManager }
             single<RestoreLauncher> { restoreLauncher }
             single<app.logdate.client.device.identity.CanonicalOwnerProvider> {
-                mockk { coEvery { getCanonicalOwnerId() } returns "synthetic-archive-worker" }
+                mockk { coEvery { getCanonicalOwnerId() } returns restoreWorkerTestScope.ownerId }
             }
             single<app.logdate.shared.config.LogDateConfigRepository> {
                 mockk {
-                    every { backendUrl } returns MutableStateFlow("https://example.test")
+                    every { backendUrl } returns MutableStateFlow(restoreWorkerTestScope.serverOrigin)
                     every { apiVersion } returns MutableStateFlow("v1")
                     every { serverDescriptor } returns MutableStateFlow<app.logdate.shared.model.ServerDescriptor?>(null)
-                    every { getCurrentBackendUrl() } returns "https://example.test"
+                    every { getCurrentBackendUrl() } returns restoreWorkerTestScope.serverOrigin
                 }
             }
             single<SessionStorage> { mockk(relaxed = true) }
