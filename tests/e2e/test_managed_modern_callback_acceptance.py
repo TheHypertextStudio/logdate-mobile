@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -17,7 +18,7 @@ ADDITIONAL = (
 
 
 class ManagedModernCallbackEvidenceTest(unittest.TestCase):
-    def run_fixture(self, root, managed_exit, verifier_exit, replace_apk=False):
+    def run_fixture(self, root, managed_exit, verifier_exit, replace_apk=False, environment=None):
         scripts = root / "tests/e2e"
         scripts.mkdir(parents=True)
         entrypoint = scripts / SCRIPT.name
@@ -43,7 +44,8 @@ class ManagedModernCallbackEvidenceTest(unittest.TestCase):
         )
         gradle.chmod(0o700)
         output = root / "private-evidence"
-        result = subprocess.run(["bash", str(entrypoint), str(output)], cwd=root, capture_output=True, text=True)
+        env = None if environment is None else {**os.environ, **environment}
+        result = subprocess.run(["bash", str(entrypoint), str(output)], cwd=root, capture_output=True, text=True, env=env)
         return result, output
 
     def assert_retained_diagnostics(self, output):
@@ -62,6 +64,18 @@ class ManagedModernCallbackEvidenceTest(unittest.TestCase):
             result, output = self.run_fixture(Path(temporary), managed_exit=9, verifier_exit=0)
             self.assertEqual(9, result.returncode, result.stderr)
             self.assert_retained_diagnostics(output)
+
+    def test_gradle_failure_records_whether_adb_could_authorize_the_device(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            sdk = root / "sdk"
+            adb = sdk / "platform-tools/adb"
+            adb.parent.mkdir(parents=True)
+            adb.write_text('#!/bin/bash\necho "emulator-5554 unauthorized transport_id:1 $*"\n')
+            adb.chmod(0o700)
+            result, output = self.run_fixture(root, managed_exit=9, verifier_exit=0, environment={"ANDROID_HOME": str(sdk)})
+            self.assertEqual(9, result.returncode, result.stderr)
+            self.assertEqual("emulator-5554 unauthorized transport_id:1 devices -l\n", (output / "adb-devices.txt").read_text())
 
     def test_result_rejection_preserves_diagnostics_without_claiming_acceptance(self):
         with tempfile.TemporaryDirectory() as temporary:
