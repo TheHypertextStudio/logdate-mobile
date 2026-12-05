@@ -2,7 +2,8 @@ package app.logdate.feature.editor.ui.camera
 
 import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
-import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.cameraCharacteristics
+import androidx.camera.camera2.interop.cameraId
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -36,7 +37,7 @@ internal class AndroidCameraDeviceSelection(
             .Builder()
             .addCameraFilter { cameraInfos ->
                 cameraInfos.filter { info ->
-                    Camera2CameraInfo.from(info).cameraId == cameraId
+                    info.cameraId == cameraId
                 }
             }.build()
     }
@@ -96,11 +97,10 @@ internal class AndroidCameraDeviceSelection(
     }
 
     private fun CameraInfo.toMediaDeviceUiState(index: Int): MediaDeviceUiState {
-        val camera2Info = Camera2CameraInfo.from(this)
-        val lensFacing = camera2Info.getCameraCharacteristic(CameraCharacteristics.LENS_FACING)
+        val lensFacing = cameraCharacteristics.get(CameraCharacteristics.LENS_FACING)
         val category = lensFacing.toCameraCategory()
         return MediaDeviceUiState(
-            id = "$CAMERA_DEVICE_ID_PREFIX${camera2Info.cameraId}",
+            id = "$CAMERA_DEVICE_ID_PREFIX$cameraId",
             label = cameraLabel(category, index),
             kind = MediaDeviceKind.CAMERA,
             category = category,

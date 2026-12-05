@@ -94,7 +94,7 @@ private fun copyModelEntry(
     entry: TarArchiveEntry,
     destination: File,
 ) {
-    val parent = destination.parentFile
+    val parent = destination.parentFile ?: throw IOException("Cannot create model directory")
     if (!parent.mkdirs() && !parent.isDirectory) throw IOException("Cannot create model directory")
     FileOutputStream(destination).use { output ->
         val buffer = ByteArray(8192)

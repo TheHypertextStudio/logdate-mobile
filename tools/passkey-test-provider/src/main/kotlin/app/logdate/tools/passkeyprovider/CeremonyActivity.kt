@@ -149,6 +149,7 @@ class CeremonyActivity : Activity() {
         PendingIntentHandler.setGetCredentialResponse(
             result,
             GetCredentialResponse(PublicKeyCredential(responseJson)),
+            request,
         )
         setResult(RESULT_OK, result)
     }
