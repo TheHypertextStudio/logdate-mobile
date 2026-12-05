@@ -28,6 +28,12 @@ internal object PhoneBenchmarkConfig {
     private const val HOME_POLL_MS = 1_000L
     private const val KEYBOARD_WAIT_MS = 8_000L
     private const val KEYBOARD_POLL_MS = 250L
+    private const val EDITOR_WRITE_TOOL = "Write"
+    private const val EDITOR_CLOSE = "Close"
+    private const val EDITOR_RETURN_TO_ENTRY = "Return to entry"
+    private const val EDITOR_READY_TIMEOUT_MS = 15_000L
+    private const val EDITOR_STABLE_MS = 1_500L
+    private const val EDITOR_SETTLE_ATTEMPTS = 3
     private const val APP_NAME = "LogDate"
     private const val SYSTEM_DIALOG_TIMEOUT_MS = 5_000L
     private const val ADDITIONAL_OUTPUT_ARGUMENT = "additionalTestOutputDir"
@@ -74,14 +80,58 @@ internal object PhoneBenchmarkConfig {
         device.waitForIdle()
         dismissEmulatorSystemDialog(device)
         check(!device.hasObject(By.text(HOME_SEARCH_HINT))) {
-            "The notification intent opened Home instead of the editor; screen saved as ${saveScreenEvidence(device, "home-instead-of-editor")}"
+            val evidence = saveScreenEvidence(device, "home-instead-of-editor")
+            "The notification intent opened Home instead of the editor; screen saved as $evidence"
         }
-        closeKeyboard()
+        settleEditorOnEntry()
     }
 
     /**
-     * Presses Back once and waits for Home's search bar. The keyboard must already be closed (see
-     * [startEditorFromNotification]), so this Back is the one that leaves the editor.
+     * Brings the editor to the entry itself, where one Back leaves for Home. A new entry can open
+     * straight into writing, with or without the keyboard, depending on how quickly its preferred
+     * mode arrives, and each of those states takes another Back.
+     */
+    private fun MacrobenchmarkScope.settleEditorOnEntry() {
+        check(device.wait(Until.hasObject(By.desc(EDITOR_WRITE_TOOL).enabled(true)), EDITOR_READY_TIMEOUT_MS)) {
+            val evidence = saveScreenEvidence(device, "editor-not-ready")
+            "The editor's capture tools never became ready; screen saved as $evidence"
+        }
+        repeat(EDITOR_SETTLE_ATTEMPTS) {
+            closeKeyboard()
+            device.findObject(By.desc(EDITOR_RETURN_TO_ENTRY))?.click()
+            val onEntry = device.wait(Until.hasObject(By.desc(EDITOR_CLOSE)), DEFAULT_WAIT_TIMEOUT_MS)
+            if (onEntry && !device.wait(Until.hasObject(By.desc(EDITOR_RETURN_TO_ENTRY)), EDITOR_STABLE_MS)) return
+        }
+        error("The editor never settled on the entry; screen saved as ${saveScreenEvidence(device, "editor-not-on-entry")}")
+    }
+
+    /** Waits for Home's search bar after a launch, answering emulator dialogs that cover it. */
+    fun MacrobenchmarkScope.waitForHome() {
+        val deadline = System.currentTimeMillis() + HOME_AFTER_BACK_TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            if (device.wait(Until.hasObject(By.text(HOME_SEARCH_HINT)), HOME_POLL_MS)) return
+            dismissEmulatorSystemDialog(device)
+        }
+        error("Home did not appear; screen saved as ${saveScreenEvidence(device, "home-missing")}")
+    }
+
+    /** Opens unified search from Home's search bar and returns to Home. */
+    fun MacrobenchmarkScope.visitSearchFromHomeBar() {
+        device.findObject(By.text(HOME_SEARCH_HINT))?.click() ?: error("Home's search bar is missing")
+        check(device.wait(Until.gone(By.text(HOME_SEARCH_HINT)), DEFAULT_WAIT_TIMEOUT_MS)) {
+            "Search did not open; screen saved as ${saveScreenEvidence(device, "search-missing")}"
+        }
+        device.waitForIdle()
+        while (!device.hasObject(By.text(HOME_SEARCH_HINT))) {
+            device.pressBack()
+            if (device.wait(Until.hasObject(By.text(HOME_SEARCH_HINT)), DEFAULT_WAIT_TIMEOUT_MS)) break
+            check(device.currentPackageName == PACKAGE_NAME) { "Back from search left the app" }
+        }
+    }
+
+    /**
+     * Presses Back once and waits for Home's search bar. [startEditorFromNotification] has already
+     * left writing and closed the keyboard, so this Back is the one that leaves the editor.
      */
     fun MacrobenchmarkScope.leaveEditorForHome() {
         dismissEmulatorSystemDialog(device)
@@ -96,8 +146,8 @@ internal object PhoneBenchmarkConfig {
     }
 
     /**
-     * Closes the soft keyboard the editor focuses on open, so the measured Back leaves the editor.
-     * The keyboard can arrive seconds after the editor on a hosted emulator, so this waits for it.
+     * Closes the soft keyboard the editor may focus on open. The keyboard can arrive seconds after
+     * the editor on a hosted emulator, so this waits for it.
      */
     private fun MacrobenchmarkScope.closeKeyboard() {
         val deadline = System.currentTimeMillis() + KEYBOARD_WAIT_MS
