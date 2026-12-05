@@ -116,3 +116,73 @@ class RerunTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def hosted(status="queued", minutes_ago=6, name="Unit tests", steps=()):
+    return job(status=status, labels=("ubuntu-latest",), minutes_ago=minutes_ago) | {"name": name, "steps": list(steps)}
+
+
+def pr_run(event="pull_request", branch="feature", attempt=1, private=False, conclusion=None, hours_ago=1):
+    created = (NOW - dt.timedelta(hours=hours_ago)).isoformat().replace("+00:00", "Z")
+    return {
+        "event": event,
+        "head_branch": branch,
+        "run_attempt": attempt,
+        "repository": {"private": private},
+        "conclusion": conclusion,
+        "created_at": created,
+    }
+
+
+class MainFirstTests(unittest.TestCase):
+    def test_a_main_push_waiting_past_the_limit_is_waiting(self):
+        self.assertTrue(watchdog.main_is_waiting([(pr_run("push", "main"), [hosted()])], NOW))
+
+    def test_a_merge_queue_run_counts_as_main(self):
+        self.assertTrue(watchdog.main_is_waiting([(pr_run("merge_group", "gh-readonly-queue/main/x"), [hosted()])], NOW))
+
+    def test_a_main_job_inside_the_limit_is_not_waiting(self):
+        self.assertFalse(watchdog.main_is_waiting([(pr_run("push", "main"), [hosted(minutes_ago=4)])], NOW))
+
+    def test_a_push_to_another_branch_is_not_main(self):
+        self.assertFalse(watchdog.main_is_waiting([(pr_run("push", "develop"), [hosted()])], NOW))
+
+    def test_a_private_main_run_waits_on_the_studio_pool_instead(self):
+        self.assertFalse(watchdog.main_is_waiting([(pr_run("push", "main", private=True), [hosted()])], NOW))
+
+    def test_a_main_job_waiting_on_a_studio_pool_is_the_stall_check_s_business(self):
+        self.assertFalse(watchdog.main_is_waiting([(pr_run("push", "main"), [job(minutes_ago=30)])], NOW))
+
+    def test_an_unstarted_pull_request_run_can_pause(self):
+        jobs = [hosted(status="completed", name="route / Choose runners", steps=[{}]), hosted()]
+        self.assertTrue(watchdog.can_pause(pr_run(), jobs))
+
+    def test_a_pull_request_run_that_started_work_keeps_running(self):
+        self.assertFalse(watchdog.can_pause(pr_run(), [hosted(), hosted(status="in_progress")]))
+
+    def test_a_rerun_is_never_paused_again(self):
+        self.assertFalse(watchdog.can_pause(pr_run(attempt=2), [hosted()]))
+
+    def test_main_runs_are_never_paused(self):
+        self.assertFalse(watchdog.can_pause(pr_run("push", "main"), [hosted()]))
+
+    def test_a_run_with_only_its_route_job_is_not_paused(self):
+        self.assertFalse(watchdog.can_pause(pr_run(), [hosted(name="route / Choose runners")]))
+
+    def test_a_paused_run_resumes(self):
+        jobs = [hosted(status="completed", name="route / Choose runners", steps=[{}]), hosted(status="completed")]
+        self.assertTrue(watchdog.should_resume(pr_run(conclusion="cancelled"), jobs, True, NOW))
+
+    def test_a_superseded_run_does_not_resume(self):
+        self.assertFalse(watchdog.should_resume(pr_run(conclusion="cancelled"), [hosted(status="completed")], False, NOW))
+
+    def test_a_run_cancelled_after_its_work_started_does_not_resume(self):
+        jobs = [hosted(status="completed", steps=[{"name": "Run tests"}])]
+        self.assertFalse(watchdog.should_resume(pr_run(conclusion="cancelled"), jobs, True, NOW))
+
+    def test_an_old_paused_run_does_not_resume(self):
+        jobs = [hosted(status="completed")]
+        self.assertFalse(watchdog.should_resume(pr_run(conclusion="cancelled", hours_ago=7), jobs, True, NOW))
+
+    def test_a_run_that_failed_is_not_resumed(self):
+        self.assertFalse(watchdog.should_resume(pr_run(conclusion="failure"), [hosted(status="completed")], True, NOW))

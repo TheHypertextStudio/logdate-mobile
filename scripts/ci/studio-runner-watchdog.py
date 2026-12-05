@@ -10,7 +10,10 @@ always start, and for every watched repository:
 * reruns that run when its repository is public. The route job sends a rerun to
   GitHub-hosted runners, so the work still finishes;
 * reports each Studio pool that has no online runner;
-* keeps one issue open while anything is wrong and closes it once all is well.
+* keeps one issue open while anything is wrong and closes it once all is well;
+* lets the default branch go first on GitHub-hosted runners: while a push or merge
+  queue run waits for a runner, it pauses pull request runs that haven't started
+  any job, and resumes them once nothing on the default branch waits.
 
 GitHub starts a scheduled workflow hours late, so the watchdog starts whenever a
 workflow that uses the pools does. It then repeats its check for as long as a
@@ -45,6 +48,11 @@ WATCHDOG_PATH = ".github/workflows/studio-runner-watchdog.yml"
 WAITING = ("queued", "waiting", "pending")
 # A run picks its runners when it starts, and a later job of it can reach the pool this much later.
 ROUTED_RUN_HOURS = 3
+# Main first: how long a default-branch job may wait for a hosted runner before pull request runs
+# that haven't started make room, and how long a paused run stays eligible to resume.
+MAIN_WAIT = dt.timedelta(minutes=5)
+RESUME_HOURS = 6
+DEFAULT_BRANCH = "main"
 
 _route_spec = importlib.util.spec_from_file_location(
     "studio_route", pathlib.Path(__file__).resolve().parent / "studio-route.py"
@@ -130,6 +138,66 @@ def keep_watching(runs: list[dict], jobs: list[dict], last_beat: dt.datetime | N
         for run in runs
         if run.get("path", "").split("@")[0] != WATCHDOG_PATH
     )
+
+
+def is_public(run: dict) -> bool:
+    return not (run.get("repository") or {}).get("private", True)
+
+
+def is_route(job: dict) -> bool:
+    """The route job only picks runners, so it doesn't count as work a run has started."""
+    return job.get("name", "").startswith("route")
+
+
+def is_main_run(run: dict) -> bool:
+    """Is this run checking the default branch: a push to it, or a merge queue entry for it?"""
+    if run.get("event") == "merge_group":
+        return True
+    return run.get("event") == "push" and run.get("head_branch") == DEFAULT_BRANCH
+
+
+def main_is_waiting(runs: list[tuple[dict, list[dict]]], now: dt.datetime) -> bool:
+    """Has a default-branch job in a public repository waited longer than MAIN_WAIT for a hosted runner?
+
+    @param runs: queued and running runs with their jobs
+    """
+    for run, jobs in runs:
+        if not (is_public(run) and is_main_run(run)):
+            continue
+        for job in jobs:
+            hosted = job.get("status") in WAITING and not pool_of(job.get("labels", []))
+            if hosted and now - parse_time(job["created_at"]) > MAIN_WAIT:
+                return True
+    return False
+
+
+def can_pause(run: dict, jobs: list[dict]) -> bool:
+    """Can this run make room for the default branch without losing work?
+
+    Only a public pull request run on its first attempt that hasn't started any job but its route
+    job, so a paused run loses nothing and is resumed at most once.
+    """
+    if not is_public(run) or run.get("event") != "pull_request" or run.get("run_attempt", 1) != 1:
+        return False
+    work = [job for job in jobs if not is_route(job)]
+    return bool(work) and all(job.get("status") in WAITING for job in work)
+
+
+def should_resume(run: dict, jobs: list[dict], newest: bool, now: dt.datetime) -> bool:
+    """Is this a run that was paused for the default branch and should run now?
+
+    A paused run is a cancelled public pull request run on its first attempt, from the last
+    RESUME_HOURS, none of whose jobs but the route job ran, and still the newest run of its workflow
+    for its branch. A run cancelled because a newer commit superseded it is never the newest.
+    """
+    if not is_public(run) or run.get("event") != "pull_request" or run.get("run_attempt", 1) != 1:
+        return False
+    if run.get("conclusion") != "cancelled" or not newest:
+        return False
+    if now - parse_time(run["created_at"]) > dt.timedelta(hours=RESUME_HOURS):
+        return False
+    work = [job for job in jobs if not is_route(job)]
+    return bool(work) and not any(job.get("steps") for job in work)
 
 
 def should_rerun(run: dict) -> bool:
@@ -285,7 +353,67 @@ def check(args: argparse.Namespace, issues: GitHub, reader: GitHub, repos: list[
         active += reader.paged(f"/repos/{args.org}/{repo}/actions/runs?status=in_progress", "workflow_runs")
 
     report(issues, args.org, args.issue_repo, offline, basis, events)
-    return keep_watching(active, waiting, max(beats.values(), default=None), now)
+    yielding = main_first(reader, args.org, repos, now)
+    return keep_watching(active, waiting, max(beats.values(), default=None), now) or yielding
+
+
+def main_first(gh: GitHub, org: str, repos: list[str], now: dt.datetime) -> bool:
+    """Pauses pull request runs while the default branch waits, and resumes them after.
+
+    Hosted runners are shared by every run of an organization, so a burst of pull request runs can
+    keep main's own CI queued for hours. Jobs are only read for the runs that can matter, because
+    GITHUB_TOKEN allows 1,000 requests an hour. Returns whether a later check is needed: a run
+    waits for a runner, or a paused run waits to resume.
+    """
+    pending = False
+    for repo in repos:
+        base = f"/repos/{org}/{repo}/actions/runs"
+        runs, seen = [], set()
+        for status in (*WAITING, "in_progress"):
+            for run in gh.paged(f"{base}?status={status}", "workflow_runs"):
+                if run["id"] not in seen and is_public(run):
+                    seen.add(run["id"])
+                    runs.append(run)
+        # The watchdog's own next run waits behind this one, so it doesn't count.
+        others = [run for run in runs if run.get("path", "").split("@")[0] != WATCHDOG_PATH]
+        pending = pending or any(run.get("status") in WAITING for run in others)
+        mains = [(run, gh.paged(f"{base}/{run['id']}/jobs", "jobs")) for run in runs if is_main_run(run)]
+        if main_is_waiting(mains, now):
+            for run in runs:
+                if run.get("event") != "pull_request" or run.get("run_attempt", 1) != 1:
+                    continue
+                if not can_pause(run, gh.paged(f"{base}/{run['id']}/jobs", "jobs")):
+                    continue
+                try:
+                    gh.request("POST", f"{base}/{run['id']}/cancel")
+                except urllib.error.HTTPError as error:
+                    print(f"::notice::Couldn't pause {repo} run {run['id']} ({error.code})")
+                    continue
+                print(f"::notice::Paused {repo} {run['name']} so the default branch's CI can start first.")
+            pending = True
+            continue
+        since = (now - dt.timedelta(hours=RESUME_HOURS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        cancelled = gh.paged(f"{base}?status=cancelled&event=pull_request&created=>{since}", "workflow_runs")
+        if not cancelled:
+            continue
+        newest: dict[tuple, int] = {}
+        for run in gh.paged(f"{base}?event=pull_request&created=>{since}", "workflow_runs"):
+            key = (run.get("workflow_id"), run.get("head_branch"))
+            newest[key] = max(newest.get(key, 0), run["id"])
+        for run in cancelled:
+            is_newest = newest.get((run.get("workflow_id"), run.get("head_branch"))) == run["id"]
+            if not is_newest or run.get("run_attempt", 1) != 1 or not is_public(run):
+                continue
+            if not should_resume(run, gh.paged(f"{base}/{run['id']}/jobs", "jobs"), is_newest, now):
+                continue
+            try:
+                gh.request("POST", f"{base}/{run['id']}/rerun")
+            except urllib.error.HTTPError as error:
+                print(f"::notice::Couldn't resume {repo} run {run['id']} ({error.code})")
+                pending = True
+                continue
+            print(f"::notice::Resumed {repo} {run['name']} now that the default branch isn't waiting.")
+    return pending
 
 
 def main() -> int:
