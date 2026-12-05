@@ -1,5 +1,5 @@
 @file:Suppress("ktlint:standard:function-naming", "ktlint:standard:no-wildcard-imports")
-@file:OptIn(ExperimentalSharedTransitionApi::class)
+@file:OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.journals.ui.settings
 
@@ -24,9 +24,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +39,7 @@ import app.logdate.feature.journals.ui.JournalCover
 import app.logdate.shared.model.Journal
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.AspectRatios
+import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.theme.Spacing
@@ -179,6 +180,7 @@ internal fun JournalDangerZone(
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
                 ),
             modifier = Modifier.fillMaxWidth(),
+            shapes = ButtonDefaults.shapes(),
         ) {
             Icon(
                 imageVector = Icons.Default.Delete,
@@ -249,6 +251,7 @@ internal fun JournalOverviewSection(
                 if (onShareJournal != null) {
                     ElevatedButton(
                         onClick = onShareJournal,
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Share,
@@ -269,7 +272,7 @@ internal fun JournalNameField(
     onNameChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedTextField(
+    FilledTextField(
         value = journalName,
         onValueChange = { onNameChange(it) },
         label = { Text(stringResource(Res.string.journal_name)) },
@@ -288,7 +291,7 @@ internal fun JournalDescriptionField(
     onDescriptionChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedTextField(
+    FilledTextField(
         value = description,
         onValueChange = { onDescriptionChange(it) },
         label = { Text(stringResource(Res.string.description)) },
@@ -298,6 +301,7 @@ internal fun JournalDescriptionField(
         supportingText = {
             Text(stringResource(Res.string.journal_description_hint))
         },
+        singleLine = false,
     )
 }
 
@@ -334,12 +338,13 @@ fun DeleteConfirmationDialog(
                     ButtonDefaults.textButtonColors(
                         contentColor = MaterialTheme.colorScheme.error,
                     ),
+                shapes = ButtonDefaults.shapes(),
             ) {
                 Text(stringResource(UiRes.string.common_delete))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            TextButton(onClick = onDismissRequest, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(UiRes.string.common_cancel))
             }
         },
