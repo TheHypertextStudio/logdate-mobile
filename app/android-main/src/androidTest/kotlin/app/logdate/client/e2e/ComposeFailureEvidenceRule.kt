@@ -20,23 +20,49 @@ import java.io.File
  * A Compose assertion names only the node it could not find, and a remote emulator run leaves
  * nothing else to look at. Place it inside the Compose rule, so it runs while the activity is
  * still up: `RuleChain.outerRule(composeRule).around(ComposeFailureEvidenceRule(composeRule))`.
+ * A test that closes its own activity before it returns wraps that part in [recordingFailures].
  */
 class ComposeFailureEvidenceRule(
     private val composeRule: ComposeTestRule,
 ) : TestRule {
+    private var running: Description? = null
+    private var recorded = false
+
+    /**
+     * Records a failure inside [block] at once, while the activity [block] opened is still up. A
+     * test that launches and closes its own activity, as `ActivityScenario.use` does, otherwise
+     * fails after the activity is gone and leaves no screen to record.
+     */
+    fun <T> recordingFailures(block: () -> T): T =
+        try {
+            block()
+        } catch (skipped: AssumptionViolatedException) {
+            throw skipped
+        } catch (failure: Throwable) {
+            running?.takeUnless { recorded }?.let {
+                record(it)
+                recorded = true
+            }
+            throw failure
+        }
+
     override fun apply(
         base: Statement,
         description: Description,
     ): Statement =
         object : Statement() {
             override fun evaluate() {
+                running = description
+                recorded = false
                 try {
                     base.evaluate()
                 } catch (skipped: AssumptionViolatedException) {
                     throw skipped
                 } catch (failure: Throwable) {
-                    record(description)
+                    if (!recorded) record(description)
                     throw failure
+                } finally {
+                    running = null
                 }
             }
         }
