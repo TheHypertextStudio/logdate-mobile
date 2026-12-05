@@ -129,6 +129,9 @@ while IFS= read -r bucket_url; do
     log "  $bucket"
     gcloud storage ls --all-versions --long --recursive "gs://$bucket/**" >"gcs/$bucket.all-versions.txt" 2>/dev/null || true
     gcloud storage ls --recursive "gs://$bucket/**" 2>/dev/null | grep -v '/$' >"gcs/$bucket.live.txt" || true
+    # Custom metadata does not travel with the files: private blobs keep their owner and
+    # live/retired state there, and the self-host store needs it as extended attributes.
+    gcloud storage objects list "gs://$bucket/**" --format=json >"gcs/$bucket.objects.json" 2>/dev/null || echo '[]' >"gcs/$bucket.objects.json"
     mkdir -p "gcs/$bucket"
     if [[ -s "gcs/$bucket.live.txt" ]]; then
         gcloud storage rsync --recursive "gs://$bucket" "gcs/$bucket"
