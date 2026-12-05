@@ -37,6 +37,7 @@ import app.logdate.client.domain.restore.RestoreArchiveReader
 import app.logdate.client.domain.restore.RestoreOptions
 import app.logdate.client.domain.restore.RestoreUserDataUseCase
 import app.logdate.client.media.AndroidMediaManager
+import app.logdate.client.repository.journals.DraftRecoveryScope
 import app.logdate.client.repository.journals.DraftRepository
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.NoteCoordinates
@@ -49,6 +50,7 @@ import app.logdate.client.sync.metadata.PendingOperation
 import app.logdate.client.sync.metadata.PendingUpload
 import app.logdate.client.sync.metadata.QueuedUpload
 import app.logdate.client.sync.metadata.SyncMetadataService
+import app.logdate.client.sync.metadata.UploadScope
 import app.logdate.feature.core.export.WritebackFileOutputStream
 import app.logdate.feature.core.export.ZipStreamArchiveContainer
 import app.logdate.feature.core.restore.RestoreLauncher
@@ -192,7 +194,8 @@ class ArchiveRoundTripTest {
             )
 
         val destSyncMeta = InMemorySyncMetadataService()
-        val destDraftRepo = InMemoryDraftRepository()
+        val destDraftRepo =
+            InMemoryDraftRepository(DraftRecoveryScope(restoreWorkerTestScope.ownerId, restoreWorkerTestScope.serverOrigin))
 
         destJournalRepo =
             OfflineFirstJournalRepository(
@@ -873,6 +876,25 @@ class ArchiveRoundTripTest {
             updateCount()
         }
 
+        override suspend fun enqueuePendingForScope(
+            entityId: String,
+            entityType: EntityType,
+            operation: PendingOperation,
+            scope: UploadScope,
+        ) {
+            pending.getOrPut(entityType) { mutableMapOf() }[entityId] = PendingUpload(entityId, operation, scope = scope)
+            updateCount()
+        }
+
+        override suspend fun enqueueRepairForScopeIfAbsent(
+            entityId: String,
+            entityType: EntityType,
+            scope: UploadScope,
+        ) {
+            if (pending[entityType]?.get(entityId)?.scope == scope) return
+            enqueuePendingForScope(entityId, entityType, PendingOperation.UPDATE, scope)
+        }
+
         override suspend fun resetSyncStatus(
             entityId: String,
             entityType: EntityType,
@@ -909,7 +931,9 @@ class ArchiveRoundTripTest {
         }
     }
 
-    private class InMemoryDraftRepository : DraftRepository {
+    private class InMemoryDraftRepository(
+        private val recoveryScope: DraftRecoveryScope? = null,
+    ) : DraftRepository {
         private val drafts = mutableMapOf<Uuid, EditorDraft>()
         private val draftsFlow = MutableStateFlow<List<EditorDraft>>(emptyList())
 
@@ -925,6 +949,8 @@ class ArchiveRoundTripTest {
         override val allDrafts: Flow<List<EditorDraft>> get() = draftsFlow
 
         override suspend fun getDraft(id: Uuid): EditorDraft? = drafts[id]
+
+        override suspend fun getDraftRecoveryScope(): DraftRecoveryScope? = recoveryScope
 
         override suspend fun deleteDraft(id: Uuid) {
             drafts.remove(id)
