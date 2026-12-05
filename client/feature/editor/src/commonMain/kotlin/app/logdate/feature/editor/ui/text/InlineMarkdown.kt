@@ -19,6 +19,9 @@ import app.logdate.ui.common.parseMarkdownDocument
 
 internal typealias InlineMarkdownStyle = MarkdownStyleKind
 
+// Only the value-based editor and caption fields use this visual transformation. It becomes an
+// OutputTransformation (TextFieldBuffer.addStyle) when those fields move to TextFieldState.
+@Suppress("DEPRECATION")
 @Composable
 internal fun rememberInlineMarkdownVisualTransformation(): VisualTransformation {
     val typography = MaterialTheme.typography
@@ -80,6 +83,8 @@ internal fun styleInlineMarkdown(
     return styledText.toAnnotatedString()
 }
 
+// See rememberInlineMarkdownVisualTransformation for why this stays a VisualTransformation.
+@Suppress("DEPRECATION")
 internal class InlineMarkdownVisualTransformation(
     private val styleFor: (InlineMarkdownStyle) -> SpanStyle,
 ) : VisualTransformation {

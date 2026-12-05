@@ -180,6 +180,10 @@ private fun CompactSearchField(
     height: Dp,
     modifier: Modifier,
 ) {
+    // Value-based on purpose: the query belongs to the WorkspaceSearchScope binding, and the
+    // standard-height field is Material's value-based TextField. Both move to a TextFieldState
+    // together once the binding exposes one.
+    @Suppress("DEPRECATION")
     BasicTextField(
         value = query,
         onValueChange = onQueryChange,

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -24,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,7 +67,9 @@ fun TextElementEditor(
     onConfirm: (content: String, fontFamily: String, color: String, fontSize: Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var text by remember { mutableStateOf(initialText) }
+    // The cursor starts at the beginning of the text, as it did when the field held a String.
+    val textState = remember { TextFieldState(initialText, TextRange.Zero) }
+    val text = textState.text.toString()
     var selectedFont by remember {
         mutableStateOf(
             FontChoice.entries.find { it.id == initialFont } ?: FontChoice.CAVEAT,
@@ -102,8 +106,7 @@ fun TextElementEditor(
         }
 
         BasicTextField(
-            value = text,
-            onValueChange = { text = it },
+            state = textState,
             textStyle =
                 TextStyle(
                     color = parseColor(initialColor),
