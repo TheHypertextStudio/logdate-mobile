@@ -31,7 +31,7 @@ import io.ktor.http.URLProtocol
 import io.ktor.http.Url
 import io.ktor.http.contentLength
 import io.ktor.http.contentType
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.readByteArray
 import kotlinx.serialization.Serializable
@@ -177,7 +177,7 @@ class BlueskyApiClient(
         if (response.contentLength()?.let { it > limit } == true) {
             throw BlueskyApiException(BlueskyApiFailure.INVALID_RESPONSE)
         }
-        val bytes = response.bodyAsChannel().readRemaining(limit + 1).readByteArray()
+        val bytes = response.bodyAsChannel().readBuffer(limit + 1).readByteArray()
         if (bytes.size > limit) throw BlueskyApiException(BlueskyApiFailure.INVALID_RESPONSE)
         val text = bytes.decodeToString()
         if (!success) throw BlueskyApiException(failureKind(response.status.value, text))

@@ -6,7 +6,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.contentLength
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import kotlin.time.Duration.Companion.seconds
 
@@ -75,7 +75,7 @@ public class ResponseTooLargeException(
  */
 public suspend fun HttpResponse.bodyAsTextCapped(limit: Long): String {
     contentLength()?.let { if (it > limit) throw ResponseTooLargeException(limit) }
-    val bytes = bodyAsChannel().readRemaining(limit + 1).readByteArray()
+    val bytes = bodyAsChannel().readBuffer(limit + 1).readByteArray()
     if (bytes.size > limit) throw ResponseTooLargeException(limit)
     return bytes.decodeToString()
 }
