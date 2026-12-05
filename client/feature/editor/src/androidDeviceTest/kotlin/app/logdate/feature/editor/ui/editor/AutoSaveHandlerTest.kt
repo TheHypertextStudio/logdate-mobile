@@ -57,15 +57,14 @@ class AutoSaveHandlerTest {
                 }
 
             // Create auto-save handler
-            val autoSaveState =
-                rememberEditorAutoSave(
-                    editorState = editorState.value,
-                    onAutoSave = { state ->
-                        saveCount++
-                        lastSavedState = state
-                        true
-                    },
-                )
+            rememberEditorAutoSave(
+                editorState = editorState.value,
+                onAutoSave = { state ->
+                    saveCount++
+                    lastSavedState = state
+                    true
+                },
+            )
 
             // Test behavior when state changes
             LaunchedEffect(Unit) {

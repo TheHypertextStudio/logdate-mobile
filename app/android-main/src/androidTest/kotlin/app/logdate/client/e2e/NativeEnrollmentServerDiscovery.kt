@@ -3,7 +3,6 @@ package app.logdate.client.e2e
 import app.logdate.client.networking.DiscoveryFailure
 import app.logdate.client.networking.ServerDiscoveryException
 import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 
 /** Retains sanitized discovery evidence without changing the fixture's deadline or retries. */
@@ -14,15 +13,15 @@ internal suspend fun <T> awaitNativeEnrollmentServer(
     var lastFailure: Throwable? = null
     try {
         return withTimeout(timeoutMillis) {
-            while (true) {
+            pollUntilNotNull(250) {
                 val result = discover()
                 val failure = result.exceptionOrNull()
-                if (failure == null) return@withTimeout result.getOrThrow()
-                lastFailure = failure
-                if (failure !is ServerDiscoveryException || failure.kind == DiscoveryFailure.UNREADABLE) throw failure
-                delay(250)
-            }
-            error("Unreachable")
+                if (failure != null) {
+                    lastFailure = failure
+                    if (failure !is ServerDiscoveryException || failure.kind == DiscoveryFailure.UNREADABLE) throw failure
+                }
+                result.takeIf { it.isSuccess }
+            }.getOrThrow()
         }
     } catch (timeout: TimeoutCancellationException) {
         val last = lastFailure

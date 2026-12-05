@@ -17,7 +17,7 @@ import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.route
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.io.readByteArray
@@ -36,7 +36,7 @@ internal fun Route.locationHistoryRoutes(
         put(LocationHistoryDocs.upload) {
             val userId = extractUserId(call, tokenService)?.let { call.requireLegacyStorage(it, storageModes) } ?: return@put
             try {
-                val body = call.receiveChannel().readRemaining(MAX_LOCATION_BATCH_BYTES + 1).readByteArray()
+                val body = call.receiveChannel().readBuffer(MAX_LOCATION_BATCH_BYTES + 1).readByteArray()
                 if (body.size > MAX_LOCATION_BATCH_BYTES) {
                     return@put call.respond(HttpStatusCode.PayloadTooLarge, error("VALIDATION_ERROR", "Batch is too large"))
                 }

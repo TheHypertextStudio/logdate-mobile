@@ -95,7 +95,7 @@ dependencies {
     // The container build (gradle/server-docker.settings.gradle.kts) includes only the modules the
     // server ships with and leaves out the server tests, so these test-only projects are optional.
     listOf(":client:networking", ":integration:atproto-oauth-fixtures").forEach { path ->
-        findProject(path)?.let { testImplementation(it) }
+        findProject(path)?.let { testImplementation(project(it.path)) }
     }
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.ktor.client.mock)

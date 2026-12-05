@@ -45,6 +45,9 @@ class ExportArchiveCancellationTest : ArchiveExportFixture() {
     @Test
     fun `cancelling while a file is being copied stops before the archive is finished`() =
         runTest {
+            // The media source below cancels the export job that reads it, so the job is a forward
+            // reference. A val can't be captured before it's assigned.
+            @Suppress("CAN_BE_VAL_LATEINIT")
             lateinit var export: Job
             val opened = mutableMapOf<String, Int>()
             val interrupted = mutableListOf<CancelsOnFirstRead>()

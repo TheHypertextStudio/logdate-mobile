@@ -13,8 +13,6 @@ kotlin {
     jvm("desktop")
 
     sourceSets {
-        val desktopMain by getting
-
         commonMain.dependencies {
             // Project dependencies
             implementation(projects.shared.model)

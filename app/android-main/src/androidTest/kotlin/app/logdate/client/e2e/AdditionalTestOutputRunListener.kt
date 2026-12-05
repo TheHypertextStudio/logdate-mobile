@@ -19,7 +19,8 @@ class AdditionalTestOutputRunListener : RunListener() {
         val path = InstrumentationRegistry.getArguments().getString(ADDITIONAL_TEST_OUTPUT_DIR) ?: return
         val folder = File(path)
         // Asking for the media folders has the system recreate the app's own one, which an app
-        // cannot always create with mkdirs on Android 11 and later.
+        // cannot always create with mkdirs on Android 11 and later. No replacement API creates it.
+        @Suppress("DEPRECATION")
         InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs
         if (!folder.isDirectory && !folder.mkdirs()) {
             Log.w(TAG, "Could not create the additional test output folder $path")

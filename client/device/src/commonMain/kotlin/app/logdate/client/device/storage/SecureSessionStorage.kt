@@ -310,36 +310,39 @@ class SecureSessionStorage(
     private suspend fun loadCurrentSession(
         origin: String,
         refreshMissing: Boolean = false,
-    ): Boolean =
-        sessionLoadMutex.withLock {
-            while (true) {
-                val expected = sessionState.value
-                val decision = nativeRestorePolicy?.decision(origin)
-                if (
-                    expected.origin == origin &&
-                    expected.restoreDecision == decision &&
-                    (!refreshMissing || expected.session != null)
-                ) {
-                    return@withLock expected.session != null && configRepository.getCurrentBackendUrl() == origin
-                }
-                val loaded = loadSession(origin)
-                if (nativeRestorePolicy?.decision(origin) != decision) continue
-                if (configRepository.getCurrentBackendUrl() != origin) return@withLock false
-                val current = sessionState.value
-                if (current != expected) {
-                    return@withLock (
-                        current.origin == origin &&
-                            current.session != null &&
-                            configRepository.getCurrentBackendUrl() == origin
-                    )
-                }
-                if (expected.origin != origin || expected.session != loaded || expected.restoreDecision != decision) {
-                    sessionState.compareAndSet(expected, CachedSession(origin, loaded, expected.revision + 1, decision))
-                }
-                return@withLock getSession() != null
+    ): Boolean = sessionLoadMutex.withLock { loadCurrentSessionLocked(origin, refreshMissing) }
+
+    private suspend fun loadCurrentSessionLocked(
+        origin: String,
+        refreshMissing: Boolean,
+    ): Boolean {
+        while (true) {
+            val expected = sessionState.value
+            val decision = nativeRestorePolicy?.decision(origin)
+            if (
+                expected.origin == origin &&
+                expected.restoreDecision == decision &&
+                (!refreshMissing || expected.session != null)
+            ) {
+                return expected.session != null && configRepository.getCurrentBackendUrl() == origin
             }
-            false
+            val loaded = loadSession(origin)
+            if (nativeRestorePolicy?.decision(origin) != decision) continue
+            if (configRepository.getCurrentBackendUrl() != origin) return false
+            val current = sessionState.value
+            if (current != expected) {
+                return (
+                    current.origin == origin &&
+                        current.session != null &&
+                        configRepository.getCurrentBackendUrl() == origin
+                )
+            }
+            if (expected.origin != origin || expected.session != loaded || expected.restoreDecision != decision) {
+                sessionState.compareAndSet(expected, CachedSession(origin, loaded, expected.revision + 1, decision))
+            }
+            return getSession() != null
         }
+    }
 
     private fun cache(
         origin: String,

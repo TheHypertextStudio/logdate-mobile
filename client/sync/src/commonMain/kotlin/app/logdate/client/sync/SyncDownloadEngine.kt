@@ -99,13 +99,12 @@ internal class SyncDownloadEngine(
             val pendingById = syncMetadataService.getPendingUploads(strategy.entityType).associateBy { it.entityId }
 
             var cursor = downloadInbox?.cursor(strategy.entityType.name)?.let(Instant::fromEpochMilliseconds) ?: since
-            var hasMore = true
             var totalDownloaded = 0
             var totalConflicts = 0
             var remoteInventoryComplete = false
             val errors = mutableListOf<SyncError>()
 
-            while (hasMore) {
+            while (true) {
                 val page =
                     strategy.fetchChanges(accessToken, cursor).getOrElse { fetchError ->
                         if (fetchError is CancellationException) throw fetchError

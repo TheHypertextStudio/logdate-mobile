@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
+import android.net.NetworkCapabilities
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -46,7 +47,12 @@ class NativeAccountJobStateProbeTest {
                 }
             }
         assertTrue(job.isPersisted)
-        assertEquals(JobInfo.NETWORK_TYPE_ANY, job.networkType)
+        // JobInfo.NETWORK_TYPE_ANY: any internet connection, not only an unmetered, unroaming or cellular one.
+        val network = assertNotNull(job.requiredNetwork)
+        assertTrue(network.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
+        assertFalse(network.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
+        assertFalse(network.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING))
+        assertFalse(network.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR))
         assertEquals(JobInfo.BACKOFF_POLICY_EXPONENTIAL, job.backoffPolicy)
         assertEquals(ComponentName(context, NativeAccountRecoveryJobService::class.java), job.service)
         val actual = JSONObject(assertNotNull(job.extras.getString("request")))

@@ -10,8 +10,8 @@ kotlin {
     jvm("desktop")
 
     sourceSets {
-        val desktopTest by getting { dependencies { implementation(libs.sqlite.bundled) } }
-        val desktopMain by getting
+        getByName("desktopTest") { dependencies { implementation(libs.sqlite.bundled) } }
+        val desktopMain = getByName("desktopMain")
 
         commonMain.dependencies {
             // Project dependencies

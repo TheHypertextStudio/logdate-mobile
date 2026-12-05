@@ -112,7 +112,13 @@ class CoordinatedReminderClaimsTest {
         runTest {
             val bothPending = CompletableDeferred<Unit>()
             var requests = 0
+
+            // Each peer grants claims through the other, so both coordinators are forward references. A
+            // val can't be captured before it's assigned.
+            @Suppress("CAN_BE_VAL_LATEINIT")
             lateinit var phone: CoordinatedReminderClaims
+
+            @Suppress("CAN_BE_VAL_LATEINIT")
             lateinit var watch: CoordinatedReminderClaims
 
             suspend fun request(claim: ReminderDayClaim): Boolean {

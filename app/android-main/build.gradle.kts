@@ -593,17 +593,18 @@ afterEvaluate {
  * placeholder, and it has to be rewritten whenever -Plogdate.applicationId changes. Doing that by
  * hand means a confusing "No matching client found" failure every time it is forgotten.
  */
-val writeLocalGoogleServices by tasks.registering(Exec::class) {
-    description = "Regenerates the placeholder google-services.json for the applicationIds being built."
-    val config = layout.projectDirectory.file("google-services.json").asFile
-    // A real Firebase configuration is left alone; the script refuses to overwrite one.
-    onlyIf { !config.exists() || config.readText().contains("logdate-local-stub") }
-    // Every id that any variant builds under. The plugin matches the variant's full applicationId,
-    // so a stub naming only the base id fails the debug build with "No matching client found".
-    environment("LOGDATE_APPLICATION_ID", baseApplicationId)
-    environment("LOGDATE_APPLICATION_ID_EXTRA", "$baseApplicationId$debugApplicationIdSuffix")
-    commandLine("bash", rootProject.file("scripts/write-local-google-services.sh").absolutePath)
-}
+val writeLocalGoogleServices =
+    tasks.register<Exec>("writeLocalGoogleServices") {
+        description = "Regenerates the placeholder google-services.json for the applicationIds being built."
+        val config = layout.projectDirectory.file("google-services.json").asFile
+        // A real Firebase configuration is left alone; the script refuses to overwrite one.
+        onlyIf { !config.exists() || config.readText().contains("logdate-local-stub") }
+        // Every id that any variant builds under. The plugin matches the variant's full applicationId,
+        // so a stub naming only the base id fails the debug build with "No matching client found".
+        environment("LOGDATE_APPLICATION_ID", baseApplicationId)
+        environment("LOGDATE_APPLICATION_ID_EXTRA", "$baseApplicationId$debugApplicationIdSuffix")
+        commandLine("bash", rootProject.file("scripts/write-local-google-services.sh").absolutePath)
+    }
 
 tasks.matching { it.name.startsWith("process") && it.name.endsWith("GoogleServices") }.configureEach {
     dependsOn(writeLocalGoogleServices)

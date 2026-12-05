@@ -6,10 +6,11 @@ lets one wait for hours. A job can only fall back to a hosted runner before it i
 this runs first and prints one choice per pool, `studio` or `hosted`:
 
 * A fork's pull request always gets `hosted`. Forks never reach the pools.
-* A private repository always gets `studio`. Hosted runners don't start there while the
-  organization has no Actions billing, so there is nothing to fall back to.
 * A rerun (attempt 2 or later) gets `hosted`. The Studio runner watchdog cancels a run whose
-  Studio job waited too long and reruns it, and the rerun must not wait again.
+  Studio job waited too long and reruns it, and the rerun must not wait again. This holds in
+  private repositories too, whose hosted jobs draw on the organization's included minutes.
+* A private repository's first attempt gets `studio`. Its hosted minutes are limited, so it
+  uses them only for a rerun.
 * Otherwise a pool gets `studio` when this repository's Studio heartbeat finished on it within
   the freshness window, and `hosted` when it didn't or the check fails.
 
@@ -73,10 +74,10 @@ def decide(
     for pool in POOLS:
         if fork:
             choices[pool] = ("hosted", "a fork's pull request never runs on the Studio pools")
-        elif private:
-            choices[pool] = ("studio", "private repositories have no hosted fallback")
         elif attempt > 1:
             choices[pool] = ("hosted", f"attempt {attempt} is a rerun, so it doesn't wait for {pool} again")
+        elif private:
+            choices[pool] = ("studio", "a private repository's first attempt saves hosted minutes for reruns")
         elif beats is None:
             choices[pool] = ("hosted", "the Studio heartbeat couldn't be read")
         elif pool not in beats:

@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,6 +47,7 @@ import app.logdate.client.repository.search.SearchResult
 import app.logdate.client.repository.search.SearchResultDetail
 import app.logdate.client.repository.search.SearchResultKey
 import app.logdate.client.repository.search.key
+import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.search.rememberSearchHighlightStyle
 import app.logdate.ui.search.toUniversalSearchResultUiState
@@ -276,7 +276,7 @@ private fun ResultItem(
     onClick: (SearchResult) -> Unit,
     onLongClick: (SearchResult) -> Unit,
 ) {
-    ListItem(
+    ClassicListItem(
         headlineContent = { Text(text = title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent =
             supporting?.takeIf { it.isNotBlank() }?.let { text ->
@@ -380,7 +380,7 @@ private fun DayCard(
             ),
         modifier = Modifier.fillMaxWidth().testTag("adaptive_search_day_${day.date}"),
     ) {
-        ListItem(
+        ClassicListItem(
             headlineContent = { Text(formatDateLocalized(day.date), style = MaterialTheme.typography.titleMedium) },
             trailingContent = {
                 Text(
@@ -461,7 +461,7 @@ private fun DayLine(
 ) {
     val state = result.toUniversalSearchResultUiState(highlight)
     val durationMs = (detail as? SearchResultDetail.Audio)?.durationMs
-    ListItem(
+    ClassicListItem(
         headlineContent = { Text(state.contentText, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         leadingContent = { Icon(imageVector = state.typeIcon, contentDescription = stringResource(state.typeLabelKey)) },
         trailingContent =

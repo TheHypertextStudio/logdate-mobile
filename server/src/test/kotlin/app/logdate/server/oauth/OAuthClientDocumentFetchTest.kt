@@ -79,7 +79,7 @@ class OAuthClientDocumentFetchTest {
             val error = resolver.resolve(clientId).exceptionOrNull()
 
             assertIs<OAuthInvalidClientException>(error)
-            assertTrue(error.message.orEmpty().contains("larger than"), error.message)
+            assertTrue(error.message.contains("larger than"), error.message)
         }
 
     @Test

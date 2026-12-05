@@ -119,7 +119,7 @@ internal fun EntryPageChrome(
     val cameraOwnsInput = block is CameraBlockUiState
     // A capture in progress makes the camera block non-empty; the words step aside but keep their place,
     // so the shutter above them never moves under the finger.
-    val cameraBusy = cameraOwnsInput && block?.isEmptyCreationBlock() != true
+    val cameraBusy = cameraOwnsInput && !block.isEmptyCreationBlock()
     val showModes =
         creationAllowed &&
             !overview.earlierExpanded &&

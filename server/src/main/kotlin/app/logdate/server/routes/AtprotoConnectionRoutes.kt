@@ -29,7 +29,7 @@ import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.route
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.Json
@@ -140,7 +140,7 @@ internal suspend inline fun <reified T> ApplicationCall.receiveAccountRequest(
         respondApiError(HttpStatusCode.PayloadTooLarge, "INVALID_REQUEST", "Request body is too large", metrics)
         return null
     }
-    val bytes = receiveChannel().readRemaining((maximumBytes + 1).toLong()).readByteArray()
+    val bytes = receiveChannel().readBuffer((maximumBytes + 1).toLong()).readByteArray()
     if (bytes.size > maximumBytes) {
         respondApiError(HttpStatusCode.PayloadTooLarge, "INVALID_REQUEST", "Request body is too large", metrics)
         return null

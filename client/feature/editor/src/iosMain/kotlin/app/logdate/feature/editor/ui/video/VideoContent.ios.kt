@@ -53,6 +53,7 @@ import app.logdate.client.media.MediaManager
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.media.storage.playableUrl
 import app.logdate.ui.common.AspectRatios
+import app.logdate.ui.common.rememberControlledSliderState
 import io.github.aakira.napier.Napier
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -194,7 +195,11 @@ actual fun VideoPlayerContent(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     val sliderMax = (durationMs.coerceAtLeast(1L)).toFloat()
                     Slider(
-                        value = positionMs.coerceIn(0L, durationMs).toFloat(),
+                        state =
+                            rememberControlledSliderState(
+                                value = positionMs.coerceIn(0L, durationMs).toFloat(),
+                                valueRange = 0f..sliderMax,
+                            ),
                         onValueChange = { newMs ->
                             positionMs = newMs.toLong()
                             lastInteractionTick = lastInteractionTick + 1
@@ -204,7 +209,6 @@ actual fun VideoPlayerContent(
                             val target = CMTimeMakeWithSeconds(seconds, preferredTimescale = 600)
                             player.seekToTime(target)
                         },
-                        valueRange = 0f..sliderMax,
                         colors =
                             SliderDefaults.colors(
                                 thumbColor = Color.White,

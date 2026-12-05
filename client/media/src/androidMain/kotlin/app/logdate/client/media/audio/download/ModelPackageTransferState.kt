@@ -107,7 +107,7 @@ internal class ModelPackageTransferState(
     }
 
     private fun save() {
-        file.parentFile.mkdirs()
+        file.parentDirectory.mkdirs()
         val temporary = File(file.parentFile, "${file.name}.new")
         Files.deleteIfExists(temporary.toPath())
         FileOutputStream(temporary).use { output ->

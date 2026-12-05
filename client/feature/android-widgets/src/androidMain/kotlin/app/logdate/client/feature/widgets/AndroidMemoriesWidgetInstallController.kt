@@ -105,11 +105,15 @@ internal object MemoriesWidgetPinSuccessCallback {
         val intent = Intent(context, configActivity)
         val options =
             if (Build.VERSION.SDK_INT >= 35) {
+                // Android 16 deprecates ALLOWED in favor of ALLOW_IF_VISIBLE or ALLOW_ALWAYS, which
+                // narrow or widen when the launcher's pin callback may open the configuration screen.
+                // Keep ALLOWED until the replacement is verified on an Android 16 managed device.
+                @Suppress("DEPRECATION")
+                val startMode = ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
                 ActivityOptions
                     .makeBasic()
-                    .apply {
-                        pendingIntentCreatorBackgroundActivityStartMode = ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
-                    }.toBundle()
+                    .apply { pendingIntentCreatorBackgroundActivityStartMode = startMode }
+                    .toBundle()
             } else {
                 null
             }

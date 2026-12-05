@@ -99,6 +99,9 @@ class DeterminateProgressTest {
 
             // Snapshots completedInRun as the sync manager itself sees it at the moment each note
             // reaches the network, rather than relying on flow-collection timing.
+            // The fake client below reads the sync manager that calls it, so the manager is a
+            // forward reference. A val can't be captured before it's assigned.
+            @Suppress("CAN_BE_VAL_LATEINIT")
             lateinit var syncManager: SyncManager
             val completedBeforeEachUpload = mutableListOf<Int?>()
             val cloudApiClient =

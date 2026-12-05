@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.ui.common.AspectRatios
+import app.logdate.ui.common.rememberControlledSliderState
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -174,7 +175,11 @@ actual fun VideoPlayerContent(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     val sliderMax = (durationMs.coerceAtLeast(1L)).toFloat()
                     Slider(
-                        value = positionMs.coerceIn(0L, durationMs).toFloat(),
+                        state =
+                            rememberControlledSliderState(
+                                value = positionMs.coerceIn(0L, durationMs).toFloat(),
+                                valueRange = 0f..sliderMax,
+                            ),
                         onValueChange = { newMs ->
                             positionMs = newMs.toLong()
                             lastInteractionTick = lastInteractionTick + 1
@@ -182,7 +187,6 @@ actual fun VideoPlayerContent(
                         onValueChangeFinished = {
                             mediaPlayer.controls().setTime(positionMs)
                         },
-                        valueRange = 0f..sliderMax,
                         colors =
                             SliderDefaults.colors(
                                 thumbColor = Color.White,

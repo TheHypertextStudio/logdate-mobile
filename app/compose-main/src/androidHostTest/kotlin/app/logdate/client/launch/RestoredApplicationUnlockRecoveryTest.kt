@@ -25,6 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowApplication
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
 import java.nio.file.Files
@@ -92,7 +93,7 @@ class RestoredApplicationUnlockRecoveryTest {
                 startup = active
                 withTimeout(5_000) {
                     while (
-                        !broadcasts.hasReceiverForIntent(unlock) &&
+                        !broadcasts.awaitsUnlock() &&
                         storageReads.get() == 0 &&
                         databaseReads.get() == 0 &&
                         active.state.value is ApplicationStartupState.Loading
@@ -104,7 +105,7 @@ class RestoredApplicationUnlockRecoveryTest {
                 assertEquals(0, storageReads.get(), "Locked startup must not read credential-backed files")
                 assertEquals(0, databaseReads.get(), "Locked startup must not open the database")
                 if (state is ApplicationStartupState.Failed) throw AssertionError("Locked startup failed before unlocking", state.cause)
-                assertTrue(broadcasts.hasReceiverForIntent(unlock), "Locked startup must await the platform unlock signal")
+                assertTrue(broadcasts.awaitsUnlock(), "Locked startup must await the platform unlock signal")
                 assertEquals(ApplicationStartupState.Loading, active.state.value)
 
                 base.sendBroadcast(unlock)
@@ -125,7 +126,7 @@ class RestoredApplicationUnlockRecoveryTest {
                     recovery.extras.getString("request"),
                     "Unlocked fallback must resume the original retained account request",
                 )
-                assertFalse(broadcasts.hasReceiverForIntent(unlock), "The completed startup must release its unlock receiver")
+                assertFalse(broadcasts.awaitsUnlock(), "The completed startup must release its unlock receiver")
             } finally {
                 platform.setUserUnlocked(true)
                 base.sendBroadcast(unlock)
@@ -140,4 +141,8 @@ class RestoredApplicationUnlockRecoveryTest {
                 }
             }
         }
+
+    /** Whether a receiver is registered for Android's user-unlocked broadcast. */
+    private fun ShadowApplication.awaitsUnlock(): Boolean =
+        registeredReceivers.any { it.intentFilter.matchAction(Intent.ACTION_USER_UNLOCKED) }
 }

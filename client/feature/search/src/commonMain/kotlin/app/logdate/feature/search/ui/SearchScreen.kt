@@ -37,16 +37,16 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -77,6 +77,7 @@ import app.logdate.client.repository.search.SearchResultKey
 import app.logdate.client.repository.search.SearchResultPreview
 import app.logdate.client.repository.search.key
 import app.logdate.ui.adaptive.FoldableBookLayout
+import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.handwritingDelegate
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.PlatformSheet
@@ -698,7 +699,7 @@ private fun ResultActionsSheet(
     onCopyText: () -> Unit,
     onShare: (() -> Unit)? = null,
 ) {
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     PlatformSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -712,7 +713,7 @@ private fun ResultActionsSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
             )
-            ListItem(
+            ClassicListItem(
                 headlineContent = { Text(stringResource(Res.string.search_action_open_day)) },
                 leadingContent = {
                     Icon(painter = PlatformIcons.calendar(), contentDescription = null)
@@ -720,7 +721,7 @@ private fun ResultActionsSheet(
                 modifier = Modifier.clickable { onOpenDay() },
             )
             if (result.content.isNotBlank()) {
-                ListItem(
+                ClassicListItem(
                     headlineContent = { Text(stringResource(Res.string.search_action_copy_text)) },
                     leadingContent = {
                         Icon(painter = PlatformIcons.copy(), contentDescription = null)
@@ -729,7 +730,7 @@ private fun ResultActionsSheet(
                 )
             }
             if (onShare != null) {
-                ListItem(
+                ClassicListItem(
                     headlineContent = { Text(stringResource(Res.string.search_action_share)) },
                     leadingContent = {
                         Icon(painter = PlatformIcons.share(), contentDescription = null)
@@ -903,7 +904,7 @@ private fun RecentSearchesList(
                 }
             }
             items(items = recentSearches, key = { "recent_$it" }) { query ->
-                ListItem(
+                ClassicListItem(
                     headlineContent = { Text(query) },
                     leadingContent = {
                         Surface(

@@ -11,7 +11,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -205,7 +205,7 @@ internal suspend fun LogDateCloudApiClient.requestDownloadBackupToFile(
             SystemFileSystem.sink(destination).buffered().use { sink ->
                 val channel = response.bodyAsChannel()
                 while (!channel.isClosedForRead) {
-                    val bytes = channel.readRemaining(64 * 1024L).readByteArray()
+                    val bytes = channel.readBuffer(64 * 1024L).readByteArray()
                     transferred += bytes.size
                     require(transferred <= metadata.sizeBytes) { "Backup length mismatch" }
                     sink.write(bytes)

@@ -449,14 +449,14 @@ private class MovingDeviceSecrets : SecureStorage {
 internal class InMemoryKeyValues : KeyValueStorage {
     override suspend fun compareAndSetStringsOrThrow(
         expected: Map<String, String?>,
-        updates: Map<String, String?>,
+        values: Map<String, String?>,
     ): Boolean {
         while (true) {
-            val before = values.value
+            val before = stored.value
             if (!expected.all { (key, value) -> before[key] == value }) return false
             val after =
                 before.toMutableMap().apply {
-                    updates.forEach { (key, value) ->
+                    values.forEach { (key, value) ->
                         if (value ==
                             null
                         ) {
@@ -466,25 +466,25 @@ internal class InMemoryKeyValues : KeyValueStorage {
                         }
                     }
                 }
-            if (values.compareAndSet(before, after)) return true
+            if (stored.compareAndSet(before, after)) return true
         }
     }
 
-    private val values = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val stored = MutableStateFlow<Map<String, String>>(emptyMap())
 
-    override suspend fun getString(key: String): String? = values.value[key]
+    override suspend fun getString(key: String): String? = stored.value[key]
 
     override suspend fun putString(
         key: String,
         value: String,
     ) {
-        values.value += key to value
+        stored.value += key to value
     }
 
     override suspend fun getBoolean(
         key: String,
         defaultValue: Boolean,
-    ): Boolean = values.value[key]?.toBooleanStrictOrNull() ?: defaultValue
+    ): Boolean = stored.value[key]?.toBooleanStrictOrNull() ?: defaultValue
 
     override suspend fun putBoolean(
         key: String,
@@ -494,7 +494,7 @@ internal class InMemoryKeyValues : KeyValueStorage {
     override suspend fun getInt(
         key: String,
         defaultValue: Int,
-    ): Int = values.value[key]?.toIntOrNull() ?: defaultValue
+    ): Int = stored.value[key]?.toIntOrNull() ?: defaultValue
 
     override suspend fun putInt(
         key: String,
@@ -504,7 +504,7 @@ internal class InMemoryKeyValues : KeyValueStorage {
     override suspend fun getLong(
         key: String,
         defaultValue: Long,
-    ): Long = values.value[key]?.toLongOrNull() ?: defaultValue
+    ): Long = stored.value[key]?.toLongOrNull() ?: defaultValue
 
     override suspend fun putLong(
         key: String,
@@ -514,7 +514,7 @@ internal class InMemoryKeyValues : KeyValueStorage {
     override suspend fun getFloat(
         key: String,
         defaultValue: Float,
-    ): Float = values.value[key]?.toFloatOrNull() ?: defaultValue
+    ): Float = stored.value[key]?.toFloatOrNull() ?: defaultValue
 
     override suspend fun putFloat(
         key: String,
@@ -522,34 +522,34 @@ internal class InMemoryKeyValues : KeyValueStorage {
     ) = putString(key, value.toString())
 
     override suspend fun remove(key: String) {
-        values.value -= key
+        stored.value -= key
     }
 
-    override suspend fun contains(key: String): Boolean = key in values.value
+    override suspend fun contains(key: String): Boolean = key in stored.value
 
     override suspend fun clear() {
-        values.value = emptyMap()
+        stored.value = emptyMap()
     }
 
-    override fun observeString(key: String): Flow<String?> = values.map { it[key] }
+    override fun observeString(key: String): Flow<String?> = stored.map { it[key] }
 
     override fun observeBoolean(
         key: String,
         defaultValue: Boolean,
-    ): Flow<Boolean> = values.map { it[key]?.toBooleanStrictOrNull() ?: defaultValue }
+    ): Flow<Boolean> = stored.map { it[key]?.toBooleanStrictOrNull() ?: defaultValue }
 
     override fun observeInt(
         key: String,
         defaultValue: Int,
-    ): Flow<Int> = values.map { it[key]?.toIntOrNull() ?: defaultValue }
+    ): Flow<Int> = stored.map { it[key]?.toIntOrNull() ?: defaultValue }
 
     override fun observeLong(
         key: String,
         defaultValue: Long,
-    ): Flow<Long> = values.map { it[key]?.toLongOrNull() ?: defaultValue }
+    ): Flow<Long> = stored.map { it[key]?.toLongOrNull() ?: defaultValue }
 
     override fun observeFloat(
         key: String,
         defaultValue: Float,
-    ): Flow<Float> = values.map { it[key]?.toFloatOrNull() ?: defaultValue }
+    ): Flow<Float> = stored.map { it[key]?.toFloatOrNull() ?: defaultValue }
 }

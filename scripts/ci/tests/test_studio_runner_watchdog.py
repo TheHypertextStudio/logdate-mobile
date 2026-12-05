@@ -100,12 +100,11 @@ class TriggerTests(unittest.TestCase):
 
 
 class RerunTests(unittest.TestCase):
-    def test_a_public_first_attempt_is_rerun(self):
+    def test_a_first_attempt_is_rerun(self):
         self.assertTrue(watchdog.should_rerun(run()))
 
-    def test_a_private_run_is_not_rerun(self):
-        # Hosted runners don't start in private repositories, so a rerun would wait again.
-        self.assertFalse(watchdog.should_rerun(run(private=True)))
+    def test_a_private_first_attempt_is_rerun_on_hosted_runners(self):
+        self.assertTrue(watchdog.should_rerun(run(private=True)))
 
     def test_a_rerun_is_not_rerun_again(self):
         self.assertFalse(watchdog.should_rerun(run(attempt=2)))
@@ -166,6 +165,10 @@ class MainFirstTests(unittest.TestCase):
     def test_main_runs_are_never_paused(self):
         self.assertFalse(watchdog.can_pause(pr_run("push", "main"), [hosted()]))
 
+    def test_a_run_whose_changes_job_finished_can_still_pause(self):
+        jobs = [hosted(status="completed", name="Detect code changes", steps=[{}]), hosted()]
+        self.assertTrue(watchdog.can_pause(pr_run(), jobs))
+
     def test_a_run_with_only_its_route_job_is_not_paused(self):
         self.assertFalse(watchdog.can_pause(pr_run(), [hosted(name="route / Choose runners")]))
 
@@ -186,3 +189,50 @@ class MainFirstTests(unittest.TestCase):
 
     def test_a_run_that_failed_is_not_resumed(self):
         self.assertFalse(watchdog.should_resume(pr_run(conclusion="failure"), [hosted(status="completed")], True, NOW))
+
+    def test_a_paused_run_whose_always_aggregator_ran_after_the_cancel_still_resumes(self):
+        jobs = [
+            hosted(status="completed") | {"conclusion": "cancelled", "completed_at": "2026-11-23T19:00:00Z"},
+            hosted(status="completed", name="Acceptance record", steps=[{}])
+            | {"conclusion": "failure", "started_at": "2026-11-23T19:20:00Z", "completed_at": "2026-11-23T19:20:10Z"},
+        ]
+        self.assertTrue(watchdog.should_resume(pr_run(conclusion="cancelled"), jobs, True, NOW))
+
+    def test_a_job_that_ran_before_the_cancel_keeps_the_run_cancelled(self):
+        jobs = [
+            hosted(status="completed", steps=[{}])
+            | {"conclusion": "cancelled", "started_at": "2026-11-23T18:50:00Z", "completed_at": "2026-11-23T19:00:00Z"},
+            hosted(status="completed", name="Acceptance record", steps=[{}])
+            | {"conclusion": "failure", "started_at": "2026-11-23T19:20:00Z", "completed_at": "2026-11-23T19:20:10Z"},
+        ]
+        self.assertFalse(watchdog.should_resume(pr_run(conclusion="cancelled"), jobs, True, NOW))
+
+    def test_a_paused_run_whose_required_job_reported_still_resumes(self):
+        jobs = [hosted(status="completed", steps=[]), hosted(status="completed", name="required", steps=[{}])]
+        self.assertTrue(watchdog.should_resume(pr_run(conclusion="cancelled"), jobs, True, NOW))
+
+
+class FakeGitHub:
+    """Answers the watchdog's reads from canned runs and jobs, and records its writes."""
+
+    def __init__(self, runs: list[dict], jobs: dict[int, list[dict]]) -> None:
+        self.runs, self.jobs, self.posts = runs, jobs, []
+
+    def request(self, method, path, body=None):
+        self.posts.append(path)
+
+    def paged(self, path, key):
+        if "/jobs" in path:
+            return self.jobs[int(path.split("/runs/")[1].split("/")[0])]
+        status = re.search(r"status=(\w+)", path)
+        return [run for run in self.runs if status and run.get("status") == status.group(1)]
+
+
+class PauseTests(unittest.TestCase):
+    def test_a_paused_run_is_force_cancelled_so_its_required_job_never_queues(self):
+        main = pr_run("push", "main") | {"id": 1, "name": "CI", "status": "queued", "path": ".github/workflows/ci.yml@main"}
+        pr = pr_run() | {"id": 2, "name": "CI", "status": "queued", "path": ".github/workflows/ci.yml@feature"}
+        jobs = {1: [hosted()], 2: [hosted(status="completed", name="route / Choose runners", steps=[{}]), hosted()]}
+        gh = FakeGitHub([main, pr], jobs)
+        self.assertTrue(watchdog.main_first(gh, "org", ["repo"], NOW))
+        self.assertEqual(gh.posts, ["/repos/org/repo/actions/runs/2/force-cancel"])

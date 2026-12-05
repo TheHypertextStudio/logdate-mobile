@@ -6,6 +6,7 @@ import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.test.runCurrent
@@ -14,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BoundedDecoderFactoryTest {
     private val result = mockk<SourceFetchResult>()
     private val options = mockk<Options>()

@@ -81,12 +81,15 @@ private class NativeJournalDatabaseFence {
     private val lock = OwnedFenceLock()
     private val transactionDepth = ThreadLocal.withInitial { 0 }
 
+    // Android's ThreadLocal.get() is annotated nullable; withInitial means it never returns null.
+    private fun depth(): Int = transactionDepth.get() ?: 0
+
     fun <T> run(action: () -> T): T = lock.withLock(action)
 
     fun <T> begin(action: () -> T): T {
         lock.lock()
         try {
-            return action().also { transactionDepth.set(transactionDepth.get() + 1) }
+            return action().also { transactionDepth.set(depth() + 1) }
         } catch (error: Throwable) {
             lock.unlock()
             throw error
@@ -94,11 +97,11 @@ private class NativeJournalDatabaseFence {
     }
 
     fun <T> end(action: () -> T): T {
-        if (transactionDepth.get() == 0) return run(action)
+        if (depth() == 0) return run(action)
         try {
             return action()
         } finally {
-            val remaining = transactionDepth.get() - 1
+            val remaining = depth() - 1
             if (remaining == 0) transactionDepth.remove() else transactionDepth.set(remaining)
             lock.unlock()
         }

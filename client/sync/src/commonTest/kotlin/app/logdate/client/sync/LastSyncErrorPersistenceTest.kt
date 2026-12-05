@@ -3,6 +3,7 @@ package app.logdate.client.sync
 import app.logdate.client.sync.metadata.InMemoryLastSyncErrorStore
 import app.logdate.client.sync.test.fakeCloudApiClient
 import app.logdate.client.sync.test.testDefaultSyncManager
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -15,6 +16,7 @@ import kotlin.test.assertNull
  * The last sync error used to live only in memory. Android restarts a backgrounded app freely, and
  * after every restart the timeline showed a calm "19 waiting" while every sync kept failing.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class LastSyncErrorPersistenceTest {
     @Test
     fun `a failed sync is still reported after the app restarts`() =

@@ -187,7 +187,7 @@ class RestoreDraftContinuityTest {
             val local = localDraft()
             drafts[local.id] = local
             coEvery {
-                repository.compareAndSetDraftForRestore(local.id, any(), match { it?.lastModifiedAt == now + 2.days }, any(), any(), any())
+                repository.compareAndSetDraftForRestore(local.id, any(), match { it.lastModifiedAt == now + 2.days }, any(), any(), any())
             } throws IllegalStateException("Second draft write failed")
             assertFailsWith<IllegalStateException> {
                 restore.restore(bundle(exportDraft(local.id, now + 1.days), exportDraft(local.id, now + 2.days)))

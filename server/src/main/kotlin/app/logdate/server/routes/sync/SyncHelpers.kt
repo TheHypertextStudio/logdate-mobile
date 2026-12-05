@@ -44,7 +44,7 @@ import io.ktor.server.request.httpMethod
 import io.ktor.server.request.receiveMultipart
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.io.readByteArray
@@ -170,14 +170,14 @@ internal suspend fun ApplicationCall.receiveMediaMultipartUpload(maxDataBytes: L
 
             is PartData.FileItem -> {
                 if (part.name == "data") {
-                    val bytes = part.provider().readRemaining(maxDataBytes + 1).readByteArray()
+                    val bytes = part.provider().readBuffer(maxDataBytes + 1).readByteArray()
                     if (bytes.size > maxDataBytes) dataTooLarge = true else data = bytes
                 }
             }
 
             else -> {}
         }
-        part.dispose()
+        part.release()
     }
 
     if (dataTooLarge) {

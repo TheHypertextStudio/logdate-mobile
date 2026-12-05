@@ -62,7 +62,7 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
         }
-        val androidHostTest by getting
+        val androidHostTest = getByName("androidHostTest")
         androidHostTest.dependencies {
             implementation(libs.robolectric)
         }

@@ -13,8 +13,7 @@ kotlin {
     jvm("desktop")
 
     sourceSets {
-        val desktopMain by getting
-        val desktopTest by getting
+        val desktopTest = getByName("desktopTest")
 
         commonMain.dependencies {
             // Project dependencies
@@ -51,7 +50,7 @@ kotlin {
 
         desktopTest.dependencies {
             implementation(libs.compose.ui.test)
-            implementation(compose.desktop.currentOs)
+            implementation(libs.compose.desktop)
         }
 
         androidMain.dependencies {
