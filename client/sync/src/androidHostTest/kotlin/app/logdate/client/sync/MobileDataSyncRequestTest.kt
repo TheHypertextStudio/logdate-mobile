@@ -18,6 +18,12 @@ class MobileDataSyncRequestTest {
     }
 
     @Test
+    fun `a requested sync is marked so an overlapping run cannot drop it`() {
+        val request = immediateSyncRequest(AndroidLogDateSyncWorker.SYNC_TYPE_FULL, null)
+        assertEquals(true, request.workSpec.input.getBoolean(AndroidLogDateSyncWorker.KEY_REQUESTED, false))
+    }
+
+    @Test
     fun `an explicit backup retains expedited execution with ordinary work fallback`() {
         val request = immediateSyncRequest(AndroidLogDateSyncWorker.SYNC_TYPE_FULL, null, expedited = true)
         assertEquals(true, request.workSpec.expedited)

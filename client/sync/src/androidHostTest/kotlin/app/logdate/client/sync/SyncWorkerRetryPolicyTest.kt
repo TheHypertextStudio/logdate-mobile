@@ -47,4 +47,14 @@ class SyncWorkerRetryPolicyTest {
         assertEquals(Outcome.FAILURE, SyncWorkerRetryPolicy.decide(transient, attemptCount = 5))
         assertEquals(Outcome.SUCCESS, SyncWorkerRetryPolicy.decide(morePending, attemptCount = 5))
     }
+
+    @Test
+    fun `a requested sync that finds another run waits for its own turn`() {
+        assertEquals(Outcome.RETRY, SyncWorkerRetryPolicy.overlapping(isRequested = true))
+    }
+
+    @Test
+    fun `a periodic wake that finds another run leaves the work to it`() {
+        assertEquals(Outcome.SUCCESS, SyncWorkerRetryPolicy.overlapping(isRequested = false))
+    }
 }
