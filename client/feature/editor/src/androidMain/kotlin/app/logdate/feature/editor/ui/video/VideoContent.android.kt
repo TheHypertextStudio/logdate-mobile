@@ -154,6 +154,7 @@ actual fun VideoPlayerContent(
     val mediaFiles: MediaFileResolver = koinInject()
     val audioRouteRepository: AudioRouteRepository = koinInject()
     val outputSelection by audioRouteRepository.outputDevices.collectAsState()
+    val trailingActionInset = LocalVideoPlayerTrailingActionInset.current
 
     var isPlaying by remember { mutableStateOf(false) }
     var showThumbnail by remember { mutableStateOf(true) }
@@ -398,7 +399,7 @@ actual fun VideoPlayerContent(
                     Modifier
                         .testTag(VideoPlayerTags.PIP_BUTTON)
                         .align(Alignment.TopEnd)
-                        .padding(8.dp)
+                        .padding(start = 8.dp, top = 8.dp, end = 8.dp + trailingActionInset, bottom = 8.dp)
                         .background(
                             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
                             shape = CircleShape,
