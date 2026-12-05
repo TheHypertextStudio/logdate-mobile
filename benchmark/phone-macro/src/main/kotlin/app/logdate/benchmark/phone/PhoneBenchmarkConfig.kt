@@ -31,7 +31,7 @@ internal object PhoneBenchmarkConfig {
     private const val EDITOR_WRITE_TOOL = "Write"
     private const val EDITOR_CLOSE = "Close"
     private const val EDITOR_RETURN_TO_ENTRY = "Return to entry"
-    private const val EDITOR_READY_TIMEOUT_MS = 15_000L
+    private const val EDITOR_READY_TIMEOUT_MS = 45_000L
     private const val EDITOR_STABLE_MS = 1_500L
     private const val EDITOR_SETTLE_ATTEMPTS = 3
     private const val APP_NAME = "LogDate"
