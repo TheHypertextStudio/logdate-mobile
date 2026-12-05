@@ -123,12 +123,23 @@ jobs:
             -Pandroid.testInstrumentationRunnerArguments.clearPackageData=true \
             -Plogdate.androidTestCoverage=false \
             --max-workers=2 --no-daemon --console=plain
-          pkill -f KotlinCompileDaemon || true
+          # Nothing from the build may stay behind: on one run 9 GiB was still in use afterwards and
+          # a Java process outlived the whole job.
+          ./gradlew --stop || true
+          pkill -f 'KotlinCompileDaemon|GradleWorkerMain|GradleDaemon' || true
+          sleep 2
+          java_pids=$(pgrep -d, java || true)
+          if [ -n "$java_pids" ]; then
+            ps -o pid,rss,args --sort=-rss -p "$java_pids" | cut -c1-160 | head -6
+          fi
           free -h
       - name: Size the managed emulator
         uses: ./.github/actions/size-managed-emulator
         with:
           setup-tasks: :app:android-main:${{ env.DEVICE }}Setup
+          # Quiet Save's recorder and speech models left a 4 GiB emulator killing background
+          # apps and then the test process. With the build finished first the runner has room.
+          ram-mb: '6144'
       - name: Run the journey on the managed device
         env:
           CLASSES: ${{ matrix.journey.classes }}
