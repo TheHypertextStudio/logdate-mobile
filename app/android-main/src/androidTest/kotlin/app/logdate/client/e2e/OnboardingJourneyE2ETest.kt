@@ -71,14 +71,17 @@ class OnboardingJourneyE2ETest {
         awaitNode(hasContentDescription(PHOTOS))
         assertRetiredStepsAreGone()
 
+        // The opening is gone, and the editor settles on its own like everywhere else in the app,
+        // so the clock runs by itself again from here, as it does in the other editor journeys.
+        composeRule.mainClock.autoAdvance = true
         // The capture tools ignore taps until their entrance settles, and say so by being disabled.
-        awaitNode(hasContentDescription(WRITE) and isEnabled())
+        waitFor(hasContentDescription(WRITE) and isEnabled())
         composeRule.onNode(hasContentDescription(WRITE)).performClick()
-        awaitNode(hasTestTag(EDITOR_TEXT_INPUT))
+        waitFor(hasTestTag(EDITOR_TEXT_INPUT))
         composeRule.onNodeWithTag(EDITOR_TEXT_INPUT).performTextInput(FIRST_MEMORY)
         composeRule.onNode(hasContentDescription(SAVE_ENTRY)).performClick()
 
-        awaitNode(hasContentDescription(HOME_ACCOUNT_ACTION), timeoutMillis = 15_000)
+        waitFor(hasContentDescription(HOME_ACCOUNT_ACTION), timeoutMillis = 15_000)
         assertRetiredStepsAreGone()
         assertTrue(environment.userStateRepository.current.value.isOnboarded, "Saving the first memory must finish onboarding")
         val saved = runBlocking { environment.journalNotesRepository.allNotesObserved.first() }
@@ -134,6 +137,14 @@ class OnboardingJourneyE2ETest {
             advanced += FRAME_STEP_MILLIS
             Thread.sleep(FRAME_STEP_MILLIS)
         }
+    }
+
+    /** Waits with the clock running by itself. */
+    private fun waitFor(
+        matcher: SemanticsMatcher,
+        timeoutMillis: Long = 10_000,
+    ) {
+        composeRule.waitUntil(timeoutMillis) { hasNode(matcher) }
     }
 
     private fun hasNode(matcher: SemanticsMatcher): Boolean =
