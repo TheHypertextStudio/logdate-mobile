@@ -8,9 +8,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.common.DeleteMediaButton
 import app.logdate.feature.editor.ui.common.MediaOverlayCaptionArea
@@ -116,6 +118,13 @@ private fun VideoDisplayContent(
  * Formats a duration in milliseconds to a MM:SS string.
  */
 private fun formatDuration(durationMs: Long): String = formatMediaDuration(durationMs, false)
+
+/**
+ * Width that the host keeps at the player's top end for its own actions, such as an entry block's
+ * menu. A player that puts controls at its top end places them beside this space, so the host's
+ * actions never cover them.
+ */
+internal val LocalVideoPlayerTrailingActionInset = compositionLocalOf<Dp> { 0.dp }
 
 /**
  * Platform-specific video player content.
