@@ -294,6 +294,46 @@ def capture_transport_failure(serial, output):
             print("D2D diagnostic output could not be retained", file=sys.stderr)
 
 
+class GmsRestartedDuringBackup(RuntimeError):
+    """Google Play services restarted (usually for a module update) and dropped the D2D transport."""
+
+
+# GMS restarts itself for module updates in the first minutes on a Play image; the restart kills the
+# bound D2D transport and the in-flight backup ends in "Transport error" (EPIPE in PFTBT).
+GMS_RESTART_MARKERS = (
+    b"Module config changed, forcing restart",
+    b"D2dTransportService#",
+)
+
+
+def gms_restarted_during_backup(serial):
+    """True when logcat shows GMS restarting and the D2D transport binding dying."""
+    try:
+        events = HARNESS.adb(
+            serial,
+            "logcat",
+            "-d",
+            "-b",
+            "all",
+            "-t",
+            "4000",
+            "ChimeraModuleLdr:I",
+            "TransportConnection:E",
+            "*:S",
+            timeout=30,
+        )
+    except Exception:
+        return False
+    if not isinstance(events, bytes):
+        return False
+    restarted = GMS_RESTART_MARKERS[0] in events
+    binding_died = any(
+        GMS_RESTART_MARKERS[1] in line and (b"Binding died" in line or b"Service disconnected" in line)
+        for line in events.splitlines()
+    )
+    return restarted and binding_died
+
+
 def d2d_backup_timeout(deadline):
     remaining = deadline - HARNESS.time.monotonic()
     if remaining <= 0:
@@ -332,6 +372,11 @@ def backup_d2d_source(serial, output):
     ]
     if not all(result in backup for result in required):
         retain_transport_failure(serial, output, "backup")
+        if b"Transport error" in backup and gms_restarted_during_backup(serial):
+            raise GmsRestartedDuringBackup(
+                "Google D2D test transport did not complete the native backup: "
+                "Google Play services restarted and dropped the transport"
+            )
         raise RuntimeError(
             "Google D2D test transport did not complete the native backup"
         )
@@ -405,6 +450,23 @@ def retain_transport_failure(serial, output, phase):
     HARNESS.private_file(output / f"d2d-{phase}-transport.log", evidence)
 
 
+def back_up_through_d2d(serial, output):
+    """Back up through D2D, retrying once when GMS restarted itself mid-backup.
+
+    The retry selects and verifies D2D again, and backup_d2d_source still refuses to start unless
+    D2D is the only selected transport, so the transfer never goes through the cloud transport.
+    """
+    try:
+        backup_d2d_source(serial, output)
+    except GmsRestartedDuringBackup as restarted:
+        print(f"{restarted}; selecting Google D2D again and retrying once", file=sys.stderr, flush=True)
+        retry = output / "d2d-retry"
+        retry.mkdir(mode=0o700)
+        wait_for_gms_backup_transport(serial)
+        hold_d2d_transport(serial, output=retry)
+        backup_d2d_source(serial, retry)
+
+
 def exercise_d2d(serial, app_apk, test_apk, output):
     verify_emulator(serial)
     if not app_apk.is_file() or not test_apk.is_file():
@@ -436,7 +498,7 @@ def exercise_d2d(serial, app_apk, test_apk, output):
         # The prepared app is the source of truth; select/init the test transport after setup.
         wait_for_gms_backup_transport(serial)
         hold_d2d_transport(serial, output=output)
-        backup_d2d_source(serial, output)
+        back_up_through_d2d(serial, output)
 
         HARNESS.probe(
             serial, "post-backup-mutation", output / "post-backup-mutation.log"

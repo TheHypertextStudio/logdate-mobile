@@ -331,5 +331,87 @@ class GmsCleanupRaceTest(unittest.TestCase):
             self.assertFalse(D2D.wait_for_gms_backup_transport("emulator-5582", seconds=10))
 
 
+
+GMS_RESTART_LOGCAT = (
+    b"I ChimeraModuleLdr: Module config changed, forcing restart due to module com.google.android.gms.rcs\n"
+    b"E TransportConnection: D2dTransportService#9: Binding died: client UNUSABLE\n"
+)
+TRANSPORT_ERROR = (
+    b"Package @pm@ with result: Success\nBackup finished with result: Transport error\n"
+)
+
+
+class GmsRestartDuringBackupTest(unittest.TestCase):
+    """GMS restarts itself for module updates and drops the bound D2D transport mid-backup."""
+
+    def fake_device(self, backups, logcat=GMS_RESTART_LOGCAT, selected=None):
+        state = {"backups": 0, "selects": 0}
+        selected = selected or (lambda: D2D.D2D_TRANSPORT)
+
+        def adb(serial, *args, **kwargs):
+            if args == ("shell", "bmgr", "list", "transports"):
+                return "\n".join(
+                    ("* " if name == selected() else "  ") + name
+                    for name in [D2D.D2D_TRANSPORT, D2D.GMS_BACKUP_TRANSPORT]
+                ).encode()
+            if args[:3] == ("shell", "bmgr", "transport"):
+                state["selects"] += 1
+                return b"Selected transport"
+            if args[:3] == ("shell", "bmgr", "init"):
+                return b"Initialization result: 0"
+            if args[:3] == ("shell", "bmgr", "backupnow"):
+                state["backups"] += 1
+                return backups.pop(0)
+            if args[:1] == ("logcat",) and "ChimeraModuleLdr:I" in args:
+                return logcat
+            return b""
+
+        return state, adb
+
+    def run_backup(self, adb):
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(D2D.HARNESS, "adb", side_effect=adb),
+            patch.object(D2D.HARNESS.time, "sleep"),
+        ):
+            output = Path(folder)
+            D2D.back_up_through_d2d("emulator-5582", output)
+            return output, sorted(p.name for p in output.iterdir())
+
+    def test_backup_is_retried_once_through_d2d_after_gms_restarts(self):
+        state, adb = self.fake_device([TRANSPORT_ERROR, success()])
+        _, retained = self.run_backup(adb)
+        self.assertEqual(2, state["backups"])
+        self.assertEqual(1, state["selects"])
+        self.assertIn("d2d-retry", retained)
+
+    def test_second_gms_restart_fails_without_another_retry(self):
+        state, adb = self.fake_device([TRANSPORT_ERROR, TRANSPORT_ERROR])
+        with self.assertRaisesRegex(RuntimeError, "Google Play services restarted"):
+            self.run_backup(adb)
+        self.assertEqual(2, state["backups"])
+
+    def test_transport_error_without_a_gms_restart_is_not_retried(self):
+        state, adb = self.fake_device([TRANSPORT_ERROR], logcat=b"")
+        with self.assertRaisesRegex(RuntimeError, "did not complete the native backup$"):
+            self.run_backup(adb)
+        self.assertEqual(1, state["backups"])
+
+    def test_retry_still_refuses_a_transport_that_is_not_d2d(self):
+        # After the restart GMS keeps switching back to its cloud transport, so the retry never backs up.
+        current = {"value": D2D.D2D_TRANSPORT}
+        state, adb = self.fake_device([TRANSPORT_ERROR], selected=lambda: current["value"])
+
+        def adb_with_cleanup(serial, *args, **kwargs):
+            result = adb(serial, *args, **kwargs)
+            if args[:3] == ("shell", "bmgr", "backupnow"):
+                current["value"] = D2D.GMS_BACKUP_TRANSPORT
+            return result
+
+        with self.assertRaisesRegex(RuntimeError, "Google D2D transport (is not available|did not stay)"):
+            self.run_backup(adb_with_cleanup)
+        self.assertEqual(1, state["backups"])
+
+
 if __name__ == "__main__":
     unittest.main()
