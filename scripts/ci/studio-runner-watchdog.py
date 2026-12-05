@@ -147,8 +147,9 @@ def is_public(run: dict) -> bool:
 def is_route(job: dict) -> bool:
     """Is this a job that doesn't count as work a run has started?
 
-    The route job only picks runners. The `required` job runs even in a cancelled run, because it
-    reports with `if: always()`, so its steps say nothing about whether the run did any work.
+    The route job only picks runners. The `required` job reports with `if: always()`, so it runs
+    in a run that was cancelled without force, and its steps say nothing about whether the run did
+    any work.
     """
     name = job.get("name", "")
     return name.startswith("route") or name == "required"
@@ -254,9 +255,19 @@ class GitHub:
             page += 1
 
 
+def force_cancel(gh: GitHub, org: str, repo: str, run_id: int) -> None:
+    """Cancels a run, `if: always()` jobs included.
+
+    A plain cancel still starts every `if: always()` job, such as `required`. That job then waits
+    for a runner on the pool the run was routed to: forever on an offline Studio pool, or ahead of
+    the default branch's jobs on hosted runners.
+    """
+    gh.request("POST", f"/repos/{org}/{repo}/actions/runs/{run_id}/force-cancel")
+
+
 def cancel_and_rerun(gh: GitHub, org: str, repo: str, run: dict) -> bool:
     """Cancels the run, then reruns it if it should be. Returns True if it was rerun."""
-    gh.request("POST", f"/repos/{org}/{repo}/actions/runs/{run['id']}/cancel")
+    force_cancel(gh, org, repo, run["id"])
     if not should_rerun(run):
         return False
     for _ in range(18):
@@ -390,7 +401,7 @@ def main_first(gh: GitHub, org: str, repos: list[str], now: dt.datetime) -> bool
                 if not can_pause(run, gh.paged(f"{base}/{run['id']}/jobs", "jobs")):
                     continue
                 try:
-                    gh.request("POST", f"{base}/{run['id']}/cancel")
+                    force_cancel(gh, org, repo, run["id"])
                 except urllib.error.HTTPError as error:
                     print(f"::notice::Couldn't pause {repo} run {run['id']} ({error.code})")
                     continue
