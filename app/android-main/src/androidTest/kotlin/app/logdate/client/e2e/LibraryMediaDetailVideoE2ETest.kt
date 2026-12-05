@@ -5,9 +5,10 @@ import android.net.Uri
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -57,8 +58,10 @@ class LibraryMediaDetailVideoE2ETest {
         composeRule.onNodeWithText("Browse").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("External display audio").assertIsDisplayed()
+        // The video player keeps its own route chip for this phone; the presenter's chip is the one
+        // naming the external display's output.
         composeRule
-            .onAllNodesWithTag(MediaDeviceSelectorTags.chip("Audio output"))[0]
+            .onNode(hasTestTag(MediaDeviceSelectorTags.chip("Audio output")) and hasText("Phone speaker"))
             .assertIsDisplayed()
             .assertHasClickAction()
             .performClick()
@@ -84,8 +87,10 @@ class LibraryMediaDetailVideoE2ETest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(VideoPlayerTags.ROOT).assertIsDisplayed()
         composeRule.onNodeWithText("External display audio").assertIsDisplayed()
+        // The video player keeps its own route chip for this phone; the presenter's chip is the one
+        // naming the external display's output.
         composeRule
-            .onAllNodesWithTag(MediaDeviceSelectorTags.chip("Audio output"))[0]
+            .onNode(hasTestTag(MediaDeviceSelectorTags.chip("Audio output")) and hasText("Phone speaker"))
             .assertIsDisplayed()
             .assertHasClickAction()
             .performClick()
