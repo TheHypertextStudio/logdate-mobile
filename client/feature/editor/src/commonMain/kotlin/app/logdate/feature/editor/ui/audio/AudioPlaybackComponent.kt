@@ -40,6 +40,7 @@ import app.logdate.feature.editor.ui.formatMediaDuration
 import app.logdate.ui.audio.AudioContextProcessor
 import app.logdate.ui.audio.AudioWaveformComponent
 import app.logdate.ui.audio.rememberAudioContext
+import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.platform.PlatformIcons
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.capture_state_playback_failed
@@ -260,7 +261,7 @@ private fun ResolvedAudioPlaybackComponent(
                 }
 
                 Slider(
-                    value = playbackState.progressPercentage,
+                    state = rememberControlledSliderState(playbackState.progressPercentage),
                     onValueChange = { playbackState.seekToPercentage(it) },
                     modifier =
                         Modifier
@@ -333,7 +334,7 @@ private fun ResolvedAudioPlaybackComponent(
             if (!waveformEnabled) {
                 // Only show slider if waveform is disabled
                 Slider(
-                    value = playbackState.progressPercentage,
+                    state = rememberControlledSliderState(playbackState.progressPercentage),
                     onValueChange = { playbackState.seekToPercentage(it) },
                     modifier = Modifier.weight(1f),
                 )

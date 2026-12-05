@@ -40,6 +40,7 @@ import app.logdate.client.text.asString
 import app.logdate.shared.model.location.PlaceVisit
 import app.logdate.shared.model.location.SemanticPlace
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.PanelGroup
@@ -242,10 +243,9 @@ internal fun HumanPlaceDetail(
                             style = MaterialTheme.typography.labelMedium,
                         )
                         Slider(
-                            value = sliderRadius,
+                            state = rememberControlledSliderState(value = sliderRadius, valueRange = 30f..500f),
                             onValueChange = { sliderRadius = it },
                             onValueChangeFinished = { onUpdateRadius(placeId, sliderRadius.toDouble()) },
-                            valueRange = 30f..500f,
                         )
                     }
                 }

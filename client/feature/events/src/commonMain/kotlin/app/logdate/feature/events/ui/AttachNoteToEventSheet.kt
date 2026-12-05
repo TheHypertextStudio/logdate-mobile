@@ -11,18 +11,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.notes.NoteThumbnail
 import app.logdate.ui.platform.PlatformSheet
@@ -74,7 +75,7 @@ internal fun AttachNoteToEventSheet(
             },
         )
     } else {
-        val sheetState = rememberModalBottomSheetState()
+        val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
         PlatformSheet(
             onDismissRequest = onDismiss,
             sheetState = sheetState,
@@ -116,7 +117,7 @@ private fun AttachNoteList(
         items(attachableNotes, key = { it.uid }) { note ->
             val date = note.creationTimestamp.dateAndClockTime()
             val headline = note.headline()
-            ListItem(
+            ClassicListItem(
                 leadingContent = { NoteThumbnail(note, size = 48.dp) },
                 headlineContent = { Text(headline ?: date, maxLines = 2) },
                 supportingContent = headline?.let { { Text(date) } },

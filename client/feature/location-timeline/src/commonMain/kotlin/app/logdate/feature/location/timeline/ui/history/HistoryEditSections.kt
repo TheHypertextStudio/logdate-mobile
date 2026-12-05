@@ -32,7 +32,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -54,6 +53,8 @@ import app.logdate.shared.model.location.LocationDayItem
 import app.logdate.shared.model.location.PlaceVisit
 import app.logdate.shared.model.location.SemanticPlace
 import app.logdate.shared.model.location.TravelMode
+import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.rememberControlledSliderState
 import kotlinx.datetime.LocalDate
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_arrived_date
@@ -126,7 +127,7 @@ internal fun HistoryActivityEditSection(
         TravelMode.TRAIN,
         TravelMode.UNKNOWN,
     ).forEach { mode ->
-        ListItem(
+        ClassicListItem(
             headlineContent = { Text(mode.labelText().asString()) },
             leadingContent = { Icon(travelModeIcon(mode), null) },
             modifier =
@@ -282,7 +283,7 @@ internal fun ColumnScope.HistoryPlaceEditSection(
         Text(stringResource(Res.string.history_saved_places_heading), style = MaterialTheme.typography.labelLarge)
         filteredSaved.take(6).forEach { option ->
             val distanceText = formatDistanceAwayText(anchorLat, anchorLon, option.latitude, option.longitude)
-            ListItem(
+            ClassicListItem(
                 headlineContent = { Text(option.name) },
                 supportingContent = distanceText?.let { text -> { Text(text.asString()) } },
                 leadingContent = { Icon(categoryIcon(option.category), null) },
@@ -317,7 +318,7 @@ internal fun ColumnScope.HistoryPlaceEditSection(
                         listOfNotNull(distText, suggestion.locality?.takeIf { it.isNotBlank() }?.toUiText())
                             .takeIf { it.isNotEmpty() }
                             ?.let { UiText.Joined(it, " · ") }
-                    ListItem(
+                    ClassicListItem(
                         headlineContent = { Text(suggestion.name) },
                         supportingContent = supporting?.let { text -> { Text(text.asString()) } },
                         leadingContent = { Icon(categoryIcon(suggestion.category), null) },
@@ -358,7 +359,10 @@ internal fun ColumnScope.HistoryPlaceEditSection(
             stringResource(Res.string.history_place_boundary_radius, radiusMeters.roundToInt()),
             style = MaterialTheme.typography.labelLarge,
         )
-        Slider(value = radiusMeters, onValueChange = onRadiusChange, valueRange = 30f..500f)
+        Slider(
+            state = rememberControlledSliderState(value = radiusMeters, valueRange = 30f..500f),
+            onValueChange = onRadiusChange,
+        )
     }
 }
 

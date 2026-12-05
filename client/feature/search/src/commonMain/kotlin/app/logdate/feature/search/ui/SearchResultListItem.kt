@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.search.SearchContentType
 import app.logdate.client.repository.search.SearchResult
 import app.logdate.client.repository.search.SearchResultDetail
+import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.search.UniversalSearchResultUiState
 import app.logdate.ui.theme.Spacing
@@ -68,7 +68,7 @@ internal fun SearchResultListItem(
                 ).joinToString(" · ")
             }
         }
-    ListItem(
+    ClassicListItem(
         headlineContent = {
             Text(
                 text = state.contentText,

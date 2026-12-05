@@ -29,11 +29,11 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ChipColors
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -55,6 +55,7 @@ import app.logdate.client.media.device.MediaDeviceKind
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.media.device.MediaDeviceUiState
 import app.logdate.client.text.asString
+import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.platform.PlatformSheet
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.common_done
@@ -125,7 +126,11 @@ fun MediaDeviceSelector(
     if (isSheetVisible) {
         PlatformSheet(
             onDismissRequest = { isSheetVisible = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            sheetState =
+                rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                ),
         ) {
             Box(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                 MediaDeviceSelectorSheet(
@@ -189,7 +194,7 @@ fun MediaDeviceSelectorSheet(
             val selected = device.id == selection.selectedDeviceId
             val rowEnabled = selection.isSelectionControllable && device.isAvailable
             val supportingText = device.supportingText(selection)
-            ListItem(
+            ClassicListItem(
                 headlineContent = { Text(device.label.asString()) },
                 supportingContent = {
                     Text(

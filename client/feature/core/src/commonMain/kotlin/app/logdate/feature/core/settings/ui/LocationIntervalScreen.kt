@@ -24,6 +24,7 @@ import app.logdate.client.location.settings.LocationTrackingSettings
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.location_interval_selected_frequency
@@ -150,12 +151,15 @@ private fun LocationIntervalEditor(
         LocationReadFeedback(state, onReload)
         Text(stringResource(Res.string.location_update_frequency, persistedMinutes), style = MaterialTheme.typography.bodyLarge)
         Slider(
-            value = selectedIndex,
+            state =
+                rememberControlledSliderState(
+                    value = selectedIndex,
+                    steps = intervalOptions.size - 2,
+                    valueRange = 0f..intervalOptions.lastIndex.toFloat(),
+                ),
             onValueChange = { selectedIndex = it },
             onValueChangeFinished = { onUpdate(intervalOptions[selectedIndex.toInt().coerceIn(0, intervalOptions.lastIndex)]) },
             enabled = !available.isSaving(LocationSetting.INTERVAL),
-            valueRange = 0f..intervalOptions.lastIndex.toFloat(),
-            steps = intervalOptions.size - 2,
             modifier = Modifier.fillMaxWidth(),
         )
         if (selectedMinutes != persistedMinutes) {
