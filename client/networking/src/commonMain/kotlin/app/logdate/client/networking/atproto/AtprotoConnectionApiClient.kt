@@ -23,7 +23,7 @@ import io.ktor.http.URLProtocol
 import io.ktor.http.Url
 import io.ktor.http.contentLength
 import io.ktor.http.contentType
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.Json
@@ -140,7 +140,7 @@ class AtprotoConnectionApiClient(
                 val success = response.status.value == 200
                 val limit = if (success) 65536L else 8192L
                 require(response.contentLength()?.let { it <= limit } != false)
-                val bytes = response.bodyAsChannel().readRemaining(limit + 1).readByteArray()
+                val bytes = response.bodyAsChannel().readBuffer(limit + 1).readByteArray()
                 require(bytes.size <= limit)
                 val text = bytes.decodeToString(throwOnInvalidSequence = true)
                 if (!success) throw AtprotoConnectionApiException(failure(response.status.value, text))
@@ -183,10 +183,15 @@ class AtprotoConnectionApiClient(
             }.getOrNull()
         return when {
             status == 401 || (status == 403 && code == "DEVICE_SCOPE_DENIED") -> AtprotoConnectionApiFailure.UNAUTHORIZED
+
             status == 403 && code == "CONNECTION_PROOF_INVALID" -> AtprotoConnectionApiFailure.PROOF_INVALID
+
             status == 409 && code == "CONNECTION_CHANGED" -> AtprotoConnectionApiFailure.CHANGED
+
             status == 409 && code == "LAST_SIGNIN_FACTOR" -> AtprotoConnectionApiFailure.LAST_SIGN_IN_FACTOR
+
             status == 409 && code == "CONNECTION_INELIGIBLE" -> AtprotoConnectionApiFailure.INELIGIBLE
+
             status == 410 &&
                 code in
                 setOf(
@@ -194,7 +199,9 @@ class AtprotoConnectionApiClient(
                     "CONNECTION_RECONNECT_INVALID",
                 )
             -> AtprotoConnectionApiFailure.PROOF_EXPIRED
+
             status == 429 -> AtprotoConnectionApiFailure.RATE_LIMITED
+
             else -> AtprotoConnectionApiFailure.UNAVAILABLE
         }
     }
