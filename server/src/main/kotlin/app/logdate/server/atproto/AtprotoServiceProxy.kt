@@ -16,7 +16,7 @@ import io.ktor.http.URLBuilder
 import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.ByteReadChannel
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.io.readByteArray
@@ -178,7 +178,7 @@ private fun oversizedRequest() = ProxyException(HttpStatusCode.PayloadTooLarge, 
 private fun unavailable() = ProxyException(HttpStatusCode.BadGateway, "UpstreamFailure", "The service could not complete the request.")
 
 private suspend fun ByteReadChannel.readProxyBytes(limit: Long): ByteArray? =
-    readRemaining(limit + 1).readByteArray().takeIf { it.size <= limit }
+    readBuffer(limit + 1).readByteArray().takeIf { it.size <= limit }
 
 internal const val ACCEPT_LABELERS = "atproto-accept-labelers"
 internal const val CONTENT_LABELERS = "atproto-content-labelers"
