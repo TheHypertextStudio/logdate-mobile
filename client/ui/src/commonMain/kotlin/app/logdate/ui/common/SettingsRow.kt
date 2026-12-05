@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -76,7 +75,7 @@ fun SettingsRow(
         } else {
             ListItemDefaults.colors(containerColor = containerColor)
         }
-    ListItem(
+    ClassicListItem(
         colors = colors,
         headlineContent = { ProvideTextStyle(MaterialTheme.typography.bodyLarge, headlineContent) },
         supportingContent = supportingContent?.let { { ProvideTextStyle(MaterialTheme.typography.bodyMedium, it) } },

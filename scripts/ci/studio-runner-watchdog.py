@@ -7,8 +7,8 @@ always start, and for every watched repository:
 
 * cancels any run that has a job waiting on a Studio pool for longer than the
   allowed queue time, so the check fails within minutes instead of hours;
-* reruns that run when its repository is public. The route job sends a rerun to
-  GitHub-hosted runners, so the work still finishes;
+* reruns that run. The route job sends a rerun to GitHub-hosted runners, so the
+  work still finishes;
 * reports each Studio pool that has no online runner;
 * keeps one issue open while anything is wrong and closes it once all is well;
 * lets the default branch go first on GitHub-hosted runners: while a push or merge
@@ -145,8 +145,14 @@ def is_public(run: dict) -> bool:
 
 
 def is_route(job: dict) -> bool:
-    """The route job only picks runners, so it doesn't count as work a run has started."""
-    return job.get("name", "").startswith("route")
+    """Is this a job that doesn't count as work a run has started?
+
+    The route job only picks runners, and CI's changes job only decides which jobs run. The
+    `required` job reports with `if: always()`, so it runs in a run that was cancelled without
+    force, and its steps say nothing about whether the run did any work.
+    """
+    name = job.get("name", "")
+    return name.startswith("route") or name in ("required", "Detect code changes")
 
 
 def is_main_run(run: dict) -> bool:
@@ -187,7 +193,7 @@ def should_resume(run: dict, jobs: list[dict], newest: bool, now: dt.datetime) -
     """Is this a run that was paused for the default branch and should run now?
 
     A paused run is a cancelled public pull request run on its first attempt, from the last
-    RESUME_HOURS, none of whose jobs but the route job ran, and still the newest run of its workflow
+    RESUME_HOURS, none of whose jobs but the route job did work before the cancel, and still the newest run of its workflow
     for its branch. A run cancelled because a newer commit superseded it is never the newest.
     """
     if not is_public(run) or run.get("event") != "pull_request" or run.get("run_attempt", 1) != 1:
@@ -197,21 +203,35 @@ def should_resume(run: dict, jobs: list[dict], newest: bool, now: dt.datetime) -
     if now - parse_time(run["created_at"]) > dt.timedelta(hours=RESUME_HOURS):
         return False
     work = [job for job in jobs if not is_route(job)]
-    return bool(work) and not any(job.get("steps") for job in work)
+    return bool(work) and not any(ran_before_cancel(job, jobs) for job in work)
+
+
+def ran_before_cancel(job: dict, jobs: list[dict]) -> bool:
+    """Did this job do work before its run was cancelled?
+
+    A plain cancel still starts every `if: always()` aggregator, such as `required`, "Exercise
+    Android native restore and quota on emulators" or "Acceptance record", once the jobs it needs
+    are cancelled. Its steps start after the cancel, so they aren't work the run lost. The cancel
+    time is when the first cancelled job finished.
+    """
+    if not job.get("steps"):
+        return False
+    cancels = [parse_time(other["completed_at"]) for other in jobs
+               if other.get("conclusion") == "cancelled" and other.get("completed_at")]
+    return not cancels or parse_time(job["started_at"]) < min(cancels)
 
 
 def should_rerun(run: dict) -> bool:
-    """A cancelled run is rerun once, in a public repository, unless it is a heartbeat."""
-    public = not (run.get("repository") or {}).get("private", True)
-    return public and run.get("run_attempt", 1) == 1 and not is_heartbeat(run)
+    """A cancelled run is rerun once, unless it is a heartbeat. The route job sends a rerun to hosted runners."""
+    return run.get("run_attempt", 1) == 1 and not is_heartbeat(run)
 
 
 def issue_body(offline: list[str], basis: str, now: dt.datetime) -> str:
     lines = [f"- No `{pool}` runner is online ({basis})." for pool in offline]
     lines.append("")
     lines.append(
-        f"Checked {now:%Y-%m-%d %H:%M} UTC. While a pool is offline, public repositories run on "
-        "GitHub-hosted runners and private repositories wait. Inspect the pool with the Studio "
+        f"Checked {now:%Y-%m-%d %H:%M} UTC. While a pool is offline, runs use "
+        "GitHub-hosted runners. Inspect the pool with the Studio "
         "`self-hosted-runner` skill's `doctor`."
     )
     return "\n".join(lines)
@@ -249,9 +269,19 @@ class GitHub:
             page += 1
 
 
+def force_cancel(gh: GitHub, org: str, repo: str, run_id: int) -> None:
+    """Cancels a run, `if: always()` jobs included.
+
+    A plain cancel still starts every `if: always()` job, such as `required`. That job then waits
+    for a runner on the pool the run was routed to: forever on an offline Studio pool, or ahead of
+    the default branch's jobs on hosted runners.
+    """
+    gh.request("POST", f"/repos/{org}/{repo}/actions/runs/{run_id}/force-cancel")
+
+
 def cancel_and_rerun(gh: GitHub, org: str, repo: str, run: dict) -> bool:
     """Cancels the run, then reruns it if it should be. Returns True if it was rerun."""
-    gh.request("POST", f"/repos/{org}/{repo}/actions/runs/{run['id']}/cancel")
+    force_cancel(gh, org, repo, run["id"])
     if not should_rerun(run):
         return False
     for _ in range(18):
@@ -385,7 +415,7 @@ def main_first(gh: GitHub, org: str, repos: list[str], now: dt.datetime) -> bool
                 if not can_pause(run, gh.paged(f"{base}/{run['id']}/jobs", "jobs")):
                     continue
                 try:
-                    gh.request("POST", f"{base}/{run['id']}/cancel")
+                    force_cancel(gh, org, repo, run["id"])
                 except urllib.error.HTTPError as error:
                     print(f"::notice::Couldn't pause {repo} run {run['id']} ({error.code})")
                     continue

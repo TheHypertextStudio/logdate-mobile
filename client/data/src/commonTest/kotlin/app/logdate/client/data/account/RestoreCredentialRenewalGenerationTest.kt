@@ -25,6 +25,10 @@ class RestoreCredentialRenewalGenerationTest {
     fun `a newer same-owner obligation survives an older registration completion`() =
         runTest {
             val storage = RenewalStorage()
+
+            // The API below re-marks the renewal that calls it, so the renewal is a forward
+            // reference. A val can't be captured before it's assigned.
+            @Suppress("CAN_BE_VAL_LATEINIT")
             lateinit var renewal: RestoreCredentialRenewal
             val session = session()
             val remarkingApi =

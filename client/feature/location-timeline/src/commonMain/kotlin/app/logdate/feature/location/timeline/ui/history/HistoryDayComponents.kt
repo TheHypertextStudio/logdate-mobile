@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.asString
+import app.logdate.ui.common.rememberControlledSliderState
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_add_visit
 import logdate.client.feature.location.timeline.generated.resources.history_details
@@ -226,12 +227,15 @@ internal fun HistoryReplay(
                 selectedIndex.toFloat() / (state.items.size - 1).coerceAtLeast(1)
             }
         Slider(
-            value = sliderValue,
+            state =
+                rememberControlledSliderState(
+                    value = sliderValue,
+                    steps = if (continuousScrub) 0 else (state.items.size - 2).coerceAtLeast(0),
+                ),
             onValueChange = { position ->
                 val onScrub = actions.onReplayScrub
                 if (onScrub != null) onScrub(position) else state.itemAtReplayPosition(position)?.let { actions.onSelectItem(it.id) }
             },
-            steps = if (continuousScrub) 0 else (state.items.size - 2).coerceAtLeast(0),
             enabled = state.items.size > 1,
             modifier = Modifier.semantics { contentDescription = replayLabel },
         )

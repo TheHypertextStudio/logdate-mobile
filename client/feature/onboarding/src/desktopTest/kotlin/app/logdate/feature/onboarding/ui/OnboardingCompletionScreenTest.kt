@@ -2,7 +2,7 @@ package app.logdate.feature.onboarding.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import app.logdate.client.device.crypto.IdentityKeyManager
 import app.logdate.feature.onboarding.flow.OnboardingCompletionCoordinator
 import kotlinx.coroutines.runBlocking

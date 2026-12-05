@@ -154,6 +154,10 @@ class AndroidManagedMediaImporterTest {
             val sourceUri =
                 insertRealMediaStoreImage("cancel-source-${Uuid.random()}.png", sourceBytes)
                     .also(publishedUris::add)
+
+            // The media manager below cancels the import job that calls it, so the job is a forward
+            // reference. A val can't be captured before it's assigned.
+            @Suppress("CAN_BE_VAL_LATEINIT")
             lateinit var importJob: Job
             var capturedManagedUri: String? = null
             val cancelAfterSaveMediaManager =

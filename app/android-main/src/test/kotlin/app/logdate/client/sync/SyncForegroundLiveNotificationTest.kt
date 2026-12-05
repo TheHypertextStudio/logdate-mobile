@@ -77,6 +77,9 @@ class SyncForegroundLiveNotificationTest {
         assertNotEquals(progressStyle, notification.extras.getString(NotificationCompat.EXTRA_COMPAT_TEMPLATE))
         assertEquals("Checking for changes", notification.extras.getString(Notification.EXTRA_TITLE))
         assertTrue(notification.flags and Notification.FLAG_ONGOING_EVENT != 0, "Long checks retain foreground protection")
+        // NotificationCompat records setPriority in this field, which Android deprecates in favor of the
+        // channel's importance.
+        @Suppress("DEPRECATION")
         assertEquals(NotificationCompat.PRIORITY_LOW, notification.priority)
     }
 

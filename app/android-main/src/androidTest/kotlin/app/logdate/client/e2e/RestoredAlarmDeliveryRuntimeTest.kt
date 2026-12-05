@@ -82,12 +82,13 @@ class RestoredAlarmDeliveryRuntimeTest {
                 val previous = before.map { info -> info.id }.toSet()
                 val delivered =
                     withTimeout(45_000) {
-                        while (true) {
-                            val requests = work.getWorkInfosForUniqueWork(name).get().filter { info -> info.id !in previous }
-                            if (requests.isNotEmpty()) return@withTimeout requests
-                            delay(100)
+                        pollUntilNotNull(100) {
+                            work
+                                .getWorkInfosForUniqueWork(name)
+                                .get()
+                                .filter { info -> info.id !in previous }
+                                .takeIf { it.isNotEmpty() }
                         }
-                        error("Unreachable")
                     }
                 assertEquals(1, delivered.size, "A restored alarm must enqueue exactly one evaluation")
                 assertTrue(AmbientPromptWorker::class.java.name in delivered.single().tags)

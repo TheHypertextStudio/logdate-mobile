@@ -18,7 +18,7 @@ kotlin {
     jvm("desktop")
 
     sourceSets {
-        val desktopMain by getting
+        val desktopMain = getByName("desktopMain")
 
         androidMain.dependencies {
             implementation(libs.compose.ui.tooling.preview)
@@ -33,7 +33,7 @@ kotlin {
             implementation(libs.compose.ui.tooling.preview)
         }
         desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
+            implementation(libs.compose.desktop)
         }
     }
 }

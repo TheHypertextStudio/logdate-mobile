@@ -5,22 +5,25 @@ on:
   push:
     branches: [main, develop]
     paths-ignore: ['**/*.md', 'docs/**']
+  # No paths filter: a run that never starts never reports `required`, so a docs-only pull request
+  # could never merge. The changes job skips the work instead. The merge queue always runs it all.
   pull_request:
     branches: [main, develop]
-    paths-ignore: ['**/*.md', 'docs/**']
   merge_group:
     types: [checks_requested]
 
 permissions:
   contents: read
 
-# A newer push to the same pull request makes the older run moot. Runs on
-# main are never cancelled, because staging deploys each successful one.
-# A pull request run is grouped by its number, not its ref: an event that arrives after the pull
-# request merged reports main as its ref, and would otherwise join main's group and cancel main's run.
+# A newer push to the same pull request or branch makes the older run moot, so the newest commit
+# wins. On main that keeps one stuck job (a macOS job once queued for 3 hours) from holding every
+# later main run behind it; staging deploys from the newest successful run, which covers the
+# commits before it. A pull request run is grouped by its number, not its ref: an event that arrives
+# after the pull request merged reports main as its ref, and would otherwise join main's group and
+# cancel main's run. Merge queue runs never cancel each other.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'merge_group' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'merge_group' }}
 
 jobs:
   route:
@@ -29,8 +32,43 @@ jobs:
       actions: read
       contents: read
 
+  # Decides whether this run has code to check. Only a pull request that changes nothing but
+  # Markdown files and docs/ skips the gating jobs; `required` then accepts them as skipped.
+  # Runs beside route rather than after it, so the jobs that don't need route wait on one job start.
+  changes:
+    name: Detect code changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+    steps:
+      - name: Detect code changes
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          code=true
+          if [[ "$EVENT" == pull_request ]]; then
+            files="$(gh api --paginate "repos/$REPOSITORY/pulls/$NUMBER/files?per_page=100" \
+              --jq '.[] | .filename, (.previous_filename // empty)')"
+            if [[ -n "$files" ]] && ! grep -qvE '\.md$|^docs/' <<<"$files"; then
+              code=false
+              echo "::notice::Only Markdown and docs/ changed, so the gating jobs are skipped."
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   test:
     name: Unit tests and coverage
+    needs: [changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     # Studio platform gap (logdate-web docs/ci.md): the Android toolchain has no Linux ARM64 build.
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -152,7 +190,8 @@ jobs:
 
   multiplatform-tests:
     name: iOS compile and Wasm tests
-    needs: [route]
+    needs: [route, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
@@ -214,7 +253,8 @@ jobs:
 
   e2e-tests:
     name: Server / client e2e
-    needs: [route]
+    needs: [route, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -259,6 +299,8 @@ jobs:
 
   lint:
     name: Static analysis
+    needs: [changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     # Studio platform gap (logdate-web docs/ci.md): the Android toolchain has no Linux ARM64 build.
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -309,7 +351,8 @@ jobs:
       contents: read
       packages: read
     # The scripts target developer Macs and use macOS tools (plutil, BSD stat).
-    needs: [route]
+    needs: [route, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ${{ needs.route.outputs.macos == 'studio' && fromJSON('{"group":"studio-macos","labels":["self-hosted","macOS","ARM64","studio-macos"]}') || 'macos-15' }}
     timeout-minutes: 15
     steps:
@@ -345,6 +388,8 @@ jobs:
 
   android-release:
     name: Android release artifact
+    needs: [changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     # Studio platform gap (logdate-web docs/ci.md): the Android toolchain has no Linux ARM64 build.
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -406,7 +451,8 @@ jobs:
 
   build:
     name: Server artifact
-    needs: [route]
+    needs: [route, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -442,7 +488,8 @@ jobs:
   # (logdate-web docs/ci.md, "Warnings fail CI").
   workflow-lint:
     name: Workflow lint
-    needs: [route]
+    needs: [route, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
@@ -506,7 +553,7 @@ jobs:
   required:
     name: required
     if: ${{ always() }}
-    needs: [route, test, multiplatform-tests, e2e-tests, lint, scripts, android-release, build, workflow-lint]
+    needs: [route, changes, test, multiplatform-tests, e2e-tests, lint, scripts, android-release, build, workflow-lint]
     runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
@@ -517,8 +564,12 @@ jobs:
       - name: Require every gating job to pass
         env:
           RESULTS: ${{ toJSON(needs) }}
+          CODE: ${{ needs.changes.outputs.code }}
         run: |
-          failed="$(jq -r 'to_entries[] | select(.value.result != "success") | .key' <<<"$RESULTS")"
+          # A job may be skipped only when the changes job found nothing but docs to check.
+          failed="$(jq -r --arg code "$CODE" 'to_entries[]
+            | select(.value.result != "success" and ($code != "false" or .value.result != "skipped" or .key == "changes"))
+            | .key' <<<"$RESULTS")"
           if [[ -n "$failed" ]]; then
             echo "::error::These jobs did not succeed: $(tr '\n' ' ' <<<"$failed")"
             exit 1

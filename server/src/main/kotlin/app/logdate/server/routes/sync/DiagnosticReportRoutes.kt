@@ -20,7 +20,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.route
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import kotlinx.serialization.Serializable
 import kotlin.coroutines.cancellation.CancellationException
@@ -130,7 +130,7 @@ private suspend fun RoutingCall.receiveReportPayload(): String? {
         respond(HttpStatusCode.PayloadTooLarge, error("REPORT_TOO_LARGE", "Diagnostic report too large"))
         return null
     }
-    val bytes = receiveChannel().readRemaining((DiagnosticReportCodec.MAX_REPORT_BYTES + 1).toLong()).readByteArray()
+    val bytes = receiveChannel().readBuffer((DiagnosticReportCodec.MAX_REPORT_BYTES + 1).toLong()).readByteArray()
     if (bytes.size > DiagnosticReportCodec.MAX_REPORT_BYTES) {
         respond(HttpStatusCode.PayloadTooLarge, error("REPORT_TOO_LARGE", "Diagnostic report too large"))
         return null

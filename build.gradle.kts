@@ -1,7 +1,10 @@
 @file:Suppress("UnstableApiUsage")
 
+import dev.detekt.gradle.Detekt
 import dev.detekt.gradle.DetektCreateBaselineTask
 import dev.detekt.gradle.extensions.DetektExtension
+import org.jetbrains.kotlin.gradle.dsl.ExplicitApiMode
+import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin
 import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootExtension
 import org.jlleitschuh.gradle.ktlint.KtlintExtension
@@ -145,6 +148,18 @@ subprojects {
     tasks.withType<DetektCreateBaselineTask>().configureEach {
         baseline.set(file("detekt-baseline.xml"))
     }
+    // The plain task doesn't read the Kotlin extension, so pass the module's explicit API mode on:
+    // without it RedundantVisibilityModifier flags the `public` modifiers explicit API requires.
+    val detektExplicitApiArgs =
+        provider {
+            when (extensions.findByType<KotlinProjectExtension>()?.explicitApi) {
+                ExplicitApiMode.Strict -> listOf("-Xexplicit-api=strict")
+                ExplicitApiMode.Warning -> listOf("-Xexplicit-api=warning")
+                else -> emptyList()
+            }
+        }
+    tasks.withType<Detekt>().configureEach { freeCompilerArgs.addAll(detektExplicitApiArgs) }
+    tasks.withType<DetektCreateBaselineTask>().configureEach { freeCompilerArgs.addAll(detektExplicitApiArgs) }
 
     // The Compose preview renderer reads library R classes from the screenshot test compile
     // classpath beside the app's runtime R.jar. When the two classpaths resolve a library to
@@ -155,10 +170,17 @@ subprojects {
         configurations.configureEach {
             val compileName =
                 when {
-                    name.endsWith("ScreenshotTestCompileClasspath") -> name
-                    name.endsWith("ScreenshotTestRuntimeClasspath") ->
+                    name.endsWith("ScreenshotTestCompileClasspath") -> {
+                        name
+                    }
+
+                    name.endsWith("ScreenshotTestRuntimeClasspath") -> {
                         name.removeSuffix("RuntimeClasspath") + "CompileClasspath"
-                    else -> return@configureEach
+                    }
+
+                    else -> {
+                        return@configureEach
+                    }
                 }
             val runtimeName = compileName.removeSuffix("CompileClasspath") + "RuntimeClasspath"
             val compile = configurations.findByName(compileName) ?: return@configureEach

@@ -215,8 +215,8 @@ internal class InMemoryLogDateCollectionsMetadataStore : LogDateCollectionsMetad
         repoDid: AtprotoDid,
         collection: LogDateCollectionKind,
         recordKeys: List<String>,
-    ): List<LogDateCollectionMetadata> {
-        return mutationMutex.withLock {
+    ): List<LogDateCollectionMetadata> =
+        mutationMutex.withLock {
             val userMetadata = metadataForUser(userId)
             val keys = recordKeys.map { LogDateCollectionKey(collection = collection, recordKey = it) }
             // Snapshot only the rows this batch might touch, and the version state, so a failure
@@ -226,7 +226,7 @@ internal class InMemoryLogDateCollectionsMetadataStore : LogDateCollectionsMetad
             val previousRows = keys.associateWith { userMetadata[it] }
             val previousState = states[userId]
 
-            return try {
+            try {
                 recordKeys.map { recordKey ->
                     upsertRow(userId = userId, repoDid = repoDid, collection = collection, recordKey = recordKey)
                 }
@@ -243,7 +243,6 @@ internal class InMemoryLogDateCollectionsMetadataStore : LogDateCollectionsMetad
                 throw failure
             }
         }
-    }
 
     private fun upsertRow(
         userId: UUID,
@@ -274,12 +273,12 @@ internal class InMemoryLogDateCollectionsMetadataStore : LogDateCollectionsMetad
         recordKey: String,
         deletedAt: Long,
         allowMissing: Boolean,
-    ): LogDateCollectionMetadata? {
-        return mutationMutex.withLock {
+    ): LogDateCollectionMetadata? =
+        mutationMutex.withLock {
             val key = LogDateCollectionKey(collection = collection, recordKey = recordKey)
             val existing = metadataForUser(userId)[key]
             if (!allowMissing && existing == null) {
-                return null
+                return@withLock null
             }
             val version = nextVersion(userId = userId, repoDid = repoDid)
             val row =
@@ -291,9 +290,8 @@ internal class InMemoryLogDateCollectionsMetadataStore : LogDateCollectionsMetad
                     deletedAt = maxOf(deletedAt, existing?.deletedAt ?: deletedAt),
                 )
             metadataForUser(userId)[key] = row
-            return row.toMetadata()
+            row.toMetadata()
         }
-    }
 
     // Sync fences survive retention; Moments retain their separately defined expiry behavior.
     override suspend fun purgeTombstones(

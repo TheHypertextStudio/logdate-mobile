@@ -120,7 +120,7 @@ private fun recordRequiredSpace(
     val needed =
         (error as? ModelStorageFullException)?.requiredFreeBytes
             ?: (partial.length() + MINIMUM_SPACE_INCREMENT)
-                .coerceAtMost(partial.parentFile.totalSpace.coerceAtLeast(partial.length() + 1))
+                .coerceAtMost(partial.parentDirectory.totalSpace.coerceAtLeast(partial.length() + 1))
     partial.delete()
     try {
         state?.requireSpace(needed)
@@ -138,7 +138,7 @@ private suspend fun installModelPackage(
 ) {
     val required = retainedPackageSizes.computeIfAbsent(archive.path) { installation.unpackedBytes(archive) }
     if (required < 0) throw InvalidModelArchiveException("Invalid unpacked model size")
-    if (availableBytes(installation.destination.parentFile) < required) throw ModelStorageFullException()
+    if (availableBytes(installation.destination.parentDirectory) < required) throw ModelStorageFullException()
     installing()
     installation.extract(archive, staging)
     publishModelFiles(staging.path, installation.destination.path, installation.requiredNames)
@@ -153,8 +153,8 @@ private suspend fun fetchModelPackage(
     availableBytes: (File) -> Long,
     progress: suspend (ModelDownloadStatus) -> Unit,
 ) {
-    partial.parentFile.mkdirs()
-    if (availableBytes(partial.parentFile) < state.minimumFreeBytes) throw ModelStorageFullException(state.minimumFreeBytes)
+    partial.parentDirectory.mkdirs()
+    if (availableBytes(partial.parentDirectory) < state.minimumFreeBytes) throw ModelStorageFullException(state.minimumFreeBytes)
     val checkingRevision = state.awaitsRevision
     val connection =
         (URI(url).toURL().openConnection() as HttpURLConnection).apply {
@@ -181,9 +181,9 @@ private suspend fun fetchModelPackage(
             fetchModelPackage(url, partial, archive, state, availableBytes, progress)
             return
         }
-        partial.parentFile.mkdirs()
+        partial.parentDirectory.mkdirs()
         Files.deleteIfExists(partial.toPath())
-        if (total != null && availableBytes(partial.parentFile) < total) throw ModelStorageFullException(total)
+        if (total != null && availableBytes(partial.parentDirectory) < total) throw ModelStorageFullException(total)
         copyModelBody(connection, partial, total, availableBytes, progress)
         try {
             Files.move(partial.toPath(), archive.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
@@ -211,10 +211,10 @@ private suspend fun copyModelBody(
             while (true) {
                 val count = transport { input.read(buffer) }
                 if (count < 0) break
-                if (availableBytes(partial.parentFile) < count) {
+                if (availableBytes(partial.parentDirectory) < count) {
                     val needed =
                         (transferred + MINIMUM_SPACE_INCREMENT)
-                            .coerceAtMost(partial.parentFile.totalSpace.coerceAtLeast(transferred + 1))
+                            .coerceAtMost(partial.parentDirectory.totalSpace.coerceAtLeast(transferred + 1))
                     throw ModelStorageFullException(needed)
                 }
                 output.write(buffer, 0, count)
@@ -275,3 +275,10 @@ fun checkedModelPackageReady(
     if (ready) reconcileCompletedModelPackage(File(directoryPath))
     return ready
 }
+
+/**
+ * The directory holding this file. Android annotates [File.getParentFile] as nullable; every model
+ * file here is an absolute path inside app storage, so a missing parent is a programming error.
+ */
+internal val File.parentDirectory: File
+    get() = checkNotNull(parentFile) { "$path has no parent directory" }

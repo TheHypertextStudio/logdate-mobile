@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Redo
@@ -61,6 +63,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
 import app.logdate.feature.postcards.model.CanvasElement
@@ -559,7 +562,8 @@ private fun EditorTopBar(
     modifier: Modifier = Modifier,
 ) {
     var isEditingTitle by remember { mutableStateOf(false) }
-    var editableTitle by remember(title) { mutableStateOf(title) }
+    // The cursor starts at the beginning of the title, as it did when the field held a String.
+    val editableTitle = remember(title) { TextFieldState(title, TextRange.Zero) }
     val untitledLabel = stringResource(Res.string.postcards_untitled)
 
     TopAppBar(
@@ -567,17 +571,16 @@ private fun EditorTopBar(
         title = {
             if (isEditingTitle) {
                 BasicTextField(
-                    value = editableTitle,
-                    onValueChange = { editableTitle = it },
-                    singleLine = true,
+                    state = editableTitle,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle =
                         MaterialTheme.typography.titleMedium.copy(
                             color = MaterialTheme.colorScheme.onSurface,
                         ),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
-                    decorationBox = { innerTextField ->
-                        if (editableTitle.isEmpty()) {
+                    decorator = { innerTextField ->
+                        if (editableTitle.text.isEmpty()) {
                             Text(
                                 untitledLabel,
                                 style = MaterialTheme.typography.titleMedium,
@@ -654,7 +657,7 @@ private fun EditorTopBar(
             ) {
                 IconButton(onClick = {
                     if (isEditingTitle) {
-                        onTitleChange(editableTitle)
+                        onTitleChange(editableTitle.text.toString())
                         isEditingTitle = false
                     }
                     onSave()

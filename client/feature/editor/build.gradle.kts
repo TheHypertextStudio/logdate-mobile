@@ -22,7 +22,7 @@ kotlin {
     jvm("desktop")
 
     sourceSets {
-        val desktopMain by getting {
+        getByName("desktopMain") {
             dependencies {
                 // VLCJ for in-app video playback on Desktop. Requires libVLC on
                 // the host; if missing at runtime, the player falls back to
@@ -60,10 +60,10 @@ kotlin {
             implementation(libs.filekit.compose)
         }
 
-        val desktopTest by getting
+        val desktopTest = getByName("desktopTest")
         desktopTest.dependencies {
             implementation(libs.compose.ui.test)
-            implementation(compose.desktop.currentOs)
+            implementation(libs.compose.desktop)
         }
 
         commonTest.dependencies {

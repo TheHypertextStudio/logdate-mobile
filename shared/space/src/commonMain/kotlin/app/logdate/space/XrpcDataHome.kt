@@ -27,7 +27,7 @@ import io.ktor.http.content.OutgoingContent
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.ByteWriteChannel
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import io.ktor.utils.io.writeFully
 import kotlinx.io.Buffer
 import kotlinx.io.RawSink
@@ -250,7 +250,7 @@ public class XrpcDataHome(
                     val channel = response.bodyAsChannel()
                     val buffer = Buffer()
                     while (!channel.isClosedForRead) {
-                        buffer.write(channel.readRemaining(CHUNK_BYTES.toLong()).readByteArray())
+                        buffer.write(channel.readBuffer(CHUNK_BYTES.toLong()).readByteArray())
                         sink.write(buffer, buffer.size)
                     }
                     sink.flush()

@@ -12,7 +12,6 @@ import app.logdate.client.datastore.UserSession
 import app.logdate.client.device.restore.PostRestoreDetector
 import app.logdate.client.ensureLogDateApplicationStarted
 import app.logdate.feature.core.restore.CloudRestoreScheduler
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Test
@@ -113,16 +112,13 @@ class CloudRestoreWorkPersistenceProbeTest {
         uniqueName: String,
     ): WorkInfo =
         withTimeout(TimeUnit.SECONDS.toMillis(20)) {
-            while (true) {
-                val active =
-                    workManager
-                        .getWorkInfosForUniqueWork(uniqueName)
-                        .get()
-                        .filterNot { it.state.isFinished }
-                if (active.size == 1) return@withTimeout active.single()
-                delay(100)
+            pollUntilNotNull(100) {
+                workManager
+                    .getWorkInfosForUniqueWork(uniqueName)
+                    .get()
+                    .filterNot { it.state.isFinished }
+                    .singleOrNull()
             }
-            error("Unreachable")
         }
 
     private suspend fun cleanup(

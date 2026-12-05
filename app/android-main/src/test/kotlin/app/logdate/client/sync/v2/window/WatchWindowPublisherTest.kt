@@ -19,6 +19,7 @@ import app.logdate.client.sync.v2.receipts.PhoneDeliveryPeers
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -39,6 +40,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /** Tests [WatchWindowPublisher]: the window goes out once, changes go out as they happen, and leavers get tombstones. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class WatchWindowPublisherTest {
     private val peer = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "phone", "watch", LinkMode.PAIR)
     private var current = peer

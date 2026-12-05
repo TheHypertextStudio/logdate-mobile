@@ -70,6 +70,7 @@ dependencies {
     androidTestImplementation(projects.client.domain)
     androidTestImplementation(projects.client.healthConnect)
     androidTestImplementation(projects.client.repository)
+    androidTestImplementation(projects.shared.model)
     androidTestImplementation(libs.kotlinx.datetime)
     androidTestImplementation(libs.androidx.benchmark.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)

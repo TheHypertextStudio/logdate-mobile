@@ -113,6 +113,11 @@ fun TextBlockContent(
     ) {
         val verticalPadding = if (isExpanded && maxHeight < 96.dp) Spacing.xs else Spacing.lg
         // The actual text field - use local state with callback
+        // Value-based on purpose: the text session can refuse an edit (commit returns null), and
+        // acknowledged and external text merge into the TextFieldValue with its selection and
+        // composition. Moving to TextFieldState needs that protocol rebuilt on an InputTransformation and
+        // TextFieldState.edit, with the markdown styling as an OutputTransformation.
+        @Suppress("DEPRECATION")
         BasicTextField(
             value = fieldValue,
             onValueChange = { newValue ->

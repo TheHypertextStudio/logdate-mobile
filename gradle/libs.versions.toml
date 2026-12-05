@@ -14,7 +14,7 @@ kotlinxIo = '0.9.3'
 okio = '3.18.2'
 
 # Compose & UI
-compose-multiplatform = '1.12.2'
+compose-multiplatform = '1.13.0-rc01'
 compose-material3 = '1.13.0-rc01'
 compose-material-icons = '1.7.3'
 material3-adaptive = '1.3.0'
@@ -424,7 +424,7 @@ googleServices = { id = 'com.google.gms.google-services', version.ref = 'googleS
 crashlytics = { id = 'com.google.firebase.crashlytics', version.ref = 'crashlyticsPlugin' }
 gradlePlayPublisher = { id = 'com.github.triplet.play', version.ref = 'gradlePlayPublisher' }
 buildConfig = { id = 'com.github.gmazzo.buildconfig', version.ref = 'buildConfigPlugin' }
-benManesVersions = { id = 'com.github.ben-manes.versions', version.ref = 'benManesVersions' }
+benManesVersions = { id = 'io.github.ben-manes.versions', version.ref = 'benManesVersions' }
 dependencyAnalysis = { id = 'com.autonomousapps.dependency-analysis', version.ref = 'dependencyAnalysis' }
 
 # LogDate Conventions

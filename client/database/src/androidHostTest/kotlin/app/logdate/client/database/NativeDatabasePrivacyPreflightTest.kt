@@ -113,7 +113,7 @@ class NativeDatabasePrivacyPreflightTest {
     fun `retained drafts remain protected without a database`() =
         runTest {
             File(files, "datastore/entry_drafts.preferences_pb").apply {
-                parentFile.mkdirs()
+                parentFile?.mkdirs()
                 writeText("owned draft fixture")
             }
             assertFailsWith<NativeRestorePrivacyMetadataRequiredException> {

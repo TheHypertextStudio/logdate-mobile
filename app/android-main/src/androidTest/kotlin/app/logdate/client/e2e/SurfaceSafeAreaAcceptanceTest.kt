@@ -9,9 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -69,7 +70,14 @@ class SurfaceSafeAreaAcceptanceTest {
         withLandscapeCutout("sheet") { output, device ->
             compose.setContent {
                 LogDateTheme(dynamicColor = false) {
-                    PlatformSheet({}, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+                    PlatformSheet(
+                        {},
+                        sheetState =
+                            rememberBottomSheetState(
+                                initialValue = SheetValue.Hidden,
+                                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                            ),
+                    ) {
                         Text("Keep this moment", Modifier.fillMaxWidth().testTag("sheet_content"))
                         Box(Modifier.height(40.dp))
                         Button({}, Modifier.fillMaxWidth().testTag("sheet_action")) { Text("Keep writing") }

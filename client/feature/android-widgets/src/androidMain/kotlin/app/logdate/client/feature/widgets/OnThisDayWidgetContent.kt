@@ -20,6 +20,7 @@ import android.net.Uri
 import android.text.BidiFormatter
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.util.TypedValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -282,7 +283,9 @@ private fun quotedWidgetText(
     val metrics = context.resources.displayMetrics
     val paint =
         TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = fontSizeSp * metrics.scaledDensity
+            // Same conversion RemoteViews applies to the widget's sp text, including Android 14's
+            // nonlinear font scaling, so the measured lines match the rendered ones.
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, fontSizeSp, metrics)
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         }
     val widthPx = (width.value.coerceAtLeast(24f) * metrics.density).roundToInt()
