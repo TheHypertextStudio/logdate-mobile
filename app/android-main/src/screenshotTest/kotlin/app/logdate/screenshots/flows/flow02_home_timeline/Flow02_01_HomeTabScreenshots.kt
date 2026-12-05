@@ -170,6 +170,22 @@ fun S02_TimelineEmpty() {
 @PreviewTest
 @ScreenshotPreviewMatrix
 @Composable
+fun S02b_TimelineNothingYet() {
+    ScreenshotTheme {
+        HomeTabRouteFrame(selectedTab = RoutePreviewTab.TIMELINE) {
+            TimelinePane(
+                uiState = TimelineUiState(items = emptyList(), loadingState = TimelineLoadingState.Loaded),
+                onNewEntry = {},
+                onShareMemory = { _ -> },
+                onOpenDay = {},
+            )
+        }
+    }
+}
+
+@PreviewTest
+@ScreenshotPreviewMatrix
+@Composable
 fun S03_TimelineScrollToTopVisible() {
     ScreenshotTheme {
         HomeTabRouteFrame(selectedTab = RoutePreviewTab.TIMELINE) {
