@@ -17,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import app.logdate.client.EditorActivity
 import app.logdate.client.datastore.LogdatePreferencesDataSource
@@ -256,14 +257,34 @@ class QuietSaveRuntimeE2ETest {
                 journey.capture("draft-opened")
                 // Back keeps the reopened draft and returns to the Home underneath it, which shows the
                 // return message once and acknowledges it there.
-                // Hosted emulators take about 16 seconds to draw Home again after the editor (one frame
-                // alone took 11 seconds in run 47461498702), so the message gets a generous window and
-                // the journey records how long it took.
+                // Hosted emulators can take many seconds to draw Home again after the editor, so the
+                // message gets a generous window. The journey records when it appeared, and captures the
+                // screen at the moment the draft became acknowledged, which is when Home's message host
+                // took the message: if that screen shows no message, it went to a host nobody sees.
                 val backPressedAt = SystemClock.elapsedRealtime()
                 device.pressBack()
-                device.waitForIdle()
-                val acknowledgement = device.wait(Until.findObject(By.text(QUIET_SAVE_RETURN)), RETURN_MESSAGE_TIMEOUT_MS)
-                journey.note("return message after ${SystemClock.elapsedRealtime() - backPressedAt}ms: ${acknowledgement != null}")
+                var acknowledgement: UiObject2? = null
+                var acknowledgedAt: Long? = null
+                while (acknowledgement == null && SystemClock.elapsedRealtime() - backPressedAt < RETURN_MESSAGE_TIMEOUT_MS) {
+                    acknowledgement = device.findObject(By.text(QUIET_SAVE_RETURN))
+                    if (acknowledgedAt == null &&
+                        repository
+                            .getDraft(draftId)
+                            .first()
+                            .getOrNull()
+                            ?.quietSave
+                            ?.acknowledged == true
+                    ) {
+                        acknowledgedAt = SystemClock.elapsedRealtime() - backPressedAt
+                        journey.capture("acknowledged-at-${acknowledgedAt}ms")
+                        acknowledgement = acknowledgement ?: device.findObject(By.text(QUIET_SAVE_RETURN))
+                    }
+                    if (acknowledgement == null) delay(RETURN_MESSAGE_POLL_MS)
+                }
+                journey.note(
+                    "return message after ${SystemClock.elapsedRealtime() - backPressedAt}ms: ${acknowledgement != null}; " +
+                        "acknowledged after ${acknowledgedAt}ms",
+                )
                 journey.capture(if (acknowledgement == null) "home-without-acknowledgement" else "acknowledgement")
                 assertFalse(
                     "Back from the reopened draft must keep it rather than ask to discard it",
@@ -336,6 +357,9 @@ class QuietSaveRuntimeE2ETest {
 
         /** How long Back to Home may take to show the return message on a hosted emulator. */
         const val RETURN_MESSAGE_TIMEOUT_MS = 45_000L
+
+        /** How often the journey looks for the return message and the draft's acknowledgement. */
+        const val RETURN_MESSAGE_POLL_MS = 250L
 
         /** Long enough for a slow Home to show the message again if it had not been acknowledged. */
         const val REPEAT_MESSAGE_WINDOW_MS = 20_000L
