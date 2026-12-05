@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialShapes
@@ -151,6 +152,7 @@ fun CloudAccountSignInContent(
                         onClick = onContinueWithBluesky,
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !isSigningIn,
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(stringResource(Res.string.bluesky_continue))
                     }
@@ -160,6 +162,7 @@ fun CloudAccountSignInContent(
                         onClick = onSignInWithGoogle,
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !isSigningIn,
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(stringResource(Res.string.continue_with_google))
                     }

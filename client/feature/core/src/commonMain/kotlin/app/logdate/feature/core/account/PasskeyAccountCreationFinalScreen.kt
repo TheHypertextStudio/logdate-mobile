@@ -1,5 +1,5 @@
 @file:Suppress("ktlint:standard:function-naming")
-@file:OptIn(ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.core.account
 
@@ -31,11 +31,11 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepProgress
 import app.logdate.ui.step.StepScaffold
@@ -228,12 +229,12 @@ private fun AccountIdentityCard(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                FilledTonalButton(onClick = onEditName, enabled = editEnabled) {
+                FilledTonalButton(onClick = onEditName, enabled = editEnabled, shapes = ButtonDefaults.shapes()) {
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     Text(stringResource(Res.string.account_edit_name))
                 }
-                FilledTonalButton(onClick = onEditUsername, enabled = editEnabled) {
+                FilledTonalButton(onClick = onEditUsername, enabled = editEnabled, shapes = ButtonDefaults.shapes()) {
                     Icon(Icons.Default.AlternateEmail, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     Text(stringResource(Res.string.account_edit_username))
@@ -330,7 +331,8 @@ private fun EditNameDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.account_edit_name)) },
         text = {
-            OutlinedTextField(
+            FilledTextField(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
@@ -338,12 +340,12 @@ private fun EditNameDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = { onSave(name.trim()) }, enabled = name.isNotBlank()) {
+            TextButton(onClick = { onSave(name.trim()) }, enabled = name.isNotBlank(), shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(UiRes.string.common_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiRes.string.common_cancel)) }
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_cancel)) }
         },
     )
 }
