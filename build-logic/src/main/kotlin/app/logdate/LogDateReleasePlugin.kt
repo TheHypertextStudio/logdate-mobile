@@ -54,7 +54,7 @@ private fun configureSigning(
         val components = project.extensions.getByType(ApplicationAndroidComponentsExtension::class.java)
         components.onVariants(components.selector().all()) { variant ->
             val key = ReleaseSigningPolicy.keyFor(variant.buildType.orEmpty(), hasUploadKey = upload != null)
-            variant.signingConfig.setConfig(if (key == SigningKey.UPLOAD && upload != null) upload else debug)
+            variant.signingConfig.from(if (key == SigningKey.UPLOAD && upload != null) upload else debug)
         }
 
         val verification =

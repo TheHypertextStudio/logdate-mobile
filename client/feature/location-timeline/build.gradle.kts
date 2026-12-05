@@ -13,7 +13,7 @@ kotlin {
     jvm("desktop")
 
     sourceSets {
-        val desktopMain by getting {
+        getByName("desktopMain") {
             kotlin.srcDir("src/jvmMain/kotlin")
         }
         commonMain.dependencies {
@@ -44,7 +44,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtime.compose)
         }
-        val desktopTest by getting
+        val desktopTest = getByName("desktopTest")
         desktopTest.dependencies {
             implementation(libs.compose.ui.test)
             implementation(compose.desktop.currentOs)

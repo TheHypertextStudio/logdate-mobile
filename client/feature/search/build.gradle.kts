@@ -37,7 +37,7 @@ kotlin {
             implementation(libs.compose.desktop)
         }
 
-        val desktopTest by getting
+        val desktopTest = getByName("desktopTest")
         desktopTest.dependencies {
             implementation(libs.compose.ui.test)
             implementation(compose.desktop.currentOs)

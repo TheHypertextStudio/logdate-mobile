@@ -17,8 +17,8 @@ kotlin {
     jvm("desktop")
 
     sourceSets {
-        val desktopMain by getting
-        val desktopTest by getting
+        val desktopMain = getByName("desktopMain")
+        val desktopTest = getByName("desktopTest")
 
         commonMain.dependencies {
             implementation(projects.shared.model)

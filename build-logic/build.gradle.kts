@@ -27,7 +27,7 @@ dependencies {
 
 // TestKit builds that apply build-logic's convention plugins need the plugins those conventions
 // configure, which the real build puts on the classpath from its root project.
-val testPluginClasspath by configurations.creating
+val testPluginClasspath = configurations.create("testPluginClasspath")
 dependencies {
     testPluginClasspath(libs.android.gradlePlugin)
     testPluginClasspath(libs.kotlin.gradlePlugin)
