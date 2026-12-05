@@ -43,6 +43,7 @@ import app.logdate.feature.editor.ui.formatMediaDuration
 import app.logdate.ui.audio.model.AudioPalette
 import app.logdate.ui.audio.model.AudioSegment
 import app.logdate.ui.audio.waveform.BezierAudioWaveform
+import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.media.MediaDeviceSelector
 import app.logdate.ui.platform.PlatformIcons
 import kotlinx.datetime.TimeZone
@@ -154,7 +155,7 @@ internal fun ImmersiveAudioControlsPane(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Slider(
-                    value = progress,
+                    state = rememberControlledSliderState(progress),
                     onValueChange = onSeek,
                     modifier = Modifier.fillMaxWidth(),
                     colors =

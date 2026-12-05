@@ -10,19 +10,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
 import app.logdate.shared.model.Place
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.platform.PlatformSheet
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.events.generated.resources.Res
@@ -79,7 +80,7 @@ internal fun EventPlacePicker(
             },
         )
     } else {
-        val sheetState = rememberModalBottomSheetState()
+        val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
         PlatformSheet(
             onDismissRequest = onDismiss,
             sheetState = sheetState,
@@ -124,7 +125,7 @@ private fun PlacePickerContent(
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         item("none") {
-            ListItem(
+            ClassicListItem(
                 headlineContent = { Text(stringResource(Res.string.event_place_picker_no_place)) },
                 leadingContent = {
                     RadioButton(
@@ -136,7 +137,7 @@ private fun PlacePickerContent(
             )
         }
         items(availablePlaces, key = { it.id }) { place ->
-            ListItem(
+            ClassicListItem(
                 headlineContent = { Text(place.displayName) },
                 supportingContent =
                     place.description?.let { description ->

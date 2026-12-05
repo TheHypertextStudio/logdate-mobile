@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -43,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import app.logdate.shared.model.Event
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
+import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.toReadableDateTimeRangeShort
 import kotlinx.datetime.DateTimeUnit
@@ -413,7 +413,7 @@ private fun DayEventsList(
     }
     LazyColumn(modifier = modifier.fillMaxWidth()) {
         items(items = events, key = { event -> event.id.toString() }) { event ->
-            ListItem(
+            ClassicListItem(
                 headlineContent = { Text(event.title) },
                 supportingContent = {
                     Text(

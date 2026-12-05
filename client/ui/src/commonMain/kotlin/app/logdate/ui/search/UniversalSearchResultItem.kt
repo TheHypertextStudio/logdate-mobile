@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.search.SearchContentType
 import app.logdate.client.repository.search.SearchResult
+import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.util.toReadableDateTimeShort
 import logdate.client.ui.generated.resources.Res
@@ -123,7 +123,7 @@ fun UniversalSearchResultItem(
             contentColor = scheme.onSecondaryContainer
         }
     }
-    ListItem(
+    ClassicListItem(
         headlineContent = {
             Text(
                 text = state.contentText,

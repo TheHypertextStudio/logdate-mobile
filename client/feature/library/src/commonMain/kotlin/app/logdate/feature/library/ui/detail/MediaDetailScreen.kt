@@ -92,6 +92,7 @@ import app.logdate.client.media.device.MediaDeviceKind
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.media.device.systemControlledSelection
 import app.logdate.feature.editor.ui.video.VideoPlayerContent
+import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.media.MediaDeviceSelector
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
@@ -346,7 +347,7 @@ private fun AudioMediaDetailContent(
         )
         Spacer(Modifier.height(Spacing.lg))
         androidx.compose.material3.Slider(
-            value = progress.coerceIn(0f, 1f),
+            state = rememberControlledSliderState(progress.coerceIn(0f, 1f)),
             onValueChange = onSeek,
             modifier = Modifier.fillMaxWidth(0.82f),
             enabled = state.durationMs > 0,
