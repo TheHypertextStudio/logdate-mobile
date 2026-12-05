@@ -9,6 +9,7 @@ import app.logdate.feature.editor.ui.mapper.toJournalNote
 import app.logdate.shared.model.AltitudeUnit
 import app.logdate.shared.model.Location
 import app.logdate.shared.model.LocationAltitude
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.test.TestScope
@@ -20,6 +21,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.uuid.Uuid
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CameraPlaceSessionTest {
     private val spot = Location(30.2669, -97.7729, LocationAltitude(0.0, AltitudeUnit.METERS))
     private val homeId = Uuid.random()

@@ -3,7 +3,6 @@ package app.logdate.client.e2e
 import android.graphics.Color
 import android.os.Build
 import android.view.WindowInsets
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -43,7 +42,7 @@ class PlacesMapFallbackE2ETest {
                 device.executeShellCommand("wm size ${size.first}x${size.second}")
                 ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
                     scenario.onActivity { activity ->
-                        activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                        activity.window.matchMainActivitySoftInputMode()
                         activity.enableEdgeToEdge(
                             SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
                             SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),

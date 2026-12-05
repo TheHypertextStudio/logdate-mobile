@@ -105,7 +105,7 @@ class NativePrivacyRepairFileCollectionTest {
             assertFailsWith<IllegalStateException> { captureNativePrivacyRepairFiles(f.context) }
             assertTrue(File(f.root, "files/db_recovery").delete())
             val draft = File(f.root, "files/datastore/entry_drafts.preferences_pb")
-            assertTrue(draft.parentFile.mkdirs())
+            assertTrue(draft.parentFile?.mkdirs() == true)
             Files.createSymbolicLink(draft.toPath(), File(f.root, "outside/key").toPath())
             assertFailsWith<IllegalStateException> { captureNativePrivacyRepairFiles(f.context) }
             assertEquals("private outside bytes", File(f.root, "outside/key").readText())
@@ -119,7 +119,7 @@ class NativePrivacyRepairFileCollectionTest {
             assertTrue(directory.delete())
             f.file("outside-id", "unrelated installation")
             val id = File(f.root, "no-backup/.logdate_installation_id")
-            assertTrue(id.parentFile.mkdirs())
+            assertTrue(id.parentFile?.mkdirs() == true)
             Files.createSymbolicLink(id.toPath(), File(f.root, "outside-id").toPath())
             assertFailsWith<IllegalStateException> { captureNativePrivacyRepairInventory(f.context) }
         }
@@ -172,7 +172,7 @@ class NativePrivacyRepairFileCollectionTest {
             value: String,
         ): File =
             File(root, path).apply {
-                parentFile.mkdirs()
+                parentFile?.mkdirs()
                 writeText(value)
             }
 

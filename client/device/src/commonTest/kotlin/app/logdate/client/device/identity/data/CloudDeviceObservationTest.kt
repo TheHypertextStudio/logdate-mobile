@@ -124,7 +124,7 @@ class CloudDeviceObservationTest {
                 runCurrent()
                 assertEquals(DeviceListObservation.Refreshing(accountScope, cached), refresh.last())
                 assertTrue(refresh.none { it is DeviceListObservation.Available })
-                release?.complete(Unit)
+                release.complete(Unit)
                 runCurrent()
                 assertEquals(DeviceListObservation.Failed(accountScope, cached), refresh.last())
                 second.cancel()
@@ -245,7 +245,7 @@ class CloudDeviceObservationTest {
                 sessions.saveSession(UserSession("rotated-access", "refresh-a", "account-a"))
                 runCurrent()
                 assertEquals(DeviceListObservation.Refreshing(accountScope, cached), events.last())
-                release?.complete(Unit)
+                release.complete(Unit)
                 runCurrent()
                 assertEquals(DeviceListObservation.Available(accountScope, cached), events.last())
             }

@@ -4,7 +4,6 @@ import android.graphics.Color
 import android.os.Build
 import android.os.SystemClock
 import android.view.WindowInsets
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -48,7 +47,7 @@ class PlacesSheetGestureE2ETest {
                 ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
                     scenario.onActivity { activity ->
                         // Match MainActivity: unspecified input mode can pan this tooling Activity.
-                        activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                        activity.window.matchMainActivitySoftInputMode()
                         activity.enableEdgeToEdge(
                             SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
                             SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),

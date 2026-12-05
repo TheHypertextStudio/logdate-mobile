@@ -22,18 +22,18 @@ class WatchRemovalFilesTest {
                     "identity_recovery_device/account_key_backup",
                 ).map { name ->
                     files.resolve(name).apply {
-                        parentFile.mkdirs()
+                        parentFile?.mkdirs()
                         writeText("private")
                     }
                 }
             val cached =
                 cache.resolve("watch-window-bodies/body").apply {
-                    parentFile.mkdirs()
+                    parentFile?.mkdirs()
                     writeText("private")
                 }
             val databaseRecovery =
                 files.resolve("db_recovery/passphrase_backup").apply {
-                    parentFile.mkdirs()
+                    parentFile?.mkdirs()
                     writeText("database key")
                 }
 

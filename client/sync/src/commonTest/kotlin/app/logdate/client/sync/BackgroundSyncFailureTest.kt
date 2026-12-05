@@ -8,6 +8,7 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
@@ -25,6 +26,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
 /** Background sync keeps running after a failure, reports it, and stops quietly when cancelled. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class BackgroundSyncFailureTest {
     @Test
     fun `a failed debounced sync leaves later triggers running`() =
