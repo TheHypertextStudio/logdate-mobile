@@ -145,6 +145,10 @@ jobs:
   managed-startup:
     name: Verify restored startup and journal compatibility on managed devices
     # Studio platform gap (logdate-web docs/ci.md): x86_64 Android emulators need KVM and sudo.
+    # A job's implicit success() also looks at the jobs its needs depend on, so the skipped changes
+    # job (CI calls this workflow only for the merge queue and main) would skip it. Check the one job
+    # it uses instead.
+    if: ${{ !cancelled() && needs.native-apks.result == 'success' }}
     runs-on: ubuntu-latest
     needs: native-apks
     timeout-minutes: 40
@@ -430,6 +434,7 @@ jobs:
   native-transfer-scenarios:
     name: Managed native restore (${{ matrix.scenario }})
     # Studio platform gap (logdate-web docs/ci.md): x86_64 Android emulators need KVM and sudo.
+    if: ${{ !cancelled() && needs.native-apks.result == 'success' }}
     runs-on: ubuntu-latest
     needs: native-apks
     timeout-minutes: 75
@@ -660,7 +665,7 @@ jobs:
     # on emulator install and backup-transport setup rather than app behavior, and would stall every
     # merge. It still runs on main and on ready harness pull requests. Return it to the queue once it passes
     # 10 main runs in a row.
-    if: ${{ github.event_name != 'merge_group' }}
+    if: ${{ !cancelled() && needs.native-apks.result == 'success' && github.event_name != 'merge_group' }}
     # Studio platform gap (logdate-web docs/ci.md): x86_64 Android emulators need KVM and sudo.
     runs-on: ubuntu-latest
     needs: native-apks

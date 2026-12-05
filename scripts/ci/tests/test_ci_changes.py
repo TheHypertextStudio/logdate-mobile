@@ -1,5 +1,6 @@
 import importlib.util
 import pathlib
+import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -94,6 +95,25 @@ class RestoreWorkflowPathsTest(unittest.TestCase):
         caller = ci[ci.index("\n  restore:\n"):]
         caller = caller[: caller.index("secrets: inherit")]
         self.assertTrue(permission_lines(called) <= permission_lines(caller))
+
+    def test_restore_jobs_do_not_inherit_the_skipped_changes_job(self):
+        # An implicit success() looks at every job up the needs chain, so on the merge queue and main,
+        # where the changes job skips, any job without an explicit status check would skip too.
+        text = (ROOT / ".github/workflows/native-restore-acceptance.yml").read_text()
+        jobs = text[text.index("\njobs:\n"):]
+        blocks = re.split(r"\n  (?=[a-z0-9-]+:\n)", jobs)[1:]
+        checked = 0
+        for block in blocks:
+            name = block.split(":", 1)[0]
+            header = block.split("\n    steps:", 1)[0]
+            if name == "changes" or "\n    needs:" not in header:
+                continue
+            checked += 1
+            with self.subTest(job=name):
+                condition = re.search(r"\n    if: (.*)", header)
+                self.assertIsNotNone(condition)
+                self.assertRegex(condition.group(1), r"!cancelled\(\)|always\(\)")
+        self.assertGreaterEqual(checked, 5)
 
 
 def permission_lines(text):
