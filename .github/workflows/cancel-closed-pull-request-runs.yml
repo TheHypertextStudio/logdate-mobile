@@ -42,6 +42,8 @@ jobs:
               --jq '.workflow_runs[] | "\(.id)\t\(.name)"'
           done | sort -u | while IFS=$'\t' read -r run name; do
             echo "Cancelling $name ($run)"
-            gh api -X POST "repos/$REPOSITORY/actions/runs/$run/cancel" >/dev/null \
+            # force-cancel also stops `if: always()` jobs such as `required`, which a plain cancel
+            # still queues for a runner.
+            gh api -X POST "repos/$REPOSITORY/actions/runs/$run/force-cancel" >/dev/null \
               || echo "::warning::$name ($run) could not be cancelled"
           done
