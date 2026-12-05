@@ -3,6 +3,8 @@ package app.logdate.client.e2e
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -65,7 +67,8 @@ class DraftsE2ETest {
     private val composeRule = createAndroidComposeRule<EditorActivity>()
 
     @get:Rule
-    val ruleChain: RuleChain = RuleChain.outerRule(koinRule).around(composeRule)
+    val ruleChain: RuleChain =
+        RuleChain.outerRule(koinRule).around(composeRule).around(ComposeFailureEvidenceRule(composeRule))
 
     /**
      * Test: Write content → save → verify draft is cleaned up.
@@ -302,6 +305,11 @@ class DraftsE2ETest {
         }
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithContentDescription(ENTRY_OPTIONS).fetchSemanticsNodes().isNotEmpty()
+        }
+        // Like the other entry tests, act only once the page has settled: its capture tools turn
+        // enabled when the entrance finishes, and a slow emulator can take seconds to get there.
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodes(hasContentDescription(WRITE) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithContentDescription(ENTRY_OPTIONS).performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
