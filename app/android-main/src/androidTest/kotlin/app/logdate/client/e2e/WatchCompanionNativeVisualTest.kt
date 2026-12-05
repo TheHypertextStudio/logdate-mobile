@@ -15,10 +15,11 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
@@ -51,7 +52,7 @@ class WatchCompanionNativeVisualTest {
                     )
         }
 
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>(effectContext = systemMotionScale)
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>(ComposeUiTestConfig(effectContext = systemMotionScale))
 
     @Test(timeout = 120_000)
     fun todayPreviewRendersTheNativeTileWithoutPhoneActions() {
