@@ -107,9 +107,12 @@ class UiFlowRecordingTest {
             await(By.text("Personal"), "the Settings list")
             hold(2_000)
             // Settings is one list; scroll through every group to its end.
-            // A slow drag moves this list only a row or two, so each step is a short fling.
+            // A slow drag moves this list only a row or two, so each step is a short fling. About
+            // LogDate is composed just before it scrolls into view, so keep going a little past it.
+            var swipesPastEnd = 0
             for (page in 0 until 24) {
-                if (device.hasObject(By.text("About LogDate"))) break
+                if (device.hasObject(By.text("About LogDate"))) swipesPastEnd++
+                if (swipesPastEnd > 2) break
                 swipeVertically(fromY = device.displayHeight * 4 / 5, toY = device.displayHeight / 5, steps = 12)
                 hold(600)
             }
