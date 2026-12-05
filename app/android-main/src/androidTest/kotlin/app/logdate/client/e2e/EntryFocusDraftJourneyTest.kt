@@ -172,7 +172,14 @@ class EntryFocusDraftJourneyTest {
                     }
                     compose.mainClock.autoAdvance = false
                     compose.onNodeWithContentDescription("Handwrite").performClick()
-                    compose.mainClock.advanceTimeBy(64)
+                    // Start the gesture once the page shows handwriting, while it is still expanding. A
+                    // fixed 64 ms sometimes began it before the tap reached the page at all.
+                    val handwriting = hasTestTag("handwriting_preview") or hasTestTag("handwriting_canvas")
+                    var frames = 0
+                    while (compose.onAllNodes(handwriting).fetchSemanticsNodes().isEmpty()) {
+                        check(++frames <= HANDWRITE_ARRIVAL_FRAMES) { "Handwrite did not open handwriting on the page" }
+                        compose.mainClock.advanceTimeBy(16)
+                    }
                     predictiveBack(scenario, "02e-back-cancel-during-expansion", commit = false)
                     compose.onNodeWithTag("entry_mode_focus").assertIsDisplayed()
                     waitForKeyboard(scenario, visible = false)
@@ -373,5 +380,10 @@ class EntryFocusDraftJourneyTest {
             compose.onNodeWithTag("editor_text_input").performClick()
             compose.waitUntil(10_000) { keyboardMatches() }
         }
+    }
+
+    private companion object {
+        /** Half a second of frames for the Handwrite tap to put handwriting on the page. */
+        const val HANDWRITE_ARRIVAL_FRAMES = 30
     }
 }
