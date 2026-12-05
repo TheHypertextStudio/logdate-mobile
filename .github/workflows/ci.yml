@@ -497,7 +497,7 @@ jobs:
             -format '{{range $err := .}}::error file={{$err.Filepath}},line={{$err.Line}},col={{$err.Column}},title=actionlint {{$err.Kind}}::{{$err.Message}}\n{{end}}'
 
       - name: Test the shared CI scripts
-        run: python3 -B -m unittest scripts/ci/tests/test_studio_route.py scripts/ci/tests/test_warnings_gate.py
+        run: python3 -B -m unittest scripts/ci/tests/test_studio_route.py scripts/ci/tests/test_warnings_gate.py scripts/ci/tests/test_macrobenchmark_summary.py
 
   # The one check branch rules require (logdate-web docs/ci.md, "Hands-off merging"). It fails
   # unless every job it needs succeeded, so a skipped check never counts as a pass, and adding a job

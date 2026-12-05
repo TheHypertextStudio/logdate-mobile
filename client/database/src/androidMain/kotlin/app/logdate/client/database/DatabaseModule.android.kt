@@ -1,5 +1,6 @@
 package app.logdate.client.database
 
+import android.os.Trace
 import app.logdate.client.database.encryption.DatabasePassphraseProvider
 import app.logdate.client.database.encryption.PassphraseBackupStore
 import app.logdate.client.device.restore.NativeJournalRestoreAuthority
@@ -36,6 +37,7 @@ actual val databaseModule: Module =
 
             Napier.i("Startup: encrypted database initialization starting")
 
+            Trace.beginSection(OPEN_JOURNAL_TRACE_SECTION)
             runCatching {
                 runBlocking {
                     openDatabaseAfterNativeRestoreCheck(
@@ -92,6 +94,9 @@ actual val databaseModule: Module =
                         opened.database
                     }
                 }
+            }.also {
+                // runCatching holds every outcome, so the section always ends on this thread.
+                Trace.endSection()
             }.onFailure { error ->
                 startupMonitor.markRecoveryRequired(error)
                 Napier.e("Startup: encrypted database unavailable; journal access is paused", error)
@@ -99,6 +104,12 @@ actual val databaseModule: Module =
         }
         includes(daosModule)
     }
+
+/**
+ * Names the encrypted journal's startup open in system traces, so benchmarks can measure how long
+ * everything that reads the journal waits after a cold start.
+ */
+const val OPEN_JOURNAL_TRACE_SECTION = "LogDate.openJournal"
 
 internal fun retainedDatabaseNeedsExistingKey(
     file: java.io.File,

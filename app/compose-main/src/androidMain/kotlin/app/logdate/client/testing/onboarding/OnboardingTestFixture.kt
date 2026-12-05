@@ -1,6 +1,9 @@
 package app.logdate.client.testing.onboarding
 
+import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import app.logdate.client.datastore.SessionStorage
 import app.logdate.client.datastore.UserSession
 import app.logdate.client.domain.dayboundary.DayBoundarySettingsRepository
@@ -48,6 +51,23 @@ internal fun selectOnboardingTestFixture(
         intentFixture != null -> intentFixture
         else -> processFixture
     }
+
+/** Manifest flag that only the never-shipped `benchmark` build type turns on. */
+private const val ACCEPTS_TEST_FIXTURES_METADATA = "app.logdate.acceptsTestFixtures"
+
+/**
+ * Whether this install honors test fixtures in launch intents: every debuggable build, plus the
+ * profileable `benchmark` build, which macrobenchmarks must start past onboarding.
+ */
+fun Context.acceptsTestFixtures(): Boolean {
+    if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) return true
+    return runCatching {
+        packageManager
+            .getApplicationInfo(packageName, PackageManager.GET_META_DATA)
+            .metaData
+            ?.getBoolean(ACCEPTS_TEST_FIXTURES_METADATA, false) == true
+    }.getOrDefault(false)
+}
 
 // The app/android-main androidTest suites launch past onboarding with it; tests are not roots.
 @Suppress(names = ["unused"])

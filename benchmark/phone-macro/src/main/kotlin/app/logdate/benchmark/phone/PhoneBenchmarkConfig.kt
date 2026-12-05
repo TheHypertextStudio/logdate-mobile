@@ -3,9 +3,11 @@ package app.logdate.benchmark.phone
 import android.content.Intent
 import android.net.Uri
 import androidx.benchmark.macro.MacrobenchmarkScope
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import java.io.File
 
 internal object PhoneBenchmarkConfig {
     const val PACKAGE_NAME = "studio.hypertext.logdate"
@@ -19,7 +21,27 @@ internal object PhoneBenchmarkConfig {
     private const val EDITOR_SAVE_ACCESSIBILITY = "editor_save_button"
     private const val ONBOARDING_START_ACCESSIBILITY = "onboarding_start_get_started"
     private const val SEARCH_RESULT_TIMEOUT_MS = 5_000L
+    private const val AMBIENT_PROMPT_TARGET_EXTRA = "ambient_prompt_target"
+    private const val AMBIENT_PROMPT_NEW_ENTRY = "new_entry"
+    private const val HOME_SEARCH_HINT = "Search your log"
+    private const val HOME_AFTER_BACK_TIMEOUT_MS = 30_000L
+    private const val HOME_POLL_MS = 1_000L
+    private const val KEYBOARD_WAIT_MS = 8_000L
+    private const val KEYBOARD_POLL_MS = 250L
+    private const val KEYBOARD_HIDE_WAIT_MS = 3_000L
+    private const val KEYBOARD_CLOSE_ATTEMPTS = 2
+    private const val EDITOR_WRITE_TOOL = "Write"
+    private const val EDITOR_CLOSE = "Close"
+    private const val EDITOR_RETURN_TO_ENTRY = "Return to entry"
+    private const val EDITOR_READY_TIMEOUT_MS = 45_000L
+    private const val EDITOR_STABLE_MS = 1_500L
+    private const val EDITOR_SETTLE_ATTEMPTS = 3
+    private const val APP_NAME = "LogDate"
+    private const val SYSTEM_DIALOG_TIMEOUT_MS = 5_000L
+    private const val ADDITIONAL_OUTPUT_ARGUMENT = "additionalTestOutputDir"
     private const val PROCESS_TERMINATION_TIMEOUT_MS = 2_000L
+    private const val STOP_ATTEMPTS = 5
+    private const val STOPPED_SETTLE_MS = 1_500L
     private const val EDITOR_ENTRY_TILE_X_DIVISOR = 4
     private const val EDITOR_ENTRY_TILE_Y_PERCENT = 40
 
@@ -46,6 +68,150 @@ internal object PhoneBenchmarkConfig {
                 }
             },
         )
+    }
+
+    /** Opens the editor on a fresh entry the way a capture notification does, with Home beneath it. */
+    fun MacrobenchmarkScope.startEditorFromNotification(fixture: String) {
+        startActivityAndWait(
+            Intent(Intent.ACTION_MAIN).apply {
+                setClassName(PACKAGE_NAME, MAIN_ACTIVITY)
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(AMBIENT_PROMPT_TARGET_EXTRA, AMBIENT_PROMPT_NEW_ENTRY)
+                putExtra(ONBOARDING_FIXTURE_EXTRA, fixture)
+            },
+        )
+        device.waitForIdle()
+        dismissEmulatorSystemDialog(device)
+        check(!device.hasObject(By.text(HOME_SEARCH_HINT))) {
+            val evidence = saveScreenEvidence(device, "home-instead-of-editor")
+            "The notification intent opened Home instead of the editor; screen saved as $evidence"
+        }
+        settleEditorOnEntry()
+    }
+
+    /**
+     * Brings the editor to the entry itself, where one Back leaves for Home. A new entry can open
+     * straight into writing, with or without the keyboard, depending on how quickly its preferred
+     * mode arrives, and each of those states takes another Back.
+     */
+    private fun MacrobenchmarkScope.settleEditorOnEntry() {
+        check(device.wait(Until.hasObject(By.desc(EDITOR_WRITE_TOOL).enabled(true)), EDITOR_READY_TIMEOUT_MS)) {
+            val evidence = saveScreenEvidence(device, "editor-not-ready")
+            "The editor's capture tools never became ready; screen saved as $evidence"
+        }
+        repeat(EDITOR_SETTLE_ATTEMPTS) {
+            closeKeyboard()
+            device.findObject(By.desc(EDITOR_RETURN_TO_ENTRY))?.click()
+            val onEntry = device.wait(Until.hasObject(By.desc(EDITOR_CLOSE)), DEFAULT_WAIT_TIMEOUT_MS)
+            if (onEntry && !device.wait(Until.hasObject(By.desc(EDITOR_RETURN_TO_ENTRY)), EDITOR_STABLE_MS)) return
+        }
+        error("The editor never settled on the entry; screen saved as ${saveScreenEvidence(device, "editor-not-on-entry")}")
+    }
+
+    /** Waits for Home's search bar after a launch, answering emulator dialogs that cover it. */
+    fun MacrobenchmarkScope.waitForHome() {
+        val deadline = System.currentTimeMillis() + HOME_AFTER_BACK_TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            if (device.wait(Until.hasObject(By.text(HOME_SEARCH_HINT)), HOME_POLL_MS)) return
+            dismissEmulatorSystemDialog(device)
+        }
+        error("Home did not appear; screen saved as ${saveScreenEvidence(device, "home-missing")}")
+    }
+
+    /** Opens unified search from Home's search bar and returns to Home. */
+    fun MacrobenchmarkScope.visitSearchFromHomeBar() {
+        device.findObject(By.text(HOME_SEARCH_HINT))?.click() ?: error("Home's search bar is missing")
+        check(device.wait(Until.gone(By.text(HOME_SEARCH_HINT)), DEFAULT_WAIT_TIMEOUT_MS)) {
+            "Search did not open; screen saved as ${saveScreenEvidence(device, "search-missing")}"
+        }
+        device.waitForIdle()
+        while (!device.hasObject(By.text(HOME_SEARCH_HINT))) {
+            device.pressBack()
+            if (device.wait(Until.hasObject(By.text(HOME_SEARCH_HINT)), DEFAULT_WAIT_TIMEOUT_MS)) break
+            check(device.currentPackageName == PACKAGE_NAME) { "Back from search left the app" }
+        }
+    }
+
+    /**
+     * Presses Back once and waits for Home's search bar. [startEditorFromNotification] has already
+     * left writing and closed the keyboard, so this Back is the one that leaves the editor.
+     */
+    fun MacrobenchmarkScope.leaveEditorForHome() {
+        dismissEmulatorSystemDialog(device)
+        device.pressBack()
+        val deadline = System.currentTimeMillis() + HOME_AFTER_BACK_TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            if (device.wait(Until.hasObject(By.text(HOME_SEARCH_HINT)), HOME_POLL_MS)) return
+            dismissEmulatorSystemDialog(device)
+        }
+        val evidence = saveScreenEvidence(device, "home-missing-after-back")
+        error("Home did not appear within ${HOME_AFTER_BACK_TIMEOUT_MS}ms of Back from the editor; screen saved as $evidence")
+    }
+
+    /**
+     * Closes the soft keyboard the editor may focus on open. The keyboard can arrive seconds after
+     * the editor on a hosted emulator, so this waits for it.
+     */
+    private fun MacrobenchmarkScope.closeKeyboard() {
+        val deadline = System.currentTimeMillis() + KEYBOARD_WAIT_MS
+        while (!isKeyboardShown()) {
+            if (System.currentTimeMillis() > deadline) return
+            Thread.sleep(KEYBOARD_POLL_MS)
+        }
+        // A slow emulator can take seconds to hide the keyboard or miss the first Back.
+        repeat(KEYBOARD_CLOSE_ATTEMPTS) {
+            device.pressBack()
+            if (waitForKeyboardHidden()) return
+        }
+        error("The keyboard stayed open; screen saved as ${saveScreenEvidence(device, "keyboard-open")}")
+    }
+
+    private fun MacrobenchmarkScope.waitForKeyboardHidden(): Boolean {
+        val deadline = System.currentTimeMillis() + KEYBOARD_HIDE_WAIT_MS
+        while (isKeyboardShown()) {
+            if (System.currentTimeMillis() > deadline) return false
+            Thread.sleep(KEYBOARD_POLL_MS)
+        }
+        return true
+    }
+
+    private fun MacrobenchmarkScope.isKeyboardShown(): Boolean =
+        device.executeShellCommand("dumpsys input_method").lineSequence().any { "mInputShown=true" in it }
+
+    /**
+     * Answers "Wait" on a hosted emulator's own "System UI isn't responding"-style dialog, which
+     * otherwise takes the Back presses meant for LogDate. A dialog about LogDate itself stays up, so
+     * an app hang still fails the benchmark with the dialog on screen.
+     */
+    fun dismissEmulatorSystemDialog(device: UiDevice) {
+        val title = device.findObject(By.pkg("android").res("android:id/alertTitle")) ?: return
+        val text = title.text.orEmpty()
+        if (text.contains(APP_NAME)) return
+        val action =
+            device.findObject(By.pkg("android").res("android:id/aerr_wait"))
+                ?: device.findObject(By.pkg("android").res("android:id/aerr_close"))
+                ?: return
+        action.click()
+        device.wait(Until.gone(By.pkg("android").res("android:id/alertTitle")), SYSTEM_DIALOG_TIMEOUT_MS)
+    }
+
+    /**
+     * Saves a screenshot and the window hierarchy where the managed device collects additional test
+     * output, and returns their base name, so a failed journey shows what was on screen.
+     */
+    fun saveScreenEvidence(
+        device: UiDevice,
+        name: String,
+    ): String {
+        val directory =
+            InstrumentationRegistry.getArguments().getString(ADDITIONAL_OUTPUT_ARGUMENT)?.let(::File)
+                ?: return "nowhere (no $ADDITIONAL_OUTPUT_ARGUMENT)"
+        directory.mkdirs()
+        val base = "$name-${System.currentTimeMillis()}"
+        device.takeScreenshot(File(directory, "$base.png"))
+        File(directory, "$base.xml").outputStream().use { device.dumpWindowHierarchy(it) }
+        return base
     }
 
     fun MacrobenchmarkScope.openSearchFromHome() {
@@ -146,6 +312,19 @@ internal object PhoneBenchmarkConfig {
         ) {
             "Fresh onboarding did not reach the landing screen"
         }
+    }
+
+    /**
+     * Force-stops the app until its process stays gone. Something on a hosted emulator can start
+     * the process again within a second of a stop, and a cold start then refuses to measure.
+     */
+    fun MacrobenchmarkScope.stopAppUntilItStaysStopped() {
+        repeat(STOP_ATTEMPTS) {
+            device.executeShellCommand("am force-stop $PACKAGE_NAME")
+            Thread.sleep(STOPPED_SETTLE_MS)
+            if (device.executeShellCommand("pidof $PACKAGE_NAME").isBlank()) return
+        }
+        error("$PACKAGE_NAME kept restarting after force-stop")
     }
 
     fun stopAppProcess(device: UiDevice) {
