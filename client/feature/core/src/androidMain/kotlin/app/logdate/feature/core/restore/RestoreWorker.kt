@@ -171,7 +171,7 @@ class RestoreWorker(
                 } catch (_: java.util.zip.ZipException) {
                     return invalidArchive()
                 }
-            zip.use { return restoreArchive(attempt, file, it, label) }
+            zip.use { return restoreArchive(attempt, file, ownsFile = retained == null, it, label) }
         } finally {
             if (retained == null) file.delete()
             if (sourceAccepted || sourceRejected) sourceUri?.let(::deleteOwnedSource)
@@ -181,6 +181,7 @@ class RestoreWorker(
     private suspend fun restoreArchive(
         attempt: Attempt,
         file: File,
+        ownsFile: Boolean,
         zip: ZipFile,
         label: String,
     ): Result {
@@ -200,7 +201,7 @@ class RestoreWorker(
             }
         nativeValidationResult(attempt.native)?.let { return it }
         check(currentArchiveRecoveryScope(getKoin()) == attempt.scope) { "Archive recovery account changed" }
-        val record = store.begin(recoveryId, attempt.scope, file, ImportOptions(includeDrafts, includeMedia), label)
+        val record = store.begin(recoveryId, attempt.scope, file, ImportOptions(includeDrafts, includeMedia), label, takeSource = ownsFile)
         if (store.read(recoveryId)?.pausedByUser == true) return Result.success()
         if (attempt.previous != null && attempt.replacement) store.replaceSource(recoveryId, file, id.toString())
         sourceAccepted = true
