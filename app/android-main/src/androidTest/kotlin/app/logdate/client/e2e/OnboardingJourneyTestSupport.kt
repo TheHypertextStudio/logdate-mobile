@@ -2,6 +2,7 @@ package app.logdate.client.e2e
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
@@ -167,10 +168,24 @@ internal fun <A : ComponentActivity> SemanticsNodeInteraction.captureStepScreens
     val context = composeRule.activity
     val outputDir = File(context.getExternalFilesDir("test-artifacts"), "onboarding/$testName").apply { mkdirs() }
     val outputFile = File(outputDir, stepName)
+    // A busy hosted emulator can time out a single window copy; the evidence is worth another try.
+    var image: ImageBitmap? = null
+    var attempt = 1
+    while (image == null) {
+        try {
+            image = captureToImage()
+        } catch (failure: RuntimeException) {
+            // Compose's PixelCopyException is internal, so it is recognized by name.
+            if (failure::class.simpleName != "PixelCopyException" || attempt++ >= SCREENSHOT_ATTEMPTS) throw failure
+            composeRule.waitForIdle()
+        }
+    }
     outputFile.outputStream().use { stream ->
-        captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)
+        image.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)
     }
 }
+
+private const val SCREENSHOT_ATTEMPTS = 3
 
 internal class OnboardingFakeUserStateRepository : UserStateRepository {
     private val _userData = MutableStateFlow(UserData())
