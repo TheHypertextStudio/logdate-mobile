@@ -190,3 +190,29 @@ class MainFirstTests(unittest.TestCase):
     def test_a_paused_run_whose_required_job_reported_still_resumes(self):
         jobs = [hosted(status="completed", steps=[]), hosted(status="completed", name="required", steps=[{}])]
         self.assertTrue(watchdog.should_resume(pr_run(conclusion="cancelled"), jobs, True, NOW))
+
+
+class FakeGitHub:
+    """Answers the watchdog's reads from canned runs and jobs, and records its writes."""
+
+    def __init__(self, runs: list[dict], jobs: dict[int, list[dict]]) -> None:
+        self.runs, self.jobs, self.posts = runs, jobs, []
+
+    def request(self, method, path, body=None):
+        self.posts.append(path)
+
+    def paged(self, path, key):
+        if "/jobs" in path:
+            return self.jobs[int(path.split("/runs/")[1].split("/")[0])]
+        status = re.search(r"status=(\w+)", path)
+        return [run for run in self.runs if status and run.get("status") == status.group(1)]
+
+
+class PauseTests(unittest.TestCase):
+    def test_a_paused_run_is_force_cancelled_so_its_required_job_never_queues(self):
+        main = pr_run("push", "main") | {"id": 1, "name": "CI", "status": "queued", "path": ".github/workflows/ci.yml@main"}
+        pr = pr_run() | {"id": 2, "name": "CI", "status": "queued", "path": ".github/workflows/ci.yml@feature"}
+        jobs = {1: [hosted()], 2: [hosted(status="completed", name="route / Choose runners", steps=[{}]), hosted()]}
+        gh = FakeGitHub([main, pr], jobs)
+        self.assertTrue(watchdog.main_first(gh, "org", ["repo"], NOW))
+        self.assertEqual(gh.posts, ["/repos/org/repo/actions/runs/2/force-cancel"])
