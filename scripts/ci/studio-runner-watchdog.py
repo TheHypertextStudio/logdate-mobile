@@ -145,8 +145,13 @@ def is_public(run: dict) -> bool:
 
 
 def is_route(job: dict) -> bool:
-    """The route job only picks runners, so it doesn't count as work a run has started."""
-    return job.get("name", "").startswith("route")
+    """Is this a job that doesn't count as work a run has started?
+
+    The route job only picks runners. The `required` job runs even in a cancelled run, because it
+    reports with `if: always()`, so its steps say nothing about whether the run did any work.
+    """
+    name = job.get("name", "")
+    return name.startswith("route") or name == "required"
 
 
 def is_main_run(run: dict) -> bool:
