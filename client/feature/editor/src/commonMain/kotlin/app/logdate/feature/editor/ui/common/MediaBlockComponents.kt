@@ -56,6 +56,11 @@ fun OverlayCaptionField(
     onCaptionChanged: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Value-based on purpose: the caption belongs to the editor's block state and returns through
+    // the update callback, so a TextFieldState here would need two-way syncing that can drop
+    // keystrokes when an older caption arrives. Moving the caption's TextFieldState into the block
+    // state unblocks it, with the markdown styling as an OutputTransformation.
+    @Suppress("DEPRECATION")
     BasicTextField(
         value = caption,
         visualTransformation = rememberInlineMarkdownVisualTransformation(),
