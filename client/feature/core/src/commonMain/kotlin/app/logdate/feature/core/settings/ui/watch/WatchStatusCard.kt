@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui.watch
@@ -17,8 +18,9 @@ import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -171,7 +173,7 @@ private fun LookingForWatch() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+        LoadingIndicator(modifier = Modifier.size(24.dp))
         Text(
             text = stringResource(Res.string.watch_loading),
             style = MaterialTheme.typography.bodyMedium,
@@ -207,7 +209,7 @@ private fun SettingUpStatus(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                LoadingIndicator(modifier = Modifier.size(32.dp))
                 Text(
                     text = stringResource(Res.string.watch_association_pending),
                     style = MaterialTheme.typography.titleMedium,
@@ -229,7 +231,7 @@ private fun SettingUpStatus(
                 description = copy.description,
             ) {
                 if (copy.action == null) {
-                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    LoadingIndicator(modifier = Modifier.size(32.dp))
                 } else {
                     Button(onClick = onBeginAssociation) { Text(copy.action) }
                 }

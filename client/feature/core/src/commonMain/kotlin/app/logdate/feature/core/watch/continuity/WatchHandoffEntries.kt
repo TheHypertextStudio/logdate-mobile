@@ -1,7 +1,10 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package app.logdate.feature.core.watch.continuity
 
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -94,7 +97,7 @@ fun EntryProviderScope<NavKey>.watchHandoffEntries(
             }
         }
         SettingsScaffold(title = stringResource(Res.string.watch_handoff_title), onBack = onBack) {
-            item { if (state == WatchHandoffUiState.Waiting) CircularProgressIndicator() }
+            item { if (state == WatchHandoffUiState.Waiting) LoadingIndicator() }
             item {
                 Text(
                     when (state) {

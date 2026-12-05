@@ -31,11 +31,11 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material.icons.rounded.WatchOff
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -259,9 +259,8 @@ fun WatchDiagnosticsContent(
                     onBack = onBack,
                     actions = {
                         if (busy) {
-                            CircularProgressIndicator(
+                            LoadingIndicator(
                                 modifier = Modifier.padding(end = Spacing.md).size(20.dp),
-                                strokeWidth = 2.dp,
                             )
                         } else {
                             IconButton(onClick = checkWithHaptic) {
