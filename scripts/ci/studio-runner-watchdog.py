@@ -193,7 +193,7 @@ def should_resume(run: dict, jobs: list[dict], newest: bool, now: dt.datetime) -
     """Is this a run that was paused for the default branch and should run now?
 
     A paused run is a cancelled public pull request run on its first attempt, from the last
-    RESUME_HOURS, none of whose jobs but the route job ran, and still the newest run of its workflow
+    RESUME_HOURS, none of whose jobs but the route job did work before the cancel, and still the newest run of its workflow
     for its branch. A run cancelled because a newer commit superseded it is never the newest.
     """
     if not is_public(run) or run.get("event") != "pull_request" or run.get("run_attempt", 1) != 1:
@@ -203,7 +203,22 @@ def should_resume(run: dict, jobs: list[dict], newest: bool, now: dt.datetime) -
     if now - parse_time(run["created_at"]) > dt.timedelta(hours=RESUME_HOURS):
         return False
     work = [job for job in jobs if not is_route(job)]
-    return bool(work) and not any(job.get("steps") for job in work)
+    return bool(work) and not any(ran_before_cancel(job, jobs) for job in work)
+
+
+def ran_before_cancel(job: dict, jobs: list[dict]) -> bool:
+    """Did this job do work before its run was cancelled?
+
+    A plain cancel still starts every `if: always()` aggregator, such as `required`, "Exercise
+    Android native restore and quota on emulators" or "Acceptance record", once the jobs it needs
+    are cancelled. Its steps start after the cancel, so they aren't work the run lost. The cancel
+    time is when the first cancelled job finished.
+    """
+    if not job.get("steps"):
+        return False
+    cancels = [parse_time(other["completed_at"]) for other in jobs
+               if other.get("conclusion") == "cancelled" and other.get("completed_at")]
+    return not cancels or parse_time(job["started_at"]) < min(cancels)
 
 
 def should_rerun(run: dict) -> bool:
