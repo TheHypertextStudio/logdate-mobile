@@ -4,11 +4,11 @@ import android.content.Context
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -100,16 +100,17 @@ class AudioRecordingE2ETest {
     private val composeRule = createAndroidComposeRule<EditorActivity>()
 
     @get:Rule
-    val ruleChain: RuleChain = RuleChain.outerRule(koinRule).around(composeRule)
+    val ruleChain: RuleChain = RuleChain.outerRule(koinRule).around(composeRule).around(ComposeFailureEvidenceRule(composeRule))
 
     @Test
     fun `record audio shows duration in block`() {
         // The row of ways to add something comes in once the entry has loaded.
+        // The tools ignore taps until their entrance settles, so wait for Voice to be enabled.
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithContentDescription(VOICE).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodes(hasContentDescription(VOICE) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithContentDescription(VOICE).performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
+        composeRule.onNode(hasContentDescription(VOICE) and isEnabled()).performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithTag("audio_record_start_button").fetchSemanticsNodes().isNotEmpty() ||
                 composeRule.onAllNodesWithText("Finish").fetchSemanticsNodes().isNotEmpty()
         }

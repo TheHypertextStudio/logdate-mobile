@@ -102,6 +102,10 @@ internal fun ComposeTestRule.assertPlaybackMovesToHeadphones(routes: TwoPlayback
         .assertHasClickAction()
         .performClick()
 
+    // The sheet opens in its own window, which can take a few frames on a slow emulator.
+    waitUntil(timeoutMillis = 5_000) {
+        onAllNodesWithTag(MediaDeviceSelectorTags.sheet(AUDIO_OUTPUT)).fetchSemanticsNodes().isNotEmpty()
+    }
     onNodeWithTag(MediaDeviceSelectorTags.sheet(AUDIO_OUTPUT)).assertIsDisplayed()
     onNodeWithTag(MediaDeviceSelectorTags.deviceRow(AUDIO_OUTPUT, TwoPlaybackOutputs.PHONE_SPEAKER_ID))
         .assertIsDisplayed()
