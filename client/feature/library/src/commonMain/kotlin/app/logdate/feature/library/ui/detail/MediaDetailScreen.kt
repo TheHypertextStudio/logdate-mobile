@@ -1,4 +1,5 @@
 @file:Suppress("ktlint:standard:function-naming")
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.library.ui.detail
 
@@ -39,13 +40,14 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -289,7 +291,7 @@ fun MediaDetailContent(
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 when (state) {
                     MediaDetailUiState.Loading -> {
-                        CircularProgressIndicator()
+                        LoadingIndicator()
                     }
 
                     is MediaDetailUiState.Error -> {

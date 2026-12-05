@@ -11,21 +11,23 @@ class ArchiveRecoveryMediaIndex(
     private val paths = mutableMapOf<Triple<String, String?, RecoveryMediaRole>, Pair<String?, String>>()
     private val legacy = mutableMapOf<Pair<String, String>, String>()
     private val checksums =
-        (archive as? RestoreArchiveBundle.V2)
-            ?.bundle
-            ?.mediaInventoryJson
-            ?.let {
-                LenientJson.decodeFromString<ArchiveMediaFile>(it).files.associate { item ->
-                    item.path.value to
-                        item.sha256
-                }
-            }.orEmpty()
+        when (archive) {
+            is RestoreArchiveBundle.V1 -> null
+            is RestoreArchiveBundle.V2 -> archive.bundle.mediaInventoryJson
+            is RestoreArchiveBundle.V3 -> archive.restorable.mediaInventoryJson
+        }?.let {
+            LenientJson.decodeFromString<ArchiveMediaFile>(it).files.associate { item ->
+                item.path.value to
+                    item.sha256
+            }
+        }.orEmpty()
 
     init {
         val bundle =
             when (archive) {
                 is RestoreArchiveBundle.V1 -> archive.bundle
                 is RestoreArchiveBundle.V2 -> archive.bundle.adaptForRestore("", "").legacy
+                is RestoreArchiveBundle.V3 -> archive.restorable.adaptForRestore("", "").legacy
             }
         val json = LenientJson
         val manifest = bundle.mediaManifestJson?.let { json.decodeFromString<ExportMediaManifest>(it) }

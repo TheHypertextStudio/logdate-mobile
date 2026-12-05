@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.common
@@ -27,8 +28,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -212,7 +214,7 @@ internal fun DataTransferProgressCard(
 
             Spacer(modifier = Modifier.height(Spacing.sm))
 
-            LinearProgressIndicator(
+            LinearWavyProgressIndicator(
                 progress = { progressPercent / 100f },
                 modifier =
                     Modifier

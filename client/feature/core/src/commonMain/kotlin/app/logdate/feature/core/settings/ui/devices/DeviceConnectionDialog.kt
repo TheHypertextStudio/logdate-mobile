@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui.devices
@@ -14,8 +15,9 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -62,7 +64,7 @@ internal fun DeviceConnectionDialog(
         modifier = Modifier.testTag("device-connection-dialog").semantics { liveRegion = LiveRegionMode.Polite },
         icon = {
             if (busy) {
-                CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                LoadingIndicator(modifier = Modifier.size(32.dp))
             } else {
                 Icon(
                     imageVector =

@@ -5,8 +5,8 @@ explains what is in it, how to read it, and how the app builds it. It describes 
 
 - **Format 2.1**, the current format written by the shared export pipeline. Readers also accept 2.0.
 - **Format 1.x**, the legacy import-only layout. Restore continues to read versions 1.0 through 1.2.
-- **Format 3.0**, a variant of the 2.x layout that the native Apple app writes and that Android code can
-  write and verify but no export or restore feature uses. See [Format 3.0](#format-30-native-transfer).
+- **Format 3.0**, a variant of the 2.x layout that the native Apple app writes. Android restore reads
+  it, and Android writes it only for the transfer to an iPhone. See [Format 3.0](#format-30-native-transfer).
   **Format 3.1** adds unfinished transcription work to it; the Apple app writes it only when that work
   exists, and Android verifies 3.1 but does not write it.
   See [Format 3.1](#format-31-unfinished-transcription).
@@ -316,9 +316,9 @@ Android code can write and verify. The schema, `NativeArchive3Writer`, `NativeAr
 and the admission reader `NativeArchive3Bundle.read` live in `client/domain`, package
 `restore.archive3`. `NativeJournalTransferSnapshot.writeArchive3` in `client/data` feeds the writer
 from a pinned snapshot of the Android database; only the Android-to-iPhone transfer
-(`NativeIosTransferSender`, run by the backup agent) calls it. The Export feature, cloud
-backup and shared restore neither write nor read 3.0: a reader that supports major `2` refuses it, as
-[Versioning](#versioning) requires. The tests in `client/domain` read archives the native Apple app
+(`NativeIosTransferSender`, run by the backup agent) calls it. The Export feature and cloud backup
+do not write 3.0. Shared restore reads the 3.x versions it pins; see
+[Restoring a native export](#restoring-a-native-export). The tests in `client/domain` read archives the native Apple app
 produced, kept as fixtures, so that Android agrees with its exact bytes.
 
 The layout is the 2.x one: `README.txt`, `manifest.json`, `schema/`, `data/` and `media/`, with the
@@ -340,6 +340,38 @@ that the receiving app can keep what the sending device knew:
   directory.
 
 The schemas are embedded in the archive, as in 2.x.
+
+### Restoring a native export
+
+Android restore (Settings, Export and import) reads a Mac or iPhone export. The person picks either a
+ZIP of the export folder, as Finder's Compress makes it (one folder at the top, with `__MACOSX` and
+`.DS_Store` entries that are ignored), or the folder itself through the system folder picker. A picked
+folder is packed into a ZIP in the app's cache without compressing again, so the retained recovery
+source and media repair work exactly as for a chosen ZIP. Folders copied through another drive may
+hold `._` AppleDouble files; those are ignored too, since no archive path starts with `._`.
+
+`RestoreArchiveReader.read` sends a manifest that declares major `3` to `NativeArchive3Bundle.read`,
+which checks every file against `SHA256SUMS` and the pinned schemas; any other file fails admission.
+`RestoreArchiveReader.canRestore` accepts only the 3.x versions in `NativeArchive3Schemas`, so the
+preview refuses a later minor version instead of failing partway. Originals are streamed while they
+are hashed.
+
+`toRestorableV2` then projects the archive onto the 2.x records and restore applies them with the 2.x
+rules: records merge by ID, the newer `updatedAt` wins, media goes through the inventory's size and
+SHA-256, and a missing original stays recoverable. The projection keeps what the person saw on the
+sending device:
+
+- A note's current text is `nativeText` when present: the text of a text note, the caption otherwise.
+- `updatedAt` is `nativeUpdatedAt` when that key is present, so an edit made on the Mac wins over the
+  source metadata it kept. A note with no `createdAt` takes its time from `nativeDateSeconds`.
+- A draft's `nativeEditedText` replaces the text of the block it names.
+- A journal's creation time is `createdAt`, then `nativeCreatedAtMilliseconds`, then `updatedAt`.
+- Originals are named `original` with no extension, so the importer takes the type from the
+  inventory's `mediaType` and checks it against the file's leading bytes (WAV and QuickTime included).
+
+What is not carried: 3.1 transcription work (the partial transcript stays on its note and Android
+transcribes the recording itself), semantic places (as in 2.x), and any 3.x version not yet pinned,
+such as one that adds handwriting. Location samples belong to the restoring account, as in 2.x.
 
 ### Format 3.1: unfinished transcription
 

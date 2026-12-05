@@ -2,6 +2,7 @@
     "ktlint:standard:function-naming",
     "ktlint:standard:no-wildcard-imports",
 )
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.onboarding.ui
 
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import app.logdate.feature.core.account.CloudAccountOnboardingScreen
 import app.logdate.feature.core.account.CloudAccountOnboardingViewModel
 import app.logdate.ui.step.StepHeroIcon
+import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
 import app.logdate.ui.step.StepSecondaryButton
@@ -97,7 +101,7 @@ fun CloudAccountSetupContent(
         onBack = onBack,
         modifier = modifier.testTag(CLOUD_ACCOUNT_SETUP_ROOT_TAG),
         supportingText = stringResource(Res.string.onboarding_cloud_backup_description),
-        hero = { StepHeroIcon(Icons.Rounded.CloudSync) },
+        hero = { StepHeroIcon(Icons.Rounded.CloudSync, mark = StepMark(MaterialShapes.Puffy)) },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
             StepPrimaryButton(

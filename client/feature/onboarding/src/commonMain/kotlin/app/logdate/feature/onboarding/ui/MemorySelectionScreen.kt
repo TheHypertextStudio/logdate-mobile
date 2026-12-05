@@ -4,7 +4,7 @@
     "ktlint:standard:max-line-length",
 )
 
-@file:OptIn(ExperimentalSharedTransitionApi::class)
+@file:OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.onboarding.ui
 
@@ -47,10 +47,11 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -409,7 +410,7 @@ private fun SharedTransitionScope.MemorySelectionBottomPane(
                                 .padding(vertical = Spacing.xl),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator()
+                        LoadingIndicator()
                     }
                 }
             }
@@ -495,7 +496,7 @@ private fun SharedTransitionScope.MemorySelectionContent(
                             .padding(vertical = Spacing.xl),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator()
+                    LoadingIndicator()
                 }
             }
             return@LazyVerticalStaggeredGrid
@@ -559,7 +560,7 @@ private fun SharedTransitionScope.MemorySelectionContent(
                                 .padding(Spacing.lg),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator()
+                        LoadingIndicator()
                     }
                 }
             }
@@ -806,7 +807,7 @@ private fun SharedTransitionScope.AllMemoriesStaggeredGrid(
                                 .padding(Spacing.lg),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator()
+                        LoadingIndicator()
                     }
                 }
             }

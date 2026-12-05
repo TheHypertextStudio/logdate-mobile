@@ -113,7 +113,7 @@ def read_beats(repository: str, token: str, runs: int) -> dict[str, dt.datetime]
             pairs.append((run, jobs.get("jobs", [])))
         return latest_beats(pairs)
     except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as error:
-        print(f"::warning::Couldn't read the Studio heartbeat: {error}")
+        print(f"::notice::Couldn't read the Studio heartbeat, so pools fall back to hosted runners: {error}")
         return None
 
 
@@ -137,7 +137,7 @@ def main() -> int:
         try:
             private = bool(fetch(f"/repos/{repository}", token).get("private"))
         except (urllib.error.URLError, TimeoutError, ValueError) as error:
-            print(f"::warning::Couldn't read the repository's visibility: {error}")
+            print(f"::notice::Couldn't read the repository's visibility, so it counts as private: {error}")
             private = True
     fork = is_fork_pull_request(event_name, event)
     attempt = int(os.environ.get("GITHUB_RUN_ATTEMPT", "1"))

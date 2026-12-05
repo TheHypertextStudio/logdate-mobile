@@ -1,5 +1,5 @@
 @file:Suppress("ktlint:standard:function-naming")
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.journals.ui.detail
 
@@ -20,7 +20,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
@@ -37,9 +41,12 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.journals.ui.deriveCoverColor
 import app.logdate.ui.LocalNavAnimatedVisibilityScope
 import app.logdate.ui.LocalSharedTransitionScope
+import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.applyStandardContentWidth
 import app.logdate.ui.common.transitions.TransitionKeys
 import app.logdate.ui.handwriting.HandwritingPreview
+import app.logdate.ui.step.StepMark
+import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.toReadableDateShort
 import kotlinx.datetime.TimeZone
@@ -136,20 +143,12 @@ private fun JournalTimelinePane(
 ) {
     Box(modifier = modifier) {
         if (uiState.entries.isEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    stringResource(Res.string.no_entries_in_this_journal_yet),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Spacer(Modifier.height(Spacing.sm))
-                Text(
-                    stringResource(Res.string.journal_empty_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                StatusMessage(
+                    title = stringResource(Res.string.no_entries_in_this_journal_yet),
+                    body = stringResource(Res.string.journal_empty_hint),
+                    icon = Icons.Rounded.AutoStories,
+                    mark = StepMark(MaterialShapes.Cookie6Sided, StepMarkTone.Secondary),
                 )
             }
         } else {

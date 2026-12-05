@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui.watch.v2
@@ -25,11 +26,12 @@ import androidx.compose.material.icons.filled.Troubleshoot
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -279,9 +281,8 @@ fun WatchCompanionPage(
         actions = {
             if (onRefresh != null) {
                 if (refreshing) {
-                    CircularProgressIndicator(
+                    LoadingIndicator(
                         modifier = Modifier.padding(end = Spacing.md).size(20.dp),
-                        strokeWidth = 2.dp,
                     )
                 } else {
                     IconButton(

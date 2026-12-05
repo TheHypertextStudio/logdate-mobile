@@ -55,6 +55,7 @@ fun DataSettingsScreen(
         isRestoreSheetVisible = isRestoreSheetVisible,
         onShowRestoreSheet = restoreViewModel::showRestoreSheet,
         onSelectRestoreFile = restoreViewModel::selectFile,
+        onSelectRestoreFolder = restoreViewModel::selectFolder.takeIf { restoreViewModel.canSelectFolder },
         onUpdateImportOptions = restoreViewModel::updateImportOptions,
         onConfirmImport = restoreViewModel::confirmImport,
         onCancelRestore = restoreViewModel::cancelRestore,

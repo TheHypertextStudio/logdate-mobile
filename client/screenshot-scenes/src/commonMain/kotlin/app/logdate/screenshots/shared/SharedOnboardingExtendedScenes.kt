@@ -18,7 +18,7 @@ import kotlin.time.Duration
 
 internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
     listOf(
-        sharedScene(SharedScreenshotSceneId.MemorySelectionEmpty, ScreenshotSceneGroup.ONBOARDING, standardMatrixVariants) {
+        onboardingScene(SharedScreenshotSceneId.MemorySelectionEmpty, standardMatrixVariants) {
             MemorySelectionScreen(
                 uiState = MemorySelectionUiState(isLoading = false, hasMoreMemories = false),
                 onBack = {},
@@ -28,7 +28,7 @@ internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
                 onRefreshMemories = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.MemorySelectionError, ScreenshotSceneGroup.ONBOARDING, standardMatrixVariants) {
+        onboardingScene(SharedScreenshotSceneId.MemorySelectionError, standardMatrixVariants) {
             MemorySelectionScreen(
                 uiState =
                     MemorySelectionUiState(
@@ -43,7 +43,7 @@ internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
                 onRefreshMemories = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.MemorySelectionLoading, ScreenshotSceneGroup.ONBOARDING, standardMatrixVariants) {
+        onboardingScene(SharedScreenshotSceneId.MemorySelectionLoading, standardMatrixVariants) {
             MemorySelectionScreen(
                 uiState = MemorySelectionUiState(isLoading = true),
                 onBack = {},
@@ -53,7 +53,7 @@ internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
                 onRefreshMemories = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.RecommendationsSaving, ScreenshotSceneGroup.ONBOARDING, onboardingStepVariants) {
+        onboardingScene(SharedScreenshotSceneId.RecommendationsSaving, onboardingStepVariants) {
             OnboardingRecommendationsContent(
                 onBack = {},
                 onKeepOn = {},
@@ -61,7 +61,7 @@ internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
                 isSaving = true,
             )
         },
-        sharedScene(SharedScreenshotSceneId.DayBoundariesPermissionsNeeded, ScreenshotSceneGroup.ONBOARDING, onboardingStepVariants) {
+        onboardingScene(SharedScreenshotSceneId.DayBoundariesPermissionsNeeded, onboardingStepVariants) {
             OnboardingDayBoundariesContent(
                 gateState =
                     HealthConnectGateState(
@@ -73,7 +73,7 @@ internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
                 onSkip = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.DayBoundariesChecking, ScreenshotSceneGroup.ONBOARDING, standardMatrixVariants) {
+        onboardingScene(SharedScreenshotSceneId.DayBoundariesChecking, standardMatrixVariants) {
             OnboardingDayBoundariesContent(
                 gateState = HealthConnectGateState(HealthConnectGateKind.CHECKING),
                 onBack = {},
@@ -81,7 +81,7 @@ internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
                 onSkip = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.NotificationsDecisionHandled, ScreenshotSceneGroup.ONBOARDING, onboardingStepVariants) {
+        onboardingScene(SharedScreenshotSceneId.NotificationsDecisionHandled, onboardingStepVariants) {
             OnboardingNotificationsContent(
                 onBack = {},
                 onPrimaryAction = {},
@@ -90,7 +90,7 @@ internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
                 hasDecision = true,
             )
         },
-        sharedScene(SharedScreenshotSceneId.CloudAccountSelectedSignIn, ScreenshotSceneGroup.ONBOARDING, standardMatrixVariants) {
+        onboardingScene(SharedScreenshotSceneId.CloudAccountSelectedSignIn, standardMatrixVariants) {
             CloudAccountSignInContent(
                 username = "alex",
                 onUsernameChange = {},
@@ -103,9 +103,8 @@ internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
                 serverHandleDomain = "logdate.app",
             )
         },
-        sharedScene(
+        onboardingScene(
             SharedScreenshotSceneId.CloudAccountAdaptiveLargeScreen,
-            ScreenshotSceneGroup.ONBOARDING,
             largeScreenAuditVariants,
         ) {
             CloudAccountWelcomeContent(
@@ -116,9 +115,8 @@ internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
                 isPasskeySupported = true,
             )
         },
-        sharedScene(
+        onboardingScene(
             SharedScreenshotSceneId.MemorySelectionAdaptiveLargeScreen,
-            ScreenshotSceneGroup.ONBOARDING,
             largeScreenAuditVariants,
         ) {
             val memories = sampleMemories(videoEvery = 4, videoDuration = Duration.parse("45s"))
@@ -138,7 +136,7 @@ internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
                 onRefreshMemories = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.CloudAccountWelcome, ScreenshotSceneGroup.ONBOARDING, standardMatrixVariants) {
+        onboardingScene(SharedScreenshotSceneId.CloudAccountWelcome, standardMatrixVariants) {
             CloudAccountWelcomeContent(
                 onContinue = {},
                 onSignIn = {},
@@ -147,7 +145,7 @@ internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
                 isPasskeySupported = true,
             )
         },
-        sharedScene(SharedScreenshotSceneId.CloudAccountSignIn, ScreenshotSceneGroup.ONBOARDING, standardMatrixVariants) {
+        onboardingScene(SharedScreenshotSceneId.CloudAccountSignIn, standardMatrixVariants) {
             CloudAccountSignInContent(
                 username = "alex",
                 onUsernameChange = {},
@@ -160,7 +158,7 @@ internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
                 serverHandleDomain = "logdate.app",
             )
         },
-        sharedScene(SharedScreenshotSceneId.PasskeyAccountCreationFinal, ScreenshotSceneGroup.ONBOARDING, standardMatrixVariants) {
+        onboardingScene(SharedScreenshotSceneId.PasskeyAccountCreationFinal, standardMatrixVariants) {
             PasskeyAccountCreationFinalContent(
                 displayName = "Alex Rivera",
                 username = "alex",

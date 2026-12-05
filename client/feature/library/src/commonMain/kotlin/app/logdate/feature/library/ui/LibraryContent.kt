@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.library.ui
@@ -7,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -15,8 +17,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,7 +32,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.library.ui.components.MediaThumbnailGrid
+import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.platform.PlatformIcons
+import app.logdate.ui.step.StepMark
+import app.logdate.ui.step.StepMarkTone
+import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.PanelContainment
 import app.logdate.ui.workspace.WorkspacePanel
 import logdate.client.feature.library.generated.resources.Res
@@ -141,53 +150,47 @@ private fun LibraryEmptyState(
     modifier: Modifier = Modifier,
     onAddPhotos: (() -> Unit)? = null,
 ) {
-    Column(
+    Box(
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(horizontal = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+                .padding(horizontal = Spacing.xl),
+        contentAlignment = Alignment.Center,
     ) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            modifier = Modifier.size(80.dp),
+        StatusMessage(
+            title = headline,
+            body = body,
+            mark = StepMark(MaterialShapes.Flower, StepMarkTone.Secondary),
+            action =
+                if (onRetry != null || onAddPhotos != null) {
+                    {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        ) {
+                            if (onRetry != null) {
+                                Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
+                                    Text(stringResource(UiRes.string.common_try_again))
+                                }
+                            }
+                            // An empty library is where someone looks for photos they already
+                            // have, so this is where bringing them in is offered.
+                            if (onAddPhotos != null) {
+                                FilledTonalButton(
+                                    onClick = onAddPhotos,
+                                    shapes = ButtonDefaults.shapes(),
+                                    modifier = Modifier.testTag(LIBRARY_ADD_PHOTOS_TAG),
+                                ) {
+                                    Text(stringResource(Res.string.library_empty_add_photos))
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    null
+                },
         ) {
-            Icon(
-                painter = PlatformIcons.camera(),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier =
-                    Modifier
-                        .padding(20.dp)
-                        .size(40.dp),
-            )
-        }
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = headline,
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        if (onRetry != null) {
-            Spacer(modifier = Modifier.height(24.dp))
-            Button(onClick = onRetry) { Text(stringResource(UiRes.string.common_try_again)) }
-        }
-        // An empty library is where someone looks for photos they already have, so this is where
-        // bringing them in is offered.
-        if (onAddPhotos != null) {
-            Spacer(modifier = Modifier.height(24.dp))
-            FilledTonalButton(onClick = onAddPhotos, modifier = Modifier.testTag(LIBRARY_ADD_PHOTOS_TAG)) {
-                Text(stringResource(Res.string.library_empty_add_photos))
-            }
+            Icon(painter = PlatformIcons.camera(), contentDescription = null, modifier = Modifier.size(36.dp))
         }
     }
 }

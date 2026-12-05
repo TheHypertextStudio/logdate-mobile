@@ -18,7 +18,8 @@ internal class ArchiveMetadataReader(
     private val context: Context,
 ) {
     /**
-     * Reads only the v2 manifest or v1 metadata entry from the archive for preview.
+     * Reads only the manifest (2.x or native 3.x) or v1 metadata entry from the archive for preview.
+     * [uri] is a ZIP document or an export folder picked with the tree picker.
      *
      * The ZIP is read through its central directory, so the entries stored before
      * the preview entry are never read, and archives whose entries use data descriptors (as the
@@ -27,18 +28,28 @@ internal class ArchiveMetadataReader(
      */
     suspend fun read(uri: Uri): String? =
         try {
-            withRandomAccessZip(uri) { zip ->
-                val entryNames = zip.entries().toList().map { it.name }
-                RestoreArchiveReader.previewJson(entryNames) { entryName ->
-                    val entry = zip.getEntry(entryName) ?: return@previewJson null
-                    zip.getInputStream(entry).use { it.bufferedReader(Charsets.UTF_8).readText() }
-                }
-            }
+            if (ArchiveFolder.isFolder(uri)) readFolder(uri) else readZip(uri)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (e: Exception) {
             Napier.e("Failed to extract metadata from archive")
             null
+        }
+
+    /** Reads the manifest of a picked export folder, at its top level or inside its one subfolder. */
+    private fun readFolder(uri: Uri): String? {
+        val folder = ArchiveFolder(context.contentResolver, uri)
+        val entries = folder.entries().associateBy { it.path }
+        return RestoreArchiveReader.previewJson(entries.keys) { path -> entries[path]?.let(folder::read)?.decodeToString() }
+    }
+
+    private suspend fun readZip(uri: Uri): String? =
+        withRandomAccessZip(uri) { zip ->
+            val entryNames = zip.entries().toList().map { it.name }
+            RestoreArchiveReader.previewJson(entryNames) { entryName ->
+                val entry = zip.getEntry(entryName) ?: return@previewJson null
+                zip.getInputStream(entry).use { it.bufferedReader(Charsets.UTF_8).readText() }
+            }
         }
 
     /**

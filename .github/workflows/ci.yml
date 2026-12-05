@@ -114,22 +114,28 @@ jobs:
       - name: Prepare Codecov upload
         id: coverage
         if: ${{ always() }}
-        # Codecov accepts uploads without a token only from forks' pull requests.
+        # Codecov accepts uploads without a token only from forks' pull requests. A missing secret
+        # skips the upload with a notice rather than failing CI (logdate-web docs/ci.md, "Warnings fail CI").
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
           FORK_PULL_REQUEST: ${{ github.event.pull_request.head.repo.full_name != '' && github.event.pull_request.head.repo.full_name != github.repository }}
+          JOB_STATUS: ${{ job.status }}
         run: |
           files=""
           if [[ -f build/reports/kover/coverage.xml ]]; then
             files=build/reports/kover/coverage.xml
             echo "Coverage report: $files"
+          elif [[ "$JOB_STATUS" == "success" ]]; then
+            echo "::error title=No coverage report::koverXmlReport passed but wrote no build/reports/kover/coverage.xml."
+            exit 1
           else
-            echo "::warning title=No coverage uploaded::koverXmlReport wrote no merged report, so there is nothing to upload."
+            echo "::notice title=No coverage uploaded::An earlier step failed, so there is no merged coverage report to upload."
+          fi
+          if [[ -n "$files" && -z "$CODECOV_TOKEN" && "$FORK_PULL_REQUEST" != "true" ]]; then
+            echo "::notice title=Codecov upload skipped::The CODECOV_TOKEN repository secret is not set, so coverage isn't uploaded. Add the repository's upload token from codecov.io as CODECOV_TOKEN."
+            files=""
           fi
           echo "files=$files" >> "$GITHUB_OUTPUT"
-          if [[ -z "$CODECOV_TOKEN" && "$FORK_PULL_REQUEST" != "true" ]]; then
-            echo "::warning title=Codecov token missing::The CODECOV_TOKEN repository secret is not set. Codecov rejects this upload without it; add the repository's upload token from codecov.io as CODECOV_TOKEN."
-          fi
 
       - name: Upload coverage to Codecov
         if: ${{ steps.coverage.outputs.files != '' }}
@@ -431,3 +437,106 @@ jobs:
           name: server-jar
           path: server/build/libs/logdate-server.jar
           retention-days: 7
+
+  # Lints every workflow with actionlint and shellcheck and tests the shared CI scripts
+  # (logdate-web docs/ci.md, "Warnings fail CI").
+  workflow-lint:
+    name: Workflow lint
+    needs: [route]
+    runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    steps:
+      - name: Check out the workflows and CI scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            scripts/ci
+
+      # A pinned release, checked against its published SHA-256, for each runner the route job can pick.
+      - name: Install actionlint
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+        run: |
+          set -euo pipefail
+          case "$(uname -s)/$(uname -m)" in
+            Linux/x86_64) platform=linux_amd64 expected=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 ;;
+            Linux/aarch64 | Linux/arm64) platform=linux_arm64 expected=325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6 ;;
+            Darwin/arm64) platform=darwin_arm64 expected=aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f ;;
+            *) echo "::error::No pinned actionlint build for $(uname -s) $(uname -m)."; exit 1 ;;
+          esac
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -fsSL --retry 3 -o "$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_${platform}.tar.gz"
+          if command -v sha256sum >/dev/null; then actual="$(sha256sum "$archive")"; else actual="$(shasum -a 256 "$archive")"; fi
+          if [[ "${actual%% *}" != "$expected" ]]; then
+            echo "::error::actionlint ${ACTIONLINT_VERSION} for ${platform} doesn't match its pinned SHA-256."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/actionlint"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/actionlint" actionlint
+          echo "$RUNNER_TEMP/actionlint" >> "$GITHUB_PATH"
+
+      # Without shellcheck, actionlint silently skips every run: script, so its absence is an error.
+      - name: Lint workflows
+        run: |
+          set -euo pipefail
+          if ! command -v shellcheck >/dev/null; then
+            if command -v brew >/dev/null; then
+              brew install shellcheck
+            else
+              echo "::error::shellcheck isn't installed on this runner, so actionlint can't check run: scripts."
+              exit 1
+            fi
+          fi
+          shellcheck --version | sed -n 2p
+          # The template prints each finding as a workflow command; it is not a shell expression.
+          # shellcheck disable=SC2016
+          actionlint -shellcheck "$(command -v shellcheck)" \
+            -format '{{range $err := .}}::error file={{$err.Filepath}},line={{$err.Line}},col={{$err.Column}},title=actionlint {{$err.Kind}}::{{$err.Message}}\n{{end}}'
+
+      - name: Test the shared CI scripts
+        run: python3 -B -m unittest scripts/ci/tests/test_studio_route.py scripts/ci/tests/test_warnings_gate.py
+
+  # The one check branch rules require (logdate-web docs/ci.md, "Hands-off merging"). It fails
+  # unless every job it needs succeeded, so a skipped check never counts as a pass, and adding a job
+  # only means adding it to `needs`. It then fails on any warning annotation nobody allowed
+  # ("Warnings fail CI").
+  required:
+    name: required
+    if: ${{ always() }}
+    needs: [route, test, multiplatform-tests, e2e-tests, lint, scripts, android-release, build, workflow-lint]
+    runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+    steps:
+      - name: Require every gating job to pass
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          failed="$(jq -r 'to_entries[] | select(.value.result != "success") | .key' <<<"$RESULTS")"
+          if [[ -n "$failed" ]]; then
+            echo "::error::These jobs did not succeed: $(tr '\n' ' ' <<<"$failed")"
+            exit 1
+          fi
+          echo "Every gating job passed."
+
+      - name: Check out the warnings gate
+        if: ${{ !cancelled() }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            scripts/ci
+
+      # Fails on any warning annotation in this run that .github/ci-warnings-allowlist.json doesn't allow.
+      - name: Fail on unowned warnings
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/ci/warnings-gate.py

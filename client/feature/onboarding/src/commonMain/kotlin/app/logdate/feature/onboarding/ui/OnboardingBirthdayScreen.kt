@@ -2,6 +2,7 @@
     "ktlint:standard:function-naming",
     "ktlint:standard:no-wildcard-imports",
 )
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.onboarding.ui
 
@@ -11,7 +12,9 @@ import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +33,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import app.logdate.ui.common.DatePickerDialog
 import app.logdate.ui.step.StepHeroIcon
+import app.logdate.ui.step.StepMark
+import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
 import app.logdate.ui.theme.LogDateTheme
@@ -100,7 +105,7 @@ fun OnboardingBirthdayContent(
         onBack = onBack,
         modifier = Modifier.testTag(ONBOARDING_BIRTHDAY_ROOT_TAG),
         supportingText = stringResource(Res.string.onboarding_birthday_body),
-        hero = { StepHeroIcon(Icons.Rounded.Cake) },
+        hero = { StepHeroIcon(Icons.Rounded.Cake, mark = StepMark(MaterialShapes.SoftBurst, StepMarkTone.Tertiary)) },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
             StepPrimaryButton(

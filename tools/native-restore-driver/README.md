@@ -35,7 +35,8 @@ emulator as source (shard 0) and the second as destination (shard 1), and admits
 target only when its readiness receipt repeats that assignment.
 Two named tasks in the same project cannot replace this arrangement: the test task
 retains the project lock while waiting for instrumentation. The controller requires
-both roles and checks one completed driver case on each device.
+both roles and checks one passed driver case in each `shard_<n>/test-result.pb`, because AGP 9.5
+merges a sharded device's XML report by test name.
 
 The controller cold boots each read-only test instance through a private SDK facade, preserving
 Gradle's device ownership and the installed SDK. It requires current launch receipts and distinct

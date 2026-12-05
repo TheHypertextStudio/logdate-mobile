@@ -83,6 +83,9 @@ class AndroidRestoreLauncher(
     private val pickerRequests = ArchivePickerRequestGate()
 
     private var lastSelectedUri: Uri? = null
+
+    /** Whether the outstanding picker request is for an export folder rather than a ZIP. */
+    private var pickingFolder = false
     private var selectedRecoveryId: String? = null
     private var workInfoObserver: Observer<List<WorkInfo>>? = null
 
@@ -294,22 +297,34 @@ class AndroidRestoreLauncher(
         }
     }
 
-    override fun startFileSelection() {
+    override fun startFileSelection() = beginSelection(folder = false)
+
+    override val supportsFolderSelection: Boolean = true
+
+    /** Opens the folder picker, for a Mac or iPhone export that was copied over as a folder. */
+    override fun startFolderSelection() = beginSelection(folder = true)
+
+    private fun beginSelection(folder: Boolean) {
         synchronized(workCompletionLock) {
             reconnectJob?.cancel()
             enqueueJob?.cancel()
             invalidateArchiveSelection()
             selectedRecoveryId = null
+            pickingFolder = folder
             pickerRequests.beginSelection()?.let(::launchArchivePicker)
         }
     }
 
     private fun launchArchivePicker(request: Long) {
         val intent =
-            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "*/*"
-                putExtra(Intent.EXTRA_MIME_TYPES, ExportFormat.ACCEPTED_IMPORT_MIME_TYPES)
+            if (pickingFolder) {
+                Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+            } else {
+                Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, ExportFormat.ACCEPTED_IMPORT_MIME_TYPES)
+                }
             }
 
         try {

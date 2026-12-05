@@ -1,4 +1,5 @@
 @file:Suppress("ktlint:standard:function-naming")
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.rewind.ui.detail
 
@@ -8,7 +9,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,7 +86,7 @@ fun RewindMemoryFrame(
             Box(Modifier.matchParentSize().then(statusInput), contentAlignment = Alignment.Center) {
                 when (loadState) {
                     RewindMemoryLoadState.Loading -> {
-                        CircularProgressIndicator(color = Color.White)
+                        LoadingIndicator(color = Color.White)
                     }
 
                     RewindMemoryLoadState.Ready -> {}

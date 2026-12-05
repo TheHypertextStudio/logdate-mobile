@@ -1,6 +1,7 @@
 import datetime as dt
 import importlib.util
 import pathlib
+import re
 import unittest
 
 spec = importlib.util.spec_from_file_location(
@@ -41,17 +42,61 @@ class OnlinePoolTests(unittest.TestCase):
         self.assertEqual(watchdog.online_pools(runners), {"studio-linux"})
 
 
-class HeartbeatPoolTests(unittest.TestCase):
-    def test_only_recent_beats_count(self):
-        beats = {
-            "studio-linux": NOW - dt.timedelta(minutes=5),
-            "studio-macos": NOW - dt.timedelta(minutes=45),
-        }
-        self.assertEqual(watchdog.beating_pools(beats, NOW, dt.timedelta(minutes=30)), {"studio-linux"})
+def beat(pool, conclusion="success", minutes_ago=11, status="completed"):
+    return job(status=status, labels=("self-hosted", pool), minutes_ago=minutes_ago) | {"name": pool, "conclusion": conclusion}
+
+
+class AnsweringPoolTests(unittest.TestCase):
+    def test_a_pool_that_answered_its_last_heartbeat_hours_ago_is_answering(self):
+        beats = [[beat("studio-linux", minutes_ago=400), beat("studio-macos", "cancelled", 400)]]
+        self.assertEqual(watchdog.answering_pools(beats, NOW, LIMIT), {"studio-linux"})
+
+    def test_a_heartbeat_that_waits_past_the_limit_is_unanswered(self):
+        beats = [[beat("studio-linux", None, 11, "queued")], [beat("studio-linux", minutes_ago=400)]]
+        self.assertEqual(watchdog.answering_pools(beats, NOW, LIMIT), set())
+
+    def test_a_heartbeat_inside_the_limit_leaves_the_one_before_it_to_decide(self):
+        beats = [[beat("studio-linux", None, 3, "queued")], [beat("studio-linux", minutes_ago=400)]]
+        self.assertEqual(watchdog.answering_pools(beats, NOW, LIMIT), {"studio-linux"})
 
 
 def run(private=False, attempt=1, path=".github/workflows/ci.yml"):
     return {"repository": {"private": private}, "run_attempt": attempt, "path": path}
+
+
+class KeepWatchingTests(unittest.TestCase):
+    def watching(self, runs=(), jobs=(), beat_hours_ago=None):
+        last = None if beat_hours_ago is None else NOW - dt.timedelta(hours=beat_hours_ago)
+        return watchdog.keep_watching(list(runs), list(jobs), last, NOW)
+
+    def test_a_job_waiting_on_a_pool_is_watched(self):
+        self.assertTrue(self.watching([run()], [job(minutes_ago=1)]))
+
+    def test_a_run_that_may_have_been_routed_to_a_pool_is_watched(self):
+        self.assertTrue(self.watching([run()], beat_hours_ago=1))
+
+    def test_a_run_that_only_uses_hosted_runners_is_not_watched(self):
+        self.assertFalse(self.watching([run()], [job(labels=("ubuntu-latest",))], beat_hours_ago=9))
+        self.assertFalse(self.watching([run()], [job(labels=("ubuntu-latest",))]))
+
+    def test_the_watchdog_does_not_watch_itself(self):
+        own = run(path=".github/workflows/studio-runner-watchdog.yml@refs/heads/main")
+        self.assertFalse(self.watching([own], beat_hours_ago=1))
+
+    def test_nothing_left_to_watch_ends_the_watch(self):
+        self.assertFalse(self.watching(beat_hours_ago=1))
+
+
+class TriggerTests(unittest.TestCase):
+    def test_every_workflow_that_uses_the_pools_starts_the_watchdog(self):
+        names, trigger = set(), ""
+        for path in (pathlib.Path(__file__).resolve().parents[3] / ".github/workflows").glob("*.yml"):
+            text = path.read_text(encoding="utf-8")
+            if path.name == "studio-runner-watchdog.yml":
+                trigger = text.split("workflow_run:")[1].split("types:")[0]
+            elif path.name != "studio-route.yml" and re.search(r"studio-route\.yml|group: studio-", text):
+                names.add(re.search(r"^name: (.+)$", text, re.MULTILINE)[1])
+        self.assertEqual(set(re.findall(r"^\s+- (.+)$", trigger, re.MULTILINE)), names)
 
 
 class RerunTests(unittest.TestCase):
@@ -71,3 +116,73 @@ class RerunTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def hosted(status="queued", minutes_ago=6, name="Unit tests", steps=()):
+    return job(status=status, labels=("ubuntu-latest",), minutes_ago=minutes_ago) | {"name": name, "steps": list(steps)}
+
+
+def pr_run(event="pull_request", branch="feature", attempt=1, private=False, conclusion=None, hours_ago=1):
+    created = (NOW - dt.timedelta(hours=hours_ago)).isoformat().replace("+00:00", "Z")
+    return {
+        "event": event,
+        "head_branch": branch,
+        "run_attempt": attempt,
+        "repository": {"private": private},
+        "conclusion": conclusion,
+        "created_at": created,
+    }
+
+
+class MainFirstTests(unittest.TestCase):
+    def test_a_main_push_waiting_past_the_limit_is_waiting(self):
+        self.assertTrue(watchdog.main_is_waiting([(pr_run("push", "main"), [hosted()])], NOW))
+
+    def test_a_merge_queue_run_counts_as_main(self):
+        self.assertTrue(watchdog.main_is_waiting([(pr_run("merge_group", "gh-readonly-queue/main/x"), [hosted()])], NOW))
+
+    def test_a_main_job_inside_the_limit_is_not_waiting(self):
+        self.assertFalse(watchdog.main_is_waiting([(pr_run("push", "main"), [hosted(minutes_ago=4)])], NOW))
+
+    def test_a_push_to_another_branch_is_not_main(self):
+        self.assertFalse(watchdog.main_is_waiting([(pr_run("push", "develop"), [hosted()])], NOW))
+
+    def test_a_private_main_run_waits_on_the_studio_pool_instead(self):
+        self.assertFalse(watchdog.main_is_waiting([(pr_run("push", "main", private=True), [hosted()])], NOW))
+
+    def test_a_main_job_waiting_on_a_studio_pool_is_the_stall_check_s_business(self):
+        self.assertFalse(watchdog.main_is_waiting([(pr_run("push", "main"), [job(minutes_ago=30)])], NOW))
+
+    def test_an_unstarted_pull_request_run_can_pause(self):
+        jobs = [hosted(status="completed", name="route / Choose runners", steps=[{}]), hosted()]
+        self.assertTrue(watchdog.can_pause(pr_run(), jobs))
+
+    def test_a_pull_request_run_that_started_work_keeps_running(self):
+        self.assertFalse(watchdog.can_pause(pr_run(), [hosted(), hosted(status="in_progress")]))
+
+    def test_a_rerun_is_never_paused_again(self):
+        self.assertFalse(watchdog.can_pause(pr_run(attempt=2), [hosted()]))
+
+    def test_main_runs_are_never_paused(self):
+        self.assertFalse(watchdog.can_pause(pr_run("push", "main"), [hosted()]))
+
+    def test_a_run_with_only_its_route_job_is_not_paused(self):
+        self.assertFalse(watchdog.can_pause(pr_run(), [hosted(name="route / Choose runners")]))
+
+    def test_a_paused_run_resumes(self):
+        jobs = [hosted(status="completed", name="route / Choose runners", steps=[{}]), hosted(status="completed")]
+        self.assertTrue(watchdog.should_resume(pr_run(conclusion="cancelled"), jobs, True, NOW))
+
+    def test_a_superseded_run_does_not_resume(self):
+        self.assertFalse(watchdog.should_resume(pr_run(conclusion="cancelled"), [hosted(status="completed")], False, NOW))
+
+    def test_a_run_cancelled_after_its_work_started_does_not_resume(self):
+        jobs = [hosted(status="completed", steps=[{"name": "Run tests"}])]
+        self.assertFalse(watchdog.should_resume(pr_run(conclusion="cancelled"), jobs, True, NOW))
+
+    def test_an_old_paused_run_does_not_resume(self):
+        jobs = [hosted(status="completed")]
+        self.assertFalse(watchdog.should_resume(pr_run(conclusion="cancelled", hours_ago=7), jobs, True, NOW))
+
+    def test_a_run_that_failed_is_not_resumed(self):
+        self.assertFalse(watchdog.should_resume(pr_run(conclusion="failure"), [hosted(status="completed")], True, NOW))

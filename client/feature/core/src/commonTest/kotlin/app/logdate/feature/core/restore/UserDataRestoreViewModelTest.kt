@@ -36,8 +36,17 @@ private class FakeRestoreLauncher : RestoreLauncher {
     private val _restoreProgress = MutableStateFlow<RestoreProgressInfo>(RestoreProgressInfo.Idle)
     override val restoreProgress: StateFlow<RestoreProgressInfo> = _restoreProgress.asStateFlow()
 
+    var startFolderSelectionCallCount = 0
+        private set
+
+    override val supportsFolderSelection: Boolean = true
+
     override fun startFileSelection() {
         startFileSelectionCallCount++
+    }
+
+    override fun startFolderSelection() {
+        startFolderSelectionCallCount++
     }
 
     override fun startRestore(options: ImportOptions) {
@@ -101,6 +110,14 @@ private val testMetadataJson =
         }
     }
     """.trimIndent()
+
+private fun nativeManifestJson(version: String) =
+    """{"format":"logdate-export","schemaVersion":"$version","exportedAt":"2026-12-04T20:00:00.000000000Z",
+    "exportTimeZone":"UTC","generator":{"name":"LogDate native archive writer","version":"$version"},"owner":{},
+    "scope":{"complete":true,"omitted":[]},
+    "counts":{"journals":1,"notes":7,"drafts":0,"media":2,"places":0,"semanticPlaces":0,"locationSamples":0,
+    "hasProfile":false,"transcriptionWork":1},
+    "contents":[{"role":"transcriptionWork","path":"data/transcription-work.json","mediaType":"application/json"}]}"""
 
 /**
  * Unit tests for [UserDataRestoreViewModel].
@@ -186,6 +203,41 @@ class UserDataRestoreViewModelTest {
             assertEquals("logdate_export.zip", state.fileName)
             assertEquals(5, state.preview.stats.journalCount)
             assertEquals(42, state.preview.stats.noteCount)
+        }
+
+    @Test
+    fun `a Mac export folder previews instead of failing as unsupported`() =
+        testScope.runTest {
+            viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.showRestoreSheet()
+            assertTrue(viewModel.canSelectFolder)
+            viewModel.selectFolder()
+            assertIs<RestoreState.Selecting>(viewModel.restoreState.value)
+            assertEquals(1, fakeRestoreLauncher.startFolderSelectionCallCount)
+            fakeRestoreLauncher.triggerFileSelected(
+                ArchiveFileInfo(displayName = "LogDate Export", uri = "content://tree/export", metadataJson = nativeManifestJson("3.1")),
+            )
+
+            val state = assertIs<RestoreState.Previewing>(viewModel.restoreState.value)
+            assertEquals("LogDate Export", state.fileName)
+            assertEquals(7, state.preview.stats.noteCount)
+        }
+
+    @Test
+    fun `a native version this app does not pin is unsupported`() =
+        testScope.runTest {
+            viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.showRestoreSheet()
+            viewModel.selectFolder()
+            fakeRestoreLauncher.triggerFileSelected(
+                ArchiveFileInfo(displayName = "LogDate Export", uri = "content://tree/export", metadataJson = nativeManifestJson("3.9")),
+            )
+
+            assertEquals(RestoreError.UNSUPPORTED_VERSION, assertIs<RestoreState.Failed>(viewModel.restoreState.value).error)
         }
 
     @Test

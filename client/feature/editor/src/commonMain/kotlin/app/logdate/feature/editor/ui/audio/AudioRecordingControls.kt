@@ -8,21 +8,29 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -314,7 +322,7 @@ private fun RecordingWaveformBox(
         if (recordingState == RecordingState.RECORDING) {
             MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
         } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            MaterialTheme.colorScheme.surfaceContainerLow
         }
     val tapModifier =
         if (canStart) {
@@ -331,7 +339,7 @@ private fun RecordingWaveformBox(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(MaterialTheme.shapes.extraLarge)
                 .background(boxBackground)
                 .then(tapModifier),
         contentAlignment = Alignment.Center,
@@ -339,14 +347,9 @@ private fun RecordingWaveformBox(
         if (audioLevels.isEmpty() && recordingState != RecordingState.RECORDING) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Icon(
-                    painter = PlatformIcons.mic(),
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                )
+                IdleMicrophoneMark(checking = recordingState == RecordingState.PROCESSING, enabled = canStart)
                 Text(
                     text =
                         if (recordingState == RecordingState.PROCESSING) {
@@ -354,9 +357,8 @@ private fun RecordingWaveformBox(
                         } else {
                             stringResource(Res.string.tap_record_to_begin)
                         },
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         } else {
@@ -375,6 +377,45 @@ private fun RecordingWaveformBox(
     }
 }
 
+private val IdleMarkSize = 112.dp
+private val IdleMarkIconSize = 48.dp
+
+/**
+ * The microphone waiting to be used: a large tonal cookie shape that the empty recording area is
+ * built around, so the voice mode reads as ready rather than empty. While a recovered recording is
+ * checked, the expressive loading indicator takes the microphone's place.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun IdleMicrophoneMark(
+    checking: Boolean,
+    enabled: Boolean,
+) {
+    Box(
+        modifier =
+            Modifier
+                .size(IdleMarkSize)
+                .alpha(if (enabled || checking) 1f else DISABLED_MARK_ALPHA)
+                .clip(MaterialShapes.Cookie9Sided.toShape())
+                .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checking) {
+            LoadingIndicator(color = MaterialTheme.colorScheme.onPrimaryContainer)
+        } else {
+            Icon(
+                painter = PlatformIcons.mic(),
+                contentDescription = null,
+                modifier = Modifier.size(IdleMarkIconSize),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+    }
+}
+
+private const val DISABLED_MARK_ALPHA = 0.38f
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RecordingActionButton(
     recordingState: RecordingState,
@@ -396,24 +437,23 @@ private fun RecordingActionButton(
             modifier = modifier.testTag("audio_record_stop_button"),
         )
     } else {
+        val height = ButtonDefaults.MediumContainerHeight
         Button(
             onClick = onStartRecording,
             enabled = enabled,
-            colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                ),
-            modifier = modifier.testTag("audio_record_start_button"),
+            shapes = ButtonDefaults.shapesFor(height),
+            contentPadding = ButtonDefaults.contentPaddingFor(height),
+            modifier = modifier.heightIn(min = height).testTag("audio_record_start_button"),
         ) {
             Icon(
                 painter = PlatformIcons.mic(),
                 contentDescription = stringResource(Res.string.start_recording),
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)),
             )
+            Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
             Text(
                 text = stringResource(Res.string.record),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
+                style = ButtonDefaults.textStyleFor(height),
             )
         }
     }

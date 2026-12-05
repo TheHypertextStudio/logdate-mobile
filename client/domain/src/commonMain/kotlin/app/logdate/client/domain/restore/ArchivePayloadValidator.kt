@@ -21,6 +21,7 @@ object ArchivePayloadValidator {
             when (archive) {
                 is RestoreArchiveBundle.V1 -> archive.bundle
                 is RestoreArchiveBundle.V2 -> archive.bundle.adaptForRestore("", "").legacy
+                is RestoreArchiveBundle.V3 -> archive.restorable.adaptForRestore("", "").legacy
             }
         val metadata = json.decodeFromString<ExportMetadata>(bundle.metadataJson)
         if (metadata.version.major != ExportSchemaVersion.V1_0.major || metadata.version > ExportSchemaVersion.V1_2) {

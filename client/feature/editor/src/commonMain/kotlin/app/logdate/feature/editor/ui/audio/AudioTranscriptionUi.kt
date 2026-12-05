@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package app.logdate.feature.editor.ui.audio
 
 import androidx.compose.animation.AnimatedContent
@@ -15,9 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
@@ -152,9 +155,8 @@ private fun TranscriptionInProgressUi(modifier: Modifier = Modifier) {
                 .padding(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CircularProgressIndicator(
+        LoadingIndicator(
             modifier = Modifier.size(16.dp),
-            strokeWidth = 2.dp,
         )
 
         Spacer(modifier = Modifier.width(8.dp))

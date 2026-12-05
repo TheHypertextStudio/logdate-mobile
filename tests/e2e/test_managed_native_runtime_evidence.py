@@ -14,6 +14,50 @@ MODULE = runpy.run_path(
 )
 
 
+
+DRIVER_XML = (
+    '<testcase classname="app.logdate.tools.restoredriver.NativeRestoreDriverTest" '
+    'name="retainsManagedLifecycle" time="1.25"/>'
+)
+
+
+def protobuf_field(number, value):
+    def varint(value):
+        encoded = b""
+        while True:
+            byte = value & 0x7F
+            value >>= 7
+            if value:
+                encoded += bytes([byte | 0x80])
+            else:
+                return encoded + bytes([byte])
+
+    if isinstance(value, int):
+        return varint(number << 3) + varint(value)
+    return varint(number << 3 | 2) + varint(len(value)) + value
+
+
+def driver_result(*, method="retainsManagedLifecycle", status=3):
+    case = (
+        protobuf_field(1, b"NativeRestoreDriverTest")
+        + protobuf_field(2, b"app.logdate.tools.restoredriver")
+        + protobuf_field(3, method.encode())
+    )
+    return protobuf_field(3, protobuf_field(1, case) + protobuf_field(2, status))
+
+
+def write_pair_results(directory, *, shard_one=None, report=None):
+    """The AGP 9.5 layout: one merged device report and a result proto per shard."""
+    device = directory / "pair"
+    for shard, results in ((0, [driver_result()]), (1, shard_one)):
+        if results is None:
+            results = [driver_result()]
+        (device / f"shard_{shard}").mkdir(parents=True, exist_ok=True)
+        (device / f"shard_{shard}" / "test-result.pb").write_bytes(
+            protobuf_field(2, 3) + b"".join(results)
+        )
+    (device / "TEST-pair.xml").write_text(report or f"<testsuite>{DRIVER_XML}</testsuite>")
+
 class ManagedDriverControllerTest(unittest.TestCase):
     def test_process_snapshot_retries_a_transient_host_ps_timeout(self):
         execute = Mock(
@@ -131,14 +175,14 @@ class ManagedDriverControllerTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             results = root / "debug"
-            for device in (
-                "restorePairApi34",
-                "restorePairApi34_0",
-                "restorePairApi34_1",
-                "d2dPairApi34",
+            for relative in (
+                "restorePairApi34/TEST-restorePairApi34.xml",
+                "restorePairApi34/shard_0/test-result.pb",
+                "restorePairApi34/shard_1/test-result.pb",
+                "d2dPairApi34/shard_0/test-result.pb",
             ):
-                (results / device).mkdir(parents=True)
-                (results / device / f"TEST-{device}.xml").write_text(device)
+                (results / relative).parent.mkdir(parents=True, exist_ok=True)
+                (results / relative).write_text(relative)
             output = root / "private-run"
             output.mkdir()
             retained = MODULE["retain_terminal_results"](
@@ -149,8 +193,16 @@ class ManagedDriverControllerTest(unittest.TestCase):
                 device="restorePairApi34",
             )
             self.assertEqual(
-                ["restorePairApi34_0", "restorePairApi34_1"],
-                sorted(path.name for path in retained.iterdir()),
+                [
+                    "restorePairApi34/TEST-restorePairApi34.xml",
+                    "restorePairApi34/shard_0/test-result.pb",
+                    "restorePairApi34/shard_1/test-result.pb",
+                ],
+                sorted(
+                    path.relative_to(retained).as_posix()
+                    for path in retained.rglob("*")
+                    if path.is_file()
+                ),
             )
 
     def test_live_generation_results_are_not_copied_as_terminal_evidence(self):
@@ -273,46 +325,45 @@ class ManagedDriverControllerTest(unittest.TestCase):
             self.assertEqual({"nonce": "two"}, json.loads(path.read_text()))
             self.assertFalse(path.with_suffix(".json.part").exists())
 
-    def test_requires_one_driver_case_in_each_shard_directory(self):
-        case = '<testcase classname="app.logdate.tools.restoredriver.NativeRestoreDriverTest" name="retainsManagedLifecycle"/>'
+    def test_requires_one_passed_driver_in_each_shard_result(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
-            for shard in (0, 1):
-                (directory / f"pair_{shard}").mkdir()
-                (directory / f"pair_{shard}" / f"TEST-pair_{shard}.xml").write_text(
-                    f"<testsuite>{case}</testsuite>"
-                )
+            write_pair_results(directory)
             MODULE["require_outer_results"](directory)
-            # A second report from one shard cannot stand in for the other shard.
-            (directory / "pair_1" / "TEST-pair_1.xml").unlink()
-            (directory / "pair_0" / "TEST-copy.xml").write_text(
-                f"<testsuite>{case}</testsuite>"
-            )
+            for name, shard_results in (
+                ("failed", [driver_result(status=2)]),
+                ("unrelated", [driver_result(method="unrelated")]),
+                ("twice", [driver_result(), driver_result()]),
+                ("missing", []),
+            ):
+                with self.subTest(name):
+                    write_pair_results(directory, shard_one=shard_results)
+                    with self.assertRaises(RuntimeError):
+                        MODULE["require_outer_results"](directory)
+
+    def test_one_shard_cannot_stand_in_for_the_pair(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            write_pair_results(directory)
+            (directory / "pair/shard_1/test-result.pb").unlink()
             with self.assertRaises(RuntimeError):
                 MODULE["require_outer_results"](directory)
 
-    def test_requires_one_exact_outer_driver_case_on_each_device(self):
+    def test_merged_report_must_hold_only_passed_driver_cases(self):
         case = '<testcase classname="app.logdate.tools.restoredriver.NativeRestoreDriverTest" name="retainsManagedLifecycle"/>'
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
-            for name in ("source", "destination"):
-                (directory / f"TEST-{name}.xml").write_text(
-                    f"<testsuite>{case}</testsuite>"
-                )
-            MODULE["require_outer_results"](directory)
+            write_pair_results(directory)
             for bad in (
                 case.replace("/>", "><skipped/></testcase>"),
                 case.replace("/>", "><failure/></testcase>"),
                 case.replace("/>", "><error/></testcase>"),
                 case.replace("retainsManaged", "unrelated"),
-                case + case,
-                "",
             ):
-                (directory / "TEST-destination.xml").write_text(
-                    f"<testsuite>{bad}</testsuite>"
-                )
-                with self.assertRaises(RuntimeError):
-                    MODULE["require_outer_results"](directory)
+                with self.subTest(bad=bad):
+                    write_pair_results(directory, report=f"<testsuite>{bad}</testsuite>")
+                    with self.assertRaises(RuntimeError):
+                        MODULE["require_outer_results"](directory)
 
     def test_canceled_outer_cases_do_not_count_as_completed(self):
         for message in (
@@ -325,17 +376,9 @@ class ManagedDriverControllerTest(unittest.TestCase):
                 tempfile.TemporaryDirectory() as temporary,
             ):
                 directory = Path(temporary)
-                case = (
-                    '<testcase classname="app.logdate.tools.restoredriver.NativeRestoreDriverTest" '
-                    'name="retainsManagedLifecycle" time="1.25"/>'
-                )
-                suites = "".join(
-                    f'<testsuite tests="1" failures="0" errors="0" skipped="0">{case}'
-                    f"<system-err>{message}</system-err></testsuite>"
-                    for _ in (1, 2)
-                )
-                (directory / "TEST-pair.xml").write_text(
-                    f"<testsuites>{suites}</testsuites>"
+                write_pair_results(
+                    directory,
+                    report=f"<testsuite>{DRIVER_XML}<system-err>{message}</system-err></testsuite>",
                 )
                 with self.assertRaisesRegex(RuntimeError, "canceled"):
                     MODULE["require_outer_results"](directory)
@@ -347,13 +390,9 @@ class ManagedDriverControllerTest(unittest.TestCase):
                 tempfile.TemporaryDirectory() as temporary,
             ):
                 directory = Path(temporary)
-                suites = "".join(
-                    '<testsuite><testcase classname="app.logdate.tools.restoredriver.NativeRestoreDriverTest" '
-                    f'name="retainsManagedLifecycle" time="{duration}"/></testsuite>'
-                    for _ in (1, 2)
-                )
-                (directory / "TEST-pair.xml").write_text(
-                    f"<testsuites>{suites}</testsuites>"
+                write_pair_results(
+                    directory,
+                    report=f'<testsuite>{DRIVER_XML.replace("1.25", duration)}</testsuite>',
                 )
                 with self.assertRaisesRegex(RuntimeError, "duration"):
                     MODULE["require_outer_results"](directory)
@@ -361,25 +400,11 @@ class ManagedDriverControllerTest(unittest.TestCase):
     def test_completed_outer_pair_allows_ordinary_diagnostics(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
-            suites = "".join(
-                '<testsuite><testcase classname="app.logdate.tools.restoredriver.NativeRestoreDriverTest" '
-                'name="retainsManagedLifecycle" time="1.25"/>'
-                "<system-err>ordinary diagnostics</system-err></testsuite>"
-                for _ in (1, 2)
-            )
-            (directory / "TEST-pair.xml").write_text(
-                f"<testsuites>{suites}</testsuites>"
+            write_pair_results(
+                directory,
+                report=f"<testsuite>{DRIVER_XML}<system-err>ordinary diagnostics</system-err></testsuite>",
             )
             MODULE["require_outer_results"](directory)
-            # Both cases in one device's suite are not one driver on each device.
-            (directory / "TEST-pair.xml").write_text(
-                "<testsuite>"
-                + '<testcase classname="app.logdate.tools.restoredriver.NativeRestoreDriverTest" '
-                'name="retainsManagedLifecycle" time="1.25"/>' * 2
-                + "</testsuite>"
-            )
-            with self.assertRaises(RuntimeError):
-                MODULE["require_outer_results"](directory)
 
     def test_console_port_rejects_ambiguous_or_non_loopback_listener(self):
         self.assertEqual(

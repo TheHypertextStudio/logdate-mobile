@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming", "ktlint:standard:no-wildcard-imports")
 
 package app.logdate.feature.journals.ui.share
@@ -26,13 +27,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -52,13 +57,18 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.journals.ui.JournalShape
 import app.logdate.feature.journals.ui.deriveCoverColor
 import app.logdate.shared.model.Journal
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.AspectRatios
+import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.applyStandardContentWidth
+import app.logdate.ui.step.StepMark
+import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.toReadableDateShort
 import coil3.compose.AsyncImage
@@ -139,7 +149,8 @@ fun ShareJournalScreenContent(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(stringResource(UiRes.string.common_loading))
+                    val loading = stringResource(UiRes.string.common_loading)
+                    LoadingIndicator(Modifier.semantics { contentDescription = loading })
                 }
             }
 
@@ -148,7 +159,11 @@ fun ShareJournalScreenContent(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(stringResource(Res.string.failed_to_load_journal))
+                    StatusMessage(
+                        title = stringResource(Res.string.failed_to_load_journal),
+                        icon = Icons.Rounded.ErrorOutline,
+                        mark = StepMark(MaterialShapes.Pentagon, StepMarkTone.Tertiary),
+                    )
                 }
             }
 

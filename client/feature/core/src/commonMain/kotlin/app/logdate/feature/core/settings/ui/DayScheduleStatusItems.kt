@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
@@ -12,8 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.HourglassEmpty
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -121,7 +123,7 @@ private fun DaySettingsStatusRow(
             if (reduceMotion) {
                 Icon(Icons.Outlined.HourglassEmpty, null, Modifier.size(16.dp))
             } else {
-                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                LoadingIndicator(Modifier.size(16.dp))
             }
         }
         Text(

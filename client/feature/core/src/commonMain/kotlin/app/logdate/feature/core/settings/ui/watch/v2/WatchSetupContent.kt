@@ -65,7 +65,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -1596,7 +1596,7 @@ private fun WatchStepWords(
                     animatable.animateTo(target, tween(durationMillis = 420, easing = FastOutSlowInEasing))
                 }
             }
-            LinearProgressIndicator(
+            LinearWavyProgressIndicator(
                 progress = { animatable.value },
                 modifier =
                     Modifier
@@ -1605,7 +1605,6 @@ private fun WatchStepWords(
                         .clip(CircleShape)
                         .testTag("watch_setup_progress"),
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                drawStopIndicator = {},
             )
         }
         description?.let {

@@ -1,10 +1,11 @@
-@file:OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.ui.timeline.newstuff
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -17,9 +18,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,7 +37,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.restore.LocalAcknowledgeCloudRestore
+import app.logdate.ui.step.StepMark
+import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.timeline.TimelineDayCardLayout
 import kotlinx.datetime.LocalDate
@@ -58,10 +67,7 @@ internal fun TimelineAppendLoadingItem(modifier: Modifier = Modifier) {
                 .padding(horizontal = Spacing.lg, vertical = Spacing.md)
                 .padding(start = Spacing.lg),
     ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(20.dp),
-            strokeWidth = 2.dp,
-        )
+        LoadingIndicator(modifier = Modifier.size(24.dp))
         Text(
             text = stringResource(Res.string.timeline_loading_older_days),
             style = MaterialTheme.typography.bodyMedium,
@@ -197,25 +203,24 @@ internal fun TimelineEmptyState(
     onStartWriting: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+    Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .padding(vertical = Spacing.xl),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = stringResource(Res.string.timeline_empty_title),
-            style = MaterialTheme.typography.headlineMedium,
+        StatusMessage(
+            title = stringResource(Res.string.timeline_empty_title),
+            body = stringResource(Res.string.timeline_empty_message),
+            icon = Icons.Rounded.EditNote,
+            mark = StepMark(MaterialShapes.Sunny, StepMarkTone.Primary),
+            action = {
+                Button(onClick = onStartWriting, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(Res.string.timeline_empty_action))
+                }
+            },
         )
-        Text(
-            text = stringResource(Res.string.timeline_empty_message),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FilledTonalButton(onClick = onStartWriting) {
-            Text(stringResource(Res.string.timeline_empty_action))
-        }
     }
 }
 

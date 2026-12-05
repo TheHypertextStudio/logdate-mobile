@@ -15,13 +15,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.client.domain.restore.ArchivePreview
 import app.logdate.feature.core.common.DataTransferArchiveSummary
@@ -33,6 +40,7 @@ import app.logdate.feature.core.common.dataTransferCountsSummary
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.ToggleSettingsItem
 import app.logdate.ui.platform.PlatformIcons
+import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.toReadableDateShort
 import logdate.client.feature.core.generated.resources.Res
@@ -41,6 +49,7 @@ import logdate.client.feature.core.generated.resources.export_category_item_coun
 import logdate.client.feature.core.generated.resources.export_category_media
 import logdate.client.feature.core.generated.resources.import_backup
 import logdate.client.feature.core.generated.resources.restore_choose_file
+import logdate.client.feature.core.generated.resources.restore_choose_folder
 import logdate.client.feature.core.generated.resources.restore_confirm_description
 import logdate.client.feature.core.generated.resources.restore_confirm_import
 import logdate.client.feature.core.generated.resources.restore_error_file_not_accessible
@@ -70,6 +79,7 @@ internal fun RestoreBottomSheet(
     onCancel: () -> Unit,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
+    onSelectFolder: (() -> Unit)? = null,
 ) {
     DataTransferModal(onDismiss = onDismiss) {
         DataTransferSheetScrollContent(
@@ -90,6 +100,7 @@ internal fun RestoreBottomSheet(
                     is RestoreState.Confirming -> {
                         RestoreConfirmContent(
                             onSelectFile = onSelectFile,
+                            onSelectFolder = onSelectFolder,
                             onDismiss = onDismiss,
                         )
                     }
@@ -97,6 +108,7 @@ internal fun RestoreBottomSheet(
                     is RestoreState.Selecting -> {
                         RestoreConfirmContent(
                             onSelectFile = onSelectFile,
+                            onSelectFolder = onSelectFolder,
                             onDismiss = onDismiss,
                             buttonsEnabled = false,
                         )
@@ -164,6 +176,7 @@ internal fun RestoreBottomSheet(
 @Composable
 private fun RestoreConfirmContent(
     onSelectFile: () -> Unit,
+    onSelectFolder: (() -> Unit)?,
     onDismiss: () -> Unit,
     buttonsEnabled: Boolean = true,
 ) {
@@ -194,23 +207,71 @@ private fun RestoreConfirmContent(
 
         Spacer(modifier = Modifier.height(Spacing.xl))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(
-                onClick = onDismiss,
-                enabled = buttonsEnabled,
-            ) {
-                Text(stringResource(UiRes.string.common_cancel))
+        RestoreSourceActions(onSelectFile, onSelectFolder, onDismiss, buttonsEnabled)
+    }
+}
+
+/**
+ * Cancel, then the sources: an export folder (a Mac or iPhone export) where the platform can pick
+ * one, and an archive. When the labels don't fit on one line, at compact widths or with large text,
+ * the actions stack at full width with the archive first, so no label is squeezed or orphaned.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RestoreSourceActions(
+    onSelectFile: () -> Unit,
+    onSelectFolder: (() -> Unit)?,
+    onDismiss: () -> Unit,
+    enabled: Boolean,
+) {
+    val reduceMotion by rememberSystemReduceMotion()
+    val shapes = if (reduceMotion) ButtonDefaults.shapes(ButtonDefaults.shape, ButtonDefaults.shape) else ButtonDefaults.shapes()
+    AdaptiveActionRow(spacing = Spacing.sm) {
+        TextButton(onClick = onDismiss, enabled = enabled, shapes = shapes) {
+            Text(stringResource(UiRes.string.common_cancel))
+        }
+        if (onSelectFolder != null) {
+            OutlinedButton(onClick = onSelectFolder, enabled = enabled, shapes = shapes) {
+                Text(stringResource(Res.string.restore_choose_folder))
             }
-            Button(
-                onClick = onSelectFile,
-                enabled = buttonsEnabled,
-                modifier = Modifier.padding(start = Spacing.sm),
-            ) {
-                Text(stringResource(Res.string.restore_choose_file))
+        }
+        Button(onClick = onSelectFile, enabled = enabled, shapes = shapes) {
+            Text(stringResource(Res.string.restore_choose_file))
+        }
+    }
+}
+
+/**
+ * Places [content] end-aligned on one line when every action fits at its natural width; otherwise
+ * stacks them at full width in reverse order, so the trailing (primary) action comes first.
+ */
+@Composable
+private fun AdaptiveActionRow(
+    spacing: Dp,
+    content: @Composable () -> Unit,
+) {
+    Layout(content = content, modifier = Modifier.fillMaxWidth()) { measurables, constraints ->
+        val gap = spacing.roundToPx()
+        val natural = measurables.sumOf { it.maxIntrinsicWidth(constraints.maxHeight) } + gap * (measurables.size - 1).coerceAtLeast(0)
+        if (natural <= constraints.maxWidth) {
+            val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0)) }
+            val height = placeables.maxOf { it.height }
+            layout(constraints.maxWidth, height) {
+                var x = constraints.maxWidth - placeables.sumOf { it.width } - gap * (placeables.size - 1)
+                placeables.forEach {
+                    it.placeRelative(x, (height - it.height) / 2)
+                    x += it.width + gap
+                }
+            }
+        } else {
+            val placeables = measurables.asReversed().map { it.measure(Constraints.fixedWidth(constraints.maxWidth)) }
+            val height = placeables.sumOf { it.height } + gap * (placeables.size - 1)
+            layout(constraints.maxWidth, height) {
+                var y = 0
+                placeables.forEach {
+                    it.placeRelative(0, y)
+                    y += it.height + gap
+                }
             }
         }
     }

@@ -73,23 +73,15 @@ for _concern in ("pair", "profiles", "artifacts"):
 
 
 def retain_terminal_results(process, results, output, started_ns, *, device=None):
-    """Copy this generation's results; `device` keeps only its own result directories.
+    """Copy this generation's results; `device` keeps only that device's directory.
 
-    AGP names a sharded device's results `<device>_<shard>`, beside other devices' results.
+    AGP 9.5 writes a sharded device's results to `<device>/shard_<n>` beside a merged
+    report, next to other devices' results.
     """
     if process.poll() is None or not results.is_dir():
         return None
     retained = output / "managed-results"
     retained.mkdir(mode=0o700)
-    if device is not None:
-        directories = [path.name for path in results.iterdir() if path.is_dir()]
-        shards = [
-            name
-            for name in directories
-            if re.fullmatch(rf"{re.escape(device)}_\d+", name)
-        ]
-        # Per-shard directories are the device evidence; a merged one would count twice.
-        owned = set(shards) or {device} & set(directories)
     for source in results.rglob("*"):
         if (
             source.is_symlink()
@@ -97,7 +89,7 @@ def retain_terminal_results(process, results, output, started_ns, *, device=None
             or source.stat().st_mtime_ns < started_ns
         ):
             continue
-        if device is not None and source.relative_to(results).parts[0] not in owned:
+        if device is not None and source.relative_to(results).parts[0] != device:
             continue
         target = retained / source.relative_to(results)
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -397,20 +389,76 @@ def console_port(listeners):
     return ports.pop()
 
 
+# AGP's test-result.pb (TestSuiteResult): field 3 holds each TestResult, whose field 1 is
+# the TestCase (class, package, method) and field 2 its status. 3 is PASSED, 2 FAILED.
+PASSED_TEST_STATUS = 3
+
+
+def protobuf_fields(data):
+    """Decode one protobuf message level into (field, value) pairs; enough for test-result.pb."""
+    fields = []
+    position = 0
+
+    def varint():
+        nonlocal position
+        value = shift = 0
+        while True:
+            if position >= len(data) or shift > 63:
+                raise ValueError("Truncated protobuf varint")
+            byte = data[position]
+            position += 1
+            value |= (byte & 0x7F) << shift
+            shift += 7
+            if byte < 0x80:
+                return value
+
+    while position < len(data):
+        key = varint()
+        number, wire = key >> 3, key & 7
+        if wire == 0:
+            fields.append((number, varint()))
+        elif wire == 2:
+            length = varint()
+            if position + length > len(data):
+                raise ValueError("Truncated protobuf field")
+            fields.append((number, data[position : position + length]))
+            position += length
+        elif wire in (1, 5):
+            position += 8 if wire == 1 else 4
+        else:
+            raise ValueError("Unsupported protobuf wire type")
+    return fields
+
+
+def shard_driver_results(result):
+    cases = []
+    for number, value in protobuf_fields(result.read_bytes()):
+        if number != 3 or not isinstance(value, bytes):
+            continue
+        fields = dict(protobuf_fields(value))
+        case = dict(protobuf_fields(fields.get(1, b"")))
+        name = (
+            case.get(2, b"").decode() + "." + case.get(1, b"").decode(),
+            case.get(3, b"").decode(),
+        )
+        cases.append((name, fields.get(2)))
+    return cases
+
+
 def require_outer_results(directory):
-    reports = list(directory.glob("**/TEST-*.xml"))
-    cases = {}
-    for report in reports:
-        # Sharded results have one directory per device; a flat report has one suite each.
-        top = report.relative_to(directory).parts[0]
-        shard = top if re.search(r"_\d+$", top) else None
+    """Require one passed waiting driver on each of exactly two managed shards.
+
+    AGP 9.5 merges a sharded device's XML report by test name, so the report shows the
+    shared driver case once. Each `shard_<n>` directory keeps that device's own result proto.
+    """
+    for report in directory.glob("**/TEST-*.xml"):
         root = ET.parse(report).getroot()
         if any(
             re.search(r"\bcancel(?:ed|led|lation)\b", error.text or "", re.IGNORECASE)
             for error in root.iter("system-err")
         ):
             raise RuntimeError("The managed driver was canceled")
-        for index, suite in enumerate(root.iter("testsuite")):
+        for suite in root.iter("testsuite"):
             if any(
                 int(suite.get(attribute, "0"))
                 for attribute in ("failures", "errors", "skipped")
@@ -418,29 +466,35 @@ def require_outer_results(directory):
                 raise RuntimeError(
                     "The managed driver reported a failed or skipped suite"
                 )
-            device = shard or f"{report}#{index}"
-            for case in suite.findall("testcase"):
-                try:
-                    duration = float(case.get("time", "0"))
-                except ValueError as error:
-                    raise RuntimeError(
-                        "The managed case has an invalid duration"
-                    ) from error
-                if not math.isfinite(duration) or duration < 0:
-                    raise RuntimeError(
-                        "The managed case did not complete with a valid duration"
-                    )
-                if any(
-                    case.find(tag) is not None
-                    for tag in ("failure", "error", "skipped")
-                ):
-                    raise RuntimeError("The managed driver failed or skipped")
-                cases.setdefault(device, []).append(
-                    (case.get("classname"), case.get("name"))
+        for case in root.iter("testcase"):
+            try:
+                duration = float(case.get("time", "0"))
+            except ValueError as error:
+                raise RuntimeError("The managed case has an invalid duration") from error
+            if not math.isfinite(duration) or duration < 0:
+                raise RuntimeError(
+                    "The managed case did not complete with a valid duration"
                 )
-    if len(cases) != 2 or any(
-        found != [(DRIVER_CASE, "retainsManagedLifecycle")] for found in cases.values()
-    ):
+            if any(
+                case.find(tag) is not None for tag in ("failure", "error", "skipped")
+            ):
+                raise RuntimeError("The managed driver failed or skipped")
+            if (case.get("classname"), case.get("name")) != (
+                DRIVER_CASE,
+                "retainsManagedLifecycle",
+            ):
+                raise RuntimeError("An unexpected case ran on the managed pair")
+    shards = sorted(
+        path
+        for path in directory.glob("**/shard_*/test-result.pb")
+        if re.fullmatch(r"shard_\d+", path.parent.name)
+    )
+    try:
+        results = [shard_driver_results(path) for path in shards]
+    except (ValueError, UnicodeError) as error:
+        raise RuntimeError("A managed shard result is unreadable") from error
+    expected = [((DRIVER_CASE, "retainsManagedLifecycle"), PASSED_TEST_STATUS)]
+    if len(shards) != 2 or any(found != expected for found in results):
         raise RuntimeError(
             "Expected exactly one completed waiting driver on each managed device"
         )
