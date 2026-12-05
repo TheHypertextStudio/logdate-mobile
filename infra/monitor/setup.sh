@@ -2,8 +2,7 @@
 # Deploys the LogDate monitor Worker to the Cloudflare account wrangler is signed in to.
 # Safe to rerun: it reuses the KV namespace and keeps existing secrets unless asked.
 #
-#   ./setup.sh                      deploy; create the token and ntfy topic the first time
-#   HEALTH_INTERNAL_TOKEN=... ./setup.sh   also let the monitor see db_connected
+#   ./setup.sh     deploy; create the heartbeat token and ntfy topic the first time
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
@@ -30,7 +29,9 @@ fi
 existing="$("${wrangler[@]}" secret list 2>/dev/null || echo '[]')"
 has_secret() { grep -q "\"$1\"" <<<"$existing"; }
 
+fresh=0
 if [[ ! -f monitor.local.env ]]; then
+    fresh=1
     {
         echo "HEARTBEAT_TOKEN=$(openssl rand -hex 32)"
         echo "NTFY_TOPIC=logdate-$(openssl rand -hex 12)"
@@ -38,10 +39,11 @@ if [[ ! -f monitor.local.env ]]; then
 fi
 # shellcheck source=/dev/null
 source monitor.local.env
-has_secret HEARTBEAT_TOKEN || printf '%s' "$HEARTBEAT_TOKEN" | "${wrangler[@]}" secret put HEARTBEAT_TOKEN
-has_secret NTFY_TOPIC || printf '%s' "$NTFY_TOPIC" | "${wrangler[@]}" secret put NTFY_TOPIC
-if [[ -n "${HEALTH_INTERNAL_TOKEN:-}" ]]; then
-    printf '%s' "$HEALTH_INTERNAL_TOKEN" | "${wrangler[@]}" secret put HEALTH_INTERNAL_TOKEN
+# A newly generated file replaces whatever the Worker had, so the token and topic always match.
+if ((fresh)) || ! has_secret HEARTBEAT_TOKEN; then printf '%s' "$HEARTBEAT_TOKEN" | "${wrangler[@]}" secret put HEARTBEAT_TOKEN; fi
+if ((fresh)) || ! has_secret NTFY_TOPIC; then printf '%s' "$NTFY_TOPIC" | "${wrangler[@]}" secret put NTFY_TOPIC; fi
+if ((fresh)) && has_secret HEARTBEAT_TOKEN; then
+    echo "monitor.local.env was missing, so the Worker now has a new token and topic: update heartbeat.env on every machine."
 fi
 
 cat <<EOF

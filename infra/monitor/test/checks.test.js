@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { REMIND_AFTER_MS, evaluate, parseHeartbeat, plan } from '../src/checks.js';
+import { REMIND_AFTER_MS, evaluate, parseHeartbeat, plan, undeliver } from '../src/checks.js';
 
 const now = Date.UTC(2026, 11, 5, 12, 0, 0);
 const minutes = (n) => n * 60000;
@@ -84,4 +84,40 @@ test('heartbeat bodies are validated', () => {
   assert.equal(parseHeartbeat({ disks: [{ mount: '/', free_pct: 'low' }] }), null);
   assert.equal(parseHeartbeat({ services: { 'bad name!': true } }), null);
   assert.equal(parseHeartbeat({ services: { server: 'yes' } }), null);
+});
+
+test('a stale machine keeps its service alert, which resolves once it reports again', () => {
+  const down = [{ id: 'service:studio:server', firing: true, summary: 'studio server is not running' }];
+  const fired = plan(down, {}, now);
+  // Machine goes quiet: only its heartbeat condition is evaluated.
+  const quiet = plan([{ id: 'heartbeat:studio', firing: true, summary: 'stale' }], fired.next, now + minutes(20));
+  assert.equal(quiet.next['service:studio:server'].firing, true);
+  const back = plan(
+    [
+      { id: 'heartbeat:studio', firing: false, summary: 'back' },
+      { id: 'service:studio:server', firing: false, summary: 'studio server is running again' },
+    ],
+    quiet.next,
+    now + minutes(25),
+  );
+  assert.deepEqual(back.notify.map((n) => [n.id, n.kind]), [
+    ['heartbeat:studio', 'resolved'],
+    ['service:studio:server', 'resolved'],
+  ]);
+});
+
+test('an undelivered alert is retried on the next round', () => {
+  const low = [{ id: 'disk:studio:/', firing: true, summary: 'low' }];
+  const first = plan(low, {}, now);
+  undeliver(first.notify[0], {}, first.next);
+  const retry = plan(low, first.next, now + minutes(5));
+  assert.deepEqual(retry.notify.map((n) => n.kind), ['firing']);
+});
+
+test('an undelivered recovery is retried on the next round', () => {
+  const fired = plan([{ id: 'disk:studio:/', firing: true, summary: 'low' }], {}, now).next;
+  const ok = [{ id: 'disk:studio:/', firing: false, summary: 'ok' }];
+  const first = plan(ok, fired, now + minutes(5));
+  undeliver(first.notify[0], fired, first.next);
+  assert.deepEqual(plan(ok, first.next, now + minutes(10)).notify.map((n) => n.kind), ['resolved']);
 });

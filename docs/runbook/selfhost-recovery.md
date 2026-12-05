@@ -54,8 +54,14 @@ passphrase, so it can run whenever a secret changes.
 5. Seal:
 
    ```bash
-   ./escrow.sh seal                           # secrets.env, logdate.env, tunnel.env
-   ./escrow.sh seal ~/logdate-recovery        # after rescue-from-gcp.sh, include every version
+   ./escrow.sh seal        # secrets.env, logdate.env, tunnel.env
+   ```
+
+   After `rescue-from-gcp.sh`, also seal every recovered version (secrets only; the media
+   belongs in backups, not the escrow):
+
+   ```bash
+   ./escrow.sh seal ~/logdate-recovery/production-secrets.env ~/logdate-recovery/selfhost-secrets.env ~/logdate-recovery/secrets
    ```
 
    It refuses to seal if a required secret is missing or empty.
@@ -95,6 +101,7 @@ than the server to prove the key and the copy both still work:
    echo "RELEASE_VERSION=logdate-server@$(git rev-parse HEAD)" > .env
    docker compose up -d --wait postgres
    docker compose exec -T postgres pg_restore -U logdate -d logdate --no-owner --no-privileges < /path/to/db.dump
+   # /path/to/media is the blob root: the folder holding users/, not a folder holding blobs/.
    docker compose run --rm --no-deps -T -v /path/to/media:/restore:ro blob-permissions \
        sh -c 'mkdir -p /var/lib/logdate/blobs && cp -a /restore/. /var/lib/logdate/blobs/ && chown -R 65532:65532 /var/lib/logdate'
    ```
@@ -147,13 +154,15 @@ down.
    `~/logdate-recovery/secrets/<id>/v<n>`, writes the versions production ran with to
    `~/logdate-recovery/production-secrets.env`, mirrors every bucket (noncurrent generations
    too), checks the counts, saves the Cloud Run specs, and unlinks billing once every pinned
-   secret is present. It prints sizes and SHA-256 prefixes, never values.
+   secret is present. It also writes `selfhost-secrets.env`, the same values shaped for
+   `infra/selfhost/secrets.env` (no Neon URL or user, `POSTGRES_PASSWORD` added). It prints
+   sizes and SHA-256 prefixes, never values.
 
 3. Check the key against the copied media, then seal the whole recovery folder into the escrow:
 
    ```bash
    uv run --with cryptography infra/selfhost/verify-server-key.py ~/logdate-recovery/gcs/logdate-media-logdate ~/logdate-recovery/production-secrets.env
-   infra/selfhost/escrow.sh seal ~/logdate-recovery
+   infra/selfhost/escrow.sh seal ~/logdate-recovery/production-secrets.env ~/logdate-recovery/selfhost-secrets.env ~/logdate-recovery/secrets
    ```
 
 The media came to about 4.6 GB in December 2026. Copying it out fits inside Google's free
@@ -162,14 +171,17 @@ The media came to about 4.6 GB in December 2026. Copying it out fits inside Goog
 ## Know when something stops
 
 `infra/monitor` is a Cloudflare Worker that runs every five minutes outside every machine it
-watches. It probes `https://cloud.logdate.app/health` with the internal token, so a server that
-lost its database counts as down, and it probes `https://logdate.app`. It expects a heartbeat
-from each machine with free disk space, the server containers, and GitHub runners. It pushes
-alerts, six-hourly reminders and recoveries to an [ntfy](https://ntfy.sh) topic.
+watches. It probes `https://cloud.logdate.app/health`, which proves the server answers through
+the tunnel, and `https://logdate.app`. It expects a heartbeat from each machine with free disk
+space, whether the server and tunnel containers run, whether PostgreSQL accepts connections, and
+whether each GitHub runner is online. (`/health` reports the database state the server saw at
+startup, so the database check comes from the heartbeat.) It pushes alerts, six-hourly
+reminders and recoveries to an [ntfy](https://ntfy.sh) topic, and retries any it could not
+deliver on the next run.
 
 ```bash
 cd infra/monitor
-HEALTH_INTERNAL_TOKEN=<the server's> ./setup.sh   # deploy, create the token and topic
+./setup.sh   # deploy, create the heartbeat token and topic
 # On the Studio: write heartbeat.env (see heartbeat.sh), then
 ./install-heartbeat.sh
 ```

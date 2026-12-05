@@ -38,6 +38,8 @@ escrow="$(cd "$(dirname "$escrow")" && pwd)/$(basename "$escrow")"
 identity="$(cd "$(dirname "$identity")" && pwd)/$(basename "$identity")"
 dump="$(cd "$(dirname "$dump")" && pwd)/$(basename "$dump")"
 [[ -z "$media" ]] || media="$(cd "$media" && pwd)"
+# An extracted backup.sh archive holds a single top-level blobs/ directory; the blob root is inside.
+if [[ -n "$media" && -d "$media/blobs" && "$(ls -A "$media")" == blobs ]]; then media="$media/blobs"; fi
 
 pass() { printf 'PASS  %s\n' "$*"; }
 fail() {
@@ -71,8 +73,9 @@ selfhost="$tree/infra/selfhost"
 
 # secrets.env from the escrow: the self-host one if present, else the recovered production set.
 secrets="$(find "$work/opened" -name secrets.env -type f | head -1)"
+[[ -n "$secrets" ]] || secrets="$(find "$work/opened" -name selfhost-secrets.env -type f | head -1)"
 [[ -n "$secrets" ]] || secrets="$(find "$work/opened" -name production-secrets.env -type f | head -1)"
-[[ -n "$secrets" ]] || fail "escrow holds neither secrets.env nor production-secrets.env"
+[[ -n "$secrets" ]] || fail "escrow holds no secrets.env, selfhost-secrets.env or production-secrets.env"
 grep -v '^\(DATABASE_URL\|DATABASE_USER\|POSTGRES_PASSWORD\)=' "$secrets" >"$selfhost/secrets.env"
 password="$(sed -n 's/^DATABASE_PASSWORD=//p' "$secrets" | head -1)"
 echo "POSTGRES_PASSWORD=$password" >>"$selfhost/secrets.env"
@@ -94,11 +97,19 @@ else
 fi
 
 # No internet for the drill: an internal network, and no edge service.
+# Its own image tag, so a build here never replaces the image production runs; start from
+# production's image when this machine has one.
 cat >"$work/drill.yaml" <<'EOF'
+services:
+  server:
+    image: logdate-server:drill
 networks:
   internal:
     internal: true
 EOF
+if ! docker image inspect logdate-server:drill >/dev/null 2>&1 && docker image inspect logdate-server:selfhost >/dev/null 2>&1; then
+    docker tag logdate-server:selfhost logdate-server:drill
+fi
 cat >"$selfhost/.env" <<EOF
 RELEASE_VERSION=logdate-server@$(git -C "$tree" rev-parse HEAD)-drill
 COMPOSE_PROFILES=
@@ -114,7 +125,10 @@ if [[ -n "$media" ]]; then
     compose run --rm --no-deps -T -v "$media:/restore:ro" blob-permissions \
         sh -c 'mkdir -p /var/lib/logdate/blobs && cp -a /restore/. /var/lib/logdate/blobs/ && chown -R 65532:65532 /var/lib/logdate' ||
         fail "copying media into the blob volume failed"
-    pass "media copied into the drill's blob volume"
+    sample="$(cd "$media" && find . -type f | head -1)"
+    compose run --rm --no-deps -T blob-permissions test -f "/var/lib/logdate/blobs/${sample#./}" ||
+        fail "media did not land at the blob root (looked for ${sample#./})"
+    pass "media copied into the drill's blob volume ($(find "$media" -type f | wc -l | tr -d ' ') files)"
 fi
 
 # 4. The server starts on the restored data and reaches the database.

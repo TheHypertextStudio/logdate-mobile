@@ -65,6 +65,7 @@ export function evaluate({ now, probes, heartbeats, expectedSources, staleMinute
 /**
  * Decides which notifications to send, given each condition's stored state.
  * A probe has to fail twice in a row before it alerts, so one dropped request stays quiet.
+ * Call {@link undeliver} for any notification that could not be delivered.
  *
  * @param {{id: string, firing: boolean, summary: string}[]} conditions
  * @param {Record<string, {firing: boolean, since: number, lastSent: number, strikes: number}>} state
@@ -74,7 +75,9 @@ export function evaluate({ now, probes, heartbeats, expectedSources, staleMinute
  */
 export function plan(conditions, state, now) {
   const notify = [];
-  const next = {};
+  // Conditions not evaluated this round (a stale machine's disks and services) keep their
+  // state, so they resolve or stay quiet correctly once the machine reports again.
+  const next = { ...state };
   for (const condition of conditions) {
     const previous = state[condition.id] ?? { firing: false, since: now, lastSent: 0, strikes: 0 };
     const needed = condition.id.startsWith('probe:') ? 2 : 1;
@@ -117,4 +120,18 @@ export function parseHeartbeat(body) {
     cleanServices[name] = ok;
   }
   return { disks: cleanDisks.slice(0, 20), services: cleanServices };
+}
+
+/**
+ * Rolls a condition's state back after its notification failed to send, so the next round
+ * tries again instead of waiting six hours or never resolving.
+ *
+ * @param {{id: string, kind: 'firing'|'resolved'|'reminder'}} message
+ * @param {Record<string, object>} previous State before {@link plan} ran.
+ * @param {Record<string, object>} next State {@link plan} returned; updated in place.
+ */
+export function undeliver(message, previous, next) {
+  if (message.kind === 'firing') next[message.id] = { ...next[message.id], firing: false };
+  else if (message.kind === 'reminder') next[message.id] = { ...next[message.id], lastSent: previous[message.id].lastSent };
+  else next[message.id] = previous[message.id];
 }
