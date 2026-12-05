@@ -33,8 +33,8 @@ kotlin {
     jvm("desktop")
 
     sourceSets {
-        val desktopMain by getting
-        val desktopTest by getting
+        val desktopMain = getByName("desktopMain")
+        val desktopTest = getByName("desktopTest")
 
         commonMain.dependencies {
             // Project dependencies
@@ -128,7 +128,7 @@ kotlin {
             implementation(project.dependencies.platform(libs.firebase.bom))
             implementation(libs.firebase.crashlytics)
         }
-        val androidHostTest by getting
+        val androidHostTest = getByName("androidHostTest")
         androidHostTest.dependencies {
             implementation(libs.robolectric)
             implementation(libs.androidx.work.testing)

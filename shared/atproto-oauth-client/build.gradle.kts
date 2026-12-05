@@ -35,7 +35,7 @@ kotlin {
         jvmTest.dependencies {
             // The server container build (gradle/server-docker.settings.gradle.kts) leaves out
             // test-only projects, so the fixtures are optional.
-            project.findProject(":integration:atproto-oauth-fixtures")?.let { implementation(it) }
+            project.findProject(":integration:atproto-oauth-fixtures")?.let { implementation(project(it.path)) }
             implementation(libs.kotlin.test.junit)
             implementation(libs.nimbus.jose.jwt)
         }

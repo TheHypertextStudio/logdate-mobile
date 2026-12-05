@@ -424,7 +424,7 @@ googleServices = { id = 'com.google.gms.google-services', version.ref = 'googleS
 crashlytics = { id = 'com.google.firebase.crashlytics', version.ref = 'crashlyticsPlugin' }
 gradlePlayPublisher = { id = 'com.github.triplet.play', version.ref = 'gradlePlayPublisher' }
 buildConfig = { id = 'com.github.gmazzo.buildconfig', version.ref = 'buildConfigPlugin' }
-benManesVersions = { id = 'com.github.ben-manes.versions', version.ref = 'benManesVersions' }
+benManesVersions = { id = 'io.github.ben-manes.versions', version.ref = 'benManesVersions' }
 dependencyAnalysis = { id = 'com.autonomousapps.dependency-analysis', version.ref = 'dependencyAnalysis' }
 
 # LogDate Conventions

@@ -13,8 +13,6 @@ kotlin {
     jvm("desktop")
 
     sourceSets {
-        val desktopMain by getting
-
         commonMain.dependencies {
             // Project dependencies
             implementation(projects.shared.model)
@@ -43,7 +41,7 @@ kotlin {
             implementation(libs.coil.network.ktor3)
         }
 
-        val desktopTest by getting
+        val desktopTest = getByName("desktopTest")
         desktopTest.dependencies {
             // Lays out timeline panels headlessly on the JVM.
             implementation(libs.kotlin.test)
