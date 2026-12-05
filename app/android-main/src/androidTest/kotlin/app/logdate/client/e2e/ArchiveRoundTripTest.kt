@@ -627,7 +627,14 @@ class ArchiveRoundTripTest {
                             throwable: Throwable?,
                             message: String?,
                         ) {
-                            if (priority >= LogLevel.WARNING) workerLog += "$priority ${message.orEmpty()}"
+                            if (priority < LogLevel.WARNING) return
+                            val stack =
+                                throwable
+                                    ?.stackTraceToString()
+                                    ?.lines()
+                                    ?.take(12)
+                                    ?.joinToString("\n")
+                            workerLog += listOfNotNull("$priority ${message.orEmpty()}", stack).joinToString("\n")
                         }
                     }
                 Napier.base(sink)
