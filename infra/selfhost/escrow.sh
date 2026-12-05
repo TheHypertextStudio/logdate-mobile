@@ -37,6 +37,10 @@ REQUIRED_KEYS=(
     DATABASE_PASSWORD
 )
 
+# Plaintext copies live only in this directory, removed however the script exits.
+scratch=""
+trap '[[ -z "$scratch" ]] || rm -rf "$scratch"' EXIT
+
 die() {
     printf 'ERROR: %s\n' "$*" >&2
     exit 1
@@ -89,9 +93,8 @@ cmd_seal() {
     fi
     ((${#paths[@]})) || die "Nothing to seal."
 
-    local staging
-    staging="$(mktemp -d)"
-    trap 'rm -rf "$staging"' RETURN
+    scratch="$(mktemp -d)"
+    local staging="$scratch"
     mkdir -p "$staging/escrow"
     local path
     for path in "${paths[@]}"; do
@@ -146,9 +149,8 @@ decrypt_to() {
 cmd_verify() {
     local file="${1:?usage: escrow.sh verify <file.age> <private key file>}"
     local identity="${2:?usage: escrow.sh verify <file.age> <private key file>}"
-    local dir
-    dir="$(mktemp -d)"
-    trap 'rm -rf "$dir"' RETURN
+    scratch="$(mktemp -d)"
+    local dir="$scratch"
     decrypt_to "$file" "$identity" "$dir"
     check_required "$dir/escrow" || die "The escrow lacks a required secret."
     cat "$dir/escrow/SEALED.txt"
