@@ -40,7 +40,8 @@ class EditorAudioBlockE2ETest {
     @Test
     fun `compact editor audio block exposes playback route controls`() {
         assumeTrue(screenWidthDp() < 600)
-        setEditorAudioContent(expandAudioBlock = false)
+        // A phone shows a recording's output chip only once the recording is open.
+        setEditorAudioContent(expandAudioBlock = true)
 
         composeRule.waitForIdle()
         assertPlaybackRouteControlsAreUsable()
