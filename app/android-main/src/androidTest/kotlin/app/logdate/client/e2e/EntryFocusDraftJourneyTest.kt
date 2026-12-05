@@ -56,7 +56,9 @@ class EntryFocusDraftJourneyTest {
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(compose).around(evidence)
 
-    @Test(timeout = 240_000)
+    // Five editor launches, a pen session and screen recording took 240 s on a hosted emulator
+    // with steady progress, so the hang guard allows twice that.
+    @Test(timeout = 480_000)
     fun typedTextAndDrawnInkSurviveDraftReopen() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
