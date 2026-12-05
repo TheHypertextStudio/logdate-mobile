@@ -130,6 +130,8 @@ androidx-test-espresso = '3.7.0'
 androidx-test-orchestrator = '1.6.1'
 androidx-test-uiautomator = '2.4.1'
 androidxBenchmark = '1.5.0'
+# The androidx Compose runtime that Compose Multiplatform resolves to on Android.
+androidxComposeRuntimeTracing = '1.13.0-rc01'
 androidxProfileInstaller = '1.4.1'
 
 # Tooling & Plugins
@@ -357,6 +359,7 @@ swagger-core = { module = 'io.swagger.core.v3:swagger-core', version = '3.0.0' }
 # Testing
 androidx-benchmark-junit4 = { group = 'androidx.benchmark', name = 'benchmark-junit4', version.ref = 'androidxBenchmark' }
 androidx-benchmark-macro-junit4 = { group = 'androidx.benchmark', name = 'benchmark-macro-junit4', version.ref = 'androidxBenchmark' }
+androidx-compose-runtime-tracing = { group = 'androidx.compose.runtime', name = 'runtime-tracing', version.ref = 'androidxComposeRuntimeTracing' }
 androidx-profileinstaller = { group = 'androidx.profileinstaller', name = 'profileinstaller', version.ref = 'androidxProfileInstaller' }
 androidx-test-core = { group = 'androidx.test', name = 'core', version.ref = 'androidx-test-core' }
 androidx-test-espresso-core = { group = 'androidx.test.espresso', name = 'espresso-core', version.ref = 'androidx-test-espresso' }

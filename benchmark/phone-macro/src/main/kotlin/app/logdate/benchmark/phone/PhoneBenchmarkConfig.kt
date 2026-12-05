@@ -19,6 +19,11 @@ internal object PhoneBenchmarkConfig {
     private const val EDITOR_SAVE_ACCESSIBILITY = "editor_save_button"
     private const val ONBOARDING_START_ACCESSIBILITY = "onboarding_start_get_started"
     private const val SEARCH_RESULT_TIMEOUT_MS = 5_000L
+    private const val AMBIENT_PROMPT_TARGET_EXTRA = "ambient_prompt_target"
+    private const val AMBIENT_PROMPT_NEW_ENTRY = "new_entry"
+    private const val HOME_SEARCH_HINT = "Search your log"
+    private const val HOME_AFTER_BACK_TIMEOUT_MS = 15_000L
+    private const val MAX_BACK_PRESSES = 3
     private const val PROCESS_TERMINATION_TIMEOUT_MS = 2_000L
     private const val EDITOR_ENTRY_TILE_X_DIVISOR = 4
     private const val EDITOR_ENTRY_TILE_Y_PERCENT = 40
@@ -46,6 +51,33 @@ internal object PhoneBenchmarkConfig {
                 }
             },
         )
+    }
+
+    /** Opens the editor on a fresh entry the way a capture notification does, with Home beneath it. */
+    fun MacrobenchmarkScope.startEditorFromNotification(fixture: String) {
+        startActivityAndWait(
+            Intent(Intent.ACTION_MAIN).apply {
+                setClassName(PACKAGE_NAME, MAIN_ACTIVITY)
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(AMBIENT_PROMPT_TARGET_EXTRA, AMBIENT_PROMPT_NEW_ENTRY)
+                putExtra(ONBOARDING_FIXTURE_EXTRA, fixture)
+            },
+        )
+        device.waitForIdle()
+        check(!device.hasObject(By.text(HOME_SEARCH_HINT))) { "The notification intent opened Home instead of the editor" }
+    }
+
+    /**
+     * Presses Back until Home's search bar shows. The first Back may only close the keyboard, so
+     * Back repeats a few times while Home has not appeared.
+     */
+    fun MacrobenchmarkScope.leaveEditorForHome() {
+        repeat(MAX_BACK_PRESSES) {
+            device.pressBack()
+            if (device.wait(Until.hasObject(By.text(HOME_SEARCH_HINT)), HOME_AFTER_BACK_TIMEOUT_MS)) return
+        }
+        error("Home did not appear after Back from the editor")
     }
 
     fun MacrobenchmarkScope.openSearchFromHome() {

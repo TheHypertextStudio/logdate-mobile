@@ -1,0 +1,100 @@
+name: Android macrobenchmarks
+run-name: Android macrobenchmarks for ${{ github.sha }}
+
+# Runs phone macrobenchmarks against the profileable benchmark build on a Gradle Managed Device and
+# keeps the results, Perfetto traces and method traces as artifacts. Numbers from hosted emulators
+# are slower than phones; compare runs from this workflow with each other, never with a device.
+on:
+  workflow_dispatch:
+    inputs:
+      test_class:
+        description: Benchmark class or method in benchmark/phone-macro (empty runs every benchmark)
+        required: false
+        type: string
+        default: app.logdate.benchmark.phone.HomeAfterEditorBenchmark
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-macrobenchmark.yml'
+      - 'benchmark/phone-macro/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-macrobenchmark-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  benchmark:
+    name: Phone macrobenchmark (${{ matrix.lane.name }})
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    # Studio platform gap (logdate-web docs/ci.md): x86_64 Android emulators need KVM and sudo.
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        lane:
+          # Timing numbers come only from the lane without method tracing, which slows the app.
+          - name: timing
+            profiling: none
+          - name: method-tracing
+            profiling: MethodTracing
+    env:
+      TEST_CLASS: ${{ inputs.test_class || 'app.logdate.benchmark.phone.HomeAfterEditorBenchmark' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          lfs: true
+      - name: Materialize Firebase config
+        uses: ./.github/actions/setup-firebase-configs
+        with:
+          android-google-services-json-base64: ${{ secrets.LOGDATE_ANDROID_GOOGLE_SERVICES_JSON_DEBUG_BASE64 }}
+          android-maps-api-key: ${{ secrets.LOGDATE_CI_GOOGLE_MAPS_API_KEY }}
+          google-server-client-id: ${{ vars.LOGDATE_GOOGLE_SERVER_CLIENT_ID_DEBUG }}
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6.0.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v6.4.0
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Fit Gradle to the runner
+        uses: ./.github/actions/fit-gradle-to-runner
+      - name: Run the benchmark on the managed device
+        env:
+          PROFILING: ${{ matrix.lane.profiling }}
+        run: |
+          profiling=()
+          if [[ "$PROFILING" != none ]]; then
+            profiling=("-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.profiling.mode=${PROFILING}")
+          fi
+          ./gradlew :benchmark:phone-macro:flagshipPhoneApi36BenchmarkAndroidTest \
+            "-Pandroid.testInstrumentationRunnerArguments.class=${TEST_CLASS}" \
+            -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.fullTracing.enable=true \
+            "${profiling[@]}" \
+            -Plogdate.allowDebugReleaseSigning=true \
+            --max-workers=2 --continue --console=plain
+      - name: Summarize the benchmark
+        if: always()
+        run: python3 -B scripts/ci/macrobenchmark-summary.py benchmark/phone-macro/build >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload results and traces
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-macrobenchmark-${{ matrix.lane.name }}
+          path: |
+            benchmark/phone-macro/build/outputs/androidTest-results/managedDevice/**
+            benchmark/phone-macro/build/outputs/managed_device_android_test_additional_output/**
+            benchmark/phone-macro/build/intermediates/managed_device_android_test_additional_output/**
+          if-no-files-found: warn
+          retention-days: 30

@@ -43,6 +43,11 @@
     />
 
         <meta-data
+      android:name="app.logdate.acceptsTestFixtures"
+      android:value="${acceptsTestFixtures}"
+    />
+
+        <meta-data
       android:name="app.logdate.quietSaveDefault"
       android:value="${quietSaveDefault}"
     />
