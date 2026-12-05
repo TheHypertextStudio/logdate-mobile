@@ -63,37 +63,39 @@ tasks.withType<Test>().configureEach {
 // Accounts created while personal spaces are on start in the personal space, and the legacy sync routes
 // refuse them. The server reads the flag from the environment, so the personal space test runs in its own
 // task with the flag set and every other test runs against legacy accounts.
-val personalSpaceTest by tasks.registering(Test::class) {
-    description = "Runs the personal space tests against a server with personal spaces enabled."
-    group = "verification"
-    testClassesDirs =
-        sourceSets.test
-            .get()
-            .output.classesDirs
-    classpath = sourceSets.test.get().runtimeClasspath
-    environment("LOGDATE_PERSONAL_SPACE_ENABLED", "true")
-    // The move tests move existing accounts, and don't wait out the two minutes a hold stands on LogDate Cloud.
-    environment("LOGDATE_PERSONAL_SPACE_MIGRATION_ENABLED", "true")
-    environment("LOGDATE_SPACE_MIGRATION_HOLD_GRACE_SECONDS", "0")
-    filter { includeTestsMatching("*PersonalSpace*E2ETest") }
-}
+val personalSpaceTest =
+    tasks.register<Test>("personalSpaceTest") {
+        description = "Runs the personal space tests against a server with personal spaces enabled."
+        group = "verification"
+        testClassesDirs =
+            sourceSets.test
+                .get()
+                .output.classesDirs
+        classpath = sourceSets.test.get().runtimeClasspath
+        environment("LOGDATE_PERSONAL_SPACE_ENABLED", "true")
+        // The move tests move existing accounts, and don't wait out the two minutes a hold stands on LogDate Cloud.
+        environment("LOGDATE_PERSONAL_SPACE_MIGRATION_ENABLED", "true")
+        environment("LOGDATE_SPACE_MIGRATION_HOLD_GRACE_SECONDS", "0")
+        filter { includeTestsMatching("*PersonalSpace*E2ETest") }
+    }
 
 // The repository event stream shows only accounts that keep their journal in a personal space and whose
 // identity other apps can look up, so this task turns on personal spaces, the stream and `did:web` identities
 // (a `did:plc` counts as published only after it is sent to the real PLC directory, which a test never does).
-val publicFirehoseTest by tasks.registering(Test::class) {
-    description = "Runs the public repository event stream tests against a server with the stream enabled."
-    group = "verification"
-    testClassesDirs =
-        sourceSets.test
-            .get()
-            .output.classesDirs
-    classpath = sourceSets.test.get().runtimeClasspath
-    environment("LOGDATE_PERSONAL_SPACE_ENABLED", "true")
-    environment("ATPROTO_FIREHOSE_ENABLED", "true")
-    environment("ATPROTO_HOSTED_DID_METHOD", "web")
-    filter { includeTestsMatching("*PublicFirehose*E2ETest") }
-}
+val publicFirehoseTest =
+    tasks.register<Test>("publicFirehoseTest") {
+        description = "Runs the public repository event stream tests against a server with the stream enabled."
+        group = "verification"
+        testClassesDirs =
+            sourceSets.test
+                .get()
+                .output.classesDirs
+        classpath = sourceSets.test.get().runtimeClasspath
+        environment("LOGDATE_PERSONAL_SPACE_ENABLED", "true")
+        environment("ATPROTO_FIREHOSE_ENABLED", "true")
+        environment("ATPROTO_HOSTED_DID_METHOD", "web")
+        filter { includeTestsMatching("*PublicFirehose*E2ETest") }
+    }
 
 tasks.test {
     filter {

@@ -13,8 +13,6 @@ kotlin {
     jvm("desktop")
 
     sourceSets {
-        val desktopMain by getting
-
         commonMain.dependencies {
             // Project dependencies
             implementation(projects.shared.model)
@@ -47,14 +45,14 @@ kotlin {
             implementation(projects.client.datastore)
         }
 
-        val desktopTest by getting
+        val desktopTest = getByName("desktopTest")
         desktopTest.dependencies {
             // Renders onboarding screens headlessly on the JVM.
             implementation(libs.compose.ui.test)
             implementation(compose.desktop.currentOs)
         }
 
-        val androidHostTest by getting
+        val androidHostTest = getByName("androidHostTest")
         androidHostTest.dependencies {
             // Runs the Android onboarding graph against a real content resolver.
             implementation(libs.robolectric)

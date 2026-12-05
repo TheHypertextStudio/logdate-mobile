@@ -13,8 +13,7 @@ kotlin {
     jvm("desktop")
 
     sourceSets {
-        val desktopMain by getting
-        val desktopTest by getting
+        val desktopTest = getByName("desktopTest")
 
         commonMain.dependencies {
             // Project dependencies

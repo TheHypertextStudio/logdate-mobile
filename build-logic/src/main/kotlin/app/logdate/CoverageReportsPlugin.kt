@@ -39,7 +39,7 @@ private fun mergeKoverModules(project: Project) {
     project.subprojects {
         val module = this
         pluginManager.withPlugin("org.jetbrains.kotlinx.kover") {
-            project.dependencies.add("kover", module)
+            project.dependencies.add("kover", project.dependencies.project(module.path))
         }
     }
 }

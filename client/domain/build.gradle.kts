@@ -22,7 +22,6 @@ kotlin {
     jvm()
 
     sourceSets {
-        val commonTest by getting
         androidMain.dependencies {
             // Android Health Connect dependencies
             implementation(libs.androidx.health.connect)

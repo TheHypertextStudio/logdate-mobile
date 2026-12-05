@@ -32,16 +32,17 @@ kotlin {
 // relays run. Node.js 22 or newer must be on the PATH; pnpm is optional (`./run setup` checks both).
 val referenceVerifierDir: Directory = rootProject.layout.projectDirectory.dir("tools/atproto-repo-verify")
 
-val installReferenceRepoVerifier by tasks.registering(Exec::class) {
-    description = "Installs the AT Protocol reference implementation that verifies exported repositories."
-    group = "verification"
-    commandLine(referenceVerifierDir.file("install.sh").asFile.path)
-    inputs.file(referenceVerifierDir.file("install.sh")).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(referenceVerifierDir.file("package.json")).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(referenceVerifierDir.file("pnpm-lock.yaml")).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(referenceVerifierDir.file("pnpm-workspace.yaml")).withPathSensitivity(PathSensitivity.RELATIVE)
-    outputs.dir(referenceVerifierDir.dir("node_modules"))
-}
+val installReferenceRepoVerifier =
+    tasks.register<Exec>("installReferenceRepoVerifier") {
+        description = "Installs the AT Protocol reference implementation that verifies exported repositories."
+        group = "verification"
+        commandLine(referenceVerifierDir.file("install.sh").asFile.path)
+        inputs.file(referenceVerifierDir.file("install.sh")).withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.file(referenceVerifierDir.file("package.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.file(referenceVerifierDir.file("pnpm-lock.yaml")).withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.file(referenceVerifierDir.file("pnpm-workspace.yaml")).withPathSensitivity(PathSensitivity.RELATIVE)
+        outputs.dir(referenceVerifierDir.dir("node_modules"))
+    }
 
 /**
  * Passes the verifier script's location to the tests. The script and the lockfile are inputs by
