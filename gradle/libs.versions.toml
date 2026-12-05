@@ -14,7 +14,7 @@ kotlinxIo = '0.9.3'
 okio = '3.18.2'
 
 # Compose & UI
-compose-multiplatform = '1.12.2'
+compose-multiplatform = '1.13.0-rc01'
 compose-material3 = '1.13.0-rc01'
 compose-material-icons = '1.7.3'
 material3-adaptive = '1.3.0'

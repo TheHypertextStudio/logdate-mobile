@@ -33,7 +33,7 @@ kotlin {
             implementation(libs.compose.ui.tooling.preview)
         }
         desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
+            implementation(libs.compose.desktop)
         }
     }
 }
