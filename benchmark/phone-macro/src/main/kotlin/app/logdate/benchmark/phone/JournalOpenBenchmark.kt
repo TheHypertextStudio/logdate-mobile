@@ -33,6 +33,7 @@ class JournalOpenBenchmark {
             iterations = ITERATIONS,
             startupMode = StartupMode.COLD,
             compilationMode = CompilationMode.Partial(),
+            setupBlock = { PhoneBenchmarkConfig.run { stopAppUntilItStaysStopped() } },
         ) {
             PhoneBenchmarkConfig.run {
                 startFromLauncher(fixture = onboardedHomeFixtureJson())

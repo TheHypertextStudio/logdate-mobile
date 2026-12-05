@@ -40,6 +40,8 @@ internal object PhoneBenchmarkConfig {
     private const val SYSTEM_DIALOG_TIMEOUT_MS = 5_000L
     private const val ADDITIONAL_OUTPUT_ARGUMENT = "additionalTestOutputDir"
     private const val PROCESS_TERMINATION_TIMEOUT_MS = 2_000L
+    private const val STOP_ATTEMPTS = 5
+    private const val STOPPED_SETTLE_MS = 1_500L
     private const val EDITOR_ENTRY_TILE_X_DIVISOR = 4
     private const val EDITOR_ENTRY_TILE_Y_PERCENT = 40
 
@@ -310,6 +312,19 @@ internal object PhoneBenchmarkConfig {
         ) {
             "Fresh onboarding did not reach the landing screen"
         }
+    }
+
+    /**
+     * Force-stops the app until its process stays gone. Something on a hosted emulator can start
+     * the process again within a second of a stop, and a cold start then refuses to measure.
+     */
+    fun MacrobenchmarkScope.stopAppUntilItStaysStopped() {
+        repeat(STOP_ATTEMPTS) {
+            device.executeShellCommand("am force-stop $PACKAGE_NAME")
+            Thread.sleep(STOPPED_SETTLE_MS)
+            if (device.executeShellCommand("pidof $PACKAGE_NAME").isBlank()) return
+        }
+        error("$PACKAGE_NAME kept restarting after force-stop")
     }
 
     fun stopAppProcess(device: UiDevice) {
