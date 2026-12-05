@@ -110,6 +110,21 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
+      # A 4 GiB emulator beside a compiling Gradle and Kotlin daemon leaves a 16 GB runner without
+      # headroom, and the runner dies without logs. Build both APKs first in a daemon that exits, so
+      # the journey's own Gradle run only installs and tests.
+      - name: Build the journey APKs before any emulator starts
+        env:
+          CLASSES: ${{ matrix.journey.classes }}
+        run: |
+          free -h
+          ./gradlew :app:android-main:assembleDebug :app:android-main:assembleDebugAndroidTest \
+            "-Plogdate.androidTestClass=${CLASSES}" \
+            -Pandroid.testInstrumentationRunnerArguments.clearPackageData=true \
+            -Plogdate.androidTestCoverage=false \
+            --max-workers=2 --no-daemon --console=plain
+          pkill -f KotlinCompileDaemon || true
+          free -h
       - name: Size the managed emulator
         uses: ./.github/actions/size-managed-emulator
         with:
