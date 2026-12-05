@@ -1,8 +1,11 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -107,10 +110,14 @@ internal fun ReminderSettingsScreen(
                         placesConsent = false
                         setUpPlaces()
                     }
-                }) { Text(stringResource(Res.string.phone_reminders_places_consent_confirm)) }
+                }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.phone_reminders_places_consent_confirm)) }
             },
             dismissButton = {
-                TextButton(enabled = !busy, onClick = { placesConsent = false }) { Text(stringResource(UiRes.string.common_cancel)) }
+                TextButton(
+                    enabled = !busy,
+                    onClick = { placesConsent = false },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(UiRes.string.common_cancel)) }
             },
         )
     }

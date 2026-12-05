@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -164,7 +165,10 @@ private fun WatchLibraryDaysItem(
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { choosing = false }) { Text(stringResource(Res.string.watch_library_days_cancel)) }
+                TextButton(
+                    onClick = { choosing = false },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(Res.string.watch_library_days_cancel)) }
             },
         )
     }

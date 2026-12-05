@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
@@ -16,6 +17,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -76,8 +79,8 @@ internal fun SyncPromotionCard(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                Button(onClick = onCreateAccount) { Text(stringResource(Res.string.create_account)) }
-                TextButton(onClick = onSignIn) { Text(stringResource(Res.string.sign_in)) }
+                Button(onClick = onCreateAccount, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.create_account)) }
+                TextButton(onClick = onSignIn, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.sign_in)) }
             }
         }
     }
@@ -153,7 +156,7 @@ internal fun SettingsIdentityCard(
             }
         }
 
-        FilledTonalButton(onClick = onEditProfile) {
+        FilledTonalButton(onClick = onEditProfile, shapes = ButtonDefaults.shapes()) {
             Text(stringResource(Res.string.account_profile_edit_label))
         }
     }

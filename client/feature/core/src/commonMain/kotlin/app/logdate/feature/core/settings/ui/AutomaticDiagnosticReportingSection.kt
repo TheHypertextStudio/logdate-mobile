@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -104,6 +107,7 @@ internal fun AutomaticDiagnosticReportingContent(
                 ReportingAvailability.NotLoaded -> {
                     TextButton(
                         onClick = onRefresh,
+                        shapes = ButtonDefaults.shapes(),
                     ) { Text(stringResource(Res.string.diagnostic_state_check)) }
                 }
 
@@ -143,7 +147,7 @@ internal fun AutomaticDiagnosticReportingContent(
                         }
                     }
                     if (settings.pendingReports > 0) Text(stringResource(Res.string.diagnostic_reporting_pending, settings.pendingReports))
-                    TextButton(enabled = settings.available && !state.isBusy, onClick = onRequestDelete) {
+                    TextButton(enabled = settings.available && !state.isBusy, onClick = onRequestDelete, shapes = ButtonDefaults.shapes()) {
                         val label =
                             when (state.deletion) {
                                 ReportingDeleteOperation.Preparing -> Res.string.diagnostic_state_delete_preparing
@@ -200,7 +204,11 @@ private fun ReportingFailure(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(message, Modifier.weight(1f), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        TextButton(onClick = onRetry, enabled = enabled) { Text(stringResource(Res.string.settings_retry_action)) }
+        TextButton(
+            onClick = onRetry,
+            enabled = enabled,
+            shapes = ButtonDefaults.shapes(),
+        ) { Text(stringResource(Res.string.settings_retry_action)) }
     }
 }
 
@@ -226,7 +234,17 @@ private fun ReportingConsentDialog(
                 ),
             )
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(UiRes.string.common_confirm)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiRes.string.common_cancel)) } },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(UiRes.string.common_confirm)) }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(UiRes.string.common_cancel)) }
+        },
     )
 }

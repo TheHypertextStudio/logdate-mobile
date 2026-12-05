@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -23,7 +24,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +42,7 @@ import app.logdate.feature.core.settings.ui.CheckedServer
 import app.logdate.feature.core.settings.ui.ServerProblem
 import app.logdate.shared.config.DefaultLogDateConfigRepository
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.step.StepHeroIcon
@@ -208,11 +209,12 @@ private fun ChooseServerStep(
                     },
                     enabled = !state.isChecking,
                     modifier = Modifier.fillMaxWidth(),
+                    shapes = ButtonDefaults.shapes(),
                 ) { Text(stringResource(Res.string.move_choose_logdate_cloud)) }
             }
         },
     ) {
-        OutlinedTextField(
+        FilledTextField(
             value = state.address,
             onValueChange = onAddressChange,
             label = { Text(stringResource(Res.string.move_choose_address_label)) },
@@ -315,12 +317,17 @@ private fun CreateAccountStep(
                 busy = state.isWorking,
                 enabled = username.isNotBlank(),
             )
-            TextButton(onClick = onSignInInstead, enabled = !state.isWorking, modifier = Modifier.fillMaxWidth()) {
+            TextButton(
+                onClick = onSignInInstead,
+                enabled = !state.isWorking,
+                modifier = Modifier.fillMaxWidth(),
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 Text(stringResource(Res.string.move_account_sign_in))
             }
         },
     ) {
-        OutlinedTextField(
+        FilledTextField(
             value = username,
             onValueChange = { username = it },
             label = { Text(stringResource(Res.string.move_account_username)) },
@@ -354,7 +361,7 @@ private fun UploadingStep(
         supportingText = stringResource(Res.string.move_uploading_body),
         hero = { StepHeroIcon(Icons.Outlined.CloudSync) },
         actions = {
-            OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(Res.string.move_uploading_close))
             }
         },
@@ -394,9 +401,15 @@ private fun FinishedStep(
                         confirming = null
                         delete()
                     },
+                    shapes = ButtonDefaults.shapes(),
                 ) { Text(stringResource(Res.string.move_done_delete, source), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirming = null }) { Text(stringResource(UiRes.string.common_cancel)) } },
+            dismissButton = {
+                TextButton(
+                    onClick = { confirming = null },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(UiRes.string.common_cancel)) }
+            },
         )
     }
     StepScaffold(
@@ -416,7 +429,11 @@ private fun FinishedStep(
                         onClick = { confirming = onSignInAndDelete },
                         busy = false,
                     )
-                    TextButton(onClick = onKeep, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.move_done_keep)) }
+                    TextButton(
+                        onClick = onKeep,
+                        modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapes(),
+                    ) { Text(stringResource(Res.string.move_done_keep)) }
                 }
 
                 else -> {
@@ -425,7 +442,12 @@ private fun FinishedStep(
                         onClick = { confirming = onDelete },
                         busy = cleanup == Cleanup.Deleting,
                     )
-                    TextButton(onClick = onKeep, enabled = cleanup != Cleanup.Deleting, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(
+                        onClick = onKeep,
+                        enabled = cleanup != Cleanup.Deleting,
+                        modifier = Modifier.fillMaxWidth(),
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
                         Text(stringResource(Res.string.move_done_keep))
                     }
                 }

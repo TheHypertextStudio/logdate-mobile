@@ -11,11 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.device_name
@@ -58,7 +59,8 @@ fun RenameDeviceDialog(
             Column {
                 Text(stringResource(Res.string.enter_a_new_name_for_this_device))
                 Spacer(modifier = Modifier.height(Spacing.sm))
-                OutlinedTextField(
+                FilledTextField(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     value = currentName,
                     enabled = operation !is DeviceOperationState.Running,
                     onValueChange = onNameChange,
@@ -73,12 +75,13 @@ fun RenameDeviceDialog(
             Button(
                 onClick = onConfirm,
                 enabled = currentName.isNotBlank() && operation !is DeviceOperationState.Running,
+                shapes = ButtonDefaults.shapes(),
             ) {
                 DeviceOperationButtonLabel(operation) { Text(stringResource(Res.string.rename)) }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = operation !is DeviceOperationState.Running) {
+            TextButton(onClick = onDismiss, enabled = operation !is DeviceOperationState.Running, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(UiRes.string.common_cancel))
             }
         },
@@ -108,12 +111,12 @@ fun RemoveDeviceDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onConfirm, enabled = operation !is DeviceOperationState.Running) {
+            Button(onClick = onConfirm, enabled = operation !is DeviceOperationState.Running, shapes = ButtonDefaults.shapes()) {
                 DeviceOperationButtonLabel(operation) { Text(stringResource(UiRes.string.common_remove)) }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = operation !is DeviceOperationState.Running) {
+            TextButton(onClick = onDismiss, enabled = operation !is DeviceOperationState.Running, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(UiRes.string.common_cancel))
             }
         },
@@ -136,12 +139,12 @@ fun ResetDeviceIdDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onConfirm, enabled = operation !is DeviceOperationState.Running) {
+            Button(onClick = onConfirm, enabled = operation !is DeviceOperationState.Running, shapes = ButtonDefaults.shapes()) {
                 DeviceOperationButtonLabel(operation) { Text(stringResource(Res.string.reset)) }
             }
         },
         dismissButton = {
-            OutlinedButton(onClick = onDismiss, enabled = operation !is DeviceOperationState.Running) {
+            OutlinedButton(onClick = onDismiss, enabled = operation !is DeviceOperationState.Running, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(UiRes.string.common_cancel))
             }
         },
