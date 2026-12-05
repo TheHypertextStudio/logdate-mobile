@@ -16,6 +16,12 @@ The setup task returns before the emulator it booted for the first snapshot has 
 emulator still running when the next setup starts makes that setup fail with "Another
 emulator instance is running", and one still saving its snapshot could write it back after
 it is cleared. So each AVD is resized only after its emulator has gone.
+
+The test task's setup would take the new snapshot itself, but it too returns before that
+emulator exits, so the test emulator would boot beside it. Two 4 GiB emulators starve a
+16 GB hosted runner until GitHub loses the runner. So run the setup task again after
+sizing, then run this again with --require-snapshot: it waits for that setup's emulator to
+exit and checks the snapshot at the new size is in place before the tests start.
 """
 
 import argparse
@@ -130,6 +136,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ram-mb", type=int, required=True, help="RAM for each managed emulator")
     parser.add_argument("--avd-dir", type=Path, default=None, help="managed AVD folder")
+    parser.add_argument(
+        "--require-snapshot",
+        action="store_true",
+        help="fail unless each AVD already has its boot snapshot (run after setup retook it)",
+    )
     args = parser.parse_args(argv)
     avd_dir = args.avd_dir or default_avd_dir()
     avds = sorted(path for path in avd_dir.glob("*.avd") if (path / "config.ini").is_file())
@@ -148,6 +159,9 @@ def main(argv=None):
             print(f"{avd.name}: {RAM_KEY} {old or 'unset'} MB -> {args.ram_mb} MB; snapshot cleared")
         else:
             print(f"{avd.name}: already has {old} MB")
+        if args.require_snapshot and not (avd / "snapshots" / SNAPSHOT).is_dir():
+            print(f"{avd.name}: setup did not take a {SNAPSHOT} snapshot at the new size", file=sys.stderr)
+            return 1
     return 0
 
 

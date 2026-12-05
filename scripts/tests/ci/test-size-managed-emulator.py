@@ -69,6 +69,23 @@ class SizeManagedEmulatorTest(unittest.TestCase):
             sizer.main(["--ram-mb", "4096", "--avd-dir", scratch])
             self.assertIn("hw.ramSize=4096M", (avd / "config.ini").read_text())
 
+    def test_accepts_a_sized_avd_whose_new_snapshot_is_in_place(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            avd = make_avd(Path(scratch), ram="4096M")
+            self.assertEqual(
+                0, sizer.main(["--ram-mb", "4096", "--avd-dir", scratch, "--require-snapshot"])
+            )
+            self.assertTrue((avd / "snapshots" / "default_boot").exists())
+
+    def test_fails_when_the_snapshot_at_the_new_size_was_not_taken(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            avd = make_avd(Path(scratch), ram="4096M")
+            (avd / "snapshots" / "default_boot" / "ram.bin").unlink()
+            (avd / "snapshots" / "default_boot").rmdir()
+            self.assertEqual(
+                1, sizer.main(["--ram-mb", "4096", "--avd-dir", scratch, "--require-snapshot"])
+            )
+
     def test_fails_when_setup_has_not_created_an_avd(self):
         with tempfile.TemporaryDirectory() as scratch:
             self.assertEqual(1, sizer.main(["--ram-mb", "4096", "--avd-dir", scratch]))
