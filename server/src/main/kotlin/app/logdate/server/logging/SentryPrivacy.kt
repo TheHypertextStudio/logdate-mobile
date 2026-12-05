@@ -1,5 +1,6 @@
 package app.logdate.server.logging
 
+import io.sentry.KeyValueCollectionBehavior
 import io.sentry.SentryEvent
 import io.sentry.SentryLevel
 import io.sentry.SentryOptions
@@ -25,7 +26,20 @@ internal fun configureSentryPrivacy(
     release: String,
     environment: String,
 ) {
-    options.isSendDefaultPii = false
+    // Collect no personal data automatically: every Data Collection option is set to its
+    // collect-nothing value, which also outranks a send-default-PII setting from the environment.
+    options.dataCollection.apply {
+        userInfo = false
+        databaseQueryData = false
+        filePaths = false
+        cookies = KeyValueCollectionBehavior.off()
+        urlQueryParams = KeyValueCollectionBehavior.off()
+        httpBodies = emptySet()
+        httpHeaders.request = KeyValueCollectionBehavior.off()
+        httpHeaders.response = KeyValueCollectionBehavior.off()
+        graphql.document = false
+        graphql.variables = false
+    }
     options.isAttachStacktrace = false
     options.isAttachServerName = false
     options.isSendModules = false
