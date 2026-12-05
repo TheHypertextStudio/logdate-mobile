@@ -46,7 +46,7 @@ kotlin {
             // Lays out timeline panels headlessly on the JVM.
             implementation(libs.kotlin.test)
             implementation(libs.compose.ui.test)
-            implementation(compose.desktop.currentOs)
+            implementation(libs.compose.desktop)
         }
 
         androidMain.dependencies {

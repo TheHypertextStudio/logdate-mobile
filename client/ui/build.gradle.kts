@@ -122,7 +122,7 @@ kotlin {
             implementation(libs.androidx.core.ktx)
         }
         desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
+            implementation(libs.compose.desktop)
             implementation(libs.kotlinx.coroutines.swing)
         }
         val desktopTest = getByName("desktopTest")
@@ -130,7 +130,7 @@ kotlin {
         desktopTest.dependencies {
             // Measures shared layouts headlessly on the JVM.
             implementation(libs.compose.ui.test)
-            implementation(compose.desktop.currentOs)
+            implementation(libs.compose.desktop)
             implementation(libs.kotlinx.serialization.json)
         }
     }

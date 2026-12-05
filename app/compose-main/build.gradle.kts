@@ -136,7 +136,7 @@ kotlin {
             implementation(libs.mockk)
         }
         desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
+            implementation(libs.compose.desktop)
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.coil.compose)
         }
@@ -146,7 +146,7 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.kotlin.test.junit)
             implementation(libs.junit)
-            implementation(compose.desktop.currentOs)
+            implementation(libs.compose.desktop)
             implementation(projects.client.screenshotScenes)
         }
     }

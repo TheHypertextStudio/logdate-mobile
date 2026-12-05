@@ -43,7 +43,7 @@ kotlin {
         val desktopTest = getByName("desktopTest")
         desktopTest.dependencies {
             implementation(libs.compose.ui.test)
-            implementation(compose.desktop.currentOs)
+            implementation(libs.compose.desktop)
         }
     }
 }
