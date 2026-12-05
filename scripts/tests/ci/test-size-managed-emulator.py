@@ -25,6 +25,26 @@ def make_avd(root, ram="2G"):
     return avd
 
 
+def make_process(proc, pid, args):
+    (proc / str(pid)).mkdir()
+    (proc / str(pid) / "cmdline").write_bytes(b"\0".join(arg.encode() for arg in args) + b"\0")
+
+
+class FakeClock:
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
+def refuse_kill(pid, sig):
+    raise AssertionError(f"stopped {pid} with {sig}")
+
+
 class SizeManagedEmulatorTest(unittest.TestCase):
     def test_raises_capped_ram_and_clears_the_stale_snapshot(self):
         with tempfile.TemporaryDirectory() as scratch:
@@ -65,6 +85,48 @@ class SizeManagedEmulatorTest(unittest.TestCase):
                 sizer.os.environ.pop(key, None)
                 if value is not None:
                     sizer.os.environ[key] = value
+
+    def test_finds_only_the_emulators_running_this_avd(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            proc = Path(scratch)
+            make_process(proc, 101, ["/sdk/emulator/emulator", "@dev37_Pixel", "-no-window"])
+            make_process(proc, 102, ["/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64", "-avd", "dev37_Pixel"])
+            make_process(proc, 103, ["/sdk/emulator/emulator", "@dev37_Other"])
+            make_process(proc, 104, ["/usr/bin/python3", "-avd", "dev37_Pixel"])
+            (proc / "self").mkdir()
+            self.assertEqual([101, 102], sizer.emulator_pids("dev37_Pixel", proc))
+
+    def test_waits_for_an_emulator_that_exits_on_its_own(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            proc = Path(scratch)
+            make_process(proc, 101, ["emulator", "@dev37_Pixel"])
+            clock = FakeClock()
+
+            def sleep(seconds):
+                clock.now += seconds
+                if clock.now >= 5:
+                    (proc / "101" / "cmdline").unlink()
+
+            stopped = sizer.wait_for_emulator_exit("dev37_Pixel", proc=proc, clock=clock, sleep=sleep, kill=refuse_kill)
+            self.assertEqual([], stopped)
+
+    def test_stops_an_emulator_that_outlives_the_wait(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            proc = Path(scratch)
+            make_process(proc, 101, ["emulator", "@dev37_Pixel"])
+            clock = FakeClock()
+            signals = []
+
+            def kill(pid, sig):
+                signals.append((pid, sig))
+                (proc / str(pid) / "cmdline").unlink()
+
+            stopped = sizer.wait_for_emulator_exit(
+                "dev37_Pixel", timeout=10, proc=proc, clock=clock, sleep=clock.sleep, kill=kill
+            )
+            self.assertEqual([101], stopped)
+            self.assertEqual([(101, sizer.signal.SIGTERM)], signals)
+            self.assertGreaterEqual(clock.now, 10)
 
     def test_reads_ini_sizes_in_any_unit(self):
         self.assertEqual(2048, sizer.ram_mb("2G"))
