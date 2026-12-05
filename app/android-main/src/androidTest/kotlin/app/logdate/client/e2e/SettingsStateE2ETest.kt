@@ -3,6 +3,7 @@ package app.logdate.client.e2e
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.SystemClock
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -31,7 +32,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import app.logdate.client.MainActivity
 import app.logdate.client.datastore.LogdatePreferencesDataSource
 import app.logdate.client.domain.dayboundary.DayBoundarySettings
 import app.logdate.client.domain.dayboundary.DayBoundarySettingsRepository
@@ -81,6 +81,7 @@ import logdate.client.feature.core.generated.resources.devices_platform_ios
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import java.io.File
 import java.lang.reflect.Proxy
@@ -90,8 +91,12 @@ import kotlin.uuid.Uuid
 /** Production settings composables and ViewModels with disposable, deterministic account data. */
 @RunWith(AndroidJUnit4::class)
 class SettingsStateE2ETest {
+    // A bare activity: MainActivity sets the real app as its content once its own startup
+    // finishes, which can land after render() and replace the settings screen under test.
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
     @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+    val rules: RuleChain = RuleChain.outerRule(compose).around(ComposeFailureEvidenceRule(compose))
 
     @Before
     fun emulatorOnly() {
