@@ -123,7 +123,7 @@ class RestoreStateAccessibilityRuntimeTest {
         scenes.forEach { next ->
             compose.runOnIdle { scene.value = next }
             compose.waitForIdle()
-            compose.onNodeWithText(next.title).performScrollTo().assertIsDisplayed()
+            awaitDisplayed(next.title)
             compose.onNodeWithText(next.title).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action ->
                 val layout = mutableListOf<TextLayoutResult>()
                 assertTrue(action(layout))
@@ -137,13 +137,12 @@ class RestoreStateAccessibilityRuntimeTest {
             }
             if (next.name != "complete") compose.onNodeWithText("Import complete").assertDoesNotExist()
             if (next.name == "recovering") {
-                compose.onNodeWithText("Checked 1 of 3 media items.").performScrollTo().assertIsDisplayed()
+                awaitDisplayed("Checked 1 of 3 media items.")
             }
             assertTrue(device.takeScreenshot(File(output, "${next.name}-content.png")))
-            val action = compose.onNodeWithText(next.action)
             // Preview actions live in the fixed footer outside the scrolling sheet body.
-            if (next.name != "preview") action.performScrollTo()
-            action.assertIsDisplayed().assertHasClickAction()
+            awaitDisplayed(next.action, scroll = next.name != "preview")
+            compose.onNodeWithText(next.action).assertHasClickAction()
             assertTrue(device.takeScreenshot(File(output, "${next.name}-action.png")))
             val before = clicks.size
             compose.onNodeWithText(next.action).performClick()
@@ -154,10 +153,33 @@ class RestoreStateAccessibilityRuntimeTest {
         }
     }
 
+    /**
+     * Sheet copy comes from Compose resources, which load off the main thread where idling doesn't
+     * see them, so new copy can still be arriving and moving the layout after waitForIdle. Keep
+     * scrolling the text into view until it shows, then assert once more so a timeout still reports
+     * which text was missing.
+     */
+    private fun awaitDisplayed(
+        text: String,
+        scroll: Boolean = true,
+    ) {
+        fun reveal() =
+            compose.onNodeWithText(text).let { node ->
+                if (scroll) node.performScrollTo()
+                node.assertIsDisplayed()
+            }
+        runCatching { compose.waitUntil(DISPLAY_TIMEOUT_MS) { runCatching { reveal() }.isSuccess } }
+        reveal()
+    }
+
     private data class Scene(
         val name: String,
         val state: RestoreState,
         val title: String,
         val action: String,
     )
+
+    private companion object {
+        const val DISPLAY_TIMEOUT_MS = 10_000L
+    }
 }
