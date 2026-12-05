@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.editor.ui.handwriting
@@ -12,12 +13,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -128,7 +129,7 @@ internal fun FocusedEntryHeader(
                     modifier = Modifier.size(HeaderButtonSize).semantics { contentDescription = saveDescription },
                 ) {
                     when {
-                        saving -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        saving -> LoadingIndicator(Modifier.size(16.dp))
                         else -> Icon(Icons.Outlined.Check, null, Modifier.size(HeaderIconSize))
                     }
                 }

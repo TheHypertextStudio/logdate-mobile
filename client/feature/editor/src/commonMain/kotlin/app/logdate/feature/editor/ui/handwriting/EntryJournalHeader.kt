@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.editor.ui.handwriting
@@ -22,12 +23,13 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -156,7 +158,7 @@ internal fun EntryJournalHeader(
                             modifier = saveModifier.size(40.dp),
                         ) {
                             if (saveInProgress) {
-                                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                                LoadingIndicator(Modifier.size(20.dp))
                             } else {
                                 Icon(Icons.Outlined.Check, null, Modifier.size(20.dp))
                             }
@@ -169,7 +171,7 @@ internal fun EntryJournalHeader(
                             contentPadding = PaddingValues(horizontal = 12.dp),
                         ) {
                             if (saveInProgress) {
-                                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                                LoadingIndicator(Modifier.size(20.dp))
                             } else if (largeText) {
                                 Icon(Icons.Outlined.Check, null, Modifier.size(20.dp))
                             } else {
