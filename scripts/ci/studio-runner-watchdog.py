@@ -147,12 +147,12 @@ def is_public(run: dict) -> bool:
 def is_route(job: dict) -> bool:
     """Is this a job that doesn't count as work a run has started?
 
-    The route job only picks runners. The `required` job reports with `if: always()`, so it runs
-    in a run that was cancelled without force, and its steps say nothing about whether the run did
-    any work.
+    The route job only picks runners, and CI's changes job only decides which jobs run. The
+    `required` job reports with `if: always()`, so it runs in a run that was cancelled without
+    force, and its steps say nothing about whether the run did any work.
     """
     name = job.get("name", "")
-    return name.startswith("route") or name == "required"
+    return name.startswith("route") or name in ("required", "Detect code changes")
 
 
 def is_main_run(run: dict) -> bool:
