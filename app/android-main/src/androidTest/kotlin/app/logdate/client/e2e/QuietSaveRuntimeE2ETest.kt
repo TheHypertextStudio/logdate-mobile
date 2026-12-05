@@ -18,7 +18,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import app.logdate.client.EditorActivity
-import app.logdate.client.MainActivity
 import app.logdate.client.datastore.LogdatePreferencesDataSource
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
@@ -238,17 +237,9 @@ class QuietSaveRuntimeE2ETest {
                 device.waitForIdle()
                 device.takeScreenshot(File(context.getExternalFilesDir(null), "quiet-save-draft.png"))
                 device.pressBack()
-                device.waitForIdle()
-                // Home marks the recording acknowledged the moment it shows the message, so read it on
-                // the Home that Back lands on. Relaunching Home after that would find nothing to say.
-                val returnedHome =
-                    if (device.currentPackageName == context.packageName) {
-                        null
-                    } else {
-                        ActivityScenario.launch<MainActivity>(
-                            context.packageManager.getLaunchIntentForPackage(context.packageName)!!,
-                        )
-                    }
+                // The editor treats an opened draft as unsaved work, so Back asks whether to keep it.
+                // Keeping it returns to the Home beneath the draft, which reads the message once.
+                keepDraftAndReturnHome(device)
                 val acknowledgement = device.wait(Until.findObject(By.text(QUIET_SAVE_RETURN_MESSAGE)), 15_000)
                 assertNotNull("Home must acknowledge the saved recording", acknowledgement)
                 device.takeScreenshot(File(context.getExternalFilesDir(null), "quiet-save-acknowledgement.png"))
@@ -263,11 +254,11 @@ class QuietSaveRuntimeE2ETest {
                         .acknowledged,
                 )
                 device.pressBack()
+                keepDraftAndReturnHome(device)
                 assertFalse(
                     device.wait(Until.hasObject(By.text(QUIET_SAVE_RETURN_MESSAGE)), 2_000),
                 )
                 File(audio.mediaRef).copyTo(File(context.getExternalFilesDir(null), "quiet-save-recording.m4a"), overwrite = true)
-                returnedHome?.close()
             } finally {
                 encoderBackpressure?.close()
                 durationEvidence?.close()
@@ -275,6 +266,13 @@ class QuietSaveRuntimeE2ETest {
                 scenario.close()
             }
         }
+
+    private fun keepDraftAndReturnHome(device: UiDevice) {
+        val keep = device.wait(Until.findObject(By.text("Save Draft")), 15_000)
+        assertNotNull("Back from an opened draft must offer to keep it", keep)
+        keep!!.click()
+        device.waitForIdle()
+    }
 
     private companion object {
         /**
