@@ -51,6 +51,7 @@ fun DataSettingsContent(
     isRestoreSheetVisible: Boolean = restoreState !is RestoreState.Idle,
     onShowRestoreSheet: () -> Unit,
     onSelectRestoreFile: () -> Unit,
+    onSelectRestoreFolder: (() -> Unit)? = null,
     onUpdateImportOptions: (ImportOptions) -> Unit,
     onConfirmImport: () -> Unit,
     onCancelRestore: () -> Unit,
@@ -216,6 +217,7 @@ fun DataSettingsContent(
             RestoreBottomSheet(
                 restoreState = restoreState,
                 onSelectFile = onSelectRestoreFile,
+                onSelectFolder = onSelectRestoreFolder,
                 onUpdateOptions = onUpdateImportOptions,
                 onConfirmImport = onConfirmImport,
                 onCancel = onCancelRestore,

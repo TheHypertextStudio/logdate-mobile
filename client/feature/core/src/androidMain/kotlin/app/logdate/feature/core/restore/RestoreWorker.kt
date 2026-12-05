@@ -27,6 +27,8 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.restore_source_label_fallback
+import okio.Source
+import okio.source
 import org.jetbrains.compose.resources.getString
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -184,10 +186,12 @@ class RestoreWorker(
         emitProgress(RestoreStage.READING_CONTENTS, 20)
         val archive =
             try {
-                RestoreArchiveReader.readBytes(zip.entries().toList().map { it.name }) { readOptionalEntry(zip, it) }.also {
-                    app.logdate.client.domain.restore.ArchivePayloadValidator
-                        .validate(it)
-                }
+                RestoreArchiveReader
+                    .read(zip.entries().toList().map { it.name }, { readOptionalEntry(zip, it) }, { openOptionalEntry(zip, it) })
+                    .also {
+                        app.logdate.client.domain.restore.ArchivePayloadValidator
+                            .validate(it)
+                    }
             } catch (_: IllegalArgumentException) {
                 return invalidArchive()
             } catch (_: IllegalStateException) {
@@ -388,8 +392,22 @@ class RestoreWorker(
         recoveryId: String? = null,
     ): Result = Result.failure(workDataOf(ERROR_KEY to error.name, RECOVERY_ID_KEY to recoveryId))
 
-    private fun copyToCache(uri: Uri): File? {
+    private suspend fun copyToCache(uri: Uri): File? {
         val tempFile = File.createTempFile("logdate_restore", ".zip", context.cacheDir)
+        if (ArchiveFolder.isFolder(uri)) {
+            // A picked export folder becomes one ZIP, retained and repaired from like any other archive.
+            return try {
+                ArchiveFolder(context.contentResolver, uri).packInto(tempFile)
+                tempFile
+            } catch (cancelled: CancellationException) {
+                tempFile.delete()
+                throw cancelled
+            } catch (e: Exception) {
+                Napier.e("Failed to pack restore folder")
+                tempFile.delete()
+                null
+            }
+        }
         return try {
             val input =
                 context.contentResolver.openInputStream(uri) ?: run {
@@ -408,6 +426,11 @@ class RestoreWorker(
             null
         }
     }
+
+    private fun openOptionalEntry(
+        zipFile: ZipFile,
+        entryName: String,
+    ): Source? = zipFile.getEntry(entryName)?.let { zipFile.getInputStream(it).source() }
 
     private fun readOptionalEntry(
         zipFile: ZipFile,

@@ -5,9 +5,10 @@ import android.net.Uri
 import android.provider.OpenableColumns
 
 /**
- * Resolves the user-visible display name for a content URI, or null if unavailable.
+ * Resolves the user-visible display name for a content URI or a picked folder, or null if unavailable.
  */
 internal fun ContentResolver.resolveDisplayName(uri: Uri): String? {
+    if (ArchiveFolder.isFolder(uri)) return ArchiveFolder(this, uri).displayName()
     val cursor = query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
     cursor?.use {
         if (it.moveToFirst()) {

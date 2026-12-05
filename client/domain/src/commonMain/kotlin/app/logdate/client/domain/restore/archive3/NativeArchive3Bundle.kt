@@ -19,7 +19,8 @@ import okio.use
 
 /**
  * Lossless, verified native wire content. Owner/key authorization and atomic database application are
- * separate requirements. Public export/restore still do not admit this format.
+ * separate requirements. Shared restore admits this format through `RestoreArchiveReader`, which projects
+ * it onto the records it already applies; export still writes 2.x.
  *
  * Admits versions 3.0 and 3.1. Version 3.1 can also carry unfinished transcription work, one record per
  * recording, each bound to the exact original bytes it covers.
@@ -27,9 +28,13 @@ import okio.use
 class NativeArchive3Bundle private constructor(
     private val resources: Map<String, Resource>,
     val schemaVersion: String,
+    /** The admitted manifest, validated against the pinned schema for [schemaVersion]. */
+    val manifest: JsonObject,
     internal val journals: List<NativeArchive3JournalRecord>,
     val notes: JsonArray,
     val drafts: JsonArray,
+    /** The media inventory; every entry's size and SHA-256 were checked against the bytes read. */
+    val media: JsonArray,
     val places: JsonArray,
     val semanticPlaces: JsonArray,
     val profile: JsonObject?,
@@ -106,11 +111,7 @@ class NativeArchive3Bundle private constructor(
             val checksumData = scan(open("SHA256SUMS"), METADATA_LIMIT, collect = true)
             val ledger = readChecksumLedger(checksumData.second, paths)
             val (resources, documents) = readResources(ledger, checksumData.first, capacity, open)
-            val manifestText = documents.getValue("manifest.json").strictText()
-            val version = declaredVersion(manifestText)
-            val schemas = requireNotNull(NativeArchive3Schemas.forVersion(version)) { "Unsupported native archive version" }
-            val manifest = NativeArchive3SchemaValidation.document("manifest", manifestText, schemas)
-            validateManifest(manifest)
+            val (version, schemas, manifest) = readManifest(documents)
             val journals = NativeArchive3JournalCodec.decode(documents.getValue("data/journals.json").strictText())
             val notes = decodeArray("notes", "notes", documents)
             val drafts = decodeArray("drafts", "drafts", documents)
@@ -146,9 +147,11 @@ class NativeArchive3Bundle private constructor(
             return NativeArchive3Bundle(
                 resources,
                 version,
+                manifest,
                 journals,
                 notes,
                 drafts,
+                media,
                 places,
                 semanticPlaces,
                 profile,
@@ -157,6 +160,16 @@ class NativeArchive3Bundle private constructor(
                 resources.getValue("manifest.json").sha256,
                 checksumData.first.sha256,
             )
+        }
+
+        /** The declared version, its pinned schema set, and the manifest validated against that set. */
+        private fun readManifest(documents: Map<String, ByteArray>): Triple<String, Map<String, String>, JsonObject> {
+            val manifestText = documents.getValue("manifest.json").strictText()
+            val version = declaredVersion(manifestText)
+            val schemas = requireNotNull(NativeArchive3Schemas.forVersion(version)) { "Unsupported native archive version" }
+            val manifest = NativeArchive3SchemaValidation.document("manifest", manifestText, schemas)
+            validateManifest(manifest)
+            return Triple(version, schemas, manifest)
         }
 
         private fun readProfile(documents: Map<String, ByteArray>) =

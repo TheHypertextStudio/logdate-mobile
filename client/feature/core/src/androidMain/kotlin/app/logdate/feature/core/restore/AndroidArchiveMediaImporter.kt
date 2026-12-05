@@ -50,34 +50,11 @@ internal class AndroidArchiveMediaImporter(
                     copyArchiveMedia(input.source(), output.sink(), normalizedPath, integrity)
                 }
             }
-            val fromExtension = resolveMimeType(fileName)
-            // Always read magic bytes once and reuse — avoids double file I/O when both
-            // the extension path and the verification path would otherwise call detectMimeTypeFromBytes.
-            val fromBytes = detectMimeTypeFromBytes(tempFile)
-            val mimeType =
-                when {
-                    fromExtension == "application/octet-stream" -> {
-                        if (fromBytes != "application/octet-stream") {
-                            Napier.d("Restore attachment type detected")
-                        }
-                        fromBytes
-                    }
-
-                    fromBytes != "application/octet-stream" && fromBytes != fromExtension -> {
-                        // Extension may be inferred (e.g. .jpg for a HEIC file from a bare
-                        // MediaStore content URI). Magic bytes win when they disagree.
-                        Napier.w("Restore attachment type mismatch")
-                        fromBytes
-                    }
-
-                    else -> {
-                        fromExtension
-                    }
-                }
+            val mimeType = resolveImportMimeType(fileName, normalizedPath, tempFile)
             val ticket = publicationTickets.reserve("archive-restore:$normalizedPath", tempFile.absolutePath)
             val savedPath =
                 if (mimeType.startsWith("audio/")) {
-                    saveAudioToInternalStorage(tempFile, fileName)
+                    saveAudioToInternalStorage(tempFile, fileName.withExtensionFor(mimeType))
                 } else {
                     mediaManager.saveMediaFromFile(
                         sourceFilePath = tempFile.absolutePath,
@@ -98,6 +75,41 @@ internal class AndroidArchiveMediaImporter(
         }
     }
 
+    /** The inventory's declared type stands in for a missing extension; magic bytes win when they disagree with either. */
+    private fun resolveImportMimeType(
+        fileName: String,
+        path: String,
+        file: File,
+    ): String {
+        // Native 3.x originals are named "original", so the inventory's declared type stands in for an extension.
+        val fromExtension =
+            resolveMimeType(fileName).takeUnless { it == OCTET_STREAM }
+                ?: integrity?.get(path)?.mediaType
+                ?: OCTET_STREAM
+        // Always read magic bytes once and reuse — avoids double file I/O when both
+        // the extension path and the verification path would otherwise call detectMimeTypeFromBytes.
+        val fromBytes = detectMimeTypeFromBytes(file)
+        return when {
+            fromExtension == OCTET_STREAM -> {
+                if (fromBytes != OCTET_STREAM) {
+                    Napier.d("Restore attachment type detected")
+                }
+                fromBytes
+            }
+
+            fromBytes != OCTET_STREAM && fromBytes != fromExtension -> {
+                // Extension may be inferred (e.g. .jpg for a HEIC file from a bare
+                // MediaStore content URI). Magic bytes win when they disagree.
+                Napier.w("Restore attachment type mismatch")
+                fromBytes
+            }
+
+            else -> {
+                fromExtension
+            }
+        }
+    }
+
     private fun resolveMimeType(fileName: String): String {
         val extension = fileName.substringAfterLast('.', "").lowercase()
         val mimeType =
@@ -106,7 +118,7 @@ internal class AndroidArchiveMediaImporter(
             } else {
                 null
             }
-        return mimeType ?: "application/octet-stream"
+        return mimeType ?: OCTET_STREAM
     }
 
     private fun saveAudioToInternalStorage(
@@ -145,6 +157,17 @@ internal class AndroidArchiveMediaImporter(
                     "image/webp"
                 }
 
+                header[0] == 0x52.toByte() &&
+                    header[1] == 0x49.toByte() &&
+                    header[2] == 0x46.toByte() &&
+                    header[3] == 0x46.toByte() &&
+                    header[8] == 0x57.toByte() &&
+                    header[9] == 0x41.toByte() &&
+                    header[10] == 0x56.toByte() &&
+                    header[11] == 0x45.toByte() -> {
+                    "audio/wav"
+                }
+
                 header[0] == 0x47.toByte() &&
                     header[1] == 0x49.toByte() &&
                     header[2] == 0x46.toByte() &&
@@ -160,16 +183,34 @@ internal class AndroidArchiveMediaImporter(
                     when {
                         brand.startsWith("hei") || brand.startsWith("mif") || brand.startsWith("avi") -> "image/heic"
                         brand.startsWith("M4A") || brand.startsWith("m4a") -> "audio/mp4"
+                        brand == "qt  " -> "video/quicktime"
                         else -> "video/mp4"
                     }
                 }
 
                 else -> {
-                    "application/octet-stream"
+                    OCTET_STREAM
                 }
             }
         } catch (e: Exception) {
             Napier.w("Restore attachment type detection failed")
-            "application/octet-stream"
+            OCTET_STREAM
         }
+}
+
+private const val OCTET_STREAM = "application/octet-stream"
+
+/** Keeps [this] name when it has an extension; otherwise adds the one [mimeType] implies, so players and transcribers recognize the file. */
+internal fun String.withExtensionFor(mimeType: String): String {
+    if (substringAfterLast('/').contains('.')) return this
+    val extension =
+        MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
+            ?: when (mimeType) {
+                "audio/wav", "audio/wave", "audio/x-wav" -> "wav"
+                "audio/mp4", "audio/x-m4a" -> "m4a"
+                "audio/mpeg" -> "mp3"
+                "audio/aac" -> "aac"
+                else -> null
+            }
+    return extension?.let { "$this.$it" } ?: this
 }

@@ -3,7 +3,9 @@ package app.logdate.client.domain.restore
 import app.logdate.client.domain.export.ExportMetadata
 import app.logdate.client.domain.export.ExportSchemaVersion
 import app.logdate.client.domain.export.ExportStats
-import app.logdate.client.domain.export.archive.ArchiveManifest
+import app.logdate.client.domain.export.archive.ArchiveCounts
+import app.logdate.client.domain.export.archive.ArchiveGenerator
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlin.time.Instant
@@ -34,7 +36,9 @@ class PreviewArchiveUseCase {
 
     fun preview(metadataJson: String): ArchivePreview {
         if ("format" in json.parseToJsonElement(metadataJson).jsonObject) {
-            val manifest = json.decodeFromString<ArchiveManifest>(metadataJson)
+            // Only what the preview shows is read, so a native 3.x manifest, whose contents list roles
+            // such as transcription work that 2.x has no name for, previews like a 2.x one.
+            val manifest = json.decodeFromString<PreviewManifest>(metadataJson)
             return ArchivePreview(
                 version = manifest.schemaVersion,
                 exportDate = manifest.exportedAt,
@@ -60,3 +64,11 @@ class PreviewArchiveUseCase {
         )
     }
 }
+
+@Serializable
+private data class PreviewManifest(
+    val schemaVersion: ExportSchemaVersion,
+    val exportedAt: Instant,
+    val generator: ArchiveGenerator,
+    val counts: ArchiveCounts,
+)

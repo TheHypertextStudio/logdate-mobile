@@ -30,6 +30,15 @@ interface RestoreLauncher {
      */
     fun startFileSelection()
 
+    /** Whether [startFolderSelection] opens a folder picker on this platform. */
+    val supportsFolderSelection: Boolean get() = false
+
+    /**
+     * Opens a folder picker for an export that is a plain folder, such as one made on a Mac or iPhone.
+     * Selection then continues exactly like [startFileSelection].
+     */
+    fun startFolderSelection() = startFileSelection()
+
     fun selectArchiveForMediaRecovery(recoveryId: String) = startFileSelection()
 
     /**

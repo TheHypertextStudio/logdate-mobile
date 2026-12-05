@@ -1,10 +1,18 @@
 package app.logdate.client.domain.restore
 
 import app.logdate.client.domain.export.ExportFileStructure
+import app.logdate.client.domain.export.ExportSchemaVersion
 import app.logdate.client.domain.export.archive.ArchiveJson
 import app.logdate.client.domain.export.archive.ArchiveLayout
 import app.logdate.client.domain.export.archive.ArchiveManifest
 import app.logdate.client.domain.export.archive.ArchiveRole
+import app.logdate.client.domain.restore.archive3.NativeArchive3Bundle
+import app.logdate.client.domain.restore.archive3.NativeArchive3Schemas
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import okio.Buffer
+import okio.Source
 
 sealed interface RestoreArchiveBundle {
     val root: String
@@ -18,10 +26,32 @@ sealed interface RestoreArchiveBundle {
         override val root: String,
         val bundle: V2RestoreBundle,
     ) : RestoreArchiveBundle
+
+    /**
+     * A native 3.x archive, such as a Mac or iPhone export, admitted against its pinned schemas and
+     * checksums. [restorable] is its projection onto the 2.x records restore applies.
+     */
+    data class V3(
+        override val root: String,
+        val schemaVersion: ExportSchemaVersion,
+        val restorable: V2RestoreBundle,
+    ) : RestoreArchiveBundle
 }
 
 /** Shared format detection and file routing for every platform ZIP implementation. */
 object RestoreArchiveReader {
+    private const val MACOS_RESOURCE_FORKS = "__MACOSX/"
+    private const val FINDER_METADATA = ".DS_Store"
+    private const val APPLE_DOUBLE_PREFIX = "._"
+
+    /** Whether restore can read an archive that declares [version]: every 1.x and 2.x, and the pinned native 3.x versions. */
+    fun canRestore(version: ExportSchemaVersion): Boolean =
+        when (version.major) {
+            ExportSchemaVersion.V1_0.major, ExportSchemaVersion.V2_0.major -> true
+            NATIVE_MAJOR -> NativeArchive3Schemas.forVersion(version.toString()) != null
+            else -> false
+        }
+
     fun previewJson(
         entryNames: Iterable<String>,
         readText: (String) -> String?,
@@ -43,6 +73,17 @@ object RestoreArchiveReader {
     fun readBytes(
         entryNames: Iterable<String>,
         readEntry: (String) -> ByteArray?,
+    ): RestoreArchiveBundle = read(entryNames, readEntry) { name -> readEntry(name)?.let { Buffer().write(it) } }
+
+    /**
+     * Reads documents through [readEntry] and streams originals through [openEntry], so a native 3.x
+     * archive's media is hashed without holding a whole file in memory. The caller closes nothing:
+     * every opened source is closed here.
+     */
+    fun read(
+        entryNames: Iterable<String>,
+        readEntry: (String) -> ByteArray?,
+        openEntry: (String) -> Source?,
     ): RestoreArchiveBundle {
         val names = entryNames.toList()
         require(names.filterNot { it.endsWith('/') }.distinct().size == names.count { !it.endsWith('/') }) {
@@ -51,7 +92,9 @@ object RestoreArchiveReader {
         val v2Root = ArchiveRoot.find(names, ArchiveLayout.MANIFEST.value)
         if (v2Root != null) {
             requireCanonicalV2EntryNames(names)
-            return readV2(v2Root, readEntry)
+            val manifest = requireNotNull(readEntry(v2Root + ArchiveLayout.MANIFEST.value)) { "Missing archive manifest" }
+            if (declaredMajor(manifest) == NATIVE_MAJOR) return readV3(v2Root, names, openEntry)
+            return readV2(v2Root) { if (it == v2Root + ArchiveLayout.MANIFEST.value) manifest else readEntry(it) }
         }
         val v1Root =
             ArchiveRoot.find(names, ExportFileStructure.METADATA_FILE)
@@ -75,6 +118,44 @@ object RestoreArchiveReader {
             require(identities.add(identity)) { "Ambiguous V2 archive entry name" }
         }
     }
+
+    /** The major version a `manifest.json` declares, or null when it declares none this reader understands. */
+    private fun declaredMajor(manifest: ByteArray): Int? {
+        val document = runCatching { Json.parseToJsonElement(manifest.archiveText()) }.getOrNull() as? JsonObject ?: return null
+        val version = (document["schemaVersion"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        return version.substringBefore('.').toIntOrNull()
+    }
+
+    /**
+     * Admits a native 3.x archive through [NativeArchive3Bundle.read], which checks every file against
+     * `SHA256SUMS` and the pinned schemas. Finder's `__MACOSX` forks, `.DS_Store` files and the `._`
+     * AppleDouble files a Mac leaves on other drives are not part of the archive and are left out;
+     * anything else that is not declared fails admission. Native archive paths never start with `._`.
+     */
+    private fun readV3(
+        root: String,
+        names: List<String>,
+        openEntry: (String) -> Source?,
+    ): RestoreArchiveBundle.V3 {
+        val resources =
+            names
+                .filterNot { it.endsWith('/') || it.startsWith(MACOS_RESOURCE_FORKS) || it.substringAfterLast('/').isFinderMetadata() }
+                .map { name ->
+                    require(name.startsWith(root)) { "Native archive file outside its folder" }
+                    name.removePrefix(root)
+                }
+        return try {
+            val bundle =
+                NativeArchive3Bundle.read(resources, { path -> requireNotNull(openEntry(root + path)) { "Missing native archive file" } })
+            RestoreArchiveBundle.V3(root, ExportSchemaVersion.parse(bundle.schemaVersion), bundle.toRestorableV2())
+        } catch (failure: RuntimeException) {
+            // Admission and projection fail with whatever the JSON walk hit first; every one means a bad archive.
+            if (failure is IllegalArgumentException) throw failure
+            throw IllegalArgumentException("Invalid native archive", failure)
+        }
+    }
+
+    private fun String.isFinderMetadata(): Boolean = this == FINDER_METADATA || startsWith(APPLE_DOUBLE_PREFIX)
 
     private fun readV2(
         root: String,
@@ -138,3 +219,5 @@ object RestoreArchiveReader {
         path: String,
     ): String = readText(path) ?: throw IllegalStateException("Missing required file: $path")
 }
+
+private const val NATIVE_MAJOR = 3
