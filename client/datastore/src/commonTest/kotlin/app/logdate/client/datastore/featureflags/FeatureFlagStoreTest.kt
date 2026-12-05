@@ -72,7 +72,7 @@ class FeatureFlagStoreTest {
         }
 
     @Test
-    fun `internal build enables Quiet Save without changing the user preference`() =
+    fun `the phone build default enables Quiet Save without changing the user preference`() =
         runTest {
             val app =
                 koinApplication {
@@ -87,7 +87,7 @@ class FeatureFlagStoreTest {
             try {
                 val internalStore = app.koin.get<FeatureFlagStore>()
                 assertTrue(internalStore.isEnabled(FeatureFlag.QUIET_SAVE))
-                assertFalse(store.isEnabled(FeatureFlag.QUIET_SAVE))
+                assertFalse(store.isEnabled(FeatureFlag.QUIET_SAVE), "Platforms without Quiet Save keep it off")
                 val settings = LogdatePreferencesDataSource(preferences)
                 settings.setQuietSaveEnabled(false)
                 assertTrue(internalStore.isEnabled(FeatureFlag.QUIET_SAVE))
