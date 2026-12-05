@@ -136,18 +136,21 @@ jobs:
     needs: [route, android-screenshot-compile]
     env:
       LOGDATE_CI_BUILD_CACHE_DIR: ${{ github.workspace }}/ci-screenshot-build-cache
-    timeout-minutes: 45
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
         # The phone previews are split across runners so that each one finishes within its
         # memory and time limits. The last shard takes everything the others do not, so new
-        # preview packages are always validated.
+        # preview packages are always validated. Keep the shards near equal in reference count:
+        # on 2026-12-05 audit (410 references) validated in 23-25 minutes, components (486) in
+        # 22-34, and remaining (all 626 flow references) ran past its 40-minute limit, so the
+        # onboarding flow (104) moved to audit.
         include:
           - platform: Android
             shard: audit
             module: android-main
-            include: app.logdate.screenshots.audit.*
+            include: app.logdate.screenshots.audit.*,app.logdate.screenshots.flows.flow01_onboarding.*
             distribution: jetbrains
             java-version: '21'
           - platform: Android
@@ -159,7 +162,7 @@ jobs:
           - platform: Android
             shard: remaining
             module: android-main
-            exclude: app.logdate.screenshots.audit.*,app.logdate.screenshots.components.*
+            exclude: app.logdate.screenshots.audit.*,app.logdate.screenshots.flows.flow01_onboarding.*,app.logdate.screenshots.components.*
             distribution: jetbrains
             java-version: '21'
     steps:
@@ -226,7 +229,8 @@ jobs:
           pkill -f KotlinCompileDaemon || true
 
       - name: Validate ${{ matrix.platform }} screenshots
-        timeout-minutes: 40
+        # Headroom above the slowest shard (34 minutes); a hosted macOS runner varies by about 50%.
+        timeout-minutes: 50
         env:
           # Fixture instants were recorded in this zone; keep date/time labels reproducible.
           TZ: America/Los_Angeles
