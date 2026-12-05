@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -87,7 +86,7 @@ internal fun AudioModelProgress(
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 val fraction = status.fraction
                 if (reduceMotion && fraction != null) {
-                    LinearProgressIndicator(progress = { fraction.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = color)
+                    LinearWavyProgressIndicator(progress = { fraction.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = color)
                 } else if (!reduceMotion && fraction == null) {
                     LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth(), color = color)
                 } else if (!reduceMotion && fraction != null) {
