@@ -107,6 +107,16 @@ for row in "${pinned[@]}"; do
 done
 chmod 600 "$env_file"
 
+# The same secrets shaped for infra/selfhost/secrets.env: the database moves into the local
+# PostgreSQL, so the Neon URL and user go and POSTGRES_PASSWORD reuses the password.
+selfhost_file="selfhost-secrets.env"
+{
+    echo "# For infra/selfhost/secrets.env. Restore the Neon database into the local PostgreSQL."
+    grep -Ev '^(#|DATABASE_URL=|DATABASE_USER=)' "$env_file"
+    sed -n 's/^DATABASE_PASSWORD=/POSTGRES_PASSWORD=/p' "$env_file"
+} >"$selfhost_file"
+chmod 600 "$selfhost_file"
+
 # 4. Every bucket: live objects mirrored by path, noncurrent generations kept beside them.
 log "Copying Cloud Storage"
 mkdir -p gcs gcs-noncurrent
@@ -181,4 +191,5 @@ if [[ "$KEEP_BILLING" != "1" ]]; then
     fi
 fi
 
-log "Done. Next: ./escrow.sh seal $OUT (encrypted copy off this machine)."
+log "Done. Next, seal the secrets (not the media) into the escrow:"
+log "  escrow.sh seal $OUT/production-secrets.env $OUT/selfhost-secrets.env $OUT/secrets"

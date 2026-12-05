@@ -1,7 +1,8 @@
 // LogDate monitor: a Cloudflare Worker that runs every five minutes, outside every machine it
 // watches. It probes LogDate Cloud over the internet, expects a heartbeat from each machine
-// (disk space and service status), and pushes an alert through ntfy when something stops.
-import { evaluate, parseHeartbeat, plan } from './checks.js';
+// (disk space, and whether the server, its database and GitHub runners are up), and pushes an
+// alert through ntfy when something stops.
+import { evaluate, parseHeartbeat, plan, undeliver } from './checks.js';
 
 const STATE_KEY = 'alert-state';
 
@@ -27,8 +28,8 @@ export default {
     }
     if (url.pathname === '/test-alert' && request.method === 'POST') {
       if (!authorized(request, env)) return new Response('unauthorized\n', { status: 401 });
-      await send(env, { id: 'test', kind: 'firing', summary: 'Test alert from the LogDate monitor' });
-      return new Response('sent\n');
+      const sent = await send(env, { id: 'test', kind: 'firing', summary: 'Test alert from the LogDate monitor' });
+      return new Response(sent ? 'sent\n' : 'ntfy did not accept the alert; see the Worker log\n', { status: sent ? 200 : 502 });
     }
     return new Response('not found\n', { status: 404 });
   },
@@ -40,7 +41,7 @@ export default {
 
 async function runChecks(env) {
   const now = Date.now();
-  const probes = await Promise.all(probeTargets(env).map((target) => probe(target, env)));
+  const probes = await Promise.all(probeTargets(env).map(probe));
   const heartbeats = {};
   for (const source of expectedSources(env)) {
     const raw = await env.STATE.get(`heartbeat:${source}`);
@@ -56,17 +57,16 @@ async function runChecks(env) {
   });
   const state = JSON.parse((await env.STATE.get(STATE_KEY)) ?? '{}');
   const { notify, next } = plan(conditions, state, now);
-  for (const message of notify) await send(env, message);
+  for (const message of notify) {
+    if (!(await send(env, message))) undeliver(message, state, next);
+  }
   await env.STATE.put(STATE_KEY, JSON.stringify(next));
 }
 
-async function probe(target, env) {
-  const headers = { 'user-agent': 'logdate-monitor' };
-  // The server reports db_connected only to callers holding its internal health token.
-  if (target.health_token && env.HEALTH_INTERNAL_TOKEN) headers['X-LogDate-Health-Token'] = env.HEALTH_INTERNAL_TOKEN;
+async function probe(target) {
   try {
     const response = await fetch(target.url, {
-      headers,
+      headers: { 'user-agent': 'logdate-monitor' },
       signal: AbortSignal.timeout(15000),
       cf: { cacheTtl: 0 },
     });
@@ -80,18 +80,30 @@ async function probe(target, env) {
   }
 }
 
+/** Pushes one notification. Returns whether ntfy accepted it. */
 async function send(env, message) {
+  if (!env.NTFY_TOPIC) {
+    console.error(`NTFY_TOPIC is not set; cannot send ${message.id}`);
+    return false;
+  }
   const title = { firing: 'LogDate alert', reminder: 'LogDate still down', resolved: 'LogDate recovered' }[message.kind];
-  const response = await fetch(`${env.NTFY_SERVER ?? 'https://ntfy.sh'}/${env.NTFY_TOPIC}`, {
-    method: 'POST',
-    headers: {
-      Title: title,
-      Priority: message.kind === 'resolved' ? '3' : '5',
-      Tags: message.kind === 'resolved' ? 'white_check_mark' : 'rotating_light',
-    },
-    body: message.summary,
-  });
-  if (!response.ok) console.error(`ntfy refused ${message.id}: HTTP ${response.status}`);
+  try {
+    const response = await fetch(`${env.NTFY_SERVER ?? 'https://ntfy.sh'}/${env.NTFY_TOPIC}`, {
+      method: 'POST',
+      headers: {
+        Title: title,
+        Priority: message.kind === 'resolved' ? '3' : '5',
+        Tags: message.kind === 'resolved' ? 'white_check_mark' : 'rotating_light',
+      },
+      body: message.summary,
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) console.error(`ntfy refused ${message.id}: HTTP ${response.status}`);
+    return response.ok;
+  } catch (error) {
+    console.error(`ntfy unreachable for ${message.id}: ${error}`);
+    return false;
+  }
 }
 
 function authorized(request, env) {

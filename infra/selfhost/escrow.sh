@@ -120,7 +120,8 @@ cmd_seal() {
 
     local dest copied=0
     IFS=':' read -r -a dests <<<"${ESCROW_DESTS:-}"
-    for dest in "${dests[@]}"; do
+    # macOS's bash 3.2 treats an empty array as unbound under set -u.
+    for dest in ${dests[@]+"${dests[@]}"}; do
         [[ -n "$dest" ]] || continue
         if mkdir -p "$dest" 2>/dev/null && cp "$OUT_DIR/$name" "$OUT_DIR/$name.sha256" "$dest/"; then
             cp "$OUT_DIR/$name" "$dest/latest.tar.age"

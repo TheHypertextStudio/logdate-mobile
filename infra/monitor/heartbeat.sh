@@ -31,9 +31,15 @@ add_service() { services_json+="${services_json:+,}\"$1\":$2"; }
 
 if [[ -n "${SELFHOST_DIR:-}" && -f "$SELFHOST_DIR/compose.yaml" ]]; then
     running="$(docker compose --project-directory "$SELFHOST_DIR" ps --status running --services 2>/dev/null || true)"
-    for service in server postgres cloudflared; do
+    for service in server cloudflared; do
         if grep -qx "$service" <<<"$running"; then add_service "$service" true; else add_service "$service" false; fi
     done
+    # Running is not enough for the database: it has to accept connections.
+    if docker compose --project-directory "$SELFHOST_DIR" exec -T postgres pg_isready -q -U logdate -d logdate 2>/dev/null; then
+        add_service postgres true
+    else
+        add_service postgres false
+    fi
 fi
 
 for dir in ${RUNNER_DIRS:-}; do
