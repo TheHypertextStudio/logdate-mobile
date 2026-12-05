@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +44,7 @@ import app.logdate.client.repository.search.SearchResultDetail
 import app.logdate.client.repository.search.SearchResultKey
 import app.logdate.client.repository.search.SearchResultPreview
 import app.logdate.client.repository.search.key
+import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.search.rememberSearchHighlightStyle
 import app.logdate.ui.search.toUniversalSearchResultUiState
@@ -460,7 +460,7 @@ private fun ActivityPreviewBody(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     entries.forEach { entry ->
-                        ListItem(
+                        ClassicListItem(
                             headlineContent = { Text(entry.text, maxLines = 3, overflow = TextOverflow.Ellipsis) },
                             supportingContent = {
                                 Text(
@@ -507,7 +507,7 @@ private fun JournalPreviewBody(
                     modifier = Modifier.fillMaxWidth().testTag(SEARCH_PREVIEW_ENTRIES_TAG),
                 ) {
                     preview.latestEntries.forEach { entry ->
-                        ListItem(
+                        ClassicListItem(
                             headlineContent = { Text(entry.text, maxLines = 3, overflow = TextOverflow.Ellipsis) },
                             supportingContent = {
                                 Text(
@@ -536,7 +536,7 @@ private fun RewindPreviewBody(preview: SearchResultPreview.Rewind) {
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     preview.highlights.forEach { highlight ->
-                        ListItem(
+                        ClassicListItem(
                             headlineContent = { Text(highlight, maxLines = 3, overflow = TextOverflow.Ellipsis) },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         )
@@ -591,7 +591,7 @@ private fun DaySummary(
         ) {
             matches.forEach { result ->
                 val state = result.toUniversalSearchResultUiState(highlight)
-                ListItem(
+                ClassicListItem(
                     headlineContent = { Text(state.contentText) },
                     supportingContent = { Text(stringResource(state.typeLabelKey)) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),

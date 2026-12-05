@@ -28,7 +28,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -49,6 +48,7 @@ import app.logdate.shared.model.Event
 import app.logdate.shared.model.Place
 import app.logdate.shared.model.displayLabel
 import app.logdate.ui.adaptive.FoldableBookLayout
+import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.formatting.dateAndClockTimeRange
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
@@ -413,7 +413,7 @@ private fun EventPlaceSection(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            ListItem(
+            ClassicListItem(
                 headlineContent = {
                     Text(resolvedPlace?.displayName ?: stringResource(Res.string.event_detail_no_place))
                 },
