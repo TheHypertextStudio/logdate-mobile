@@ -49,7 +49,7 @@ kotlin {
         desktopTest.dependencies {
             // Renders onboarding screens headlessly on the JVM.
             implementation(libs.compose.ui.test)
-            implementation(compose.desktop.currentOs)
+            implementation(libs.compose.desktop)
         }
 
         val androidHostTest = getByName("androidHostTest")
