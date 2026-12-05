@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -83,10 +84,28 @@ internal fun DeviceConnectionDialog(
         text = { ConnectionDetails(state) },
         confirmButton = {
             when (state) {
-                is DeviceApprovalUiState.Confirm -> Button(onClick = onApprove) { Text(stringResource(Res.string.connect_device_confirm)) }
-                is DeviceApprovalUiState.Done -> Button(onClick = onDismiss) { Text(stringResource(Res.string.connect_device_done)) }
-                is DeviceApprovalUiState.Failed -> Button(onClick = onScan) { Text(stringResource(Res.string.connect_device_scan_again)) }
-                else -> Unit
+                is DeviceApprovalUiState.Confirm -> {
+                    Button(
+                        onClick = onApprove,
+                        shapes = ButtonDefaults.shapes(),
+                    ) { Text(stringResource(Res.string.connect_device_confirm)) }
+                }
+
+                is DeviceApprovalUiState.Done -> {
+                    Button(
+                        onClick = onDismiss,
+                        shapes = ButtonDefaults.shapes(),
+                    ) { Text(stringResource(Res.string.connect_device_done)) }
+                }
+
+                is DeviceApprovalUiState.Failed -> {
+                    Button(
+                        onClick = onScan,
+                        shapes = ButtonDefaults.shapes(),
+                    ) { Text(stringResource(Res.string.connect_device_scan_again)) }
+                }
+
+                else -> {}
             }
         },
         dismissButton = {
@@ -94,11 +113,15 @@ internal fun DeviceConnectionDialog(
                 is DeviceApprovalUiState.Confirm -> {
                     TextButton(
                         onClick = onReject,
+                        shapes = ButtonDefaults.shapes(),
                     ) { Text(stringResource(Res.string.connect_device_reject)) }
                 }
 
                 is DeviceApprovalUiState.Failed -> {
-                    TextButton(onClick = onDismiss) { Text(stringResource(Res.string.connect_device_done)) }
+                    TextButton(
+                        onClick = onDismiss,
+                        shapes = ButtonDefaults.shapes(),
+                    ) { Text(stringResource(Res.string.connect_device_done)) }
                 }
 
                 else -> {}

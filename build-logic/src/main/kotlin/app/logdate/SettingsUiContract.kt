@@ -115,6 +115,18 @@ object SettingsUiContract {
                 } > 1
             }
 
+    private val formInputs =
+        setOf(
+            "TextField",
+            "OutlinedTextField",
+            "FilledTextField",
+            "Slider",
+            "RangeSlider",
+            "DatePicker",
+            "TimePicker",
+            "TimeInput",
+        )
+
     private fun standaloneActions(
         calls: Collection<KtCallExpression>,
         name: (KtCallExpression) -> String?,
@@ -122,7 +134,7 @@ object SettingsUiContract {
         val formSections =
             calls
                 .filter {
-                    name(it) in setOf("TextField", "OutlinedTextField", "Slider", "RangeSlider", "DatePicker", "TimePicker", "TimeInput")
+                    name(it) in formInputs
                 }.mapNotNull(::enclosingCall)
                 .filter { name(it) == "SettingsSection" }
                 .toSet()

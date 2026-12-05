@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.updates
@@ -7,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -99,7 +102,7 @@ fun AppUpdatePrompt(
                     modifier = Modifier.weight(1f),
                 )
                 if (actionLabel != null && onAction != null) {
-                    TextButton(onClick = onAction) {
+                    TextButton(onClick = onAction, shapes = ButtonDefaults.shapes()) {
                         Text(actionLabel)
                     }
                 }

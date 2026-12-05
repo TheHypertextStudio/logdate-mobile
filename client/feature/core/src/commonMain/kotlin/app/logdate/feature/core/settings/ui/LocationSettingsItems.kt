@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.HourglassEmpty
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -88,7 +89,7 @@ internal fun LocationSettingAvailability(
         },
         trailingContent = {
             if (state == LocationSettingsState.Unavailable) {
-                TextButton(onClick = onReload) { Text(stringResource(UiRes.string.common_retry)) }
+                TextButton(onClick = onReload, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_retry)) }
             } else {
                 LocationSettingProgress()
             }
@@ -161,7 +162,7 @@ private fun LocationFeedbackRow(
             style = MaterialTheme.typography.bodySmall,
             color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (failed) TextButton(onClick = onRetry) { Text(stringResource(UiRes.string.common_retry)) }
+        if (failed) TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_retry)) }
     }
 }
 

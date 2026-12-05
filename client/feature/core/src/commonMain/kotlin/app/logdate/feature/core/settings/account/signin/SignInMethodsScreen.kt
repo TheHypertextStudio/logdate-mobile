@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -169,7 +170,11 @@ fun SignInMethodsContent(
 
             SignInMethodsUiState.NotLoaded -> {
                 item {
-                    FilledTonalButton(onClick = onRetry, modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                    FilledTonalButton(
+                        onClick = onRetry,
+                        modifier = Modifier.padding(horizontal = Spacing.lg),
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
                         Text(stringResource(Res.string.sign_in_methods_load_again))
                     }
                 }
@@ -437,7 +442,7 @@ private fun LoadFailed(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (reason != SignInMethodsLoadError.NOT_SIGNED_IN) {
-            FilledTonalButton(onClick = onRetry) { Text(stringResource(UiRes.string.common_retry)) }
+            FilledTonalButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_retry)) }
         }
     }
 }

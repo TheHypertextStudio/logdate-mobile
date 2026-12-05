@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Watch
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -363,7 +364,7 @@ private fun CompanionDeviceInDevices(
 private fun DeviceLoadFailure(onRetry: () -> Unit) {
     Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Text(stringResource(Res.string.device_state_load_failed), color = MaterialTheme.colorScheme.error)
-        TextButton(onClick = onRetry) { Text(stringResource(Res.string.device_state_retry)) }
+        TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.device_state_retry)) }
     }
 }
 

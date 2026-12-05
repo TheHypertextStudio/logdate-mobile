@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
@@ -7,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,13 +49,13 @@ internal fun BackupDetailsSection(
             }
             val currentIssues = (syncStatus?.conflictCount ?: 0) + reviewableIssueCount
             if (currentIssues > 0) {
-                TextButton(onClick = onReviewIssues) {
+                TextButton(onClick = onReviewIssues, shapes = ButtonDefaults.shapes()) {
                     Text(pluralStringResource(Res.plurals.backup_overview_conflicts, currentIssues, currentIssues))
                 }
             }
             val earlierIssues = syncStatus?.earlierConflictCount ?: 0
             if (earlierIssues > 0) {
-                TextButton(onClick = onReviewIssues) {
+                TextButton(onClick = onReviewIssues, shapes = ButtonDefaults.shapes()) {
                     Text(pluralStringResource(Res.plurals.sync_review_earlier, earlierIssues, earlierIssues))
                 }
             }

@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.ui.common
@@ -25,9 +26,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -51,7 +54,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Shared scaffold for settings screens.
  *
- * Encapsulates the common boilerplate: collapsing [LargeTopAppBar] with a back button,
+ * Encapsulates the common boilerplate: collapsing [LargeFlexibleTopAppBar] with a back button,
  * [DefaultSettingsContentContainer] width constraint, navigation-bar insets, and a
  * [LazyColumn] with standard spacing. Screens supply only their title and list items.
  *
@@ -59,7 +62,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param onBack Callback when the user taps the back arrow.
  * @param modifier Modifier applied to the root scaffold.
  * @param snackbarHostState Optional snackbar host; when non-null, a [SnackbarHost] is shown.
- * @param topBarColors Optional custom colors for the [LargeTopAppBar].
+ * @param topBarColors Optional custom colors for the [LargeFlexibleTopAppBar].
  * @param listState Scroll state of the [LazyColumn]; pass one to scroll the list from outside.
  * @param content Items to display inside the [LazyColumn].
  */
@@ -172,7 +175,7 @@ private fun SettingsScaffoldFrame(
             TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
         }
     val navigationIcon: @Composable () -> Unit = {
-        IconButton(onClick = onBack) {
+        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.common_back))
         }
     }
@@ -196,7 +199,7 @@ private fun SettingsScaffoldFrame(
                         colors = topBarColors ?: TopAppBarDefaults.topAppBarColors(),
                     )
                 } else {
-                    LargeTopAppBar(
+                    LargeFlexibleTopAppBar(
                         title = { Text(title, maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis) },
                         navigationIcon = navigationIcon,
                         modifier = Modifier.padding(horizontal = sideInset),

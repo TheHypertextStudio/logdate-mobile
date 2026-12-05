@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -199,6 +200,7 @@ private fun ChoosingLine(
             onClick = onDelete,
             enabled = !deleting,
             modifier = Modifier.heightIn(min = TOUCH_TARGET).testTag(STORAGE_CLEANUP_DELETE_TAG),
+            shapes = ButtonDefaults.shapes(),
         ) {
             if (deleting) {
                 LoadingIndicator(

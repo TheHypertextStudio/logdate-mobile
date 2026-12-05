@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
@@ -6,7 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.logdate.client.location.settings.DefaultLocation
 import app.logdate.client.location.settings.LocationTrackingSettings
+import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.platform.PlatformKind
 import app.logdate.ui.platform.rememberPlatformKind
@@ -139,7 +142,7 @@ private fun DefaultLocationSettingsSection(
         modifier = modifier,
     ) {
         Text(stringResource(Res.string.location_default_location_description))
-        OutlinedTextField(
+        FilledTextField(
             value = latitude,
             onValueChange = { latitude = it },
             label = { Text(stringResource(Res.string.location_default_location_latitude)) },
@@ -149,7 +152,7 @@ private fun DefaultLocationSettingsSection(
             singleLine = true,
             enabled = !saving,
         )
-        OutlinedTextField(
+        FilledTextField(
             value = longitude,
             onValueChange = { longitude = it },
             label = { Text(stringResource(Res.string.location_default_location_longitude)) },
@@ -159,7 +162,7 @@ private fun DefaultLocationSettingsSection(
             singleLine = true,
             enabled = !saving,
         )
-        OutlinedTextField(
+        FilledTextField(
             value = altitude,
             onValueChange = { altitude = it },
             label = { Text(stringResource(Res.string.location_default_location_altitude)) },
@@ -174,10 +177,15 @@ private fun DefaultLocationSettingsSection(
             onClick = {
                 validation.location?.let(onSetDefaultLocation)
             },
+            shapes = ButtonDefaults.shapes(),
         ) {
             Text(stringResource(Res.string.location_default_location_save))
         }
-        TextButton(onClick = { onSetDefaultLocation(null) }, enabled = !saving && defaultLocation != null) {
+        TextButton(
+            onClick = { onSetDefaultLocation(null) },
+            enabled = !saving && defaultLocation != null,
+            shapes = ButtonDefaults.shapes(),
+        ) {
             Text(stringResource(Res.string.location_default_location_clear))
         }
         LocationOperationFeedback(state, LocationSetting.DEFAULT_LOCATION, onRetry)

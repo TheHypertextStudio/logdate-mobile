@@ -1,9 +1,12 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui.watch
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,7 +45,7 @@ internal fun WatchSystemSetupButton(
     if (prominent) {
         StepPrimaryButton(text, onClick = { choosing = true }, enabled = launcher != null)
     } else {
-        Button(onClick = { choosing = true }, enabled = launcher != null) { Text(text) }
+        Button(onClick = { choosing = true }, enabled = launcher != null, shapes = ButtonDefaults.shapes()) { Text(text) }
     }
     if (choosing) {
         AlertDialog(
@@ -83,7 +86,12 @@ internal fun WatchSystemSetupButton(
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(Res.string.watch_system_setup_close)) } },
+            dismissButton = {
+                TextButton(
+                    onClick = { choosing = false },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(Res.string.watch_system_setup_close)) }
+            },
         )
     }
     if (manufacturerHelp) {
@@ -94,6 +102,7 @@ internal fun WatchSystemSetupButton(
             confirmButton = {
                 TextButton(
                     onClick = { manufacturerHelp = false },
+                    shapes = ButtonDefaults.shapes(),
                 ) { Text(stringResource(Res.string.watch_system_setup_close)) }
             },
         )

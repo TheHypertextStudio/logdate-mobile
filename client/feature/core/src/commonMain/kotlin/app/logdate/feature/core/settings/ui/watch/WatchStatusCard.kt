@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -145,7 +146,7 @@ internal fun WatchStatusCard(
                     title = stringResource(Res.string.watch_app_not_installed),
                     description = stringResource(Res.string.watch_app_not_installed_description, status.watchName),
                 ) {
-                    Button(onClick = onInstallOnWatch) {
+                    Button(onClick = onInstallOnWatch, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(Res.string.watch_install_on_watch))
                     }
                     requestFailure?.let { WatchRequestFailureMessage(it) }
@@ -194,7 +195,7 @@ private fun SettingUpStatus(
                 title = stringResource(Res.string.watch_needs_association),
                 description = stringResource(Res.string.watch_needs_association_description, step.watchName),
             ) {
-                Button(onClick = onBeginAssociation) {
+                Button(onClick = onBeginAssociation, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(Res.string.watch_pair_watch))
                 }
             }
@@ -233,7 +234,7 @@ private fun SettingUpStatus(
                 if (copy.action == null) {
                     LoadingIndicator(modifier = Modifier.size(32.dp))
                 } else {
-                    Button(onClick = onBeginAssociation) { Text(copy.action) }
+                    Button(onClick = onBeginAssociation, shapes = ButtonDefaults.shapes()) { Text(copy.action) }
                 }
             }
         }
@@ -372,7 +373,7 @@ private fun AttentionStatus(
                     modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                 ) {
-                    Button(onClick = onBeginAssociation, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = onBeginAssociation, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(Res.string.watch_linking_set_up_again_action))
                     }
                     onDiagnostics?.let { diagnostics ->
@@ -425,7 +426,7 @@ private fun WatchSyncAction(
                 modifier = Modifier.weight(1f),
             )
         }
-        OutlinedButton(onClick = onClick, enabled = enabled) {
+        OutlinedButton(onClick = onClick, enabled = enabled, shapes = ButtonDefaults.shapes()) {
             Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(Spacing.sm))
             Text(stringResource(Res.string.watch_sync_now))
@@ -505,7 +506,7 @@ fun WatchUnknownActions(
     if (prominent) {
         StepPrimaryButton(text = primaryLabel, onClick = primaryAction)
     } else {
-        Button(onClick = primaryAction, modifier = Modifier.fillMaxWidth()) { Text(primaryLabel) }
+        Button(onClick = primaryAction, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) { Text(primaryLabel) }
     }
     if (offerInstallFirst && onOpenOnWatch != null) {
         StepSecondaryButton(

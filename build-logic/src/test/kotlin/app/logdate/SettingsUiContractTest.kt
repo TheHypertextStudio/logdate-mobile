@@ -169,6 +169,11 @@ class SettingsUiContractTest {
             fun Form() { SettingsSection { Input(value, update); Button(onClick = save) {}; TextButton(onClick = clear) {} } }
             """.trimIndent()
         assertTrue(SettingsUiContract.inspect(directForm).isEmpty())
+        val sharedFieldForm =
+            """
+            fun Form() { SettingsSection { FilledTextField(value, update); Button(onClick = save) {}; TextButton(onClick = clear) {} } }
+            """.trimIndent()
+        assertTrue(SettingsUiContract.inspect(sharedFieldForm).isEmpty())
     }
 
     @Test

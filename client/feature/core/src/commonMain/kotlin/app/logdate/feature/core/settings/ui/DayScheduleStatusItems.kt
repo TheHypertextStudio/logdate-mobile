@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -132,6 +133,11 @@ private fun DaySettingsStatusRow(
             style = MaterialTheme.typography.bodySmall,
             color = if (onRetry != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (onRetry != null) TextButton(onClick = onRetry) { Text(stringResource(Res.string.settings_retry_action)) }
+        if (onRetry != null) {
+            TextButton(
+                onClick = onRetry,
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(Res.string.settings_retry_action)) }
+        }
     }
 }
