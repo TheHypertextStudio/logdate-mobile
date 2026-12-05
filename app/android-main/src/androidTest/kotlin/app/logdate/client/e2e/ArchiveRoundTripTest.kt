@@ -198,6 +198,9 @@ class ArchiveRoundTripTest {
                 syncMetadataService = destSyncMeta,
                 dispatcher = dispatcher,
                 externalScope = kotlinx.coroutines.CoroutineScope(dispatcher),
+                // The worker restores into the account it is signed in to, and refuses repositories
+                // that belong to another one.
+                currentScope = { restoreWorkerTestScope },
             )
 
         destNotesRepo =
@@ -212,6 +215,7 @@ class ArchiveRoundTripTest {
                 notePlaceResolver = EmptyNotePlaceResolver,
                 syncMetadataService = destSyncMeta,
                 syncScope = kotlinx.coroutines.CoroutineScope(dispatcher),
+                currentRecoveryScope = { restoreWorkerTestScope },
             )
 
         destContentRepo =
@@ -636,6 +640,9 @@ class ArchiveRoundTripTest {
                 originalBindings?.restore()
                 restoredMediaUri?.let { mediaManager.deleteOwnedMedia(it) }
                 archiveFile.delete()
+                // A restore that stops early keeps its own 1 GiB copy of the archive for a retry.
+                context.filesDir.resolve("archive_recovery").deleteRecursively()
+                context.cacheDir.resolve("archive_recovery_staging").deleteRecursively()
             }
         }
 
