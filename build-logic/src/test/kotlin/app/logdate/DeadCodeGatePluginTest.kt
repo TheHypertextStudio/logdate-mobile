@@ -21,7 +21,13 @@ class DeadCodeGatePluginTest {
         project.resolve("settings.gradle.kts").writeText(
             """
             rootProject.name = "dead-code-gate-test"
-            dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+            dependencyResolutionManagement {
+                repositories {
+                    google()
+                    maven("https://maven-central.storage-download.googleapis.com/maven2/")
+                    mavenCentral()
+                }
+            }
             include(":service", ":legacy", ":generated", ":app")
             """.trimIndent(),
         )
