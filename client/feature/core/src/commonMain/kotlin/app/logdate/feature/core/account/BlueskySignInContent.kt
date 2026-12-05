@@ -8,11 +8,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import app.logdate.client.repository.account.BlueskySignInState
 import app.logdate.client.sync.SyncStatus
+import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.step.StepHeroIcon
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepPrimaryButton
@@ -95,7 +96,7 @@ private fun BlueskyFields(
     if (!ui.available) return
     when (stage) {
         BlueskySignInState.Idle, is BlueskySignInState.Failed -> {
-            OutlinedTextField(
+            FilledTextField(
                 value = ui.handle,
                 onValueChange = onHandleChange,
                 singleLine = true,
@@ -162,5 +163,9 @@ private fun BlueskyActions(
 
 @Composable
 private fun BlueskyRestart(onRestart: () -> Unit) {
-    TextButton(onClick = onRestart, modifier = Modifier.testTag("bluesky_restart")) { Text(stringResource(Res.string.bluesky_restart)) }
+    TextButton(
+        onClick = onRestart,
+        modifier = Modifier.testTag("bluesky_restart"),
+        shapes = ButtonDefaults.shapes(),
+    ) { Text(stringResource(Res.string.bluesky_restart)) }
 }
