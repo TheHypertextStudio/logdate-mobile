@@ -20,4 +20,12 @@ internal object SyncWorkerRetryPolicy {
             else -> Outcome.FAILURE
         }
     }
+
+    /**
+     * What a run reports when another sync already holds the device. A periodic wake can leave
+     * the work to that run and its next period. A requested sync (a backup, a policy change, a
+     * restore's media readiness wake) must run after it instead: the other run may have passed
+     * the phase this request was made for, and nothing else would ask again until the next period.
+     */
+    fun overlapping(isRequested: Boolean): Outcome = if (isRequested) Outcome.RETRY else Outcome.SUCCESS
 }
