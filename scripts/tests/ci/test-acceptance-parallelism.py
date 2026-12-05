@@ -121,8 +121,10 @@ class AcceptanceParallelismTest(unittest.TestCase):
         self.assertIn("managed-native-restore-acceptance.py", body)
         self.assertIn("writeAndroidHistoryHarnessClasspath", body)
         aggregate = job(self.native, "native-transfer")
-        self.assertIn("if: always()", aggregate)
-        self.assertIn("needs: [route, native-transfer-scenarios]", aggregate)
+        # It reports even when scenarios fail; it skips only where the restore workflow skipped a
+        # pull request that is a draft or doesn't edit the harness.
+        self.assertIn("if: ${{ always() && (github.event_name != 'pull_request' || needs.changes.outputs.harness == 'true') }}", aggregate)
+        self.assertIn("needs: [route, changes, native-transfer-scenarios]", aggregate)
         self.assertIn('test "$RESULT" = success', aggregate)
 
     def test_managed_oracles_and_lifecycle_cannot_be_replaced_by_raw_emulators(self):

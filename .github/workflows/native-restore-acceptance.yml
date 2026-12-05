@@ -1,12 +1,28 @@
 name: Native Android restore acceptance
 run-name: Native Android restore acceptance for ${{ github.sha }}
 
-# CI calls this workflow (logdate-web docs/ci.md, "Tiered checks"): in the merge queue and on main when
-# code it covers changed, and on a pull request that edits the harness. scripts/ci/ci-changes.py
-# holds the path lists. Dispatch it by hand to run it on any branch.
+# CI calls this workflow (logdate-web docs/ci.md, "Tiered checks") in the merge queue and on main when
+# code it covers changed. A pull request that edits the harness runs it here instead, once the pull
+# request is ready for review: a draft is still changing, and each run holds hosted emulators for up
+# to 75 minutes. scripts/ci/ci-changes.py holds the path lists. Dispatch it by hand to run it on any
+# branch.
 on:
   workflow_call:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    # A coarse filter so most pull requests start no run; the changes job applies the exact harness
+    # list. It must cover every RESTORE_HARNESS entry (scripts/ci/tests/test_ci_changes.py).
+    paths:
+      - '.github/workflows/native-restore-acceptance.yml'
+      - 'app/android-main/src/androidTest/**'
+      - 'integration/server-client-e2e/src/test/kotlin/app/logdate/integration/e2e/harness/**'
+      - 'scripts/ci/ci-changes.py'
+      - 'scripts/ci/provision-adb-key.py'
+      - 'scripts/tests/native-backup/**'
+      - 'tests/e2e/**'
+      - 'tools/native-restore-driver/**'
 
 # Superseded PR runs use disposable hosted emulators and can release their runners.
 # A pull request run is grouped by its number, not its ref: an event that arrives after the pull
@@ -21,7 +37,36 @@ permissions:
   contents: read
 
 jobs:
+  # Pull requests only: CI already decided to call this workflow for the merge queue and main.
+  changes:
+    name: Detect code changes
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      harness: ${{ steps.changes.outputs.harness }}
+    steps:
+      - name: Check out the tier rules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+
+      - name: Detect harness changes
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: python3 -B scripts/ci/ci-changes.py
+
   route:
+    needs: [changes]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.harness == 'true') }}
     uses: ./.github/workflows/studio-route.yml
     permissions:
       actions: read
@@ -29,6 +74,8 @@ jobs:
 
   native-apks:
     name: Compile shared managed acceptance inputs
+    needs: [changes]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.harness == 'true') }}
     # Studio platform gap (logdate-web docs/ci.md): the Android toolchain has no Linux ARM64 build.
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -598,8 +645,8 @@ jobs:
 
   native-transfer:
     name: Exercise Android native restore and quota on emulators
-    if: always()
-    needs: [route, native-transfer-scenarios]
+    if: ${{ always() && (github.event_name != 'pull_request' || needs.changes.outputs.harness == 'true') }}
+    needs: [route, changes, native-transfer-scenarios]
     runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-latest' }}
     steps:
       - name: Require every native restore scenario
@@ -611,7 +658,7 @@ jobs:
     name: Verify Android 16 QPR2 restore callback on emulators
     # Quarantined from the merge queue (2026-12-05): it failed 13 of its last 22 finished runs, mostly
     # on emulator install and backup-transport setup rather than app behavior, and would stall every
-    # merge. It still runs on main and on harness pull requests. Return it to the queue once it passes
+    # merge. It still runs on main and on ready harness pull requests. Return it to the queue once it passes
     # 10 main runs in a row.
     if: ${{ github.event_name != 'merge_group' }}
     # Studio platform gap (logdate-web docs/ci.md): x86_64 Android emulators need KVM and sudo.

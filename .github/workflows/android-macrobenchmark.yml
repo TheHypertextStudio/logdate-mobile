@@ -29,6 +29,7 @@ on:
         default: false
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/android-macrobenchmark.yml'
       - 'benchmark/phone-macro/**'
@@ -39,14 +40,17 @@ on:
 permissions:
   contents: read
 
+# A newer push makes a pull request's older run moot. A pull request run is grouped by its number,
+# like the other emulator workflows, so it never shares a group with a manual run on main.
 concurrency:
-  group: android-macrobenchmark-${{ github.ref }}
+  group: android-macrobenchmark-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   benchmark:
     name: Phone macrobenchmark (${{ matrix.lane.name }})
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    # A draft pull request is still changing; this runs once it is marked ready for review.
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft) }}
     # Studio platform gap (logdate-web docs/ci.md): x86_64 Android emulators need KVM and sudo.
     runs-on: ubuntu-latest
     timeout-minutes: 90

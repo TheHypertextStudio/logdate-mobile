@@ -456,16 +456,21 @@ jobs:
           retention-days: 7
 
   # Heavy tier: native restore acceptance protects people's journals across backup, restore and device
-  # transfer, so it gates the merge queue whenever code it covers changes, and reruns on main. A pull
-  # request runs it only when it edits the acceptance harness itself.
+  # transfer, so it gates the merge queue whenever code it covers changes, and reruns on main. A ready
+  # pull request that edits the acceptance harness runs it from the restore workflow's own trigger,
+  # outside this gate.
   restore:
     name: Restore acceptance
     needs: [changes]
     if: ${{ needs.changes.outputs.restore == 'true' }}
     uses: ./.github/workflows/native-restore-acceptance.yml
+    # A called workflow's jobs can't ask for more than this grants, and GitHub refuses the whole run
+    # at startup if one does, even when this job would skip. The called changes job reads the pull
+    # request's files.
     permissions:
       actions: read
       contents: read
+      pull-requests: read
     secrets: inherit
 
   # Lints every workflow with actionlint and shellcheck and tests the shared CI scripts

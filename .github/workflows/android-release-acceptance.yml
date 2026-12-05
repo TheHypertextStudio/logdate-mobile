@@ -29,6 +29,7 @@ on:
           - largeScreenTabletApi37
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/android-release-acceptance.yml'
       - 'tests/e2e/android-release-journeys.json'
@@ -44,7 +45,8 @@ concurrency:
 jobs:
   plan:
     name: Read the journey manifest
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    # A draft pull request is still changing; this runs once it is marked ready for review.
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
