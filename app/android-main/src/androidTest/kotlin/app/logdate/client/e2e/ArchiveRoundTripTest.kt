@@ -49,6 +49,7 @@ import app.logdate.client.sync.metadata.PendingOperation
 import app.logdate.client.sync.metadata.PendingUpload
 import app.logdate.client.sync.metadata.QueuedUpload
 import app.logdate.client.sync.metadata.SyncMetadataService
+import app.logdate.feature.core.export.WritebackFileOutputStream
 import app.logdate.feature.core.export.ZipStreamArchiveContainer
 import app.logdate.feature.core.restore.RestoreLauncher
 import app.logdate.feature.core.restore.RestoreWorker
@@ -595,7 +596,7 @@ class ArchiveRoundTripTest {
             val restoreLauncher = mockk<RestoreLauncher>(relaxed = true)
             try {
                 sourceMedia[originalUri] = imageBytes
-                ZipOutputStream(FileOutputStream(archiveFile)).use { zip ->
+                ZipOutputStream(WritebackFileOutputStream(archiveFile).buffered()).use { zip ->
                     writeArchive(zip)
                     writeStoredPadding(zip, paddingSize)
                 }

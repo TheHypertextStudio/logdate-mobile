@@ -16,6 +16,7 @@ import app.logdate.client.domain.restore.RestoreUserDataUseCase
 import app.logdate.client.domain.restore.mediaIntegrity
 import app.logdate.client.media.MediaManager
 import app.logdate.client.sync.diagnostics.DiagnosticSource
+import app.logdate.feature.core.export.WritebackFileOutputStream
 import app.logdate.shared.model.diagnostics.DiagnosticOutcome
 import app.logdate.shared.model.diagnostics.DiagnosticPhase
 import app.logdate.shared.model.diagnostics.DiagnosticReason
@@ -33,7 +34,6 @@ import org.jetbrains.compose.resources.getString
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
-import java.io.FileOutputStream
 import java.util.zip.ZipFile
 import kotlin.uuid.Uuid
 
@@ -418,7 +418,7 @@ class RestoreWorker(
                     return null
                 }
             input.use {
-                FileOutputStream(tempFile).use { output ->
+                WritebackFileOutputStream(tempFile).use { output ->
                     it.copyTo(output)
                 }
             }
