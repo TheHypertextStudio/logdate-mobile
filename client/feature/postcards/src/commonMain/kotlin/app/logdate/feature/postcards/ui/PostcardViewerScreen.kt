@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package app.logdate.feature.postcards.ui
 
 import androidx.compose.foundation.layout.Box
@@ -9,10 +11,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -104,7 +107,7 @@ fun PostcardViewerScreen(
         ) {
             when (val state = uiState) {
                 is PostcardViewerUiState.Loading -> {
-                    CircularProgressIndicator()
+                    LoadingIndicator()
                 }
 
                 is PostcardViewerUiState.Loaded -> {

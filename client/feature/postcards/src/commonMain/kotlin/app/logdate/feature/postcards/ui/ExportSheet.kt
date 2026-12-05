@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package app.logdate.feature.postcards.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -8,9 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -157,7 +160,7 @@ private fun ExportContent(
         }
 
         is ExportUiState.Rendering -> {
-            CircularProgressIndicator()
+            LoadingIndicator()
             Spacer(Modifier.height(8.dp))
             Text(stringResource(Res.string.postcards_export_rendering), style = MaterialTheme.typography.bodyMedium)
         }
