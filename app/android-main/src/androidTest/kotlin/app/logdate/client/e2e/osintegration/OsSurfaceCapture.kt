@@ -26,6 +26,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -100,6 +101,19 @@ object OsSurfaceCapture {
 
     /** An item of the menu Pixel Launcher opens for a long press on empty home screen space. */
     private const val HOME_MENU_ITEM = "Home settings"
+
+    /**
+     * The long-press timeout while swiping to the app list. A hosted tablet emulator draws a frame
+     * every 1 to 2.5 s and the launcher only reads a swipe's moves on its next frame, so with the
+     * default 400 ms the touch becomes a long press on the home screen before the swipe arrives.
+     */
+    private const val SWIPE_LONG_PRESS_TIMEOUT_MS = 10_000
+
+    /** Lets a restored long-press timeout reach the launcher before the next press. */
+    private const val SETTING_PROPAGATION_MS = 2_000L
+
+    /** How long to hold LogDate's icon. A slow launcher must still see the press as a long one. */
+    private const val ICON_HOLD_MS = 3_000L
     private val ANIMATION_SCALES = listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
 
     /** `FLAG_ACTIVITY_NEW_TASK` with `FLAG_ACTIVITY_CLEAR_TASK`, so the activity starts over. */
@@ -332,22 +346,63 @@ object OsSurfaceCapture {
         val width = device.displayWidth
         val height = device.displayHeight
         val icon = By.text(APP_LABEL).desc(APP_LABEL)
-        repeat(APP_LIST_ATTEMPTS) {
-            device.pressHome()
-            device.waitForIdle()
-            device.swipe(width / 2, height * 4 / 5, width / 2, height / 5, 12)
-            device.wait(Until.findObject(icon), waitMs)?.let { return it }
-            // A slow emulator can deliver the swipe as a long press on the home screen, which opens
-            // its menu (Wallpaper & style, Widgets, Home settings) instead of the app list.
-            if (device.hasObject(By.text(HOME_MENU_ITEM))) device.pressBack()
+        val found =
+            withLongPressTimeout(SWIPE_LONG_PRESS_TIMEOUT_MS) {
+                (1..APP_LIST_ATTEMPTS).firstNotNullOfOrNull {
+                    device.pressHome()
+                    device.waitForIdle()
+                    device.swipe(width / 2, height * 4 / 5, width / 2, height / 5, 12)
+                    awaitAppIcon(icon)
+                }
+            }
+        if (found != null) {
+            Thread.sleep(SETTING_PROPAGATION_MS)
+            return device.findObject(icon) ?: found
         }
         dumpHierarchy("launcher-app-list")
         error("LogDate is not in the launcher's app list")
     }
 
+    /**
+     * Waits for LogDate's icon in the app list. Backs out early when the swipe still landed as a long
+     * press on the home screen, which opens its menu (Wallpaper & style, Widgets, Home settings).
+     */
+    private fun awaitAppIcon(icon: BySelector): UiObject2? {
+        val deadline = System.currentTimeMillis() + waitMs
+        while (System.currentTimeMillis() < deadline) {
+            device.findObject(icon)?.let { return it }
+            if (device.hasObject(By.text(HOME_MENU_ITEM))) {
+                device.pressBack()
+                return null
+            }
+            Thread.sleep(250L)
+        }
+        return null
+    }
+
+    /** Runs [block] with Android's long-press timeout set to [timeoutMs], then restores it. */
+    private fun <T> withLongPressTimeout(
+        timeoutMs: Int,
+        block: () -> T,
+    ): T {
+        val previous = shell("settings get secure long_press_timeout").trim()
+        shell("settings put secure long_press_timeout $timeoutMs")
+        try {
+            return block()
+        } finally {
+            if (previous.isEmpty() || previous == "null") {
+                shell("settings delete secure long_press_timeout")
+            } else {
+                shell("settings put secure long_press_timeout $previous")
+            }
+        }
+    }
+
     /** Long-presses LogDate's launcher icon so the launcher shows its shortcuts. */
     fun openLauncherShortcuts() {
-        findAppIconInLauncher().longClick()
+        // UiAutomator's longClick holds for 600 ms, which a launcher drawing one frame every two
+        // seconds can read as a tap.
+        findAppIconInLauncher().click(ICON_HOLD_MS)
         device.waitForIdle()
     }
 
