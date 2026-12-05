@@ -11,12 +11,15 @@ on:
         description: Benchmark class or method in benchmark/phone-macro (empty runs every benchmark)
         required: false
         type: string
-        default: app.logdate.benchmark.phone.HomeAfterEditorBenchmark
+        default: app.logdate.benchmark.phone.HomeAfterEditorBenchmark,app.logdate.benchmark.phone.JournalOpenBenchmark
   pull_request:
     branches: [main]
     paths:
       - '.github/workflows/android-macrobenchmark.yml'
       - 'benchmark/phone-macro/**'
+      # The encrypted journal's startup open, which JournalOpenBenchmark measures.
+      - 'client/database/src/androidMain/kotlin/app/logdate/client/database/Database.android.kt'
+      - 'client/database/src/androidMain/kotlin/app/logdate/client/database/DatabaseModule.android.kt'
 
 permissions:
   contents: read
@@ -51,7 +54,8 @@ jobs:
     env:
       TEST_CLASS: >-
         ${{ !matrix.lane.benchmark && 'app.logdate.benchmark.phone.HomeJourneyBaselineProfile'
-        || inputs.test_class || 'app.logdate.benchmark.phone.HomeAfterEditorBenchmark' }}
+        || inputs.test_class
+        || 'app.logdate.benchmark.phone.HomeAfterEditorBenchmark,app.logdate.benchmark.phone.JournalOpenBenchmark' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
