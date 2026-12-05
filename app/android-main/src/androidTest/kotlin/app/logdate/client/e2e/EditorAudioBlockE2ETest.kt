@@ -40,7 +40,7 @@ class EditorAudioBlockE2ETest {
     @Test
     fun `compact editor audio block exposes playback route controls`() {
         assumeTrue(screenWidthDp() < 600)
-        setEditorAudioContent()
+        setEditorAudioContent(expandAudioBlock = false)
 
         composeRule.waitForIdle()
         assertPlaybackRouteControlsAreUsable()
@@ -49,7 +49,7 @@ class EditorAudioBlockE2ETest {
     @Test
     fun `expanded editor audio block exposes playback route controls`() {
         assumeTrue(screenWidthDp() >= 600)
-        setEditorAudioContent()
+        setEditorAudioContent(expandAudioBlock = true)
 
         composeRule.waitForIdle()
         assertPlaybackRouteControlsAreUsable()
@@ -59,7 +59,7 @@ class EditorAudioBlockE2ETest {
         composeRule.assertPlaybackMovesToHeadphones(outputRoutes.routes)
     }
 
-    private fun setEditorAudioContent() {
+    private fun setEditorAudioContent(expandAudioBlock: Boolean) {
         val audioBlockId = Uuid.random()
         val audioBlock =
             AudioBlockUiState(
@@ -80,7 +80,7 @@ class EditorAudioBlockE2ETest {
                         uiState =
                             BlocksUiState(
                                 blocks = listOf(audioBlock),
-                                expandedBlockId = audioBlockId,
+                                expandedBlockId = if (expandAudioBlock) audioBlockId else null,
                                 availableJournals = listOf(journal),
                                 selectedJournalIds = listOf(journal.id),
                                 onBlockFocused = {},
