@@ -4,8 +4,9 @@ description: |
   AVD at 2 GiB and ManagedVirtualDevice has no RAM setting; on API 37 images the emulator
   then runs out of memory, lowmemorykiller kills the instrumentation services and Gradle
   reports "Process crashed". This runs the setup tasks to create the AVDs, raises their
-  RAM and clears the snapshot taken at the old size. The test task's own setup then takes
-  a new snapshot at the new size. Run it after fit-gradle-to-runner and before the test task.
+  RAM, clears the snapshot taken at the old size, and runs the setup tasks again to take the
+  snapshot at the new size, waiting for that emulator to exit so the test task never runs a
+  second emulator beside its own. Run it after fit-gradle-to-runner and before the test task.
 
 inputs:
   setup-tasks:
@@ -28,3 +29,7 @@ runs:
         read -r -a tasks <<< "$SETUP_TASKS"
         ./gradlew "${tasks[@]}" --console=plain
         python3 scripts/ci/size-managed-emulator.py --ram-mb "$RAM_MB"
+        # Take the snapshot at the new size now and wait for that emulator to exit. Left to the
+        # test task, its setup emulator keeps running beside the test emulator.
+        ./gradlew "${tasks[@]}" --console=plain
+        python3 scripts/ci/size-managed-emulator.py --ram-mb "$RAM_MB" --require-snapshot
