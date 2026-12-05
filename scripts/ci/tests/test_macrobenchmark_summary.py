@@ -45,6 +45,28 @@ class MacrobenchmarkSummaryTest(unittest.TestCase):
             text = summary.summarize(directory)
         self.assertIn("Could not read broken-benchmarkData.json", text)
 
+    def test_check_fails_when_no_test_ran(self):
+        with tempfile.TemporaryDirectory() as directory:
+            nested = pathlib.Path(directory, "device")
+            nested.mkdir()
+            (nested / "TEST-device.xml").write_text('<testsuites tests="0" failures="0" />')
+            self.assertEqual(
+                ["No benchmark test ran; see the managed device output in the log."],
+                summary.check(directory, require_profile=False),
+            )
+
+    def test_check_passes_when_tests_ran(self):
+        with tempfile.TemporaryDirectory() as directory:
+            pathlib.Path(directory, "TEST-device.xml").write_text('<testsuites tests="2" failures="0" />')
+            self.assertEqual([], summary.check(directory, require_profile=False))
+
+    def test_check_requires_a_profile_when_asked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            pathlib.Path(directory, "TEST-device.xml").write_text('<testsuites tests="1" failures="0" />')
+            self.assertEqual(["No baseline profile was written."], summary.check(directory, require_profile=True))
+            pathlib.Path(directory, "HomeJourneyBaselineProfile_generate-baseline-prof.txt").write_text("Lapp/Main;\n")
+            self.assertEqual([], summary.check(directory, require_profile=True))
+
 
 if __name__ == "__main__":
     unittest.main()

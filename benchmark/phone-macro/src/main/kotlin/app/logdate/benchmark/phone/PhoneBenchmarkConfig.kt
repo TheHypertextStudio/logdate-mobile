@@ -28,6 +28,8 @@ internal object PhoneBenchmarkConfig {
     private const val HOME_POLL_MS = 1_000L
     private const val KEYBOARD_WAIT_MS = 8_000L
     private const val KEYBOARD_POLL_MS = 250L
+    private const val KEYBOARD_HIDE_WAIT_MS = 3_000L
+    private const val KEYBOARD_CLOSE_ATTEMPTS = 2
     private const val EDITOR_WRITE_TOOL = "Write"
     private const val EDITOR_CLOSE = "Close"
     private const val EDITOR_RETURN_TO_ENTRY = "Return to entry"
@@ -155,9 +157,21 @@ internal object PhoneBenchmarkConfig {
             if (System.currentTimeMillis() > deadline) return
             Thread.sleep(KEYBOARD_POLL_MS)
         }
-        device.pressBack()
-        device.waitForIdle()
-        check(!isKeyboardShown()) { "The keyboard stayed open; screen saved as ${saveScreenEvidence(device, "keyboard-open")}" }
+        // A slow emulator can take seconds to hide the keyboard or miss the first Back.
+        repeat(KEYBOARD_CLOSE_ATTEMPTS) {
+            device.pressBack()
+            if (waitForKeyboardHidden()) return
+        }
+        error("The keyboard stayed open; screen saved as ${saveScreenEvidence(device, "keyboard-open")}")
+    }
+
+    private fun MacrobenchmarkScope.waitForKeyboardHidden(): Boolean {
+        val deadline = System.currentTimeMillis() + KEYBOARD_HIDE_WAIT_MS
+        while (isKeyboardShown()) {
+            if (System.currentTimeMillis() > deadline) return false
+            Thread.sleep(KEYBOARD_POLL_MS)
+        }
+        return true
     }
 
     private fun MacrobenchmarkScope.isKeyboardShown(): Boolean =

@@ -12,6 +12,14 @@ on:
         required: false
         type: string
         default: app.logdate.benchmark.phone.HomeAfterEditorBenchmark,app.logdate.benchmark.phone.JournalOpenBenchmark
+      profiling:
+        description: >-
+          Profiling for the benchmark lane. MethodTracing records method traces but slows the app,
+          so its timings are not comparable.
+        required: false
+        type: choice
+        options: [none, MethodTracing]
+        default: none
   pull_request:
     branches: [main]
     paths:
@@ -39,17 +47,13 @@ jobs:
       fail-fast: false
       matrix:
         lane:
-          # Timing numbers come only from the lane without method tracing, which slows the app.
+          # Method traces come only from a manual run with the profiling input, which keeps a
+          # hosted runner free on pull requests and keeps this lane's timings comparable.
           - name: timing
-            profiling: none
-            benchmark: true
-          - name: method-tracing
-            profiling: MethodTracing
             benchmark: true
           # Records the app's baseline profile; commit its *-baseline-prof.txt as
           # app/android-main/src/main/baselineProfiles/baseline-prof.txt.
           - name: baseline-profile
-            profiling: none
             benchmark: false
     env:
       TEST_CLASS: >-
@@ -85,7 +89,7 @@ jobs:
         uses: ./.github/actions/fit-gradle-to-runner
       - name: Run the benchmark on the managed device
         env:
-          PROFILING: ${{ matrix.lane.profiling }}
+          PROFILING: ${{ matrix.lane.benchmark && inputs.profiling || 'none' }}
         run: |
           profiling=()
           if [[ "$PROFILING" != none ]]; then
@@ -110,3 +114,11 @@ jobs:
             benchmark/phone-macro/build/intermediates/managed_device_android_test_additional_output/**
           if-no-files-found: warn
           retention-days: 30
+      # The managed-device task passes when the emulator was not ready to install the app, with no
+      # test run at all, so the lane fails here instead of reporting success with nothing measured.
+      - name: Check that the benchmark ran
+        env:
+          REQUIRE_PROFILE: ${{ !matrix.lane.benchmark && '--require-profile' || '' }}
+        run: |
+          # shellcheck disable=SC2086 # REQUIRE_PROFILE is empty or one flag.
+          python3 -B scripts/ci/macrobenchmark-summary.py --check $REQUIRE_PROFILE benchmark/phone-macro/build
