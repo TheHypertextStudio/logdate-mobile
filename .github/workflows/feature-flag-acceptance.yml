@@ -9,6 +9,7 @@ run-name: Feature flag acceptance for ${{ github.sha }}
 on:
   workflow_dispatch:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'client/datastore/src/commonMain/kotlin/app/logdate/client/datastore/featureflags/**'
       - 'app/compose-main/src/androidMain/kotlin/app/logdate/client/platform/PlatformComponentToggler.kt'
@@ -30,7 +31,8 @@ jobs:
   acceptance:
     name: ${{ matrix.lane }}
     # Fork pull requests get no secrets and cannot build the app; they skip.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # A draft pull request is still changing; this runs once it is marked ready for review.
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:

@@ -3,10 +3,12 @@
 
 The pull request gate always runs unless a pull request changes nothing but Markdown and docs/.
 The heavy tier (the shrunk release build and native restore acceptance) runs once per change, in the
-merge queue, and again on main so every main commit has a full result. On a pull request, restore
-acceptance runs only when the change edits the acceptance harness itself, so its author can iterate.
+merge queue, and again on main so every main commit has a full result. CI never runs restore
+acceptance on a pull request: the restore workflow runs it itself for a ready (not draft) pull request
+that edits the acceptance harness, so its author can iterate without holding up the gate.
 
-Writes code, heavy and restore (each "true" or "false") to $GITHUB_OUTPUT.
+Writes code, heavy, restore and harness (each "true" or "false") to $GITHUB_OUTPUT. harness says
+whether the change edits the restore acceptance harness.
 """
 
 import json
@@ -15,8 +17,9 @@ import re
 import subprocess
 import sys
 
-# Files that only the restore acceptance harness reads. A pull request that edits one runs the
-# acceptance lanes, because no other check exercises them.
+# Files that only the restore acceptance harness reads. A ready pull request that edits one runs the
+# acceptance lanes, because no other check exercises them. native-restore-acceptance.yml's
+# pull_request paths must cover every entry (test_ci_changes checks it).
 RESTORE_HARNESS = [
     ".github/workflows/native-restore-acceptance.yml",
     "app/android-main/src/androidTest/**/NativeBackupTransferProbeTest.kt",
@@ -160,13 +163,9 @@ def decide(event, files):
     if event == "pull_request" and files and all(DOCS_ONLY.search(f) for f in files):
         code = False
     heavy = event != "pull_request"
-    if files is None:
-        restore = True
-    elif event == "pull_request":
-        restore = matches(files, HARNESS)
-    else:
-        restore = matches(files, HARNESS + PRODUCT)
-    return {"code": code, "heavy": heavy, "restore": code and restore}
+    harness = files is None or matches(files, HARNESS)
+    restore = heavy and (files is None or matches(files, HARNESS + PRODUCT))
+    return {"code": code, "heavy": heavy, "restore": code and restore, "harness": code and harness}
 
 
 def gh_json(path):

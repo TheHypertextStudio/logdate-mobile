@@ -8,6 +8,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'app/android-main/src/androidTest/**/UiFlowRecordingTest.kt'
       - 'app/android-main/src/androidTest/**/ManagedEditorRecording.kt'
@@ -23,7 +24,8 @@ concurrency:
 jobs:
   android:
     name: Record Android flows
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    # A draft pull request is still changing; this runs once it is marked ready for review.
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft) }}
     # Studio platform gap (logdate-web docs/ci.md): x86_64 Android emulators need KVM and sudo.
     runs-on: ubuntu-latest
     timeout-minutes: 45
