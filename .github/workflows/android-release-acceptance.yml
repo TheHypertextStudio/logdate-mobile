@@ -34,6 +34,8 @@ on:
       - '.github/workflows/android-release-acceptance.yml'
       - 'tests/e2e/android-release-journeys.json'
       - 'scripts/ci/android-acceptance-record.py'
+      - '.github/actions/size-managed-emulator/**'
+      - 'scripts/ci/size-managed-emulator.py'
 
 permissions:
   contents: read
