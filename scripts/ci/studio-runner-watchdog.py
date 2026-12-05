@@ -7,8 +7,8 @@ always start, and for every watched repository:
 
 * cancels any run that has a job waiting on a Studio pool for longer than the
   allowed queue time, so the check fails within minutes instead of hours;
-* reruns that run when its repository is public. The route job sends a rerun to
-  GitHub-hosted runners, so the work still finishes;
+* reruns that run. The route job sends a rerun to GitHub-hosted runners, so the
+  work still finishes;
 * reports each Studio pool that has no online runner;
 * keeps one issue open while anything is wrong and closes it once all is well;
 * lets the default branch go first on GitHub-hosted runners: while a push or merge
@@ -222,17 +222,16 @@ def ran_before_cancel(job: dict, jobs: list[dict]) -> bool:
 
 
 def should_rerun(run: dict) -> bool:
-    """A cancelled run is rerun once, in a public repository, unless it is a heartbeat."""
-    public = not (run.get("repository") or {}).get("private", True)
-    return public and run.get("run_attempt", 1) == 1 and not is_heartbeat(run)
+    """A cancelled run is rerun once, unless it is a heartbeat. The route job sends a rerun to hosted runners."""
+    return run.get("run_attempt", 1) == 1 and not is_heartbeat(run)
 
 
 def issue_body(offline: list[str], basis: str, now: dt.datetime) -> str:
     lines = [f"- No `{pool}` runner is online ({basis})." for pool in offline]
     lines.append("")
     lines.append(
-        f"Checked {now:%Y-%m-%d %H:%M} UTC. While a pool is offline, public repositories run on "
-        "GitHub-hosted runners and private repositories wait. Inspect the pool with the Studio "
+        f"Checked {now:%Y-%m-%d %H:%M} UTC. While a pool is offline, runs use "
+        "GitHub-hosted runners. Inspect the pool with the Studio "
         "`self-hosted-runner` skill's `doctor`."
     )
     return "\n".join(lines)
