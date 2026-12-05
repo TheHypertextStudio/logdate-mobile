@@ -95,11 +95,14 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import okhttp3.Interceptor
 import okhttp3.Protocol
 import okhttp3.Response
@@ -136,7 +139,7 @@ internal class MovingDevice(
     account: SpaceAccount,
     testScope: CoroutineScope,
     val version: AppVersion = AppVersion.CURRENT,
-) : AutoCloseable {
+) {
     private val background = SupervisorJob(testScope.coroutineContext[Job])
     private val scope = CoroutineScope(testScope.coroutineContext + background)
 
@@ -364,14 +367,20 @@ internal class MovingDevice(
     /** Installs the account's identity key, as a device does once the person signs in or enters their recovery phrase. */
     suspend fun holdIdentityKey(account: SpaceAccount) = identity.installAccountKey(account.owner, IDENTITY_KEY.copyOf())
 
-    override fun close() {
-        background.cancel()
-        http.close()
-        database.close()
-        Files.deleteIfExists(file)
-        Files.deleteIfExists(file.resolveSibling("${file.fileName}-wal"))
-        Files.deleteIfExists(file.resolveSibling("${file.fileName}-shm"))
-    }
+    /**
+     * Stops the device. Its background work must have finished, not just been told to stop, before
+     * the database closes: a query already on Room's dispatcher otherwise lands on the closed pool
+     * and fails the test with "Connection pool is closed".
+     */
+    suspend fun close() =
+        withContext(NonCancellable) {
+            background.cancelAndJoin()
+            http.close()
+            database.close()
+            Files.deleteIfExists(file)
+            Files.deleteIfExists(file.resolveSibling("${file.fileName}-wal"))
+            Files.deleteIfExists(file.resolveSibling("${file.fileName}-shm"))
+        }
 }
 
 /** A response a test answers instead of sending the request. */

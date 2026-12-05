@@ -90,11 +90,14 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -144,7 +147,7 @@ internal suspend fun ServerClientE2EHarness.signUpForSpace(): SpaceAccount {
 internal class SpaceDevice(
     account: SpaceAccount,
     testScope: CoroutineScope,
-) : AutoCloseable {
+) {
     /**
      * Everything this device runs in the background, such as watching its queue and its journals. It
      * is stopped before the database closes, so nothing queries a closed database.
@@ -350,14 +353,20 @@ internal class SpaceDevice(
                 ),
         )
 
-    override fun close() {
-        background.cancel()
-        http.close()
-        database.close()
-        Files.deleteIfExists(file)
-        Files.deleteIfExists(file.resolveSibling("${file.fileName}-wal"))
-        Files.deleteIfExists(file.resolveSibling("${file.fileName}-shm"))
-    }
+    /**
+     * Stops the device. Its background work must have finished, not just been told to stop, before
+     * the database closes: a query already on Room's dispatcher otherwise lands on the closed pool
+     * and fails the test with "Connection pool is closed".
+     */
+    suspend fun close() =
+        withContext(NonCancellable) {
+            background.cancelAndJoin()
+            http.close()
+            database.close()
+            Files.deleteIfExists(file)
+            Files.deleteIfExists(file.resolveSibling("${file.fileName}-wal"))
+            Files.deleteIfExists(file.resolveSibling("${file.fileName}-shm"))
+        }
 }
 
 /** The location history endpoints, which an account kept in a personal space never reaches. */
