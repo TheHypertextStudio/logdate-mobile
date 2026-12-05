@@ -29,10 +29,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -201,9 +201,8 @@ private fun ChoosingLine(
             modifier = Modifier.heightIn(min = TOUCH_TARGET).testTag(STORAGE_CLEANUP_DELETE_TAG),
         ) {
             if (deleting) {
-                CircularProgressIndicator(
+                LoadingIndicator(
                     modifier = Modifier.size(PROGRESS_SIZE),
-                    strokeWidth = PROGRESS_STROKE,
                     color = LocalContentColor.current,
                 )
             } else {
@@ -245,6 +244,5 @@ private val BAR_MAX_WIDTH = 480.dp
 private val BAR_MIN_HEIGHT = 64.dp
 private val BAR_ELEVATION = 3.dp
 private val PROGRESS_SIZE = 18.dp
-private val PROGRESS_STROKE = 2.dp
 private val RESULT_ICON = 24.dp
 private const val RESULT_SHOWN_MILLIS = 4_000L

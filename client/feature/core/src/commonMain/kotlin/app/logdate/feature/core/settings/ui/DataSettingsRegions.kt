@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.ui
@@ -6,7 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,7 +37,7 @@ internal fun AccountLoadingRegion(
             TextButton(onClick = onRetry) { Text(stringResource(Res.string.data_state_retry)) }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                CircularProgressIndicator(Modifier.size(20.dp))
+                LoadingIndicator(Modifier.size(20.dp))
                 Text(stringResource(Res.string.data_state_account_loading))
             }
         }
@@ -57,7 +59,7 @@ internal fun QuotaSettingsRegion(
 
             is QuotaAvailability.Loading -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    CircularProgressIndicator(Modifier.size(20.dp))
+                    LoadingIndicator(Modifier.size(20.dp))
                     Text(stringResource(Res.string.data_state_quota_loading))
                 }
             }

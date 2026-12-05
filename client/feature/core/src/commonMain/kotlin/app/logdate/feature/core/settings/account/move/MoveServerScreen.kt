@@ -16,10 +16,10 @@ import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -155,7 +155,7 @@ fun MoveServerContent(
 ) {
     when (state) {
         MoveServerUiState.Loading, MoveServerUiState.Closed -> {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
         }
 
         is MoveServerUiState.ChooseServer -> {
@@ -361,10 +361,10 @@ private fun UploadingStep(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             if (progress == null || total == 0) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Text(stringResource(Res.string.move_uploading_starting), style = MaterialTheme.typography.bodyMedium)
             } else {
-                LinearProgressIndicator(progress = { done.toFloat() / total }, modifier = Modifier.fillMaxWidth())
+                LinearWavyProgressIndicator(progress = { done.toFloat() / total }, modifier = Modifier.fillMaxWidth())
                 Text(stringResource(Res.string.move_uploading_progress, done, total), style = MaterialTheme.typography.bodyMedium)
             }
         }

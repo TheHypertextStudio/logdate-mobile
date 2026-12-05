@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.core.settings.account
@@ -25,8 +26,9 @@ import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
@@ -186,7 +188,7 @@ fun AccountContent(
             SettingsScaffold(title = title, onBack = destinations.onBack, snackbarHostState = snackbarHostState) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(Spacing.xl), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        LoadingIndicator()
                     }
                 }
             }
@@ -418,7 +420,7 @@ private fun HostingAndSessionSections(
             onClick = onSignOut,
             enabled = !state.isSigningOut,
             action = {
-                if (state.isSigningOut) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                if (state.isSigningOut) LoadingIndicator(modifier = Modifier.size(24.dp))
             },
         )
         SettingsNavigationItem(
