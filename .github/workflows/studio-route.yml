@@ -7,8 +7,10 @@ run-name: Studio runner route for ${{ github.ref_name }}
 #   needs: [route]
 #   runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-latest' }}
 #
-# A private repository runs the route job itself on a Studio pool. A repository whose jobs all use
-# macOS passes `with: { pool: macos }`, so it never waits on the Linux pool.
+# A private repository's first attempt runs the route job itself on a Studio pool, so it spends no
+# hosted minutes; a rerun runs it on a GitHub-hosted runner, so a rerun never waits on a pool that
+# is down. A repository whose jobs all use macOS passes `with: { pool: macos }`, so it never waits
+# on the Linux pool.
 on:
   workflow_call:
     inputs:
@@ -31,9 +33,9 @@ permissions:
 jobs:
   route:
     name: Choose runners
-    # A private repository can only start jobs on the Studio pool. Everything else, including a
-    # fork's pull request, decides on a GitHub-hosted runner.
-    runs-on: ${{ github.event.repository.private && !(startsWith(github.event_name, 'pull_request') && github.event.pull_request.head.repo.full_name != github.repository) && (inputs.pool == 'macos' && fromJSON('{"group":"studio-macos","labels":["self-hosted","macOS","ARM64","studio-macos"]}') || fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}')) || 'ubuntu-latest' }}
+    # A private repository's first attempt decides on its Studio pool. Everything else, including a
+    # rerun and a fork's pull request, decides on a GitHub-hosted runner.
+    runs-on: ${{ github.event.repository.private && github.run_attempt == '1' && !(startsWith(github.event_name, 'pull_request') && github.event.pull_request.head.repo.full_name != github.repository) && (inputs.pool == 'macos' && fromJSON('{"group":"studio-macos","labels":["self-hosted","macOS","ARM64","studio-macos"]}') || fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}')) || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
       linux: ${{ steps.route.outputs.linux }}

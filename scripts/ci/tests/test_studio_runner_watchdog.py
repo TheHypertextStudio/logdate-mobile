@@ -100,12 +100,11 @@ class TriggerTests(unittest.TestCase):
 
 
 class RerunTests(unittest.TestCase):
-    def test_a_public_first_attempt_is_rerun(self):
+    def test_a_first_attempt_is_rerun(self):
         self.assertTrue(watchdog.should_rerun(run()))
 
-    def test_a_private_run_is_not_rerun(self):
-        # Hosted runners don't start in private repositories, so a rerun would wait again.
-        self.assertFalse(watchdog.should_rerun(run(private=True)))
+    def test_a_private_first_attempt_is_rerun_on_hosted_runners(self):
+        self.assertTrue(watchdog.should_rerun(run(private=True)))
 
     def test_a_rerun_is_not_rerun_again(self):
         self.assertFalse(watchdog.should_rerun(run(attempt=2)))

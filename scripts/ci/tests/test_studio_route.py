@@ -34,6 +34,9 @@ class DecideTests(unittest.TestCase):
     def test_a_rerun_chooses_hosted(self):
         self.assertEqual(choose(attempt=2), {"studio-linux": "hosted", "studio-macos": "hosted"})
 
+    def test_a_private_rerun_chooses_hosted(self):
+        self.assertEqual(choose(private=True, attempt=2, beats=None), {"studio-linux": "hosted", "studio-macos": "hosted"})
+
     def test_each_pool_falls_back_on_its_own(self):
         beats = {"studio-linux": NOW - dt.timedelta(minutes=4), "studio-macos": NOW - dt.timedelta(minutes=31)}
         self.assertEqual(choose(beats=beats), {"studio-linux": "studio", "studio-macos": "hosted"})
