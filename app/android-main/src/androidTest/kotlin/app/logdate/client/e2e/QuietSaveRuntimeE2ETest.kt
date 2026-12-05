@@ -56,11 +56,15 @@ import kotlin.uuid.Uuid
 @LargeTest
 @RunWith(AndroidJUnit4::class)
 class QuietSaveRuntimeE2ETest {
-    @get:Rule
+    @get:Rule(order = 0)
     val permissions: GrantPermissionRule =
         GrantPermissionRule.grant(
             Manifest.permission.RECORD_AUDIO,
         )
+
+    /** A journey takes about four minutes on a hosted emulator; past ten, keep evidence and stop. */
+    @get:Rule(order = 1)
+    val hang = HangEvidenceTimeout(minutes = 10)
 
     @Test
     fun nativeQuietRecordingIsSavedWhileLockedAndOpensFromItsNotification() = verifyQuietRecording(injectEncoderBackpressure = false)
@@ -125,6 +129,7 @@ class QuietSaveRuntimeE2ETest {
                     )
                 val recordingStartedAt = SystemClock.elapsedRealtime()
                 assertTrue(recorder.startRecording(blockId))
+                progress("recording started")
                 val confirmedAt = SystemClock.elapsedRealtime()
                 InstrumentationRegistry.getInstrumentation().sendStatus(
                     2,
@@ -166,13 +171,16 @@ class QuietSaveRuntimeE2ETest {
                         device.dumpWindowHierarchy(File(context.getExternalFilesDir(null), "quiet-save-active-editor-failure.xml"))
                     }
                     assertTrue("The active draft must open before testing editor disposal", loaded)
+                    progress("active draft opened in the editor")
                     draftEditor.close()
                     scenario.close()
+                    progress("editors closed")
                     delay(500)
                     assertTrue("Closing the editor must leave Quiet Save recording", recorder.isRecording)
                 }
                 device.pressHome()
                 device.sleep()
+                progress("screen locked")
                 val minimumDuration =
                     InstrumentationRegistry
                         .getArguments()
@@ -195,6 +203,7 @@ class QuietSaveRuntimeE2ETest {
                     withTimeout(minimumDuration + 60_000) {
                         repository.getDraft(draftId).first { it.getOrNull()?.quietSave != null }.getOrThrow()
                     }
+                progress("Quiet Save saved the draft")
                 assertFalse(recorder.isRecording)
                 val retainedText = saved.notes.first() as JournalNote.Text
                 assertEquals(text.copy(lastUpdated = retainedText.lastUpdated), retainedText)
@@ -312,6 +321,10 @@ class QuietSaveRuntimeE2ETest {
             Log.i("QuietSaveJourney", line)
             log.appendText("$line\n")
         }
+    }
+
+    private fun progress(step: String) {
+        Log.i("QuietSaveProgress", step)
     }
 
     private companion object {

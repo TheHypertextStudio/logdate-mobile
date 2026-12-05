@@ -69,7 +69,8 @@ Open draft action in phone and tablet workspaces.
 screen, a playable saved file, the notification's Open draft action, Back to Home
 without a discard prompt, and a return message Home shows once. Each step of that
 journey keeps a screenshot, window hierarchy and the draft's acknowledgement state in
-the Managed Device's additional test output. The
+the Managed Device's additional test output. A journey that runs past ten minutes
+fails and keeps a thread dump, screenshot and window hierarchy under `hangs/`. The
 `logdate.quietSaveMinimumDurationMs` instrumentation argument supports audio
 injection before the first quiet window ends. `logdate.quietSaveNotification=false`
 checks saving with notification permission denied; `logdate.quietSaveOptOut=true`
