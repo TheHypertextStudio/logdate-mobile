@@ -25,6 +25,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.json.JSONObject
@@ -100,15 +101,34 @@ class ArchiveLowStorageRecoveryTest {
         command: String,
         expected: Pair<String, String>,
     ) {
-        storageShell("cmd devicestoragemonitor $command -f")
-        withTimeout(10_000) {
-            while (platformStorageState() != expected) delay(100)
-            // The storage monitor reports the new level before JobScheduler hears about it. Work
-            // enqueued in between runs at once, even though storage is low.
-            if (command != "reset") {
-                val notLow = expected.second != "LOW"
-                while (storageShell("cmd jobscheduler get-storage-not-low").trim().toBooleanStrictOrNull() != notLow) delay(100)
-            }
+        val notLow = expected.second != "LOW"
+        var monitor = platformStorageState()
+        var scheduler: String? = null
+
+        // The storage monitor reports the new level before JobScheduler hears about it. Work
+        // enqueued in between runs at once, even though storage is low.
+        fun reached(): Boolean {
+            monitor = platformStorageState()
+            if (monitor != expected) return false
+            if (command == "reset") return true
+            val reported = storageShell("cmd jobscheduler get-storage-not-low").trim()
+            scheduler = reported
+            return reported.toBooleanStrictOrNull() == notLow
+        }
+        // A slow emulator can take well over ten seconds to pass the level on, so ask again while
+        // waiting and give up only after a minute, naming what each service last reported.
+        val reachedInTime =
+            withTimeoutOrNull(STORAGE_STATE_TIMEOUT_MS) {
+                var attempt = 0
+                while (true) {
+                    if (attempt++ % STORAGE_STATE_POLLS_PER_REQUEST == 0) storageShell("cmd devicestoragemonitor $command -f")
+                    if (reached()) break
+                    delay(STORAGE_STATE_POLL_MS)
+                }
+            } != null
+        check(reachedInTime) {
+            "Storage did not reach $expected after '$command': the monitor reported $monitor and " +
+                "JobScheduler storage-not-low was $scheduler"
         }
     }
 
@@ -281,4 +301,12 @@ class ArchiveLowStorageRecoveryTest {
         MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") {
             (it.toInt() and 0xff).toString(16).padStart(2, '0')
         }
+
+    private companion object {
+        const val STORAGE_STATE_TIMEOUT_MS = 60_000L
+        const val STORAGE_STATE_POLL_MS = 100L
+
+        /** Repeat the storage command every ten seconds of polling. */
+        const val STORAGE_STATE_POLLS_PER_REQUEST = 100
+    }
 }
