@@ -21,6 +21,7 @@ import app.logdate.client.sync.cloud.BackupUploadFileRequest
 import app.logdate.client.sync.cloud.BackupUploadResult
 import app.logdate.client.sync.cloud.CloudBackupDataSource
 import app.logdate.feature.core.export.CloudArchiveCipher
+import app.logdate.feature.core.export.WritebackFileOutputStream
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -97,7 +98,7 @@ abstract class CloudArchiveWorkerFixture {
         destination: File,
         payloadSize: Long,
     ) {
-        ZipOutputStream(destination.outputStream().buffered()).use { zip ->
+        ZipOutputStream(WritebackFileOutputStream(destination).buffered()).use { zip ->
             zip.putNextEntry(ZipEntry("manifest.json"))
             zip.write("{\"schemaVersion\":\"2.0\"}".encodeToByteArray())
             zip.closeEntry()
@@ -306,7 +307,7 @@ abstract class CloudArchiveWorkerFixture {
             val sourceFile = downloadedFile
             if (sourceFile != null) {
                 sourceFile.inputStream().buffered().use { input ->
-                    destinationFile.outputStream().buffered().use { output -> input.copyTo(output, 64 * 1024) }
+                    WritebackFileOutputStream(destinationFile).buffered().use { output -> input.copyTo(output, 64 * 1024) }
                 }
             } else {
                 val backup = downloaded ?: return Result.failure(UnsupportedOperationException())

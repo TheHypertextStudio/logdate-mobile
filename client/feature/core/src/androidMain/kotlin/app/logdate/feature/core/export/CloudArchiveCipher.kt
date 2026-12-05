@@ -8,7 +8,6 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.OutputStream
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -49,7 +48,7 @@ class CloudArchiveCipher(
         destination.parentFile?.let { require(it.exists() || it.mkdirs()) }
 
         try {
-            DataOutputStream(BufferedOutputStream(FileOutputStream(destination), BUFFER_SIZE)).use { output ->
+            DataOutputStream(BufferedOutputStream(WritebackFileOutputStream(destination), BUFFER_SIZE)).use { output ->
                 output.write(PREFIX_V2)
                 output.write(noncePrefix)
                 BufferedInputStream(FileInputStream(archive), CHUNK_SIZE).use { input ->
@@ -121,7 +120,7 @@ class CloudArchiveCipher(
                 }
                 if (!prefix.contentEquals(PREFIX_V1)) {
                     require(prefix.isZip()) { "Cloud archive has an unknown format" }
-                    BufferedOutputStream(FileOutputStream(destination), BUFFER_SIZE).use { output ->
+                    BufferedOutputStream(WritebackFileOutputStream(destination), BUFFER_SIZE).use { output ->
                         output.write(prefix)
                         input.copyTo(output, BUFFER_SIZE)
                     }
@@ -151,7 +150,7 @@ class CloudArchiveCipher(
                 }
 
                 destination.parentFile?.let { require(it.exists() || it.mkdirs()) }
-                BufferedOutputStream(FileOutputStream(destination), BUFFER_SIZE).use { output ->
+                BufferedOutputStream(WritebackFileOutputStream(destination), BUFFER_SIZE).use { output ->
                     val buffer = ByteArray(BUFFER_SIZE)
                     while (true) {
                         val count = input.read(buffer)
@@ -188,7 +187,7 @@ class CloudArchiveCipher(
         var previousChunkWasShort = false
 
         DataInputStream(input).let { encrypted ->
-            BufferedOutputStream(FileOutputStream(destination), CHUNK_SIZE).use { output ->
+            BufferedOutputStream(WritebackFileOutputStream(destination), CHUNK_SIZE).use { output ->
                 while (true) {
                     val count = encrypted.readInt()
                     require(count in 0..CHUNK_SIZE) { "Cloud archive chunk is invalid" }
