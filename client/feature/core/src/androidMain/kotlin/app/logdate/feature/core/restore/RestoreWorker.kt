@@ -89,8 +89,9 @@ class RestoreWorker(
             } catch (_: java.util.zip.ZipException) {
                 invalidArchive()
             } catch (failure: Exception) {
-                // The type alone names the failure without carrying file paths or archive contents.
-                Napier.w("Restore retained its work and will retry after ${failure::class.qualifiedName}")
+                // The message names only the type; the throwable goes to the log sinks, which keep
+                // file paths and archive contents out of shared logs.
+                Napier.w("Restore retained its work and will retry after ${failure::class.qualifiedName}", failure)
                 Result.retry()
             }
         }
