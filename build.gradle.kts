@@ -45,6 +45,15 @@ plugins.withType<WasmYarnPlugin> {
     the<WasmYarnRootExtension>().resolution("ws", "8.21.0")
 }
 
+// Robolectric downloads its Android runtime jars while tests run, from Maven Central unless told
+// otherwise. The same mirror the build resolves from (repositories.settings.gradle.kts) avoids
+// Maven Central's rate limit on CI runners.
+subprojects {
+    tasks.withType<Test>().configureEach {
+        systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+    }
+}
+
 // build-logic is an included build, so a root `./gradlew test` never reaches its tests. They cover
 // release signing resolution, which decides what the Play publish uploads with, so the root `test`
 // task runs them too.

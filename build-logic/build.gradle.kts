@@ -4,6 +4,10 @@ plugins {
 
 repositories {
     google()
+    // See repositories.settings.gradle.kts: the mirror avoids Maven Central's rate limit on CI.
+    maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+        name = "MavenCentralMirror"
+    }
     mavenCentral()
     gradlePluginPortal()
 }
