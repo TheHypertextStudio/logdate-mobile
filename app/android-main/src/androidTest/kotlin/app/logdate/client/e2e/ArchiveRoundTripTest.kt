@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
 import android.net.Uri
-import android.net.wifi.WifiManager
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.room.Room
@@ -330,7 +329,10 @@ class ArchiveRoundTripTest {
         val wifiEnabled: Boolean,
     )
 
-    private fun networkState(context: Context): NetworkState =
+    private fun networkState(
+        context: Context,
+        device: UiDevice,
+    ): NetworkState =
         NetworkState(
             airplaneModeEnabled =
                 Settings.Global.getInt(
@@ -338,8 +340,12 @@ class ArchiveRoundTripTest {
                     Settings.Global.AIRPLANE_MODE_ON,
                     0,
                 ) != 0,
-            wifiEnabled = context.getSystemService(WifiManager::class.java).isWifiEnabled,
+            wifiEnabled = wifiEnabled(device),
         )
+
+    // The app does not hold ACCESS_WIFI_STATE, so WifiManager refuses to report Wi-Fi to this
+    // process. The shell reads it without that permission.
+    private fun wifiEnabled(device: UiDevice): Boolean = device.executeShellCommand("cmd wifi status").contains("Wifi is enabled")
 
     private fun setNetworkEnabled(
         device: UiDevice,
@@ -359,7 +365,10 @@ class ArchiveRoundTripTest {
         device.executeShellCommand(if (state.wifiEnabled) "svc wifi enable" else "svc wifi disable")
     }
 
-    private fun assertDeviceOffline(context: Context) {
+    private fun assertDeviceOffline(
+        context: Context,
+        device: UiDevice,
+    ) {
         val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
         val deadline = SystemClock.elapsedRealtime() + 10_000L
         while (connectivityManager.activeNetwork != null && SystemClock.elapsedRealtime() < deadline) {
@@ -372,7 +381,7 @@ class ArchiveRoundTripTest {
             "airplane mode must be enabled before reading restored media",
         )
         assertFalse(
-            context.getSystemService(WifiManager::class.java).isWifiEnabled,
+            wifiEnabled(device),
             "Wi-Fi must be disabled before reading restored media",
         )
         assertNull(connectivityManager.activeNetwork, "device still has an active network")
@@ -655,10 +664,10 @@ class ArchiveRoundTripTest {
                 assertTrue(mediaUri.startsWith("file:"), "restored attachment must be app-local for offline access")
 
                 val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-                val previousNetworkState = networkState(context)
+                val previousNetworkState = networkState(context, device)
                 try {
                     setNetworkEnabled(device, false)
-                    assertDeviceOffline(context)
+                    assertDeviceOffline(context, device)
                     val media = mediaManager.readMedia(mediaUri)
                     assertContentEquals(imageBytes, media.data)
                     val decoded = assertNotNull(BitmapFactory.decodeByteArray(media.data, 0, media.data.size))
