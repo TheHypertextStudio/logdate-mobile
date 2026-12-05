@@ -165,7 +165,7 @@ internal class JournalNoteRecoveryPersistence(
                 val previous = (expected as JournalNote.Audio).mediaRef
                 if (previous != note.mediaRef) transcriptionRepository?.rebindMediaReference(note.uid, previous, note.mediaRef)
                 mediaCaptionDao.upsertCaption(MediaCaptionEntity(note.uid, note.caption))
-                if (!retainedSource || (expected as JournalNote.Audio).transcript != note.transcript) {
+                if (!retainedSource || expected.transcript != note.transcript) {
                     note.persistTranscript(transcriptionRepository)
                 }
             }
