@@ -246,5 +246,90 @@ class D2dSelectionBoundaryTest(unittest.TestCase):
         self.assertEqual(1, len(backups))
 
 
+
+class GmsCleanupRaceTest(unittest.TestCase):
+    """GMS's MigrateCleaner selects the cloud transport again shortly after GMS registers it."""
+
+    def fake_device(self, cleanups):
+        state = {"selected": D2D.GMS_BACKUP_TRANSPORT, "selects": 0, "backups": 0}
+
+        def adb(serial, *args, **kwargs):
+            if args == ("shell", "bmgr", "list", "transports"):
+                return "\n".join(
+                    ("* " if name == state["selected"] else "  ") + name
+                    for name in [D2D.D2D_TRANSPORT, D2D.GMS_BACKUP_TRANSPORT]
+                ).encode()
+            if args[:3] == ("shell", "bmgr", "transport"):
+                state["selects"] += 1
+                state["selected"] = args[3]
+                return b"Selected transport"
+            if args[:3] == ("shell", "bmgr", "init"):
+                return b"Initialization result: 0"
+            if args[:3] == ("shell", "bmgr", "backupnow"):
+                state["backups"] += 1
+                self.assertEqual(D2D.D2D_TRANSPORT, state["selected"])
+                return success()
+            return b"null"
+
+        def sleep(seconds):
+            if cleanups and seconds == D2D.SELECTION_SETTLE_SECONDS:
+                cleanups.pop()
+                state["selected"] = D2D.GMS_BACKUP_TRANSPORT
+
+        return state, adb, sleep
+
+    def test_d2d_selected_again_after_gms_cleanup_switches_to_cloud(self):
+        state, adb, sleep = self.fake_device(cleanups=[True])
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(D2D.HARNESS, "adb", side_effect=adb),
+            patch.object(D2D.HARNESS.time, "sleep", side_effect=sleep),
+        ):
+            output = Path(folder)
+            D2D.hold_d2d_transport("emulator-5582", output=output)
+            D2D.backup_d2d_source("emulator-5582", output)
+            self.assertTrue((output / "d2d-init-1.log").is_file())
+            self.assertTrue((output / "d2d-reselect-1" / "d2d-init-1.log").is_file())
+        self.assertEqual(2, state["selects"])
+        self.assertEqual(1, state["backups"])
+
+    def test_transport_that_never_stays_selected_fails_before_backup(self):
+        state, adb, sleep = self.fake_device(cleanups=[True] * D2D.SELECTION_HOLD_ATTEMPTS)
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(D2D.HARNESS, "adb", side_effect=adb),
+            patch.object(D2D.HARNESS.time, "sleep", side_effect=sleep),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "did not stay selected"):
+                D2D.hold_d2d_transport("emulator-5582", output=Path(folder))
+        self.assertEqual(D2D.SELECTION_HOLD_ATTEMPTS, state["selects"])
+        self.assertEqual(0, state["backups"])
+
+    def test_selection_waits_for_gms_to_register_its_cloud_transport(self):
+        reads = [b"* " + D2D.D2D_TRANSPORT.encode()] * 2 + [
+            b"* " + D2D.GMS_BACKUP_TRANSPORT.encode()
+        ]
+        with (
+            patch.object(D2D.HARNESS, "adb", side_effect=lambda *a, **k: reads.pop(0)),
+            patch.object(D2D.HARNESS.time, "sleep") as sleep,
+        ):
+            self.assertTrue(D2D.wait_for_gms_backup_transport("emulator-5582"))
+        self.assertEqual([], reads)
+        self.assertEqual(2, sleep.call_count)
+
+    def test_unregistered_cloud_transport_does_not_block_d2d_forever(self):
+        clock = [0.0]
+
+        def sleep(seconds):
+            clock[0] += seconds
+
+        with (
+            patch.object(D2D.HARNESS, "adb", return_value=b"* " + D2D.D2D_TRANSPORT.encode()),
+            patch.object(D2D.HARNESS.time, "sleep", side_effect=sleep),
+            patch.object(D2D.HARNESS.time, "monotonic", side_effect=lambda: clock[0]),
+        ):
+            self.assertFalse(D2D.wait_for_gms_backup_transport("emulator-5582", seconds=10))
+
+
 if __name__ == "__main__":
     unittest.main()

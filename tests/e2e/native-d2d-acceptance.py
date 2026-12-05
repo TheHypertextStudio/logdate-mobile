@@ -30,6 +30,12 @@ add_failure_note = HARNESS.add_failure_note
 D2D_TRANSPORT = "com.google.android.gms/.backup.migrate.service.D2dTransport"
 D2D_TEST_MODE = "backup_enable_d2d_test_mode"
 GMS_BACKUP_TRANSPORT = "com.google.android.gms/.backup.BackupTransportService"
+# GMS's MigrateCleaner selects the cloud transport again a few seconds after GMS registers it whenever
+# it finds D2D selected ("[MigrateCleaner] D2D transport was selected, selecting cloud transport.").
+# On a slow emulator that registration can come minutes after boot, after D2D was selected.
+GMS_REGISTRATION_SECONDS = 300
+SELECTION_SETTLE_SECONDS = 10
+SELECTION_HOLD_ATTEMPTS = 3
 
 
 def verify_emulator(serial):
@@ -216,6 +222,56 @@ def select_d2d_transport(serial, attempts=30, output=None):
     )
 
 
+def listed_transports(serial, timeout=60):
+    return [
+        line.lstrip("* ").strip()
+        for line in HARNESS.adb(serial, "shell", "bmgr", "list", "transports", timeout=timeout)
+        .decode()
+        .splitlines()
+    ]
+
+
+def wait_for_gms_backup_transport(serial, seconds=GMS_REGISTRATION_SECONDS):
+    """Wait until GMS has registered its cloud transport, so its cleanup runs before D2D is selected."""
+    deadline = HARNESS.time.monotonic() + seconds
+    while GMS_BACKUP_TRANSPORT not in listed_transports(serial):
+        if HARNESS.time.monotonic() >= deadline:
+            print(
+                "GMS's cloud backup transport did not register; selecting Google D2D anyway",
+                file=sys.stderr,
+                flush=True,
+            )
+            return False
+        HARNESS.time.sleep(2)
+    return True
+
+
+def hold_d2d_transport(
+    serial, output=None, attempts=SELECTION_HOLD_ATTEMPTS, settle=SELECTION_SETTLE_SECONDS
+):
+    """Select D2D and confirm it is still selected after GMS's cleanup had time to run."""
+    current = None
+    for attempt in range(attempts):
+        folder = output
+        if output is not None and attempt:
+            folder = output / f"d2d-reselect-{attempt}"
+            folder.mkdir(mode=0o700)
+        select_d2d_transport(serial, output=folder)
+        HARNESS.time.sleep(settle)
+        current = selected_transport(serial)
+        if current == D2D_TRANSPORT:
+            return
+        print(
+            f"Backup transport changed from Google D2D to {current!r} after selection",
+            file=sys.stderr,
+            flush=True,
+        )
+    raise RuntimeError(
+        "Google D2D transport did not stay selected after "
+        f"{attempts} selections; last selected={current!r}"
+    )
+
+
 def capture_transport_failure(serial, output):
     errors = []
     commands = {
@@ -378,7 +434,8 @@ def exercise_d2d(serial, app_apk, test_apk, output):
         HARNESS.private_file(output / "source-fixture.json", raw_fixture)
 
         # The prepared app is the source of truth; select/init the test transport after setup.
-        select_d2d_transport(serial, output=output)
+        wait_for_gms_backup_transport(serial)
+        hold_d2d_transport(serial, output=output)
         backup_d2d_source(serial, output)
 
         HARNESS.probe(
