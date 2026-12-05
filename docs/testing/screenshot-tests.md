@@ -372,7 +372,7 @@ keeps going past a failing lane so each one reports:
 LOGDATE_REQUIRE_DESKTOP_SCREENSHOTS=true TZ=America/Los_Angeles ./gradlew :app:compose-main:validateDesktopScreenshotTest
 ```
 
-**In CI/CD**: This command runs automatically on pull requests.
+**In CI/CD**: This command runs on `main` after a UI change merges, and on pull requests that edit screenshot tests or references.
 
 ### Review Failed Screenshots
 
@@ -621,8 +621,11 @@ fun ComposablePreview() {
 
 ## CI/CD Integration
 
-`.github/workflows/screenshot-test.yml` validates screenshots on pushes to `main`, and on pull requests
-that touch app, feature, UI, theme, or build code. It runs three jobs:
+`.github/workflows/screenshot-test.yml` validates screenshots on pushes to `main` that touch app,
+feature, UI, theme, or build code, and on pull requests that edit screenshot tests or references
+(logdate-web `docs/ci.md`, "Tiered checks"). A UI change that alters a rendering therefore turns
+`main`'s screenshot run red until its references are re-recorded; re-record them in the same pull
+request when you know a rendering changes. It runs three jobs:
 
 | Job                         | Runner                                                                                          | Command                                                          |
 | --------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
