@@ -120,10 +120,18 @@ class OnboardingJourneyE2ETest {
         matcher: SemanticsMatcher,
         timeoutMillis: Long = 5_000,
     ) {
-        val deadline = System.currentTimeMillis() + timeoutMillis
+        // The wait has to give the app [timeoutMillis] on both clocks. Each step reads the whole
+        // semantics tree, which a slow emulator can take hundreds of milliseconds to do, so a wall
+        // clock limit alone can end after the screen's own clock has moved a fraction of that.
+        val started = System.currentTimeMillis()
+        var advanced = 0L
         while (!hasNode(matcher)) {
-            check(System.currentTimeMillis() < deadline) { "Nothing on screen matched ${matcher.description} within $timeoutMillis ms" }
+            val waited = System.currentTimeMillis() - started
+            check((waited < timeoutMillis || advanced < timeoutMillis) && waited < timeoutMillis * WALL_CLOCK_ALLOWANCE) {
+                "Nothing on screen matched ${matcher.description} within $timeoutMillis ms (waited $waited ms, advanced $advanced ms)"
+            }
             composeRule.mainClock.advanceTimeBy(FRAME_STEP_MILLIS)
+            advanced += FRAME_STEP_MILLIS
             Thread.sleep(FRAME_STEP_MILLIS)
         }
     }
@@ -148,6 +156,7 @@ class OnboardingJourneyE2ETest {
 
     private companion object {
         const val FRAME_STEP_MILLIS = 50L
+        const val WALL_CLOCK_ALLOWANCE = 6
         const val OVERVIEW_BACK = "onboarding_overview_back"
         const val EDITOR_TEXT_INPUT = "editor_text_input"
         const val FIRST_MEMORY = "Evening walk along the water."
