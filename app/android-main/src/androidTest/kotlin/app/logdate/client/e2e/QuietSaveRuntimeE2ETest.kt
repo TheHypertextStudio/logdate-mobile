@@ -238,10 +238,17 @@ class QuietSaveRuntimeE2ETest {
                 device.waitForIdle()
                 device.takeScreenshot(File(context.getExternalFilesDir(null), "quiet-save-draft.png"))
                 device.pressBack()
+                device.waitForIdle()
+                // Home marks the recording acknowledged the moment it shows the message, so read it on
+                // the Home that Back lands on. Relaunching Home after that would find nothing to say.
                 val returnedHome =
-                    ActivityScenario.launch<MainActivity>(
-                        context.packageManager.getLaunchIntentForPackage(context.packageName)!!,
-                    )
+                    if (device.currentPackageName == context.packageName) {
+                        null
+                    } else {
+                        ActivityScenario.launch<MainActivity>(
+                            context.packageManager.getLaunchIntentForPackage(context.packageName)!!,
+                        )
+                    }
                 val acknowledgement = device.wait(Until.findObject(By.text(QUIET_SAVE_RETURN_MESSAGE)), 15_000)
                 assertNotNull("Home must acknowledge the saved recording", acknowledgement)
                 device.takeScreenshot(File(context.getExternalFilesDir(null), "quiet-save-acknowledgement.png"))
@@ -260,7 +267,7 @@ class QuietSaveRuntimeE2ETest {
                     device.wait(Until.hasObject(By.text(QUIET_SAVE_RETURN_MESSAGE)), 2_000),
                 )
                 File(audio.mediaRef).copyTo(File(context.getExternalFilesDir(null), "quiet-save-recording.m4a"), overwrite = true)
-                returnedHome.close()
+                returnedHome?.close()
             } finally {
                 encoderBackpressure?.close()
                 durationEvidence?.close()
