@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -25,6 +26,7 @@ import org.koin.core.context.GlobalContext
 import org.koin.core.context.loadKoinModules
 import org.koin.dsl.module
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Gives playback surfaces a phone speaker and connected headphones to choose between, in place of
@@ -97,15 +99,25 @@ internal class TwoPlaybackOutputs : AudioRouteRepository {
  * use, and moves playback to the headphones, which closes the sheet.
  */
 internal fun ComposeTestRule.assertPlaybackMovesToHeadphones(routes: TwoPlaybackOutputs) {
+    // A menu or popup already open would take the tap meant for the chip.
+    val openPopups = onAllNodes(isPopup()).fetchSemanticsNodes()
+    assertTrue(openPopups.isEmpty(), "A popup was already open before the output chip was tapped: $openPopups")
     onAllNodesWithTag(MediaDeviceSelectorTags.chip(AUDIO_OUTPUT))[0]
         .assertIsDisplayed()
         .assertHasClickAction()
         .performClick()
 
     // The sheet opens in its own window, which can take a few frames on a slow emulator.
-    waitUntil(timeoutMillis = 5_000) {
-        onAllNodesWithTag(MediaDeviceSelectorTags.sheet(AUDIO_OUTPUT)).fetchSemanticsNodes().isNotEmpty()
-    }
+    val sheetOpened =
+        runCatching {
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodesWithTag(MediaDeviceSelectorTags.sheet(AUDIO_OUTPUT)).fetchSemanticsNodes().isNotEmpty()
+            }
+        }.isSuccess
+    assertTrue(
+        sheetOpened,
+        "Tapping the output chip did not open its sheet; popups open now: ${onAllNodes(isPopup()).fetchSemanticsNodes()}",
+    )
     onNodeWithTag(MediaDeviceSelectorTags.sheet(AUDIO_OUTPUT)).assertIsDisplayed()
     onNodeWithTag(MediaDeviceSelectorTags.deviceRow(AUDIO_OUTPUT, TwoPlaybackOutputs.PHONE_SPEAKER_ID))
         .assertIsDisplayed()
