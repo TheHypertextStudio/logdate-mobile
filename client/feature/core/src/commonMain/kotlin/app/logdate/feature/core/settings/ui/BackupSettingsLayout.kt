@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import app.logdate.client.sync.SyncStatus
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsNavigationItem
+import app.logdate.ui.motion.ContentSwap
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.backup_archive_detail
 import logdate.client.feature.core.generated.resources.backup_cloud_detail
@@ -31,25 +32,27 @@ internal fun BackupCloudSection(
     onArchiveBackupNow: () -> Unit = {},
     reviewableIssueCount: Int = 0,
 ) {
-    if (isAuthenticated) {
-        BackupStatusItem(
-            syncStatus = syncStatus,
-            cloudArchiveStatus = cloudArchiveStatus,
-            onSyncUsingMobileData = onSyncUsingMobileData,
-            onArchiveBackupNow = onArchiveBackupNow,
-            reviewableIssueCount = reviewableIssueCount,
-            modifier = modifier,
-            onUpdateApp = onUpdateApp,
-            onEnterRecoveryPhrase = onEnterRecoveryPhrase,
-        )
-    } else {
-        SyncPromotionCard(
-            onCreateAccount = onCreateAccount,
-            onSignIn = onSignIn,
-            title = stringResource(Res.string.backup_cloud_title),
-            description = stringResource(Res.string.backup_cloud_detail),
-            modifier = modifier,
-        )
+    ContentSwap(targetState = isAuthenticated) { signedIn ->
+        if (signedIn) {
+            BackupStatusItem(
+                syncStatus = syncStatus,
+                cloudArchiveStatus = cloudArchiveStatus,
+                onSyncUsingMobileData = onSyncUsingMobileData,
+                onArchiveBackupNow = onArchiveBackupNow,
+                reviewableIssueCount = reviewableIssueCount,
+                modifier = modifier,
+                onUpdateApp = onUpdateApp,
+                onEnterRecoveryPhrase = onEnterRecoveryPhrase,
+            )
+        } else {
+            SyncPromotionCard(
+                onCreateAccount = onCreateAccount,
+                onSignIn = onSignIn,
+                title = stringResource(Res.string.backup_cloud_title),
+                description = stringResource(Res.string.backup_cloud_detail),
+                modifier = modifier,
+            )
+        }
     }
 }
 

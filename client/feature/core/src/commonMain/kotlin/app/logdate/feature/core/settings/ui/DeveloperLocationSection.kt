@@ -23,6 +23,9 @@ import app.logdate.client.location.settings.DefaultLocation
 import app.logdate.client.location.settings.LocationTrackingSettings
 import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformKind
 import app.logdate.ui.platform.rememberPlatformKind
 import app.logdate.ui.theme.Spacing
@@ -66,7 +69,6 @@ fun DeveloperLocationSection(
     onRetry: (LocationSetting) -> Unit = {},
     onReload: () -> Unit = {},
 ) {
-    val available = state as? LocationSettingsState.Available
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
         SettingsSection(title = stringResource(Res.string.developer_location)) {
             LocationReadFeedback(state, onReload)
@@ -81,18 +83,21 @@ fun DeveloperLocationSection(
                 onReload = onReload,
             )
         }
+        @StaticBranch(StaticBranchReason.Platform)
         if (rememberPlatformKind() == PlatformKind.Desktop) {
-            if (available == null) {
-                SettingsSection(title = stringResource(Res.string.location_default_location)) {
-                    LocationSettingAvailability(stringResource(Res.string.location_default_location), state, onReload)
+            ContentSwap(targetState = state, contentKey = { it is LocationSettingsState.Available }) { shownState ->
+                if (shownState is LocationSettingsState.Available) {
+                    DefaultLocationSettingsSection(
+                        defaultLocation = shownState.settings.defaultLocation,
+                        state = shownState,
+                        onSetDefaultLocation = onSetDefaultLocation,
+                        onRetry = onRetry,
+                    )
+                } else {
+                    SettingsSection(title = stringResource(Res.string.location_default_location)) {
+                        LocationSettingAvailability(stringResource(Res.string.location_default_location), shownState, onReload)
+                    }
                 }
-            } else {
-                DefaultLocationSettingsSection(
-                    defaultLocation = available.settings.defaultLocation,
-                    state = available,
-                    onSetDefaultLocation = onSetDefaultLocation,
-                    onRetry = onRetry,
-                )
             }
         }
     }

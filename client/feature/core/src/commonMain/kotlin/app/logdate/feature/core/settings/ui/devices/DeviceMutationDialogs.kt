@@ -24,6 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.FilledTextField
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.device_name
@@ -156,10 +159,10 @@ internal fun DeviceOperationFeedback(
     operation: DeviceOperationState?,
     modifier: Modifier = Modifier,
 ) {
-    if (operation is DeviceOperationState.Failed) {
+    Presence(value = operation as? DeviceOperationState.Failed) { failed ->
         Text(
             stringResource(
-                when (operation.action) {
+                when (failed.action) {
                     DeviceAction.Rename -> Res.string.device_state_rename_failed
                     DeviceAction.Remove -> Res.string.device_state_remove_failed
                     DeviceAction.ResetIdentity -> Res.string.device_state_reset_failed
@@ -177,8 +180,8 @@ private fun DeviceOperationButtonLabel(
     operation: DeviceOperationState?,
     label: @Composable () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-        if (operation is DeviceOperationState.Running) {
+    Row(horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+        Presence(visible = operation is DeviceOperationState.Running, axis = PresenceAxis.Horizontal) {
             LoadingIndicator(modifier = Modifier.size(18.dp))
         }
         label()

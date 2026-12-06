@@ -35,6 +35,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepSecondaryButton
 import app.logdate.ui.theme.Spacing
@@ -76,6 +80,7 @@ import logdate.client.feature.core.generated.resources.watch_unknown_title
 import logdate.client.feature.core.generated.resources.watch_unsupported
 import logdate.client.feature.core.generated.resources.watch_v2_check_again
 import logdate.client.feature.core.generated.resources.watch_window_days
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The card at the top of the Watch page: what the phone knows about its watch, and the next step. */
@@ -93,72 +98,78 @@ internal fun WatchStatusCard(
     onDiagnostics: (() -> Unit)? = null,
 ) {
     MaterialContainer(modifier = modifier.testTag("watch_status_card")) {
-        when (status) {
-            null -> {
-                LookingForWatch()
-            }
+        ContentSwap(
+            targetState = status,
+            contentKey = { it?.let { shown -> shown::class } },
+            label = "watch_status_card",
+        ) { shownStatus ->
+            when (shownStatus) {
+                null -> {
+                    LookingForWatch()
+                }
 
-            WatchStatus.Unsupported -> {
-                CenteredStatus(
-                    icon = Icons.Outlined.Watch,
-                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    title = stringResource(Res.string.watch_unsupported),
-                )
-            }
-
-            is WatchStatus.Unknown -> {
-                CenteredStatus(
-                    icon = Icons.Outlined.Watch,
-                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    title =
-                        status.watchName?.let { stringResource(Res.string.watch_unknown_title, it) }
-                            ?: stringResource(Res.string.watch_discovery_unavailable),
-                    description = stringResource(Res.string.watch_unknown_description),
-                ) {
-                    WatchUnknownActions(
-                        status = status,
-                        onRetry = onRetry,
-                        onConfirmMissing = onConfirmMissing,
-                        onOpenOnWatch = onOpenOnWatch,
-                        onDiagnostics = onDiagnostics,
+                WatchStatus.Unsupported -> {
+                    CenteredStatus(
+                        icon = Icons.Outlined.Watch,
+                        iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        title = stringResource(Res.string.watch_unsupported),
                     )
-                    requestFailure?.let { WatchRequestFailureMessage(it) }
                 }
-            }
 
-            WatchStatus.NoWatch -> {
-                CenteredStatus(
-                    icon = Icons.Outlined.Watch,
-                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    title = stringResource(Res.string.watch_no_paired),
-                    description = stringResource(Res.string.watch_no_paired_description),
-                ) { WatchSystemSetupButton() }
-            }
-
-            is WatchStatus.SettingUp -> {
-                SettingUpStatus(status.step, onBeginAssociation)
-            }
-
-            is WatchStatus.NotInstalled -> {
-                CenteredStatus(
-                    icon = Icons.Default.Download,
-                    iconTint = MaterialTheme.colorScheme.primary,
-                    title = stringResource(Res.string.watch_app_not_installed),
-                    description = stringResource(Res.string.watch_app_not_installed_description, status.watchName),
-                ) {
-                    Button(onClick = onInstallOnWatch, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(Res.string.watch_install_on_watch))
+                is WatchStatus.Unknown -> {
+                    CenteredStatus(
+                        icon = Icons.Outlined.Watch,
+                        iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        title =
+                            shownStatus.watchName?.let { stringResource(Res.string.watch_unknown_title, it) }
+                                ?: stringResource(Res.string.watch_discovery_unavailable),
+                        description = stringResource(Res.string.watch_unknown_description),
+                    ) {
+                        WatchUnknownActions(
+                            status = shownStatus,
+                            onRetry = onRetry,
+                            onConfirmMissing = onConfirmMissing,
+                            onOpenOnWatch = onOpenOnWatch,
+                            onDiagnostics = onDiagnostics,
+                        )
+                        Presence(value = requestFailure) { WatchRequestFailureMessage(it) }
                     }
-                    requestFailure?.let { WatchRequestFailureMessage(it) }
                 }
-            }
 
-            is WatchStatus.Ready -> {
-                ReadyStatus(status, onRequestSync)
-            }
+                WatchStatus.NoWatch -> {
+                    CenteredStatus(
+                        icon = Icons.Outlined.Watch,
+                        iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        title = stringResource(Res.string.watch_no_paired),
+                        description = stringResource(Res.string.watch_no_paired_description),
+                    ) { WatchSystemSetupButton() }
+                }
 
-            is WatchStatus.NeedsAttention -> {
-                AttentionStatus(status, onRequestSync, onBeginAssociation, onDiagnostics)
+                is WatchStatus.SettingUp -> {
+                    SettingUpStatus(shownStatus.step, onBeginAssociation)
+                }
+
+                is WatchStatus.NotInstalled -> {
+                    CenteredStatus(
+                        icon = Icons.Default.Download,
+                        iconTint = MaterialTheme.colorScheme.primary,
+                        title = stringResource(Res.string.watch_app_not_installed),
+                        description = stringResource(Res.string.watch_app_not_installed_description, shownStatus.watchName),
+                    ) {
+                        Button(onClick = onInstallOnWatch, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(Res.string.watch_install_on_watch))
+                        }
+                        Presence(value = requestFailure) { WatchRequestFailureMessage(it) }
+                    }
+                }
+
+                is WatchStatus.Ready -> {
+                    ReadyStatus(shownStatus, onRequestSync)
+                }
+
+                is WatchStatus.NeedsAttention -> {
+                    AttentionStatus(shownStatus, onRequestSync, onBeginAssociation, onDiagnostics)
+                }
             }
         }
     }
@@ -187,54 +198,58 @@ private fun SettingUpStatus(
     step: WatchSetupStep,
     onBeginAssociation: () -> Unit,
 ) {
-    when (step) {
-        is WatchSetupStep.PairWithPhone -> {
-            CenteredStatus(
-                icon = Icons.Default.Watch,
-                iconTint = MaterialTheme.colorScheme.primary,
-                title = stringResource(Res.string.watch_needs_association),
-                description = stringResource(Res.string.watch_needs_association_description, step.watchName),
-            ) {
-                Button(onClick = onBeginAssociation, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.watch_pair_watch))
+    ContentSwap(targetState = step, contentKey = { it::class }, label = "watch_setting_up_status") { shownStep ->
+        when (shownStep) {
+            is WatchSetupStep.PairWithPhone -> {
+                CenteredStatus(
+                    icon = Icons.Default.Watch,
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    title = stringResource(Res.string.watch_needs_association),
+                    description = stringResource(Res.string.watch_needs_association_description, shownStep.watchName),
+                ) {
+                    Button(onClick = onBeginAssociation, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(Res.string.watch_pair_watch))
+                    }
                 }
             }
-        }
 
-        is WatchSetupStep.ConfirmOnPhone -> {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.lg),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
-            ) {
-                LoadingIndicator(modifier = Modifier.size(32.dp))
-                Text(
-                    text = stringResource(Res.string.watch_association_pending),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(Res.string.watch_association_pending_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        is WatchSetupStep.Linking -> {
-            val copy = watchLinkingCopy(step)
-            CenteredStatus(
-                icon = Icons.Default.Watch,
-                iconTint = MaterialTheme.colorScheme.primary,
-                title = copy.title,
-                description = copy.description,
-            ) {
-                if (copy.action == null) {
+            is WatchSetupStep.ConfirmOnPhone -> {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(Spacing.lg),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
                     LoadingIndicator(modifier = Modifier.size(32.dp))
-                } else {
-                    Button(onClick = onBeginAssociation, shapes = ButtonDefaults.shapes()) { Text(copy.action) }
+                    Text(
+                        text = stringResource(Res.string.watch_association_pending),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = stringResource(Res.string.watch_association_pending_description),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            is WatchSetupStep.Linking -> {
+                val copy = watchLinkingCopy(shownStep)
+                CenteredStatus(
+                    icon = Icons.Default.Watch,
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    title = copy.title,
+                    description = copy.description,
+                ) {
+                    ContentSwap(targetState = copy.action, contentAlignment = Alignment.Center, label = "watch_linking_action") { action ->
+                        if (action == null) {
+                            LoadingIndicator(modifier = Modifier.size(32.dp))
+                        } else {
+                            Button(onClick = onBeginAssociation, shapes = ButtonDefaults.shapes()) { Text(action) }
+                        }
+                    }
                 }
             }
         }
@@ -255,7 +270,7 @@ private fun CenteredStatus(
                 .fillMaxWidth()
                 .padding(Spacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
     ) {
         Icon(
             icon,
@@ -267,7 +282,7 @@ private fun CenteredStatus(
             text = title,
             style = MaterialTheme.typography.titleMedium,
         )
-        description?.let {
+        Presence(value = description) {
             Text(
                 text = it,
                 style = MaterialTheme.typography.bodyMedium,
@@ -299,12 +314,12 @@ private fun ReadyStatus(
                 },
                 status.window?.let { stringResource(Res.string.watch_window_days, it.days) },
             )
-        if (lines.isNotEmpty()) {
+        Presence(value = lines.takeIf { it.isNotEmpty() }) { shownLines ->
             Column(
                 modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
-                lines.forEach { line ->
+                shownLines.forEach { line ->
                     Text(
                         text = line,
                         style = MaterialTheme.typography.bodyMedium,
@@ -313,7 +328,7 @@ private fun ReadyStatus(
                 }
             }
         }
-        onRequestSync?.let { sync ->
+        Presence(value = onRequestSync) { sync ->
             WatchSyncAction(
                 statusText =
                     status.sync?.let {
@@ -367,40 +382,42 @@ private fun AttentionStatus(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
         )
-        when (status.issue) {
-            WatchIssue.SetUpAgain -> {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                ) {
-                    Button(onClick = onBeginAssociation, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(Res.string.watch_linking_set_up_again_action))
+        ContentSwap(targetState = status.issue, contentKey = { it::class }, label = "watch_attention_actions") { shownIssue ->
+            when (shownIssue) {
+                WatchIssue.SetUpAgain -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
+                        verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
+                    ) {
+                        Button(onClick = onBeginAssociation, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(Res.string.watch_linking_set_up_again_action))
+                        }
+                        Presence(value = onDiagnostics) { diagnostics ->
+                            StepSecondaryButton(
+                                text = stringResource(Res.string.watch_setup_troubleshoot_action),
+                                onClick = diagnostics,
+                                modifier = Modifier.fillMaxWidth(),
+                                quiet = true,
+                            )
+                        }
                     }
-                    onDiagnostics?.let { diagnostics ->
+                }
+
+                is WatchIssue.CapturesNotSent -> {
+                    Presence(value = onRequestSync) { WatchSyncAction(statusText = null, enabled = status.nearby, onClick = it) }
+                }
+
+                is WatchIssue.WatchUpdateRequired,
+                is WatchIssue.PhoneUpdateRequired,
+                -> {
+                    Presence(value = onDiagnostics) { diagnostics ->
                         StepSecondaryButton(
                             text = stringResource(Res.string.watch_setup_troubleshoot_action),
                             onClick = diagnostics,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
                             quiet = true,
                         )
                     }
-                }
-            }
-
-            is WatchIssue.CapturesNotSent -> {
-                onRequestSync?.let { WatchSyncAction(statusText = null, enabled = status.nearby, onClick = it) }
-            }
-
-            is WatchIssue.WatchUpdateRequired,
-            is WatchIssue.PhoneUpdateRequired,
-            -> {
-                onDiagnostics?.let { diagnostics ->
-                    StepSecondaryButton(
-                        text = stringResource(Res.string.watch_setup_troubleshoot_action),
-                        onClick = diagnostics,
-                        modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
-                        quiet = true,
-                    )
                 }
             }
         }
@@ -415,15 +432,14 @@ private fun WatchSyncAction(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        statusText?.let {
+        Presence(value = statusText, modifier = Modifier.weight(1f), axis = PresenceAxis.Horizontal) {
             Text(
                 text = it,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
             )
         }
         OutlinedButton(onClick = onClick, enabled = enabled, shapes = ButtonDefaults.shapes()) {
@@ -503,24 +519,27 @@ fun WatchUnknownActions(
                 else -> Res.string.watch_v2_check_again
             },
         )
-    if (prominent) {
-        StepPrimaryButton(text = primaryLabel, onClick = primaryAction)
-    } else {
-        Button(onClick = primaryAction, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) { Text(primaryLabel) }
+    ContentSwap(targetState = prominent, contentAlignment = Alignment.TopCenter, label = "watch_unknown_primary") { stepButton ->
+        if (stepButton) {
+            StepPrimaryButton(text = primaryLabel, onClick = primaryAction)
+        } else {
+            Button(onClick = primaryAction, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) { Text(primaryLabel) }
+        }
     }
-    if (offerInstallFirst && onOpenOnWatch != null) {
-        StepSecondaryButton(
-            text = stringResource(Res.string.watch_setup_already_installed_action),
-            onClick = onOpenOnWatch,
-            modifier = Modifier.fillMaxWidth(),
-            quiet = true,
-        )
-    } else if (onDiagnostics != null) {
-        StepSecondaryButton(
-            text = stringResource(Res.string.watch_setup_troubleshoot_action),
-            onClick = onDiagnostics,
-            modifier = Modifier.fillMaxWidth(),
-            quiet = true,
-        )
+    val secondaryAction: Pair<StringResource, () -> Unit>? =
+        when {
+            offerInstallFirst && onOpenOnWatch != null -> Res.string.watch_setup_already_installed_action to onOpenOnWatch
+            onDiagnostics != null -> Res.string.watch_setup_troubleshoot_action to onDiagnostics
+            else -> null
+        }
+    Presence(value = secondaryAction) { action ->
+        ContentSwap(targetState = action, contentKey = { it.first }, label = "watch_unknown_secondary") { (label, onClick) ->
+            StepSecondaryButton(
+                text = stringResource(label),
+                onClick = onClick,
+                modifier = Modifier.fillMaxWidth(),
+                quiet = true,
+            )
+        }
     }
 }

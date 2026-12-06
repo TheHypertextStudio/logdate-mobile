@@ -3,12 +3,6 @@
 
 package app.logdate.feature.core.settings.ui.watch.v2
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -36,7 +30,7 @@ import app.logdate.client.sync.peer.removal.WatchRemovalAccess
 import app.logdate.client.sync.peer.removal.WatchRemovalResult
 import app.logdate.client.sync.peer.removal.WatchRemovalTarget
 import app.logdate.ui.common.PlatformBackHandler
-import app.logdate.ui.platform.rememberSystemReduceMotion
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepSecondaryButton
 import io.github.aakira.napier.Napier
@@ -133,7 +127,6 @@ fun WatchRemovalContent(
     onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val reduceMotion by rememberSystemReduceMotion()
     val haptic = LocalHapticFeedback.current
     // Prevent backing out mid-revocation/wipe so phone and watch state never diverge halfway through removal.
     PlatformBackHandler(enabled = state is WatchRemovalState.Removing) {}
@@ -148,16 +141,10 @@ fun WatchRemovalContent(
             haptic.performHapticFeedback(feedback)
         }
     }
-    AnimatedContent(
+    ContentSwap(
         targetState = state,
         modifier = Modifier.fillMaxSize(),
-        transitionSpec = {
-            if (reduceMotion) {
-                fadeIn() togetherWith fadeOut()
-            } else {
-                (fadeIn() + slideInHorizontally { it / 6 }) togetherWith (fadeOut() + slideOutHorizontally { -it / 6 })
-            }
-        },
+        contentKey = { it::class },
         label = "watch_removal_step",
     ) { current ->
         when (current) {
@@ -261,69 +248,86 @@ fun WatchRemovalContent(
             }
 
             is WatchRemovalState.Finished -> {
-                when (val result = current.result) {
-                    is WatchRemovalResult.Removed -> {
-                        val discarded = result.discarded
-                        val description =
-                            when (discarded) {
-                                null -> stringResource(Res.string.watch_remove_discarded_unknown)
-                                0 -> stringResource(Res.string.watch_remove_done_clean)
-                                else -> pluralStringResource(Res.plurals.watch_remove_discarded, discarded, discarded)
-                            }
-                        WatchFlowScaffold(
-                            title = stringResource(Res.string.watch_remove_done),
-                            description = description,
-                            onBack = onBack,
-                            modifier = Modifier.fillMaxSize(),
-                            announce = true,
-                            picture = { ReadyPicture(it) },
-                        ) {
-                            StepPrimaryButton(
-                                text = stringResource(Res.string.watch_setup_complete_action),
-                                onClick = onBack,
-                            )
-                        }
-                    }
+                WatchRemovalFinished(current.result, onBack, onRetry)
+            }
+        }
+    }
+}
 
-                    WatchRemovalResult.RemovedWillWipeOnNextConnect -> {
-                        WatchFlowScaffold(
-                            title = stringResource(Res.string.watch_remove_done),
-                            description = stringResource(Res.string.watch_remove_deferred),
-                            onBack = onBack,
-                            modifier = Modifier.fillMaxSize(),
-                            announce = true,
-                            picture = { ReadyPicture(it) },
-                        ) {
-                            StepPrimaryButton(
-                                text = stringResource(Res.string.watch_setup_complete_action),
-                                onClick = onBack,
-                            )
-                        }
+/** How removal ended: each outcome is its own step, so a retry that ends differently cross-fades too. */
+@Composable
+private fun WatchRemovalFinished(
+    result: WatchRemovalResult,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    ContentSwap(
+        targetState = result,
+        modifier = Modifier.fillMaxSize(),
+        contentKey = { it::class },
+        label = "watch_removal_result",
+    ) { shownResult ->
+        when (shownResult) {
+            is WatchRemovalResult.Removed -> {
+                val discarded = shownResult.discarded
+                val description =
+                    when (discarded) {
+                        null -> stringResource(Res.string.watch_remove_discarded_unknown)
+                        0 -> stringResource(Res.string.watch_remove_done_clean)
+                        else -> pluralStringResource(Res.plurals.watch_remove_discarded, discarded, discarded)
                     }
+                WatchFlowScaffold(
+                    title = stringResource(Res.string.watch_remove_done),
+                    description = description,
+                    onBack = onBack,
+                    modifier = Modifier.fillMaxSize(),
+                    announce = true,
+                    picture = { ReadyPicture(it) },
+                ) {
+                    StepPrimaryButton(
+                        text = stringResource(Res.string.watch_setup_complete_action),
+                        onClick = onBack,
+                    )
+                }
+            }
 
-                    is WatchRemovalResult.Failed -> {
-                        WatchFlowScaffold(
-                            title = stringResource(Res.string.watch_remove_failed_title),
-                            description = stringResource(Res.string.watch_remove_failed),
-                            onBack = onBack,
-                            modifier = Modifier.fillMaxSize(),
-                            announce = true,
-                            picture = {
-                                StoppedPicture(
-                                    side = it,
-                                    shape = MaterialShapes.SoftBurst.toShape(),
-                                    tone = WatchSetupTone.PROBLEM,
-                                    symbol = Icons.Rounded.WatchOff,
-                                    badge = Icons.Rounded.PriorityHigh,
-                                )
-                            },
-                        ) {
-                            StepPrimaryButton(
-                                text = stringResource(Res.string.watch_remove_retry),
-                                onClick = onRetry,
-                            )
-                        }
-                    }
+            WatchRemovalResult.RemovedWillWipeOnNextConnect -> {
+                WatchFlowScaffold(
+                    title = stringResource(Res.string.watch_remove_done),
+                    description = stringResource(Res.string.watch_remove_deferred),
+                    onBack = onBack,
+                    modifier = Modifier.fillMaxSize(),
+                    announce = true,
+                    picture = { ReadyPicture(it) },
+                ) {
+                    StepPrimaryButton(
+                        text = stringResource(Res.string.watch_setup_complete_action),
+                        onClick = onBack,
+                    )
+                }
+            }
+
+            is WatchRemovalResult.Failed -> {
+                WatchFlowScaffold(
+                    title = stringResource(Res.string.watch_remove_failed_title),
+                    description = stringResource(Res.string.watch_remove_failed),
+                    onBack = onBack,
+                    modifier = Modifier.fillMaxSize(),
+                    announce = true,
+                    picture = {
+                        StoppedPicture(
+                            side = it,
+                            shape = MaterialShapes.SoftBurst.toShape(),
+                            tone = WatchSetupTone.PROBLEM,
+                            symbol = Icons.Rounded.WatchOff,
+                            badge = Icons.Rounded.PriorityHigh,
+                        )
+                    },
+                ) {
+                    StepPrimaryButton(
+                        text = stringResource(Res.string.watch_remove_retry),
+                        onClick = onRetry,
+                    )
                 }
             }
         }

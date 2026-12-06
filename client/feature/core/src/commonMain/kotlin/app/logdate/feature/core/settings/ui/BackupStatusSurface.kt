@@ -36,6 +36,9 @@ import app.logdate.feature.core.sync.SyncProgressIndicator
 import app.logdate.feature.core.sync.messageResource
 import app.logdate.ui.common.MaterialCard
 import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.formatDateLocalized
 import kotlinx.datetime.TimeZone
@@ -124,67 +127,74 @@ internal fun BackupStatusItem(
         containerColor = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                // While syncing there is no icon: the progress indicator takes its place.
+                val icon =
                     if (status == AccountSyncStatus.SYNCING) {
-                        SyncProgressIndicator(
-                            total =
-                                if (archiveProgress != null) {
-                                    archiveProgress.fraction?.let { 1000 }
-                                } else if (syncStatus?.isSyncing == true) {
-                                    syncStatus.totalForRun
-                                } else {
-                                    null
-                                },
-                            completed =
-                                if (archiveProgress != null) {
-                                    ((archiveProgress.fraction ?: 0f) * 1000).toInt()
-                                } else if (syncStatus?.isSyncing == true) {
-                                    syncStatus.completedInRun
-                                } else {
-                                    0
-                                },
-                            modifier = Modifier.size(28.dp),
-                        )
+                        null
+                    } else if (savedBackupAvailable) {
+                        Icons.Rounded.CloudDone
                     } else {
-                        val icon =
-                            if (savedBackupAvailable) {
-                                Icons.Rounded.CloudDone
-                            } else {
-                                when (status) {
-                                    AccountSyncStatus.UP_TO_DATE -> Icons.Rounded.CloudDone
-                                    AccountSyncStatus.RECOVERING -> Icons.Rounded.CloudSync
-                                    AccountSyncStatus.WAITING_FOR_WIFI -> Icons.Rounded.Wifi
-                                    AccountSyncStatus.OFFLINE -> Icons.Rounded.CloudOff
-                                    AccountSyncStatus.BACKGROUND_RESTRICTED -> Icons.Rounded.DataSaverOn
-                                    AccountSyncStatus.WAITING -> Icons.Rounded.Schedule
-                                    AccountSyncStatus.ACCOUNT_STORAGE_UNSUPPORTED -> Icons.Rounded.SystemUpdate
-                                    else -> Icons.Rounded.CloudSync
-                                }
-                            }
-                        Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(24.dp))
+                        when (status) {
+                            AccountSyncStatus.UP_TO_DATE -> Icons.Rounded.CloudDone
+                            AccountSyncStatus.RECOVERING -> Icons.Rounded.CloudSync
+                            AccountSyncStatus.WAITING_FOR_WIFI -> Icons.Rounded.Wifi
+                            AccountSyncStatus.OFFLINE -> Icons.Rounded.CloudOff
+                            AccountSyncStatus.BACKGROUND_RESTRICTED -> Icons.Rounded.DataSaverOn
+                            AccountSyncStatus.WAITING -> Icons.Rounded.Schedule
+                            AccountSyncStatus.ACCOUNT_STORAGE_UNSUPPORTED -> Icons.Rounded.SystemUpdate
+                            else -> Icons.Rounded.CloudSync
+                        }
+                    }
+                Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                    ContentSwap(targetState = icon, contentAlignment = Alignment.Center) { shownIcon ->
+                        if (shownIcon == null) {
+                            SyncProgressIndicator(
+                                total =
+                                    if (archiveProgress != null) {
+                                        archiveProgress.fraction?.let { 1000 }
+                                    } else if (syncStatus?.isSyncing == true) {
+                                        syncStatus.totalForRun
+                                    } else {
+                                        null
+                                    },
+                                completed =
+                                    if (archiveProgress != null) {
+                                        ((archiveProgress.fraction ?: 0f) * 1000).toInt()
+                                    } else if (syncStatus?.isSyncing == true) {
+                                        syncStatus.completedInRun
+                                    } else {
+                                        0
+                                    },
+                                modifier = Modifier.size(28.dp),
+                            )
+                        } else {
+                            Icon(shownIcon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(24.dp))
+                        }
                     }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Column(Modifier.weight(1f), verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-                    cloudArchiveStatus.lastCompletedAt?.let { lastSavedAt ->
-                        val lastSaved = Instant.fromEpochMilliseconds(lastSavedAt)
-                        if (!savedBackupAvailable) {
-                            Text(stringResource(Res.string.backup_overview_last_saved), style = MaterialTheme.typography.labelLarge)
+                    Presence(value = cloudArchiveStatus.lastCompletedAt) { lastSavedAt ->
+                        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+                            val lastSaved = Instant.fromEpochMilliseconds(lastSavedAt)
+                            Presence(visible = !savedBackupAvailable) {
+                                Text(stringResource(Res.string.backup_overview_last_saved), style = MaterialTheme.typography.labelLarge)
+                            }
+                            Text(
+                                stringResource(
+                                    Res.string.backup_overview_date_time,
+                                    formatDateLocalized(lastSaved.toLocalDateTime(TimeZone.currentSystemDefault()).date),
+                                    lastSaved.clockTime(),
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
                         }
-                        Text(
-                            stringResource(
-                                Res.string.backup_overview_date_time,
-                                formatDateLocalized(lastSaved.toLocalDateTime(TimeZone.currentSystemDefault()).date),
-                                lastSaved.clockTime(),
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
                     }
-                    if (archiveProgress != null) {
+                    Presence(value = archiveProgress) { progress ->
                         val stage =
-                            when (archiveProgress.stage) {
+                            when (progress.stage) {
                                 CloudArchiveStage.CHECKING -> Res.string.cloud_archive_checking_contents
                                 CloudArchiveStage.EXPORTING -> Res.string.cloud_archive_exporting
                                 CloudArchiveStage.ENCRYPTING -> Res.string.cloud_archive_encrypting
@@ -192,20 +202,14 @@ internal fun BackupStatusItem(
                             }
                         Text(stringResource(stage), style = MaterialTheme.typography.bodyMedium)
                     }
-                    if (showArchiveRetry) {
-                        val detail =
+                    val detail =
+                        if (showArchiveRetry) {
                             if (cloudArchiveStatus.phase == CloudArchivePhase.FAILED) {
                                 Res.string.cloud_archive_failed_detail
                             } else {
                                 Res.string.cloud_archive_unavailable_detail
                             }
-                        Text(
-                            stringResource(detail),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                    } else if (title != status.messageResource() && !noSavedBackup && !savedBackupAvailable) {
-                        val detail =
+                        } else if (title != status.messageResource() && !noSavedBackup && !savedBackupAvailable) {
                             when {
                                 status == AccountSyncStatus.ACCOUNT_STORAGE_UNSUPPORTED -> {
                                     Res.string.sync_account_storage_unsupported_detail
@@ -219,21 +223,25 @@ internal fun BackupStatusItem(
                                     status.messageResource()
                                 }
                             }
+                        } else {
+                            null
+                        }
+                    Presence(value = detail) { shownDetail ->
                         Text(
-                            stringResource(detail),
+                            stringResource(shownDetail),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
                     }
                 }
             }
-            if (syncRequest == SyncRequestState.Failed) {
+            Presence(visible = syncRequest == SyncRequestState.Failed) {
                 Text(stringResource(Res.string.data_state_sync_request_failed), color = MaterialTheme.colorScheme.error)
             }
-            if (archiveRequest == ArchiveRequestState.Failed) {
+            Presence(visible = archiveRequest == ArchiveRequestState.Failed) {
                 Text(stringResource(Res.string.data_state_archive_request_failed), color = MaterialTheme.colorScheme.error)
             }
-            if (status == AccountSyncStatus.WAITING_FOR_WIFI) {
+            Presence(visible = status == AccountSyncStatus.WAITING_FOR_WIFI) {
                 FilledTonalButton(
                     onClick = onSyncUsingMobileData,
                     enabled = syncRequest != SyncRequestState.Requesting,
@@ -251,21 +259,21 @@ internal fun BackupStatusItem(
             }
             val phraseRecoveryAvailable =
                 status == AccountSyncStatus.KEY_RECOVERY_REQUIRED || status == AccountSyncStatus.DEVICE_ACCESS_REQUIRED
-            if (phraseRecoveryAvailable && onEnterRecoveryPhrase != null) {
+            Presence(value = onEnterRecoveryPhrase?.takeIf { phraseRecoveryAvailable }) { enterRecoveryPhrase ->
                 Button(
-                    onClick = onEnterRecoveryPhrase,
+                    onClick = enterRecoveryPhrase,
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) { Text(stringResource(Res.string.journal_storage_enter_recovery_phrase)) }
             }
-            if (status == AccountSyncStatus.ACCOUNT_STORAGE_UNSUPPORTED && onUpdateApp != null) {
+            Presence(value = onUpdateApp?.takeIf { status == AccountSyncStatus.ACCOUNT_STORAGE_UNSUPPORTED }) { updateApp ->
                 Button(
-                    onClick = onUpdateApp,
+                    onClick = updateApp,
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) { Text(stringResource(Res.string.sync_account_update_app)) }
             }
-            if (backupOverviewState(syncStatus, cloudArchiveStatus, reviewableIssueCount).canBackUpNow) {
+            Presence(visible = backupOverviewState(syncStatus, cloudArchiveStatus, reviewableIssueCount).canBackUpNow) {
                 Button(
                     onClick = onArchiveBackupNow,
                     enabled = archiveRequest != ArchiveRequestState.Requesting,

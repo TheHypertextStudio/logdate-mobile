@@ -43,6 +43,8 @@ import app.logdate.client.sync.RecoveryPhraseVerificationException
 import app.logdate.client.sync.RecoveryPhraseVerificationReason
 import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.launch
@@ -144,7 +146,7 @@ internal fun RecoveryPhraseEntrySettingsContent(
         item {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
             ) {
                 Text(
                     text = stringResource(Res.string.recovery_phrase_entry_settings_description),
@@ -160,7 +162,7 @@ internal fun RecoveryPhraseEntrySettingsContent(
                     },
                 )
 
-                errorMessage?.let { message ->
+                Presence(value = errorMessage) { message ->
                     Card(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
@@ -174,7 +176,7 @@ internal fun RecoveryPhraseEntrySettingsContent(
                     }
                 }
 
-                if (isSubmitting) {
+                Presence(visible = isSubmitting) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(Spacing.lg)) {
                         LoadingIndicator()
                     }

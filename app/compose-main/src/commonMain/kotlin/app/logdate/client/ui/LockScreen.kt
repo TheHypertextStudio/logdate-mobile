@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +46,8 @@ import app.logdate.feature.core.AppAuthState
 import app.logdate.feature.core.AppUnlockState
 import app.logdate.ui.adaptive.HingeAwareOverlay
 import app.logdate.ui.common.LocalPrivateModalVisible
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.app.composemain.generated.resources.Res
 import logdate.app.composemain.generated.resources.ic_launcher_round_google_play
@@ -98,7 +101,7 @@ fun LockableContent(
                 content()
             }
         }
-        if (isLocked) {
+        Presence(visible = isLocked, axis = PresenceAxis.None) {
             LockScreen(
                 displayName = displayName,
                 onUsePasscode = onUsePasscode,
@@ -186,24 +189,31 @@ private fun LockScreen(
                         onClick = onUsePasscode,
                         enabled = unlockState != AppUnlockState.Authenticating,
                     ) {
-                        if (unlockState == AppUnlockState.Authenticating) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                            Spacer(Modifier.size(Spacing.sm))
+                        Presence(
+                            visible = unlockState == AppUnlockState.Authenticating,
+                            axis = PresenceAxis.Horizontal,
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                Spacer(Modifier.size(Spacing.sm))
+                            }
                         }
                         Text(
                             stringResource(if (unlockState == AppUnlockState.Authenticating) Res.string.lock_screen_verifying else action),
                             textAlign = TextAlign.Center,
                         )
                     }
-                    if (unlockState == AppUnlockState.Failed) {
-                        Spacer(Modifier.height(Spacing.sm))
-                        Text(
-                            text = stringResource(Res.string.lock_screen_verification_failed),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        )
+                    Presence(visible = unlockState == AppUnlockState.Failed) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Spacer(Modifier.height(Spacing.sm))
+                            Text(
+                                text = stringResource(Res.string.lock_screen_verification_failed),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
                     }
                 }
             }

@@ -41,6 +41,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.app_name
@@ -98,14 +101,19 @@ fun AssistantConnectContent(
         assistantAccessTiles(request.requestedCapabilities, journals, selection, enabled = !allowing, onSelectionChange)
         item(key = "facts") {
             Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                Column(Modifier.padding(Spacing.lg), verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
                     AssistantFact(Icons.Rounded.Lock, stringResource(Res.string.assistant_connect_never_writes))
                     AssistantFact(Icons.Rounded.History, stringResource(Res.string.assistant_connect_activity))
                     AssistantFact(Icons.Rounded.ContentCopy, stringResource(Res.string.assistant_connect_retention))
-                    if (anytimeAccess) {
-                        AssistantFact(Icons.Rounded.Bedtime, stringResource(Res.string.assistant_connect_anytime))
-                    } else {
-                        AssistantFact(Icons.Rounded.Laptop, stringResource(Res.string.assistant_connect_device_only, request.deviceName))
+                    ContentSwap(targetState = anytimeAccess, label = "AssistantConnectReach") { anytime ->
+                        if (anytime) {
+                            AssistantFact(Icons.Rounded.Bedtime, stringResource(Res.string.assistant_connect_anytime))
+                        } else {
+                            AssistantFact(
+                                Icons.Rounded.Laptop,
+                                stringResource(Res.string.assistant_connect_device_only, request.deviceName),
+                            )
+                        }
                     }
                 }
             }
@@ -161,13 +169,13 @@ private fun AssistantConnectActions(
         Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
             Column(
                 modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
             ) {
-                if (message != null && !allowing) {
+                Presence(value = message?.takeIf { !allowing }?.let { it to isFailure }) { (shown, failure) ->
                     Text(
-                        message,
+                        shown,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (isFailure) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (failure) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {

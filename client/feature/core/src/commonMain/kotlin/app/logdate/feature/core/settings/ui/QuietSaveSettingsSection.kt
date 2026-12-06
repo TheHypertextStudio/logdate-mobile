@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.motion.Presence
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.quiet_save_description
 import logdate.client.feature.core.generated.resources.quiet_save_preference_error
@@ -30,7 +31,7 @@ internal fun QuietSaveSettingsSection(
             onCheckedChange = onEnabledChange,
         )
     }
-    if (state.quietSaveWriteFailed) {
+    Presence(visible = state.quietSaveWriteFailed) {
         Text(
             stringResource(Res.string.quiet_save_preference_error),
             color = MaterialTheme.colorScheme.error,

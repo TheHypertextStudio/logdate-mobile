@@ -3,12 +3,7 @@
 
 package app.logdate.feature.core.settings.ui.watch.v2
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +58,9 @@ import app.logdate.feature.core.settings.ui.watch.messageResource
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
-import app.logdate.ui.platform.rememberSystemReduceMotion
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepSecondaryButton
 import app.logdate.ui.theme.Spacing
@@ -159,7 +156,6 @@ fun WatchDiagnosticsContent(
     onBack: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val reduceMotion by rememberSystemReduceMotion()
     val checkWithHaptic = {
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onCheck()
@@ -168,84 +164,26 @@ fun WatchDiagnosticsContent(
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         onFix(fix)
     }
-    when (val current = state) {
-        WatchDiagnosticsState.Checking -> {
-            WatchFlowScaffold(
-                title = stringResource(Res.string.watch_v2_check_running),
-                onBack = onBack,
-                modifier = Modifier.fillMaxSize(),
-                picture = { SearchingPicture(it) },
-            ) {}
-        }
-
-        WatchDiagnosticsState.NeedsWatch -> {
-            WatchFlowScaffold(
-                title = stringResource(Res.string.watch_setup_pair_title),
-                description = stringResource(Res.string.watch_diagnostics_prerequisite),
-                onBack = onBack,
-                modifier = Modifier.fillMaxSize(),
-                picture = { IntroPicture(it) },
-            ) {
-                WatchSystemSetupButton(prominent = true)
-                StepSecondaryButton(
-                    text = stringResource(Res.string.watch_v2_check_again),
-                    onClick = onCheck,
-                    enabled = !busy,
-                    quiet = true,
-                )
-            }
-        }
-
-        WatchDiagnosticsState.Failed -> {
-            WatchFlowScaffold(
-                title = stringResource(Res.string.watch_v2_check_error_title),
-                description = stringResource(Res.string.watch_v2_check_error),
-                onBack = onBack,
-                modifier = Modifier.fillMaxSize(),
-                announce = true,
-                picture = {
-                    StoppedPicture(
-                        side = it,
-                        shape = MaterialShapes.SoftBurst.toShape(),
-                        tone = WatchSetupTone.PROBLEM,
-                        symbol = Icons.Rounded.WatchOff,
-                        badge = Icons.Rounded.PriorityHigh,
-                    )
-                },
-            ) {
-                StepPrimaryButton(
-                    text = stringResource(Res.string.watch_v2_check_again),
-                    onClick = onCheck,
-                    enabled = !busy,
-                    busy = busy,
-                )
-            }
-        }
-
-        is WatchDiagnosticsState.Ready -> {
-            val actionSteps = current.steps.filter { it.outcome == WatchDiagnosticOutcome.NEEDS_ACTION }
-            val waitingSteps = current.steps.filter { it.outcome == WatchDiagnosticOutcome.WAITING }
-            val passedSteps = current.steps.filter { it.outcome == WatchDiagnosticOutcome.PASSED }
-            if (actionSteps.isEmpty() && waitingSteps.isEmpty()) {
-                val summary =
-                    if (current.watchVersion != null && current.phoneVersion != null) {
-                        val versionLine = stringResource(Res.string.watch_companion_versions, current.watchVersion, current.phoneVersion)
-                        "${stringResource(Res.string.watch_v2_diagnostics_all_passed_summary, current.steps.size)}\n$versionLine"
-                    } else {
-                        stringResource(Res.string.watch_v2_diagnostics_all_passed_summary, current.steps.size)
-                    }
+    ContentSwap(targetState = state, contentKey = { it::class }, label = "watch_diagnostics") { current ->
+        when (current) {
+            WatchDiagnosticsState.Checking -> {
                 WatchFlowScaffold(
-                    title = stringResource(Res.string.watch_v2_diagnostics_all_good),
-                    description = summary,
+                    title = stringResource(Res.string.watch_v2_check_running),
                     onBack = onBack,
                     modifier = Modifier.fillMaxSize(),
-                    announce = true,
-                    picture = { ReadyPicture(it) },
+                    picture = { SearchingPicture(it) },
+                ) {}
+            }
+
+            WatchDiagnosticsState.NeedsWatch -> {
+                WatchFlowScaffold(
+                    title = stringResource(Res.string.watch_setup_pair_title),
+                    description = stringResource(Res.string.watch_diagnostics_prerequisite),
+                    onBack = onBack,
+                    modifier = Modifier.fillMaxSize(),
+                    picture = { IntroPicture(it) },
                 ) {
-                    StepPrimaryButton(
-                        text = stringResource(Res.string.watch_setup_complete_action),
-                        onClick = onBack,
-                    )
+                    WatchSystemSetupButton(prominent = true)
                     StepSecondaryButton(
                         text = stringResource(Res.string.watch_v2_check_again),
                         onClick = onCheck,
@@ -253,13 +191,102 @@ fun WatchDiagnosticsContent(
                         quiet = true,
                     )
                 }
-            } else {
-                var showPassed by rememberSaveable { mutableStateOf(false) }
-                SettingsScaffold(
-                    title = stringResource(Res.string.watch_v2_diagnostics),
+            }
+
+            WatchDiagnosticsState.Failed -> {
+                WatchFlowScaffold(
+                    title = stringResource(Res.string.watch_v2_check_error_title),
+                    description = stringResource(Res.string.watch_v2_check_error),
                     onBack = onBack,
-                    actions = {
-                        if (busy) {
+                    modifier = Modifier.fillMaxSize(),
+                    announce = true,
+                    picture = {
+                        StoppedPicture(
+                            side = it,
+                            shape = MaterialShapes.SoftBurst.toShape(),
+                            tone = WatchSetupTone.PROBLEM,
+                            symbol = Icons.Rounded.WatchOff,
+                            badge = Icons.Rounded.PriorityHigh,
+                        )
+                    },
+                ) {
+                    StepPrimaryButton(
+                        text = stringResource(Res.string.watch_v2_check_again),
+                        onClick = onCheck,
+                        enabled = !busy,
+                        busy = busy,
+                    )
+                }
+            }
+
+            is WatchDiagnosticsState.Ready -> {
+                WatchDiagnosticsReady(
+                    state = current,
+                    busy = busy,
+                    onCheck = onCheck,
+                    onBack = onBack,
+                    checkWithHaptic = checkWithHaptic,
+                    fixWithHaptic = fixWithHaptic,
+                )
+            }
+        }
+    }
+}
+
+/** A finished check: one all-clear step when nothing needs doing, otherwise the report of what does. */
+@Composable
+private fun WatchDiagnosticsReady(
+    state: WatchDiagnosticsState.Ready,
+    busy: Boolean,
+    onCheck: () -> Unit,
+    onBack: () -> Unit,
+    checkWithHaptic: () -> Unit,
+    fixWithHaptic: (WatchDiagnosticFix) -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
+    ContentSwap(
+        targetState = state,
+        contentKey = { it.allClear() },
+        label = "watch_diagnostics_report",
+    ) { current ->
+        val actionSteps = current.steps.filter { it.outcome == WatchDiagnosticOutcome.NEEDS_ACTION }
+        val waitingSteps = current.steps.filter { it.outcome == WatchDiagnosticOutcome.WAITING }
+        val passedSteps = current.steps.filter { it.outcome == WatchDiagnosticOutcome.PASSED }
+        if (current.allClear()) {
+            val summary =
+                if (current.watchVersion != null && current.phoneVersion != null) {
+                    val versionLine = stringResource(Res.string.watch_companion_versions, current.watchVersion, current.phoneVersion)
+                    "${stringResource(Res.string.watch_v2_diagnostics_all_passed_summary, current.steps.size)}\n$versionLine"
+                } else {
+                    stringResource(Res.string.watch_v2_diagnostics_all_passed_summary, current.steps.size)
+                }
+            WatchFlowScaffold(
+                title = stringResource(Res.string.watch_v2_diagnostics_all_good),
+                description = summary,
+                onBack = onBack,
+                modifier = Modifier.fillMaxSize(),
+                announce = true,
+                picture = { ReadyPicture(it) },
+            ) {
+                StepPrimaryButton(
+                    text = stringResource(Res.string.watch_setup_complete_action),
+                    onClick = onBack,
+                )
+                StepSecondaryButton(
+                    text = stringResource(Res.string.watch_v2_check_again),
+                    onClick = onCheck,
+                    enabled = !busy,
+                    quiet = true,
+                )
+            }
+        } else {
+            var showPassed by rememberSaveable { mutableStateOf(false) }
+            SettingsScaffold(
+                title = stringResource(Res.string.watch_v2_diagnostics),
+                onBack = onBack,
+                actions = {
+                    ContentSwap(targetState = busy, contentAlignment = Alignment.Center, label = "watch_diagnostics_refresh") { checking ->
+                        if (checking) {
                             LoadingIndicator(
                                 modifier = Modifier.padding(end = Spacing.md).size(20.dp),
                             )
@@ -271,92 +298,82 @@ fun WatchDiagnosticsContent(
                                 )
                             }
                         }
-                    },
-                ) {
-                    if (current.watchName != null || (current.watchVersion != null && current.phoneVersion != null)) {
-                        item {
-                            DiagnosticDeviceHeader(
-                                watchName = current.watchName,
-                                watchVersion = current.watchVersion,
-                                phoneVersion = current.phoneVersion,
-                            )
-                        }
                     }
+                },
+            ) {
+                if (current.watchName != null || (current.watchVersion != null && current.phoneVersion != null)) {
                     item {
-                        AnimatedVisibility(
-                            visible = current.feedback != null,
-                            enter = if (reduceMotion) fadeIn() else fadeIn() + expandVertically(),
-                            exit = if (reduceMotion) fadeOut() else fadeOut() + shrinkVertically(),
-                        ) {
-                            current.feedback?.let { feedback ->
-                                DiagnosticFeedbackBanner(feedback)
+                        DiagnosticDeviceHeader(
+                            watchName = current.watchName,
+                            watchVersion = current.watchVersion,
+                            phoneVersion = current.phoneVersion,
+                        )
+                    }
+                }
+                item {
+                    Presence(value = current.feedback) { feedback ->
+                        DiagnosticFeedbackBanner(feedback)
+                    }
+                }
+                if (actionSteps.isNotEmpty()) {
+                    item {
+                        MaterialContainer(Modifier.padding(horizontal = Spacing.lg)) {
+                            actionSteps.forEach { step ->
+                                WatchDiagnosticRow(step = step, busy = busy, onFix = fixWithHaptic)
                             }
                         }
                     }
-                    if (actionSteps.isNotEmpty()) {
-                        item {
-                            MaterialContainer(Modifier.padding(horizontal = Spacing.lg)) {
-                                actionSteps.forEach { step ->
-                                    WatchDiagnosticRow(step = step, busy = busy, onFix = fixWithHaptic)
-                                }
+                }
+                if (waitingSteps.isNotEmpty()) {
+                    item {
+                        MaterialContainer(Modifier.padding(horizontal = Spacing.lg)) {
+                            waitingSteps.forEach { step ->
+                                WatchDiagnosticRow(step = step, busy = busy, onFix = fixWithHaptic)
                             }
                         }
                     }
-                    if (waitingSteps.isNotEmpty()) {
-                        item {
-                            MaterialContainer(Modifier.padding(horizontal = Spacing.lg)) {
-                                waitingSteps.forEach { step ->
-                                    WatchDiagnosticRow(step = step, busy = busy, onFix = fixWithHaptic)
-                                }
-                            }
-                        }
-                    }
-                    if (passedSteps.isNotEmpty()) {
-                        item {
-                            val chevronRotation by animateFloatAsState(
-                                targetValue = if (showPassed) 180f else 0f,
-                                label = "diagnostics_passed_chevron",
+                }
+                if (passedSteps.isNotEmpty()) {
+                    item {
+                        val chevronRotation by animateFloatAsState(
+                            targetValue = if (showPassed) 180f else 0f,
+                            label = "diagnostics_passed_chevron",
+                        )
+                        MaterialContainer(Modifier.padding(horizontal = Spacing.lg)) {
+                            SettingsRow(
+                                leadingContent = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CheckCircle,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                },
+                                headlineContent = {
+                                    Text(
+                                        pluralStringResource(
+                                            Res.plurals.watch_v2_diagnostics_passed_count,
+                                            passedSteps.size,
+                                            passedSteps.size,
+                                        ),
+                                    )
+                                },
+                                trailingContent = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ExpandMore,
+                                        contentDescription = null,
+                                        modifier = Modifier.rotate(chevronRotation),
+                                    )
+                                },
+                                modifier =
+                                    Modifier.clickable(role = Role.Button) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        showPassed = !showPassed
+                                    },
                             )
-                            MaterialContainer(Modifier.padding(horizontal = Spacing.lg)) {
-                                SettingsRow(
-                                    leadingContent = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.CheckCircle,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                        )
-                                    },
-                                    headlineContent = {
-                                        Text(
-                                            pluralStringResource(
-                                                Res.plurals.watch_v2_diagnostics_passed_count,
-                                                passedSteps.size,
-                                                passedSteps.size,
-                                            ),
-                                        )
-                                    },
-                                    trailingContent = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.ExpandMore,
-                                            contentDescription = null,
-                                            modifier = Modifier.rotate(chevronRotation),
-                                        )
-                                    },
-                                    modifier =
-                                        Modifier.clickable(role = Role.Button) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            showPassed = !showPassed
-                                        },
-                                )
-                                AnimatedVisibility(
-                                    visible = showPassed,
-                                    enter = if (reduceMotion) fadeIn() else fadeIn() + expandVertically(),
-                                    exit = if (reduceMotion) fadeOut() else fadeOut() + shrinkVertically(),
-                                ) {
-                                    Column {
-                                        passedSteps.forEach { step ->
-                                            WatchDiagnosticRow(step = step, busy = busy, onFix = fixWithHaptic)
-                                        }
+                            Presence(visible = showPassed) {
+                                Column {
+                                    passedSteps.forEach { step ->
+                                        WatchDiagnosticRow(step = step, busy = busy, onFix = fixWithHaptic)
                                     }
                                 }
                             }
@@ -367,6 +384,9 @@ fun WatchDiagnosticsContent(
         }
     }
 }
+
+private fun WatchDiagnosticsState.Ready.allClear(): Boolean =
+    steps.none { it.outcome == WatchDiagnosticOutcome.NEEDS_ACTION || it.outcome == WatchDiagnosticOutcome.WAITING }
 
 @Composable
 private fun DiagnosticDeviceHeader(
@@ -389,17 +409,18 @@ private fun DiagnosticDeviceHeader(
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                watchName?.let { name ->
+            Column(verticalArrangement = PresenceArrangement.spacedBy(2.dp)) {
+                Presence(value = watchName) { name ->
                     Text(
                         text = name,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
-                if (watchVersion != null && phoneVersion != null) {
+                val versions = if (watchVersion != null && phoneVersion != null) watchVersion to phoneVersion else null
+                Presence(value = versions) { (watch, phone) ->
                     Text(
-                        text = stringResource(Res.string.watch_companion_versions, watchVersion, phoneVersion),
+                        text = stringResource(Res.string.watch_companion_versions, watch, phone),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -459,13 +480,19 @@ private fun WatchDiagnosticRow(
             leadingContent = { DiagnosticStatusBadge(step.outcome) },
             headlineContent = { Text(stringResource(step.check.title())) },
             supportingContent = {
-                if (stackActionBelow && fix != null) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                ContentSwap(
+                    targetState = fix.takeIf { stackActionBelow },
+                    contentKey = { it != null },
+                    label = "watch_diagnostic_fix",
+                ) { stackedFix ->
+                    if (stackedFix != null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            Text(statusText)
+                            DiagnosticFixButton(fix = stackedFix, busy = busy, onFix = onFix)
+                        }
+                    } else {
                         Text(statusText)
-                        DiagnosticFixButton(fix = fix, busy = busy, onFix = onFix)
                     }
-                } else {
-                    Text(statusText)
                 }
             },
             trailingContent =
@@ -480,36 +507,38 @@ private fun WatchDiagnosticRow(
 
 @Composable
 private fun DiagnosticStatusBadge(outcome: WatchDiagnosticOutcome) {
-    when (outcome) {
-        WatchDiagnosticOutcome.PASSED -> {
-            Icon(
-                imageVector = Icons.Rounded.CheckCircle,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
+    ContentSwap(targetState = outcome, contentAlignment = Alignment.Center, label = "watch_diagnostic_badge") { shownOutcome ->
+        when (shownOutcome) {
+            WatchDiagnosticOutcome.PASSED -> {
+                Icon(
+                    imageVector = Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
 
-        WatchDiagnosticOutcome.WAITING -> {
-            Icon(
-                imageVector = Icons.Rounded.HourglassEmpty,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+            WatchDiagnosticOutcome.WAITING -> {
+                Icon(
+                    imageVector = Icons.Rounded.HourglassEmpty,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
-        WatchDiagnosticOutcome.NEEDS_ACTION -> {
-            Surface(
-                modifier = Modifier.size(36.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.WarningAmber,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
+            WatchDiagnosticOutcome.NEEDS_ACTION -> {
+                Surface(
+                    modifier = Modifier.size(36.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.WarningAmber,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
         }

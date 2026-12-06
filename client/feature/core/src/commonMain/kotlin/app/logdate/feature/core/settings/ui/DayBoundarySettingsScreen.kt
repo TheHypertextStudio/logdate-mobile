@@ -35,6 +35,10 @@ import app.logdate.ui.common.MasterFeatureToggle
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.day_schedule
@@ -65,41 +69,43 @@ fun DayBoundarySettingsScreen(
         viewModel.refreshHealthStatus()
     }
     LaunchedEffect(uiState.healthConnectStatus) { permissionState.refreshPermissionState() }
-    val values = uiState.preferences.values
-    if (values == null) {
-        DayScheduleReadContent(
-            title = stringResource(Res.string.day_schedule),
-            state = uiState.preferences,
-            onBack = onBack,
-            onRetry = viewModel::retryPreferences,
-            modifier = modifier,
-        )
-        return
+    ContentSwap(targetState = uiState.preferences, contentKey = { it.values == null }) { preferences ->
+        val values = preferences.values
+        if (values == null) {
+            DayScheduleReadContent(
+                title = stringResource(Res.string.day_schedule),
+                state = preferences,
+                onBack = onBack,
+                onRetry = viewModel::retryPreferences,
+                modifier = modifier,
+            )
+        } else {
+            DayBoundarySettingsContent(
+                sleepBasedPreferenceEnabled = values.settings.sleepBasedBoundariesEnabled,
+                fallbackStartHour = values.fallbackStartHour,
+                gateState = uiState.gateState,
+                isRequestInFlight = permissionState.isRequestInFlight,
+                onBack = onBack,
+                onToggleSleepBased = viewModel::toggleSleepBasedBoundaries,
+                onSetFallbackHour = viewModel::setFallbackStartHour,
+                onRequestPermissions = {
+                    viewModel.onPermissionRequestStarted()
+                    permissionState.requestPermission()
+                },
+                onSetUpHealthConnect = onSetUpHealthConnect,
+                onOpenHealthConnectPermissions = onOpenHealthConnectPermissions,
+                modifier = modifier,
+                sleepWrite = uiState.sleepWrite,
+                fallbackWrite = uiState.fallbackWrite,
+                readState = preferences,
+                healthCheck = uiState.healthCheck,
+                onRetrySleep = viewModel::retrySleepWrite,
+                onRetryFallback = viewModel::retryFallbackWrite,
+                onRetryPreferences = viewModel::retryPreferences,
+                onRetryHealth = viewModel::refreshHealthStatus,
+            )
+        }
     }
-    DayBoundarySettingsContent(
-        sleepBasedPreferenceEnabled = values.settings.sleepBasedBoundariesEnabled,
-        fallbackStartHour = values.fallbackStartHour,
-        gateState = uiState.gateState,
-        isRequestInFlight = permissionState.isRequestInFlight,
-        onBack = onBack,
-        onToggleSleepBased = viewModel::toggleSleepBasedBoundaries,
-        onSetFallbackHour = viewModel::setFallbackStartHour,
-        onRequestPermissions = {
-            viewModel.onPermissionRequestStarted()
-            permissionState.requestPermission()
-        },
-        onSetUpHealthConnect = onSetUpHealthConnect,
-        onOpenHealthConnectPermissions = onOpenHealthConnectPermissions,
-        modifier = modifier,
-        sleepWrite = uiState.sleepWrite,
-        fallbackWrite = uiState.fallbackWrite,
-        readState = uiState.preferences,
-        healthCheck = uiState.healthCheck,
-        onRetrySleep = viewModel::retrySleepWrite,
-        onRetryFallback = viewModel::retryFallbackWrite,
-        onRetryPreferences = viewModel::retryPreferences,
-        onRetryHealth = viewModel::refreshHealthStatus,
-    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -138,7 +144,7 @@ fun DayBoundarySettingsContent(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             ) {
                 Text(
                     text = stringResource(Res.string.day_schedule_detail_description),
@@ -149,25 +155,27 @@ fun DayBoundarySettingsContent(
 
                 DayScheduleReadFeedback(readState, onRetryPreferences)
                 SleepAccessFeedback(healthCheck, onRetryHealth)
-                if (showSleepBasedToggle) {
-                    MasterFeatureToggle(
-                        label = stringResource(Res.string.use_sleep_schedule),
-                        checked = sleepBasedPreferenceEnabled,
-                        enabled = sleepWrite !is DaySettingWriteState.Saving,
-                        onCheckedChange = onToggleSleepBased,
-                        modifier = Modifier.padding(horizontal = Spacing.lg),
-                    )
-                } else {
-                    HealthConnectGateCard(
-                        gateState = gateState,
-                        isRequestInFlight = isRequestInFlight,
-                        onRequestPermissions = onRequestPermissions,
-                        onSetUpHealthConnect = onSetUpHealthConnect,
-                        onOpenHealthConnectPermissions = onOpenHealthConnectPermissions,
-                        onDisableSleepBased = { onToggleSleepBased(false) },
-                        isChangingPreference = sleepWrite is DaySettingWriteState.Saving,
-                        modifier = Modifier.padding(horizontal = Spacing.lg),
-                    )
+                ContentSwap(targetState = showSleepBasedToggle) { showToggle ->
+                    if (showToggle) {
+                        MasterFeatureToggle(
+                            label = stringResource(Res.string.use_sleep_schedule),
+                            checked = sleepBasedPreferenceEnabled,
+                            enabled = sleepWrite !is DaySettingWriteState.Saving,
+                            onCheckedChange = onToggleSleepBased,
+                            modifier = Modifier.padding(horizontal = Spacing.lg),
+                        )
+                    } else {
+                        HealthConnectGateCard(
+                            gateState = gateState,
+                            isRequestInFlight = isRequestInFlight,
+                            onRequestPermissions = onRequestPermissions,
+                            onSetUpHealthConnect = onSetUpHealthConnect,
+                            onOpenHealthConnectPermissions = onOpenHealthConnectPermissions,
+                            onDisableSleepBased = { onToggleSleepBased(false) },
+                            isChangingPreference = sleepWrite is DaySettingWriteState.Saving,
+                            modifier = Modifier.padding(horizontal = Spacing.lg),
+                        )
+                    }
                 }
                 Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
                     DaySettingFeedback(sleepWrite, onRetrySleep)
@@ -264,9 +272,9 @@ fun DayBoundarySettingsContent(
                 item {
                     Column(
                         modifier = Modifier.padding(horizontal = Spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
                     ) {
-                        if (!showSleepBasedToggle) {
+                        Presence(visible = !showSleepBasedToggle) {
                             HealthConnectGateCard(
                                 gateState = gateState,
                                 isRequestInFlight = isRequestInFlight,

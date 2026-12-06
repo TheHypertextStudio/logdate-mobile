@@ -24,6 +24,7 @@ import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.watch_provider_campfire
@@ -227,7 +228,7 @@ fun WatchMicrophoneScreen(
                     enabled = !sendingRequest,
                     shapes = ButtonDefaults.shapes(),
                 ) { Text(stringResource(Res.string.watch_v2_fix_open)) }
-                requestFailure?.let { WatchRequestFailureMessage(it, Modifier.padding(Spacing.md)) }
+                Presence(value = requestFailure) { WatchRequestFailureMessage(it, Modifier.padding(Spacing.md)) }
             }
         }
     }

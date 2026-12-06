@@ -22,6 +22,7 @@ import app.logdate.feature.core.settings.ui.watch.WatchConnectionState
 import app.logdate.feature.core.settings.ui.watch.WatchPeerSnapshotSource
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
+import app.logdate.ui.motion.Presence
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
@@ -42,7 +43,7 @@ fun WatchReadyOnPhoneCard(onClick: () -> Unit) {
     if (getKoin().getOrNull<WatchSetupCoordinator>() == null) return
     val model: WatchReadyOfferViewModel = koinViewModel()
     val watchName by model.watchName.collectAsState()
-    watchName?.let { name ->
+    Presence(value = watchName) { name ->
         MaterialContainer {
             SettingsRow(
                 headlineContent = { Text(stringResource(Res.string.watch_v2_ready_card, name)) },

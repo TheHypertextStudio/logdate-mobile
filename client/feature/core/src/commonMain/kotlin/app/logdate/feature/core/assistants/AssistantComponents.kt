@@ -3,7 +3,6 @@
 
 package app.logdate.feature.core.assistants
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.assistants.AssistantCapability
 import app.logdate.ui.common.SettingsSwitch
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.assistant_capability_capture
@@ -225,10 +225,8 @@ internal fun LazyListScope.assistantAccessTiles(
                     enabled = enabled,
                     onCheckedChange = { onSelectionChange(selection.withCapability(capability, it, availableIds)) },
                 ) {
-                    if (capability == AssistantCapability.READ_MEMORIES) {
-                        AnimatedVisibility(checked) {
-                            AssistantJournalPicker(journals, selection, enabled, onSelectionChange)
-                        }
+                    Presence(visible = capability == AssistantCapability.READ_MEMORIES && checked) {
+                        AssistantJournalPicker(journals, selection, enabled, onSelectionChange)
                     }
                 }
             }
@@ -266,7 +264,7 @@ private fun AssistantJournalPicker(
         AssistantCheckRow(stringResource(Res.string.assistant_unfiled), selection.includeUnfiled, enabled) { checked ->
             onSelectionChange(selection.withEntries(selection.journalIds, checked))
         }
-        if (!availableIds.containsAll(selection.journalIds)) {
+        Presence(visible = !availableIds.containsAll(selection.journalIds)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(Res.string.assistant_connect_journal_gone),

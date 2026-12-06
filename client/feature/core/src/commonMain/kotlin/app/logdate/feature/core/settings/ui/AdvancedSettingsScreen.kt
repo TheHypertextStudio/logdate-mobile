@@ -33,6 +33,8 @@ import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.about_logdate
@@ -122,13 +124,15 @@ fun AdvancedSettingsContent(
                             }
                         },
                 )
-                if (developerModeEnabled) {
+                Presence(visible = developerModeEnabled) {
                     SettingsNavigationItem(
                         title = stringResource(Res.string.developer_tools),
                         description = stringResource(Res.string.developer_tools_description),
                         icon = { Icon(Icons.Outlined.Code, contentDescription = null) },
                         onClick = onNavigateToDeveloperTools,
                     )
+                }
+                Presence(visible = developerModeEnabled) {
                     SettingsRow(
                         headlineContent = { Text(stringResource(Res.string.hide_developer_mode)) },
                         leadingContent = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
@@ -145,7 +149,7 @@ fun AdvancedSettingsContent(
                     icon = { Icon(Icons.Outlined.Science, contentDescription = null) },
                     onClick = onNavigateToLabs,
                 )
-                if (developerModeSaveFailed) {
+                Presence(visible = developerModeSaveFailed) {
                     Text(
                         stringResource(Res.string.developer_mode_save_failed),
                         color = MaterialTheme.colorScheme.error,

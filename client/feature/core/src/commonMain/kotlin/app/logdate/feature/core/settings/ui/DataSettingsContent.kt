@@ -28,6 +28,9 @@ import app.logdate.feature.core.restore.RestoreState
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.data_and_storage
@@ -86,9 +89,9 @@ fun DataSettingsContent(
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
                             .padding(vertical = Spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                    verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
                 ) {
-                    if (isAuthenticated == true && isQuotaAvailable) {
+                    Presence(visible = isAuthenticated == true && isQuotaAvailable) {
                         QuotaSettingsRegion(
                             quotaUsage = quotaUsage,
                             availability = quotaAvailability,

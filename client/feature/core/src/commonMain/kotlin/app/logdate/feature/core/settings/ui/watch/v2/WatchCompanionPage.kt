@@ -58,6 +58,12 @@ import app.logdate.feature.core.settings.ui.watch.WatchStatusCard
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.watch.WatchSetupProvider
 import logdate.client.feature.core.generated.resources.Res
@@ -135,124 +141,180 @@ fun WatchCompanionPage(
         }
     }
     val showCompletion = status is WatchStatus.Ready && startedInSetup && !completionDismissed
-    val onCompleteDone: (() -> Unit)? =
-        if (showCompletion) {
-            { completionDismissed = true }
-        } else {
-            null
-        }
-    if (!verified || showCompletion) {
-        WatchSetupContent(
-            status = status,
-            requestFailure = requestFailure,
-            installRequestSent = installRequestSent,
-            onBack = onBack,
-            onAssociate = onAssociate,
-            onInstall = onInstall,
-            setupLauncher = setupLauncher,
-            modifier = modifier.fillMaxSize(),
-            onRetry = onRetry,
-            onConfirmMissing = onConfirmMissing,
-            onOpenOnWatch = onOpenOnWatch,
-            onSelectWatch = onSelectWatch,
-            onDiagnostics = onDiagnostics,
-            onCompleteDone = onCompleteDone,
-            onUpdateOnWatch = onUpdateOnWatch,
-            onUpdateOnPhone = onUpdateOnPhone,
-            onClearRequestFailure = onClearRequestFailure,
-            onClearInstallRequestSent = onClearInstallRequestSent,
-            sendingRequest = sendingRequest,
-        )
-        return
-    }
-    val haptic = LocalHapticFeedback.current
-    val identity: @Composable () -> Unit = {
-        if (status is WatchStatus.Ready) {
-            WatchReadyIdentity(status, onRequestSync)
-        } else {
-            WatchStatusCard(
-                status,
-                requestFailure,
-                onAssociate,
-                onInstall,
-                onRequestSync = onRequestSync,
+    // Each side keeps the status it was shown for while it leaves, so finishing setup fades the completed step out
+    // whole (its Done button included) instead of redrawing it as the page it is handing over to.
+    ContentSwap(
+        targetState = WatchPageFrame(inSetup = !verified || showCompletion, status = status, requestFailure = requestFailure),
+        modifier = modifier,
+        contentKey = { it.inSetup },
+        label = "watch_companion_page",
+    ) { frame ->
+        if (frame.inSetup) {
+            WatchSetupContent(
+                status = frame.status,
+                requestFailure = frame.requestFailure,
+                installRequestSent = installRequestSent,
+                onBack = onBack,
+                onAssociate = onAssociate,
+                onInstall = onInstall,
+                setupLauncher = setupLauncher,
+                modifier = Modifier.fillMaxSize(),
                 onRetry = onRetry,
                 onConfirmMissing = onConfirmMissing,
                 onOpenOnWatch = onOpenOnWatch,
+                onSelectWatch = onSelectWatch,
                 onDiagnostics = onDiagnostics,
+                // In setup a ready watch is always the completion step, which offers Done.
+                onCompleteDone = if (frame.status is WatchStatus.Ready) ({ completionDismissed = true }) else null,
+                onUpdateOnWatch = onUpdateOnWatch,
+                onUpdateOnPhone = onUpdateOnPhone,
+                onClearRequestFailure = onClearRequestFailure,
+                onClearInstallRequestSent = onClearInstallRequestSent,
+                sendingRequest = sendingRequest,
+            )
+        } else {
+            VerifiedWatchPage(
+                status = frame.status,
+                requestFailure = frame.requestFailure,
+                onBack = onBack,
+                onAssociate = onAssociate,
+                onInstall = onInstall,
+                onReminders = onReminders,
+                onTiles = onTiles,
+                onMicrophone = onMicrophone,
+                onNotifications = onNotifications,
+                onDiagnostics = onDiagnostics,
+                onRemove = onRemove,
+                onRetry = onRetry,
+                onConfirmMissing = onConfirmMissing,
+                onOpenOnWatch = onOpenOnWatch,
+                onLibrary = onLibrary,
+                onRequestSync = onRequestSync,
+                refreshing = refreshing,
+                onRefresh = onRefresh,
+                preferences = preferences,
             )
         }
     }
-    val settings: @Composable () -> Unit = {
-        if (verified) {
-            if (preferences != null) {
-                preferences {
-                    SettingsNavigationItem(
-                        stringResource(Res.string.watch_v2_microphone),
-                        stringResource(Res.string.watch_v2_microphone_description),
-                        icon = { Icon(Icons.Default.Mic, null) },
-                        onClick = onMicrophone,
-                    )
-                }
+}
+
+/** Which side of the watch page is shown, and the status it was shown for. */
+private data class WatchPageFrame(
+    val inSetup: Boolean,
+    val status: WatchStatus?,
+    val requestFailure: WatchRequestFailure?,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VerifiedWatchPage(
+    status: WatchStatus?,
+    requestFailure: WatchRequestFailure?,
+    onBack: () -> Unit,
+    onAssociate: () -> Unit,
+    onInstall: () -> Unit,
+    onReminders: () -> Unit,
+    onTiles: () -> Unit,
+    onMicrophone: () -> Unit,
+    onNotifications: () -> Unit,
+    onDiagnostics: () -> Unit,
+    onRemove: () -> Unit,
+    onRetry: () -> Unit,
+    onConfirmMissing: (String) -> Unit,
+    onOpenOnWatch: (() -> Unit)?,
+    onLibrary: (() -> Unit)?,
+    onRequestSync: (() -> Unit)?,
+    refreshing: Boolean,
+    onRefresh: (() -> Unit)?,
+    preferences: (@Composable (captureActions: @Composable () -> Unit) -> Unit)?,
+) {
+    val haptic = LocalHapticFeedback.current
+    val identity: @Composable () -> Unit = {
+        ContentSwap(targetState = status, contentKey = { it is WatchStatus.Ready }, label = "watch_identity") { shownStatus ->
+            if (shownStatus is WatchStatus.Ready) {
+                WatchReadyIdentity(shownStatus, onRequestSync)
             } else {
-                SettingsSection(stringResource(Res.string.watch_v2_experience_section)) {
-                    onLibrary?.let { openLibrary ->
-                        SettingsNavigationItem(
-                            stringResource(Res.string.watch_v2_library),
-                            stringResource(Res.string.watch_v2_library_description),
-                            icon = { Icon(Icons.Default.Watch, null) },
-                            onClick = openLibrary,
-                        )
-                    }
-                    SettingsNavigationItem(
-                        stringResource(Res.string.watch_v2_microphone),
-                        stringResource(Res.string.watch_v2_microphone_description),
-                        icon = { Icon(Icons.Default.Mic, null) },
-                        onClick = onMicrophone,
-                    )
-                    SettingsNavigationItem(
-                        stringResource(Res.string.watch_v2_tiles),
-                        stringResource(Res.string.watch_v2_tiles_description),
-                        icon = { Icon(Icons.Default.Widgets, null) },
-                        onClick = onTiles,
-                    )
-                    SettingsNavigationItem(
-                        stringResource(Res.string.watch_v2_reminders),
-                        stringResource(Res.string.watch_v2_reminders_description),
-                        icon = { Icon(Icons.Default.Schedule, null) },
-                        onClick = onReminders,
-                    )
-                    SettingsNavigationItem(
-                        stringResource(Res.string.watch_notifications),
-                        stringResource(Res.string.watch_v2_notifications_description),
-                        icon = { Icon(Icons.Default.Notifications, null) },
-                        onClick = onNotifications,
-                    )
-                }
+                WatchStatusCard(
+                    shownStatus,
+                    requestFailure,
+                    onAssociate,
+                    onInstall,
+                    onRequestSync = onRequestSync,
+                    onRetry = onRetry,
+                    onConfirmMissing = onConfirmMissing,
+                    onOpenOnWatch = onOpenOnWatch,
+                    onDiagnostics = onDiagnostics,
+                )
             }
-            if (preferences != null) {
-                SettingsSection(stringResource(Res.string.watch_v2_access_section)) {
+        }
+    }
+    val settings: @Composable () -> Unit = {
+        @StaticBranch(StaticBranchReason.OptionalSlot)
+        if (preferences != null) {
+            preferences {
+                SettingsNavigationItem(
+                    stringResource(Res.string.watch_v2_microphone),
+                    stringResource(Res.string.watch_v2_microphone_description),
+                    icon = { Icon(Icons.Default.Mic, null) },
+                    onClick = onMicrophone,
+                )
+            }
+            SettingsSection(stringResource(Res.string.watch_v2_access_section)) {
+                SettingsNavigationItem(
+                    stringResource(Res.string.watch_v2_tiles),
+                    stringResource(Res.string.watch_v2_tiles_description),
+                    icon = { Icon(Icons.Default.Widgets, null) },
+                    onClick = onTiles,
+                )
+            }
+            SettingsSection(stringResource(Res.string.watch_v2_prompt_section)) {
+                SettingsNavigationItem(
+                    stringResource(Res.string.watch_v2_reminders),
+                    stringResource(Res.string.watch_v2_reminders_description),
+                    icon = { Icon(Icons.Default.Schedule, null) },
+                    onClick = onReminders,
+                )
+                SettingsNavigationItem(
+                    stringResource(Res.string.watch_notifications),
+                    stringResource(Res.string.watch_v2_notifications_description),
+                    icon = { Icon(Icons.Default.Notifications, null) },
+                    onClick = onNotifications,
+                )
+            }
+        } else {
+            SettingsSection(stringResource(Res.string.watch_v2_experience_section)) {
+                Presence(value = onLibrary) { openLibrary ->
                     SettingsNavigationItem(
-                        stringResource(Res.string.watch_v2_tiles),
-                        stringResource(Res.string.watch_v2_tiles_description),
-                        icon = { Icon(Icons.Default.Widgets, null) },
-                        onClick = onTiles,
+                        stringResource(Res.string.watch_v2_library),
+                        stringResource(Res.string.watch_v2_library_description),
+                        icon = { Icon(Icons.Default.Watch, null) },
+                        onClick = openLibrary,
                     )
                 }
-                SettingsSection(stringResource(Res.string.watch_v2_prompt_section)) {
-                    SettingsNavigationItem(
-                        stringResource(Res.string.watch_v2_reminders),
-                        stringResource(Res.string.watch_v2_reminders_description),
-                        icon = { Icon(Icons.Default.Schedule, null) },
-                        onClick = onReminders,
-                    )
-                    SettingsNavigationItem(
-                        stringResource(Res.string.watch_notifications),
-                        stringResource(Res.string.watch_v2_notifications_description),
-                        icon = { Icon(Icons.Default.Notifications, null) },
-                        onClick = onNotifications,
-                    )
-                }
+                SettingsNavigationItem(
+                    stringResource(Res.string.watch_v2_microphone),
+                    stringResource(Res.string.watch_v2_microphone_description),
+                    icon = { Icon(Icons.Default.Mic, null) },
+                    onClick = onMicrophone,
+                )
+                SettingsNavigationItem(
+                    stringResource(Res.string.watch_v2_tiles),
+                    stringResource(Res.string.watch_v2_tiles_description),
+                    icon = { Icon(Icons.Default.Widgets, null) },
+                    onClick = onTiles,
+                )
+                SettingsNavigationItem(
+                    stringResource(Res.string.watch_v2_reminders),
+                    stringResource(Res.string.watch_v2_reminders_description),
+                    icon = { Icon(Icons.Default.Schedule, null) },
+                    onClick = onReminders,
+                )
+                SettingsNavigationItem(
+                    stringResource(Res.string.watch_notifications),
+                    stringResource(Res.string.watch_v2_notifications_description),
+                    icon = { Icon(Icons.Default.Notifications, null) },
+                    onClick = onNotifications,
+                )
             }
         }
     }
@@ -264,38 +326,37 @@ fun WatchCompanionPage(
                 icon = { Icon(Icons.Default.Troubleshoot, null) },
                 onClick = onDiagnostics,
             )
-            if (verified) {
-                SettingsNavigationItem(
-                    stringResource(Res.string.watch_v2_remove),
-                    stringResource(Res.string.watch_v2_remove_description),
-                    icon = { Icon(Icons.Default.DeleteOutline, null) },
-                    onClick = onRemove,
-                )
-            }
+            SettingsNavigationItem(
+                stringResource(Res.string.watch_v2_remove),
+                stringResource(Res.string.watch_v2_remove_description),
+                icon = { Icon(Icons.Default.DeleteOutline, null) },
+                onClick = onRemove,
+            )
         }
     }
     SettingsScaffold(
         title = stringResource(Res.string.watch_settings),
         onBack = onBack,
-        modifier = modifier,
         maxContentWidth = 1040.dp,
         actions = {
-            if (onRefresh != null) {
-                if (refreshing) {
-                    LoadingIndicator(
-                        modifier = Modifier.padding(end = Spacing.md).size(20.dp),
-                    )
-                } else {
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onRefresh()
-                        },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(Res.string.watch_v2_check_again),
+            Presence(value = onRefresh, axis = PresenceAxis.Horizontal) { refresh ->
+                ContentSwap(targetState = refreshing, contentAlignment = Alignment.Center, label = "watch_refresh") { busy ->
+                    if (busy) {
+                        LoadingIndicator(
+                            modifier = Modifier.padding(end = Spacing.md).size(20.dp),
                         )
+                    } else {
+                        IconButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                refresh()
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = stringResource(Res.string.watch_v2_check_again),
+                            )
+                        }
                     }
                 }
             }
@@ -303,7 +364,8 @@ fun WatchCompanionPage(
     ) {
         item {
             BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg)) {
-                if (maxWidth >= 760.dp && verified) {
+                @StaticBranch(StaticBranchReason.LayoutStructure)
+                if (maxWidth >= 760.dp) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
                         Column(
                             modifier = Modifier.weight(2f),
@@ -346,6 +408,7 @@ private fun WatchReadyIdentity(
             modifier = Modifier.padding(Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
+            @StaticBranch(StaticBranchReason.LayoutStructure)
             if (largeText) {
                 WatchIdentityIcon()
                 WatchIdentityCopy(status, onRequestSync = onRequestSync)
@@ -389,7 +452,7 @@ private fun WatchIdentityCopy(
             MaterialTheme.colorScheme.onSecondaryContainer
                 .copy(alpha = 0.5f)
         }
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    Column(modifier = modifier, verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
@@ -408,7 +471,7 @@ private fun WatchIdentityCopy(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        status.link?.let { link ->
+        Presence(value = status.link) { link ->
             Text(
                 stringResource(
                     if (link == WatchLinkLine.THROUGH_PHONE) {
@@ -421,35 +484,41 @@ private fun WatchIdentityCopy(
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
-        if (status.watchVersion != null && status.phoneVersion != null && status.watchVersion != status.phoneVersion) {
+        val versions =
+            if (status.watchVersion != null && status.phoneVersion != null && status.watchVersion != status.phoneVersion) {
+                status.watchVersion to status.phoneVersion
+            } else {
+                null
+            }
+        Presence(value = versions) { (watchVersion, phoneVersion) ->
             Text(
-                stringResource(Res.string.watch_companion_versions, status.watchVersion, status.phoneVersion),
+                stringResource(Res.string.watch_companion_versions, watchVersion, phoneVersion),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
             )
         }
         val waiting = status.sync?.waiting ?: 0
-        if (waiting > 0) {
+        Presence(value = waiting.takeIf { it > 0 }) { shownWaiting ->
             Text(
-                stringResource(Res.string.watch_sync_pending, waiting),
+                stringResource(Res.string.watch_sync_pending, shownWaiting),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
-            if (status.nearby && onRequestSync != null) {
-                FilledTonalButton(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onRequestSync()
-                    },
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text(
-                        stringResource(Res.string.watch_sync_now),
-                        modifier = Modifier.padding(start = Spacing.xs),
-                    )
-                }
+        }
+        Presence(value = onRequestSync.takeIf { waiting > 0 && status.nearby }) { requestSync ->
+            FilledTonalButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    requestSync()
+                },
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                shapes = ButtonDefaults.shapes(),
+            ) {
+                Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                Text(
+                    stringResource(Res.string.watch_sync_now),
+                    modifier = Modifier.padding(start = Spacing.xs),
+                )
             }
         }
     }

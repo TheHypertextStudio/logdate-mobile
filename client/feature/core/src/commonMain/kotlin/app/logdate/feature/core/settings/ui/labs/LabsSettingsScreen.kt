@@ -30,6 +30,8 @@ import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.labs_activity_awareness_description
@@ -167,37 +169,42 @@ private fun LabsFlagsSection(
 ) {
     val flags = if (developerModeEnabled) (uiState as? LabsUiState.Ready)?.flags.orEmpty() else emptyList()
     if (betaSettingsContent == null && uiState !is LabsUiState.Ready) return
-    if (betaSettingsContent == null && flags.isEmpty()) {
-        Text(
-            text = stringResource(Res.string.labs_empty),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = modifier,
-        )
-        return
-    }
-    SettingsSection(
-        title = stringResource(Res.string.labs_section_unreleased),
-        modifier = modifier,
-    ) {
-        betaSettingsContent?.invoke()
-        flags.forEach { row ->
-            if (row.flag == FeatureFlag.ACTIVITY_AWARENESS) {
-                PhoneActivitySettingsRows(activityLink)
-                return@forEach
-            }
-            val copy = row.flag.labsCopy() ?: return@forEach
-            ToggleSettingsItem(
-                title = stringResource(copy.title),
-                description = stringResource(copy.description),
-                checked = row.enabled,
-                onCheckedChange = { enabled -> onSetEnabled(row.flag, enabled) },
+    ContentSwap(targetState = betaSettingsContent == null && flags.isEmpty()) { empty ->
+        if (empty) {
+            Text(
+                text = stringResource(Res.string.labs_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = modifier,
             )
+        } else {
+            SettingsSection(
+                title = stringResource(Res.string.labs_section_unreleased),
+                modifier = modifier,
+            ) {
+                betaSettingsContent?.invoke()
+                flags.forEach { row ->
+                    // Activity awareness has its own rows; every row stays a direct child of the section.
+                    val isActivityAwareness = row.flag == FeatureFlag.ACTIVITY_AWARENESS
+                    PhoneActivitySettingsRows(activityLink, shown = isActivityAwareness)
+                    Presence(value = row.flag.labsCopy()?.takeUnless { isActivityAwareness }) { copy ->
+                        ToggleSettingsItem(
+                            title = stringResource(copy.title),
+                            description = stringResource(copy.description),
+                            checked = row.enabled,
+                            onCheckedChange = { enabled -> onSetEnabled(row.flag, enabled) },
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun PhoneActivitySettingsRows(link: PhoneActivityLink) {
+private fun PhoneActivitySettingsRows(
+    link: PhoneActivityLink,
+    shown: Boolean,
+) {
     val unlink = link.state == PhoneActivityLinkState.Linked || link.state == PhoneActivityLinkState.UnlinkWriteFailed
     val (title, action) =
         when {
@@ -206,14 +213,16 @@ private fun PhoneActivitySettingsRows(link: PhoneActivityLink) {
             link.state == PhoneActivityLinkState.Unavailable -> Res.string.labs_activity_awareness_title to null
             else -> Res.string.phone_activity_link to link.onLink
         }
-    SimpleSettingsItem(
-        title = stringResource(title),
-        description = stringResource(link.state.detail() ?: Res.string.labs_activity_awareness_description),
-        enabled = !link.state.busy,
-        onClick = action,
-        action = {},
-    )
-    if (link.optedIn && !unlink && !link.state.busy) {
+    Presence(visible = shown) {
+        SimpleSettingsItem(
+            title = stringResource(title),
+            description = stringResource(link.state.detail() ?: Res.string.labs_activity_awareness_description),
+            enabled = !link.state.busy,
+            onClick = action,
+            action = {},
+        )
+    }
+    Presence(visible = shown && link.optedIn && !unlink && !link.state.busy) {
         SimpleSettingsItem(
             title = stringResource(Res.string.phone_activity_unlink),
             description = null,

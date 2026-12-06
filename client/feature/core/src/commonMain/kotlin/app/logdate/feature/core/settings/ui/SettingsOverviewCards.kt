@@ -31,6 +31,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.MaterialCard
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.streak.Campfire
 import app.logdate.ui.streak.CampfirePresentation
 import app.logdate.ui.theme.Spacing
@@ -136,7 +138,7 @@ internal fun SettingsIdentityCard(
             }
 
             Column(
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
             ) {
                 Text(
                     text = displayName,
@@ -145,14 +147,14 @@ internal fun SettingsIdentityCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (yearString != null) {
+                Presence(value = yearString) { shownYear ->
                     Text(
-                        text = stringResource(Res.string.logging_since, yearString),
+                        text = stringResource(Res.string.logging_since, shownYear),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                     )
                 }
-                if (campfire != null && campfire.runDays > 0) CampfireBadge(campfire = campfire)
+                Presence(value = campfire?.takeIf { it.runDays > 0 }) { burning -> CampfireBadge(campfire = burning) }
             }
         }
 

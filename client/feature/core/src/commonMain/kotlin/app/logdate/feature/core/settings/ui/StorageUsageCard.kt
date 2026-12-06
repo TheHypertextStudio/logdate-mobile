@@ -75,6 +75,9 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.zIndex
 import app.logdate.shared.model.CloudObjectType
 import app.logdate.ui.common.MaterialCard
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.rememberDeviceParallax
 import app.logdate.ui.platform.LocalLogDateHaptics
 import app.logdate.ui.theme.Spacing
@@ -183,11 +186,11 @@ fun StorageUsageCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                if (status != null) {
-                    Text(text = status, style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = QUIET_INK))
+                Presence(value = status) { shownStatus ->
+                    Text(text = shownStatus, style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = QUIET_INK))
                 }
             }
-            if (shown.isNotEmpty()) {
+            Presence(visible = shown.isNotEmpty(), axis = PresenceAxis.Horizontal) {
                 val turn by animateFloatAsState(if (expanded) HALF_TURN else 0f, MaterialTheme.motionScheme.fastSpatialSpec())
                 IconButton(
                     onClick = {
@@ -206,12 +209,13 @@ fun StorageUsageCard(
                 }
             }
         }
-        if (shown.isNotEmpty()) {
+        // The shapes keep the kinds they were drawn for while they leave.
+        Presence(value = Triple(shares, marks, palette).takeIf { shown.isNotEmpty() }) { (shownShares, shownMarks, shownPalette) ->
             val look by rememberDeviceParallax()
             KindShapes(
-                shares = shares,
-                marks = marks,
-                palette = palette,
+                shares = shownShares,
+                marks = shownMarks,
+                palette = shownPalette,
                 selected = selected,
                 onSelect = select,
                 look = look,
@@ -226,16 +230,15 @@ fun StorageUsageCard(
                     .clearAndSetSemantics { contentDescription = usageDescription },
         ) {
             Text(used, style = MaterialTheme.typography.displaySmall, modifier = Modifier.weight(1f).alignByBaseline())
-            if (total != null) {
+            Presence(value = total, modifier = Modifier.alignByBaseline(), axis = PresenceAxis.Horizontal) { shownTotal ->
                 Text(
-                    total,
+                    shownTotal,
                     style = MaterialTheme.typography.labelLarge,
                     color = ink.copy(alpha = QUIET_INK),
-                    modifier = Modifier.alignByBaseline(),
                 )
             }
         }
-        if (total != null) {
+        Presence(visible = total != null) {
             UsageBar(
                 shares = if (shown.isEmpty()) listOf(filled) else shares,
                 labels = percents,
@@ -432,7 +435,7 @@ private fun UsageBar(
     val lastRun = widths.indexOfLast { it > 0f }
     Row(
         modifier = modifier.fillMaxWidth().height(BAR_TOUCH_HEIGHT),
-        horizontalArrangement = Arrangement.spacedBy(RUN_GAP),
+        horizontalArrangement = PresenceArrangement.spacedBy(RUN_GAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         widths.forEachIndexed { index, width ->
@@ -509,11 +512,12 @@ private fun UsageBar(
                 }
             }
         }
-        if (rest > 0f) {
+        // A weight must be positive, so the leaving track keeps the narrowest width the bar still draws.
+        Presence(visible = rest > 0f, modifier = Modifier.weight(rest.coerceAtLeast(MIN_REST)), axis = PresenceAxis.None) {
             val start = if (lastRun >= 0) INNER_CORNER else END_CORNER
             Box(
                 Modifier
-                    .weight(rest)
+                    .fillMaxWidth()
                     .height(BAR_HEIGHT)
                     .clip(RoundedCornerShape(topStart = start, bottomStart = start, topEnd = END_CORNER, bottomEnd = END_CORNER))
                     .background(track),

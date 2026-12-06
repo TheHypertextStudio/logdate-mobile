@@ -42,6 +42,9 @@ import app.logdate.ui.common.ModalBottomSheet
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepSecondaryButton
 import app.logdate.ui.theme.Spacing
@@ -139,7 +142,7 @@ fun FeedbackSheetContent(
                 leadingContent = { Icon(Icons.Outlined.PhoneAndroid, contentDescription = null) },
                 action = {},
             )
-            if (state.canAttachDiagnostics) {
+            Presence(visible = state.canAttachDiagnostics) {
                 ToggleSettingsItem(
                     title = stringResource(Res.string.feedback_diagnostics_title),
                     description = stringResource(Res.string.feedback_diagnostics_description),
@@ -148,7 +151,7 @@ fun FeedbackSheetContent(
                     enabled = !state.sending,
                 )
             }
-            if (state.canAttachDiagnostics && state.includeDiagnostics) {
+            Presence(visible = state.canAttachDiagnostics && state.includeDiagnostics) {
                 SimpleSettingsItem(
                     title = stringResource(Res.string.feedback_diagnostics_preview),
                     description = stringResource(Res.string.feedback_diagnostics_preview_description),
@@ -163,7 +166,7 @@ fun FeedbackSheetContent(
         }
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val problem =
@@ -172,10 +175,10 @@ fun FeedbackSheetContent(
                     FeedbackDelivery.REPORT_FAILED -> stringResource(Res.string.feedback_report_failed)
                     else -> null
                 }
-            if (problem != null) {
+            Presence(value = problem) { shown ->
                 SelectionContainer {
                     Text(
-                        problem,
+                        shown,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )

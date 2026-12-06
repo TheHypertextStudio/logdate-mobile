@@ -33,6 +33,8 @@ import androidx.navigation3.scene.Scene
 import app.logdate.feature.core.settings.navigation.SettingsActivityCategories
 import app.logdate.ui.foldable.FoldableSplitLayout
 import app.logdate.ui.foldable.rememberWindowOrigin
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 
 /**
@@ -156,6 +158,7 @@ internal fun SettingsActivityLayout(
         val fits =
             supportsDualPane &&
                 settingsPanesFit(maxWidth, maxHeight, fontScale, foldableSplitLayout, direction, origin.x)
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         when (val split = foldableSplitLayout) {
             is FoldableSplitLayout.Vertical -> {
                 val widths = verticalPaneWidths(split, origin.x, maxWidth)
@@ -163,18 +166,21 @@ internal fun SettingsActivityLayout(
                 val hingeEnd = widths.hingeEnd
                 val rightWidth = widths.right
                 val categoriesOnLeft = direction == LayoutDirection.Ltr
+                @StaticBranch(StaticBranchReason.LayoutStructure)
                 if (fits) {
                     LaunchedEffect(Unit) { onTwoPanes() }
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         Row(Modifier.fillMaxSize().testTag("settings_activity_two_pane")) {
                             Surface(Modifier.width(leftWidth).fillMaxHeight().padding(Spacing.lg)) {
                                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                                    @StaticBranch(StaticBranchReason.LayoutStructure)
                                     if (categoriesOnLeft) categories() else DetailPane(detail)
                                 }
                             }
                             Spacer(Modifier.width(hingeEnd - leftWidth))
                             Surface(Modifier.width(rightWidth).fillMaxHeight().padding(Spacing.lg)) {
                                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                                    @StaticBranch(StaticBranchReason.LayoutStructure)
                                     if (categoriesOnLeft) DetailPane(detail) else categories()
                                 }
                             }
@@ -205,6 +211,7 @@ internal fun SettingsActivityLayout(
             }
 
             FoldableSplitLayout.None -> {
+                @StaticBranch(StaticBranchReason.LayoutStructure)
                 if (fits) {
                     LaunchedEffect(Unit) { onTwoPanes() }
                     Row(

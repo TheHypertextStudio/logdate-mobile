@@ -28,6 +28,8 @@ import app.logdate.client.domain.dayboundary.HealthConnectMissingRequirement
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.common.formatting.currentHourCycle
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.HourCycle
 import kotlinx.datetime.LocalTime
@@ -95,7 +97,7 @@ internal fun HealthConnectGateCard(
     ) {
         Column(
             modifier = Modifier.padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
         ) {
             Text(
                 text = stringResource(titleRes),
@@ -106,7 +108,7 @@ internal fun HealthConnectGateCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            primaryActionLabelRes?.let { labelRes ->
+            Presence(value = primaryActionLabelRes) { labelRes ->
                 FilledTonalButton(
                     onClick = {
                         when (gateState.kind) {
@@ -144,7 +146,7 @@ internal fun HealthConnectGateCard(
                     Text(stringResource(labelRes))
                 }
             }
-            if (showDisableAction) {
+            Presence(visible = showDisableAction) {
                 TextButton(onClick = onDisableSleepBased, enabled = !isChangingPreference, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(Res.string.day_schedule_health_turn_off))
                 }

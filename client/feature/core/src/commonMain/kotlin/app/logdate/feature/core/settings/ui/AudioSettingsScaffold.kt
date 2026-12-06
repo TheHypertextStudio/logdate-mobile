@@ -63,21 +63,21 @@ internal fun AudioSettingsScaffold(
                     null
                 }
             }
-        if (pane == null) {
-            SettingsScaffold(title, onBack, titleMaxLines = 1, content = content)
-        } else {
-            val left = pane.left.coerceIn(0.dp, maxWidth)
-            val top = pane.top.coerceIn(0.dp, maxHeight)
-            Box(
+        val paneModifier =
+            if (pane == null) {
+                Modifier
+            } else {
+                val left = pane.left.coerceIn(0.dp, maxWidth)
+                val top = pane.top.coerceIn(0.dp, maxHeight)
                 Modifier
                     .align(AbsoluteAlignment.TopLeft)
                     .absoluteOffset(left, top)
                     .width(pane.width.coerceIn(0.dp, maxWidth - left))
                     .height(pane.height.coerceIn(0.dp, maxHeight - top))
-                    .clipToBounds(),
-            ) {
-                SettingsScaffold(title, onBack, titleMaxLines = 1, content = content)
+                    .clipToBounds()
             }
+        Box(paneModifier) {
+            SettingsScaffold(title, onBack, titleMaxLines = 1, content = content)
         }
     }
 }

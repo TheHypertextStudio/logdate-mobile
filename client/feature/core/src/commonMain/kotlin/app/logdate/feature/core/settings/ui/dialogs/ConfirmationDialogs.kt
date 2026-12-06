@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.motion.Presence
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.account_data_clear_dialog_title
 import logdate.client.feature.core.generated.resources.action_reset_app
@@ -126,18 +127,20 @@ fun DangerConfirmationDialog(
         text = {
             Column {
                 Text(text = message)
-                if (acknowledgementText != null) {
-                    Spacer(
-                        modifier =
-                            androidx.compose.ui.Modifier
-                                .height(12.dp),
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = isAcknowledged,
-                            onCheckedChange = { isAcknowledged = it },
+                Presence(value = acknowledgementText) { acknowledgement ->
+                    Column {
+                        Spacer(
+                            modifier =
+                                androidx.compose.ui.Modifier
+                                    .height(12.dp),
                         )
-                        Text(acknowledgementText)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = isAcknowledged,
+                                onCheckedChange = { isAcknowledged = it },
+                            )
+                            Text(acknowledgement)
+                        }
                     }
                 }
             }

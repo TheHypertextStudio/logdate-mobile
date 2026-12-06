@@ -28,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.core.settings.ui.dialogs.ClearDataConfirmationDialog
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import kotlinx.coroutines.launch
 import logdate.client.feature.core.generated.resources.Res
@@ -152,7 +155,7 @@ private fun ClearDataDetails(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
     ) {
         Text(
             text = stringResource(Res.string.account_data_clear_action),
@@ -163,8 +166,8 @@ private fun ClearDataDetails(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (showAction && onClearDataClicked != null) {
-            OutlinedButton(onClick = onClearDataClicked, shapes = ButtonDefaults.shapes()) {
+        Presence(value = onClearDataClicked?.takeIf { showAction }) { clearData ->
+            OutlinedButton(onClick = clearData, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(Res.string.clear_data))
             }
         }

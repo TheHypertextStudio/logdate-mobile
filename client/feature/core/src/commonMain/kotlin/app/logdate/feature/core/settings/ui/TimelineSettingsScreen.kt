@@ -25,6 +25,8 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.day_schedule
@@ -51,26 +53,28 @@ fun TimelineSettingsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onScreenResumed() }
 
-    val values = uiState.preferences.values
-    if (values == null) {
-        DayScheduleReadContent(
-            title = stringResource(Res.string.timeline_settings),
-            state = uiState.preferences,
-            onBack = onBack,
-            onRetry = viewModel::retryPreferences,
-            modifier = modifier,
-        )
-        return
+    ContentSwap(targetState = uiState.preferences, contentKey = { it.values == null }) { preferences ->
+        val values = preferences.values
+        if (values == null) {
+            DayScheduleReadContent(
+                title = stringResource(Res.string.timeline_settings),
+                state = preferences,
+                onBack = onBack,
+                onRetry = viewModel::retryPreferences,
+                modifier = modifier,
+            )
+        } else {
+            TimelineSettingsContent(
+                onBack = onBack,
+                onNavigateToDayBoundary = onNavigateToDayBoundary,
+                sleepBasedBoundariesEnabled = values.settings.sleepBasedBoundariesEnabled,
+                healthConnectStatus = uiState.healthConnectStatus,
+                modifier = modifier,
+                readState = preferences,
+                onRetryPreferences = viewModel::retryPreferences,
+            )
+        }
     }
-    TimelineSettingsContent(
-        onBack = onBack,
-        onNavigateToDayBoundary = onNavigateToDayBoundary,
-        sleepBasedBoundariesEnabled = values.settings.sleepBasedBoundariesEnabled,
-        healthConnectStatus = uiState.healthConnectStatus,
-        modifier = modifier,
-        readState = uiState.preferences,
-        onRetryPreferences = viewModel::retryPreferences,
-    )
 }
 
 @Composable
@@ -119,9 +123,9 @@ fun TimelineSettingsContent(
                 MaterialContainer(
                     modifier = Modifier.padding(horizontal = Spacing.lg),
                 ) {
-                    if (readState is DaySchedulePreferencesState.Loading || readState is DaySchedulePreferencesState.Unavailable) {
+                    Presence(value = readState?.takeIf { it.isPendingOrUnavailable() }) { shownReadState ->
                         Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
-                            DayScheduleReadFeedback(readState, onRetryPreferences)
+                            DayScheduleReadFeedback(shownReadState, onRetryPreferences)
                         }
                     }
                     SettingsNavigationItem(
@@ -149,9 +153,9 @@ fun TimelineSettingsContent(
                     MaterialContainer(
                         modifier = Modifier.padding(horizontal = Spacing.lg),
                     ) {
-                        if (readState is DaySchedulePreferencesState.Loading || readState is DaySchedulePreferencesState.Unavailable) {
+                        Presence(value = readState?.takeIf { it.isPendingOrUnavailable() }) { shownReadState ->
                             Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
-                                DayScheduleReadFeedback(readState, onRetryPreferences)
+                                DayScheduleReadFeedback(shownReadState, onRetryPreferences)
                             }
                         }
                         SettingsNavigationItem(

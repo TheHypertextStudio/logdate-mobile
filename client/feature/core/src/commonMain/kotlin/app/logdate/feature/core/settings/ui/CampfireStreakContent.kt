@@ -27,6 +27,8 @@ import app.logdate.ui.common.MasterFeatureToggle
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.disabledAlpha
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.streak.Campfire
 import app.logdate.ui.streak.CampfirePhase
 import app.logdate.ui.streak.CampfirePresentation
@@ -79,11 +81,11 @@ fun CampfireStreakContent(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             ) {
                 CampfireHero(campfire = shown, modifier = Modifier.disabledAlpha(isTrackingEnabled))
-                if (shown.phase != CampfirePhase.UNLIT) {
-                    CampfireStats(campfire = shown, modifier = Modifier.disabledAlpha(isTrackingEnabled))
+                Presence(value = shown.takeIf { it.phase != CampfirePhase.UNLIT }) { lit ->
+                    CampfireStats(campfire = lit, modifier = Modifier.disabledAlpha(isTrackingEnabled))
                 }
             }
         },
@@ -126,7 +128,7 @@ private fun CampfireHero(
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
     ) {
         Campfire(
             phase = campfire.phase,
@@ -135,7 +137,7 @@ private fun CampfireHero(
             contentDescription = headline,
             modifier = Modifier.size(168.dp),
         )
-        if (campfire.showsRekindledLabel) {
+        Presence(visible = campfire.showsRekindledLabel) {
             Surface(
                 color = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,

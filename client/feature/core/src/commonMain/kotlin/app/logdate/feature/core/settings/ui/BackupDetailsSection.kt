@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.logdate.client.sync.SyncStatus
 import app.logdate.ui.common.MaterialContainer
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.backup_overview_conflicts
@@ -36,27 +38,27 @@ internal fun BackupDetailsSection(
     val state = backupOverviewState(syncStatus, archiveStatus, reviewableIssueCount)
     if (!state.hasDetails) return
     MaterialContainer(modifier = modifier) {
-        Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            if (state.pendingChanges > 0) {
+        Column(Modifier.padding(Spacing.md), verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
+            Presence(value = state.pendingChanges.takeIf { it > 0 }) { pendingChanges ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
                         stringResource(Res.string.backup_overview_pending),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(state.pendingChanges.toString(), style = MaterialTheme.typography.titleMedium)
+                    Text(pendingChanges.toString(), style = MaterialTheme.typography.titleMedium)
                 }
             }
             val currentIssues = (syncStatus?.conflictCount ?: 0) + reviewableIssueCount
-            if (currentIssues > 0) {
+            Presence(value = currentIssues.takeIf { it > 0 }) { issues ->
                 TextButton(onClick = onReviewIssues, shapes = ButtonDefaults.shapes()) {
-                    Text(pluralStringResource(Res.plurals.backup_overview_conflicts, currentIssues, currentIssues))
+                    Text(pluralStringResource(Res.plurals.backup_overview_conflicts, issues, issues))
                 }
             }
             val earlierIssues = syncStatus?.earlierConflictCount ?: 0
-            if (earlierIssues > 0) {
+            Presence(value = earlierIssues.takeIf { it > 0 }) { issues ->
                 TextButton(onClick = onReviewIssues, shapes = ButtonDefaults.shapes()) {
-                    Text(pluralStringResource(Res.plurals.sync_review_earlier, earlierIssues, earlierIssues))
+                    Text(pluralStringResource(Res.plurals.sync_review_earlier, issues, issues))
                 }
             }
         }

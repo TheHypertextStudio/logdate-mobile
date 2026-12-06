@@ -29,12 +29,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.client.media.audio.download.ModelDownloadStatus
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
 
@@ -98,36 +103,27 @@ internal fun AudioModelStateLabel(
     prominent: Boolean = false,
 ) {
     val reduceMotion by rememberSystemReduceMotion()
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
         val color = audioModelStatusColor(status)
-        if (!reduceMotion && (status == ModelDownloadStatus.Checking || status == ModelDownloadStatus.Extracting)) {
-            LoadingIndicator(modifier = Modifier.size(if (prominent) 40.dp else 24.dp), color = color)
-        } else if (status != ModelDownloadStatus.Idle) {
-            Icon(
-                when (status) {
-                    ModelDownloadStatus.Checking, ModelDownloadStatus.Extracting -> Icons.Rounded.HourglassEmpty
-
-                    ModelDownloadStatus.AwaitingUpdate,
-                    ModelDownloadStatus.CheckFailed,
-                    ModelDownloadStatus.NoNetwork,
-                    ModelDownloadStatus.ServerUnavailable,
-                    ModelDownloadStatus.OutOfStorage,
-                    -> Icons.Rounded.HourglassEmpty
-
-                    ModelDownloadStatus.Completed -> Icons.Rounded.CheckCircle
-
-                    ModelDownloadStatus.ManagedBySystem -> Icons.Rounded.Phonelink
-
-                    ModelDownloadStatus.NotSupported -> Icons.Rounded.Info
-
-                    is ModelDownloadStatus.Failure -> Icons.Rounded.ErrorOutline
-
-                    else -> Icons.Rounded.Download
-                },
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(24.dp),
-            )
+        val isLoading = { shown: ModelDownloadStatus ->
+            !reduceMotion && (shown == ModelDownloadStatus.Checking || shown == ModelDownloadStatus.Extracting)
+        }
+        Presence(value = status.takeIf { it != ModelDownloadStatus.Idle }, axis = PresenceAxis.Horizontal) { shownStatus ->
+            ContentSwap(
+                targetState = shownStatus,
+                contentKey = { if (isLoading(it)) null else audioModelStatusIcon(it) },
+            ) { shown ->
+                if (isLoading(shown)) {
+                    LoadingIndicator(modifier = Modifier.size(if (prominent) 40.dp else 24.dp), color = audioModelStatusColor(shown))
+                } else {
+                    Icon(
+                        audioModelStatusIcon(shown),
+                        contentDescription = null,
+                        tint = audioModelStatusColor(shown),
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
         }
         Text(
             audioModelStatusText(status),
@@ -142,3 +138,25 @@ internal fun AudioModelStateLabel(
         )
     }
 }
+
+private fun audioModelStatusIcon(status: ModelDownloadStatus): ImageVector =
+    when (status) {
+        ModelDownloadStatus.Checking, ModelDownloadStatus.Extracting -> Icons.Rounded.HourglassEmpty
+
+        ModelDownloadStatus.AwaitingUpdate,
+        ModelDownloadStatus.CheckFailed,
+        ModelDownloadStatus.NoNetwork,
+        ModelDownloadStatus.ServerUnavailable,
+        ModelDownloadStatus.OutOfStorage,
+        -> Icons.Rounded.HourglassEmpty
+
+        ModelDownloadStatus.Completed -> Icons.Rounded.CheckCircle
+
+        ModelDownloadStatus.ManagedBySystem -> Icons.Rounded.Phonelink
+
+        ModelDownloadStatus.NotSupported -> Icons.Rounded.Info
+
+        is ModelDownloadStatus.Failure -> Icons.Rounded.ErrorOutline
+
+        else -> Icons.Rounded.Download
+    }
