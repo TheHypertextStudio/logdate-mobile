@@ -339,6 +339,9 @@ jobs:
       - name: Check Home workspace ownership
         run: ./gradlew checkHomeWorkspaceContract
 
+      - name: Check that UI never appears, disappears, or swaps on one frame
+        run: ./gradlew checkComposeVisibilityContract
+
       - name: Check hardcoded Compose literals
         run: ./scripts/check_hardcoded_compose_literals.sh
 
