@@ -3,10 +3,6 @@
 
 package app.logdate.feature.core.restore
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +31,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.client.domain.restore.ArchivePreview
-import app.logdate.feature.core.common.DataTransferArchiveSummary
+import app.logdate.feature.core.common.DataTransferArchiveSummaryCard
 import app.logdate.feature.core.common.DataTransferIntroduction
 import app.logdate.feature.core.common.DataTransferModal
 import app.logdate.feature.core.common.DataTransferSheetScrollContent
@@ -45,6 +41,9 @@ import app.logdate.feature.core.feedback.FeedbackSheet
 import app.logdate.feature.core.feedback.FeedbackTopic
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
@@ -96,9 +95,8 @@ internal fun RestoreBottomSheet(
                     null
                 },
         ) {
-            AnimatedContent(
+            ContentSwap(
                 targetState = restoreState,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
                 contentKey = { it::class },
                 label = "restore-sheet-state",
             ) { state ->
@@ -177,7 +175,7 @@ internal fun RestoreBottomSheet(
                 }
             }
 
-            if (restoreState !is RestoreState.Previewing) {
+            Presence(visible = restoreState !is RestoreState.Previewing) {
                 Spacer(modifier = Modifier.height(Spacing.lg))
             }
         }
@@ -241,8 +239,8 @@ private fun RestoreSourceActions(
         TextButton(onClick = onDismiss, enabled = enabled, shapes = shapes) {
             Text(stringResource(UiRes.string.common_cancel))
         }
-        if (onSelectFolder != null) {
-            OutlinedButton(onClick = onSelectFolder, enabled = enabled, shapes = shapes) {
+        Presence(value = onSelectFolder, axis = PresenceAxis.Horizontal) { selectFolder ->
+            OutlinedButton(onClick = selectFolder, enabled = enabled, shapes = shapes) {
                 Text(stringResource(Res.string.restore_choose_folder))
             }
         }
@@ -306,7 +304,7 @@ internal fun RestorePreviewContent(
 
         Spacer(modifier = Modifier.height(Spacing.lg))
 
-        DataTransferArchiveSummary(
+        DataTransferArchiveSummaryCard(
             fileName = fileName,
             fileDetails = archiveDetails(preview.exportDate.toReadableDateShort(), preview.appVersion),
             countsSummary =
@@ -316,14 +314,13 @@ internal fun RestorePreviewContent(
                     preview.stats.draftCount,
                     preview.stats.mediaCount,
                 ),
-            contained = true,
         )
 
         Spacer(modifier = Modifier.height(Spacing.lg))
 
-        if (preview.hasDrafts || preview.hasMedia) {
+        Presence(visible = preview.hasDrafts || preview.hasMedia) {
             SettingsSection(title = stringResource(Res.string.restore_import_options_label)) {
-                if (preview.hasDrafts) {
+                Presence(visible = preview.hasDrafts) {
                     ToggleSettingsItem(
                         title = stringResource(Res.string.export_category_drafts),
                         description =
@@ -336,7 +333,7 @@ internal fun RestorePreviewContent(
                         onCheckedChange = { onOptionsChanged(options.copy(includeDrafts = it)) },
                     )
                 }
-                if (preview.hasMedia) {
+                Presence(visible = preview.hasMedia) {
                     ToggleSettingsItem(
                         title = stringResource(Res.string.export_category_media),
                         description =
@@ -371,9 +368,11 @@ internal fun RestorePreviewContent(
             )
         }
 
-        if (showActions) {
-            Spacer(modifier = Modifier.height(Spacing.xl))
-            RestorePreviewActions(onConfirmImport, onDismiss)
+        Presence(visible = showActions) {
+            Column {
+                Spacer(modifier = Modifier.height(Spacing.xl))
+                RestorePreviewActions(onConfirmImport, onDismiss)
+            }
         }
     }
 }
