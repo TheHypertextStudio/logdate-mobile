@@ -90,6 +90,10 @@ object OsSurfaceCapture {
     private const val RECORDING_NOTIFICATION_ID = 1001
     private const val DEMO_MODE_ATTEMPTS = 10
     private const val SHADE_ATTEMPTS = 4
+    private const val SHADE_WAIT_MS = 3_000L
+
+    /** A quick settings tile, which the shade shows above notifications and the collapsed status bar never does. */
+    private val SHADE_CONTENT = By.pkg("com.android.systemui").text(Pattern.compile("Wi-Fi|Internet|Bluetooth"))
     private const val RETURN_HOME_STEPS = 6
     private const val LONG_PRESS_HOLD_MS = 1_000L
     private const val TOUCH_FRAME_MS = 16L
@@ -495,9 +499,9 @@ object OsSurfaceCapture {
     fun openNotifications() = openShade("expand-notifications") { device.openNotification() }
 
     /**
-     * Opens the shade and checks that it took focus, asking again through the status bar service if
-     * it did not. A hosted phone emulator's System UI can be busy enough to drop the first request,
-     * which then leaves the test looking for shade content over the app.
+     * Opens the shade and checks that its quick settings row is showing, asking again through the
+     * status bar service if it is not. A hosted phone emulator's System UI can be busy enough to drop
+     * the first request, which then leaves the test looking for shade content over the app.
      */
     private fun openShade(
         command: String,
@@ -505,9 +509,10 @@ object OsSurfaceCapture {
     ) {
         open()
         repeat(SHADE_ATTEMPTS) {
-            device.waitForIdle()
-            Thread.sleep(800L)
-            if (shell("dumpsys window").lineSequence().any { "mCurrentFocus" in it && "NotificationShade" in it }) return
+            if (device.wait(Until.hasObject(SHADE_CONTENT), SHADE_WAIT_MS)) {
+                Thread.sleep(800L)
+                return
+            }
             shell("cmd statusbar $command")
         }
     }
