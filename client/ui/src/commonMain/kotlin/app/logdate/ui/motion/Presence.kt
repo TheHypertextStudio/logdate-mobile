@@ -110,7 +110,7 @@ fun Presence(
     visible: Boolean,
     modifier: Modifier = Modifier,
     axis: PresenceAxis = PresenceAxis.Vertical,
-    label: String = "Presence",
+    label: String = PRESENCE_LABEL,
     content: @Composable AnimatedVisibilityScope.() -> Unit,
 ) {
     val transitions = presenceTransitions(axis)
@@ -123,7 +123,7 @@ fun <T : Any> Presence(
     value: T?,
     modifier: Modifier = Modifier,
     axis: PresenceAxis = PresenceAxis.Vertical,
-    label: String = "Presence",
+    label: String = PRESENCE_LABEL,
     content: @Composable AnimatedVisibilityScope.(T) -> Unit,
 ) {
     val held = rememberHeld(value)
@@ -152,7 +152,7 @@ fun <S> ContentSwap(
     modifier: Modifier = Modifier,
     contentAlignment: Alignment = Alignment.TopStart,
     contentKey: (S) -> Any? = { it },
-    label: String = "ContentSwap",
+    label: String = CONTENT_SWAP_LABEL,
     content: @Composable AnimatedContentScope.(S) -> Unit,
 ) {
     val transform = contentSwapTransform<S>()
@@ -181,3 +181,7 @@ fun <S> contentSwapTransform(): AnimatedContentTransitionScope<S>.() -> ContentT
 
 private const val ENTER_SCALE = 0.92f
 private const val SWAP_SCALE = 0.96f
+
+/** Animation inspector names; never shown to people. */
+private const val PRESENCE_LABEL = "Presence"
+private const val CONTENT_SWAP_LABEL = "ContentSwap"

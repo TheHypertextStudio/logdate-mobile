@@ -93,7 +93,7 @@ fun Screen(state: State, playing: Boolean) {
     /* Text("Block comment") */
     Text(stringResource(Res.string.screen_title))
     Box(Modifier.testTag("screen_title")) {}
-    val alpha by animateFloatAsState(1f, label = "Screen alpha")
+    val alpha by animateFloatAsState(1f, label = "Screen alpha"); Presence(visible = state.ready, label = "Ready banner") {}; ContentSwap(targetState = state.kind, label = "Kind swap") {}
     Napier.d(message = "Screen opened")
     when (state.kind) {
         "PHOTO" -> Text(stringResource(Res.string.photo))
@@ -241,6 +241,8 @@ not_reported "Commented out"
 not_reported "Block comment"
 not_reported "screen_title"
 not_reported "Screen alpha"
+not_reported "Ready banner"
+not_reported "Kind swap"
 not_reported "Screen opened"
 not_reported "PHOTO"
 not_reported "Exported data"
