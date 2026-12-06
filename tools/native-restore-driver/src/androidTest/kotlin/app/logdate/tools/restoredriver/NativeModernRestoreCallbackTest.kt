@@ -1,7 +1,9 @@
 package app.logdate.tools.restoredriver
 
+import android.app.UiAutomation
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.os.UserManager
 import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -43,18 +45,25 @@ class NativeModernRestoreCallbackTest {
                 "-e nativeRestoreRequiredSdkFull 3600001 " +
                 // This test holds UiAutomation for the shell command, so the app's dialog watcher cannot have it.
                 "-e emulatorPlatformDialogs false " +
-                "studio.hypertext.logdate.debug.test/androidx.test.runner.AndroidJUnitRunner"
+                "$APP_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner"
         val output = File(checkNotNull(arguments.getString("additionalTestOutputDir")))
         check(output.isDirectory || output.mkdirs())
         val user = instrumentation.targetContext.getSystemService(UserManager::class.java)
         val platform = JSONObject().put("sdkFull", Build.VERSION.SDK_INT_FULL).put("userUnlockedBeforeSuite", user.isUserUnlocked)
         val platformFile = File(output, "modern-callback-platform.json")
         platformFile.writeText(platform.toString())
+        val automation = instrumentation.uiAutomation
+        // GMD starts this test as boot broadcasts and Play updates begin. On a starved emulator the
+        // app process then misses ActivityManager's startup deadline and the suite reports only
+        // "Process crashed." Verify the APKs ahead of time and start once the CPU has calmed down.
+        listOf(APP_PACKAGE, "$APP_PACKAGE.test").forEach { pkg ->
+            platform.put("verify:$pkg", automation.shell("cmd package compile -m verify -f $pkg").trim())
+        }
+        platform.put("cpuPressureBeforeSuite", automation.awaitQuietCpu())
+        platformFile.writeText(platform.toString())
         val raw =
             try {
-                ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { input ->
-                    input.bufferedReader().readText()
-                }
+                automation.shell(command)
             } finally {
                 platform.put("userUnlockedAfterSuite", user.isUserUnlocked)
                 platformFile.writeText(platform.toString())
@@ -65,7 +74,7 @@ class NativeModernRestoreCallbackTest {
             // A crashed suite prints only "Process crashed." Keep the end of the device log, which has the reason.
             ParcelFileDescriptor
                 .AutoCloseInputStream(
-                    instrumentation.uiAutomation.executeShellCommand("logcat -d -t 20000 -b main,system,crash -v threadtime"),
+                    automation.executeShellCommand("logcat -d -t 20000 -b main,system,crash -v threadtime"),
                 ).use { input -> File(output, "modern-callback-logcat.txt").outputStream().use(input::copyTo) }
         }
         assertTrue(succeeded, "The callback suite must finish successfully")
@@ -97,5 +106,33 @@ class NativeModernRestoreCallbackTest {
             cases.sortedBy { "${it.first}#${it.second}" },
             completed.sortedBy { "${it.first}#${it.second}" },
         )
+    }
+
+    private fun UiAutomation.shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(executeShellCommand(command)).use { input -> input.bufferedReader().readText() }
+
+    /** Returns the 10 s CPU pressure once it stays under [QUIET_CPU_PRESSURE] for three samples, or the last reading at the deadline. */
+    private fun UiAutomation.awaitQuietCpu(): Double {
+        val deadline = SystemClock.elapsedRealtime() + SETTLE_TIMEOUT_MS
+        var quietSamples = 0
+        var pressure: Double
+        do {
+            pressure =
+                Regex("some avg10=([0-9.]+)")
+                    .find(shell("cat /proc/pressure/cpu"))
+                    ?.groupValues
+                    ?.get(1)
+                    ?.toDouble() ?: return -1.0
+            quietSamples = if (pressure < QUIET_CPU_PRESSURE) quietSamples + 1 else 0
+            if (quietSamples == 3) return pressure
+            SystemClock.sleep(2_000)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        return pressure
+    }
+
+    private companion object {
+        const val APP_PACKAGE = "studio.hypertext.logdate.debug"
+        const val QUIET_CPU_PRESSURE = 50.0
+        const val SETTLE_TIMEOUT_MS = 240_000L
     }
 }

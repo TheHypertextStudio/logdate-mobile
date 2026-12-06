@@ -119,6 +119,9 @@ class NativeWorkflowSafety:
         self.assertIn("nativeRestoreRequiredSdkFull 3600001", driver)
         self.assertIn("--no-hidden-api-checks", driver)
         self.assertIn("requireAttestedApks()", driver)
+        # The nested suite starts only after its APKs are verified and the post-boot CPU storm ends.
+        self.assertLess(driver.index("cmd package compile -m verify"), driver.index("automation.shell(command)"))
+        self.assertLess(driver.index("awaitQuietCpu()"), driver.index("automation.shell(command)"))
         self.assertIn("native-modern-callback-driver-cases.json", runner)
         self.assertIn("native-modern-callback-cases.json", runner)
         self.assertIn("--managed-results", runner)
