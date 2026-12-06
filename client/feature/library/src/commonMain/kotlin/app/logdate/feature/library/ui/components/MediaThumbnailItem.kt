@@ -38,6 +38,9 @@ import app.logdate.ui.common.ContextMenuItem
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.common.mediaDragSource
 import app.logdate.ui.common.transitions.TransitionKeys
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.notes.NoteAudioThumbnail
 import app.logdate.ui.notes.NoteMediaImage
 import app.logdate.ui.notes.NoteMediaKind
@@ -138,32 +141,37 @@ fun MediaThumbnailItem(
                     },
                     capturedAt,
                 )
-            if (item.isAudio) {
-                // A recording shows its own waveform and length, not a stock audio-file icon.
-                NoteAudioThumbnail(
-                    mediaRef = item.uri,
-                    durationMs = item.durationMs,
-                    modifier = Modifier.fillMaxSize(),
-                    contentDescription = description,
-                )
-            } else {
-                NoteMediaImage(
-                    mediaRef = item.thumbnailUri ?: item.uri,
-                    kind = if (item.isVideo) NoteMediaKind.Video else NoteMediaKind.Photo,
-                    contentDescription = description,
-                    modifier = Modifier.fillMaxSize(),
-                    compact = true,
-                    showVideoBadge = false,
-                )
+            ContentSwap(targetState = item.isAudio) { isAudio ->
+                if (isAudio) {
+                    // A recording shows its own waveform and length, not a stock audio-file icon.
+                    NoteAudioThumbnail(
+                        mediaRef = item.uri,
+                        durationMs = item.durationMs,
+                        modifier = Modifier.fillMaxSize(),
+                        contentDescription = description,
+                    )
+                } else {
+                    NoteMediaImage(
+                        mediaRef = item.thumbnailUri ?: item.uri,
+                        kind = if (item.isVideo) NoteMediaKind.Video else NoteMediaKind.Photo,
+                        contentDescription = description,
+                        modifier = Modifier.fillMaxSize(),
+                        compact = true,
+                        showVideoBadge = false,
+                    )
+                }
             }
-            if (item.isVideo) {
+            Presence(
+                visible = item.isVideo,
+                modifier = Modifier.align(Alignment.BottomEnd),
+                axis = PresenceAxis.None,
+            ) {
                 Icon(
                     painter = PlatformIcons.playCircle(),
                     contentDescription = stringResource(Res.string.cd_library_video_badge),
                     tint = Color.White,
                     modifier =
                         Modifier
-                            .align(Alignment.BottomEnd)
                             .padding(4.dp)
                             .size(20.dp),
                 )

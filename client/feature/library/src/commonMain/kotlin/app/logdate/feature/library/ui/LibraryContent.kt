@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
@@ -22,17 +20,17 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.library.ui.components.MediaThumbnailGrid
 import app.logdate.ui.common.StatusMessage
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
@@ -78,8 +76,12 @@ fun LibraryPanel(
                 enter = fadeIn(animationSpec = tween(200)),
                 exit = fadeOut(animationSpec = tween(200)),
             ) {
-                Column(Modifier.fillMaxSize()) {
-                    when (state) {
+                ContentSwap(
+                    targetState = state,
+                    modifier = Modifier.fillMaxSize(),
+                    contentKey = { it::class },
+                ) { shownState ->
+                    when (shownState) {
                         is LibraryUiState.Loading -> {
                             // Handled by placeholder above
                         }
@@ -109,7 +111,7 @@ fun LibraryPanel(
 
                         is LibraryUiState.Content -> {
                             MediaThumbnailGrid(
-                                groups = state.groups,
+                                groups = shownState.groups,
                                 onItemClick = onItemClick,
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -168,6 +170,7 @@ private fun LibraryEmptyState(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                         ) {
+                            @StaticBranch(StaticBranchReason.OptionalSlot)
                             if (onRetry != null) {
                                 Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
                                     Text(stringResource(UiRes.string.common_try_again))
@@ -175,6 +178,7 @@ private fun LibraryEmptyState(
                             }
                             // An empty library is where someone looks for photos they already
                             // have, so this is where bringing them in is offered.
+                            @StaticBranch(StaticBranchReason.OptionalSlot)
                             if (onAddPhotos != null) {
                                 FilledTonalButton(
                                     onClick = onAddPhotos,

@@ -12,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.LocalWorkspaceHosted
 import app.logdate.ui.workspace.LocalWorkspaceSearchAction
@@ -59,11 +61,13 @@ fun LibraryScreenContent(
     onAddPhotos: (() -> Unit)? = null,
 ) {
     val openSearch = LocalWorkspaceSearchAction.current ?: onOpenSearch
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     if (!LocalWorkspaceHosted.current) {
         WorkspaceSearchActionScope(stringResource(Res.string.search_library), openSearch)
     }
     WorkspacePanel(modifier, containment = PanelContainment.Collection) {
         Column(Modifier.fillMaxSize()) {
+            @StaticBranch(StaticBranchReason.OptionalSlot)
             if (onOpenPostcards != null) {
                 AssistChip(
                     onClick = onOpenPostcards,
