@@ -39,6 +39,9 @@ import app.logdate.feature.postcards.model.ElementTransform
 import app.logdate.feature.postcards.model.InkTool
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.feature.postcards.model.ShapeKind
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import coil3.compose.AsyncImage
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.caveat_regular
@@ -81,25 +84,30 @@ fun CanvasRenderer(
                     isSelected = element.id == selectedElementId,
                     onTap = { onElementTap?.invoke(element.id) },
                 ) {
-                    when (element) {
-                        is CanvasElement.Photo -> {
-                            PhotoElementRenderer(element, viewportOffset)
-                        }
+                    ContentSwap(
+                        targetState = element,
+                        contentKey = { it::class },
+                    ) { shownElement ->
+                        when (shownElement) {
+                            is CanvasElement.Photo -> {
+                                PhotoElementRenderer(shownElement, viewportOffset)
+                            }
 
-                        is CanvasElement.Text -> {
-                            TextElementRenderer(element)
-                        }
+                            is CanvasElement.Text -> {
+                                TextElementRenderer(shownElement)
+                            }
 
-                        is CanvasElement.Ink -> {
-                            InkElementRenderer(element)
-                        }
+                            is CanvasElement.Ink -> {
+                                InkElementRenderer(shownElement)
+                            }
 
-                        is CanvasElement.Shape -> {
-                            ShapeElementRenderer(element)
-                        }
+                            is CanvasElement.Shape -> {
+                                ShapeElementRenderer(shownElement)
+                            }
 
-                        is CanvasElement.Sticker -> {
-                            StickerElementRenderer(element, stickerUriMap)
+                            is CanvasElement.Sticker -> {
+                                StickerElementRenderer(shownElement, stickerUriMap)
+                            }
                         }
                     }
                 }
@@ -124,7 +132,12 @@ private fun ElementWrapper(
                 .clickable(onClick = onTap),
     ) {
         content()
-        if (isSelected) {
+        // The offset sits on the presence so it scales in place around the element, not the canvas origin.
+        Presence(
+            visible = isSelected,
+            modifier = Modifier.offset { canvasOffset(element.transform) },
+            axis = PresenceAxis.None,
+        ) {
             SelectionChrome(element)
         }
     }
@@ -143,7 +156,6 @@ private fun SelectionChrome(element: CanvasElement) {
     Box(
         modifier =
             Modifier
-                .offset { canvasOffset(transform) }
                 .graphicsLayer {
                     rotationZ = transform.rotation
                     scaleX = transform.scaleX
@@ -452,33 +464,37 @@ private fun StickerElementRenderer(
     val transform = element.transform
     val imageUri = stickerUriMap[element.stickerRef]
 
-    if (imageUri != null) {
-        AsyncImage(
-            model = imageUri,
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier =
-                Modifier
-                    .offset { canvasOffset(transform) }
-                    .size(STICKER_RENDER_SIZE.dp)
-                    .graphicsLayer {
-                        rotationZ = transform.rotation
-                        scaleX = transform.scaleX
-                        scaleY = transform.scaleY
-                    },
-        )
-    } else {
-        Box(
-            modifier =
-                Modifier
-                    .offset { canvasOffset(transform) }
-                    .size(STICKER_RENDER_SIZE.dp)
-                    .graphicsLayer {
-                        rotationZ = transform.rotation
-                        scaleX = transform.scaleX
-                        scaleY = transform.scaleY
-                    },
-        )
+    ContentSwap(
+        targetState = imageUri,
+        modifier = Modifier.offset { canvasOffset(transform) },
+        contentKey = { it != null },
+    ) { uri ->
+        if (uri != null) {
+            AsyncImage(
+                model = uri,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier =
+                    Modifier
+                        .size(STICKER_RENDER_SIZE.dp)
+                        .graphicsLayer {
+                            rotationZ = transform.rotation
+                            scaleX = transform.scaleX
+                            scaleY = transform.scaleY
+                        },
+            )
+        } else {
+            Box(
+                modifier =
+                    Modifier
+                        .size(STICKER_RENDER_SIZE.dp)
+                        .graphicsLayer {
+                            rotationZ = transform.rotation
+                            scaleX = transform.scaleX
+                            scaleY = transform.scaleY
+                        },
+            )
+        }
     }
 }
 
