@@ -26,6 +26,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import app.logdate.client.repository.account.BlueskySignInState
 import app.logdate.client.sync.SyncStatus
 import app.logdate.ui.common.FilledTextField
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.step.StepHeroIcon
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepPrimaryButton
@@ -53,14 +55,69 @@ fun BlueskySignInContent(
     modifier: Modifier = Modifier,
     syncStatus: SyncStatus? = null,
 ) {
-    if (stage is BlueskySignInState.AccountDetails || ui.creatingAccount) {
-        accountSetupContent()
-        return
+    ContentSwap(
+        targetState = ui to stage,
+        contentKey = { (u, s) -> blueskyScreen(u, s) },
+        label = "BlueskySignInScreen",
+    ) { (u, s) ->
+        when (blueskyScreen(u, s)) {
+            BlueskyScreen.AccountSetup -> {
+                accountSetupContent()
+            }
+
+            BlueskyScreen.InitialSync -> {
+                InitialSyncProgressScreen(u.initialSync, syncStatus, modifier)
+            }
+
+            BlueskyScreen.SignIn -> {
+                BlueskySignInStep(
+                    ui = u,
+                    stage = s,
+                    onHandleChange = onHandleChange,
+                    onStart = onStart,
+                    onConfirm = onConfirm,
+                    onAdopt = onAdopt,
+                    onRestart = onRestart,
+                    onCancel = onCancel,
+                    modifier = modifier,
+                )
+            }
+        }
     }
-    if (stage is BlueskySignInState.Complete && ui.initialSync != InitialSyncStatus.NotStarted) {
-        InitialSyncProgressScreen(ui.initialSync, syncStatus, modifier)
-        return
+}
+
+private enum class BlueskyScreen { AccountSetup, InitialSync, SignIn }
+
+private fun blueskyScreen(
+    ui: BlueskySignInUiState,
+    stage: BlueskySignInState,
+): BlueskyScreen =
+    when {
+        stage is BlueskySignInState.AccountDetails || ui.creatingAccount -> {
+            BlueskyScreen.AccountSetup
+        }
+
+        stage is BlueskySignInState.Complete && ui.initialSync != InitialSyncStatus.NotStarted -> {
+            BlueskyScreen.InitialSync
+        }
+
+        else -> {
+            BlueskyScreen.SignIn
+        }
     }
+
+@Composable
+private fun BlueskySignInStep(
+    ui: BlueskySignInUiState,
+    stage: BlueskySignInState,
+    onHandleChange: (String) -> Unit,
+    onStart: () -> Unit,
+    onConfirm: () -> Unit,
+    onAdopt: () -> Unit,
+    onRestart: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     StepScaffold(
         title = stringResource(blueskyTitle(ui, stage)),
         supportingText = blueskyDescription(ui, stage)?.let { stringResource(it) },
@@ -70,9 +127,9 @@ fun BlueskySignInContent(
         actions = { BlueskyActions(ui, stage, onStart, onConfirm, onAdopt, onRestart) },
     ) {
         val failure = (stage as? BlueskySignInState.Failed)?.reason ?: ui.failure
-        if (failure != null) {
+        Presence(value = failure?.let { it to stage }) { (f, s) ->
             Text(
-                stringResource(blueskyFailure(failure, stage)),
+                stringResource(blueskyFailure(f, s)),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -89,31 +146,58 @@ private fun BlueskyFields(
     onHandleChange: (String) -> Unit,
     onStart: () -> Unit,
 ) {
-    if (!ui.availabilityResolved || stage is BlueskySignInState.Working || stage is BlueskySignInState.Complete) {
-        LoadingIndicator()
-        return
-    }
-    if (!ui.available) return
-    when (stage) {
-        BlueskySignInState.Idle, is BlueskySignInState.Failed -> {
-            FilledTextField(
-                value = ui.handle,
-                onValueChange = onHandleChange,
-                singleLine = true,
-                enabled = !ui.busy,
-                label = { Text(stringResource(Res.string.bluesky_handle)) },
-                supportingText = { Text(stringResource(Res.string.bluesky_handle_hint)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (ui.handle.isNotBlank() && !ui.busy) onStart() }),
-                modifier = Modifier.fillMaxWidth().testTag("bluesky_handle"),
-            )
+    ContentSwap(
+        targetState = ui to stage,
+        contentKey = { (u, s) -> blueskyField(u, s) },
+        label = "BlueskyFields",
+    ) { (u, s) ->
+        when (blueskyField(u, s)) {
+            BlueskyField.Loading -> {
+                LoadingIndicator()
+            }
+
+            BlueskyField.Handle -> {
+                FilledTextField(
+                    value = u.handle,
+                    onValueChange = onHandleChange,
+                    singleLine = true,
+                    enabled = !u.busy,
+                    label = { Text(stringResource(Res.string.bluesky_handle)) },
+                    supportingText = { Text(stringResource(Res.string.bluesky_handle_hint)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (u.handle.isNotBlank() && !u.busy) onStart() }),
+                    modifier = Modifier.fillMaxWidth().testTag("bluesky_handle"),
+                )
+            }
+
+            BlueskyField.None -> {}
         }
-
-        is BlueskySignInState.AccountDetails -> {}
-
-        else -> {}
     }
 }
+
+private enum class BlueskyField { Loading, Handle, None }
+
+private fun blueskyField(
+    ui: BlueskySignInUiState,
+    stage: BlueskySignInState,
+): BlueskyField =
+    when {
+        !ui.availabilityResolved || stage is BlueskySignInState.Working || stage is BlueskySignInState.Complete -> {
+            BlueskyField.Loading
+        }
+
+        !ui.available -> {
+            BlueskyField.None
+        }
+
+        stage == BlueskySignInState.Idle || stage is BlueskySignInState.Failed -> {
+            BlueskyField.Handle
+        }
+
+        else -> {
+            BlueskyField.None
+        }
+    }
 
 @Composable
 private fun BlueskyActions(
@@ -124,42 +208,75 @@ private fun BlueskyActions(
     onAdopt: () -> Unit,
     onRestart: () -> Unit,
 ) {
-    if (!ui.availabilityResolved || !ui.available) return
-    when (stage) {
-        BlueskySignInState.Idle, is BlueskySignInState.Failed -> {
-            StepPrimaryButton(
-                stringResource(Res.string.bluesky_continue),
-                onStart,
-                busy = ui.busy,
-                enabled = ui.handle.isNotBlank(),
-                modifier = Modifier.testTag("bluesky_start"),
-            )
-        }
+    ContentSwap(
+        targetState = ui to stage,
+        contentKey = { (u, s) -> blueskyAction(u, s) },
+        label = "BlueskyActions",
+    ) { (u, s) ->
+        when (blueskyAction(u, s)) {
+            BlueskyAction.Start -> {
+                StepPrimaryButton(
+                    stringResource(Res.string.bluesky_continue),
+                    onStart,
+                    busy = u.busy,
+                    enabled = u.handle.isNotBlank(),
+                    modifier = Modifier.testTag("bluesky_start"),
+                )
+            }
 
-        BlueskySignInState.ConfirmPasskey -> {
-            StepPrimaryButton(
-                stringResource(Res.string.bluesky_confirm_passkey),
-                onConfirm,
-                busy = ui.busy,
-                modifier = Modifier.testTag("bluesky_confirm"),
-            )
-        }
+            BlueskyAction.Confirm -> {
+                StepPrimaryButton(
+                    stringResource(Res.string.bluesky_confirm_passkey),
+                    onConfirm,
+                    busy = u.busy,
+                    modifier = Modifier.testTag("bluesky_confirm"),
+                )
+            }
 
-        is BlueskySignInState.LocalDataConsent -> {
-            if (!stage.requiresNewSignIn) {
-                StepPrimaryButton(stringResource(Res.string.bluesky_consent_action), onAdopt, busy = ui.busy)
-            } else {
+            BlueskyAction.Adopt -> {
+                StepPrimaryButton(stringResource(Res.string.bluesky_consent_action), onAdopt, busy = u.busy)
+            }
+
+            BlueskyAction.Restart -> {
                 BlueskyRestart(onRestart)
             }
-        }
 
-        is BlueskySignInState.DeviceApproval, BlueskySignInState.AwaitingBrowser -> {
-            BlueskyRestart(onRestart)
+            BlueskyAction.None -> {}
         }
-
-        else -> {}
     }
 }
+
+private enum class BlueskyAction { Start, Confirm, Adopt, Restart, None }
+
+private fun blueskyAction(
+    ui: BlueskySignInUiState,
+    stage: BlueskySignInState,
+): BlueskyAction =
+    when {
+        !ui.availabilityResolved || !ui.available -> {
+            BlueskyAction.None
+        }
+
+        stage == BlueskySignInState.Idle || stage is BlueskySignInState.Failed -> {
+            BlueskyAction.Start
+        }
+
+        stage == BlueskySignInState.ConfirmPasskey -> {
+            BlueskyAction.Confirm
+        }
+
+        stage is BlueskySignInState.LocalDataConsent -> {
+            if (!stage.requiresNewSignIn) BlueskyAction.Adopt else BlueskyAction.Restart
+        }
+
+        stage is BlueskySignInState.DeviceApproval || stage == BlueskySignInState.AwaitingBrowser -> {
+            BlueskyAction.Restart
+        }
+
+        else -> {
+            BlueskyAction.None
+        }
+    }
 
 @Composable
 private fun BlueskyRestart(onRestart: () -> Unit) {

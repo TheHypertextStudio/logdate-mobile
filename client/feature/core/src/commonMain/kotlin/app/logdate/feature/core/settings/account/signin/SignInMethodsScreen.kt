@@ -46,6 +46,10 @@ import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.formatting.LocalToday
 import app.logdate.ui.common.formatting.asRelativeDate
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -231,7 +235,7 @@ fun SignInMethodsContent(
                                 onRemove = { pendingRemoval = passkey },
                             )
                         }
-                        if (state.canAddPasskey) {
+                        Presence(visible = state.canAddPasskey) {
                             AddPasskeyItem(
                                 isAdding = state.isAddingPasskey,
                                 enabled = !state.isBusy,
@@ -288,8 +292,8 @@ private fun PasskeyItem(
         headlineContent = { Text(name) },
         supportingContent = {
             val dates = passkeyDates(passkey)
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                failure?.let { Text(stringResource(it.message), color = MaterialTheme.colorScheme.error) }
+            Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+                Presence(value = failure) { Text(stringResource(it.message), color = MaterialTheme.colorScheme.error) }
                 Text(
                     text =
                         if (passkey.canRemove) {
@@ -306,23 +310,36 @@ private fun PasskeyItem(
             }
         },
         trailingContent = {
-            when {
-                isRemoving -> {
-                    LoadingIndicator(modifier = Modifier.size(24.dp))
+            val trailing =
+                when {
+                    isRemoving -> PasskeyTrailing.REMOVING
+                    passkey.canRemove -> PasskeyTrailing.REMOVE
+                    else -> null
                 }
+            Presence(value = trailing, axis = PresenceAxis.None) { shownTrailing ->
+                ContentSwap(targetState = shownTrailing, contentAlignment = Alignment.Center, label = "passkey_trailing") { kind ->
+                    when (kind) {
+                        PasskeyTrailing.REMOVING -> {
+                            LoadingIndicator(modifier = Modifier.size(24.dp))
+                        }
 
-                passkey.canRemove -> {
-                    IconButton(onClick = onRemove, enabled = enabled) {
-                        Icon(
-                            Icons.Outlined.Delete,
-                            contentDescription = stringResource(Res.string.sign_in_methods_remove_passkey_action, name),
-                        )
+                        PasskeyTrailing.REMOVE -> {
+                            IconButton(onClick = onRemove, enabled = enabled) {
+                                Icon(
+                                    Icons.Outlined.Delete,
+                                    contentDescription = stringResource(Res.string.sign_in_methods_remove_passkey_action, name),
+                                )
+                            }
+                        }
                     }
                 }
             }
         },
     )
 }
+
+/** What sits at the end of a passkey's row: progress while it is removed, or the way to remove it. */
+private enum class PasskeyTrailing { REMOVING, REMOVE }
 
 @Composable
 private fun passkeyDates(passkey: PasskeyRow): String {
@@ -364,10 +381,12 @@ private fun AddPasskeyItem(
         title = stringResource(if (isAdding) Res.string.sign_in_methods_adding_passkey else Res.string.sign_in_methods_add_passkey),
         description = stringResource(failure?.message ?: Res.string.sign_in_methods_add_passkey_description),
         leadingContent = {
-            if (isAdding) {
-                LoadingIndicator(modifier = Modifier.size(24.dp))
-            } else {
-                Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            ContentSwap(targetState = isAdding, contentAlignment = Alignment.Center, label = "add_passkey_mark") { adding ->
+                if (adding) {
+                    LoadingIndicator(modifier = Modifier.size(24.dp))
+                } else {
+                    Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }
             }
         },
         onClick = onClick,
@@ -426,7 +445,7 @@ private fun LoadFailed(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
     ) {
         Text(stringResource(Res.string.sign_in_methods_load_failed_title), style = MaterialTheme.typography.titleMedium)
         Text(
@@ -441,7 +460,7 @@ private fun LoadFailed(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (reason != SignInMethodsLoadError.NOT_SIGNED_IN) {
+        Presence(visible = reason != SignInMethodsLoadError.NOT_SIGNED_IN) {
             FilledTonalButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_retry)) }
         }
     }

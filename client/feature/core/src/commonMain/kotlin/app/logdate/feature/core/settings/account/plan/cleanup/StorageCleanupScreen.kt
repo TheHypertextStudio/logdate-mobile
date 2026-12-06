@@ -46,6 +46,10 @@ import app.logdate.client.domain.storage.StoredKind
 import app.logdate.feature.core.settings.ui.formatByteSize
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsGridScaffold
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.LocalLogDateHaptics
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
@@ -128,7 +132,11 @@ fun StorageCleanupContent(
         maxContentWidth = MAX_CONTENT_WIDTH,
         itemSpacing = if (isPictures) Spacing.xs else Spacing.sm,
         modifier = Modifier.testTag(STORAGE_CLEANUP_ROOT_TAG),
-        bottomBar = { if (ready != null) CleanupBar(ready, onDelete = { confirming = true }, actions = actions) },
+        bottomBar = {
+            Presence(value = ready, axis = PresenceAxis.None) { shownReady ->
+                CleanupBar(shownReady, onDelete = { confirming = true }, actions = actions)
+            }
+        },
     ) {
         when {
             ready == null -> {
@@ -150,6 +158,8 @@ fun StorageCleanupContent(
                         haptics.detentTick()
                         actions.onToggle(item.id)
                     }
+                    // The kind is the page itself, fixed for as long as it is open, and it also picks the grid's columns.
+                    @StaticBranch(StaticBranchReason.LayoutStructure)
                     if (isPictures) {
                         PictureTile(
                             item = item,
@@ -173,11 +183,11 @@ fun StorageCleanupContent(
         }
     }
 
-    if (confirming && ready != null && ready.selected.isNotEmpty()) {
+    (ready?.takeIf { confirming && it.selected.isNotEmpty() })?.let { shownReady ->
         ConfirmDelete(
             kind = kind,
-            count = ready.selected.size,
-            bytes = ready.selectedBytes,
+            count = shownReady.selected.size,
+            bytes = shownReady.selectedBytes,
             onConfirm = {
                 confirming = false
                 haptics.confirmDestruction()
@@ -219,7 +229,7 @@ private fun Summary(
                 .semantics(mergeDescendants = true) { heading() }
                 .testTag(STORAGE_CLEANUP_SUMMARY_TAG),
     ) {
-        if (state.totalBytes > 0) {
+        Presence(visible = state.totalBytes > 0) {
             val arrive = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
             val leave = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
             // The figure counts down as things are deleted.

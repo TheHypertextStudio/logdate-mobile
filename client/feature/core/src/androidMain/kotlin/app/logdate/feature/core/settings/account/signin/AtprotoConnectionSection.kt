@@ -13,6 +13,8 @@ import app.logdate.feature.core.settings.ui.dialogs.DangerConfirmationDialog
 import app.logdate.shared.model.AtprotoConnectionState
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 
 /** Account authorization belongs beside the existing sign-in methods, without owning journal access. */
@@ -69,7 +71,7 @@ fun AtprotoConnectionSection(
 
     SettingsSection(title = stringResource(R.string.account_connection_title), modifier = Modifier.padding(horizontal = Spacing.lg)) {
         SimpleSettingsItem(title = statusTitle, description = connectionDescription(state), action = {})
-        if (snapshot != null) {
+        Presence(visible = snapshot != null) {
             SimpleSettingsItem(
                 title = stringResource(actionTitle),
                 description =

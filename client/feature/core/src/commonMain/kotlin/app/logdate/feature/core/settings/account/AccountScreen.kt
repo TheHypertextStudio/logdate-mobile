@@ -58,6 +58,10 @@ import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.account_delete_row_description
@@ -184,86 +188,91 @@ fun AccountContent(
     }
 
     val title = stringResource(Res.string.account_title)
-    when (state) {
-        AccountUiState.Loading -> {
-            SettingsScaffold(title = title, onBack = destinations.onBack, snackbarHostState = snackbarHostState) {
-                item {
-                    Box(modifier = Modifier.fillMaxWidth().padding(Spacing.xl), contentAlignment = Alignment.Center) {
-                        LoadingIndicator()
+    ContentSwap(targetState = state, contentKey = { it::class }, label = "account_content") { shownState ->
+        when (shownState) {
+            AccountUiState.Loading -> {
+                SettingsScaffold(title = title, onBack = destinations.onBack, snackbarHostState = snackbarHostState) {
+                    item {
+                        Box(modifier = Modifier.fillMaxWidth().padding(Spacing.xl), contentAlignment = Alignment.Center) {
+                            LoadingIndicator()
+                        }
                     }
                 }
             }
-        }
 
-        AccountUiState.SignedOut -> {
-            SettingsScaffold(title = title, onBack = destinations.onBack, snackbarHostState = snackbarHostState) {
-                item { SignedOutPrompt(destinations) }
+            AccountUiState.SignedOut -> {
+                SettingsScaffold(title = title, onBack = destinations.onBack, snackbarHostState = snackbarHostState) {
+                    item { SignedOutPrompt(destinations) }
+                }
             }
-        }
 
-        is AccountUiState.SignedIn -> {
-            FoldableBookLayout(
-                modifier = Modifier.fillMaxSize(),
-                minPaneWidth = 320.dp,
-                startPane = {
-                    Column(
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-                    ) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.headlineSmall,
-                            modifier = Modifier.padding(horizontal = Spacing.lg),
-                        )
-                        AccountHeaderCard(state.header, onEditProfile = destinations.onProfile)
-                        SignInAndRecoverySection(state, destinations, onOpenEmailVerification)
-                    }
-                },
-                endPane = {
-                    Column(
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-                    ) {
-                        HostingAndSessionSections(state, destinations, showPlan = showPlan, onSignOut = askToSignOut)
-                    }
-                },
-                standardContent = {
-                    SettingsScaffold(title = title, onBack = destinations.onBack, snackbarHostState = snackbarHostState) {
-                        item { AccountHeaderCard(state.header, onEditProfile = destinations.onProfile) }
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-                                SignInAndRecoverySection(state, destinations, onOpenEmailVerification)
-                                HostingAndSessionSections(state, destinations, showPlan = showPlan, onSignOut = askToSignOut)
+            is AccountUiState.SignedIn -> {
+                FoldableBookLayout(
+                    modifier = Modifier.fillMaxSize(),
+                    minPaneWidth = 320.dp,
+                    startPane = {
+                        Column(
+                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                        ) {
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.padding(horizontal = Spacing.lg),
+                            )
+                            AccountHeaderCard(shownState.header, onEditProfile = destinations.onProfile)
+                            SignInAndRecoverySection(shownState, destinations, onOpenEmailVerification)
+                        }
+                    },
+                    endPane = {
+                        Column(
+                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                        ) {
+                            HostingAndSessionSections(shownState, destinations, showPlan = showPlan, onSignOut = askToSignOut)
+                        }
+                    },
+                    standardContent = {
+                        SettingsScaffold(title = title, onBack = destinations.onBack, snackbarHostState = snackbarHostState) {
+                            item { AccountHeaderCard(shownState.header, onEditProfile = destinations.onProfile) }
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                                    SignInAndRecoverySection(shownState, destinations, onOpenEmailVerification)
+                                    HostingAndSessionSections(shownState, destinations, showPlan = showPlan, onSignOut = askToSignOut)
+                                }
                             }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
         }
     }
 
     val signedIn = state as? AccountUiState.SignedIn
-    if (confirmSignOut && signedIn != null) {
+    (signedIn.takeIf { confirmSignOut })?.let { confirming ->
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
             title = { Text(stringResource(Res.string.account_sign_out_dialog_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Text(stringResource(Res.string.account_sign_out_confirm_message, signedIn.server.displayName()))
-                    when (val watch = signedIn.watch) {
-                        WatchAtSignOut.None -> {}
+                Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+                    Text(stringResource(Res.string.account_sign_out_confirm_message, confirming.server.displayName()))
+                    // The watch check finishes after the dialog opens, so its line arrives without a jump.
+                    ContentSwap(targetState = confirming.watch, contentKey = { it::class }, label = "account_sign_out_watch") { watch ->
+                        when (watch) {
+                            WatchAtSignOut.None -> {}
 
-                        WatchAtSignOut.Synced -> {
-                            Text(stringResource(Res.string.account_sign_out_watch_synced))
-                        }
+                            WatchAtSignOut.Synced -> {
+                                Text(stringResource(Res.string.account_sign_out_watch_synced))
+                            }
 
-                        is WatchAtSignOut.Unsent -> {
-                            val count = watch.count
-                            Text(pluralStringResource(Res.plurals.account_sign_out_watch_unsent, count, count))
-                        }
+                            is WatchAtSignOut.Unsent -> {
+                                val count = watch.count
+                                Text(pluralStringResource(Res.plurals.account_sign_out_watch_unsent, count, count))
+                            }
 
-                        WatchAtSignOut.Unknown -> {
-                            Text(stringResource(Res.string.account_sign_out_watch_unknown))
+                            WatchAtSignOut.Unknown -> {
+                                Text(stringResource(Res.string.account_sign_out_watch_unknown))
+                            }
                         }
                     }
                 }
@@ -315,14 +324,14 @@ private fun AccountHeaderCard(
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
             Text(
                 text = header.displayName,
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            header.username?.let {
+            Presence(value = header.username) {
                 Text(
                     text = stringResource(Res.string.username_handle, it),
                     style = MaterialTheme.typography.bodyMedium,
@@ -377,15 +386,21 @@ private fun SignInAndRecoverySection(
                     },
                 ),
             icon = {
-                if (state.hasRecoveryPhrase == false || state.accountRecoveryNeedsAttention) {
-                    Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                } else {
-                    Icon(Icons.Outlined.Password, contentDescription = null)
+                ContentSwap(
+                    targetState = state.hasRecoveryPhrase == false || state.accountRecoveryNeedsAttention,
+                    contentAlignment = Alignment.Center,
+                    label = "account_recovery_icon",
+                ) { needsAttention ->
+                    if (needsAttention) {
+                        Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    } else {
+                        Icon(Icons.Outlined.Password, contentDescription = null)
+                    }
                 }
             },
             onClick = destinations.onRecoveryPhrase,
         )
-        state.email?.let { email -> EmailItem(email, onOpenEmailVerification) }
+        Presence(value = state.email) { email -> EmailItem(email, onOpenEmailVerification) }
     }
 }
 
@@ -407,7 +422,7 @@ private fun HostingAndSessionSections(
             onClick = destinations.onHosting,
         )
         // Plans belong to LogDate Cloud. Another provider's terms are its own.
-        if (showPlan && state.server.isLogDateCloud) {
+        Presence(visible = showPlan && state.server.isLogDateCloud) {
             SettingsNavigationItem(
                 title = stringResource(Res.string.cloud_plan_title),
                 description = stringResource(Res.string.cloud_plan_row_description),
@@ -425,7 +440,9 @@ private fun HostingAndSessionSections(
             onClick = onSignOut,
             enabled = !state.isSigningOut,
             action = {
-                if (state.isSigningOut) LoadingIndicator(modifier = Modifier.size(24.dp))
+                Presence(visible = state.isSigningOut, axis = PresenceAxis.None) {
+                    LoadingIndicator(modifier = Modifier.size(24.dp))
+                }
             },
         )
         SettingsNavigationItem(
@@ -449,20 +466,22 @@ private fun EmailItem(
             email.isVerified -> stringResource(Res.string.account_email_verified, email.address)
             else -> stringResource(Res.string.account_email_not_verified, email.address)
         }
-    if (email.canVerify) {
-        SettingsNavigationItem(
-            title = stringResource(Res.string.account_email_title),
-            description = description,
-            icon = { Icon(Icons.Outlined.MailOutline, contentDescription = null) },
-            onClick = onOpenEmailVerification,
-        )
-    } else {
-        SimpleSettingsItem(
-            title = stringResource(Res.string.account_email_title),
-            description = description,
-            leadingContent = { Icon(Icons.Outlined.MailOutline, contentDescription = null) },
-            action = {},
-        )
+    ContentSwap(targetState = email.canVerify, label = "account_email_row") { canVerify ->
+        if (canVerify) {
+            SettingsNavigationItem(
+                title = stringResource(Res.string.account_email_title),
+                description = description,
+                icon = { Icon(Icons.Outlined.MailOutline, contentDescription = null) },
+                onClick = onOpenEmailVerification,
+            )
+        } else {
+            SimpleSettingsItem(
+                title = stringResource(Res.string.account_email_title),
+                description = description,
+                leadingContent = { Icon(Icons.Outlined.MailOutline, contentDescription = null) },
+                action = {},
+            )
+        }
     }
 }
 

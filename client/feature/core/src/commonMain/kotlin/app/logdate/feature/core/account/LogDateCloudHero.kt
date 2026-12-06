@@ -78,7 +78,7 @@ fun LogDateCloudHero(
                 rotation = 4f,
                 lift = 0.5f,
                 look = look * 5f,
-            ) { DayOnADevice(wide = true) }
+            ) { DayOnAWideDevice() }
             PaperPiece(
                 x = -66f,
                 y = 10f,
@@ -89,7 +89,7 @@ fun LogDateCloudHero(
                 rotation = -6f,
                 lift = 0.9f,
                 look = look * 9f,
-            ) { DayOnADevice(wide = false) }
+            ) { DayOnANarrowDevice() }
             Box(
                 modifier =
                     Modifier
@@ -111,30 +111,34 @@ fun LogDateCloudHero(
 private const val HERO_WIDTH = 300f
 private const val HERO_HEIGHT = 208f
 
-/** One day as it appears in LogDate: its date, a photo, a few words and a voice note. */
+/** One day as it appears in LogDate on a wide screen: its date beside a photo and a few words. */
 @Composable
-private fun DayOnADevice(wide: Boolean) {
+private fun DayOnAWideDevice() {
     val colors = MaterialTheme.colorScheme
     val line = colors.outlineVariant
-    if (wide) {
-        Row(Modifier.fillMaxSize().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(34.dp, 38.dp).background(colors.tertiaryContainer, RoundedCornerShape(9.dp)))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Box(Modifier.fillMaxWidth().height(52.dp).background(colors.primaryContainer, RoundedCornerShape(8.dp)))
-                Box(Modifier.fillMaxWidth(0.9f).height(6.dp).background(line, CircleShape))
-                Box(Modifier.fillMaxWidth(0.6f).height(6.dp).background(line, CircleShape))
-            }
-        }
-    } else {
-        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Box(Modifier.size(26.dp, 30.dp).background(colors.tertiaryContainer, RoundedCornerShape(8.dp)))
-            Box(Modifier.fillMaxWidth().height(50.dp).background(colors.primaryContainer, RoundedCornerShape(8.dp)))
+    Row(Modifier.fillMaxSize().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(34.dp, 38.dp).background(colors.tertiaryContainer, RoundedCornerShape(9.dp)))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Box(Modifier.fillMaxWidth().height(52.dp).background(colors.primaryContainer, RoundedCornerShape(8.dp)))
             Box(Modifier.fillMaxWidth(0.9f).height(6.dp).background(line, CircleShape))
             Box(Modifier.fillMaxWidth(0.6f).height(6.dp).background(line, CircleShape))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Box(Modifier.size(12.dp).background(colors.primary, CircleShape))
-                Box(Modifier.width(44.dp).height(6.dp).background(colors.primary.copy(alpha = 0.45f), CircleShape))
-            }
+        }
+    }
+}
+
+/** One day as it appears in LogDate on a phone: its date, a photo, a few words and a voice note. */
+@Composable
+private fun DayOnANarrowDevice() {
+    val colors = MaterialTheme.colorScheme
+    val line = colors.outlineVariant
+    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Box(Modifier.size(26.dp, 30.dp).background(colors.tertiaryContainer, RoundedCornerShape(8.dp)))
+        Box(Modifier.fillMaxWidth().height(50.dp).background(colors.primaryContainer, RoundedCornerShape(8.dp)))
+        Box(Modifier.fillMaxWidth(0.9f).height(6.dp).background(line, CircleShape))
+        Box(Modifier.fillMaxWidth(0.6f).height(6.dp).background(line, CircleShape))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Box(Modifier.size(12.dp).background(colors.primary, CircleShape))
+            Box(Modifier.width(44.dp).height(6.dp).background(colors.primary.copy(alpha = 0.45f), CircleShape))
         }
     }
 }

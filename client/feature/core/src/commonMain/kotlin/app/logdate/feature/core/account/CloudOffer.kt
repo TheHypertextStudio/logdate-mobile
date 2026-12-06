@@ -24,6 +24,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
 import app.logdate.ui.theme.FirstLaunchTheme
@@ -93,7 +96,7 @@ internal fun CloudOfferCard(
                 .testTag(CLOUD_OFFER_TAG)
                 .background(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.shapes.extraLarge)
                 .padding(Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
     ) {
         Text(
             text =
@@ -113,7 +116,7 @@ internal fun CloudOfferCard(
             style = MaterialTheme.typography.bodyMedium,
             color = ink.copy(alpha = 0.86f),
         )
-        if (onSeePlans != null) {
+        Presence(value = onSeePlans) { seePlans ->
             Text(
                 text = stringResource(Res.string.cloud_offer_see_plans),
                 style = MaterialTheme.typography.labelLarge,
@@ -122,7 +125,7 @@ internal fun CloudOfferCard(
                 modifier =
                     Modifier
                         .testTag(CLOUD_OFFER_PLANS_TAG)
-                        .clickable(role = Role.Button, onClick = onSeePlans)
+                        .clickable(role = Role.Button, onClick = seePlans)
                         .padding(top = Spacing.sm, bottom = Spacing.xs),
             )
         }
@@ -215,14 +218,14 @@ private fun CloudPlan(
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Text(name, style = MaterialTheme.typography.titleLarge, color = ink)
-            if (status != null) {
+            Presence(value = status, axis = PresenceAxis.Horizontal) { label ->
                 Text(
-                    text = status,
+                    text = label,
                     style = MaterialTheme.typography.labelMedium,
                     color = if (highlighted) colors.onPrimary else colors.onSurfaceVariant,
                     modifier =

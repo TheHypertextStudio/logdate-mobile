@@ -32,6 +32,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.step.StepHeroIcon
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepPrimaryButton
@@ -147,9 +150,9 @@ fun CloudAccountSignInContent(
                     onClick = onSignIn,
                     busy = isSigningIn,
                 )
-                if (onContinueWithBluesky != null) {
+                Presence(value = onContinueWithBluesky) { continueWithBluesky ->
                     FilledTonalButton(
-                        onClick = onContinueWithBluesky,
+                        onClick = continueWithBluesky,
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !isSigningIn,
                         shapes = ButtonDefaults.shapes(),
@@ -157,9 +160,9 @@ fun CloudAccountSignInContent(
                         Text(stringResource(Res.string.bluesky_continue))
                     }
                 }
-                if (onSignInWithGoogle != null) {
+                Presence(value = onSignInWithGoogle) { signInWithGoogle ->
                     FilledTonalButton(
-                        onClick = onSignInWithGoogle,
+                        onClick = signInWithGoogle,
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !isSigningIn,
                         shapes = ButtonDefaults.shapes(),
@@ -176,7 +179,7 @@ fun CloudAccountSignInContent(
                     null
                 },
         ) {
-            errorMessage?.let { message ->
+            Presence(value = errorMessage) { message ->
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
@@ -215,31 +218,31 @@ private fun LegalLinksRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.CenterHorizontally),
+        horizontalArrangement = PresenceArrangement.spacedBy(Spacing.md, Alignment.CenterHorizontally),
     ) {
-        if (onPrivacyPolicy != null) {
+        Presence(value = onPrivacyPolicy, axis = PresenceAxis.Horizontal) { openPrivacyPolicy ->
             Text(
                 text = stringResource(Res.string.privacy_policy),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
                 textDecoration = TextDecoration.Underline,
-                modifier = Modifier.clickable(onClick = onPrivacyPolicy),
+                modifier = Modifier.clickable(onClick = openPrivacyPolicy),
             )
         }
-        if (onPrivacyPolicy != null && onTermsOfService != null) {
+        Presence(visible = onPrivacyPolicy != null && onTermsOfService != null, axis = PresenceAxis.Horizontal) {
             Text(
                 text = stringResource(Res.string.text_4),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (onTermsOfService != null) {
+        Presence(value = onTermsOfService, axis = PresenceAxis.Horizontal) { openTermsOfService ->
             Text(
                 text = stringResource(Res.string.terms_of_service),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
                 textDecoration = TextDecoration.Underline,
-                modifier = Modifier.clickable(onClick = onTermsOfService),
+                modifier = Modifier.clickable(onClick = openTermsOfService),
             )
         }
     }

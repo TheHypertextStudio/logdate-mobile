@@ -57,6 +57,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.FilledTextField
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepProgress
 import app.logdate.ui.step.StepScaffold
@@ -151,7 +153,7 @@ fun PasskeyAccountCreationFinalContent(
                 editEnabled = !isCreatingAccount && detailsEditable,
             )
 
-            if (!isPasskeySupported) {
+            Presence(visible = !isPasskeySupported) {
                 NoticeCard(
                     icon = Icons.Default.Warning,
                     title = stringResource(Res.string.passkeys_not_supported),
@@ -159,7 +161,7 @@ fun PasskeyAccountCreationFinalContent(
                 )
             }
 
-            errorMessage?.let { error ->
+            Presence(value = errorMessage) { error ->
                 ErrorBanner(message = error, onDismiss = onClearError)
             }
         }
@@ -215,9 +217,9 @@ private fun AccountIdentityCard(
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             )
-            if (username.isNotBlank()) {
+            Presence(value = username.takeIf { it.isNotBlank() }) { name ->
                 Text(
-                    text = "@$username",
+                    text = "@$name",
                     // Usernames are Latin-script identifiers; in right-to-left layouts the "@" must stay first.
                     style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

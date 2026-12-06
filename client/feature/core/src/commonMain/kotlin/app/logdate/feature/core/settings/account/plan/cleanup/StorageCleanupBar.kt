@@ -3,13 +3,11 @@
 
 package app.logdate.feature.core.settings.account.plan.cleanup
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +51,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.core.settings.ui.formatByteSize
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.platform.LocalLogDateHaptics
 import app.logdate.ui.theme.Spacing
 import kotlinx.coroutines.delay
@@ -90,8 +90,8 @@ internal fun CleanupBar(
     if (content != null) last = content
     val shown = last
 
-    if (content is BarContent.Freed) {
-        LaunchedEffect(content) {
+    LaunchedEffect(content) {
+        if (content is BarContent.Freed) {
             haptics.saveSucceeded()
             delay(RESULT_SHOWN_MILLIS)
             actions.onResultShown()
@@ -121,16 +121,12 @@ internal fun CleanupBar(
                 shadowElevation = BAR_ELEVATION,
                 modifier = Modifier.widthIn(max = BAR_MAX_WIDTH).fillMaxWidth().testTag(STORAGE_CLEANUP_BAR_TAG),
             ) {
-                val appear = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-                val vanish = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-                AnimatedContent(
-                    targetState = shown is BarContent.Freed,
-                    transitionSpec = { fadeIn(appear) togetherWith fadeOut(vanish) },
-                ) { freed ->
-                    when {
-                        freed && shown is BarContent.Freed -> FreedLine(shown)
-                        shown is BarContent.Choosing -> ChoosingLine(shown, state.deleting, onDelete, actions.onClearSelection)
-                        else -> Box(Modifier.heightIn(min = BAR_MIN_HEIGHT))
+                // Each line keeps its own words while it fades, so the choosing line never empties as the result arrives.
+                ContentSwap(targetState = shown, contentKey = { it is BarContent.Freed }, label = "storage_cleanup_bar") { line ->
+                    when (line) {
+                        is BarContent.Freed -> FreedLine(line)
+                        is BarContent.Choosing -> ChoosingLine(line, state.deleting, onDelete, actions.onClearSelection)
+                        null -> Box(Modifier.heightIn(min = BAR_MIN_HEIGHT))
                     }
                 }
             }
@@ -185,9 +181,9 @@ private fun ChoosingLine(
                     content.bytes > 0 -> formatByteSize(content.bytes)
                     else -> null
                 }
-            if (detail != null) {
+            Presence(value = detail) { shownDetail ->
                 Text(
-                    text = detail,
+                    text = shownDetail,
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (content.failed > 0) colors.error else LocalContentColor.current.copy(alpha = CLEANUP_QUIET_INK),
                     maxLines = 1,
@@ -202,13 +198,15 @@ private fun ChoosingLine(
             modifier = Modifier.heightIn(min = TOUCH_TARGET).testTag(STORAGE_CLEANUP_DELETE_TAG),
             shapes = ButtonDefaults.shapes(),
         ) {
-            if (deleting) {
-                LoadingIndicator(
-                    modifier = Modifier.size(PROGRESS_SIZE),
-                    color = LocalContentColor.current,
-                )
-            } else {
-                Text(stringResource(Res.string.storage_cleanup_delete))
+            ContentSwap(targetState = deleting, contentAlignment = Alignment.Center, label = "storage_cleanup_delete") { busy ->
+                if (busy) {
+                    LoadingIndicator(
+                        modifier = Modifier.size(PROGRESS_SIZE),
+                        color = LocalContentColor.current,
+                    )
+                } else {
+                    Text(stringResource(Res.string.storage_cleanup_delete))
+                }
             }
         }
     }

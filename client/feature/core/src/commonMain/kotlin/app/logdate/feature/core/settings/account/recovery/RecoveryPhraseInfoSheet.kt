@@ -41,6 +41,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.PlatformSheet
 import app.logdate.ui.theme.Spacing
 import io.github.aakira.napier.Napier
@@ -112,7 +114,7 @@ internal fun RecoveryPhraseInfoSheet(onDismiss: () -> Unit) {
                     )
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                 TextButton(
                     onClick = {
                         linkFailed = false
@@ -131,7 +133,7 @@ internal fun RecoveryPhraseInfoSheet(onDismiss: () -> Unit) {
                     Text(stringResource(Res.string.recovery_phrase_policy), modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
                     Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
-                if (linkFailed) {
+                Presence(visible = linkFailed) {
                     Text(
                         stringResource(Res.string.recovery_phrase_link_failed),
                         style = MaterialTheme.typography.bodySmall,
