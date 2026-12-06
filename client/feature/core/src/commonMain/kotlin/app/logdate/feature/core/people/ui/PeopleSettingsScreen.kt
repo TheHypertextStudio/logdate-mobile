@@ -34,6 +34,8 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.people_browse_description
@@ -123,16 +125,16 @@ fun PeopleSettingsContent(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             ) {
                 PeopleDescription()
-                if (uiState.contactImportAvailable) {
+                Presence(visible = uiState.contactImportAvailable) {
                     ContactImportCard(
                         isImporting = uiState.isImporting,
                         onImportAllContacts = onImportAllContacts,
                     )
                 }
-                uiState.notice?.let { notice ->
+                Presence(value = uiState.notice) { notice ->
                     PeopleNoticeCard(
                         notice = notice,
                         onDismiss = onDismissMessage,
@@ -235,7 +237,7 @@ private fun PeopleListRows(
             onClick = onBrowsePeople,
             enabled = uiState.totalPeopleCount > 0,
         )
-        if (uiState.pendingReviewCount > 0) {
+        Presence(visible = uiState.pendingReviewCount > 0) {
             SettingsNavigationItem(
                 title = stringResource(Res.string.people_review_label),
                 description =
@@ -267,7 +269,7 @@ private fun ContactImportCard(
                 Modifier
                     .fillMaxWidth()
                     .padding(Spacing.md),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         ) {
             Text(
                 text = stringResource(Res.string.people_import_title),
@@ -290,7 +292,7 @@ private fun ContactImportCard(
                     modifier = Modifier.padding(start = Spacing.sm),
                 )
             }
-            if (isImporting) {
+            Presence(visible = isImporting) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically,

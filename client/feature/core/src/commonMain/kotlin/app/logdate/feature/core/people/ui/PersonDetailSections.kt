@@ -24,6 +24,11 @@ import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.notes.NoteThumbnail
 import app.logdate.ui.notes.noteWords
 import app.logdate.ui.theme.Spacing
@@ -77,13 +82,13 @@ internal fun PersonIdentity(
                 Modifier
                     .fillMaxWidth()
                     .padding(Spacing.md),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
         ) {
             Text(
                 text = person.name,
                 style = MaterialTheme.typography.headlineSmall,
             )
-            person.relationshipLabel?.let { relationship ->
+            Presence(value = person.relationshipLabel) { relationship ->
                 Text(
                     text = relationship,
                     style = MaterialTheme.typography.titleMedium,
@@ -95,13 +100,13 @@ internal fun PersonIdentity(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (person.aliases.isNotEmpty()) {
+            Presence(value = person.aliases.takeIf { it.isNotEmpty() }) { aliases ->
                 Text(
-                    text = stringResource(Res.string.person_aliases_label, person.aliases.joinToString()),
+                    text = stringResource(Res.string.person_aliases_label, aliases.joinToString()),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            person.notes?.let { notes ->
+            Presence(value = person.notes) { notes ->
                 Text(
                     text = notes,
                     style = MaterialTheme.typography.bodyMedium,
@@ -125,16 +130,21 @@ internal fun PersonEntries(
         title = stringResource(Res.string.person_detail_linked_entries),
         modifier = modifier,
     ) {
-        if (entries.isEmpty()) {
-            SimpleSettingsItem(
-                title = stringResource(Res.string.person_detail_no_linked_entries),
-                description = null,
-                action = {},
-            )
-            return@SettingsSection
-        }
-        entries.forEach { entry ->
-            PersonEntryRow(entry = entry, onOpenEntry = onOpenEntry)
+        ContentSwap(targetState = entries, contentKey = { it.isEmpty() }, label = "PersonEntries") { shown ->
+            if (shown.isEmpty()) {
+                SimpleSettingsItem(
+                    title = stringResource(Res.string.person_detail_no_linked_entries),
+                    description = null,
+                    action = {},
+                )
+            } else {
+                // The section's own row gap, kept while the empty row and the entries swap.
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    shown.forEach { entry ->
+                        PersonEntryRow(entry = entry, onOpenEntry = onOpenEntry)
+                    }
+                }
+            }
         }
     }
 }
@@ -151,6 +161,7 @@ private fun PersonEntryRow(
     val title = words ?: date
     val description = if (words != null) date else entry.creationTimestamp.dateAndClockTime()
     val thumbnail: @Composable () -> Unit = { NoteThumbnail(entry, size = 40.dp, shape = RoundedCornerShape(8.dp)) }
+    @StaticBranch(StaticBranchReason.OptionalSlot)
     if (onOpenEntry == null) {
         SimpleSettingsItem(
             title = title,
@@ -180,20 +191,25 @@ internal fun PersonEvents(
         title = stringResource(Res.string.person_detail_linked_events),
         modifier = modifier,
     ) {
-        if (events.isEmpty()) {
-            SimpleSettingsItem(
-                title = stringResource(Res.string.person_detail_no_linked_events),
-                description = null,
-                action = {},
-            )
-            return@SettingsSection
-        }
-        events.forEach { event ->
-            SimpleSettingsItem(
-                title = event.title,
-                description = null,
-                action = {},
-            )
+        ContentSwap(targetState = events, contentKey = { it.isEmpty() }, label = "PersonEvents") { shown ->
+            if (shown.isEmpty()) {
+                SimpleSettingsItem(
+                    title = stringResource(Res.string.person_detail_no_linked_events),
+                    description = null,
+                    action = {},
+                )
+            } else {
+                // The section's own row gap, kept while the empty row and the events swap.
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    shown.forEach { event ->
+                        SimpleSettingsItem(
+                            title = event.title,
+                            description = null,
+                            action = {},
+                        )
+                    }
+                }
+            }
         }
     }
 }

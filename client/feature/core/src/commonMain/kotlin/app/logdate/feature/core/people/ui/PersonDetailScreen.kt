@@ -28,6 +28,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.people_title
@@ -101,27 +105,34 @@ fun PersonDetailContent(
         minPaneWidth = 320.dp,
         startPane = {
             PersonPane {
-                if (person == null) {
-                    PersonStatus(isLoading = uiState.isLoading, modifier = sectionModifier)
-                    return@PersonPane
+                ContentSwap(targetState = person, contentKey = { it == null }, label = "PersonDetail") { shown ->
+                    if (shown == null) {
+                        PersonStatus(isLoading = uiState.isLoading, modifier = sectionModifier)
+                    } else {
+                        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
+                            PersonIdentity(person = shown, modifier = sectionModifier)
+                            Presence(value = uiState.notice) { notice ->
+                                PeopleNoticeCard(notice = notice, onDismiss = onDismissNotice, modifier = sectionModifier)
+                            }
+                            RemovePersonButton(
+                                enabled = !uiState.isRemoving,
+                                onClick = { confirmingRemoval = true },
+                                modifier = sectionModifier,
+                            )
+                        }
+                    }
                 }
-                PersonIdentity(person = person, modifier = sectionModifier)
-                uiState.notice?.let { notice ->
-                    PeopleNoticeCard(notice = notice, onDismiss = onDismissNotice, modifier = sectionModifier)
-                }
-                RemovePersonButton(
-                    enabled = !uiState.isRemoving,
-                    onClick = { confirmingRemoval = true },
-                    modifier = sectionModifier,
-                )
             }
         },
         endPane = {
             PersonPane {
-                if (person == null) return@PersonPane
-                PersonEntries(entries = uiState.linkedEntries, onOpenEntry = onOpenEntry, modifier = sectionModifier)
-                if (uiState.showEvents) {
-                    PersonEvents(events = uiState.linkedEvents, modifier = sectionModifier)
+                Presence(visible = person != null) {
+                    Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
+                        PersonEntries(entries = uiState.linkedEntries, onOpenEntry = onOpenEntry, modifier = sectionModifier)
+                        Presence(visible = uiState.showEvents) {
+                            PersonEvents(events = uiState.linkedEvents, modifier = sectionModifier)
+                        }
+                    }
                 }
             }
         },
@@ -157,9 +168,9 @@ fun PersonDetailContent(
         },
     )
 
-    if (confirmingRemoval && person != null) {
+    (person?.takeIf { confirmingRemoval })?.let { removing ->
         RemovePersonDialog(
-            name = person.name,
+            name = removing.name,
             onConfirm = {
                 confirmingRemoval = false
                 onRemove()
