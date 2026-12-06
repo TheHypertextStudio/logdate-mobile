@@ -65,6 +65,10 @@ import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.transcription.TranscriptionRepository
 import app.logdate.client.repository.user.UserStateRepository
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -76,6 +80,9 @@ import org.koin.android.ext.android.inject
 
 private const val LOAD_MORE_THRESHOLD = 10
 private const val SEARCH_THRESHOLD = 8
+
+/** What the memory setup shows below its banner. */
+private enum class SetupMode { Loading, Empty, Choices }
 
 class FixedMemoryWidgetConfigActivity : SecureWidgetConfigActivity() {
     override val widgetSetupTarget = WidgetSetupTarget.PINNED_MEMORY
@@ -162,99 +169,129 @@ private fun FixedMemorySetup(
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp)) {
                 WidgetSetupRecoveryBanner(recoveryState, onManageStorage)
-                if (state.isLoading) {
-                    Spacer(Modifier.weight(1f))
-                } else if (state.loadedCount == 0) {
-                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        WidgetSetupPreview(FixedMemoryWidget(displayPreview), displayPreview)
+                val setupMode =
+                    when {
+                        state.isLoading -> SetupMode.Loading
+                        state.loadedCount == 0 -> SetupMode.Empty
+                        else -> SetupMode.Choices
                     }
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(28.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ) {
-                        Text(stringResource(R.string.widget_config_fixed_memory_empty), modifier = Modifier.padding(16.dp))
-                    }
-                } else {
-                    WidgetSetupPreview(FixedMemoryWidget(displayPreview), displayPreview)
-                    if (state.loadedCount > SEARCH_THRESHOLD || state.query.isNotEmpty()) {
-                        Spacer(Modifier.height(20.dp))
-                        TextField(
-                            value = state.query,
-                            onValueChange = onSearch,
-                            placeholder = { Text(stringResource(R.string.widget_config_fixed_memory_search)) },
-                            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                            singleLine = true,
-                            shape = RoundedCornerShape(28.dp),
-                            colors =
-                                TextFieldDefaults.colors(
-                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    focusedIndicatorColor = Color.Transparent,
-                                    unfocusedIndicatorColor = Color.Transparent,
-                                ),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(top = 20.dp, bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        if (visibleChoices.isEmpty()) {
-                            item(key = "no-matches") {
-                                Text(
-                                    stringResource(R.string.widget_config_fixed_memory_no_matches),
-                                    modifier = Modifier.padding(16.dp),
-                                )
+                ContentSwap(targetState = setupMode, modifier = Modifier.fillMaxWidth().weight(1f)) { mode ->
+                    when (mode) {
+                        SetupMode.Loading -> {
+                            Spacer(Modifier.fillMaxSize())
+                        }
+
+                        SetupMode.Empty -> {
+                            Column(Modifier.fillMaxSize()) {
+                                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                                    WidgetSetupPreview(FixedMemoryWidget(displayPreview), displayPreview)
+                                }
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(28.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                ) {
+                                    Text(stringResource(R.string.widget_config_fixed_memory_empty), modifier = Modifier.padding(16.dp))
+                                }
                             }
                         }
-                        items(visibleChoices, key = { it.note.uid.toString() }) { choice ->
-                            val note = choice.note
-                            val content = choice.content
-                            val rowTranscript = choice.transcript
-                            val thumbnail by produceState<ImageBitmap?>(null, content.imageUri) {
-                                value =
-                                    content.imageUri?.let { uri ->
-                                        withContext(Dispatchers.IO) { loadScaledThumbnail(context, uri)?.asImageBitmap() }
-                                    }
-                            }
-                            WidgetSetupChoice(
-                                selected = selected?.note?.uid == note.uid,
-                                onClick = { onSelect(note) },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    val loadedThumbnail = thumbnail
-                                    if (loadedThumbnail != null) {
-                                        Image(
-                                            bitmap = loadedThumbnail,
-                                            contentDescription = null,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)),
+
+                        SetupMode.Choices -> {
+                            Column(Modifier.fillMaxSize()) {
+                                WidgetSetupPreview(FixedMemoryWidget(displayPreview), displayPreview)
+                                Presence(visible = state.loadedCount > SEARCH_THRESHOLD || state.query.isNotEmpty()) {
+                                    Column {
+                                        Spacer(Modifier.height(20.dp))
+                                        TextField(
+                                            value = state.query,
+                                            onValueChange = onSearch,
+                                            placeholder = { Text(stringResource(R.string.widget_config_fixed_memory_search)) },
+                                            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                                            singleLine = true,
+                                            shape = RoundedCornerShape(28.dp),
+                                            colors =
+                                                TextFieldDefaults.colors(
+                                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                                    focusedIndicatorColor = Color.Transparent,
+                                                    unfocusedIndicatorColor = Color.Transparent,
+                                                ),
+                                            modifier = Modifier.fillMaxWidth(),
                                         )
-                                    } else {
-                                        val icon =
-                                            when (content.kind) {
-                                                WidgetEntryKind.AUDIO -> Icons.Rounded.Mic
-                                                WidgetEntryKind.TEXT -> Icons.AutoMirrored.Rounded.Notes
-                                                else -> Icons.Rounded.PhotoLibrary
+                                    }
+                                }
+                                LazyColumn(
+                                    state = listState,
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(top = 20.dp, bottom = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    if (visibleChoices.isEmpty()) {
+                                        item(key = "no-matches") {
+                                            Text(
+                                                stringResource(R.string.widget_config_fixed_memory_no_matches),
+                                                modifier = Modifier.padding(16.dp),
+                                            )
+                                        }
+                                    }
+                                    items(visibleChoices, key = { it.note.uid.toString() }) { choice ->
+                                        val note = choice.note
+                                        val content = choice.content
+                                        val rowTranscript = choice.transcript
+                                        val thumbnail by produceState<ImageBitmap?>(null, content.imageUri) {
+                                            value =
+                                                content.imageUri?.let { uri ->
+                                                    withContext(Dispatchers.IO) { loadScaledThumbnail(context, uri)?.asImageBitmap() }
+                                                }
+                                        }
+                                        WidgetSetupChoice(
+                                            selected = selected?.note?.uid == note.uid,
+                                            onClick = { onSelect(note) },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = PresenceArrangement.spacedBy(12.dp),
+                                            ) {
+                                                ContentSwap(
+                                                    targetState = thumbnail,
+                                                    contentAlignment = Alignment.Center,
+                                                    contentKey = { it != null },
+                                                ) { loadedThumbnail ->
+                                                    if (loadedThumbnail != null) {
+                                                        Image(
+                                                            bitmap = loadedThumbnail,
+                                                            contentDescription = null,
+                                                            contentScale = ContentScale.Crop,
+                                                            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)),
+                                                        )
+                                                    } else {
+                                                        val icon =
+                                                            when (content.kind) {
+                                                                WidgetEntryKind.AUDIO -> Icons.Rounded.Mic
+                                                                WidgetEntryKind.TEXT -> Icons.AutoMirrored.Rounded.Notes
+                                                                else -> Icons.Rounded.PhotoLibrary
+                                                            }
+                                                        Icon(
+                                                            imageVector = icon,
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(32.dp),
+                                                        )
+                                                    }
+                                                }
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(content.summary.ifBlank { rowTranscript ?: content.dateIso }, maxLines = 2)
+                                                    Text(
+                                                        LocalDate.parse(content.dateIso).formatForDisplay(context),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                    )
+                                                }
+                                                Presence(visible = selected?.note?.uid == note.uid, axis = PresenceAxis.Horizontal) {
+                                                    Icon(Icons.Rounded.CheckCircle, contentDescription = null)
+                                                }
                                             }
-                                        Icon(
-                                            imageVector = icon,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(32.dp),
-                                        )
+                                        }
                                     }
-                                    Column(Modifier.weight(1f)) {
-                                        Text(content.summary.ifBlank { rowTranscript ?: content.dateIso }, maxLines = 2)
-                                        Text(
-                                            LocalDate.parse(content.dateIso).formatForDisplay(context),
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
-                                    }
-                                    if (selected?.note?.uid == note.uid) Icon(Icons.Rounded.CheckCircle, contentDescription = null)
                                 }
                             }
                         }

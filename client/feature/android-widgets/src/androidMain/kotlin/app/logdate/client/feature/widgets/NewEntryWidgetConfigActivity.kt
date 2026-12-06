@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import app.logdate.client.media.MediaManager
 import app.logdate.client.repository.user.UserStateRepository
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -201,9 +202,11 @@ private fun NewEntrySetup(
                         }
                     }
                 }
-                if (!hasAccess) {
-                    Spacer(Modifier.height(16.dp))
-                    TextButton(onClick = { launcher.launch(permissions) }) { Text(stringResource(R.string.widget_config_allow_photos)) }
+                Presence(visible = !hasAccess) {
+                    Column {
+                        Spacer(Modifier.height(16.dp))
+                        TextButton(onClick = { launcher.launch(permissions) }) { Text(stringResource(R.string.widget_config_allow_photos)) }
+                    }
                 }
                 Spacer(Modifier.height(20.dp))
                 Button(onClick = { onDone(shape) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {

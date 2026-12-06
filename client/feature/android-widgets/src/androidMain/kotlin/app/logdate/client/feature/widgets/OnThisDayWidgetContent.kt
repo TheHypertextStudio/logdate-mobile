@@ -52,6 +52,8 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import app.logdate.client.media.storage.androidMediaFileResolver
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import java.io.FileInputStream
 import java.io.InputStream
 import java.util.Locale
@@ -65,6 +67,7 @@ internal fun OnThisDayWidgetContent(
     photoShape: PhotoWidgetShape = PhotoWidgetShape.SYSTEM,
 ) {
     GlanceTheme {
+        @StaticBranch(StaticBranchReason.Platform)
         when (state) {
             is OnThisDayWidgetState.HasMemory -> MemoryContent(state)
             is OnThisDayWidgetState.FixedMemory -> FixedMemoryContent(state)
@@ -228,6 +231,7 @@ private fun MemoryCard(
     // ImageProvider(Bitmap) instead of ImageProvider(Uri) because file:// URIs cannot
     // be shared with the launcher process via RemoteViews.setImageViewUri().
     val thumbnailBitmap = thumbnailUri?.let { loadScaledThumbnail(context, it) }
+    @StaticBranch(StaticBranchReason.Platform)
     if (thumbnailBitmap != null) {
         PinnedPrintCard(thumbnailBitmap, summary, dateFormatted, launchIntent)
         return
@@ -250,6 +254,7 @@ private fun MemoryCard(
                     modifier = GlanceModifier.width(22.dp),
                 )
             }
+            @StaticBranch(StaticBranchReason.Platform)
             if (audioUri != null && noteId != null) {
                 Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
                     Box(
@@ -446,6 +451,7 @@ private fun PhotoPromptContent(
     val context = LocalContext.current
     val writeIntent = createWidgetLaunchIntent(context, newEntry = true, photoUri = state.photoUri)
     val bitmap = loadScaledThumbnail(context, state.photoUri)
+    @StaticBranch(StaticBranchReason.Platform)
     if (bitmap == null) {
         PhotoUnavailableContent()
         return

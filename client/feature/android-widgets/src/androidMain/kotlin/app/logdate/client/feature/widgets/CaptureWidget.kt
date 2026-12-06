@@ -24,6 +24,8 @@ import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 
 /**
  * The public capture action, the same one launcher shortcuts and Quick Settings tiles send. This
@@ -137,6 +139,7 @@ private fun CaptureWidgetContent() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CaptureWidgetButton.entries.forEachIndexed { index, button ->
+            @StaticBranch(StaticBranchReason.Platform)
             if (index > 0) Spacer(GlanceModifier.width(10.dp))
             val diameter = if (button == CaptureWidgetButton.Record) center else side
             Box(
