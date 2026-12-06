@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.foldable.rememberWindowOrigin
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.workspace.AdaptiveWorkspaceLayout
 import app.logdate.ui.workspace.PanelContainment
 import app.logdate.ui.workspace.WorkspacePanel
@@ -41,6 +43,7 @@ fun SearchWorkspaceLayout(
     val (origin, originModifier) = rememberWindowOrigin()
     BoxWithConstraints(modifier.then(originModifier)) {
         val panels = planSearchPanels(maxWidth, maxHeight, foldable, origin, direction)
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         when (panels) {
             SearchPanels.ResultsOnly -> {
                 Column(Modifier.fillMaxSize()) {

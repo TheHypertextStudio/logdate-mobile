@@ -46,6 +46,12 @@ import app.logdate.client.repository.search.SearchResultPreview
 import app.logdate.client.repository.search.key
 import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.focusableWithRing
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.search.rememberSearchHighlightStyle
 import app.logdate.ui.search.toUniversalSearchResultUiState
 import app.logdate.ui.theme.Spacing
@@ -209,40 +215,49 @@ private fun SearchPreview(
     placeMap: (@Composable (String, Double, Double, Modifier) -> Unit)?,
 ) {
     Column(Modifier.fillMaxSize().testTag(SEARCH_PREVIEW_TAG)) {
-        when (selection) {
-            null -> {
-                Text(stringResource(Res.string.search_preview_empty), modifier = Modifier.padding(Spacing.lg))
-            }
-
-            is SearchSelection.Day -> {
-                if (dayPreview != null) {
-                    dayPreview(selection.date, selection.highlight)
-                } else {
-                    DaySummary(
-                        selection.date,
-                        groups.days
-                            .firstOrNull { it.date == selection.date }
-                            ?.results
-                            .orEmpty(),
-                        onOpenResult,
-                        onOpenDay,
-                    )
+        ContentSwap(
+            targetState = selection,
+            modifier = Modifier.fillMaxSize(),
+            contentKey = { it?.let { shown -> shown::class } },
+            label = "SearchPreview",
+        ) { shown ->
+            when (shown) {
+                null -> {
+                    Text(stringResource(Res.string.search_preview_empty), modifier = Modifier.padding(Spacing.lg))
                 }
-            }
 
-            is SearchSelection.Result -> {
-                (groups.topMatches + groups.collections).firstOrNull { it.key == selection.key }?.let { result ->
-                    LaunchedEffect(result.key) {
-                        if (result.key in previews) return@LaunchedEffect
-                        try {
-                            loadPreview(result.key)?.let { previews[result.key] = it }
-                        } catch (error: CancellationException) {
-                            throw error
-                        } catch (error: Exception) {
-                            Napier.w("Could not load the preview of ${result.key}", error)
-                        }
+                is SearchSelection.Day -> {
+                    @StaticBranch(StaticBranchReason.OptionalSlot)
+                    if (dayPreview != null) {
+                        dayPreview(shown.date, shown.highlight)
+                    } else {
+                        DaySummary(
+                            shown.date,
+                            groups.days
+                                .firstOrNull { it.date == shown.date }
+                                ?.results
+                                .orEmpty(),
+                            onOpenResult,
+                            onOpenDay,
+                        )
                     }
-                    ResultSummary(result, details[result.key], previews[result.key], actions, placeMap)
+                }
+
+                is SearchSelection.Result -> {
+                    val selectedResult = (groups.topMatches + groups.collections).firstOrNull { it.key == shown.key }
+                    Presence(value = selectedResult) { result ->
+                        LaunchedEffect(result.key) {
+                            if (result.key in previews) return@LaunchedEffect
+                            try {
+                                loadPreview(result.key)?.let { previews[result.key] = it }
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (error: Exception) {
+                                Napier.w("Could not load the preview of ${result.key}", error)
+                            }
+                        }
+                        ResultSummary(result, details[result.key], previews[result.key], actions, placeMap)
+                    }
                 }
             }
         }
@@ -305,92 +320,93 @@ private fun ResultSummary(
             else -> null
         }
     Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.lg),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg), verticalAlignment = Alignment.CenterVertically) {
             Cover(result.contentType, cover, state.typeIcon, stringResource(state.typeLabelKey), size = 96.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs), modifier = Modifier.weight(1f)) {
+            Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs), modifier = Modifier.weight(1f)) {
                 Text(
                     state.contentText,
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.testTag(SEARCH_PREVIEW_TITLE_TAG),
                 )
-                if (period != null) {
+                Presence(value = period) { shownPeriod ->
                     Text(
-                        period,
+                        shownPeriod,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag(SEARCH_PREVIEW_PERIOD_TAG),
                     )
-                } else if (!supporting.isNullOrBlank()) {
-                    Text(supporting, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Presence(value = supporting?.takeIf { period == null && it.isNotBlank() }) { shownSupporting ->
+                    Text(shownSupporting, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            if (result.contentType != SearchContentType.PLACE) {
+        Row(horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+            Presence(visible = result.contentType != SearchContentType.PLACE, axis = PresenceAxis.Horizontal) {
                 Button(onClick = { actions.onResultClick(result) }, modifier = Modifier.testTag(SEARCH_PREVIEW_OPEN_TAG)) {
                     Text(stringResource(Res.string.search_preview_open))
                 }
             }
-            when (result.contentType) {
-                SearchContentType.PLACE -> {
-                    FilledTonalButton(
-                        onClick = { actions.onTogglePlace(result.uid) },
-                        modifier = Modifier.testTag(SEARCH_PREVIEW_NARROW_TAG),
-                    ) {
-                        Text(stringResource(Res.string.search_preview_narrow_place))
-                    }
+            val narrowType = result.contentType.takeIf { it == SearchContentType.PLACE || it == SearchContentType.PERSON }
+            Presence(value = narrowType, axis = PresenceAxis.Horizontal) { type ->
+                FilledTonalButton(
+                    onClick = {
+                        if (type == SearchContentType.PLACE) actions.onTogglePlace(result.uid) else actions.onTogglePerson(result.uid)
+                    },
+                    modifier = Modifier.testTag(SEARCH_PREVIEW_NARROW_TAG),
+                ) {
+                    Text(
+                        stringResource(
+                            if (type == SearchContentType.PLACE) {
+                                Res.string.search_preview_narrow_place
+                            } else {
+                                Res.string.search_preview_narrow_person
+                            },
+                        ),
+                    )
                 }
-
-                SearchContentType.PERSON -> {
-                    FilledTonalButton(
-                        onClick = { actions.onTogglePerson(result.uid) },
-                        modifier = Modifier.testTag(SEARCH_PREVIEW_NARROW_TAG),
-                    ) {
-                        Text(stringResource(Res.string.search_preview_narrow_person))
-                    }
-                }
-
-                else -> {}
             }
         }
-        when (preview) {
-            is SearchResultPreview.Journal -> {
-                JournalPreviewBody(preview, zone)
-            }
+        Presence(value = preview) { present ->
+            ContentSwap(targetState = present, contentKey = { it::class }, label = "SearchResultPreview") { shownPreview ->
+                when (shownPreview) {
+                    is SearchResultPreview.Journal -> {
+                        JournalPreviewBody(shownPreview, zone)
+                    }
 
-            is SearchResultPreview.Rewind -> {
-                RewindPreviewBody(preview)
-            }
+                    is SearchResultPreview.Rewind -> {
+                        RewindPreviewBody(shownPreview)
+                    }
 
-            is SearchResultPreview.Place -> {
-                ActivityPreviewBody(
-                    activity = preview.activity,
-                    entries = preview.recentEntries,
-                    entriesTitle = stringResource(Res.string.search_preview_recent_entries),
-                    zone = zone,
-                    onOpenEntry = { actions.onOpenDay(it.asEntryResult()) },
-                    map =
-                        (detail as? SearchResultDetail.Place)?.let { place ->
-                            placeMap?.let { map -> { map(state.contentText.text, place.latitude, place.longitude, Modifier) } }
-                        },
-                )
-            }
+                    is SearchResultPreview.Place -> {
+                        ActivityPreviewBody(
+                            activity = shownPreview.activity,
+                            entries = shownPreview.recentEntries,
+                            entriesTitle = stringResource(Res.string.search_preview_recent_entries),
+                            zone = zone,
+                            onOpenEntry = { actions.onOpenDay(it.asEntryResult()) },
+                            map =
+                                (detail as? SearchResultDetail.Place)?.let { place ->
+                                    placeMap?.let { map -> { map(state.contentText.text, place.latitude, place.longitude, Modifier) } }
+                                },
+                        )
+                    }
 
-            is SearchResultPreview.Person -> {
-                ActivityPreviewBody(
-                    activity = preview.activity,
-                    entries = preview.recentMentions,
-                    entriesTitle = stringResource(Res.string.search_preview_recent_mentions),
-                    zone = zone,
-                    onOpenEntry = { actions.onOpenDay(it.asEntryResult()) },
-                    map = null,
-                )
+                    is SearchResultPreview.Person -> {
+                        ActivityPreviewBody(
+                            activity = shownPreview.activity,
+                            entries = shownPreview.recentMentions,
+                            entriesTitle = stringResource(Res.string.search_preview_recent_mentions),
+                            zone = zone,
+                            onOpenEntry = { actions.onOpenDay(it.asEntryResult()) },
+                            map = null,
+                        )
+                    }
+                }
             }
-
-            null -> {}
         }
     }
 }
@@ -408,11 +424,11 @@ private fun ActivityPreviewBody(
     onOpenEntry: (SearchPreviewEntry) -> Unit,
     map: (@Composable () -> Unit)?,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-        if (map != null) {
-            Box(Modifier.fillMaxWidth().height(200.dp).clip(MaterialTheme.shapes.large)) { map() }
+    Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
+        Presence(value = map) { shownMap ->
+            Box(Modifier.fillMaxWidth().height(200.dp).clip(MaterialTheme.shapes.large)) { shownMap() }
         }
-        Column(Modifier.testTag(SEARCH_PREVIEW_ACTIVITY_TAG), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Column(Modifier.testTag(SEARCH_PREVIEW_ACTIVITY_TAG), verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
             Text(
                 pluralStringResource(Res.plurals.search_entry_count, activity.entryCount, activity.entryCount),
                 style = MaterialTheme.typography.titleMedium,
@@ -422,25 +438,25 @@ private fun ActivityPreviewBody(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            activity.first?.let {
+            Presence(value = activity.first) { first ->
                 Text(
-                    stringResource(Res.string.search_preview_first_written, it.toLocalDateTime(zone).date.toReadableDateShort()),
+                    stringResource(Res.string.search_preview_first_written, first.toLocalDateTime(zone).date.toReadableDateShort()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            activity.latest?.let {
+            Presence(value = activity.latest) { latest ->
                 Text(
-                    stringResource(Res.string.search_preview_last_written, it.toLocalDateTime(zone).date.toReadableDateShort()),
+                    stringResource(Res.string.search_preview_last_written, latest.toLocalDateTime(zone).date.toReadableDateShort()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        if (activity.byYear.isNotEmpty()) {
+        Presence(value = activity.byYear.takeIf { it.isNotEmpty() }) { byYear ->
             PreviewSection(stringResource(Res.string.search_preview_by_year)) {
                 Column(Modifier.testTag(SEARCH_PREVIEW_YEARS_TAG), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    activity.byYear.entries.sortedByDescending { it.key }.forEach { (year, count) ->
+                    byYear.entries.sortedByDescending { it.key }.forEach { (year, count) ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(year.toString(), style = MaterialTheme.typography.bodyLarge)
                             Text(
@@ -453,13 +469,13 @@ private fun ActivityPreviewBody(
                 }
             }
         }
-        if (entries.isNotEmpty()) {
+        Presence(value = entries.takeIf { it.isNotEmpty() }) { shownEntries ->
             PreviewSection(entriesTitle) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    entries.forEach { entry ->
+                    shownEntries.forEach { entry ->
                         ClassicListItem(
                             headlineContent = { Text(entry.text, maxLines = 3, overflow = TextOverflow.Ellipsis) },
                             supportingContent = {
@@ -485,9 +501,9 @@ private fun JournalPreviewBody(
     preview: SearchResultPreview.Journal,
     zone: TimeZone,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-        if (preview.description.isNotBlank()) {
-            Text(preview.description, style = MaterialTheme.typography.bodyLarge)
+    Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
+        Presence(value = preview.description.takeIf { it.isNotBlank() }) { description ->
+            Text(description, style = MaterialTheme.typography.bodyLarge)
         }
         Text(
             stringResource(
@@ -500,13 +516,13 @@ private fun JournalPreviewBody(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (preview.latestEntries.isNotEmpty()) {
+        Presence(value = preview.latestEntries.takeIf { it.isNotEmpty() }) { latestEntries ->
             PreviewSection(stringResource(Res.string.search_preview_latest_entries)) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     modifier = Modifier.fillMaxWidth().testTag(SEARCH_PREVIEW_ENTRIES_TAG),
                 ) {
-                    preview.latestEntries.forEach { entry ->
+                    latestEntries.forEach { entry ->
                         ClassicListItem(
                             headlineContent = { Text(entry.text, maxLines = 3, overflow = TextOverflow.Ellipsis) },
                             supportingContent = {
@@ -528,14 +544,14 @@ private fun JournalPreviewBody(
 
 @Composable
 private fun RewindPreviewBody(preview: SearchResultPreview.Rewind) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-        if (preview.highlights.isNotEmpty()) {
+    Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
+        Presence(value = preview.highlights.takeIf { it.isNotEmpty() }) { highlights ->
             PreviewSection(stringResource(Res.string.search_preview_highlights)) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    preview.highlights.forEach { highlight ->
+                    highlights.forEach { highlight ->
                         ClassicListItem(
                             headlineContent = { Text(highlight, maxLines = 3, overflow = TextOverflow.Ellipsis) },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -544,12 +560,12 @@ private fun RewindPreviewBody(preview: SearchResultPreview.Rewind) {
                 }
             }
         }
-        if (preview.people.isNotEmpty()) {
+        Presence(value = preview.people.takeIf { it.isNotEmpty() }) { people ->
             PreviewSection(stringResource(Res.string.search_preview_people)) {
-                Text(preview.people.joinToString(", "), style = MaterialTheme.typography.bodyLarge)
+                Text(people.joinToString(", "), style = MaterialTheme.typography.bodyLarge)
             }
         }
-        preview.place?.let { place ->
+        Presence(value = preview.place) { place ->
             PreviewSection(stringResource(Res.string.search_preview_place)) {
                 Text(place, style = MaterialTheme.typography.bodyLarge)
             }
@@ -577,7 +593,7 @@ private fun DaySummary(
 ) {
     val highlight = rememberSearchHighlightStyle()
     Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.lg),
     ) {
         Text(
@@ -599,7 +615,7 @@ private fun DaySummary(
                 )
             }
         }
-        matches.firstOrNull()?.let { first ->
+        Presence(value = matches.firstOrNull()) { first ->
             Button(onClick = { onOpenDay(first) }, modifier = Modifier.testTag(SEARCH_PREVIEW_OPEN_TAG)) {
                 Text(stringResource(Res.string.search_preview_open_day))
             }

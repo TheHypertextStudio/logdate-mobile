@@ -25,6 +25,7 @@ import app.logdate.client.repository.search.SearchResult
 import app.logdate.client.repository.search.SearchResultDetail
 import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.focusableWithRing
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.search.UniversalSearchResultUiState
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.toReadableDateShort
@@ -103,45 +104,47 @@ private fun Leading(
     detail: SearchResultDetail?,
 ) {
     val label = stringResource(state.typeLabelKey)
-    when (result.contentType) {
-        SearchContentType.JOURNAL -> {
-            Cover(
-                result.contentType,
-                (detail as? SearchResultDetail.Journal)?.coverUri,
-                state.typeIcon,
-                label,
-                size = 53.dp,
-            )
-        }
+    ContentSwap(targetState = result.contentType, label = "SearchResultLeading") { type ->
+        when (type) {
+            SearchContentType.JOURNAL -> {
+                Cover(
+                    type,
+                    (detail as? SearchResultDetail.Journal)?.coverUri,
+                    state.typeIcon,
+                    label,
+                    size = 53.dp,
+                )
+            }
 
-        SearchContentType.PERSON -> {
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                shape = CircleShape,
-                modifier = Modifier.size(40.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text =
-                            state.contentText.text
-                                .firstOrNull()
-                                ?.uppercase()
-                                .orEmpty(),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
+            SearchContentType.PERSON -> {
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    shape = CircleShape,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text =
+                                state.contentText.text
+                                    .firstOrNull()
+                                    ?.uppercase()
+                                    .orEmpty(),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
                 }
             }
-        }
 
-        else -> {
-            Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                shape = CircleShape,
-                modifier = Modifier.size(40.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) { Icon(imageVector = state.typeIcon, contentDescription = label) }
+            else -> {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shape = CircleShape,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) { Icon(imageVector = state.typeIcon, contentDescription = label) }
+                }
             }
         }
     }
