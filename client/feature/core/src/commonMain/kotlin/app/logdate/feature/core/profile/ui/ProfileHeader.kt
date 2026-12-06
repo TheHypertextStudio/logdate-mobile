@@ -31,6 +31,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.FilledTextField
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.display_name
@@ -56,7 +59,7 @@ internal fun ProfileHeader(
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
     ) {
         // Profile photo placeholder
         Box(
@@ -79,78 +82,85 @@ internal fun ProfileHeader(
         }
 
         // Display name with inline editing
-        when (editState) {
-            is ProfileEditState.DisplayName -> {
-                var editedName by rememberSaveable(editState.currentValue) { mutableStateOf(editState.currentValue) }
+        ContentSwap(
+            targetState = editState,
+            contentAlignment = Alignment.TopCenter,
+            contentKey = { it is ProfileEditState.DisplayName },
+            label = "ProfileDisplayName",
+        ) { state ->
+            when (state) {
+                is ProfileEditState.DisplayName -> {
+                    var editedName by rememberSaveable(state.currentValue) { mutableStateOf(state.currentValue) }
 
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                ) {
-                    FilledTextField(
-                        value = editedName,
-                        onValueChange = { editedName = it },
-                        label = { Text(stringResource(Res.string.display_name)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Spacing.md),
                     ) {
-                        IconButton(onClick = onCancelEditing) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(UiRes.string.common_cancel))
-                        }
-                        IconButton(onClick = { onSaveDisplayName(editedName) }) {
-                            Icon(Icons.Default.Check, contentDescription = stringResource(UiRes.string.common_save))
+                        FilledTextField(
+                            value = editedName,
+                            onValueChange = { editedName = it },
+                            label = { Text(stringResource(Res.string.display_name)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                        ) {
+                            IconButton(onClick = onCancelEditing) {
+                                Icon(Icons.Default.Close, contentDescription = stringResource(UiRes.string.common_cancel))
+                            }
+                            IconButton(onClick = { onSaveDisplayName(editedName) }) {
+                                Icon(Icons.Default.Check, contentDescription = stringResource(UiRes.string.common_save))
+                            }
                         }
                     }
                 }
-            }
 
-            else -> {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    Text(
-                        text =
-                            if (profile.displayName.isEmpty() && !profile.isAuthenticated) {
-                                stringResource(Res.string.no_display_name)
-                            } else {
-                                profile.displayName
-                            },
-                        style =
-                            MaterialTheme.typography.headlineLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                            ),
-                        color =
-                            if (profile.displayName.isEmpty() && !profile.isAuthenticated) {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-
-                    IconButton(
-                        onClick = onStartEditingDisplayName,
-                        modifier = Modifier.size(32.dp),
+                else -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = stringResource(Res.string.edit_display_name),
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.primary,
+                        Text(
+                            text =
+                                if (profile.displayName.isEmpty() && !profile.isAuthenticated) {
+                                    stringResource(Res.string.no_display_name)
+                                } else {
+                                    profile.displayName
+                                },
+                            style =
+                                MaterialTheme.typography.headlineLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                            color =
+                                if (profile.displayName.isEmpty() && !profile.isAuthenticated) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
+
+                        IconButton(
+                            onClick = onStartEditingDisplayName,
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = stringResource(Res.string.edit_display_name),
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                 }
             }
         }
 
         // Username (only show if user has cloud account)
-        profile.username?.let { username ->
+        Presence(value = profile.username) { username ->
             Text(
                 text = stringResource(Res.string.username_handle, username),
                 style = MaterialTheme.typography.titleMedium,

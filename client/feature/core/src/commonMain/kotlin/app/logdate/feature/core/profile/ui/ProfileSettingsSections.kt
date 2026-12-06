@@ -33,6 +33,8 @@ import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.streak.Campfire
 import app.logdate.ui.streak.CampfirePresentation
 import app.logdate.ui.streak.campfireHeadline
@@ -90,37 +92,39 @@ internal fun ProfilePersonalInformationSection(
         )
         var editingBio by rememberSaveable { mutableStateOf(false) }
         var bioDraft by rememberSaveable(profile.editableBio) { mutableStateOf(profile.editableBio.orEmpty()) }
-        if (editingBio) {
-            Column(modifier = Modifier.padding(Spacing.lg)) {
-                FilledTextField(
-                    value = bioDraft,
-                    onValueChange = { bioDraft = it },
-                    label = { Text(stringResource(Res.string.profile_bio_label)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 3,
-                    singleLine = false,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                    IconButton(onClick = { editingBio = false }) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(UiRes.string.common_cancel))
-                    }
-                    IconButton(onClick = {
-                        onSaveBio(bioDraft)
-                        editingBio = false
-                    }) {
-                        Icon(Icons.Default.Check, contentDescription = stringResource(UiRes.string.common_save))
+        ContentSwap(targetState = editingBio, label = "ProfileBio") { editing ->
+            if (editing) {
+                Column(modifier = Modifier.padding(Spacing.lg)) {
+                    FilledTextField(
+                        value = bioDraft,
+                        onValueChange = { bioDraft = it },
+                        label = { Text(stringResource(Res.string.profile_bio_label)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3,
+                        singleLine = false,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        IconButton(onClick = { editingBio = false }) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(UiRes.string.common_cancel))
+                        }
+                        IconButton(onClick = {
+                            onSaveBio(bioDraft)
+                            editingBio = false
+                        }) {
+                            Icon(Icons.Default.Check, contentDescription = stringResource(UiRes.string.common_save))
+                        }
                     }
                 }
+            } else {
+                SettingsRow(
+                    headlineContent = { Text(stringResource(Res.string.profile_bio_label)) },
+                    supportingContent = { Text(profile.editableBio ?: stringResource(Res.string.profile_bio_not_set)) },
+                    trailingContent = {
+                        Icon(Icons.Default.Edit, contentDescription = stringResource(Res.string.edit_bio))
+                    },
+                    modifier = Modifier.clickable { editingBio = true },
+                )
             }
-        } else {
-            SettingsRow(
-                headlineContent = { Text(stringResource(Res.string.profile_bio_label)) },
-                supportingContent = { Text(profile.editableBio ?: stringResource(Res.string.profile_bio_not_set)) },
-                trailingContent = {
-                    Icon(Icons.Default.Edit, contentDescription = stringResource(Res.string.edit_bio))
-                },
-                modifier = Modifier.clickable { editingBio = true },
-            )
         }
     }
 }
@@ -154,7 +158,7 @@ internal fun ProfileAccountInformationSection(profile: ProfileDisplayModel) {
         title = stringResource(Res.string.account_information),
         modifier = Modifier.padding(horizontal = Spacing.lg),
     ) {
-        profile.username?.let { username ->
+        Presence(value = profile.username) { username ->
             ProfileInfoItem(
                 icon = Icons.Default.Person,
                 label = stringResource(Res.string.username),
@@ -162,7 +166,7 @@ internal fun ProfileAccountInformationSection(profile: ProfileDisplayModel) {
             )
         }
 
-        profile.joinDate?.let { joinDate ->
+        Presence(value = profile.joinDate) { joinDate ->
             ProfileInfoItem(
                 icon = Icons.Default.CalendarMonth,
                 label = stringResource(Res.string.profile_member_since),
