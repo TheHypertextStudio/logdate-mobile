@@ -2,7 +2,6 @@
 
 package app.logdate.feature.core.account
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +35,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.core.settings.ui.ServerPreset
 import app.logdate.feature.core.settings.ui.ServerSelectionState
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
 import app.logdate.ui.step.StepTextField
@@ -103,7 +104,7 @@ fun CloudAccountHostingContent(
                 )
             },
         ) {
-            if (errorMessage != null) StepProblem(errorMessage)
+            Presence(value = errorMessage) { message -> StepProblem(message) }
             Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 HostOption(
                     selected = !own,
@@ -166,7 +167,7 @@ private fun HostOption(
                 .background(if (selected) colors.secondaryContainer else colors.surfaceContainerLowest)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .padding(Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -192,9 +193,7 @@ private fun HostOption(
             }
             RadioButton(selected = selected, onClick = null)
         }
-        if (details != null) {
-            AnimatedVisibility(visible = selected) { details() }
-        }
+        Presence(visible = selected && details != null) { details?.invoke() }
     }
 }
 

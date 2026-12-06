@@ -6,6 +6,7 @@ package app.logdate.feature.core.account
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import app.logdate.client.permissions.EmailVerificationOutcome
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.step.StepHeroIcon
 import app.logdate.ui.step.StepScaffoldDefaults
 import app.logdate.ui.theme.Spacing
@@ -66,12 +69,14 @@ fun EmailVerificationStep(
         Column(
             modifier = Modifier.widthIn(max = StepScaffoldDefaults.ContentMaxWidth).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         ) {
+            // The extra space below the mark is padding, not a Spacer: PresenceArrangement shortens the gap before a
+            // child thinner than the gap, as it would for one still entering.
             StepHeroIcon(
                 if (outcome is EmailVerificationOutcome.Success) Icons.Rounded.CheckCircle else Icons.Rounded.MailOutline,
+                modifier = Modifier.padding(bottom = Spacing.md + Spacing.sm),
             )
-            Spacer(Modifier.height(Spacing.sm))
 
             Text(
                 text = headlineFor(outcome),
@@ -88,45 +93,76 @@ fun EmailVerificationStep(
 
             Spacer(Modifier.height(Spacing.lg))
 
-            when {
-                isVerifying -> {
-                    LoadingIndicator()
-                    Text(
-                        text = stringResource(Res.string.email_verification_in_progress),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            val mode =
+                when {
+                    isVerifying -> EmailVerificationMode.Verifying
+                    outcome is EmailVerificationOutcome.Success -> EmailVerificationMode.Verified
+                    else -> EmailVerificationMode.Pending
                 }
-
-                outcome is EmailVerificationOutcome.Success -> {
-                    Button(
-                        onClick = onContinue,
-                        modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(stringResource(Res.string.email_verification_continue_button))
+            ContentSwap(
+                targetState = mode,
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter,
+                label = "EmailVerificationActions",
+            ) { shown ->
+                when (shown) {
+                    EmailVerificationMode.Verifying -> {
+                        EmailVerificationActions {
+                            LoadingIndicator()
+                            Text(
+                                text = stringResource(Res.string.email_verification_in_progress),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
-                }
 
-                else -> {
-                    Button(
-                        onClick = onVerifyClick,
-                        modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(stringResource(Res.string.email_verification_verify_button))
+                    EmailVerificationMode.Verified -> {
+                        EmailVerificationActions {
+                            Button(
+                                onClick = onContinue,
+                                modifier = Modifier.fillMaxWidth(),
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Text(stringResource(Res.string.email_verification_continue_button))
+                            }
+                        }
                     }
-                    OutlinedButton(
-                        onClick = onSkip,
-                        modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(stringResource(Res.string.email_verification_skip_button))
+
+                    EmailVerificationMode.Pending -> {
+                        EmailVerificationActions {
+                            Button(
+                                onClick = onVerifyClick,
+                                modifier = Modifier.fillMaxWidth(),
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Text(stringResource(Res.string.email_verification_verify_button))
+                            }
+                            OutlinedButton(
+                                onClick = onSkip,
+                                modifier = Modifier.fillMaxWidth(),
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Text(stringResource(Res.string.email_verification_skip_button))
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+private enum class EmailVerificationMode { Verifying, Verified, Pending }
+
+@Composable
+private fun EmailVerificationActions(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        content = content,
+    )
 }
 
 @Composable

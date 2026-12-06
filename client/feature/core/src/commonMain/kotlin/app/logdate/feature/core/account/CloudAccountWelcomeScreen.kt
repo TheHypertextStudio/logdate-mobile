@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import app.logdate.feature.core.settings.ui.ServerPreset
 import app.logdate.feature.core.settings.ui.ServerSelectionState
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.rememberDeviceParallax
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
@@ -114,9 +115,9 @@ fun CloudAccountWelcomeContent(
                     null
                 } else {
                     {
-                        if (errorMessage != null) StepProblem(errorMessage)
-                        if (!isPasskeySupported) PasskeyUnsupportedBanner()
-                        if (!custom) CloudOfferCard(offer, onSeePlans = onSeePlans)
+                        Presence(value = errorMessage) { message -> StepProblem(message) }
+                        Presence(visible = !isPasskeySupported) { PasskeyUnsupportedBanner() }
+                        Presence(visible = !custom) { CloudOfferCard(offer, onSeePlans = onSeePlans) }
                     }
                 },
         )

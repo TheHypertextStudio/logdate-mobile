@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,9 @@ import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.hosting_address
@@ -118,31 +122,33 @@ private fun StatusItem(
     val displayedHealth = if (check == ServerCheckState.Checking) null else health
     SettingsRow(
         leadingContent = {
-            if (check == ServerCheckState.Failed) {
-                Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-            } else {
-                when (displayedHealth) {
-                    null -> {
-                        if (check == ServerCheckState.Checking) {
-                            LoadingIndicator(modifier = Modifier.size(24.dp))
-                        } else {
-                            Icon(Icons.Outlined.Language, contentDescription = null)
-                        }
+            val mark =
+                when {
+                    check == ServerCheckState.Failed -> StatusMark.FAILED
+                    displayedHealth is ServerHealth.Reachable -> StatusMark.REACHABLE
+                    displayedHealth == ServerHealth.Unreachable -> StatusMark.UNREACHABLE
+                    check == ServerCheckState.Checking -> StatusMark.CHECKING
+                    else -> StatusMark.NOT_CHECKED
+                }
+            ContentSwap(targetState = mark, contentAlignment = Alignment.Center, label = "hosting_status_mark") { shownMark ->
+                when (shownMark) {
+                    StatusMark.FAILED, StatusMark.UNREACHABLE -> {
+                        Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                     }
 
-                    is ServerHealth.Reachable -> {
+                    StatusMark.CHECKING -> {
+                        LoadingIndicator(modifier = Modifier.size(24.dp))
+                    }
+
+                    StatusMark.NOT_CHECKED -> {
+                        Icon(Icons.Outlined.Language, contentDescription = null)
+                    }
+
+                    StatusMark.REACHABLE -> {
                         Icon(
                             Icons.Outlined.CheckCircle,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-
-                    ServerHealth.Unreachable -> {
-                        Icon(
-                            Icons.Outlined.CloudOff,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
                         )
                     }
                 }
@@ -174,8 +180,11 @@ private fun StatusItem(
             )
         },
         trailingContent = {
-            if (check != ServerCheckState.Checking &&
-                (check == ServerCheckState.Failed || displayedHealth == null || displayedHealth == ServerHealth.Unreachable)
+            Presence(
+                visible =
+                    check != ServerCheckState.Checking &&
+                        (check == ServerCheckState.Failed || displayedHealth == null || displayedHealth == ServerHealth.Unreachable),
+                axis = PresenceAxis.None,
             ) {
                 TextButton(
                     onClick = onCheckAgain,
@@ -185,6 +194,9 @@ private fun StatusItem(
         },
     )
 }
+
+/** The symbol beside the server's status, one per distinct state so a change cross-fades. */
+private enum class StatusMark { FAILED, CHECKING, NOT_CHECKED, REACHABLE, UNREACHABLE }
 
 @Preview
 @Composable

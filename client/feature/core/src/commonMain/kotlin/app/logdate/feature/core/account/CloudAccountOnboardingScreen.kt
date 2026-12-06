@@ -39,6 +39,9 @@ import app.logdate.feature.core.sync.SyncProgressIndicator
 import app.logdate.shared.model.ServerDescriptor
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.PlatformBackHandler
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.FirstLaunchTheme
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.account_adopt_local_data_body
@@ -192,170 +195,180 @@ fun CloudAccountOnboardingScreen(
     // Every step of the account flow is drawn in LogDate's own look, edge to edge.
     FirstLaunchTheme {
         Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
-            when (uiState.currentStep) {
-                OnboardingStep.Welcome -> {
-                    // The plans are a step of their own, reached from the welcome step and
-                    // returning to it, so the welcome step stays about one thing.
-                    var seeingPlans by rememberSaveable { mutableStateOf(false) }
-                    PlatformBackHandler(enabled = seeingPlans) { seeingPlans = false }
-                    if (seeingPlans) {
-                        CloudAccountPlansContent(
-                            onDone = { seeingPlans = false },
-                            onBack = { seeingPlans = false },
-                            modifier = modifier,
-                        )
-                    } else {
-                        CloudAccountWelcomeScreen(
-                            onContinue = viewModel::goToNextStep,
-                            onSignIn = viewModel::goToSignIn,
-                            onBack = viewModel::goToPreviousStep,
-                            serverSelectionState = uiState.serverSelectionState,
-                            isPasskeySupported = uiState.isPasskeySupported,
-                            errorMessage = uiState.errorMessage?.let { stringResource(it) },
-                            offer = uiState.cloudOffer,
-                            onSeePlans = { seeingPlans = true },
-                            modifier = modifier,
-                        )
-                    }
-                }
-
-                OnboardingStep.SignIn -> {
-                    val googleAuthError = uiState.googleAuthError
-                    val signInError =
-                        uiState.errorMessage?.let { stringResource(it) }
-                            ?: if (googleAuthError != null) googleAuthErrorMessage(googleAuthError) else null
-                    CloudAccountSignInScreen(
-                        onSignIn = viewModel::signInWithPasskey,
-                        onAccountRecovery = { showRecoveryInfo.value = true },
-                        onPrivacyPolicy = serverPresentation.privacyPolicyUrl?.let { { uriHandler.openUri(it) } },
-                        onTermsOfService = serverPresentation.termsOfServiceUrl?.let { { uriHandler.openUri(it) } },
-                        onBack = viewModel::goToPreviousStep,
-                        isSigningIn = uiState.isSigningIn,
-                        errorMessage = signInError,
-                        onClearError = viewModel::clearError,
-                        onContinueWithBluesky = blueskyAction,
-                        onSignInWithGoogle =
-                            if (uiState.isGoogleSignInAvailable) viewModel::signInWithGoogle else null,
-                        serverDisplayName = serverPresentation.displayName,
-                        serverHandleDomain = serverPresentation.handleDomain,
-                        modifier = modifier,
-                    )
-                }
-
-                OnboardingStep.DisplayName -> {
-                    DisplayNameSetupScreen(
-                        displayName = uiState.displayName,
-                        onDisplayNameChange = viewModel::updateDisplayName,
-                        onContinue = viewModel::goToNextStep,
-                        onBack = viewModel::goToPreviousStep,
-                        isValid = uiState.canContinueFromDisplayName,
-                        modifier = modifier,
-                    )
-                }
-
-                OnboardingStep.Username -> {
-                    val stepCount = if (uiState.hasProfileDisplayName) 2 else 3
-                    // Hosting is a step of its own, reached from the username step and returning
-                    // to it once the chosen server has answered.
-                    var choosingHosting by rememberSaveable { mutableStateOf(false) }
-                    var confirmingHosting by remember { mutableStateOf(false) }
-                    val validation = uiState.serverSelectionState.validationState
-                    LaunchedEffect(validation, confirmingHosting) {
-                        if (!confirmingHosting) return@LaunchedEffect
-                        if (validation is ServerValidationState.Success) choosingHosting = false
-                        if (validation !is ServerValidationState.Validating) confirmingHosting = false
-                    }
-                    PlatformBackHandler(enabled = choosingHosting) { choosingHosting = false }
-                    if (choosingHosting) {
-                        CloudAccountHostingContent(
-                            serverSelectionState = uiState.serverSelectionState,
-                            onSelectServerPreset = viewModel::selectServerPreset,
-                            onCustomServerUrlChange = viewModel::updateCustomServerUrl,
-                            onShowCustomServerInfo = { showCustomServerInfo.value = true },
-                            onDone = {
-                                confirmingHosting = true
-                                viewModel.confirmHosting()
-                            },
-                            onBack = { choosingHosting = false },
-                            modifier = modifier,
-                            errorMessage = uiState.errorMessage?.let { stringResource(it) },
-                            isChecking = validation is ServerValidationState.Validating,
-                        )
-                    } else {
-                        UsernameSetupScreen(
-                            username = uiState.username,
-                            onUsernameChange = viewModel::updateUsername,
-                            onContinue = viewModel::goToNextStep,
-                            onBack = viewModel::goToPreviousStep,
-                            usernameAvailability = uiState.usernameAvailability,
-                            isValid = uiState.canContinueFromUsername,
-                            handleDomain = serverPresentation.handleDomain,
-                            stepNumber = stepCount - 1,
-                            stepCount = stepCount,
-                            modifier = modifier,
-                            hostName = serverPresentation.displayName,
-                            onChooseHosting = { choosingHosting = true },
-                        )
-                    }
-                }
-
-                OnboardingStep.PasskeyCreation -> {
-                    // The DisplayName step is skipped when onboarding already captured a name, so the
-                    // stepper reports the number of steps this user actually sees.
-                    val stepCount = if (uiState.hasProfileDisplayName) 2 else 3
-                    PasskeyAccountCreationFinalContent(
-                        displayName = uiState.displayName,
-                        username = uiState.username,
-                        onCreateAccount = {
-                            if (creationOverride == null) {
-                                viewModel.createAccount()
+            ContentSwap(
+                targetState = uiState,
+                contentKey = { it.currentStep },
+                label = "CloudAccountOnboardingStep",
+            ) { state ->
+                when (state.currentStep) {
+                    OnboardingStep.Welcome -> {
+                        // The plans are a step of their own, reached from the welcome step and
+                        // returning to it, so the welcome step stays about one thing.
+                        var seeingPlans by rememberSaveable { mutableStateOf(false) }
+                        PlatformBackHandler(enabled = seeingPlans) { seeingPlans = false }
+                        ContentSwap(targetState = seeingPlans, label = "WelcomePlans") { plans ->
+                            if (plans) {
+                                CloudAccountPlansContent(
+                                    onDone = { seeingPlans = false },
+                                    onBack = { seeingPlans = false },
+                                    modifier = modifier,
+                                )
                             } else {
-                                creationOverride.create(
-                                    AccountCreationRequest(uiState.username, uiState.displayName, uiState.bio.takeIf { it.isNotBlank() }),
+                                CloudAccountWelcomeScreen(
+                                    onContinue = viewModel::goToNextStep,
+                                    onSignIn = viewModel::goToSignIn,
+                                    onBack = viewModel::goToPreviousStep,
+                                    serverSelectionState = state.serverSelectionState,
+                                    isPasskeySupported = state.isPasskeySupported,
+                                    errorMessage = state.errorMessage?.let { stringResource(it) },
+                                    offer = state.cloudOffer,
+                                    onSeePlans = { seeingPlans = true },
+                                    modifier = modifier,
                                 )
                             }
-                        },
-                        onBack = viewModel::goToPreviousStep,
-                        isCreatingAccount = creationOverride?.busy ?: uiState.isCreatingAccount,
-                        errorMessage =
-                            if (creationOverride != null) {
-                                creationOverride.error?.let { stringResource(it) }
+                        }
+                    }
+
+                    OnboardingStep.SignIn -> {
+                        val googleAuthError = state.googleAuthError
+                        val signInError =
+                            state.errorMessage?.let { stringResource(it) }
+                                ?: if (googleAuthError != null) googleAuthErrorMessage(googleAuthError) else null
+                        CloudAccountSignInScreen(
+                            onSignIn = viewModel::signInWithPasskey,
+                            onAccountRecovery = { showRecoveryInfo.value = true },
+                            onPrivacyPolicy = serverPresentation.privacyPolicyUrl?.let { { uriHandler.openUri(it) } },
+                            onTermsOfService = serverPresentation.termsOfServiceUrl?.let { { uriHandler.openUri(it) } },
+                            onBack = viewModel::goToPreviousStep,
+                            isSigningIn = state.isSigningIn,
+                            errorMessage = signInError,
+                            onClearError = viewModel::clearError,
+                            onContinueWithBluesky = blueskyAction,
+                            onSignInWithGoogle =
+                                if (state.isGoogleSignInAvailable) viewModel::signInWithGoogle else null,
+                            serverDisplayName = serverPresentation.displayName,
+                            serverHandleDomain = serverPresentation.handleDomain,
+                            modifier = modifier,
+                        )
+                    }
+
+                    OnboardingStep.DisplayName -> {
+                        DisplayNameSetupScreen(
+                            displayName = state.displayName,
+                            onDisplayNameChange = viewModel::updateDisplayName,
+                            onContinue = viewModel::goToNextStep,
+                            onBack = viewModel::goToPreviousStep,
+                            isValid = state.canContinueFromDisplayName,
+                            modifier = modifier,
+                        )
+                    }
+
+                    OnboardingStep.Username -> {
+                        val stepCount = if (state.hasProfileDisplayName) 2 else 3
+                        // Hosting is a step of its own, reached from the username step and returning
+                        // to it once the chosen server has answered.
+                        var choosingHosting by rememberSaveable { mutableStateOf(false) }
+                        var confirmingHosting by remember { mutableStateOf(false) }
+                        val validation = state.serverSelectionState.validationState
+                        LaunchedEffect(validation, confirmingHosting) {
+                            if (!confirmingHosting) return@LaunchedEffect
+                            if (validation is ServerValidationState.Success) choosingHosting = false
+                            if (validation !is ServerValidationState.Validating) confirmingHosting = false
+                        }
+                        PlatformBackHandler(enabled = choosingHosting) { choosingHosting = false }
+                        ContentSwap(targetState = choosingHosting, label = "UsernameHosting") { hosting ->
+                            if (hosting) {
+                                CloudAccountHostingContent(
+                                    serverSelectionState = state.serverSelectionState,
+                                    onSelectServerPreset = viewModel::selectServerPreset,
+                                    onCustomServerUrlChange = viewModel::updateCustomServerUrl,
+                                    onShowCustomServerInfo = { showCustomServerInfo.value = true },
+                                    onDone = {
+                                        confirmingHosting = true
+                                        viewModel.confirmHosting()
+                                    },
+                                    onBack = { choosingHosting = false },
+                                    modifier = modifier,
+                                    errorMessage = state.errorMessage?.let { stringResource(it) },
+                                    isChecking = validation is ServerValidationState.Validating,
+                                )
                             } else {
-                                uiState.errorMessage?.let { stringResource(it) }
+                                UsernameSetupScreen(
+                                    username = state.username,
+                                    onUsernameChange = viewModel::updateUsername,
+                                    onContinue = viewModel::goToNextStep,
+                                    onBack = viewModel::goToPreviousStep,
+                                    usernameAvailability = state.usernameAvailability,
+                                    isValid = state.canContinueFromUsername,
+                                    handleDomain = serverPresentation.handleDomain,
+                                    stepNumber = stepCount - 1,
+                                    stepCount = stepCount,
+                                    modifier = modifier,
+                                    hostName = serverPresentation.displayName,
+                                    onChooseHosting = { choosingHosting = true },
+                                )
+                            }
+                        }
+                    }
+
+                    OnboardingStep.PasskeyCreation -> {
+                        // The DisplayName step is skipped when onboarding already captured a name, so the
+                        // stepper reports the number of steps this user actually sees.
+                        val stepCount = if (state.hasProfileDisplayName) 2 else 3
+                        PasskeyAccountCreationFinalContent(
+                            displayName = state.displayName,
+                            username = state.username,
+                            onCreateAccount = {
+                                if (creationOverride == null) {
+                                    viewModel.createAccount()
+                                } else {
+                                    creationOverride.create(
+                                        AccountCreationRequest(state.username, state.displayName, state.bio.takeIf { it.isNotBlank() }),
+                                    )
+                                }
                             },
-                        onClearError = creationOverride?.clearError ?: viewModel::clearError,
-                        detailsEditable = creationOverride?.detailsEditable ?: true,
-                        isPasskeySupported = uiState.isPasskeySupported,
-                        serverDisplayName = serverPresentation.displayName,
-                        stepNumber = stepCount,
-                        stepCount = stepCount,
-                        modifier = modifier,
-                        onEditUsername = viewModel::goToPreviousStep,
-                        onDisplayNameChange = viewModel::updateDisplayName,
-                    )
-                }
+                            onBack = viewModel::goToPreviousStep,
+                            isCreatingAccount = creationOverride?.busy ?: state.isCreatingAccount,
+                            errorMessage =
+                                if (creationOverride != null) {
+                                    creationOverride.error?.let { stringResource(it) }
+                                } else {
+                                    state.errorMessage?.let { stringResource(it) }
+                                },
+                            onClearError = creationOverride?.clearError ?: viewModel::clearError,
+                            detailsEditable = creationOverride?.detailsEditable ?: true,
+                            isPasskeySupported = state.isPasskeySupported,
+                            serverDisplayName = serverPresentation.displayName,
+                            stepNumber = stepCount,
+                            stepCount = stepCount,
+                            modifier = modifier,
+                            onEditUsername = viewModel::goToPreviousStep,
+                            onDisplayNameChange = viewModel::updateDisplayName,
+                        )
+                    }
 
-                OnboardingStep.EmailVerification -> {
-                    EmailVerificationStep(
-                        isVerifying = uiState.isVerifyingEmail,
-                        outcome = uiState.emailVerificationOutcome,
-                        onVerifyClick = viewModel::onVerifyEmailClicked,
-                        onSkip = viewModel::onSkipEmailVerification,
-                        onContinue = viewModel::goToNextStep,
-                        modifier = modifier,
-                    )
-                }
+                    OnboardingStep.EmailVerification -> {
+                        EmailVerificationStep(
+                            isVerifying = state.isVerifyingEmail,
+                            outcome = state.emailVerificationOutcome,
+                            onVerifyClick = viewModel::onVerifyEmailClicked,
+                            onSkip = viewModel::onSkipEmailVerification,
+                            onContinue = viewModel::goToNextStep,
+                            modifier = modifier,
+                        )
+                    }
 
-                OnboardingStep.Complete -> {
-                    // Stay here until the first sync finishes so the user sees we're actually doing
-                    // something; the completion LaunchedEffect above navigates away once isAccountCreated
-                    // / isSignedIn flips, which [CloudAccountOnboardingViewModel.performInitialSync] only
-                    // sets after sync settles.
-                    InitialSyncProgressScreen(
-                        status = uiState.initialSyncStatus,
-                        syncStatus = syncStatus,
-                        modifier = modifier,
-                    )
+                    OnboardingStep.Complete -> {
+                        // Stay here until the first sync finishes so the user sees we're actually doing
+                        // something; the completion LaunchedEffect above navigates away once isAccountCreated
+                        // / isSignedIn flips, which [CloudAccountOnboardingViewModel.performInitialSync] only
+                        // sets after sync settles.
+                        InitialSyncProgressScreen(
+                            status = state.initialSyncStatus,
+                            syncStatus = syncStatus,
+                            modifier = modifier,
+                        )
+                    }
                 }
             }
         }

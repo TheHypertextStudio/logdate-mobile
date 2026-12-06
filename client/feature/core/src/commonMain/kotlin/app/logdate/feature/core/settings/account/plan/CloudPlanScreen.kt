@@ -70,6 +70,10 @@ import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.LocalLogDateHaptics
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
@@ -314,20 +318,21 @@ fun CloudPlanContent(
 
     val ready = state as? CloudPlanUiState.Ready
     val change = pending
-    if (ready != null && change != null) {
+    val confirmation = if (ready != null && change != null) ready to change else null
+    confirmation?.let { (shownReady, shownChange) ->
         ConfirmChange(
-            change = change,
-            state = ready,
+            change = shownChange,
+            state = shownReady,
             onConfirm = {
                 pending = null
-                when (change) {
+                when (shownChange) {
                     is PendingChange.MoveTo -> {
-                        actions.onChange(change.plan.id)
+                        actions.onChange(shownChange.plan.id)
                     }
 
                     is PendingChange.Bill -> {
-                        actions.onSelectInterval(change.interval)
-                        actions.onChange(change.plan.id)
+                        actions.onSelectInterval(shownChange.interval)
+                        actions.onChange(shownChange.plan.id)
                     }
 
                     PendingChange.Cancel -> {
@@ -358,7 +363,7 @@ private fun UnavailablePlan(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -368,7 +373,7 @@ private fun UnavailablePlan(
             modifier = Modifier.testTag(CLOUD_PLAN_PROBLEM_TAG),
         )
         // Signing in and switching provider happen elsewhere; trying again only helps the rest.
-        if (problem != CloudPlanProblem.SignedOut && problem != CloudPlanProblem.NoBilling) {
+        Presence(visible = problem != CloudPlanProblem.SignedOut && problem != CloudPlanProblem.NoBilling) {
             FilledTonalButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cloud_plan_try_again)) }
         }
     }
@@ -384,9 +389,13 @@ private fun StorageInUse(
     onReview: ((StorageReview) -> Unit)?,
     onCleanUp: ((StoredKind) -> Unit)?,
 ) {
-    val subscription = state.subscription
-    val plan = state.plans.firstOrNull { it.id == subscription.planId }
-    Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+    ContentSwap(
+        targetState = state,
+        modifier = Modifier.padding(horizontal = Spacing.lg),
+        contentKey = { it.subscription.planId == null },
+        label = "cloud_plan_storage",
+    ) { shown ->
+        val subscription = shown.subscription
         if (subscription.planId == null) {
             MaterialCard(
                 shape = MaterialTheme.shapes.extraLarge,
@@ -405,38 +414,39 @@ private fun StorageInUse(
                     modifier = Modifier.padding(top = Spacing.xs),
                 )
             }
-            return@Column
+        } else {
+            val plan = shown.plans.firstOrNull { it.id == subscription.planId }
+            val included = subscription.storageIncludedBytes
+            val total = included?.let { it + (plan?.extraStorage?.stepBytes ?: 0L) * subscription.extraStorageSteps }
+            val used = formatByteSize(subscription.storageUsedBytes)
+            // What the plan costs this account, in one line under its name.
+            val price = subscription.interval?.let { interval -> plan?.priceFor(interval)?.let { priceText(it.formatted(), interval) } }
+            StorageUsageCard(
+                title = plan?.name ?: stringResource(Res.string.cloud_plan_fallback_name),
+                status = price,
+                used = used,
+                // The share in use, beside the amount: "64% of 50 GB".
+                total =
+                    total?.let {
+                        val percent = if (it > 0) (subscription.storageUsedBytes * PERCENT / it).coerceIn(0, PERCENT) else 0
+                        stringResource(Res.string.cloud_plan_storage_total, "$percent%", formatByteSize(it))
+                    },
+                usageDescription =
+                    if (total != null) {
+                        stringResource(Res.string.cloud_plan_storage_description, used, formatByteSize(total))
+                    } else {
+                        stringResource(Res.string.cloud_plan_storage_description_unlimited, used)
+                    },
+                fraction = if (total != null && total > 0) subscription.storageUsedBytes.toFloat() / total else 0f,
+                categories =
+                    shown.storageBreakdown
+                        ?.toStorageQuotaUi()
+                        ?.categories
+                        .orEmpty(),
+                modifier = Modifier.testTag(CLOUD_PLAN_STORAGE_TAG),
+                actionFor = { category -> reviewAction(category, onReview, onCleanUp) },
+            )
         }
-        val included = subscription.storageIncludedBytes
-        val total = included?.let { it + (plan?.extraStorage?.stepBytes ?: 0L) * subscription.extraStorageSteps }
-        val used = formatByteSize(subscription.storageUsedBytes)
-        // What the plan costs this account, in one line under its name.
-        val price = subscription.interval?.let { interval -> plan?.priceFor(interval)?.let { priceText(it.formatted(), interval) } }
-        StorageUsageCard(
-            title = plan?.name ?: stringResource(Res.string.cloud_plan_fallback_name),
-            status = price,
-            used = used,
-            // The share in use, beside the amount: "64% of 50 GB".
-            total =
-                total?.let {
-                    val percent = if (it > 0) (subscription.storageUsedBytes * PERCENT / it).coerceIn(0, PERCENT) else 0
-                    stringResource(Res.string.cloud_plan_storage_total, "$percent%", formatByteSize(it))
-                },
-            usageDescription =
-                if (total != null) {
-                    stringResource(Res.string.cloud_plan_storage_description, used, formatByteSize(total))
-                } else {
-                    stringResource(Res.string.cloud_plan_storage_description_unlimited, used)
-                },
-            fraction = if (total != null && total > 0) subscription.storageUsedBytes.toFloat() / total else 0f,
-            categories =
-                state.storageBreakdown
-                    ?.toStorageQuotaUi()
-                    ?.categories
-                    .orEmpty(),
-            modifier = Modifier.testTag(CLOUD_PLAN_STORAGE_TAG),
-            actionFor = { category -> reviewAction(category, onReview, onCleanUp) },
-        )
     }
 }
 
@@ -644,7 +654,7 @@ private fun Offer(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(top = Spacing.sm),
         )
-        plan.extraStorage?.let { extra ->
+        Presence(value = plan.extraStorage) { extra ->
             val step = formatByteSize(extra.stepBytes)
             Text(
                 text =
@@ -658,7 +668,7 @@ private fun Offer(
         intervalChoice?.invoke(Modifier.padding(top = Spacing.lg))
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = Spacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            horizontalArrangement = PresenceArrangement.spacedBy(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -668,43 +678,64 @@ private fun Offer(
                 modifier = Modifier.weight(1f),
             )
             val buttonModifier = Modifier.testTag(cloudPlanActionTag(plan.id))
-            when (action) {
-                PlanAction.Buy -> {
-                    Button(onClick = onAction, enabled = !state.working, modifier = buttonModifier, shapes = ButtonDefaults.shapes()) {
-                        Text(
-                            stringResource(
-                                if (state.subscription.planId == null) {
-                                    Res.string.cloud_plan_action_subscribe
-                                } else {
-                                    Res.string.cloud_plan_action_upgrade
-                                },
-                            ),
-                        )
+            val button =
+                when (action) {
+                    PlanAction.Buy -> OfferButton.BUY
+                    PlanAction.Switch -> if (isMore) OfferButton.UPGRADE else OfferButton.SWITCH
+                    is PlanAction.BillAt, PlanAction.None -> null
+                }
+            Presence(value = button, axis = PresenceAxis.Horizontal) { shownButton ->
+                ContentSwap(targetState = shownButton, label = "cloud_plan_offer_button") { kind ->
+                    when (kind) {
+                        OfferButton.BUY -> {
+                            Button(
+                                onClick = onAction,
+                                enabled = !state.working,
+                                modifier = buttonModifier,
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (state.subscription.planId == null) {
+                                            Res.string.cloud_plan_action_subscribe
+                                        } else {
+                                            Res.string.cloud_plan_action_upgrade
+                                        },
+                                    ),
+                                )
+                            }
+                        }
+
+                        OfferButton.UPGRADE -> {
+                            Button(
+                                onClick = onAction,
+                                enabled = !state.working,
+                                modifier = buttonModifier,
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Text(stringResource(Res.string.cloud_plan_action_upgrade))
+                            }
+                        }
+
+                        OfferButton.SWITCH -> {
+                            FilledTonalButton(
+                                onClick = onAction,
+                                enabled = !state.working,
+                                modifier = buttonModifier,
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Text(stringResource(Res.string.cloud_plan_switch_confirm))
+                            }
+                        }
                     }
                 }
-
-                PlanAction.Switch -> {
-                    if (isMore) {
-                        Button(onClick = onAction, enabled = !state.working, modifier = buttonModifier, shapes = ButtonDefaults.shapes()) {
-                            Text(stringResource(Res.string.cloud_plan_action_upgrade))
-                        }
-                    } else {
-                        FilledTonalButton(
-                            onClick = onAction,
-                            enabled = !state.working,
-                            modifier = buttonModifier,
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(Res.string.cloud_plan_switch_confirm))
-                        }
-                    }
-                }
-
-                is PlanAction.BillAt, PlanAction.None -> {}
             }
         }
     }
 }
+
+/** The button an offer carries, one per distinct look so a change cross-fades. */
+private enum class OfferButton { BUY, UPGRADE, SWITCH }
 
 /** What a paid plan costs and when, and the things that can be done about it. */
 @Composable
@@ -765,7 +796,7 @@ private fun Billing(
             }
         }
         MaterialContainer {
-            if (canKeep) {
+            Presence(visible = canKeep) {
                 SimpleSettingsItem(
                     title = stringResource(Res.string.cloud_plan_keep),
                     description = null,
@@ -774,7 +805,7 @@ private fun Billing(
                     action = {},
                 )
             }
-            if (subscription.paymentDetailsAvailable) {
+            Presence(visible = subscription.paymentDetailsAvailable) {
                 SettingsNavigationItem(
                     title = stringResource(Res.string.cloud_plan_payment_details),
                     description = stringResource(Res.string.cloud_plan_payment_details_description),
@@ -782,16 +813,22 @@ private fun Billing(
                     enabled = !state.working,
                 )
             }
-            if (plan != null && otherInterval != null && billOther != null) {
+            val billOtherChoice =
+                if (plan != null && otherInterval != null && billOther != null) {
+                    Triple(plan, otherInterval, billOther)
+                } else {
+                    null
+                }
+            Presence(value = billOtherChoice) { (billPlan, billInterval, billPrice) ->
                 SimpleSettingsItem(
-                    title = stringResource(otherInterval.billActionLabel()),
-                    description = priceText(billOther.formatted(), otherInterval),
-                    onClick = { onBillAt(plan, otherInterval) },
+                    title = stringResource(billInterval.billActionLabel()),
+                    description = priceText(billPrice.formatted(), billInterval),
+                    onClick = { onBillAt(billPlan, billInterval) },
                     enabled = !state.working,
                     action = {},
                 )
             }
-            if (state.canCancel) {
+            Presence(visible = state.canCancel) {
                 SimpleSettingsItem(
                     title = stringResource(Res.string.cloud_plan_cancel),
                     description = null,

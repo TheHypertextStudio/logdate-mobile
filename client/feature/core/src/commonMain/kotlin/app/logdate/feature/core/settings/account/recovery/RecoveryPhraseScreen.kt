@@ -3,12 +3,12 @@
 
 package app.logdate.feature.core.settings.account.recovery
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -53,6 +54,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.ui.common.SettingsAction
 import app.logdate.ui.common.SettingsActionStatus
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformPredictiveBackHandler
 import app.logdate.ui.platform.plainTextClipEntry
 import app.logdate.ui.platform.rememberSystemReduceMotion
@@ -181,7 +188,6 @@ fun RecoveryPhraseContent(
     onFinishAccountRecovery: () -> Unit = {},
     onRetryAccountRecovery: () -> Unit = {},
 ) {
-    val reduceMotion by rememberSystemReduceMotion()
     var showInfo by remember { mutableStateOf(false) }
     val available = state as? RecoveryPhraseUiState.Available
     val revealed = if (showInfo) null else available?.reveal as? PhraseRevealState.Revealed
@@ -193,7 +199,7 @@ fun RecoveryPhraseContent(
             onBack = onBack,
             compactHeader = compactHeight,
             actions = {
-                if (revealed != null) {
+                Presence(visible = revealed != null, axis = PresenceAxis.None) {
                     TextButton(onClick = onHide, shapes = ButtonDefaults.shapes()) {
                         Icon(Icons.Outlined.VisibilityOff, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(Res.string.recovery_phrase_hide), modifier = Modifier.padding(start = Spacing.sm))
@@ -208,8 +214,8 @@ fun RecoveryPhraseContent(
                             .fillMaxWidth()
                             .padding(
                                 horizontal = Spacing.lg,
-                            ).animateContentSize(tween(if (reduceMotion) 0 else 200)),
-                    verticalArrangement = Arrangement.spacedBy(if (compactHeight && revealed == null) Spacing.sm else Spacing.lg),
+                            ),
+                    verticalArrangement = PresenceArrangement.spacedBy(if (compactHeight && revealed == null) Spacing.sm else Spacing.lg),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                         Text(
@@ -228,90 +234,120 @@ fun RecoveryPhraseContent(
                             Text(aboutLabel)
                         }
                     }
-                    when (state) {
-                        RecoveryPhraseUiState.Checking -> {
-                            RecoveryPhrasePrivacyVisual(
-                                modifier =
-                                    Modifier
-                                        .align(Alignment.CenterHorizontally)
-                                        .padding(vertical = if (compactHeight) Spacing.sm else Spacing.lg),
-                                scale = if (compactHeight) 0.5f else 1f,
-                            )
-                            SettingsAction(
-                                label = stringResource(Res.string.recovery_phrase_show),
-                                busyLabel = stringResource(Res.string.recovery_phrase_checking),
-                                status = SettingsActionStatus.BUSY,
-                                onClick = {},
-                            )
-                        }
-
-                        RecoveryPhraseUiState.NotOnThisDevice -> {
-                            Text(stringResource(Res.string.recovery_phrase_missing_title), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(Res.string.recovery_phrase_missing_body), style = MaterialTheme.typography.bodyMedium)
-                            SettingsAction(label = stringResource(Res.string.recovery_phrase_enter), onClick = onEnterPhrase)
-                        }
-
-                        RecoveryPhraseUiState.Unreadable -> {
-                            SettingsAction(
-                                label = stringResource(Res.string.recovery_phrase_retry),
-                                status = SettingsActionStatus.FAILED,
-                                error = stringResource(Res.string.recovery_phrase_unreadable),
-                                onClick = onRetry,
-                            )
-                        }
-
-                        is RecoveryPhraseUiState.Available -> {
-                            if (revealed == null) {
-                                if (compactHeight) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.CenterHorizontally),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        RecoveryPhrasePrivacyVisual(scale = 0.5f)
-                                        Text(
-                                            stringResource(Res.string.recovery_phrase_hidden),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                } else {
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.lg),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                                    ) {
-                                        RecoveryPhrasePrivacyVisual()
-                                        Text(
-                                            stringResource(Res.string.recovery_phrase_hidden),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
+                    // The phrase's part of the page keeps whatever it was showing while the next part fades in.
+                    ContentSwap(
+                        targetState = PhraseFrame(state, revealed),
+                        contentKey = { it.view },
+                        label = "recovery_phrase_view",
+                    ) { frame ->
+                        val shownRevealed = frame.revealed
+                        val spacing = if (compactHeight && shownRevealed == null) Spacing.sm else Spacing.lg
+                        when (frame.view) {
+                            PhraseView.CHECKING -> {
+                                PhraseColumn(spacing) {
+                                    RecoveryPhrasePrivacyVisual(
+                                        modifier =
+                                            Modifier
+                                                .align(Alignment.CenterHorizontally)
+                                                .padding(vertical = if (compactHeight) Spacing.sm else Spacing.lg),
+                                        scale = if (compactHeight) 0.5f else 1f,
+                                    )
+                                    SettingsAction(
+                                        label = stringResource(Res.string.recovery_phrase_show),
+                                        busyLabel = stringResource(Res.string.recovery_phrase_checking),
+                                        status = SettingsActionStatus.BUSY,
+                                        onClick = {},
+                                    )
                                 }
-                                RevealAction(state.reveal, onReveal)
-                            } else {
-                                Surface(
-                                    modifier = Modifier.testTag("recovery-phrase-content"),
-                                    shape = MaterialTheme.shapes.large,
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                ) {
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
-                                        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                                    ) {
-                                        PhraseGrid(revealed.words, Modifier.fillMaxWidth())
-                                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                                            Icon(Icons.Outlined.VisibilityOff, contentDescription = null, modifier = Modifier.size(16.dp))
+                            }
+
+                            PhraseView.MISSING -> {
+                                PhraseColumn(spacing) {
+                                    Text(
+                                        stringResource(Res.string.recovery_phrase_missing_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    Text(
+                                        stringResource(Res.string.recovery_phrase_missing_body),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    SettingsAction(label = stringResource(Res.string.recovery_phrase_enter), onClick = onEnterPhrase)
+                                }
+                            }
+
+                            PhraseView.UNREADABLE -> {
+                                SettingsAction(
+                                    label = stringResource(Res.string.recovery_phrase_retry),
+                                    status = SettingsActionStatus.FAILED,
+                                    error = stringResource(Res.string.recovery_phrase_unreadable),
+                                    onClick = onRetry,
+                                )
+                            }
+
+                            PhraseView.HIDDEN -> {
+                                PhraseColumn(spacing) {
+                                    @StaticBranch(StaticBranchReason.LayoutStructure)
+                                    if (compactHeight) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.CenterHorizontally),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            RecoveryPhrasePrivacyVisual(scale = 0.5f)
                                             Text(
-                                                stringResource(Res.string.recovery_phrase_keep_private),
-                                                style = MaterialTheme.typography.bodySmall,
+                                                stringResource(Res.string.recovery_phrase_hidden),
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    } else {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.lg),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                                        ) {
+                                            RecoveryPhrasePrivacyVisual()
+                                            Text(
+                                                stringResource(Res.string.recovery_phrase_hidden),
+                                                style = MaterialTheme.typography.bodyLarge,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
                                     }
+                                    val reveal = (frame.state as? RecoveryPhraseUiState.Available)?.reveal ?: PhraseRevealState.Hidden
+                                    RevealAction(reveal, onReveal)
                                 }
-                                CopyPhraseAction(revealed.words, onCopy)
+                            }
+
+                            PhraseView.REVEALED -> {
+                                val words = shownRevealed?.words.orEmpty()
+                                PhraseColumn(spacing) {
+                                    Surface(
+                                        modifier = Modifier.testTag("recovery-phrase-content"),
+                                        shape = MaterialTheme.shapes.large,
+                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
+                                            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                                        ) {
+                                            PhraseGrid(words, Modifier.fillMaxWidth())
+                                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                                                Icon(
+                                                    Icons.Outlined.VisibilityOff,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                                Text(
+                                                    stringResource(Res.string.recovery_phrase_keep_private),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    CopyPhraseAction(words, onCopy)
+                                }
                             }
                         }
                     }
@@ -326,7 +362,35 @@ fun RecoveryPhraseContent(
             }
         }
     }
-    if (showInfo) RecoveryPhraseInfoSheet(onDismiss = { showInfo = false })
+    if (showInfo) {
+        RecoveryPhraseInfoSheet(onDismiss = { showInfo = false })
+    }
+}
+
+/** Which part of the recovery phrase page is showing, and the state it is showing. */
+private data class PhraseFrame(
+    val state: RecoveryPhraseUiState,
+    val revealed: PhraseRevealState.Revealed?,
+) {
+    val view: PhraseView
+        get() =
+            when (state) {
+                RecoveryPhraseUiState.Checking -> PhraseView.CHECKING
+                RecoveryPhraseUiState.NotOnThisDevice -> PhraseView.MISSING
+                RecoveryPhraseUiState.Unreadable -> PhraseView.UNREADABLE
+                is RecoveryPhraseUiState.Available -> if (revealed == null) PhraseView.HIDDEN else PhraseView.REVEALED
+            }
+}
+
+private enum class PhraseView { CHECKING, MISSING, UNREADABLE, HIDDEN, REVEALED }
+
+/** The phrase's part of the page, spaced as the page around it is. */
+@Composable
+private fun PhraseColumn(
+    spacing: Dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
 }
 
 @Composable

@@ -21,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.account.IdentityRecoveryFailure
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.account_recovery_check_failed
@@ -48,34 +50,47 @@ internal fun AccountRecoveryNotice(
     onFinish: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    when (state) {
-        AccountRecoveryUiState.Checking -> {}
+    // Nothing shows while it checks; after that each answer replaces the last one in place.
+    Presence(value = state.takeUnless { it == AccountRecoveryUiState.Checking }) { shown ->
+        ContentSwap(targetState = shown, contentKey = { it::class }, label = "account_recovery_notice") { notice ->
+            when (notice) {
+                AccountRecoveryUiState.Checking -> {}
 
-        AccountRecoveryUiState.Ready -> {
-            DoneLine(stringResource(Res.string.account_recovery_ready))
-        }
+                AccountRecoveryUiState.Ready -> {
+                    DoneLine(stringResource(Res.string.account_recovery_ready))
+                }
 
-        AccountRecoveryUiState.NeedsSetup -> {
-            Prompt(stringResource(Res.string.account_recovery_needs_setup), stringResource(Res.string.account_recovery_finish), onFinish)
-        }
+                AccountRecoveryUiState.NeedsSetup -> {
+                    Prompt(
+                        stringResource(Res.string.account_recovery_needs_setup),
+                        stringResource(Res.string.account_recovery_finish),
+                        onFinish,
+                    )
+                }
 
-        AccountRecoveryUiState.Finishing -> {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
-                LoadingIndicator(modifier = Modifier.size(20.dp))
-                Text(stringResource(Res.string.account_recovery_finishing), style = MaterialTheme.typography.bodyMedium)
+                AccountRecoveryUiState.Finishing -> {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+                        LoadingIndicator(modifier = Modifier.size(20.dp))
+                        Text(stringResource(Res.string.account_recovery_finishing), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+
+                is AccountRecoveryUiState.Retrying -> {
+                    Prompt(retryingMessage(notice.failure), stringResource(Res.string.account_recovery_try_now), onRetry)
+                }
+
+                AccountRecoveryUiState.CheckFailed -> {
+                    Prompt(
+                        stringResource(Res.string.account_recovery_check_failed),
+                        stringResource(Res.string.account_recovery_try_again),
+                        onRetry,
+                    )
+                }
+
+                is AccountRecoveryUiState.SetupFailed -> {
+                    Prompt(setupFailureMessage(notice.failure), stringResource(Res.string.account_recovery_finish), onFinish)
+                }
             }
-        }
-
-        is AccountRecoveryUiState.Retrying -> {
-            Prompt(retryingMessage(state.failure), stringResource(Res.string.account_recovery_try_now), onRetry)
-        }
-
-        AccountRecoveryUiState.CheckFailed -> {
-            Prompt(stringResource(Res.string.account_recovery_check_failed), stringResource(Res.string.account_recovery_try_again), onRetry)
-        }
-
-        is AccountRecoveryUiState.SetupFailed -> {
-            Prompt(setupFailureMessage(state.failure), stringResource(Res.string.account_recovery_finish), onFinish)
         }
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.step.StepHeroIcon
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
@@ -158,69 +159,77 @@ private fun UsernameSetupContent(
                     )
                 },
                 trailingIcon = {
-                    when (usernameAvailability) {
-                        UsernameAvailability.Checking -> {
-                            LoadingIndicator(
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
+                    ContentSwap(targetState = usernameAvailability, label = "UsernameAvailabilityIcon") { availability ->
+                        when (availability) {
+                            UsernameAvailability.Checking -> {
+                                LoadingIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
 
-                        UsernameAvailability.Available -> {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = stringResource(Res.string.username_available),
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
+                            UsernameAvailability.Available -> {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = stringResource(Res.string.username_available),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
 
-                        UsernameAvailability.Taken -> {
-                            Icon(
-                                imageVector = Icons.Default.Cancel,
-                                contentDescription = stringResource(Res.string.username_taken),
-                                tint = MaterialTheme.colorScheme.error,
-                            )
-                        }
+                            UsernameAvailability.Taken -> {
+                                Icon(
+                                    imageVector = Icons.Default.Cancel,
+                                    contentDescription = stringResource(Res.string.username_taken),
+                                    tint = MaterialTheme.colorScheme.error,
+                                )
+                            }
 
-                        UsernameAvailability.Error -> {
-                            Icon(
-                                imageVector = Icons.Default.Warning,
-                                contentDescription = stringResource(Res.string.error_checking_username),
-                                tint = MaterialTheme.colorScheme.error,
-                            )
-                        }
+                            UsernameAvailability.Error -> {
+                                Icon(
+                                    imageVector = Icons.Default.Warning,
+                                    contentDescription = stringResource(Res.string.error_checking_username),
+                                    tint = MaterialTheme.colorScheme.error,
+                                )
+                            }
 
-                        UsernameAvailability.Unknown -> {}
+                            UsernameAvailability.Unknown -> {}
+                        }
                     }
                 },
                 supportingText = {
-                    when (usernameAvailability) {
-                        UsernameAvailability.Available -> {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp),
-                                )
+                    ContentSwap(
+                        targetState = usernameAvailability,
+                        contentKey = { it.takeIf { it == UsernameAvailability.Available || it == UsernameAvailability.Taken } },
+                        label = "UsernameAvailabilityHint",
+                    ) { availability ->
+                        when (availability) {
+                            UsernameAvailability.Available -> {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Text(
+                                        text = stringResource(Res.string.username_is_available_2),
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+
+                            UsernameAvailability.Taken -> {
                                 Text(
-                                    text = stringResource(Res.string.username_is_available_2),
-                                    color = MaterialTheme.colorScheme.primary,
+                                    text = stringResource(Res.string.username_is_already_taken),
+                                    color = MaterialTheme.colorScheme.error,
                                 )
                             }
-                        }
 
-                        UsernameAvailability.Taken -> {
-                            Text(
-                                text = stringResource(Res.string.username_is_already_taken),
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-
-                        else -> {
-                            Text(stringResource(Res.string.account_username_requirements))
+                            else -> {
+                                Text(stringResource(Res.string.account_username_requirements))
+                            }
                         }
                     }
                 },

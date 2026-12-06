@@ -6,6 +6,7 @@ package app.logdate.feature.core.settings.account.move
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
@@ -45,6 +46,10 @@ import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.step.StepHeroIcon
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
@@ -154,29 +159,35 @@ fun MoveServerContent(
     onSignInToSourceAndDelete: () -> Unit,
     onKeepSource: () -> Unit,
 ) {
-    when (state) {
-        MoveServerUiState.Loading, MoveServerUiState.Closed -> {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
-        }
+    ContentSwap(
+        targetState = state,
+        contentKey = { if (it == MoveServerUiState.Closed) MoveServerUiState.Loading::class else it::class },
+        label = "move_server_step",
+    ) { step ->
+        when (step) {
+            MoveServerUiState.Loading, MoveServerUiState.Closed -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            }
 
-        is MoveServerUiState.ChooseServer -> {
-            ChooseServerStep(state, onClose, onAddressChange, onCheckServer)
-        }
+            is MoveServerUiState.ChooseServer -> {
+                ChooseServerStep(step, onClose, onAddressChange, onCheckServer)
+            }
 
-        is MoveServerUiState.Review -> {
-            ReviewStep(state, onBack, onContinueToAccount)
-        }
+            is MoveServerUiState.Review -> {
+                ReviewStep(step, onBack, onContinueToAccount)
+            }
 
-        is MoveServerUiState.CreateAccount -> {
-            CreateAccountStep(state, onBack, onCreateAccount, onSignInInstead)
-        }
+            is MoveServerUiState.CreateAccount -> {
+                CreateAccountStep(step, onBack, onCreateAccount, onSignInInstead)
+            }
 
-        is MoveServerUiState.Uploading -> {
-            UploadingStep(state, onClose)
-        }
+            is MoveServerUiState.Uploading -> {
+                UploadingStep(step, onClose)
+            }
 
-        is MoveServerUiState.Finished -> {
-            FinishedStep(state, onDeleteSource, onSignInToSourceAndDelete, onKeepSource)
+            is MoveServerUiState.Finished -> {
+                FinishedStep(step, onDeleteSource, onSignInToSourceAndDelete, onKeepSource)
+            }
         }
     }
 }
@@ -201,7 +212,7 @@ private fun ChooseServerStep(
                 busy = state.isChecking,
                 enabled = state.address.isNotBlank(),
             )
-            if (canUseCloud) {
+            Presence(visible = canUseCloud) {
                 OutlinedButton(
                     onClick = {
                         onAddressChange(DefaultLogDateConfigRepository.DEFAULT_BACKEND_URL)
@@ -251,8 +262,8 @@ private fun ReviewStep(
             StepPrimaryButton(text = stringResource(Res.string.move_review_continue), onClick = onContinue, busy = state.isWorking)
         },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-            state.problem?.let {
+        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
+            Presence(value = state.problem) {
                 Text(
                     text = stringResource(Res.string.move_problem_switch_failed, destination, state.source.name),
                     color = MaterialTheme.colorScheme.error,
@@ -267,10 +278,10 @@ private fun ReviewStep(
                         pluralStringResource(Res.plurals.move_review_journals, state.survey.journals, state.survey.journals),
                     ),
                 )
-                if (state.survey.media > 0) {
+                Presence(visible = state.survey.media > 0) {
                     Fact(pluralStringResource(Res.plurals.move_review_media, state.survey.media, state.survey.media))
                 }
-                if (state.survey.drafts > 0) {
+                Presence(visible = state.survey.drafts > 0) {
                     Fact(pluralStringResource(Res.plurals.move_review_drafts, state.survey.drafts, state.survey.drafts))
                 }
             }
@@ -279,7 +290,7 @@ private fun ReviewStep(
                 Fact(stringResource(Res.string.move_review_recovery_phrase))
                 Fact(stringResource(Res.string.move_review_source_copy, state.source.name))
             }
-            if (state.survey.remoteOnlyMedia > 0) {
+            Presence(visible = state.survey.remoteOnlyMedia > 0) {
                 Text(
                     text =
                         pluralStringResource(
@@ -366,13 +377,17 @@ private fun UploadingStep(
             }
         },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            if (progress == null || total == 0) {
-                LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
-                Text(stringResource(Res.string.move_uploading_starting), style = MaterialTheme.typography.bodyMedium)
+        ContentSwap(targetState = progress == null || total == 0, label = "move_upload_progress") { starting ->
+            if (starting) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text(stringResource(Res.string.move_uploading_starting), style = MaterialTheme.typography.bodyMedium)
+                }
             } else {
-                LinearWavyProgressIndicator(progress = { done.toFloat() / total }, modifier = Modifier.fillMaxWidth())
-                Text(stringResource(Res.string.move_uploading_progress, done, total), style = MaterialTheme.typography.bodyMedium)
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    LinearWavyProgressIndicator(progress = { done.toFloat() / total }, modifier = Modifier.fillMaxWidth())
+                    Text(stringResource(Res.string.move_uploading_progress, done, total), style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
     }
@@ -418,37 +433,55 @@ private fun FinishedStep(
         supportingText = stringResource(Res.string.move_done_body, destination),
         hero = { StepHeroIcon(Icons.Outlined.CloudDone) },
         actions = {
-            when (cleanup) {
-                is Cleanup.Blocked -> {
-                    StepPrimaryButton(stringResource(Res.string.move_done_close), onClick = onKeep, busy = false)
-                }
+            ContentSwap(
+                targetState = cleanup,
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter,
+                contentKey = {
+                    when (it) {
+                        is Cleanup.Blocked -> FinishedActions.CLOSE
+                        Cleanup.NeedsSignIn -> FinishedActions.SIGN_IN_AND_DELETE
+                        else -> FinishedActions.DELETE
+                    }
+                },
+                label = "move_finished_actions",
+            ) { shownCleanup ->
+                when (shownCleanup) {
+                    is Cleanup.Blocked -> {
+                        StepPrimaryButton(stringResource(Res.string.move_done_close), onClick = onKeep, busy = false)
+                    }
 
-                Cleanup.NeedsSignIn -> {
-                    StepPrimaryButton(
-                        stringResource(Res.string.move_done_sign_in_and_delete),
-                        onClick = { confirming = onSignInAndDelete },
-                        busy = false,
-                    )
-                    TextButton(
-                        onClick = onKeep,
-                        modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(Res.string.move_done_keep)) }
-                }
+                    Cleanup.NeedsSignIn -> {
+                        FinishedActionColumn {
+                            StepPrimaryButton(
+                                stringResource(Res.string.move_done_sign_in_and_delete),
+                                onClick = { confirming = onSignInAndDelete },
+                                busy = false,
+                            )
+                            TextButton(
+                                onClick = onKeep,
+                                modifier = Modifier.fillMaxWidth(),
+                                shapes = ButtonDefaults.shapes(),
+                            ) { Text(stringResource(Res.string.move_done_keep)) }
+                        }
+                    }
 
-                else -> {
-                    StepPrimaryButton(
-                        text = stringResource(Res.string.move_done_delete, source),
-                        onClick = { confirming = onDelete },
-                        busy = cleanup == Cleanup.Deleting,
-                    )
-                    TextButton(
-                        onClick = onKeep,
-                        enabled = cleanup != Cleanup.Deleting,
-                        modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(stringResource(Res.string.move_done_keep))
+                    else -> {
+                        FinishedActionColumn {
+                            StepPrimaryButton(
+                                text = stringResource(Res.string.move_done_delete, source),
+                                onClick = { confirming = onDelete },
+                                busy = shownCleanup == Cleanup.Deleting,
+                            )
+                            TextButton(
+                                onClick = onKeep,
+                                enabled = shownCleanup != Cleanup.Deleting,
+                                modifier = Modifier.fillMaxWidth(),
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Text(stringResource(Res.string.move_done_keep))
+                            }
+                        }
                     }
                 }
             }
@@ -492,6 +525,20 @@ private fun FinishedStep(
             color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+/** Which buttons the finished move offers, so the row swaps only when what it offers changes. */
+private enum class FinishedActions { CLOSE, SIGN_IN_AND_DELETE, DELETE }
+
+/** Two finishing buttons spaced as the step's own action area spaces them. */
+@Composable
+private fun FinishedActionColumn(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        content = content,
+    )
 }
 
 @Composable

@@ -54,6 +54,10 @@ import app.logdate.client.domain.storage.StoredItem
 import app.logdate.client.domain.storage.StoredKind
 import app.logdate.feature.core.settings.ui.formatByteSize
 import app.logdate.ui.audio.formatAudioDuration
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.formatDateLocalized
 import coil3.compose.AsyncImage
@@ -111,23 +115,29 @@ internal fun PictureTile(
             thumbnail(item, Modifier.fillMaxSize())
             val label =
                 Modifier
-                    .align(Alignment.BottomStart)
                     .padding(Spacing.xs)
                     .clip(CircleShape)
                     .background(colors.scrim.copy(alpha = LABEL_SCRIM))
                     .padding(horizontal = Spacing.sm, vertical = LABEL_PADDING)
-            if (item.sizeBytes == null) {
-                // A corner has no room for the words; the tile's description says them.
-                Icon(Icons.Rounded.Cloud, contentDescription = null, tint = Color.White, modifier = label.size(LABEL_ICON))
-            } else {
-                Text(
-                    text = sizeAndLength(item),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = label.clearAndSetSemantics { },
-                )
+            ContentSwap(
+                targetState = item.sizeBytes == null,
+                modifier = Modifier.align(Alignment.BottomStart),
+                contentAlignment = Alignment.BottomStart,
+                label = "storage_cleanup_tile_label",
+            ) { elsewhere ->
+                if (elsewhere) {
+                    // A corner has no room for the words; the tile's description says them.
+                    Icon(Icons.Rounded.Cloud, contentDescription = null, tint = Color.White, modifier = label.size(LABEL_ICON))
+                } else {
+                    Text(
+                        text = sizeAndLength(item),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = label.clearAndSetSemantics { },
+                    )
+                }
             }
         }
         SelectionMark(selected = selected, modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.sm))
@@ -208,15 +218,15 @@ internal fun ItemRow(
     ) {
         Row(
             modifier = Modifier.heightIn(min = ROW_MIN_HEIGHT).padding(horizontal = Spacing.lg, vertical = Spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+            horizontalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             KindMark(kind = item.kind, selected = selected)
             Column(modifier = Modifier.weight(1f).clearAndSetSemantics { }) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (supporting != null) {
+                Presence(value = supporting) { shownSupporting ->
                     Text(
-                        supporting,
+                        shownSupporting,
                         style = MaterialTheme.typography.bodyMedium,
                         color = ink.copy(alpha = CLEANUP_QUIET_INK),
                         maxLines = 1,
@@ -225,7 +235,7 @@ internal fun ItemRow(
                     )
                 }
             }
-            item.sizeBytes?.let { size ->
+            Presence(value = item.sizeBytes, axis = PresenceAxis.Horizontal) { size ->
                 Text(
                     formatByteSize(size),
                     style = MaterialTheme.typography.labelLarge,
