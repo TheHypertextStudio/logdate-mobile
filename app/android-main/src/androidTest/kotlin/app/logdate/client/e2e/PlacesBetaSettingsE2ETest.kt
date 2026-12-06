@@ -291,7 +291,10 @@ class PlacesBetaSettingsE2ETest {
 
     private fun chooseSection(label: String) {
         compose.onNode(sectionSwitch).performClick()
-        compose.onNode(hasText(label) and hasAnyAncestor(isPopup())).assertIsDisplayed().performClick()
+        // The menu is its own popup window, which a slow emulator can still be opening after the tap.
+        val choice = hasText(label) and hasAnyAncestor(isPopup())
+        compose.waitUntil(15_000) { compose.onAllNodes(choice).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(choice).assertIsDisplayed().performClick()
         awaitSection(label)
     }
 
