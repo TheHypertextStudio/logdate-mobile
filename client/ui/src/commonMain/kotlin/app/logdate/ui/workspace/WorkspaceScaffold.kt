@@ -70,6 +70,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.creation.rememberEntryCreationSource
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
@@ -162,6 +165,7 @@ fun WorkspaceScaffold(
         val captionBar = if (onSearch != null) LocalWorkspaceCaptionBar.current ?: rememberPlatformCaptionBar(canvas) else null
         val appBarInCaption = captionBar?.takeIf { it.height >= MIN_CAPTION_APP_BAR_HEIGHT && !largeText }
         val headerActions: @Composable RowScope.() -> Unit = {
+            @StaticBranch(StaticBranchReason.OptionalSlot)
             onCreate?.let {
                 AnimatedVisibility(
                     headerCreate,
@@ -225,6 +229,7 @@ fun WorkspaceScaffold(
                         .consumeWindowInsets(insets)
                         .imePadding(),
                 ) {
+                    @StaticBranch(StaticBranchReason.LayoutStructure)
                     if (appBarInCaption != null && onSearch != null) {
                         WorkspaceCaptionAppBar(selected.title, appBarInCaption, onSearch, headerActions)
                     }
@@ -246,7 +251,9 @@ fun WorkspaceScaffold(
                             )
                         }
                         Column(Modifier.weight(1f).fillMaxHeight()) {
+                            @StaticBranch(StaticBranchReason.LayoutStructure)
                             if (appBarInCaption == null) {
+                                @StaticBranch(StaticBranchReason.OptionalSlot)
                                 if (onSearch != null) {
                                     WorkspaceAppBar(selected.title, onSearch, actions = headerActions)
                                 } else {
@@ -260,11 +267,13 @@ fun WorkspaceScaffold(
                                         holder.SaveableStateProvider(selected.key) { content() }
                                     }
                                 }
-                                if (createOnPull && createEntryTransition && onCreate != null) {
-                                    WorkspaceEntryPull(onCreate, content = viewport)
-                                } else {
-                                    viewport()
-                                }
+                                // The pull stays mounted and only enables where it creates, so switching destinations
+                                // never re-parents the destination's content.
+                                WorkspaceEntryPull(
+                                    onCreate = onCreate ?: {},
+                                    enabled = createOnPull && createEntryTransition && onCreate != null,
+                                    content = viewport,
+                                )
                             }
                         }
                     }
@@ -328,10 +337,13 @@ private fun WorkspaceNavigationRail(
                     label = { Text(destination.title) },
                 )
             }
-            if (railExpanded && !modal && journals != null) RailJournals(journals)
+            Presence(value = journals?.takeIf { railExpanded && !modal && it.items.isNotEmpty() }) { shown ->
+                Column { RailJournals(shown) }
+            }
         }
     }
     val railContentPadding = PaddingValues(top = Spacing.sm, bottom = Spacing.md)
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     if (modal) {
         ModalWideNavigationRail(
             state = state,

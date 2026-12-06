@@ -35,6 +35,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.conditional
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -141,7 +143,7 @@ fun SearchBarBase(
                             ),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    if (queryState.text.isEmpty()) {
+                    Presence(visible = queryState.text.isEmpty(), axis = PresenceAxis.None) {
                         Text(
                             text = hint,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

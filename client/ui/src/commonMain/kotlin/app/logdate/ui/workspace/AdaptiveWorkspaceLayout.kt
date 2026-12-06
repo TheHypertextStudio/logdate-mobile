@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.foldable.rememberWindowOrigin
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 
 /** Owns composition; content responds only to its panel's measured bounds. */
 @Composable
@@ -56,7 +58,9 @@ fun AdaptiveWorkspaceLayout(
         // the detail's layout position where it is drawn; reusing the panel on Android left menus and
         // accessibility bounds where the list had been.
         key(browse != null) { PositionedPanel(composition.focus, PanelRole.Focus, placement, focus) }
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         composition.browse?.let { bounds -> PositionedPanel(bounds, PanelRole.Browse, PanelPlacement.Floating, browse!!) }
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         composition.inspector?.let { bounds -> PositionedPanel(bounds, PanelRole.Inspector, PanelPlacement.Floating, inspector!!) }
     }
 }

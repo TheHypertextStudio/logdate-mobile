@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.conditional
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 
 @Composable
 fun AdaptiveLayout(
@@ -23,6 +25,7 @@ fun AdaptiveLayout(
     Row(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         if (!useCompactLayout) {
             Box(
                 modifier =

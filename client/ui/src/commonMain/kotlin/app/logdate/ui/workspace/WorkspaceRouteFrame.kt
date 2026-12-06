@@ -16,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.theme.WorkspaceSurface
 import app.logdate.ui.theme.workspaceContainer
@@ -41,7 +43,9 @@ fun WorkspaceRouteFrame(
         CompositionLocalProvider(LocalWorkspaceHosted provides true) {
             WorkspaceSearchHost {
                 Column(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)) {
+                    @StaticBranch(StaticBranchReason.OptionalSlot)
                     LocalWorkspaceSearchAction.current?.let { onSearch ->
+                        @StaticBranch(StaticBranchReason.LayoutStructure)
                         if (focusConstraints.maximumWidth != null) {
                             BoxWithConstraints {
                                 WorkspaceAppBar(
@@ -56,6 +60,7 @@ fun WorkspaceRouteFrame(
                             WorkspaceAppBar(stringResource(Res.string.app_name), onSearch)
                         }
                     }
+                    @StaticBranch(StaticBranchReason.LayoutStructure)
                     if (composePanels) {
                         AdaptiveWorkspaceLayout(Modifier.weight(1f), focusConstraints = focusConstraints, focus = content)
                     } else {

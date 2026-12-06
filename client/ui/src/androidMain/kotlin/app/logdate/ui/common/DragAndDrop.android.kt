@@ -73,18 +73,20 @@ actual fun Modifier.mediaDragSource(uri: String): Modifier {
     val context = LocalContext.current
     return this.dragAndDropSource { _ ->
         val shareable = context.shareableMediaUri(uri)
-        if (shareable == null) {
-            DragAndDropTransferData(clipData = ClipData.newPlainText("media", uri))
-        } else {
-            val mimeType =
-                context.contentResolver.getType(shareable)
-                    ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(MimeTypeMap.getFileExtensionFromUrl(uri))
-                    ?: "application/octet-stream"
-            DragAndDropTransferData(
-                clipData = ClipData(ClipDescription("LogDate media", arrayOf(mimeType)), ClipData.Item(shareable)),
-                flags = View.DRAG_FLAG_GLOBAL or View.DRAG_FLAG_GLOBAL_URI_READ,
-            )
-        }
+        val transfer =
+            if (shareable == null) {
+                DragAndDropTransferData(clipData = ClipData.newPlainText("media", uri))
+            } else {
+                val mimeType =
+                    context.contentResolver.getType(shareable)
+                        ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(MimeTypeMap.getFileExtensionFromUrl(uri))
+                        ?: "application/octet-stream"
+                DragAndDropTransferData(
+                    clipData = ClipData(ClipDescription("LogDate media", arrayOf(mimeType)), ClipData.Item(shareable)),
+                    flags = View.DRAG_FLAG_GLOBAL or View.DRAG_FLAG_GLOBAL_URI_READ,
+                )
+            }
+        transfer
     }
 }
 

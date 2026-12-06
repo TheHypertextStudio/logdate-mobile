@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.ModalBottomSheet
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 
 @Composable
 actual fun PlatformSheet(
@@ -29,6 +31,7 @@ actual fun PlatformSheet(
     showDragHandle: Boolean,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    @StaticBranch(StaticBranchReason.Inspection)
     if (LocalInspectionMode.current) {
         Box(modifier = Modifier.fillMaxSize()) {
             Surface(

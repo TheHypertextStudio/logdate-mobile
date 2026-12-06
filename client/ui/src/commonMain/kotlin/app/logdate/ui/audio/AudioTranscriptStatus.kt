@@ -10,6 +10,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import app.logdate.client.repository.transcription.TranscriptionStatus
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.audio_transcribing
 import logdate.client.ui.generated.resources.audio_transcription_failed
@@ -34,16 +36,21 @@ internal fun AudioTranscriptStatus(
             status == TranscriptionStatus.COMPLETED && !hasTranscript -> Res.string.audio_transcription_no_speech
             status == null && isTranscribing -> Res.string.audio_transcribing
             else -> null
-        } ?: return
-    Column {
-        Text(
-            text = stringResource(label),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        if (status == TranscriptionStatus.FAILED && onRetry != null) {
-            TextButton(onClick = onRetry) { Text(stringResource(Res.string.audio_transcription_retry)) }
+        }
+    // The status leaves with the words it last showed once transcription settles, and fades between steps.
+    Presence(value = label) { shownLabel ->
+        Column {
+            ContentSwap(targetState = shownLabel, label = "AudioTranscriptStatus") { text ->
+                Text(
+                    text = stringResource(text),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            Presence(value = onRetry?.takeIf { status == TranscriptionStatus.FAILED }) { retry ->
+                TextButton(onClick = retry) { Text(stringResource(Res.string.audio_transcription_retry)) }
+            }
         }
     }
 }

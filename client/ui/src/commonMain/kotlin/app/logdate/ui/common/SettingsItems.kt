@@ -352,12 +352,10 @@ fun SettingsNavigationItem(
     val colors = MaterialTheme.colorScheme
     val bringIntoView = remember { BringIntoViewRequester() }
     val reveal = LocalSettingsSelectionReveal.current
-    if (isSelected && reveal != null) {
-        LaunchedEffect(reveal.pending) {
-            if (!reveal.pending) return@LaunchedEffect
-            bringIntoView.bringIntoView()
-            reveal.pending = false
-        }
+    LaunchedEffect(isSelected, reveal, reveal?.pending) {
+        if (!isSelected || reveal == null || !reveal.pending) return@LaunchedEffect
+        bringIntoView.bringIntoView()
+        reveal.pending = false
     }
     SettingsRow(
         enabled = enabled,

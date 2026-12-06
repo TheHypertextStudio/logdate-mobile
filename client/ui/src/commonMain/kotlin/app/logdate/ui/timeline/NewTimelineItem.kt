@@ -28,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.conditional
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -85,14 +88,14 @@ fun NewTimelineItem(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                        verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
                     ) {
                         Text(title, style = titleStyle)
-                        if (detailLevel == ItemDetailLevel.MAX) {
-                            metadata()
+                        Presence(visible = detailLevel == ItemDetailLevel.MAX) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) { metadata() }
                         }
                     }
-                    if (showOptions) {
+                    Presence(visible = showOptions, axis = PresenceAxis.Horizontal) {
                         IconButton(onClick = onOptionsClick) {
                             Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.options))
                         }

@@ -19,6 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AspectRatios
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.timeline.generated.resources.*
 import logdate.client.feature.timeline.generated.resources.Res
@@ -44,7 +47,7 @@ internal fun LocationsSection(
 
     Column(
         modifier = modifier.padding(horizontal = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -64,7 +67,7 @@ internal fun LocationsSection(
                     )
                 }
 
-                onOpenLocations?.let { openLocations ->
+                Presence(value = onOpenLocations, axis = PresenceAxis.Horizontal) { openLocations ->
                     TextButton(onClick = openLocations) {
                         Text(text = stringResource(Res.string.view_all_locations))
                     }
@@ -84,9 +87,9 @@ internal fun LocationsSection(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        if (locationSummary.isNotBlank()) {
+        Presence(value = locationSummary.takeIf { it.isNotBlank() }) { summary ->
             Text(
-                text = locationSummary,
+                text = summary,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -35,6 +35,9 @@ import app.logdate.feature.rewind.ui.RewindOverviewScreen
 import app.logdate.ui.audio.TranscriptionProvider
 import app.logdate.ui.keyboard.AppKeyboardShortcut
 import app.logdate.ui.keyboard.AppShortcutScope
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.timeline.TimelinePane
 import app.logdate.ui.timeline.TimelineUiState
 import app.logdate.ui.workspace.WorkspaceDestination
@@ -167,7 +170,7 @@ fun HomeScreen(
         },
         status = {
             Column(Modifier.padding(horizontal = app.logdate.ui.theme.Spacing.lg)) {
-                if (hasRetainedJournalRecovery) {
+                Presence(visible = hasRetainedJournalRecovery) {
                     RetainedJournalRecoveryNotice(onOpenRecoveryOptions)
                 }
                 WatchRecordingStatus()
@@ -179,8 +182,11 @@ fun HomeScreen(
         modifier = homeKeys,
     ) {
         val destinationContent: @Composable () -> Unit = {
-            sourceState.SaveableStateProvider(currentDestination.name) {
-                when (currentDestination) {
+            // HomeWorkspaceComposition swaps destinations; each panel resolves the destination it shows.
+            val destination = LocalHomeDestinationKey.current?.let(HomeRouteDestination::valueOf) ?: currentDestination
+            sourceState.SaveableStateProvider(destination.name) {
+                @StaticBranch(StaticBranchReason.Navigation)
+                when (destination) {
                     HomeRouteDestination.Timeline -> {
                         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                         val transcriptionState by viewModel.transcriptionState.collectAsStateWithLifecycle()

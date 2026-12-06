@@ -44,6 +44,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.formatting.LocalToday
 import app.logdate.ui.common.formatting.asRelativeDate
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.notes.NoteMediaImage
 import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.theme.Spacing
@@ -88,46 +94,52 @@ internal fun EndOfTimelineItem(
     state: EndOfTimelineUiState,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+    ContentSwap(
+        targetState = state,
         modifier =
             modifier
                 .defaultMinSize(minWidth = 320.dp)
                 .padding(horizontal = Spacing.lg, vertical = Spacing.xl),
-    ) {
-        when (state) {
+        contentKey = { it::class },
+        label = "EndOfTimeline",
+    ) { shown ->
+        when (shown) {
             is EndOfTimelineUiState.BirthdayCelebration -> {
-                Text(
-                    text = state.birthDate.asRelativeDate(LocalToday.current),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(Res.string.happy_birthday),
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                Text(
-                    text = stringResource(Res.string.journey_days_count, state.daysSinceBirth),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                    Text(
+                        text = shown.birthDate.asRelativeDate(LocalToday.current),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(Res.string.happy_birthday),
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    Text(
+                        text = stringResource(Res.string.journey_days_count, shown.daysSinceBirth),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
 
             EndOfTimelineUiState.DiscoveryEasterEgg -> {
-                Text(
-                    text = stringResource(Res.string.youve_reached_the_end),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(Res.string.congrats_curious_explorer),
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                Text(
-                    text = stringResource(Res.string.add_your_birthday_in_settings_to_see_something_special_here),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                    Text(
+                        text = stringResource(Res.string.youve_reached_the_end),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(Res.string.congrats_curious_explorer),
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    Text(
+                        text = stringResource(Res.string.add_your_birthday_in_settings_to_see_something_special_here),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -168,13 +180,13 @@ internal fun TimelineDayListItem(
     val preview = remember(item, expanded, today) { item.entryPreview(expanded || item.date != today) }
     val remaining = if (item.date == today) item.entryCount() - INITIAL_DAY_ENTRY_COUNT else 0
     Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         modifier =
             modifier
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.lg, vertical = Spacing.md),
     ) {
-        item.supportingSummary?.let { summary ->
+        Presence(value = item.supportingSummary) { summary ->
             Text(
                 text = summary,
                 style = MaterialTheme.typography.bodyLarge,
@@ -191,7 +203,7 @@ internal fun TimelineDayListItem(
             pendingMomentContent = pendingMomentContent,
             onOpenTextNote = onOpenTextNote,
         )
-        if (remaining > 0) {
+        Presence(value = remaining.takeIf { it > 0 }) { more ->
             TextButton(onClick = { expanded = !expanded }) {
                 Text(
                     if (expanded) {
@@ -199,7 +211,7 @@ internal fun TimelineDayListItem(
                             Res.string.timeline_show_fewer_entries,
                         )
                     } else {
-                        pluralStringResource(Res.plurals.timeline_show_more_entries, remaining, remaining)
+                        pluralStringResource(Res.plurals.timeline_show_more_entries, more, more)
                     },
                 )
             }
@@ -252,6 +264,7 @@ fun TimelineMediaTile(
                 .then(if (noteId == null) Modifier else Modifier.clickable { onOpenNote(noteId) }),
     ) {
         val description = stringResource(if (media.isVideo) Res.string.cd_timeline_video else Res.string.cd_timeline_photo)
+        @StaticBranch(StaticBranchReason.OptionalSlot)
         if (previewPainter != null) {
             Image(
                 painter = previewPainter,
@@ -268,14 +281,11 @@ fun TimelineMediaTile(
                 showVideoBadge = false,
             )
         }
-        if (media.isVideo) {
+        Presence(visible = media.isVideo, modifier = Modifier.align(Alignment.BottomStart), axis = PresenceAxis.None) {
             MediaBadge(
                 icon = Icons.Default.PlayArrow,
                 text = stringResource(Res.string.timeline_media_badge_clip),
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(Spacing.sm),
+                modifier = Modifier.padding(Spacing.sm),
             )
         }
     }

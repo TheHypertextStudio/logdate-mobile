@@ -28,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import app.logdate.ui.foldable.FoldableHingeOrientation
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.foldable.rememberWindowOrigin
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.AdaptiveWorkspaceLayout
 import app.logdate.ui.workspace.LocalWorkspaceHosted
@@ -62,10 +65,12 @@ fun ActivityRouteFrame(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
-                if (query != null || action != null) {
+                // The hosted screen binds and releases its search while on screen, so the header comes and goes with it.
+                val header = if (query != null || action != null) (query?.hint ?: action?.title.orEmpty()) to action?.onSearch else null
+                Presence(value = header) { (title, onSearch) ->
                     ActivitySearchHeader(
-                        title = query?.hint ?: action?.title.orEmpty(),
-                        onSearch = action?.onSearch ?: {},
+                        title = title,
+                        onSearch = onSearch ?: {},
                         related = !composePanels,
                     )
                 }
@@ -73,6 +78,7 @@ fun ActivityRouteFrame(
         ) { insets ->
             CompositionLocalProvider(LocalActivityHosted provides true) {
                 val modifier = Modifier.fillMaxSize().padding(insets)
+                @StaticBranch(StaticBranchReason.LayoutStructure)
                 if (composePanels) {
                     AdaptiveWorkspaceLayout(
                         modifier,

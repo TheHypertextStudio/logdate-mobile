@@ -99,13 +99,13 @@ fun Modifier.entryCreationBounds(
 ): Modifier {
     if (sourceId == null) return this
     val launcher = LocalEntryCreationLauncher.current
-    if (!destination && launcher != null) {
-        val owner = remember(launcher, sourceId) { Any() }
-        DisposableEffect(launcher, sourceId, owner) {
-            onDispose { launcher.unregisterSourceShape(sourceId, owner) }
-        }
-        SideEffect { launcher.registerSourceShape(sourceId, owner, sourceShape) }
+    // Only a source registers its shape; the effects stay mounted and do nothing for a destination.
+    val registrar = launcher.takeIf { !destination }
+    val owner = remember(registrar, sourceId) { Any() }
+    DisposableEffect(registrar, sourceId, owner) {
+        onDispose { registrar?.unregisterSourceShape(sourceId, owner) }
     }
+    SideEffect { registrar?.registerSourceShape(sourceId, owner, sourceShape) }
     val resolvedShape = launcher?.sourceShape(sourceId, sourceShape) ?: sourceShape
     val scope = LocalSharedTransitionScope.current ?: return this
     val visibility = LocalNavAnimatedVisibilityScope.current ?: return this

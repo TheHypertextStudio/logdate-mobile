@@ -2,13 +2,6 @@
 
 package app.logdate.ui.common
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -28,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.common_dismiss
@@ -35,7 +30,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * What a [MessageBanner] shows. Kept nullable at the call site (rather than a separate
- * `visible: Boolean`) so [MessageBanner] can render the fade/slide-out using the last known
+ * `visible: Boolean`) so [MessageBanner] can play its exit with the last known
  * content instead of going blank the instant the source state disappears.
  */
 data class BannerContent(
@@ -59,25 +54,11 @@ fun MessageBanner(
     outerPadding: PaddingValues = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
     onDismiss: () -> Unit = {},
 ) {
-    AnimatedVisibility(
-        visible = content != null,
-        // Slight bounce on enter — MD3 Expressive's voice. Snappy on exit so it doesn't linger.
-        enter =
-            slideInVertically(
-                initialOffsetY = { -it },
-                animationSpec =
-                    spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-            ) + fadeIn(),
-        exit = slideOutVertically(targetOffsetY = { -it / 2 }) + fadeOut(),
-        modifier = modifier,
-    ) {
-        if (content == null) return@AnimatedVisibility
+    // Keeps the last banner on screen while it leaves, and grows its space so nothing below jumps.
+    Presence(value = content, modifier = modifier, label = "MessageBanner") { shown ->
         Surface(
-            color = content.containerColor,
-            contentColor = content.contentColor,
+            color = shown.containerColor,
+            contentColor = shown.contentColor,
             // MD3 extra-large container radius (28dp). Uniform rounding reads cleaner here
             // than the asymmetric variant — the banner already has plenty of presence from
             // its tonal color and width; bending the corners adds noise without meaning.
@@ -93,22 +74,23 @@ fun MessageBanner(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
                     Icon(
-                        imageVector = content.icon,
+                        imageVector = shown.icon,
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
                     )
                     Text(
-                        text = content.message,
+                        text = shown.message,
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                if (content.action != null || content.dismissible) {
+                // The actions leave with the banner content they were shown for.
+                Presence(value = shown.takeIf { it.action != null || it.dismissible }) { shown ->
                     FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        content.action?.let { (label, onAction) ->
+                        Presence(value = shown.action, axis = PresenceAxis.Horizontal) { (label, onAction) ->
                             TextButton(onClick = onAction) { Text(label) }
                         }
-                        if (content.dismissible) {
+                        Presence(visible = shown.dismissible, axis = PresenceAxis.Horizontal) {
                             TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_dismiss)) }
                         }
                     }

@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
 
@@ -29,7 +31,7 @@ internal fun TimelineDetailEntry(
     LaunchedEffect(date) { viewModel.selectDay(date) }
     val uiState by viewModel.uiState.collectAsState()
     val transcriptionState by viewModel.transcriptionState.collectAsState()
-    uiState.selectedDay?.let { selected ->
+    Presence(value = uiState.selectedDay, axis = PresenceAxis.None) { selected ->
         LaunchedEffect(selected) {
             viewModel.updateVisibleAudioNoteIds(
                 selected.notes

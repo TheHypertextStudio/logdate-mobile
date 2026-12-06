@@ -21,6 +21,8 @@ import app.logdate.ui.foldable.calculateFoldableSplitLayout
 import app.logdate.ui.foldable.relativeTo
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.foldable.rememberWindowOrigin
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 
 @Immutable
 data class FoldableBookPaneInfo(
@@ -47,6 +49,7 @@ fun FoldableBookLayout(
                 minPaneWidth = minPaneWidth,
             )
 
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         if (splitLayout is FoldableSplitLayout.Vertical) {
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(

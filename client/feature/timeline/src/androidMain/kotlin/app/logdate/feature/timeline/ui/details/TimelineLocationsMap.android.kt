@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.maps.rememberGoogleMapsEnabled
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -30,6 +32,7 @@ internal actual fun TimelineLocationsMap(
         return
     }
 
+    @StaticBranch(StaticBranchReason.Platform)
     if (!rememberGoogleMapsEnabled()) {
         TimelineLocationsStaticPreview(
             locations = locations,

@@ -32,6 +32,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.handwritingDelegator
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.search.searchBarMaxWidth
 import app.logdate.ui.theme.Spacing
@@ -104,36 +109,39 @@ fun WorkspaceSearchBar(
     height: Dp = SEARCH_BAR_HEIGHT,
 ) {
     val binding = LocalWorkspaceSearchController.current?.binding
-    if (binding != null) {
-        WorkspaceSearchField(
-            query = binding.query,
-            hint = binding.hint,
-            onQueryChange = binding.onQuery,
-            modifier = modifier,
-            height = height,
-        )
-        return
-    }
-    Surface(
-        onClick = onSearch,
-        modifier = modifier.searchBarMaxWidth().testTag("workspace_search").handwritingDelegator(onSearch),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Raised),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        Row(
-            Modifier.heightIn(min = height).padding(horizontal = Spacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            Icon(PlatformIcons.search(), contentDescription = null)
-            Text(
-                stringResource(Res.string.workspace_search_hint),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+    // A destination that binds a contextual search turns the pill into its field; typing keeps the field in place.
+    ContentSwap(targetState = binding, contentKey = { it != null }, label = "WorkspaceSearchBar") { bound ->
+        if (bound != null) {
+            WorkspaceSearchField(
+                query = bound.query,
+                hint = bound.hint,
+                onQueryChange = bound.onQuery,
+                modifier = modifier,
+                height = height,
             )
+        } else {
+            Surface(
+                onClick = onSearch,
+                modifier = modifier.searchBarMaxWidth().testTag("workspace_search").handwritingDelegator(onSearch),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Raised),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ) {
+                Row(
+                    Modifier.heightIn(min = height).padding(horizontal = Spacing.lg),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
+                    Icon(PlatformIcons.search(), contentDescription = null)
+                    Text(
+                        stringResource(Res.string.workspace_search_hint),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }
@@ -150,6 +158,7 @@ fun WorkspaceSearchField(
     modifier: Modifier = Modifier,
     height: Dp = SEARCH_BAR_HEIGHT,
 ) {
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     if (height < SEARCH_BAR_HEIGHT) {
         CompactSearchField(query, hint, onQueryChange, height, modifier)
         return
@@ -204,7 +213,7 @@ private fun CompactSearchField(
                 ) {
                     Icon(PlatformIcons.search(), contentDescription = null)
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) {
+                        Presence(visible = query.isEmpty(), axis = PresenceAxis.None) {
                             Text(
                                 hint,
                                 style = MaterialTheme.typography.bodyLarge,

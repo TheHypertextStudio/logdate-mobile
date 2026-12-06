@@ -44,6 +44,9 @@ import app.logdate.client.repository.moments.MarkedMoment
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.text.TextBlockContent
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.timeline.TimelineMediaItemUiState
 import app.logdate.ui.timeline.newstuff.TimelineMediaTile
@@ -94,7 +97,7 @@ fun MarkedMomentContent(
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 28.dp),
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
                 modifier = Modifier.fillMaxWidth().padding(Spacing.md),
             ) {
                 Text(
@@ -102,41 +105,49 @@ fun MarkedMomentContent(
                     style = MaterialTheme.typography.labelLarge,
                     color = contentColor,
                 )
-                if (needsStory && !editingCaption) {
-                    Text(
-                        text = stringResource(Res.string.mark_story_prompt),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = contentColor,
-                    )
-                    Text(
-                        text = stringResource(Res.string.mark_story_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = contentColor,
-                    )
+                Presence(visible = needsStory && !editingCaption) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        Text(
+                            text = stringResource(Res.string.mark_story_prompt),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = contentColor,
+                        )
+                        Text(
+                            text = stringResource(Res.string.mark_story_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = contentColor,
+                        )
+                    }
                 }
-                if (editingCaption) {
-                    TextBlockContent(
-                        block =
-                            TextBlockUiState(
-                                id = mark.id,
-                                timestamp = mark.capturedAt,
-                                timeZoneId = mark.timeZoneId,
-                                content = caption,
-                            ),
-                        isExpanded = false,
-                        onTextChanged = onCaption,
-                        onFocused = {},
-                        readOnly = busy,
-                        requestEditingFocus = true,
-                        minEditorHeight = 48.dp,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                } else if (caption.isNotBlank()) {
-                    Text(caption, style = MaterialTheme.typography.bodyLarge, color = contentColor)
+                Presence(visible = editingCaption || caption.isNotBlank()) {
+                    ContentSwap(targetState = editingCaption, label = "MarkCaption") { editing ->
+                        if (editing) {
+                            TextBlockContent(
+                                block =
+                                    TextBlockUiState(
+                                        id = mark.id,
+                                        timestamp = mark.capturedAt,
+                                        timeZoneId = mark.timeZoneId,
+                                        content = caption,
+                                    ),
+                                isExpanded = false,
+                                onTextChanged = onCaption,
+                                onFocused = {},
+                                readOnly = busy,
+                                requestEditingFocus = true,
+                                minEditorHeight = 48.dp,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        } else {
+                            Text(caption, style = MaterialTheme.typography.bodyLarge, color = contentColor)
+                        }
+                    }
                 }
                 MarkPhotoSuggestionsContent(photos, busy, onRequestAccess, onAttach, previewPhotoPainter)
-                if (busy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                Presence(visible = busy) { LinearWavyProgressIndicator(Modifier.fillMaxWidth()) }
+                Presence(value = error) { message ->
+                    Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
         FlowRow(
@@ -220,47 +231,44 @@ private fun MarkPhotoSuggestionsContent(
     onAttach: (String) -> Unit,
     previewPhotoPainter: Painter?,
 ) {
-    when (state) {
-        MarkPhotoSuggestions.Loading, MarkPhotoSuggestions.None, MarkPhotoSuggestions.NeedsAccess -> {}
-
-        is MarkPhotoSuggestions.Limited, is MarkPhotoSuggestions.Photos -> {
-            val photos =
-                when (state) {
-                    is MarkPhotoSuggestions.Limited -> state.photos
-                    is MarkPhotoSuggestions.Photos -> state.photos
-                }
-            if (photos.isNotEmpty()) {
-                Text(stringResource(Res.string.mark_photo_suggestions), style = MaterialTheme.typography.labelLarge)
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    modifier = Modifier.semantics(mergeDescendants = true) { isTraversalGroup = true },
-                ) {
-                    items(photos, key = { it.uri }) { photo ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                            verticalAlignment = Alignment.CenterVertically,
+    val suggested =
+        when (state) {
+            is MarkPhotoSuggestions.Limited -> state.photos
+            is MarkPhotoSuggestions.Photos -> state.photos
+            MarkPhotoSuggestions.Loading, MarkPhotoSuggestions.None, MarkPhotoSuggestions.NeedsAccess -> emptyList()
+        }
+    Presence(value = suggested.takeIf { it.isNotEmpty() }) { photos ->
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Text(stringResource(Res.string.mark_photo_suggestions), style = MaterialTheme.typography.labelLarge)
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                modifier = Modifier.semantics(mergeDescendants = true) { isTraversalGroup = true },
+            ) {
+                items(photos, key = { it.uri }) { photo ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TimelineMediaTile(
+                            TimelineMediaItemUiState(photo.uri, false),
+                            aspectRatio = 1f,
+                            modifier = Modifier.width(88.dp),
+                            previewPainter = previewPhotoPainter,
+                        )
+                        val attachDescription = stringResource(Res.string.mark_photo_attach, photo.name)
+                        TextButton(
+                            onClick = { onAttach(photo.uri) },
+                            enabled = !busy,
+                            modifier = Modifier.semantics { contentDescription = attachDescription },
                         ) {
-                            TimelineMediaTile(
-                                TimelineMediaItemUiState(photo.uri, false),
-                                aspectRatio = 1f,
-                                modifier = Modifier.width(88.dp),
-                                previewPainter = previewPhotoPainter,
-                            )
-                            val attachDescription = stringResource(Res.string.mark_photo_attach, photo.name)
-                            TextButton(
-                                onClick = { onAttach(photo.uri) },
-                                enabled = !busy,
-                                modifier = Modifier.semantics { contentDescription = attachDescription },
-                            ) {
-                                Text(stringResource(Res.string.mark_attach))
-                            }
+                            Text(stringResource(Res.string.mark_attach))
                         }
                     }
                 }
             }
-            if (state is MarkPhotoSuggestions.Limited) {
-                TextButton(onClick = onRequestAccess) { Text(stringResource(Res.string.mark_photo_limited)) }
-            }
         }
+    }
+    Presence(visible = state is MarkPhotoSuggestions.Limited) {
+        TextButton(onClick = onRequestAccess) { Text(stringResource(Res.string.mark_photo_limited)) }
     }
 }

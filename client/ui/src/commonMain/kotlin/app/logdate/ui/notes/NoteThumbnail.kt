@@ -33,6 +33,9 @@ import app.logdate.ui.audio.formatAudioDuration
 import app.logdate.ui.audio.rememberWaveform
 import app.logdate.ui.common.parseMarkdownDocument
 import app.logdate.ui.handwriting.HandwritingPreview
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.handwriting_unreadable
 import logdate.client.ui.generated.resources.note_block_photo
@@ -87,18 +90,24 @@ fun NoteThumbnail(
     size: Dp = 56.dp,
     shape: Shape = RoundedCornerShape(12.dp),
 ) {
-    val tile = modifier.size(size).clip(shape)
-    when (note) {
-        is JournalNote.Image -> {
-            NoteMediaImage(note.mediaRef, NoteMediaKind.Photo, note.mediaDescription(), tile, compact = true)
-        }
+    val tile = Modifier.size(size).clip(shape)
+    // A note's kind decides its tile; edits within one kind keep the tile in place.
+    ContentSwap(
+        targetState = note,
+        modifier = modifier,
+        contentKey = { it::class to (it is JournalNote.Handwriting && it.unreadableContent != null) },
+        label = "NoteThumbnail",
+    ) { shown ->
+        when {
+            shown is JournalNote.Image -> {
+                NoteMediaImage(shown.mediaRef, NoteMediaKind.Photo, shown.mediaDescription(), tile, compact = true)
+            }
 
-        is JournalNote.Video -> {
-            NoteMediaImage(note.mediaRef, NoteMediaKind.Video, note.mediaDescription(), tile, compact = true)
-        }
+            shown is JournalNote.Video -> {
+                NoteMediaImage(shown.mediaRef, NoteMediaKind.Video, shown.mediaDescription(), tile, compact = true)
+            }
 
-        is JournalNote.Handwriting -> {
-            if (note.unreadableContent != null) {
+            shown is JournalNote.Handwriting && shown.unreadableContent != null -> {
                 Box(tile.background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
                     Icon(
                         Icons.Outlined.Gesture,
@@ -106,27 +115,29 @@ fun NoteThumbnail(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            } else {
-                HandwritingPreview(note.document, tile)
             }
-        }
 
-        is JournalNote.Audio -> {
-            NoteAudioThumbnail(note.mediaRef, note.durationMs, tile)
-        }
+            shown is JournalNote.Handwriting -> {
+                HandwritingPreview(shown.document, tile)
+            }
 
-        is JournalNote.Text -> {
-            // Decorative: rows beside the tile already speak the note's words, so the tile
-            // shouldn't announce them a second time.
-            val excerpt = remember(note.content) { note.noteWords().orEmpty() }
-            Box(tile.background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(6.dp).clearAndSetSemantics {}) {
-                Text(
-                    excerpt,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            shown is JournalNote.Audio -> {
+                NoteAudioThumbnail(shown.mediaRef, shown.durationMs, tile)
+            }
+
+            shown is JournalNote.Text -> {
+                // Decorative: rows beside the tile already speak the note's words, so the tile
+                // shouldn't announce them a second time.
+                val excerpt = remember(shown.content) { shown.noteWords().orEmpty() }
+                Box(tile.background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(6.dp).clearAndSetSemantics {}) {
+                    Text(
+                        excerpt,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -156,9 +167,10 @@ fun NoteAudioThumbnail(
     ) {
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             val amplitudes = remember(waveform) { waveform.peaks(THUMBNAIL_BARS) }
-            if (amplitudes.isNotEmpty()) {
+            // The waveform fades in over the length once the recording's amplitudes are read.
+            Presence(value = amplitudes.takeIf { it.isNotEmpty() }, axis = PresenceAxis.None) { levels ->
                 AudioWaveformComponent(
-                    audioLevels = amplitudes,
+                    audioLevels = levels,
                     modifier = Modifier.fillMaxSize(),
                     waveformColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     strokeWidth = 2.dp,

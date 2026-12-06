@@ -17,6 +17,8 @@ import app.logdate.ui.foldable.FoldableLayoutInfo
 import app.logdate.ui.foldable.FoldableSplitLayout
 import app.logdate.ui.foldable.calculateFoldableSplitLayout
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 
 /**
  * Constrains a single blocking overlay — a lock screen card, an update banner, or a blocking
@@ -43,6 +45,7 @@ fun HingeAwareOverlay(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val hinge = foldableLayoutInfo.hinge
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     if (hinge == null || !hinge.isSeparating) {
         // No separating hinge: there is no pane to pin to, so keep the caller's intrinsic layout
         // instead of forcing a full-window container that would override the caller's alignment.

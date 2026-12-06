@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +29,9 @@ import app.logdate.ui.common.EditorWindows
 import app.logdate.ui.common.LocalEditorWindows
 import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.noteDragSource
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.notes.ProportionalNoteMedia
 import app.logdate.ui.provenance.CaptureTimeLabel
@@ -63,31 +67,33 @@ internal fun NotesListSection(
                 Column(
                     modifier = Modifier.clickable { onNoteClick(note.noteId) },
                 ) {
-                    when (note) {
-                        is app.logdate.ui.timeline.HandwritingNoteUiState -> {
-                            app.logdate.ui.handwriting.HandwritingPreview(
-                                note.document,
-                                Modifier.fillMaxWidth().height(240.dp),
-                                unreadable = note.unreadable,
-                            )
-                        }
+                    ContentSwap(targetState = note, contentKey = { it::class }, label = "DayNote") { shown ->
+                        when (shown) {
+                            is app.logdate.ui.timeline.HandwritingNoteUiState -> {
+                                app.logdate.ui.handwriting.HandwritingPreview(
+                                    shown.document,
+                                    Modifier.fillMaxWidth().height(240.dp),
+                                    unreadable = shown.unreadable,
+                                )
+                            }
 
-                        is TextNoteUiState -> {
-                            TextNoteSnippet(note)
-                        }
+                            is TextNoteUiState -> {
+                                TextNoteSnippet(shown)
+                            }
 
-                        is ImageNoteUiState -> {
-                            ImageNoteSnippet(note)
-                        }
+                            is ImageNoteUiState -> {
+                                ImageNoteSnippet(shown)
+                            }
 
-                        is AudioNoteUiState -> {
-                            AudioNoteSnippet(
-                                uiState = note,
-                            )
-                        }
+                            is AudioNoteUiState -> {
+                                AudioNoteSnippet(
+                                    uiState = shown,
+                                )
+                            }
 
-                        is VideoNoteUiState -> {
-                            VideoNoteSnippet(note)
+                            is VideoNoteUiState -> {
+                                VideoNoteSnippet(shown)
+                            }
                         }
                     }
                     JournalBadgeRow(journals = note.journals, onJournalClick = onJournalClick)
@@ -156,54 +162,42 @@ private fun ImageNoteSnippet(uiState: ImageNoteUiState) {
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.fillMaxWidth().noteDragSource(uiState.noteId.toString()),
         ) {
-            if (uiState.presentation == PhotoPresentation.Framed) {
-                Column(Modifier.background(Color.White).padding(12.dp)) {
-                    ProportionalNoteMedia(
-                        mediaRef = uiState.uri,
-                        kind = NoteMediaKind.Photo,
-                        maxHeight = TimelineMediaMaxHeight,
-                        contentDescription = uiState.caption,
-                        contentScale = ContentScale.Fit,
-                    )
-                    if (uiState.caption.isNotBlank()) {
-                        Text(
-                            uiState.caption,
-                            color = Color.Black,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
+            ContentSwap(
+                targetState = uiState,
+                contentKey = { it.presentation == PhotoPresentation.Framed },
+                label = "ImageNotePresentation",
+            ) { shown ->
+                if (shown.presentation == PhotoPresentation.Framed) {
+                    Column(Modifier.background(Color.White).padding(12.dp)) {
+                        ProportionalNoteMedia(
+                            mediaRef = shown.uri,
+                            kind = NoteMediaKind.Photo,
+                            maxHeight = TimelineMediaMaxHeight,
+                            contentDescription = shown.caption,
+                            contentScale = ContentScale.Fit,
                         )
-                    }
-                }
-            } else {
-                Box {
-                    ProportionalNoteMedia(
-                        mediaRef = uiState.uri,
-                        kind = NoteMediaKind.Photo,
-                        maxHeight = TimelineMediaMaxHeight,
-                        contentDescription =
-                            stringResource(
-                                Res.string.cd_photo_from_date,
-                                uiState.timestamp.toReadableDateShort(),
-                            ),
-                    )
-                    if (uiState.caption.isNotBlank()) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .align(Alignment.BottomStart)
-                                    .fillMaxWidth()
-                                    .background(
-                                        Brush.verticalGradient(
-                                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)),
-                                        ),
-                                    ).padding(horizontal = 16.dp, vertical = 12.dp),
-                        ) {
+                        Presence(value = shown.caption.takeIf { it.isNotBlank() }) { caption ->
                             Text(
-                                text = uiState.caption,
-                                color = Color.White,
+                                caption,
+                                color = Color.Black,
                                 style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
                             )
                         }
+                    }
+                } else {
+                    Box {
+                        ProportionalNoteMedia(
+                            mediaRef = shown.uri,
+                            kind = NoteMediaKind.Photo,
+                            maxHeight = TimelineMediaMaxHeight,
+                            contentDescription =
+                                stringResource(
+                                    Res.string.cd_photo_from_date,
+                                    shown.timestamp.toReadableDateShort(),
+                                ),
+                        )
+                        CaptionOverlay(shown.caption)
                     }
                 }
             }
@@ -235,26 +229,35 @@ private fun VideoNoteSnippet(uiState: VideoNoteUiState) {
                     contentDescription = stringResource(Res.string.video_recording),
                     initialRatio = AspectRatios.WIDESCREEN,
                 )
-                if (uiState.caption.isNotBlank()) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .align(Alignment.BottomStart)
-                                .fillMaxWidth()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)),
-                                    ),
-                                ).padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                        Text(
-                            text = uiState.caption,
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
+                CaptionOverlay(uiState.caption)
             }
+        }
+    }
+}
+
+/** A caption over the bottom of a photo or video, on a gradient so it stays legible. */
+@Composable
+private fun BoxScope.CaptionOverlay(caption: String) {
+    Presence(
+        value = caption.takeIf { it.isNotBlank() },
+        modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(),
+        axis = PresenceAxis.None,
+    ) { shownCaption ->
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)),
+                        ),
+                    ).padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            Text(
+                text = shownCaption,
+                color = Color.White,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }

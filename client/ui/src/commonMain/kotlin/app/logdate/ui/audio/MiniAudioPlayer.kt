@@ -40,6 +40,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.media_device_audio_output
@@ -164,9 +167,9 @@ private fun MiniAudioPlayerContent(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            if (displayInfo.subtitle != null) {
+                            Presence(value = displayInfo.subtitle) { subtitle ->
                                 Text(
-                                    text = displayInfo.subtitle,
+                                    text = subtitle,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -175,6 +178,7 @@ private fun MiniAudioPlayerContent(
                             }
                         }
 
+                        @StaticBranch(StaticBranchReason.LayoutStructure)
                         if (!stackRouteControls) {
                             MediaDeviceSelector(
                                 selection = playbackState.outputSelection,
@@ -197,6 +201,7 @@ private fun MiniAudioPlayerContent(
                         }
                     }
 
+                    @StaticBranch(StaticBranchReason.LayoutStructure)
                     if (stackRouteControls) {
                         MediaDeviceSelector(
                             selection = playbackState.outputSelection,

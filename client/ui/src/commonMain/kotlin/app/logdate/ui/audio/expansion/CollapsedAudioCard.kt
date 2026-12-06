@@ -30,6 +30,8 @@ import app.logdate.ui.audio.AudioTranscriptStatus
 import app.logdate.ui.audio.formatAudioDuration
 import app.logdate.ui.audio.model.AudioPalette
 import app.logdate.ui.audio.waveform.BezierAudioWaveform
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.Res
@@ -79,14 +81,14 @@ fun CollapsedAudioCard(
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
             modifier = Modifier.padding(Spacing.md),
         ) {
             // Without a transcript the recording's waveform and length below are its content;
             // a generic "Voice note" heading would only repeat what the card already shows.
-            if (transcriptExcerpt != null) {
+            Presence(value = transcriptExcerpt) { excerpt ->
                 Text(
-                    text = transcriptExcerpt,
+                    text = excerpt,
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,

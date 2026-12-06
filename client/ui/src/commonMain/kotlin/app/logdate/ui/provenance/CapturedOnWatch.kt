@@ -20,6 +20,9 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.CaptureActivity
 import app.logdate.ui.glyphs.LogDateGlyph
 import app.logdate.ui.glyphs.vector
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.captured_on_watch
@@ -64,26 +67,17 @@ fun CaptureTimeLabel(
     val label =
         captureActivityText(capturedDuring)?.let { activity -> stringResource(Res.string.captured_time_with_activity, text, activity) }
             ?: text
-    if (!showsWatchProvenance(capturedOnWatch)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier.padding(bottom = 4.dp),
-        )
-        return
-    }
     Row(
         modifier = modifier.padding(bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        horizontalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        CapturedOnWatchGlyph()
+        Presence(visible = showsWatchProvenance(capturedOnWatch), axis = PresenceAxis.Horizontal) { CapturedOnWatchGlyph() }
     }
 }
 
