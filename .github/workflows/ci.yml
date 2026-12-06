@@ -15,15 +15,17 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same pull request or branch makes the older run moot, so the newest commit
-# wins. On main that keeps one stuck job (a macOS job once queued for 3 hours) from holding every
-# later main run behind it; staging deploys from the newest successful run, which covers the
-# commits before it. A pull request run is grouped by its number, not its ref: an event that arrives
-# after the pull request merged reports main as its ref, and would otherwise join main's group and
-# cancel main's run. Merge queue runs never cancel each other.
+# A newer push to the same pull request makes the older run moot, so it cancels it. A push to main
+# never cancels the run in progress: merges land every few minutes and native restore takes over an
+# hour, so cancelling left no main commit with a finished run. A newer push still replaces a run
+# that is only waiting, so main runs one commit at a time and skips the commits in between. The
+# Studio runner watchdog (docs/ci.md) moves a job that waits on an offline pool to hosted runners,
+# so one stuck job can't hold main's runs behind it. A pull request run is grouped by its number, not
+# its ref: an event that arrives after the pull request merged reports main as its ref, and would
+# otherwise join main's group and cancel main's run. Merge queue runs never cancel each other.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'merge_group' && github.run_id || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'merge_group' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   route:
