@@ -4,10 +4,13 @@ import app.logdate.client.media.audio.tagging.AudioTaggingResult
 import app.logdate.client.repository.audio.AudioTag
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.uuid.Uuid
 
 internal suspend fun AndroidAudioRecordingManager.stopSessionLocked(): String? {
@@ -17,7 +20,10 @@ internal suspend fun AndroidAudioRecordingManager.stopSessionLocked(): String? {
     }
     // A stop that lands while the transcription session is still spinning up (start and
     // stop tapped in immediate succession) must wait for that setup to settle before
-    // tearing it down, or the AudioRecord it is about to open would never get closed.
+    // tearing it down, or the AudioRecord it is about to open would never get closed. A setup
+    // still queued behind the previous session's teardown has opened nothing yet, so it is
+    // dropped instead of making this stop wait for that teardown too.
+    if (transcriptionFinishJob?.isActive == true) transcriptionStartJob?.cancel()
     try {
         transcriptionStartJob?.join()
     } catch (e: CancellationException) {
@@ -47,17 +53,54 @@ internal suspend fun AndroidAudioRecordingManager.stopSessionLocked(): String? {
     if (filePath == null) recordingTarget = null
 
     val noteId = sessionTargetNoteId
-    try {
-        finishTranscription(filePath, noteId)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Napier.e("Transcription failed to stop cleanly; the recording is kept", e)
-    }
     if (filePath != null && noteId != null) {
         runAmbientTagging(filePath, noteId)
     }
+    awaitTranscriptionHandoff(launchTranscriptionFinish(filePath, noteId))
     return filePath
+}
+
+/**
+ * Stops the live transcript on the manager's own scope. The session's state is captured
+ * before the first suspension, so a slow finish cannot read the next session's state.
+ */
+internal fun AndroidAudioRecordingManager.launchTranscriptionFinish(
+    filePath: String?,
+    noteId: Uuid?,
+): Job {
+    val finish =
+        TranscriptionFinish(
+            service = transcriptionService,
+            filePath = filePath,
+            noteId = noteId,
+            generation = sessionGeneration,
+            transcriptSession = recordingTranscriptSession,
+            liveSessionWasHealthy = liveTranscriptionStarted && transcriptionInputRouter.health.isHealthy,
+        )
+    liveTranscriptionStarted = false
+    val previous = transcriptionFinishJob
+    return scope
+        .launch(start = CoroutineStart.UNDISPATCHED) {
+            previous?.join()
+            try {
+                finishTranscription(finish)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Napier.e("Transcription failed to stop cleanly; the recording is kept", e)
+            }
+        }.also { transcriptionFinishJob = it }
+}
+
+/**
+ * Waits briefly for the final transcript so the editor can show it, without letting a speech
+ * model that is still loading hold the recording, the editor's exit or the next recording.
+ */
+internal suspend fun AndroidAudioRecordingManager.awaitTranscriptionHandoff(finish: Job) {
+    val settled = withTimeoutOrNull(transcriptionHandoffTimeout) { finish.join() } != null
+    if (!settled) {
+        Napier.w("Live transcription is still finishing; returning the recording and finishing it in the background")
+    }
 }
 
 internal suspend fun AndroidAudioRecordingManager.persistRecordingDraft(path: String) {
