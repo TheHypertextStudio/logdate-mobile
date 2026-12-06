@@ -95,6 +95,10 @@ import app.logdate.feature.editor.ui.video.VideoPlayerContent
 import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.PanelHeader
@@ -236,77 +240,96 @@ fun MediaDetailContent(
     onSeekAudio: (String, Float, Long) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
 ) {
-    if (state is MediaDetailUiState.ImageContent) {
-        MediaDetailLayout(
-            mediaRef = state.mediaRef,
-            isVideo = false,
-            createdAt = state.createdAt,
-            locationDisplayName = state.locationDisplayName,
-            journals = state.journals,
-            exif = state.exif,
-            viewerState = viewerState,
-            onBack = onBack,
-            onSelectMedia = onSelectMedia,
-            onNavigateToJournal = onNavigateToJournal,
-            onShare = { onShare(state.mediaRef) },
-            presenterState = presenterState,
-            outputSelection = outputSelection,
-            onOutputDeviceSelected = onOutputDeviceSelected,
-            onStartPresenting = onStartPresenting,
-            onStopPresenting = onStopPresenting,
-            onPresentItem = onPresentItem,
-            modifier = modifier,
-        )
-        return
-    }
-    if (state is MediaDetailUiState.VideoContent) {
-        MediaDetailLayout(
-            mediaRef = state.mediaRef,
-            isVideo = true,
-            createdAt = state.createdAt,
-            locationDisplayName = state.locationDisplayName,
-            journals = state.journals,
-            viewerState = viewerState,
-            onBack = onBack,
-            onSelectMedia = onSelectMedia,
-            onNavigateToJournal = onNavigateToJournal,
-            onShare = { onShare(state.mediaRef) },
-            presenterState = presenterState,
-            outputSelection = outputSelection,
-            onOutputDeviceSelected = onOutputDeviceSelected,
-            onStartPresenting = onStartPresenting,
-            onStopPresenting = onStopPresenting,
-            onPresentItem = onPresentItem,
-            modifier = modifier,
-        )
-        return
-    }
-    WorkspacePanel(modifier) {
-        Column(Modifier.fillMaxSize()) {
-            PanelHeader(
-                stringResource(Res.string.library_memory_title),
-                actions = {
-                    IconButton(onClick = onBack) { Icon(PlatformIcons.back(), stringResource(Res.string.cd_back_to_library)) }
-                },
-            )
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                when (state) {
-                    MediaDetailUiState.Loading -> {
-                        LoadingIndicator()
-                    }
+    ContentSwap(
+        targetState = state,
+        modifier = modifier,
+        contentKey = { it is MediaDetailUiState.ImageContent || it is MediaDetailUiState.VideoContent },
+    ) { shown ->
+        when (shown) {
+            is MediaDetailUiState.ImageContent -> {
+                MediaDetailLayout(
+                    mediaRef = shown.mediaRef,
+                    isVideo = false,
+                    createdAt = shown.createdAt,
+                    locationDisplayName = shown.locationDisplayName,
+                    journals = shown.journals,
+                    exif = shown.exif,
+                    viewerState = viewerState,
+                    onBack = onBack,
+                    onSelectMedia = onSelectMedia,
+                    onNavigateToJournal = onNavigateToJournal,
+                    onShare = { onShare(shown.mediaRef) },
+                    presenterState = presenterState,
+                    outputSelection = outputSelection,
+                    onOutputDeviceSelected = onOutputDeviceSelected,
+                    onStartPresenting = onStartPresenting,
+                    onStopPresenting = onStopPresenting,
+                    onPresentItem = onPresentItem,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
 
-                    is MediaDetailUiState.Error -> {
-                        Text(stringResource(state.message), Modifier.padding(Spacing.lg))
-                    }
+            is MediaDetailUiState.VideoContent -> {
+                MediaDetailLayout(
+                    mediaRef = shown.mediaRef,
+                    isVideo = true,
+                    createdAt = shown.createdAt,
+                    locationDisplayName = shown.locationDisplayName,
+                    journals = shown.journals,
+                    viewerState = viewerState,
+                    onBack = onBack,
+                    onSelectMedia = onSelectMedia,
+                    onNavigateToJournal = onNavigateToJournal,
+                    onShare = { onShare(shown.mediaRef) },
+                    presenterState = presenterState,
+                    outputSelection = outputSelection,
+                    onOutputDeviceSelected = onOutputDeviceSelected,
+                    onStartPresenting = onStartPresenting,
+                    onStopPresenting = onStopPresenting,
+                    onPresentItem = onPresentItem,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
 
-                    is MediaDetailUiState.AudioContent -> {
-                        AudioMediaDetailContent(
-                            state,
-                            audioProgress,
-                            isAudioPlaying(state.mediaRef),
-                            { onToggleAudio(state.mediaRef, state.mediaId) },
-                            { onSeekAudio(state.mediaRef, it, state.durationMs) },
+            else -> {
+                WorkspacePanel(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxSize()) {
+                        PanelHeader(
+                            stringResource(Res.string.library_memory_title),
+                            actions = {
+                                IconButton(onClick = onBack) { Icon(PlatformIcons.back(), stringResource(Res.string.cd_back_to_library)) }
+                            },
                         )
+                        ContentSwap(
+                            targetState = shown,
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                            contentKey = { it::class },
+                        ) { panelState ->
+                            when (panelState) {
+                                MediaDetailUiState.Loading -> {
+                                    LoadingIndicator()
+                                }
+
+                                is MediaDetailUiState.Error -> {
+                                    Text(stringResource(panelState.message), Modifier.padding(Spacing.lg))
+                                }
+
+                                is MediaDetailUiState.AudioContent -> {
+                                    AudioMediaDetailContent(
+                                        panelState,
+                                        audioProgress,
+                                        isAudioPlaying(panelState.mediaRef),
+                                        { onToggleAudio(panelState.mediaRef, panelState.mediaId) },
+                                        { onSeekAudio(panelState.mediaRef, it, panelState.durationMs) },
+                                    )
+                                }
+
+                                is MediaDetailUiState.ImageContent,
+                                is MediaDetailUiState.VideoContent,
+                                -> {}
+                            }
+                        }
                     }
                 }
             }
@@ -493,11 +516,11 @@ private fun MediaDetailTabletopControls(
 ) {
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FilledTonalIconButton(onClick = onBack) {
@@ -507,7 +530,7 @@ private fun MediaDetailTabletopControls(
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
-            if (presenterState.isExternalDisplayAvailable) {
+            Presence(visible = presenterState.isExternalDisplayAvailable, axis = PresenceAxis.Horizontal) {
                 FilledTonalIconButton(
                     onClick = {
                         if (presenterState.isPresenting) {
@@ -544,7 +567,7 @@ private fun MediaDetailTabletopControls(
             }
         }
 
-        if (presenterState.isPresenting && isVideo) {
+        Presence(visible = presenterState.isPresenting && isVideo) {
             ExternalDisplayAudioRouteControl(
                 outputSelection = outputSelection,
                 onOutputDeviceSelected = onOutputDeviceSelected,
@@ -598,8 +621,8 @@ private fun CompactMediaDetailViewer(
     var isSheetOffsetInitialized by remember { mutableStateOf(false) }
     val isSheetVisible = sheetHeightPx > 0f && sheetOffsetPx < sheetHeightPx
 
-    if (presenterState.isPresenting) {
-        LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    LaunchedEffect(presenterState.isPresenting) {
+        if (presenterState.isPresenting) focusRequester.requestFocus()
     }
 
     LaunchedEffect(viewerState.currentIndex, viewerState.totalItems) {
@@ -690,7 +713,7 @@ private fun CompactMediaDetailViewer(
                         },
                     ),
         ) {
-            if (presenterState.isPresenting && presenterState.mediaItems.size > 1) {
+            Presence(visible = presenterState.isPresenting && presenterState.mediaItems.size > 1) {
                 PresenterNavigationStrip(
                     items = presenterState.mediaItems,
                     currentIndex = presenterState.currentIndex,
@@ -726,35 +749,37 @@ private fun CompactMediaDetailViewer(
                 )
             }
 
-            if (presenterState.isPresenting) {
-                if (currentIsVideo) {
-                    ExternalDisplayAudioRouteControl(
-                        outputSelection = outputSelection,
-                        onOutputDeviceSelected = onOutputDeviceSelected,
+            Presence(visible = presenterState.isPresenting) {
+                Column {
+                    Presence(visible = currentIsVideo) {
+                        ExternalDisplayAudioRouteControl(
+                            outputSelection = outputSelection,
+                            onOutputDeviceSelected = onOutputDeviceSelected,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = Spacing.lg)
+                                    .padding(top = Spacing.sm),
+                        )
+                    }
+                    FilledTonalButton(
+                        onClick = onStopPresenting,
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = Spacing.lg)
-                                .padding(top = Spacing.sm),
-                    )
-                }
-                FilledTonalButton(
-                    onClick = onStopPresenting,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.StopScreenShare, contentDescription = null)
-                    Spacer(
-                        modifier = Modifier.size(Spacing.sm),
-                    )
-                    Text(stringResource(Res.string.library_stop_presenting))
+                                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.StopScreenShare, contentDescription = null)
+                        Spacer(
+                            modifier = Modifier.size(Spacing.sm),
+                        )
+                        Text(stringResource(Res.string.library_stop_presenting))
+                    }
                 }
             }
         }
 
-        if (isChromeVisible) {
+        Presence(visible = isChromeVisible, modifier = Modifier.align(Alignment.TopCenter)) {
             TopAppBar(
                 title = {},
                 navigationIcon = {
@@ -766,7 +791,7 @@ private fun CompactMediaDetailViewer(
                     }
                 },
                 actions = {
-                    if (presenterState.isExternalDisplayAvailable) {
+                    Presence(visible = presenterState.isExternalDisplayAvailable, axis = PresenceAxis.Horizontal) {
                         FilledTonalIconButton(
                             onClick = {
                                 if (presenterState.isPresenting) {
@@ -806,7 +831,6 @@ private fun CompactMediaDetailViewer(
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                     ),
-                modifier = Modifier.align(Alignment.TopCenter),
             )
         }
 
@@ -869,7 +893,7 @@ private fun ExternalDisplayAudioRouteControl(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = PresenceArrangement.spacedBy(4.dp),
     ) {
         Text(
             text = stringResource(Res.string.library_external_display_audio),
@@ -882,7 +906,7 @@ private fun ExternalDisplayAudioRouteControl(
             label = stringResource(Res.string.library_audio_output),
             modifier = Modifier.fillMaxWidth(),
         )
-        if (!outputSelection.isSelectionControllable) {
+        Presence(visible = !outputSelection.isSelectionControllable) {
             Text(
                 text = stringResource(Res.string.library_managed_by_android),
                 style = MaterialTheme.typography.labelSmall,
@@ -919,32 +943,37 @@ private fun MediaViewerPage(
             modifier = surfaceModifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            if (item.isVideo) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .pointerInput(item.uid) {
-                                detectTapGestures(onTap = { onToggleChrome() })
-                            },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    MediaContent(
+            ContentSwap(
+                targetState = item.isVideo,
+                contentAlignment = Alignment.Center,
+            ) { isVideo ->
+                if (isVideo) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .pointerInput(item.uid) {
+                                    detectTapGestures(onTap = { onToggleChrome() })
+                                },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MediaContent(
+                            mediaRef = item.uri,
+                            isVideo = true,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    LaunchedEffect(item.uid) {
+                        onZoomChanged(false)
+                    }
+                } else {
+                    ZoomableMediaImage(
                         mediaRef = item.uri,
-                        isVideo = true,
+                        onTap = onToggleChrome,
+                        onZoomChanged = onZoomChanged,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                LaunchedEffect(item.uid) {
-                    onZoomChanged(false)
-                }
-            } else {
-                ZoomableMediaImage(
-                    mediaRef = item.uri,
-                    onTap = onToggleChrome,
-                    onZoomChanged = onZoomChanged,
-                    modifier = Modifier.fillMaxSize(),
-                )
             }
         }
     }
@@ -1179,18 +1208,24 @@ private fun MediaContent(
     isVideo: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    if (isVideo) {
-        VideoPlayerContent(
-            uri = mediaRef,
-            modifier = modifier.fillMaxSize(),
-        )
-    } else {
-        AsyncImage(
-            model = mediaRef,
-            contentDescription = stringResource(Res.string.cd_library_photo_full),
-            contentScale = ContentScale.Fit,
-            modifier = modifier.fillMaxSize(),
-        )
+    ContentSwap(
+        targetState = isVideo,
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) { showVideo ->
+        if (showVideo) {
+            VideoPlayerContent(
+                uri = mediaRef,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            AsyncImage(
+                model = mediaRef,
+                contentDescription = stringResource(Res.string.cd_library_photo_full),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }
 
@@ -1206,7 +1241,7 @@ private fun MetadataContent(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
     ) {
         Text(
             text = stringResource(Res.string.library_details_title),
@@ -1238,7 +1273,7 @@ private fun MetadataContent(
         )
 
         // Location
-        locationDisplayName?.let { name ->
+        Presence(value = locationDisplayName) { name ->
             MetadataRow(
                 icon = { Icon(Icons.Filled.LocationOn, contentDescription = null) },
                 label = stringResource(Res.string.library_metadata_location),
@@ -1247,32 +1282,33 @@ private fun MetadataContent(
         }
 
         // Camera info
-        exif?.let { data ->
-            val cameraName =
-                listOfNotNull(data.cameraMake, data.cameraModel)
-                    .joinToString(" ")
-                    .ifEmpty { null }
-            val settings =
-                listOfNotNull(
-                    data.aperture?.let { "f/$it" },
-                    data.shutterSpeed,
-                    data.iso?.let { "ISO $it" },
-                    data.focalLength?.let { "${it}mm" },
-                ).joinToString("  ·  ")
-
-            if (cameraName != null || settings.isNotEmpty()) {
-                MetadataRow(
-                    icon = { Icon(Icons.Filled.CameraAlt, contentDescription = null) },
-                    label = stringResource(Res.string.library_metadata_camera),
-                    value = listOfNotNull(cameraName, settings.ifEmpty { null }).joinToString("\n"),
-                )
+        val cameraSummary =
+            exif?.let { data ->
+                val cameraName =
+                    listOfNotNull(data.cameraMake, data.cameraModel)
+                        .joinToString(" ")
+                        .ifEmpty { null }
+                val settings =
+                    listOfNotNull(
+                        data.aperture?.let { "f/$it" },
+                        data.shutterSpeed,
+                        data.iso?.let { "ISO $it" },
+                        data.focalLength?.let { "${it}mm" },
+                    ).joinToString("  ·  ")
+                listOfNotNull(cameraName, settings.ifEmpty { null }).joinToString("\n").ifEmpty { null }
             }
+        Presence(value = cameraSummary) { summary ->
+            MetadataRow(
+                icon = { Icon(Icons.Filled.CameraAlt, contentDescription = null) },
+                label = stringResource(Res.string.library_metadata_camera),
+                value = summary,
+            )
         }
 
         // Appears in journals
-        if (journals.isNotEmpty()) {
+        Presence(value = journals.takeIf { it.isNotEmpty() }) { shownJournals ->
             AppearsInSection(
-                journals = journals,
+                journals = shownJournals,
                 onNavigateToJournal = onNavigateToJournal,
             )
         }
