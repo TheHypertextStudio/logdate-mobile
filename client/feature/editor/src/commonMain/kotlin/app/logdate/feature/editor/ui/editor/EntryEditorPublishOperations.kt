@@ -149,8 +149,11 @@ internal fun EntryEditorViewModel.publishSnapshotChanged(
     val liveReadOnlyBlocks = editorState.value.readOnlyBlocks
     val readOnlyBlocksIgnoringOwnPublish =
         liveReadOnlyBlocks + template.readOnlyBlocks.filterKeys { it in publishedBlockIds }
-    val currentSnapshot =
-        currentDraftPersistenceState(template).copy(readOnlyBlocks = readOnlyBlocksIgnoringOwnPublish)
+    val live = currentDraftPersistenceState(template)
+    // Saving locks editing, so a different journal selection here can only be the suggested first
+    // journal arriving once journals finish loading. The entry was saved with the admitted selection.
+    val selectedJournalIds = if (hasChosenJournals(mutableEditorState.value)) live.selectedJournalIds else template.selectedJournalIds
+    val currentSnapshot = live.copy(readOnlyBlocks = readOnlyBlocksIgnoringOwnPublish, selectedJournalIds = selectedJournalIds)
     val currentFingerprint = getEditorDraftFingerprint(currentSnapshot)
     val revisionChanged = currentSnapshot.contentRevision != admittedContentRevision
     val fingerprintChanged = currentFingerprint != admittedFingerprint
