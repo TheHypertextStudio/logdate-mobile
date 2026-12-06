@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.Text
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.wear.R
 import app.logdate.wear.launch.WearStartupState
 import app.logdate.wear.v2.theme.LogDateWearTheme
@@ -27,13 +29,23 @@ internal fun WearStartupScreen(
         Column(
             Modifier.fillMaxSize().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            verticalArrangement = PresenceArrangement.spacedBy(12.dp, Alignment.CenterVertically),
         ) {
-            if (state is WearStartupState.Failed) {
-                Text(stringResource(R.string.wear_startup_failed), textAlign = TextAlign.Center)
-                Button(onClick = onRetry) { Text(stringResource(R.string.wear_startup_retry)) }
-            } else {
-                CircularProgressIndicator(modifier = Modifier.size(32.dp))
+            ContentSwap(
+                targetState = state is WearStartupState.Failed,
+                contentAlignment = Alignment.Center,
+            ) { failed ->
+                if (failed) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(stringResource(R.string.wear_startup_failed), textAlign = TextAlign.Center)
+                        Button(onClick = onRetry) { Text(stringResource(R.string.wear_startup_retry)) }
+                    }
+                } else {
+                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                }
             }
         }
     }

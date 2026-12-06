@@ -36,6 +36,11 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.wear.R
 import app.logdate.wear.playback.AudioOutputState
 import app.logdate.wear.presentation.recording.formatDuration
@@ -80,8 +85,7 @@ internal fun WearMemoryPlayerContent(
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
     ScreenScaffold(timeText = { TimeText() }) {
-        val active = state.playback as? WearPlaybackUiState.Active
-        if (active != null) {
+        Presence(value = state.playback as? WearPlaybackUiState.Active, axis = PresenceAxis.None) { active ->
             CircularProgressIndicator(
                 progress = { active.progress.coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxSize().padding(PROGRESS_RING_INSET),
@@ -92,11 +96,25 @@ internal fun WearMemoryPlayerContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            val memory = state.memory
-            when {
-                !state.isLoaded -> Unit
-                memory == null -> PlayerMessage(stringResource(R.string.wear_memory_not_found))
-                else -> PlayerBody(state, memory, timeZone, onPlayPause, onSkipBack, onSkipForward, onChooseOutput, canChooseOutput)
+            ContentSwap(
+                targetState = state,
+                contentAlignment = Alignment.Center,
+                contentKey = { !it.isLoaded to (it.memory == null) },
+            ) { shown ->
+                val memory = shown.memory
+                when {
+                    !shown.isLoaded -> {}
+
+                    memory == null -> {
+                        PlayerMessage(stringResource(R.string.wear_memory_not_found))
+                    }
+
+                    else -> {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            PlayerBody(shown, memory, timeZone, onPlayPause, onSkipBack, onSkipForward, onChooseOutput, canChooseOutput)
+                        }
+                    }
+                }
             }
         }
     }
@@ -159,6 +177,7 @@ private fun PlayerBody(
             interactionSource = forwardSource,
             modifier = Modifier.weight(SIDE_WEIGHT).animateWidth(forwardSource),
         )
+        @StaticBranch(StaticBranchReason.Platform)
         if (canChooseOutput) {
             val outputSource = remember { MutableInteractionSource() }
             PlayerSideButton(
@@ -233,32 +252,54 @@ private fun PlayerStatus(
     blocked: Boolean,
     memory: VoiceMemoryItem,
 ) {
-    when {
-        blocked -> {
-            PlayerMessage(stringResource(R.string.wear_playback_choose_output))
-        }
+    ContentSwap(
+        targetState = PlayerStatusState(playback, blocked),
+        contentAlignment = Alignment.TopCenter,
+        contentKey = { it.key },
+    ) { shown ->
+        when {
+            shown.blocked -> {
+                PlayerMessage(stringResource(R.string.wear_playback_choose_output))
+            }
 
-        playback is WearPlaybackUiState.Preparing -> {
-            PlayerMessage(stringResource(R.string.wear_playback_preparing_audio))
-        }
+            shown.playback is WearPlaybackUiState.Preparing -> {
+                PlayerMessage(stringResource(R.string.wear_playback_preparing_audio))
+            }
 
-        playback is WearPlaybackUiState.Error -> {
-            PlayerMessage(stringResource(R.string.wear_playback_retry_download))
-        }
+            shown.playback is WearPlaybackUiState.Error -> {
+                PlayerMessage(stringResource(R.string.wear_playback_retry_download))
+            }
 
-        playback is WearPlaybackUiState.Active -> {
-            val position = (memory.durationMs * playback.progress).toLong()
-            Text(
-                text = stringResource(R.string.wear_player_position, formatDuration(position), formatDuration(memory.durationMs)),
-                style = MaterialTheme.typography.numeralExtraSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+            shown.playback is WearPlaybackUiState.Active -> {
+                val position = (memory.durationMs * shown.playback.progress).toLong()
+                Text(
+                    text = stringResource(R.string.wear_player_position, formatDuration(position), formatDuration(memory.durationMs)),
+                    style = MaterialTheme.typography.numeralExtraSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
-        else -> {
-            PlayerMessage(formatDuration(memory.durationMs))
+            else -> {
+                PlayerMessage(formatDuration(memory.durationMs))
+            }
         }
     }
+}
+
+private data class PlayerStatusState(
+    val playback: WearPlaybackUiState,
+    val blocked: Boolean,
+) {
+    /** The status line shown, so the playing position updates in place. */
+    val key: Int
+        get() =
+            when {
+                blocked -> 0
+                playback is WearPlaybackUiState.Preparing -> 1
+                playback is WearPlaybackUiState.Error -> 2
+                playback is WearPlaybackUiState.Active -> 3
+                else -> 4
+            }
 }
 
 @Composable

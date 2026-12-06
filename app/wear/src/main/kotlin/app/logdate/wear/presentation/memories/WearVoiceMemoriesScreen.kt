@@ -28,6 +28,8 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.wear.R
 import app.logdate.wear.presentation.recording.formatDuration
 import app.logdate.wear.presentation.timeline.formatDayLabel
@@ -95,20 +97,18 @@ internal fun WearVoiceMemoriesContent(
             }
         }
     }
-    if (state.hasMore) {
-        ScreenScaffold(
-            scrollState = listState,
-            timeText = { TimeText() },
-            edgeButton = {
+    ScreenScaffold(
+        scrollState = listState,
+        timeText = { TimeText() },
+        edgeButton = {
+            Presence(visible = state.hasMore, axis = PresenceAxis.None) {
                 EdgeButton(onClick = onLoadMore, enabled = !state.isLoadingMore) {
                     Text(stringResource(R.string.wear_memories_older))
                 }
-            },
-            content = list,
-        )
-    } else {
-        ScreenScaffold(scrollState = listState, timeText = { TimeText() }, content = list)
-    }
+            }
+        },
+        content = list,
+    )
 }
 
 @Composable

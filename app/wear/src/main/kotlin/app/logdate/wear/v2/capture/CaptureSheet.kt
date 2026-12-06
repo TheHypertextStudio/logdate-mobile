@@ -24,6 +24,7 @@ import androidx.wear.compose.material3.confirmationDialogCurvedText
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.wear.R
 import app.logdate.wear.capture.Feeling
 
@@ -138,17 +139,19 @@ fun CaptureConfirmation(
 @Composable
 fun CaptureConfirmationContent(result: CaptureResult) {
     val style = ConfirmationDialogDefaults.curvedTextStyle
-    when (result) {
-        CaptureResult.SAVED -> {
-            val saved = stringResource(R.string.wear_capture_saved)
-            SuccessConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(saved, style) })
-        }
+    ContentSwap(targetState = result) { shown ->
+        when (shown) {
+            CaptureResult.SAVED -> {
+                val saved = stringResource(R.string.wear_capture_saved)
+                SuccessConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(saved, style) })
+            }
 
-        CaptureResult.FAILED -> {
-            val failed = stringResource(R.string.wear_capture_failed)
-            FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(failed, style) })
-        }
+            CaptureResult.FAILED -> {
+                val failed = stringResource(R.string.wear_capture_failed)
+                FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(failed, style) })
+            }
 
-        CaptureResult.NONE -> {}
+            CaptureResult.NONE -> {}
+        }
     }
 }

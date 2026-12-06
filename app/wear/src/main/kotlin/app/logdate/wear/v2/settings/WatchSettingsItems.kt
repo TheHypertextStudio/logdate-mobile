@@ -28,6 +28,7 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TitleCard
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import app.logdate.ui.motion.Presence
 import app.logdate.wear.R
 import app.logdate.wear.v2.haptics.HapticsPreference
 import app.logdate.wear.v2.today.HandoffState
@@ -348,30 +349,40 @@ private fun ConnectionDetailsCard(details: WatchConnectionDetails) {
         Text(stringResource(R.string.wear_connection_title), style = MaterialTheme.typography.titleSmall)
         // Only facts are listed; a check that hasn't answered yet adds a line that tells the person nothing.
         Column {
-            when (val phone = details.phone) {
-                is app.logdate.wear.v2.phone.PhoneLink.Connected -> {
-                    Text(stringResource(R.string.wear_connection_phone_reachable, phone.phoneName))
-                }
+            val phoneLine =
+                when (val phone = details.phone) {
+                    is app.logdate.wear.v2.phone.PhoneLink.Connected -> {
+                        stringResource(R.string.wear_connection_phone_reachable, phone.phoneName)
+                    }
 
-                app.logdate.wear.v2.phone.PhoneLink.NotConnected -> {
-                    Text(stringResource(R.string.wear_connection_phone_offline))
-                }
+                    app.logdate.wear.v2.phone.PhoneLink.NotConnected -> {
+                        stringResource(R.string.wear_connection_phone_offline)
+                    }
 
-                app.logdate.wear.v2.phone.PhoneLink.Unsupported -> {
-                    Text(stringResource(R.string.wear_connection_phone_unsupported))
-                }
+                    app.logdate.wear.v2.phone.PhoneLink.Unsupported -> {
+                        stringResource(R.string.wear_connection_phone_unsupported)
+                    }
 
-                else -> {}
-            }
-            when {
-                details.verifiedPhone -> Text(stringResource(R.string.wear_connection_peer_verified))
-                details.linkedPhoneOffline -> Text(stringResource(R.string.wear_connection_linked_phone_offline))
-            }
-            when {
-                details.accountLinked -> Text(stringResource(R.string.wear_connection_account_linked))
-                details.pairedThroughPhone -> Text(stringResource(R.string.wear_connection_through_phone))
-            }
-            details.pending?.let { pending ->
+                    else -> {
+                        null
+                    }
+                }
+            Presence(value = phoneLine) { line -> Text(line) }
+            val peerLine =
+                when {
+                    details.verifiedPhone -> stringResource(R.string.wear_connection_peer_verified)
+                    details.linkedPhoneOffline -> stringResource(R.string.wear_connection_linked_phone_offline)
+                    else -> null
+                }
+            Presence(value = peerLine) { line -> Text(line) }
+            val accountLine =
+                when {
+                    details.accountLinked -> stringResource(R.string.wear_connection_account_linked)
+                    details.pairedThroughPhone -> stringResource(R.string.wear_connection_through_phone)
+                    else -> null
+                }
+            Presence(value = accountLine) { line -> Text(line) }
+            Presence(value = details.pending) { pending ->
                 Text(pluralStringResource(R.plurals.wear_connection_pending, pending, pending))
             }
             val last = details.lastSync

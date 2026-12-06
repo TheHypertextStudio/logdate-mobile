@@ -36,6 +36,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import app.logdate.ui.glyphs.LogDateGlyph
 import app.logdate.ui.glyphs.vector
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.wear.R
 import app.logdate.wear.capture.Feeling
 import app.logdate.wear.v2.moments.formatClockDuration
@@ -189,33 +190,50 @@ private fun ElapsedTime(elapsed: Duration) {
 
 @Composable
 private fun LiveStatus(live: RecorderState.Live) {
-    when {
-        live.confirmingDiscard -> {
-            RecorderMessage(
-                text = stringResource(R.string.wear_today_recorder_discard_confirm),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-                live = true,
-            )
-        }
+    ContentSwap(
+        targetState = live,
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.TopCenter,
+        contentKey = { it.statusKind() },
+    ) { shown ->
+        when {
+            shown.confirmingDiscard -> {
+                RecorderMessage(
+                    text = stringResource(R.string.wear_today_recorder_discard_confirm),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    live = true,
+                )
+            }
 
-        live.mode == LiveMode.HOLDING -> {
-            LockHint(live.lockProgress)
-        }
+            shown.mode == LiveMode.HOLDING -> {
+                LockHint(shown.lockProgress)
+            }
 
-        live.pausedByInterruption -> {
-            RecorderMessage(stringResource(R.string.wear_today_recorder_paused_by_app), style = MaterialTheme.typography.bodySmall)
-        }
+            shown.pausedByInterruption -> {
+                RecorderMessage(stringResource(R.string.wear_today_recorder_paused_by_app), style = MaterialTheme.typography.bodySmall)
+            }
 
-        live.paused -> {
-            RecorderMessage(stringResource(R.string.wear_today_recorder_paused))
-        }
+            shown.paused -> {
+                RecorderMessage(stringResource(R.string.wear_today_recorder_paused))
+            }
 
-        else -> {
-            RecorderMessage(stringResource(R.string.wear_today_recorder_recording))
+            else -> {
+                RecorderMessage(stringResource(R.string.wear_today_recorder_recording))
+            }
         }
     }
 }
+
+/** Which status line [LiveStatus] shows, so the lock hint fills in place while the finger slides. */
+private fun RecorderState.Live.statusKind(): Int =
+    when {
+        confirmingDiscard -> 0
+        mode == LiveMode.HOLDING -> 1
+        pausedByInterruption -> 2
+        paused -> 3
+        else -> 4
+    }
 
 /** While holding: release to save, and a lock that fills in as the finger slides toward it. */
 @Composable
@@ -264,21 +282,27 @@ private fun LockedControls(
         FilledIconButton(onClick = actions::stop, modifier = Modifier.weight(1f).testTag(RecorderTags.STOP)) {
             Icon(painter = painterResource(R.drawable.ic_recorder_stop), contentDescription = stopLabel)
         }
-        if (live.confirmingDiscard) {
-            FilledIconButton(
-                onClick = actions::discard,
-                modifier = Modifier.weight(1f).testTag(RecorderTags.DISCARD),
-                colors =
-                    IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-            ) {
-                Icon(painter = painterResource(R.drawable.ic_recorder_discard), contentDescription = discardLabel)
-            }
-        } else {
-            FilledTonalIconButton(onClick = actions::discard, modifier = Modifier.weight(1f).testTag(RecorderTags.DISCARD)) {
-                Icon(painter = painterResource(R.drawable.ic_recorder_discard), contentDescription = discardLabel)
+        ContentSwap(
+            targetState = live.confirmingDiscard,
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.Center,
+        ) { confirming ->
+            if (confirming) {
+                FilledIconButton(
+                    onClick = actions::discard,
+                    modifier = Modifier.fillMaxWidth().testTag(RecorderTags.DISCARD),
+                    colors =
+                        IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                ) {
+                    Icon(painter = painterResource(R.drawable.ic_recorder_discard), contentDescription = discardLabel)
+                }
+            } else {
+                FilledTonalIconButton(onClick = actions::discard, modifier = Modifier.fillMaxWidth().testTag(RecorderTags.DISCARD)) {
+                    Icon(painter = painterResource(R.drawable.ic_recorder_discard), contentDescription = discardLabel)
+                }
             }
         }
     }

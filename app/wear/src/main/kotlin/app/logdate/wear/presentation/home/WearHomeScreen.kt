@@ -68,6 +68,10 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.wear.R
 import app.logdate.wear.presentation.audio.components.AudioWaveform
 import app.logdate.wear.presentation.common.SaveFeedback
@@ -203,60 +207,71 @@ private fun RecorderStatusContent(
     recordingState: RecordingUiState,
 ) {
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    when (recordingState.phase) {
-        RecordingPhase.READY -> {
-            ReadyStatus(homeState, recordingState.showGestureHint)
-        }
+    ContentSwap(
+        targetState = recordingState,
+        contentAlignment = Alignment.BottomCenter,
+        contentKey = { it.phase },
+    ) { state ->
+        when (state.phase) {
+            RecordingPhase.READY -> {
+                ReadyStatus(homeState, state.showGestureHint)
+            }
 
-        RecordingPhase.STARTING -> {
-            StatusText(stringResource(R.string.wear_recorder_starting), secondary)
-        }
+            RecordingPhase.STARTING -> {
+                StatusText(stringResource(R.string.wear_recorder_starting), secondary)
+            }
 
-        RecordingPhase.RECORDING -> {
-            RecordingStatus(recordingState)
-        }
+            RecordingPhase.RECORDING -> {
+                RecordingStatus(state)
+            }
 
-        RecordingPhase.PAUSED -> {
-            val message =
-                if (recordingState.pausedByInterruption) {
-                    R.string.wear_recorder_paused_interrupted
-                } else {
-                    R.string.wear_recorder_paused
-                }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = formatDuration(recordingState.recordingDurationMs),
-                    style = MaterialTheme.typography.numeralExtraSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (recordingState.confirmingDiscard) {
-                    DiscardQuestion()
-                } else {
+            RecordingPhase.PAUSED -> {
+                val message =
+                    if (state.pausedByInterruption) {
+                        R.string.wear_recorder_paused_interrupted
+                    } else {
+                        R.string.wear_recorder_paused
+                    }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = stringResource(message),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = secondary,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
+                        text = formatDuration(state.recordingDurationMs),
+                        style = MaterialTheme.typography.numeralExtraSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
+                    ContentSwap(
+                        targetState = state.confirmingDiscard,
+                        contentAlignment = Alignment.TopCenter,
+                    ) { confirming ->
+                        if (confirming) {
+                            DiscardQuestion()
+                        } else {
+                            Text(
+                                text = stringResource(message),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = secondary,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
             }
-        }
 
-        RecordingPhase.SAVING -> {
-            StatusText(stringResource(R.string.wear_recording_saving), secondary)
-        }
+            RecordingPhase.SAVING -> {
+                StatusText(stringResource(R.string.wear_recording_saving), secondary)
+            }
 
-        RecordingPhase.SAVED -> {
-            SavedStatus(recordingState.saveFeedback)
-        }
+            RecordingPhase.SAVED -> {
+                SavedStatus(state.saveFeedback)
+            }
 
-        RecordingPhase.TOO_SHORT -> {
-            StatusText(stringResource(R.string.wear_recording_too_short), secondary)
-        }
+            RecordingPhase.TOO_SHORT -> {
+                StatusText(stringResource(R.string.wear_recording_too_short), secondary)
+            }
 
-        RecordingPhase.ERROR -> {
-            StatusText(errorText(recordingState.error), MaterialTheme.colorScheme.error)
+            RecordingPhase.ERROR -> {
+                StatusText(errorText(state.error), MaterialTheme.colorScheme.error)
+            }
         }
     }
 }
@@ -267,19 +282,27 @@ private fun ReadyStatus(
     showGestureHint: Boolean,
 ) {
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    if (showGestureHint) {
-        StatusText(stringResource(R.string.wear_recorder_hint), secondary)
-        return
-    }
-    StatusText(homeState.greeting?.let { stringResource(it) }.orEmpty(), secondary)
-    if (homeState.syncBadge == SyncBadge.NONE) return
-    val (text, color) =
-        when (homeState.syncBadge) {
-            SyncBadge.SYNCING -> stringResource(R.string.wear_home_syncing) to secondary
-            SyncBadge.ERROR -> stringResource(R.string.wear_home_sync_issue) to MaterialTheme.colorScheme.error
-            SyncBadge.NONE -> "" to secondary
+    ContentSwap(targetState = showGestureHint, contentAlignment = Alignment.BottomCenter) { hint ->
+        if (hint) {
+            StatusText(stringResource(R.string.wear_recorder_hint), secondary)
+        } else {
+            Box(contentAlignment = Alignment.BottomCenter) {
+                StatusText(homeState.greeting?.let { stringResource(it) }.orEmpty(), secondary)
+                Presence(
+                    value = homeState.syncBadge.takeIf { it != SyncBadge.NONE },
+                    axis = PresenceAxis.None,
+                ) { badge ->
+                    val (text, color) =
+                        when (badge) {
+                            SyncBadge.SYNCING -> stringResource(R.string.wear_home_syncing) to secondary
+                            SyncBadge.ERROR -> stringResource(R.string.wear_home_sync_issue) to MaterialTheme.colorScheme.error
+                            SyncBadge.NONE -> "" to secondary
+                        }
+                    Text(text = text, style = MaterialTheme.typography.labelSmall, color = color)
+                }
+            }
         }
-    Text(text = text, style = MaterialTheme.typography.labelSmall, color = color)
+    }
 }
 
 @Composable
@@ -291,13 +314,18 @@ private fun RecordingStatus(recordingState: RecordingUiState) {
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
-        if (recordingState.confirmingDiscard) {
-            DiscardQuestion()
-        } else {
-            AudioWaveform(
-                audioLevels = recordingState.audioLevels,
-                modifier = Modifier.width(96.dp),
-            )
+        ContentSwap(
+            targetState = recordingState.confirmingDiscard,
+            contentAlignment = Alignment.TopCenter,
+        ) { confirming ->
+            if (confirming) {
+                DiscardQuestion()
+            } else {
+                AudioWaveform(
+                    audioLevels = recordingState.audioLevels,
+                    modifier = Modifier.width(96.dp),
+                )
+            }
         }
     }
 }
@@ -344,9 +372,9 @@ private fun SavedStatus(feedback: SaveFeedback?) {
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
         )
-        if (detail != null) {
+        Presence(value = detail) { shownDetail ->
             Text(
-                text = stringResource(detail),
+                text = stringResource(shownDetail),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -386,53 +414,73 @@ private fun RecorderControls(
     Row(
         modifier = Modifier.padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
     ) {
-        when {
-            showRecordingControls -> {
-                SideControl(
-                    icon = if (phase == RecordingPhase.PAUSED) Icons.Default.PlayArrow else Icons.Default.Pause,
-                    description =
-                        stringResource(
-                            if (phase == RecordingPhase.PAUSED) R.string.wear_recording_resume else R.string.wear_recording_pause,
-                        ),
-                    onClick = onPauseToggle,
-                )
+        val leadingSlot =
+            when {
+                showRecordingControls -> SideSlot.Recording
+                isIdle -> SideSlot.Idle
+                else -> SideSlot.Empty
             }
+        ContentSwap(targetState = leadingSlot, contentAlignment = Alignment.Center) { slot ->
+            when (slot) {
+                SideSlot.Recording, SideSlot.ConfirmingDiscard -> {
+                    SideControl(
+                        icon = if (phase == RecordingPhase.PAUSED) Icons.Default.PlayArrow else Icons.Default.Pause,
+                        description =
+                            stringResource(
+                                if (phase == RecordingPhase.PAUSED) R.string.wear_recording_resume else R.string.wear_recording_pause,
+                            ),
+                        onClick = onPauseToggle,
+                    )
+                }
 
-            isIdle -> {
-                SideControl(Icons.Default.Headphones, stringResource(R.string.wear_home_memories), onNavigateToMemories)
-            }
+                SideSlot.Idle -> {
+                    SideControl(Icons.Default.Headphones, stringResource(R.string.wear_home_memories), onNavigateToMemories)
+                }
 
-            else -> {
-                Spacer(Modifier.size(SIDE_CONTROL_SIZE))
+                SideSlot.Empty -> {
+                    Spacer(Modifier.size(SIDE_CONTROL_SIZE))
+                }
             }
         }
         RecordSurface(phase = phase, isLatched = recordingState.isLatched, onPress = onPress, onRelease = onRelease)
-        when {
-            showRecordingControls && recordingState.confirmingDiscard -> {
-                SideControl(
-                    icon = Icons.Default.DeleteForever,
-                    description = stringResource(R.string.wear_recorder_discard_confirm),
-                    onClick = onDiscard,
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                )
+        val trailingSlot =
+            when {
+                showRecordingControls && recordingState.confirmingDiscard -> SideSlot.ConfirmingDiscard
+                showRecordingControls -> SideSlot.Recording
+                isIdle -> SideSlot.Idle
+                else -> SideSlot.Empty
             }
+        ContentSwap(targetState = trailingSlot, contentAlignment = Alignment.Center) { slot ->
+            when (slot) {
+                SideSlot.ConfirmingDiscard -> {
+                    SideControl(
+                        icon = Icons.Default.DeleteForever,
+                        description = stringResource(R.string.wear_recorder_discard_confirm),
+                        onClick = onDiscard,
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                    )
+                }
 
-            showRecordingControls -> {
-                SideControl(Icons.Default.Close, stringResource(R.string.wear_recorder_discard), onDiscard)
-            }
+                SideSlot.Recording -> {
+                    SideControl(Icons.Default.Close, stringResource(R.string.wear_recorder_discard), onDiscard)
+                }
 
-            isIdle -> {
-                SideControl(Icons.Default.Mood, stringResource(R.string.wear_home_mood_checkin), onNavigateToMoodCheckIn)
-            }
+                SideSlot.Idle -> {
+                    SideControl(Icons.Default.Mood, stringResource(R.string.wear_home_mood_checkin), onNavigateToMoodCheckIn)
+                }
 
-            else -> {
-                Spacer(Modifier.size(SIDE_CONTROL_SIZE))
+                SideSlot.Empty -> {
+                    Spacer(Modifier.size(SIDE_CONTROL_SIZE))
+                }
             }
         }
     }
 }
+
+/** What a control beside the record surface offers. */
+private enum class SideSlot { Recording, ConfirmingDiscard, Idle, Empty }
 
 @Composable
 private fun SideControl(
@@ -464,29 +512,58 @@ private fun RecorderFollowUp(
         modifier = Modifier.height(FOLLOW_UP_SLOT_HEIGHT).fillMaxWidth(),
         contentAlignment = Alignment.TopCenter,
     ) {
-        when {
-            recordingState.phase == RecordingPhase.READY -> {
-                CompactButton(
-                    onClick = onNavigateToMore,
-                    colors = ButtonDefaults.filledTonalButtonColors(),
-                    label = { Text(stringResource(R.string.wear_home_more)) },
-                )
-            }
+        val followUp =
+            when {
+                recordingState.phase == RecordingPhase.READY -> {
+                    FollowUp.More
+                }
 
-            recordingState.phase == RecordingPhase.SAVED && recordingState.undoableNoteId != null -> {
-                CompactButton(onClick = onUndo, label = { Text(stringResource(R.string.wear_recorder_undo)) })
-            }
+                recordingState.phase == RecordingPhase.SAVED && recordingState.undoableNoteId != null -> {
+                    FollowUp.Undo
+                }
 
-            recordingState.phase == RecordingPhase.ERROR && recordingState.error == RecordingError.NOT_ENOUGH_STORAGE -> {
-                CompactButton(onClick = onOpenStorageSettings, label = { Text(stringResource(R.string.wear_recorder_open_storage)) })
-            }
+                recordingState.phase == RecordingPhase.ERROR && recordingState.error == RecordingError.NOT_ENOUGH_STORAGE -> {
+                    FollowUp.Storage
+                }
 
-            recordingState.phase == RecordingPhase.ERROR && recordingState.error == RecordingError.MICROPHONE_PERMISSION_DENIED -> {
-                CompactButton(onClick = onAllowMicrophone, label = { Text(stringResource(R.string.wear_onboarding_permissions_allow)) })
+                recordingState.phase == RecordingPhase.ERROR && recordingState.error == RecordingError.MICROPHONE_PERMISSION_DENIED -> {
+                    FollowUp.Microphone
+                }
+
+                else -> {
+                    null
+                }
+            }
+        ContentSwap(targetState = followUp, contentAlignment = Alignment.TopCenter) { shown ->
+            when (shown) {
+                FollowUp.More -> {
+                    CompactButton(
+                        onClick = onNavigateToMore,
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        label = { Text(stringResource(R.string.wear_home_more)) },
+                    )
+                }
+
+                FollowUp.Undo -> {
+                    CompactButton(onClick = onUndo, label = { Text(stringResource(R.string.wear_recorder_undo)) })
+                }
+
+                FollowUp.Storage -> {
+                    CompactButton(onClick = onOpenStorageSettings, label = { Text(stringResource(R.string.wear_recorder_open_storage)) })
+                }
+
+                FollowUp.Microphone -> {
+                    CompactButton(onClick = onAllowMicrophone, label = { Text(stringResource(R.string.wear_onboarding_permissions_allow)) })
+                }
+
+                null -> {}
             }
         }
     }
 }
+
+/** The action under the record surface, if any. */
+private enum class FollowUp { More, Undo, Storage, Microphone }
 
 /**
  * The circular record control. Touch starts a recording; a quick lift latches it, a long hold saves

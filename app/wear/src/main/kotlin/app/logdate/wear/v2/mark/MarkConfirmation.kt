@@ -14,6 +14,7 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.confirmationDialogCurvedText
 import app.logdate.ui.glyphs.LogDateGlyph
 import app.logdate.ui.glyphs.vector
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.wear.R
 
 /** "Moment marked" with the mark glyph after Mark, or the failure, each for the dialog's usual few seconds. */
@@ -48,18 +49,20 @@ fun MarkConfirmation(
 @Composable
 fun MarkConfirmationContent(feedback: MarkFeedback) {
     val style = ConfirmationDialogDefaults.curvedTextStyle
-    when (feedback) {
-        MarkFeedback.MARKED -> {
-            val marked = stringResource(R.string.wear_mark_saved)
-            ConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(marked, style) }) { MarkGlyph() }
-        }
+    ContentSwap(targetState = feedback) { shown ->
+        when (shown) {
+            MarkFeedback.MARKED -> {
+                val marked = stringResource(R.string.wear_mark_saved)
+                ConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(marked, style) }) { MarkGlyph() }
+            }
 
-        MarkFeedback.FAILED -> {
-            val failed = stringResource(R.string.wear_mark_failed)
-            FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(failed, style) })
-        }
+            MarkFeedback.FAILED -> {
+                val failed = stringResource(R.string.wear_mark_failed)
+                FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(failed, style) })
+            }
 
-        MarkFeedback.NONE -> {}
+            MarkFeedback.NONE -> {}
+        }
     }
 }
 

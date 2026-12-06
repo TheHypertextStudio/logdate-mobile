@@ -24,6 +24,8 @@ import androidx.wear.compose.material3.LinearProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import app.logdate.client.repository.journals.JournalNote
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.wear.R
 import app.logdate.wear.v2.playback.PlaybackFailure
 import app.logdate.wear.v2.playback.PlaybackState
@@ -75,26 +77,30 @@ fun MomentRow(
     modifier: Modifier = Modifier,
     playback: MomentRowPlayback? = null,
 ) {
-    if (playback == null) {
-        MomentSummary(note, timeZone, onOpen, modifier)
-        return
-    }
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                MomentSummary(note, timeZone, onOpen, Modifier)
-                playback.fraction?.let { fraction ->
-                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
+    ContentSwap(targetState = playback, contentKey = { it == null }) { shown ->
+        if (shown == null) {
+            MomentSummary(note, timeZone, onOpen, modifier)
+        } else {
+            Column(modifier = modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        MomentSummary(note, timeZone, onOpen, Modifier)
+                        Presence(value = shown.fraction) { fraction ->
+                            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
+                        }
+                    }
+                    IconButton(onClick = shown.onPlayPause, modifier = Modifier.testTag(MomentRowTags.PLAY_PAUSE)) {
+                        ContentSwap(targetState = shown.isPlaying) { playing ->
+                            Icon(
+                                imageVector = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = stringResource(if (playing) R.string.wear_moment_pause else R.string.wear_moment_play),
+                            )
+                        }
+                    }
                 }
-            }
-            IconButton(onClick = playback.onPlayPause, modifier = Modifier.testTag(MomentRowTags.PLAY_PAUSE)) {
-                Icon(
-                    imageVector = if (playback.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = stringResource(if (playback.isPlaying) R.string.wear_moment_pause else R.string.wear_moment_play),
-                )
+                Presence(value = shown.failure) { failure -> RowFailure(failure) }
             }
         }
-        playback.failure?.let { failure -> RowFailure(failure) }
     }
 }
 
