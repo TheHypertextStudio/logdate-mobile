@@ -60,6 +60,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.applyScreenStyles
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.journal_delete_action
@@ -130,123 +133,128 @@ fun JournalSettingsScreenContent(
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
 
-    when (uiState) {
-        is JournalSettingsUiState.Unknown -> {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                val loading = stringResource(UiRes.string.common_loading)
-                LoadingIndicator(Modifier.semantics { contentDescription = loading })
+    ContentSwap(
+        targetState = uiState,
+        contentKey = { it::class },
+    ) { state ->
+        when (state) {
+            is JournalSettingsUiState.Unknown -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val loading = stringResource(UiRes.string.common_loading)
+                    LoadingIndicator(Modifier.semantics { contentDescription = loading })
+                }
             }
-        }
 
-        is JournalSettingsUiState.Loaded -> {
-            Scaffold(
-                topBar = {
-                    TopAppBar(
-                        title = { Text(stringResource(Res.string.journal_settings_title)) },
-                        navigationIcon = {
-                            IconButton(onClick = onGoBack) {
-                                Icon(
-                                    Icons.AutoMirrored.Default.ArrowBack,
-                                    contentDescription = stringResource(UiRes.string.common_back),
-                                )
-                            }
-                        },
-                        actions = {
-                            // Show save button with attractive animation when there are unsaved changes
-                            val visibilityState =
-                                remember(uiState.hasUnsavedChanges) {
-                                    MutableTransitionState(!uiState.hasUnsavedChanges).apply {
-                                        targetState = uiState.hasUnsavedChanges
-                                    }
-                                }
-
-                            AnimatedVisibility(
-                                visibleState = visibilityState,
-                                enter =
-                                    fadeIn(
-                                        animationSpec = tween(150, easing = FastOutSlowInEasing),
-                                    ) +
-                                        scaleIn(
-                                            initialScale = 0.8f,
-                                            animationSpec =
-                                                spring(
-                                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                    stiffness = Spring.StiffnessLow,
-                                                ),
-                                        ),
-                                exit =
-                                    scaleOut(
-                                        targetScale = 0.8f,
-                                        animationSpec = tween(100),
-                                    ) +
-                                        fadeOut(
-                                            animationSpec = tween(100),
-                                        ),
-                            ) {
-                                // Use an IconButton for a cleaner, more compact appearance
-                                IconButton(
-                                    onClick = onSaveChanges,
-                                ) {
+            is JournalSettingsUiState.Loaded -> {
+                Scaffold(
+                    topBar = {
+                        TopAppBar(
+                            title = { Text(stringResource(Res.string.journal_settings_title)) },
+                            navigationIcon = {
+                                IconButton(onClick = onGoBack) {
                                     Icon(
-                                        imageVector = Icons.Default.Save,
-                                        contentDescription = stringResource(Res.string.save_changes),
+                                        Icons.AutoMirrored.Default.ArrowBack,
+                                        contentDescription = stringResource(UiRes.string.common_back),
                                     )
                                 }
-                            }
-                        },
-                        scrollBehavior = scrollBehavior,
-                    )
-                },
-                modifier =
-                    modifier
-                        .applyScreenStyles()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
-                contentWindowInsets = WindowInsets.navigationBars,
-            ) { paddingValues ->
-                FoldableBookLayout(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues),
-                    minPaneWidth = 320.dp,
-                    startPane = {
-                        JournalSettingsOverviewPane(
-                            uiState = uiState,
-                            onShareJournal = onShareJournal,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    },
-                    endPane = {
-                        JournalSettingsEditPane(
-                            uiState = uiState,
-                            canShareJournal = onShareJournal != null,
-                            onNameChange = onNameChange,
-                            onDescriptionChange = onDescriptionChange,
-                            onRequestDelete = onRequestDelete,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    },
-                    standardContent = {
-                        JournalSettingsStandardList(
-                            uiState = uiState,
-                            onShareJournal = onShareJournal,
-                            onNameChange = onNameChange,
-                            onDescriptionChange = onDescriptionChange,
-                            onRequestDelete = onRequestDelete,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    },
-                )
-            }
+                            },
+                            actions = {
+                                // Show save button with attractive animation when there are unsaved changes
+                                val visibilityState =
+                                    remember(state.hasUnsavedChanges) {
+                                        MutableTransitionState(!state.hasUnsavedChanges).apply {
+                                            targetState = state.hasUnsavedChanges
+                                        }
+                                    }
 
-            if (showDeleteConfirmation) {
-                HingeAwareDeleteConfirmation(
-                    onDismissRequest = onDismissDeleteConfirmation,
-                    onConfirmation = onConfirmDelete,
-                )
+                                AnimatedVisibility(
+                                    visibleState = visibilityState,
+                                    enter =
+                                        fadeIn(
+                                            animationSpec = tween(150, easing = FastOutSlowInEasing),
+                                        ) +
+                                            scaleIn(
+                                                initialScale = 0.8f,
+                                                animationSpec =
+                                                    spring(
+                                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                        stiffness = Spring.StiffnessLow,
+                                                    ),
+                                            ),
+                                    exit =
+                                        scaleOut(
+                                            targetScale = 0.8f,
+                                            animationSpec = tween(100),
+                                        ) +
+                                            fadeOut(
+                                                animationSpec = tween(100),
+                                            ),
+                                ) {
+                                    // Use an IconButton for a cleaner, more compact appearance
+                                    IconButton(
+                                        onClick = onSaveChanges,
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Save,
+                                            contentDescription = stringResource(Res.string.save_changes),
+                                        )
+                                    }
+                                }
+                            },
+                            scrollBehavior = scrollBehavior,
+                        )
+                    },
+                    modifier =
+                        modifier
+                            .applyScreenStyles()
+                            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    contentWindowInsets = WindowInsets.navigationBars,
+                ) { paddingValues ->
+                    FoldableBookLayout(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues),
+                        minPaneWidth = 320.dp,
+                        startPane = {
+                            JournalSettingsOverviewPane(
+                                uiState = state,
+                                onShareJournal = onShareJournal,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        },
+                        endPane = {
+                            JournalSettingsEditPane(
+                                uiState = state,
+                                canShareJournal = onShareJournal != null,
+                                onNameChange = onNameChange,
+                                onDescriptionChange = onDescriptionChange,
+                                onRequestDelete = onRequestDelete,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        },
+                        standardContent = {
+                            JournalSettingsStandardList(
+                                uiState = state,
+                                onShareJournal = onShareJournal,
+                                onNameChange = onNameChange,
+                                onDescriptionChange = onDescriptionChange,
+                                onRequestDelete = onRequestDelete,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        },
+                    )
+                }
+
+                Presence(visible = showDeleteConfirmation, axis = PresenceAxis.None) {
+                    HingeAwareDeleteConfirmation(
+                        onDismissRequest = onDismissDeleteConfirmation,
+                        onConfirmation = onConfirmDelete,
+                    )
+                }
             }
         }
     }

@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.workspaceControlBackdrop
 import logdate.client.feature.journal.generated.resources.Res
@@ -159,13 +160,15 @@ private fun SortDropdownChip(
                         expanded = false
                     },
                     leadingIcon = {
-                        if (isSelected) {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = null,
-                            )
-                        } else {
-                            Spacer(Modifier.size(24.dp))
+                        ContentSwap(targetState = isSelected) { selected ->
+                            if (selected) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = null,
+                                )
+                            } else {
+                                Spacer(Modifier.size(24.dp))
+                            }
                         }
                     },
                 )

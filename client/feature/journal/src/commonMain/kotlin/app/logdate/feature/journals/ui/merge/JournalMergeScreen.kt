@@ -44,6 +44,10 @@ import app.logdate.feature.journals.ui.JournalCoverTransition
 import app.logdate.feature.journals.ui.LocalJournalCoverTransition
 import app.logdate.ui.LocalNavAnimatedVisibilityScope
 import app.logdate.ui.LocalSharedTransitionScope
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.journal.generated.resources.Res
@@ -117,6 +121,7 @@ private fun MergeActivityBody(
     onMergeAnimationFinished: () -> Unit,
     onChangeSource: () -> Unit,
 ) {
+    @StaticBranch(StaticBranchReason.OptionalSlot)
     if (LocalSharedTransitionScope.current == null) {
         SharedTransitionLayout(modifier) {
             CompositionLocalProvider(LocalSharedTransitionScope provides this) {
@@ -183,11 +188,14 @@ private fun MergeActivitySteps(
         val visible =
             transition.targetState == EnterExitState.Visible &&
                 (navigationVisibility == null || navigationVisibility.transition.targetState == EnterExitState.Visible)
-        CompositionLocalProvider(LocalJournalCoverTransition provides JournalCoverTransition(visible, duration)) {
-            if (picker) {
+        val coverTransition = JournalCoverTransition(visible, duration)
+        if (picker) {
+            CompositionLocalProvider(LocalJournalCoverTransition provides coverTransition) {
                 JournalMergeDestinationPicker(state, onQueryChange, onChoose, showSource = true, listState = pickerScroll)
-            } else {
-                (preview ?: lastPreview)?.let { selected ->
+            }
+        } else {
+            CompositionLocalProvider(LocalJournalCoverTransition provides coverTransition) {
+                Presence(value = preview ?: lastPreview, axis = PresenceAxis.None) { selected ->
                     JournalMergeReviewLayout(
                         state,
                         selected,

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -45,6 +46,11 @@ import app.logdate.ui.common.ContextMenuArea
 import app.logdate.ui.common.ContextMenuItem
 import app.logdate.ui.common.focusRing
 import app.logdate.ui.common.transitions.TransitionKeys
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.LogDateTheme
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.toReadableDateShort
@@ -148,6 +154,7 @@ private fun JournalCoverFace(
         }
 
     ContextMenuArea(items = contextMenuItems) {
+        @StaticBranch(StaticBranchReason.OptionalSlot)
         if (sharedTransitionScope != null && (animatedVisibilityScope != null || callerTransition != null)) {
             with(sharedTransitionScope) {
                 Box(
@@ -189,21 +196,25 @@ private fun BoxScope.JournalCoverContent(
     showLastUpdated: Boolean,
 ) {
     // Cover image with scrim when available
-    journal.coverImageUri?.let { uri ->
+    Presence(
+        value = journal.coverImageUri,
+        modifier = Modifier.matchParentSize(),
+        axis = PresenceAxis.None,
+    ) { uri ->
         AsyncImage(
             model = uri,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier =
                 Modifier
-                    .matchParentSize()
+                    .fillMaxSize()
                     .clip(JournalShape),
         )
         val scrimColor = MaterialTheme.colorScheme.scrim
         Box(
             modifier =
                 Modifier
-                    .matchParentSize()
+                    .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
                             colorStops =
@@ -224,7 +235,7 @@ private fun BoxScope.JournalCoverContent(
                 .fillMaxWidth()
                 .align(Alignment.BottomStart)
                 .padding(Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.Bottom),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm, Alignment.Bottom),
         horizontalAlignment = Alignment.Start,
     ) {
         Text(
@@ -233,7 +244,7 @@ private fun BoxScope.JournalCoverContent(
             style = MaterialTheme.typography.titleMedium,
             color = textColor,
         )
-        if (showLastUpdated) {
+        Presence(visible = showLastUpdated) {
             Text(
                 stringResource(Res.string.last_updated_prefix, journal.lastUpdated.toReadableDateShort()),
                 modifier = Modifier.fillMaxWidth(),

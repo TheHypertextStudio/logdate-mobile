@@ -19,6 +19,8 @@ import app.logdate.ui.foldable.FoldableHingeOrientation
 import app.logdate.ui.foldable.relativeTo
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.foldable.rememberWindowOrigin
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 
 @Composable
 internal fun MergeSafeRegion(
@@ -30,6 +32,7 @@ internal fun MergeSafeRegion(
     BoxWithConstraints(modifier.fillMaxSize().then(trackOrigin), contentAlignment = Alignment.TopCenter) {
         val relative = layout.relativeTo(origin)
         val hinge = relative.hinge?.takeIf { it.isSeparating }
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         when {
             hinge?.orientation == FoldableHingeOrientation.Horizontal -> {
                 val above = hinge.bounds.top.coerceIn(0.dp, maxHeight)

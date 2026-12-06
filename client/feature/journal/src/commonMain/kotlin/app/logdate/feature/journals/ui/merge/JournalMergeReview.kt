@@ -37,6 +37,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.JournalMergePreview
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.journal_merge_cancel
@@ -106,9 +109,11 @@ internal fun JournalMergeActions(
     }
     Column(
         modifier.fillMaxWidth().testTag("journal_merge_actions").bringIntoViewRequester(failure),
-        verticalArrangement = Arrangement.spacedBy(if (spacious) Spacing.lg else Spacing.sm),
+        verticalArrangement = PresenceArrangement.spacedBy(if (spacious) Spacing.lg else Spacing.sm),
     ) {
-        state.error?.takeUnless { it == JournalMergeError.Changed }?.let { JournalMergeFeedback(it) }
+        Presence(value = state.error?.takeUnless { it == JournalMergeError.Changed }) { error ->
+            JournalMergeFeedback(error)
+        }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val density = LocalDensity.current
             val measurer = rememberTextMeasurer()
@@ -139,19 +144,22 @@ internal fun JournalMergeActions(
                     Text(cancelLabel, style = style)
                 }
             }
-            if (maxWidth >= mergeWidth + cancelWidth + Spacing.sm) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    cancel(Modifier.widthIn(min = cancelWidth))
-                    primary(Modifier.weight(1f))
-                }
-            } else {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    primary(Modifier.fillMaxWidth())
-                    cancel(Modifier.align(Alignment.CenterHorizontally))
+            // The merge label lengthens while merging, so the row can fold into a column on screen.
+            ContentSwap(targetState = maxWidth >= mergeWidth + cancelWidth + Spacing.sm) { fitsInRow ->
+                if (fitsInRow) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        cancel(Modifier.widthIn(min = cancelWidth))
+                        primary(Modifier.weight(1f))
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        primary(Modifier.fillMaxWidth())
+                        cancel(Modifier.align(Alignment.CenterHorizontally))
+                    }
                 }
             }
         }

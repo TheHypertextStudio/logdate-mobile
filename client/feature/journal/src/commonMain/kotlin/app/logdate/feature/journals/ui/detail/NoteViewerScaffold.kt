@@ -35,6 +35,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import app.logdate.client.repository.journals.NoteLocation
 import app.logdate.feature.journals.ui.deriveCoverColor
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.WorkspacePanel
@@ -112,11 +117,12 @@ private fun NoteViewerToolbar(
             )
         }
 
-        if (journalContext != null) {
-            Spacer(modifier = Modifier.weight(1f))
+        // Two weighted spacers split the free space evenly, so without a title they read as one gap.
+        Spacer(modifier = Modifier.weight(1f))
 
+        Presence(value = journalContext, axis = PresenceAxis.Horizontal) { context ->
             Text(
-                text = journalContext.journalTitle,
+                text = context.journalTitle,
                 style = MaterialTheme.typography.labelMedium,
                 color = accentColor ?: MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -126,6 +132,7 @@ private fun NoteViewerToolbar(
 
         Spacer(modifier = Modifier.weight(1f))
 
+        @StaticBranch(StaticBranchReason.OptionalSlot)
         if (onEdit != null) {
             IconButton(onClick = onEdit) {
                 Icon(
@@ -152,26 +159,28 @@ private fun NoteViewerToolbar(
             )
         }
 
-        if (journalContext != null) {
-            IconButton(
-                onClick = { journalContext.previousNoteId?.let(onNavigateToNote) },
-                enabled = journalContext.hasPrevious,
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = stringResource(Res.string.cd_previous_entry),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            IconButton(
-                onClick = { journalContext.nextNoteId?.let(onNavigateToNote) },
-                enabled = journalContext.hasNext,
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = stringResource(Res.string.cd_next_entry),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
+        Presence(value = journalContext, axis = PresenceAxis.Horizontal) { context ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = { context.previousNoteId?.let(onNavigateToNote) },
+                    enabled = context.hasPrevious,
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = stringResource(Res.string.cd_previous_entry),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                IconButton(
+                    onClick = { context.nextNoteId?.let(onNavigateToNote) },
+                    enabled = context.hasNext,
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = stringResource(Res.string.cd_next_entry),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
         }
     }
@@ -193,9 +202,9 @@ fun NoteViewerContent(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
     ) {
-        shared.location?.let { location ->
+        Presence(value = shared.location) { location ->
             NoteLocationCard(
                 location = location,
                 onOpenLocationTimeline = onOpenLocationTimeline,
@@ -242,6 +251,7 @@ private fun NoteLocationCard(
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            @StaticBranch(StaticBranchReason.OptionalSlot)
             if (onOpenLocationTimeline != null) {
                 FilledTonalIconButton(
                     onClick = onOpenLocationTimeline,
@@ -255,7 +265,7 @@ private fun NoteLocationCard(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
             ) {
                 Text(
                     text = stringResource(Res.string.location),
@@ -266,7 +276,7 @@ private fun NoteLocationCard(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                 )
-                if (subtitle.isNotBlank()) {
+                Presence(visible = subtitle.isNotBlank()) {
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
@@ -275,6 +285,7 @@ private fun NoteLocationCard(
                 }
             }
 
+            @StaticBranch(StaticBranchReason.OptionalSlot)
             if (onOpenLocationTimeline != null) {
                 FilledTonalButton(onClick = onOpenLocationTimeline) {
                     Text(text = stringResource(Res.string.open_in_locations))

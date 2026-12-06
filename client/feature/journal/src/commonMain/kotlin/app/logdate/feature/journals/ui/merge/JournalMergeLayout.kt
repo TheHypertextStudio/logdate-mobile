@@ -25,6 +25,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.JournalMergePreview
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.journal_merge_review_title
@@ -83,6 +85,7 @@ internal fun JournalMergeReviewLayout(
         modifier.fillMaxSize().padding(horizontal = Spacing.lg).padding(bottom = Spacing.lg),
         contentAlignment = Alignment.Center,
     ) {
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         when {
             (maxWidth >= 960.dp || (maxWidth >= 760.dp && maxWidth > maxHeight)) && fontScale < 1.5f -> {
                 val topInset = if (maxHeight < 640.dp) 72.dp else Spacing.lg

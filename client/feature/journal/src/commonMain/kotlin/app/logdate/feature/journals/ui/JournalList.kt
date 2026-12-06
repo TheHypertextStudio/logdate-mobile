@@ -16,6 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import app.logdate.shared.model.Journal
 import app.logdate.ui.common.ContextMenuItem
 import app.logdate.ui.common.LocalEditorWindows
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.journal_menu_new_entry_window
@@ -47,19 +48,21 @@ fun JournalList(
             contentPadding = PaddingValues(Spacing.lg),
         ) {
             items(journals) { item ->
-                when (item) {
-                    is JournalListItemUiState.ExistingJournal -> {
-                        JournalCover(
-                            item.data,
-                            onClick = onOpenJournal,
-                            contextMenuItems = journalContextMenuItems(item.data, onOpenJournal),
-                        )
-                    }
+                ContentSwap(targetState = item, contentKey = { it::class }) { shownItem ->
+                    when (shownItem) {
+                        is JournalListItemUiState.ExistingJournal -> {
+                            JournalCover(
+                                shownItem.data,
+                                onClick = onOpenJournal,
+                                contextMenuItems = journalContextMenuItems(shownItem.data, onOpenJournal),
+                            )
+                        }
 
-                    is JournalListItemUiState.CreateJournalPlaceholder -> {
-                        CreateJournalPlaceholder(
-                            onClick = onCreateJournal,
-                        )
+                        is JournalListItemUiState.CreateJournalPlaceholder -> {
+                            CreateJournalPlaceholder(
+                                onClick = onCreateJournal,
+                            )
+                        }
                     }
                 }
             }

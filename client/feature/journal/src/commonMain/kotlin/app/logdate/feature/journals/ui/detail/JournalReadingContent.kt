@@ -28,6 +28,8 @@ import app.logdate.ui.foldable.calculateFoldableSplitLayout
 import app.logdate.ui.foldable.relativeTo
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.foldable.rememberWindowOrigin
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import kotlin.uuid.Uuid
 
@@ -124,6 +126,7 @@ internal fun JournalReadingLayout(
         val gutter = (split as? FoldableSplitLayout.Vertical)?.hingeBounds?.width ?: Spacing.lg
         val regionModifier = singleRegion?.let { Modifier.readingRegion(it) } ?: Modifier.fillMaxSize()
         Row(regionModifier) {
+            @StaticBranch(StaticBranchReason.LayoutStructure)
             if (canSplit) {
                 Box(Modifier.width(contextWidth).fillMaxHeight().testTag("journal_reading_context")) { context() }
                 Spacer(Modifier.width(gutter))

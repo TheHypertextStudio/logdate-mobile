@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.shared.model.Journal
 import app.logdate.ui.common.AspectRatios
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.theme.Spacing
 import kotlin.math.abs
 import kotlin.time.Clock
@@ -118,29 +119,31 @@ fun JournalCoverFlowCarousel(
                     label = "Cover Scale Animation",
                 )
 
-                when (item) {
-                    is JournalListItemUiState.ExistingJournal -> {
-                        AnimatedContent(true) {
-                            JournalCover(
-                                journal = item.data,
-                                onClick = { onOpenJournal(item.data.id) },
-                                contextMenuItems = journalContextMenuItems(item.data, onOpenJournal),
+                ContentSwap(targetState = item, contentKey = { it::class }) { shownItem ->
+                    when (shownItem) {
+                        is JournalListItemUiState.ExistingJournal -> {
+                            AnimatedContent(true) {
+                                JournalCover(
+                                    journal = shownItem.data,
+                                    onClick = { onOpenJournal(shownItem.data.id) },
+                                    contextMenuItems = journalContextMenuItems(shownItem.data, onOpenJournal),
+                                    modifier =
+                                        Modifier
+                                            .width(carouselCardWidth)
+                                            .scale(scale),
+                                )
+                            }
+                        }
+
+                        is JournalListItemUiState.CreateJournalPlaceholder -> {
+                            CreateJournalPlaceholder(
+                                onClick = onCreateJournal,
                                 modifier =
                                     Modifier
                                         .width(carouselCardWidth)
                                         .scale(scale),
                             )
                         }
-                    }
-
-                    is JournalListItemUiState.CreateJournalPlaceholder -> {
-                        CreateJournalPlaceholder(
-                            onClick = onCreateJournal,
-                            modifier =
-                                Modifier
-                                    .width(carouselCardWidth)
-                                    .scale(scale),
-                        )
                     }
                 }
             }

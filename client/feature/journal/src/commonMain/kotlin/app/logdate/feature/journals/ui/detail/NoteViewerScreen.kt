@@ -54,12 +54,14 @@ import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.transitions.TransitionKeys
 import app.logdate.ui.handwriting.HandwritingPreview
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.theme.Spacing
 import coil3.compose.AsyncImage
 import logdate.client.feature.journal.generated.resources.Res
-import logdate.client.feature.journal.generated.resources.error
 import logdate.client.feature.journal.generated.resources.image_note
 import logdate.client.feature.journal.generated.resources.note_viewer_share_chooser_title
 import org.jetbrains.compose.resources.stringResource
@@ -100,86 +102,93 @@ fun NoteViewerScreen(
     val shareChooserTitle = stringResource(Res.string.note_viewer_share_chooser_title)
     val shareCurrentNote = { viewModel.shareCurrentNote(shareChooserTitle) }
 
-    when (val state = uiState) {
-        NoteViewerUiState.Loading -> {
-            NoteViewerLoadingContent(modifier = modifier.then(sharedBoundsModifier))
-        }
-
-        is NoteViewerUiState.Error -> {
-            NoteViewerErrorContent(
-                message = state.message.asString(),
-                modifier = modifier.then(sharedBoundsModifier),
-            )
-        }
-
-        is NoteViewerUiState.AudioContent -> {
-            AudioNoteViewerEntry(
-                noteId = state.shared.noteId,
-                onGoBack = onGoBack,
-                modifier = modifier.then(sharedBoundsModifier),
-            )
-        }
-
-        is NoteViewerUiState.HandwritingContent -> {
-            NoteViewerScaffoldContent(
-                shared = state.shared,
-                onGoBack = onGoBack,
-                onOpenLocationTimeline = onOpenLocationTimeline,
-                onNavigateToNote = onNavigateToNote,
-                onShowAddToJournal = { showAddToJournal = true },
-                onShare = shareCurrentNote,
-                modifier = modifier.then(sharedBoundsModifier),
-            ) {
-                HandwritingPreview(state.document, Modifier.fillMaxWidth().height(480.dp), unreadable = state.unreadable)
+    // The shared-bounds anchor sits on the swap itself so only one element carries the key mid-swap.
+    ContentSwap(
+        targetState = uiState,
+        modifier = modifier.then(sharedBoundsModifier),
+        contentKey = { it::class },
+    ) { state ->
+        when (state) {
+            NoteViewerUiState.Loading -> {
+                NoteViewerLoadingContent(modifier = Modifier.fillMaxSize())
             }
-        }
 
-        is NoteViewerUiState.TextContent -> {
-            NoteViewerScaffoldContent(
-                shared = state.shared,
-                onGoBack = onGoBack,
-                onEdit = onEdit?.let { edit -> { edit(state.shared.noteId) } },
-                onOpenLocationTimeline = onOpenLocationTimeline,
-                onNavigateToNote = onNavigateToNote,
-                onShowAddToJournal = { showAddToJournal = true },
-                onShare = shareCurrentNote,
-                modifier = modifier.then(sharedBoundsModifier),
-            ) {
-                TextNoteViewerContent(
-                    text = state.text,
-                    shared = state.shared,
+            is NoteViewerUiState.Error -> {
+                NoteViewerErrorContent(
+                    message = state.message.asString(),
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
-        }
 
-        is NoteViewerUiState.ImageContent -> {
-            NoteViewerScaffoldContent(
-                shared = state.shared,
-                onGoBack = onGoBack,
-                onOpenLocationTimeline = onOpenLocationTimeline,
-                onNavigateToNote = onNavigateToNote,
-                onShowAddToJournal = { showAddToJournal = true },
-                onShare = shareCurrentNote,
-                modifier = modifier.then(sharedBoundsModifier),
-            ) {
-                ImageNoteViewer(
-                    mediaRef = state.mediaRef,
-                    shared = state.shared,
+            is NoteViewerUiState.AudioContent -> {
+                AudioNoteViewerEntry(
+                    noteId = state.shared.noteId,
+                    onGoBack = onGoBack,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
-        }
 
-        is NoteViewerUiState.VideoContent -> {
-            NoteViewerScaffoldContent(
-                shared = state.shared,
-                onGoBack = onGoBack,
-                onOpenLocationTimeline = onOpenLocationTimeline,
-                onNavigateToNote = onNavigateToNote,
-                onShowAddToJournal = { showAddToJournal = true },
-                onShare = shareCurrentNote,
-                modifier = modifier.then(sharedBoundsModifier),
-            ) {
-                VideoNoteViewerContent(mediaRef = state.mediaRef)
+            is NoteViewerUiState.HandwritingContent -> {
+                NoteViewerScaffoldContent(
+                    shared = state.shared,
+                    onGoBack = onGoBack,
+                    onOpenLocationTimeline = onOpenLocationTimeline,
+                    onNavigateToNote = onNavigateToNote,
+                    onShowAddToJournal = { showAddToJournal = true },
+                    onShare = shareCurrentNote,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    HandwritingPreview(state.document, Modifier.fillMaxWidth().height(480.dp), unreadable = state.unreadable)
+                }
+            }
+
+            is NoteViewerUiState.TextContent -> {
+                NoteViewerScaffoldContent(
+                    shared = state.shared,
+                    onGoBack = onGoBack,
+                    onEdit = onEdit?.let { edit -> { edit(state.shared.noteId) } },
+                    onOpenLocationTimeline = onOpenLocationTimeline,
+                    onNavigateToNote = onNavigateToNote,
+                    onShowAddToJournal = { showAddToJournal = true },
+                    onShare = shareCurrentNote,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    TextNoteViewerContent(
+                        text = state.text,
+                        shared = state.shared,
+                    )
+                }
+            }
+
+            is NoteViewerUiState.ImageContent -> {
+                NoteViewerScaffoldContent(
+                    shared = state.shared,
+                    onGoBack = onGoBack,
+                    onOpenLocationTimeline = onOpenLocationTimeline,
+                    onNavigateToNote = onNavigateToNote,
+                    onShowAddToJournal = { showAddToJournal = true },
+                    onShare = shareCurrentNote,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    ImageNoteViewer(
+                        mediaRef = state.mediaRef,
+                        shared = state.shared,
+                    )
+                }
+            }
+
+            is NoteViewerUiState.VideoContent -> {
+                NoteViewerScaffoldContent(
+                    shared = state.shared,
+                    onGoBack = onGoBack,
+                    onOpenLocationTimeline = onOpenLocationTimeline,
+                    onNavigateToNote = onNavigateToNote,
+                    onShowAddToJournal = { showAddToJournal = true },
+                    onShare = shareCurrentNote,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    VideoNoteViewerContent(mediaRef = state.mediaRef)
+                }
             }
         }
     }
@@ -222,13 +231,13 @@ fun TextNoteViewerContent(
         tonalElevation = 1.dp,
     ) {
         Row {
-            if (accentColor != null) {
+            Presence(value = accentColor, axis = PresenceAxis.Horizontal) { color ->
                 Box(
                     modifier =
                         Modifier
                             .width(3.dp)
                             .fillMaxHeight()
-                            .background(accentColor),
+                            .background(color),
                 )
             }
 
@@ -295,13 +304,13 @@ private fun ImageNoteViewer(
             contentScale = ContentScale.Fit,
         )
 
-        if (accentColor != null) {
+        Presence(value = accentColor) { color ->
             Box(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .height(2.dp)
-                        .background(accentColor),
+                        .background(color),
             )
         }
 

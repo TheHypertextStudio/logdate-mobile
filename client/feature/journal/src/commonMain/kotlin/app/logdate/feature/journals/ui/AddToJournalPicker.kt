@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
 import app.logdate.shared.model.Journal
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformSheet
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.journal.generated.resources.Res
@@ -72,6 +75,7 @@ fun AddToJournalPicker(
             }
         }
 
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     if (isExpanded) {
         AddToJournalDialog(
             journals = filteredJournals,
@@ -149,41 +153,46 @@ private fun JournalPickerContent(
             modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
         )
 
-        if (journals.isEmpty()) {
-            Text(
-                text = stringResource(Res.string.no_other_journals),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(Spacing.lg),
-            )
-        } else {
-            LazyColumn {
-                items(journals, key = { it.id }) { journal ->
-                    val isMember = journal.id in memberJournalIds
+        ContentSwap(
+            targetState = journals,
+            contentKey = { it.isEmpty() },
+        ) { shownJournals ->
+            if (shownJournals.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.no_other_journals),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(Spacing.lg),
+                )
+            } else {
+                LazyColumn {
+                    items(shownJournals, key = { it.id }) { journal ->
+                        val isMember = journal.id in memberJournalIds
 
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                    ) {
-                        Checkbox(
-                            checked = isMember,
-                            onCheckedChange = { checked ->
-                                onToggleMembership(journal.id, checked)
-                            },
-                        )
-                        JournalCover(
-                            journal = journal,
-                            modifier = Modifier.size(40.dp),
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = journal.title,
-                                style = MaterialTheme.typography.bodyMedium,
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                        ) {
+                            Checkbox(
+                                checked = isMember,
+                                onCheckedChange = { checked ->
+                                    onToggleMembership(journal.id, checked)
+                                },
                             )
+                            JournalCover(
+                                journal = journal,
+                                modifier = Modifier.size(40.dp),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = journal.title,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
                         }
                     }
                 }

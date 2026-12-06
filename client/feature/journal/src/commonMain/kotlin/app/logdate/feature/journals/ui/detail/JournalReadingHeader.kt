@@ -21,6 +21,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.journal_detail_back_to_journals
@@ -41,6 +43,7 @@ internal fun JournalReadingHeader(
         val identity: @Composable (Modifier) -> Unit = { modifier ->
             Text(title, modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         }
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         if (stacked) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Row {

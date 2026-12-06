@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import app.logdate.shared.model.Journal
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.journal.generated.resources.*
 import logdate.client.feature.journal.generated.resources.Res
@@ -51,27 +52,32 @@ fun JournalsListDialog(
             Column(
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                if (journals.isEmpty()) {
-                    Text(
-                        text = stringResource(Res.string.you_dont_have_any_journals_yet),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                } else {
-                    // Create a custom list with a scrollstate
-                    Surface(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 400.dp)
-                                .padding(top = Spacing.sm),
-                    ) {
-                        JournalsList(
-                            journals = journals,
-                            onJournalClick = { journal ->
-                                onJournalClick(journal)
-                                onDismiss() // Close dialog after selection
-                            },
+                ContentSwap(
+                    targetState = journals,
+                    contentKey = { it.isEmpty() },
+                ) { shownJournals ->
+                    if (shownJournals.isEmpty()) {
+                        Text(
+                            text = stringResource(Res.string.you_dont_have_any_journals_yet),
+                            style = MaterialTheme.typography.bodyMedium,
                         )
+                    } else {
+                        // Create a custom list with a scrollstate
+                        Surface(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 400.dp)
+                                    .padding(top = Spacing.sm),
+                        ) {
+                            JournalsList(
+                                journals = shownJournals,
+                                onJournalClick = { journal ->
+                                    onJournalClick(journal)
+                                    onDismiss() // Close dialog after selection
+                                },
+                            )
+                        }
                     }
                 }
             }

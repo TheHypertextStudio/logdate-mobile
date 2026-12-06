@@ -28,6 +28,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.JournalMergePreview
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.journal_merge_change_destination
@@ -62,7 +65,7 @@ internal fun JournalMergeSelection(
         ) { JournalMergeCardMetadata(preview, source = true) }
         Column(
             Modifier.fillMaxWidth().testTag("journal_merge_outcome").bringIntoViewRequester(updatedOutcome),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
         ) {
             MergeJournalCard(
                 stringResource(Res.string.journal_merge_into),
@@ -71,7 +74,9 @@ internal fun JournalMergeSelection(
                 enabled,
                 onChangeDestination,
             ) { JournalMergeCardMetadata(preview, source = false) }
-            if (changed) JournalMergeFeedback(JournalMergeError.Changed)
+            Presence(visible = changed) {
+                JournalMergeFeedback(JournalMergeError.Changed)
+            }
         }
     }
 }
@@ -94,7 +99,7 @@ private fun MergeJournalCard(
     ) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(Spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
@@ -102,7 +107,7 @@ private fun MergeJournalCard(
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 metadata()
             }
-            if (enabled) {
+            Presence(visible = enabled, axis = PresenceAxis.Horizontal) {
                 Icon(
                     Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     null,

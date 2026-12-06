@@ -19,6 +19,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.domain.journals.JournalSuggestion
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.LocalWorkspaceHosted
 import app.logdate.ui.workspace.WorkspacePanel
@@ -96,12 +99,15 @@ fun JournalsOverviewScreenContent(
     onSortOptionSelected: (JournalSortOption) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     if (!LocalWorkspaceHosted.current) {
         WorkspaceSearchScope(searchQuery, stringResource(Res.string.search_journals), onQueryChange)
     }
     WorkspacePanel(modifier) {
         Column(Modifier.fillMaxSize()) {
-            if (suggestions.isNotEmpty()) SuggestionRow(suggestions, onCreateJournal)
+            Presence(value = suggestions.takeIf { it.isNotEmpty() }) { shownSuggestions ->
+                SuggestionRow(shownSuggestions, onCreateJournal)
+            }
             JournalListPanel(
                 journals,
                 layoutMode,

@@ -36,6 +36,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.journals.ui.JournalCover
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.journal_merge_clear_search
@@ -127,7 +129,7 @@ internal fun JournalMergeDestinationPicker(
                         label = { Text(stringResource(Res.string.journal_merge_search)) },
                         leadingIcon = { Icon(Icons.Rounded.Search, null) },
                         trailingIcon = {
-                            if (state.query.isNotEmpty()) {
+                            Presence(visible = state.query.isNotEmpty(), axis = PresenceAxis.None) {
                                 IconButton(onClick = { onQueryChange("") }) {
                                     Icon(Icons.Rounded.Close, stringResource(Res.string.journal_merge_clear_search))
                                 }

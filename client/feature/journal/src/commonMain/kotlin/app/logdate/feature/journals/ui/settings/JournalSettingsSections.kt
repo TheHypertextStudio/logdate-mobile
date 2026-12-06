@@ -42,6 +42,11 @@ import app.logdate.ui.common.AspectRatios
 import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.toReadableDateShort
 import logdate.client.feature.journal.generated.resources.Res
@@ -86,7 +91,7 @@ internal fun JournalInsightsCard(
     ) {
         Column(
             modifier = Modifier.padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
         ) {
             Text(
                 text = stringResource(Res.string.journal_insights_title),
@@ -100,30 +105,30 @@ internal fun JournalInsightsCard(
             )
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+                horizontalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             ) {
-                if (insights.textCount > 0) {
+                Presence(visible = insights.textCount > 0, axis = PresenceAxis.Horizontal) {
                     Text(
                         text = stringResource(Res.string.journal_insights_texts, insights.textCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (insights.imageCount > 0) {
+                Presence(visible = insights.imageCount > 0, axis = PresenceAxis.Horizontal) {
                     Text(
                         text = stringResource(Res.string.journal_insights_photos, insights.imageCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (insights.videoCount > 0) {
+                Presence(visible = insights.videoCount > 0, axis = PresenceAxis.Horizontal) {
                     Text(
                         text = stringResource(Res.string.journal_insights_videos, insights.videoCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (insights.audioCount > 0) {
+                Presence(visible = insights.audioCount > 0, axis = PresenceAxis.Horizontal) {
                     Text(
                         text = stringResource(Res.string.journal_insights_recordings, insights.audioCount),
                         style = MaterialTheme.typography.bodySmall,
@@ -132,9 +137,13 @@ internal fun JournalInsightsCard(
                 }
             }
 
-            if (insights.oldestEntry != null && insights.newestEntry != null) {
+            val dateRange =
+                insights.oldestEntry?.let { oldest ->
+                    insights.newestEntry?.let { newest -> "${oldest.toReadableDateShort()} — ${newest.toReadableDateShort()}" }
+                }
+            Presence(value = dateRange) { range ->
                 Text(
-                    text = "${insights.oldestEntry.toReadableDateShort()} — ${insights.newestEntry.toReadableDateShort()}",
+                    text = range,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -248,6 +257,7 @@ internal fun JournalOverviewSection(
                 Spacer(modifier = Modifier.padding(Spacing.sm))
 
                 // A journal link reaches someone else only when the server hosts shared journals.
+                @StaticBranch(StaticBranchReason.OptionalSlot)
                 if (onShareJournal != null) {
                     ElevatedButton(
                         onClick = onShareJournal,

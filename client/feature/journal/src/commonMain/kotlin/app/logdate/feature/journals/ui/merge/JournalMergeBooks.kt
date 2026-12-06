@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.JournalMergePreview
 import app.logdate.feature.journals.ui.JournalCover
 import app.logdate.shared.model.Journal
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
 
@@ -52,6 +54,7 @@ internal fun JournalMergeBooks(
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val density = LocalDensity.current
     BoxWithConstraints(modifier.testTag("journal_merge_books"), contentAlignment = Alignment.Center) {
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         if (density.fontScale >= 1.5f || maxWidth / density.fontScale < 280.dp) {
             var sourceHeight by remember { mutableIntStateOf(0) }
             val gap = with(density) { Spacing.lg.toPx() }
