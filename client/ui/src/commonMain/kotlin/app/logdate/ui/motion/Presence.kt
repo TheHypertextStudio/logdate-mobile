@@ -20,6 +20,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -156,15 +157,18 @@ fun <S> ContentSwap(
     content: @Composable AnimatedContentScope.(S) -> Unit,
 ) {
     val transform = contentSwapTransform<S>()
-    AnimatedContent(
-        targetState = targetState,
-        modifier = modifier,
-        transitionSpec = { transform() },
-        contentAlignment = contentAlignment,
-        label = label,
-        contentKey = contentKey,
-        content = content,
-    )
+    // The box takes the caller's modifier and places the swap by [contentAlignment], as the box around a plain
+    // branch did. Given a filling modifier itself, the swap pins its content to the top whatever the alignment.
+    Box(modifier, contentAlignment = contentAlignment) {
+        AnimatedContent(
+            targetState = targetState,
+            transitionSpec = { transform() },
+            contentAlignment = contentAlignment,
+            label = label,
+            contentKey = contentKey,
+            content = content,
+        )
+    }
 }
 
 /** The shared swap: the new content fades and settles in on the spatial spring while the old one fades out. */
