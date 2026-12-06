@@ -988,8 +988,9 @@ class OsSurfaceScreenshotsTest {
         val pkg = OsSurfaceCapture.packageName
         // Home is open before the recording starts. A main window opened while a recording is
         // running opens on the recording, so Home has to be there already to end up in front of it.
+        // The main window can come back on an editor an earlier test left open.
         OsSurfaceCapture.openMainActivity()
-        OsSurfaceCapture.waitForText("Search your log")
+        OsSurfaceCapture.returnHome()
         OsSurfaceCapture.shell("am start -n $pkg/$EDITOR_ACTIVITY -f 0x10000000")
         OsSurfaceCapture.waitForText(VOICE).click()
         // The audio block opens ready to record; recording starts from its record button.
