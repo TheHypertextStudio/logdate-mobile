@@ -137,7 +137,7 @@ function is_non_ui_call(c, name) {
   if (c ~ /^@/ || c ~ /(^|\.)(Napier|Log)\.[a-z]+$/) return 1
   c = base_name(c)
   if (c ~ /(Exception|Error|Throwable)$/) return 1
-  if (name == "label" && (c ~ /^animate/ || c ~ /Transition$/ || c ~ /^(Crossfade|AnimatedContent)$/)) return 1
+  if (name == "label" && (c ~ /^animate/ || c ~ /Transition$/ || c ~ /^(Crossfade|AnimatedContent|AnimatedVisibility|Presence|ContentSwap)$/)) return 1
   return 0
 }
 
