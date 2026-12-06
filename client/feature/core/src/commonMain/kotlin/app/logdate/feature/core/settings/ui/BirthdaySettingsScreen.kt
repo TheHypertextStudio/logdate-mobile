@@ -53,6 +53,8 @@ import app.logdate.ui.common.DatePickerDialog
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.formatDateLocalized
 import kotlinx.datetime.TimeZone

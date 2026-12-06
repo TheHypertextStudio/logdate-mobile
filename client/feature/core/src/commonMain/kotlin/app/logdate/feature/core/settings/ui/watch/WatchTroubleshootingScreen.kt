@@ -27,6 +27,8 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.watch_troubleshooting
@@ -143,7 +145,7 @@ private fun WatchTroubleshootingActions(
 ) {
     Column(
         modifier = Modifier.padding(horizontal = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
     ) {
         SettingsSection(title = stringResource(Res.string.watch_troubleshooting_watch_app)) {
             SimpleSettingsItem(
@@ -156,7 +158,7 @@ private fun WatchTroubleshootingActions(
                 leadingContent = { Icon(Icons.Default.Info, contentDescription = null) },
                 action = {},
             )
-            if (connectionState is WatchConnectionState.AppNotInstalled) {
+            Presence(visible = connectionState is WatchConnectionState.AppNotInstalled) {
                 SimpleSettingsItem(
                     title = stringResource(Res.string.watch_troubleshooting_install),
                     description = null,
@@ -174,7 +176,7 @@ private fun WatchTroubleshootingActions(
                 action = {},
             )
         }
-        requestFailure?.let { WatchRequestFailureMessage(it) }
+        Presence(value = requestFailure) { WatchRequestFailureMessage(it) }
     }
 }
 

@@ -21,6 +21,9 @@ import app.logdate.client.sync.space.migration.JournalMoveState
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.util.formatDateLocalized
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -101,72 +104,79 @@ fun JournalStorageSection(
         )
     }
     SettingsSection(title = stringResource(Res.string.journal_storage_title), modifier = modifier.testTag(JournalStorageTags.SECTION)) {
-        when (state) {
-            JournalMoveState.NotOffered -> {}
+        // The status row swaps as the upgrade moves on; each follow-up action is its own row beneath it.
+        ContentSwap(targetState = state, contentKey = { it::class }) { shownState ->
+            when (shownState) {
+                JournalMoveState.NotOffered -> {}
 
-            JournalMoveState.WaitingForSync -> {
-                SimpleSettingsItem(
-                    title = stringResource(Res.string.journal_storage_upgrade_title),
-                    description = stringResource(Res.string.journal_storage_waiting),
-                    action = {},
-                )
-            }
-
-            is JournalMoveState.Uploading -> {
-                SimpleSettingsItem(
-                    title = stringResource(Res.string.journal_storage_upgrading_title),
-                    description = stringResource(Res.string.journal_storage_uploading, state.done, state.total),
-                    action = {},
-                )
-            }
-
-            JournalMoveState.Checking -> {
-                SimpleSettingsItem(
-                    title = stringResource(Res.string.journal_storage_upgrading_title),
-                    description = stringResource(Res.string.journal_storage_checking),
-                    action = {},
-                )
-            }
-
-            is JournalMoveState.Moved -> {
-                SimpleSettingsItem(
-                    title = stringResource(Res.string.journal_storage_sealed_title),
-                    description = stringResource(Res.string.journal_storage_sealed),
-                    action = {},
-                )
-                state.previousCopyKeptUntil?.let { keptUntil ->
+                JournalMoveState.WaitingForSync -> {
                     SimpleSettingsItem(
-                        title = stringResource(Res.string.journal_storage_switch_back_row_title),
-                        description = stringResource(Res.string.journal_storage_switch_back_row, keptUntil.localDate()),
-                        onClick = { confirmingSwitchBack = true },
+                        title = stringResource(Res.string.journal_storage_upgrade_title),
+                        description = stringResource(Res.string.journal_storage_waiting),
+                        action = {},
+                    )
+                }
+
+                is JournalMoveState.Uploading -> {
+                    SimpleSettingsItem(
+                        title = stringResource(Res.string.journal_storage_upgrading_title),
+                        description = stringResource(Res.string.journal_storage_uploading, shownState.done, shownState.total),
+                        action = {},
+                    )
+                }
+
+                JournalMoveState.Checking -> {
+                    SimpleSettingsItem(
+                        title = stringResource(Res.string.journal_storage_upgrading_title),
+                        description = stringResource(Res.string.journal_storage_checking),
+                        action = {},
+                    )
+                }
+
+                is JournalMoveState.Moved -> {
+                    SimpleSettingsItem(
+                        title = stringResource(Res.string.journal_storage_sealed_title),
+                        description = stringResource(Res.string.journal_storage_sealed),
+                        action = {},
+                    )
+                }
+
+                JournalMoveState.SwitchingBack -> {
+                    SimpleSettingsItem(
+                        title = stringResource(Res.string.journal_storage_switching_back_title),
+                        description = stringResource(Res.string.journal_storage_switching_back),
+                        action = {},
+                    )
+                }
+
+                JournalMoveState.SwitchedBack -> {
+                    SimpleSettingsItem(
+                        title = stringResource(Res.string.journal_storage_previous_title),
+                        description = stringResource(Res.string.journal_storage_previous),
+                        action = {},
+                    )
+                }
+
+                is JournalMoveState.Stopped -> {
+                    SimpleSettingsItem(
+                        title = stringResource(Res.string.journal_storage_paused_title),
+                        description = stringResource(Res.string.journal_storage_paused, problemText(shownState.problem)),
                         action = {},
                     )
                 }
             }
-
-            JournalMoveState.SwitchingBack -> {
-                SimpleSettingsItem(
-                    title = stringResource(Res.string.journal_storage_switching_back_title),
-                    description = stringResource(Res.string.journal_storage_switching_back),
-                    action = {},
-                )
-            }
-
-            JournalMoveState.SwitchedBack -> {
-                SimpleSettingsItem(
-                    title = stringResource(Res.string.journal_storage_previous_title),
-                    description = stringResource(Res.string.journal_storage_previous),
-                    action = {},
-                )
-            }
-
-            is JournalMoveState.Stopped -> {
-                SimpleSettingsItem(
-                    title = stringResource(Res.string.journal_storage_paused_title),
-                    description = stringResource(Res.string.journal_storage_paused, problemText(state.problem)),
-                    action = {},
-                )
-                if (state.problem == JournalMoveProblem.IdentityKeyMissing) {
+        }
+        Presence(value = (state as? JournalMoveState.Moved)?.previousCopyKeptUntil) { keptUntil ->
+            SimpleSettingsItem(
+                title = stringResource(Res.string.journal_storage_switch_back_row_title),
+                description = stringResource(Res.string.journal_storage_switch_back_row, keptUntil.localDate()),
+                onClick = { confirmingSwitchBack = true },
+                action = {},
+            )
+        }
+        Presence(value = (state as? JournalMoveState.Stopped)?.problem) { problem ->
+            ContentSwap(targetState = problem == JournalMoveProblem.IdentityKeyMissing) { needsRecoveryPhrase ->
+                if (needsRecoveryPhrase) {
                     SimpleSettingsItem(
                         title = stringResource(Res.string.journal_storage_enter_recovery_phrase),
                         description = null,

@@ -34,6 +34,10 @@ import app.logdate.ui.common.SettingsChoiceItem
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.watch_capture_mood
@@ -67,66 +71,100 @@ fun WatchCompanionSections(
     onAudioDownloads: (app.logdate.client.domain.watch.WatchAudioDownloadPolicy) -> Unit = {},
     captureActions: @Composable () -> Unit = {},
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-        if (saveFailed) {
+    Column(modifier, verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
+        Presence(visible = saveFailed) {
             Text(stringResource(Res.string.watch_preferences_save_failed), color = MaterialTheme.colorScheme.error)
         }
-        if (state == null) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-            ) {
-                Row(
-                    modifier = Modifier.padding(Spacing.md),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    LoadingIndicator(modifier = Modifier.size(20.dp))
-                    Text(
-                        text = stringResource(Res.string.watch_preferences_loading),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        ContentSwap(targetState = state, contentKey = { it == null }, label = "watch_companion_preferences") { shownState ->
+            if (shownState == null) {
+                WatchPreferencesLoading()
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                    WatchPreferenceSections(
+                        state = shownState,
+                        saving = saving,
+                        onDays = onDays,
+                        onThisDay = onThisDay,
+                        onRewind = onRewind,
+                        onPlaces = onPlaces,
+                        onMood = onMood,
+                        onAudioDownloads = onAudioDownloads,
+                        captureActions = captureActions,
                     )
                 }
             }
-            return@Column
         }
-        SettingsSection(title = stringResource(Res.string.watch_library_section)) {
-            WatchLibraryDaysItem(state.days, !saving, onDays)
-            ToggleSettingsItem(
-                title = stringResource(Res.string.watch_library_on_this_day),
-                description = stringResource(Res.string.watch_library_on_this_day_description),
-                checked = state.onThisDay,
-                onCheckedChange = onThisDay,
-                enabled = !saving,
-            )
-            ToggleSettingsItem(
-                title = stringResource(Res.string.watch_library_rewind),
-                description = stringResource(Res.string.watch_library_rewind_description),
-                checked = state.rewind,
-                onCheckedChange = onRewind,
-                enabled = !saving,
-            )
-            WatchAudioDownloadPolicyItem(state.audioDownloads, !saving, onAudioDownloads)
-        }
-        SettingsSection(title = stringResource(Res.string.watch_capture_section)) {
-            captureActions()
-            ToggleSettingsItem(
-                title = stringResource(Res.string.watch_capture_places),
-                description = stringResource(Res.string.watch_capture_places_description),
-                checked = state.places,
-                onCheckedChange = onPlaces,
-                enabled = !saving,
-            )
-            ToggleSettingsItem(
-                title = stringResource(Res.string.watch_capture_mood),
-                description = stringResource(Res.string.watch_capture_mood_description),
-                checked = state.moodAfterRecording,
-                onCheckedChange = onMood,
-                enabled = !saving,
+    }
+}
+
+@Composable
+private fun WatchPreferencesLoading() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier.padding(Spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LoadingIndicator(modifier = Modifier.size(20.dp))
+            Text(
+                text = stringResource(Res.string.watch_preferences_loading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Composable
+private fun WatchPreferenceSections(
+    state: WatchCompanionPreferences,
+    saving: Boolean,
+    onDays: (Int) -> Unit,
+    onThisDay: (Boolean) -> Unit,
+    onRewind: (Boolean) -> Unit,
+    onPlaces: (Boolean) -> Unit,
+    onMood: (Boolean) -> Unit,
+    onAudioDownloads: (app.logdate.client.domain.watch.WatchAudioDownloadPolicy) -> Unit,
+    captureActions: @Composable () -> Unit,
+) {
+    SettingsSection(title = stringResource(Res.string.watch_library_section)) {
+        WatchLibraryDaysItem(state.days, !saving, onDays)
+        ToggleSettingsItem(
+            title = stringResource(Res.string.watch_library_on_this_day),
+            description = stringResource(Res.string.watch_library_on_this_day_description),
+            checked = state.onThisDay,
+            onCheckedChange = onThisDay,
+            enabled = !saving,
+        )
+        ToggleSettingsItem(
+            title = stringResource(Res.string.watch_library_rewind),
+            description = stringResource(Res.string.watch_library_rewind_description),
+            checked = state.rewind,
+            onCheckedChange = onRewind,
+            enabled = !saving,
+        )
+        WatchAudioDownloadPolicyItem(state.audioDownloads, !saving, onAudioDownloads)
+    }
+    SettingsSection(title = stringResource(Res.string.watch_capture_section)) {
+        captureActions()
+        ToggleSettingsItem(
+            title = stringResource(Res.string.watch_capture_places),
+            description = stringResource(Res.string.watch_capture_places_description),
+            checked = state.places,
+            onCheckedChange = onPlaces,
+            enabled = !saving,
+        )
+        ToggleSettingsItem(
+            title = stringResource(Res.string.watch_capture_mood),
+            description = stringResource(Res.string.watch_capture_mood_description),
+            checked = state.moodAfterRecording,
+            onCheckedChange = onMood,
+            enabled = !saving,
+        )
     }
 }
 

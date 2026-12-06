@@ -20,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.asString
 import app.logdate.ui.adaptive.HingeAwareOverlay
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.app_update_prompt_available
 import logdate.client.feature.core.generated.resources.app_update_prompt_downloaded
@@ -94,16 +97,17 @@ fun AppUpdatePrompt(
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
             ) {
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
-                if (actionLabel != null && onAction != null) {
-                    TextButton(onClick = onAction, shapes = ButtonDefaults.shapes()) {
-                        Text(actionLabel)
+                val action = if (actionLabel != null && onAction != null) actionLabel to onAction else null
+                Presence(value = action, axis = PresenceAxis.Horizontal) { (label, onClick) ->
+                    TextButton(onClick = onClick, shapes = ButtonDefaults.shapes()) {
+                        Text(label)
                     }
                 }
             }

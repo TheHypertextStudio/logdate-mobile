@@ -53,6 +53,9 @@ import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.device_state_load_failed
@@ -204,9 +207,9 @@ fun DevicesScreenContent(
         )
     }
 
-    if (showDeleteDialog && selectedDevice != null) {
+    (selectedDevice?.takeIf { showDeleteDialog })?.let { device ->
         RemoveDeviceDialog(
-            deviceName = selectedDevice.name.asString(),
+            deviceName = device.name.asString(),
             operation = selectedOperation?.takeIf { it.action == DeviceAction.Remove },
             onConfirm = onRemoveConfirm,
             onDismiss = onDismissDeleteDialog,
@@ -313,12 +316,12 @@ fun DevicesScreenContent(
                     item {
                         Column(
                             modifier = Modifier.padding(horizontal = Spacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                            verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
                         ) {
                             failures.forEach { failure ->
                                 DeviceOperationFeedback(failure, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                             }
-                            linkedNotice?.let { notice ->
+                            Presence(value = linkedNotice) { notice ->
                                 LinkedDeviceNoticeMessage(
                                     notice = notice,
                                     onRetryRemove = { id -> confirmingLinkedRemoval = linkedDevices.firstOrNull { it.id == id } },

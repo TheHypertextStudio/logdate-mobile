@@ -16,6 +16,8 @@ import app.logdate.ui.common.LocalSettingsEnabled
 import app.logdate.ui.common.SettingsChoiceItem
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.capture_default_audio
@@ -36,51 +38,48 @@ internal fun DefaultCaptureModeSettingsSection(
     onSelect: (EntryStartMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    Column(modifier, verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
         SettingsSection(title = stringResource(Res.string.capture_default_title)) {
-            when (state) {
-                DefaultCaptureModeState.Loading -> {
-                    SimpleSettingsItem(
+            Presence(visible = state == DefaultCaptureModeState.Loading) {
+                SimpleSettingsItem(
+                    title =
+                        stringResource(
+                            Res.string.capture_default_loading,
+                        ),
+                    description = null,
+                    action = {
+                    },
+                )
+            }
+            Presence(visible = state == DefaultCaptureModeState.Unavailable) {
+                SimpleSettingsItem(
+                    title =
+                        stringResource(
+                            Res.string.capture_default_unavailable,
+                        ),
+                    description = null,
+                    action = {
+                    },
+                )
+            }
+            // Each choice is its own row in the section, so the section keeps spacing them.
+            EntryStartMode.entries.forEach { mode ->
+                Presence(value = state as? DefaultCaptureModeState.Ready) { ready ->
+                    SettingsChoiceItem(
                         title =
                             stringResource(
-                                Res.string.capture_default_loading,
+                                when (mode) {
+                                    EntryStartMode.TEXT -> Res.string.capture_default_text
+                                    EntryStartMode.HANDWRITING -> Res.string.capture_default_handwriting
+                                    EntryStartMode.CAMERA -> Res.string.capture_default_camera
+                                    EntryStartMode.AUDIO -> Res.string.capture_default_audio
+                                    EntryStartMode.GALLERY -> Res.string.capture_default_gallery
+                                },
                             ),
-                        description = null,
-                        action = {
-                        },
+                        selected = mode == ready.mode,
+                        onClick = { onSelect(mode) },
+                        enabled = LocalSettingsEnabled.current && !ready.saving,
                     )
-                }
-
-                DefaultCaptureModeState.Unavailable -> {
-                    SimpleSettingsItem(
-                        title =
-                            stringResource(
-                                Res.string.capture_default_unavailable,
-                            ),
-                        description = null,
-                        action = {
-                        },
-                    )
-                }
-
-                is DefaultCaptureModeState.Ready -> {
-                    EntryStartMode.entries.forEach { mode ->
-                        SettingsChoiceItem(
-                            title =
-                                stringResource(
-                                    when (mode) {
-                                        EntryStartMode.TEXT -> Res.string.capture_default_text
-                                        EntryStartMode.HANDWRITING -> Res.string.capture_default_handwriting
-                                        EntryStartMode.CAMERA -> Res.string.capture_default_camera
-                                        EntryStartMode.AUDIO -> Res.string.capture_default_audio
-                                        EntryStartMode.GALLERY -> Res.string.capture_default_gallery
-                                    },
-                                ),
-                            selected = mode == state.mode,
-                            onClick = { onSelect(mode) },
-                            enabled = LocalSettingsEnabled.current && !state.saving,
-                        )
-                    }
                 }
             }
         }
@@ -89,7 +88,7 @@ internal fun DefaultCaptureModeSettingsSection(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (state is DefaultCaptureModeState.Ready && state.saveFailed) {
+        Presence(visible = (state as? DefaultCaptureModeState.Ready)?.saveFailed == true) {
             Text(
                 stringResource(Res.string.capture_default_save_failed),
                 color = MaterialTheme.colorScheme.error,

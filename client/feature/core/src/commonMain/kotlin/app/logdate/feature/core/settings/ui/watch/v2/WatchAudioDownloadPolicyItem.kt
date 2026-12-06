@@ -20,6 +20,8 @@ import app.logdate.client.domain.watch.WatchAudioDownloadPolicy
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsChoiceItem
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.watch_audio_charging_only
 import logdate.client.feature.core.generated.resources.watch_audio_on_demand

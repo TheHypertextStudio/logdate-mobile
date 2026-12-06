@@ -11,6 +11,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.phone_activity_checking
@@ -39,7 +42,7 @@ fun PhoneActivityOnboardingOffer(
 ) {
     val linked = link.state == PhoneActivityLinkState.Linked
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
             Text(
                 text = stringResource(if (linked) Res.string.phone_activity_linked else Res.string.phone_activity_offer_title),
                 style = MaterialTheme.typography.headlineSmall,
@@ -49,13 +52,13 @@ fun PhoneActivityOnboardingOffer(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (!linked) {
-                link.state.detail()?.let { detail ->
-                    Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium)
+            Presence(value = link.state.detail()?.takeIf { !linked }) { detail ->
+                ContentSwap(targetState = detail, label = "PhoneActivityDetail") { shown ->
+                    Text(stringResource(shown), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
             val action =
                 when (link.state) {
                     PhoneActivityLinkState.Linked -> Res.string.phone_activity_continue to onContinue
@@ -63,12 +66,12 @@ fun PhoneActivityOnboardingOffer(
                     PhoneActivityLinkState.Unavailable -> null
                     else -> Res.string.phone_activity_link to link.onLink
                 }
-            action?.let { (label, perform) ->
+            Presence(value = action) { (label, perform) ->
                 Button(onClick = perform, enabled = !link.state.busy, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(label))
                 }
             }
-            if (!linked) {
+            Presence(visible = !linked) {
                 TextButton(
                     onClick = onContinue,
                     enabled = link.state != PhoneActivityLinkState.Requesting,

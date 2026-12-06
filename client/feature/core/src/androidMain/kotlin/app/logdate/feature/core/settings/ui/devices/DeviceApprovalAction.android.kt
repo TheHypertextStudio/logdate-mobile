@@ -9,6 +9,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.common.moduleinstall.ModuleInstall
@@ -32,6 +34,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 @Composable
 actual fun DeviceApprovalAction() {
+    @StaticBranch(StaticBranchReason.Inspection)
     if (LocalInspectionMode.current) {
         DeviceApprovalContent(DeviceApprovalUiState.Idle, onConnectClick = {}, onApprove = {}, onReject = {}, onDismiss = {})
         return

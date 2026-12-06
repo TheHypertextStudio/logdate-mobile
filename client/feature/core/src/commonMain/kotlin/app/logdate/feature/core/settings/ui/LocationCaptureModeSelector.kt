@@ -65,6 +65,6 @@ internal fun CaptureModeSelector(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (available != null) LocationOperationFeedback(available, LocationSetting.CAPTURE_MODE, onRetry)
+        LocationOperationFeedback(available, LocationSetting.CAPTURE_MODE, onRetry)
     }
 }

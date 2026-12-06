@@ -29,6 +29,10 @@ import androidx.compose.ui.viewinterop.UIKitView
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.ui.common.Dialog
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import io.github.aakira.napier.Napier
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -69,6 +73,7 @@ import kotlin.coroutines.resume
  */
 @Composable
 actual fun DeviceApprovalAction() {
+    @StaticBranch(StaticBranchReason.Inspection)
     if (LocalInspectionMode.current) {
         DeviceApprovalContent(DeviceApprovalUiState.Idle, onConnectClick = {}, onApprove = {}, onReject = {}, onDismiss = {})
         return

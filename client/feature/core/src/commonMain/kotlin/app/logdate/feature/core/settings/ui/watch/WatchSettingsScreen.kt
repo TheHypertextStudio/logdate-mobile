@@ -27,6 +27,9 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.watch.rememberPhonePlayStoreLauncher
 import logdate.client.feature.core.generated.resources.Res
@@ -70,67 +73,65 @@ fun WatchSettingsScreen(
         onPauseOrDispose {}
     }
 
-    val useRedesign = redesign
-    if (useRedesign == null) {
-        WatchFlowScaffold(
-            title = stringResource(Res.string.watch_loading),
-            onBack = onBack,
-            modifier = modifier.fillMaxSize(),
-            picture = { SearchingPicture(it) },
-        ) {}
-        return
+    ContentSwap(targetState = redesign, modifier = modifier, label = "watch_settings_version") { useRedesign ->
+        if (useRedesign == null) {
+            WatchFlowScaffold(
+                title = stringResource(Res.string.watch_loading),
+                onBack = onBack,
+                modifier = Modifier.fillMaxSize(),
+                picture = { SearchingPicture(it) },
+            ) {}
+        } else if (useRedesign) {
+            WatchCompanionPage(
+                status,
+                requestFailure,
+                onBack,
+                viewModel::beginAssociation,
+                viewModel::installAppOnWatch,
+                onNavigateToReminders,
+                onNavigateToTiles,
+                onNavigateToMicrophone,
+                onNavigateToNotifications,
+                onNavigateToConnectionCheck,
+                onNavigateToRemove,
+                Modifier,
+                installRequestSent,
+                onRetry = viewModel::refresh,
+                onConfirmMissing = viewModel::confirmMissingAppAndInstall,
+                onOpenOnWatch = viewModel::openAppOnWatch,
+                onSelectWatch = viewModel::selectWatch,
+                onLibrary = onNavigateToLibrary,
+                onUpdateOnWatch = viewModel::updateAppOnWatch,
+                onUpdateOnPhone = { phonePlayStoreLauncher?.invoke() },
+                onClearRequestFailure = viewModel::clearRequestFailure,
+                onClearInstallRequestSent = viewModel::clearInstallRequestSent,
+                onRequestSync = viewModel::requestSync,
+                refreshing = refreshing,
+                onRefresh = viewModel::refresh,
+                sendingRequest = sendingRequest,
+            )
+        } else {
+            WatchSettingsContent(
+                status = status,
+                requestFailure = requestFailure,
+                onBack = onBack,
+                onBeginAssociation = viewModel::beginAssociation,
+                onRequestSync = viewModel::requestSync,
+                onInstallOnWatch = viewModel::installAppOnWatch,
+                onRetry = viewModel::refresh,
+                onConfirmMissing = viewModel::confirmMissingAppAndInstall,
+                onOpenOnWatch = viewModel::openAppOnWatch,
+                onNavigateToNotifications = onNavigateToNotifications,
+                onNavigateToTroubleshooting = onNavigateToTroubleshooting,
+                companionSettings =
+                    if (useRedesign) {
+                        { WatchCompanionSettings() }
+                    } else {
+                        null
+                    },
+            )
+        }
     }
-    if (useRedesign) {
-        WatchCompanionPage(
-            status,
-            requestFailure,
-            onBack,
-            viewModel::beginAssociation,
-            viewModel::installAppOnWatch,
-            onNavigateToReminders,
-            onNavigateToTiles,
-            onNavigateToMicrophone,
-            onNavigateToNotifications,
-            onNavigateToConnectionCheck,
-            onNavigateToRemove,
-            modifier,
-            installRequestSent,
-            onRetry = viewModel::refresh,
-            onConfirmMissing = viewModel::confirmMissingAppAndInstall,
-            onOpenOnWatch = viewModel::openAppOnWatch,
-            onSelectWatch = viewModel::selectWatch,
-            onLibrary = onNavigateToLibrary,
-            onUpdateOnWatch = viewModel::updateAppOnWatch,
-            onUpdateOnPhone = { phonePlayStoreLauncher?.invoke() },
-            onClearRequestFailure = viewModel::clearRequestFailure,
-            onClearInstallRequestSent = viewModel::clearInstallRequestSent,
-            onRequestSync = viewModel::requestSync,
-            refreshing = refreshing,
-            onRefresh = viewModel::refresh,
-            sendingRequest = sendingRequest,
-        )
-        return
-    }
-    WatchSettingsContent(
-        status = status,
-        requestFailure = requestFailure,
-        onBack = onBack,
-        onBeginAssociation = viewModel::beginAssociation,
-        onRequestSync = viewModel::requestSync,
-        onInstallOnWatch = viewModel::installAppOnWatch,
-        onRetry = viewModel::refresh,
-        onConfirmMissing = viewModel::confirmMissingAppAndInstall,
-        onOpenOnWatch = viewModel::openAppOnWatch,
-        onNavigateToNotifications = onNavigateToNotifications,
-        onNavigateToTroubleshooting = onNavigateToTroubleshooting,
-        modifier = modifier,
-        companionSettings =
-            if (useRedesign) {
-                { WatchCompanionSettings() }
-            } else {
-                null
-            },
-    )
 }
 
 @Composable
@@ -204,9 +205,9 @@ fun WatchSettingsContent(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             ) {
-                if (status.hasLogDate()) companionSettings?.invoke()
+                Presence(value = companionSettings.takeIf { status.hasLogDate() }) { settings -> settings() }
                 WatchConnectedSections(onNavigateToNotifications)
                 WatchTroubleshootingSection(onNavigateToTroubleshooting)
             }

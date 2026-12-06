@@ -22,6 +22,9 @@ import app.logdate.client.device.restore.NativeRestoreCustodyStatus
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.native_backup_cloud_detail
@@ -57,7 +60,7 @@ internal fun NativeBackupSettingsSection(
                 null
             },
         ).joinToString("\n")
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+    Column(modifier, verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
         Text(stringResource(Res.string.native_backup_title), style = MaterialTheme.typography.titleSmall)
         NativeBackupExplanation(
             title = stringResource(Res.string.native_backup_cloud_title),
@@ -69,27 +72,31 @@ internal fun NativeBackupSettingsSection(
             description = stringResource(Res.string.native_backup_transfer_detail),
             icon = Icons.Rounded.Devices,
         )
-        when (status.custodyStatus) {
-            NativeRestoreCustodyStatus.CLEAR -> {}
+        Presence(value = status.custodyStatus.takeIf { it != NativeRestoreCustodyStatus.CLEAR }) { shownCustody ->
+            ContentSwap(targetState = shownCustody) { custody ->
+                when (custody) {
+                    NativeRestoreCustodyStatus.CLEAR -> {}
 
-            NativeRestoreCustodyStatus.RECOVERING -> {
-                MaterialContainer {
-                    SimpleSettingsItem(
-                        title = stringResource(Res.string.native_backup_recovering_title),
-                        description = stringResource(Res.string.native_backup_recovering_detail),
-                        onClick = onRetryRecovery,
-                        action = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
-                    )
-                }
-            }
+                    NativeRestoreCustodyStatus.RECOVERING -> {
+                        MaterialContainer {
+                            SimpleSettingsItem(
+                                title = stringResource(Res.string.native_backup_recovering_title),
+                                description = stringResource(Res.string.native_backup_recovering_detail),
+                                onClick = onRetryRecovery,
+                                action = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
+                            )
+                        }
+                    }
 
-            NativeRestoreCustodyStatus.NEEDS_TRANSFER -> {
-                MaterialContainer {
-                    SettingsNavigationItem(
-                        title = stringResource(Res.string.native_backup_recovery_title),
-                        description = stringResource(Res.string.native_backup_recovery_detail),
-                        onClick = onOpenArchive,
-                    )
+                    NativeRestoreCustodyStatus.NEEDS_TRANSFER -> {
+                        MaterialContainer {
+                            SettingsNavigationItem(
+                                title = stringResource(Res.string.native_backup_recovery_title),
+                                description = stringResource(Res.string.native_backup_recovery_detail),
+                                onClick = onOpenArchive,
+                            )
+                        }
+                    }
                 }
             }
         }

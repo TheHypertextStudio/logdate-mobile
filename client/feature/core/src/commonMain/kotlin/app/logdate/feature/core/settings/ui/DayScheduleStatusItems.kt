@@ -29,6 +29,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
@@ -62,35 +66,47 @@ internal fun DayScheduleReadFeedback(
     state: DaySchedulePreferencesState?,
     onRetry: () -> Unit,
 ) {
-    when (state) {
-        is DaySchedulePreferencesState.Loading -> {
-            DaySettingsStatusRow(stringResource(Res.string.settings_value_loading), pending = true)
-        }
+    Presence(value = state?.takeIf { it.isPendingOrUnavailable() }) { pending ->
+        ContentSwap(targetState = pending, contentKey = { it::class }) { shownState ->
+            when (shownState) {
+                is DaySchedulePreferencesState.Loading -> {
+                    DaySettingsStatusRow(stringResource(Res.string.settings_value_loading), pending = true)
+                }
 
-        is DaySchedulePreferencesState.Unavailable -> {
-            DaySettingsStatusRow(stringResource(Res.string.settings_values_failed), onRetry = onRetry)
-        }
+                is DaySchedulePreferencesState.Unavailable -> {
+                    DaySettingsStatusRow(stringResource(Res.string.settings_values_failed), onRetry = onRetry)
+                }
 
-        else -> {
+                else -> {
+                }
+            }
         }
     }
 }
+
+/** Whether preferences are still loading or could not be read, which shows a status row. */
+internal fun DaySchedulePreferencesState.isPendingOrUnavailable(): Boolean =
+    this is DaySchedulePreferencesState.Loading || this is DaySchedulePreferencesState.Unavailable
 
 @Composable
 internal fun DaySettingFeedback(
     state: DaySettingWriteState<*>,
     onRetry: () -> Unit,
 ) {
-    when (state) {
-        is DaySettingWriteState.Saving -> {
-            DaySettingsStatusRow(stringResource(Res.string.settings_write_pending), pending = true)
-        }
+    Presence(value = state.takeIf { it != DaySettingWriteState.Idle }) { active ->
+        ContentSwap(targetState = active, contentKey = { it::class }) { shownState ->
+            when (shownState) {
+                is DaySettingWriteState.Saving -> {
+                    DaySettingsStatusRow(stringResource(Res.string.settings_write_pending), pending = true)
+                }
 
-        is DaySettingWriteState.Failed -> {
-            DaySettingsStatusRow(stringResource(Res.string.settings_write_failed), onRetry = onRetry)
-        }
+                is DaySettingWriteState.Failed -> {
+                    DaySettingsStatusRow(stringResource(Res.string.settings_write_failed), onRetry = onRetry)
+                }
 
-        DaySettingWriteState.Idle -> {
+                DaySettingWriteState.Idle -> {
+                }
+            }
         }
     }
 }
@@ -100,7 +116,7 @@ internal fun SleepAccessFeedback(
     state: SleepAccessCheckState,
     onRetry: () -> Unit,
 ) {
-    if (state == SleepAccessCheckState.Failed) {
+    Presence(visible = state == SleepAccessCheckState.Failed) {
         DaySettingsStatusRow(stringResource(Res.string.day_schedule_health_failed), onRetry = onRetry)
     }
 }
@@ -117,14 +133,16 @@ private fun DaySettingsStatusRow(
             Modifier.fillMaxWidth().animateContentSize(tween(if (reduceMotion) 0 else 160)).semantics {
                 liveRegion = LiveRegionMode.Polite
             },
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (pending) {
-            if (reduceMotion) {
-                Icon(Icons.Outlined.HourglassEmpty, null, Modifier.size(16.dp))
-            } else {
-                LoadingIndicator(Modifier.size(16.dp))
+        Presence(visible = pending, axis = PresenceAxis.Horizontal) {
+            ContentSwap(targetState = reduceMotion) { shownReduceMotion ->
+                if (shownReduceMotion) {
+                    Icon(Icons.Outlined.HourglassEmpty, null, Modifier.size(16.dp))
+                } else {
+                    LoadingIndicator(Modifier.size(16.dp))
+                }
             }
         }
         Text(
@@ -133,9 +151,9 @@ private fun DaySettingsStatusRow(
             style = MaterialTheme.typography.bodySmall,
             color = if (onRetry != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (onRetry != null) {
+        Presence(value = onRetry, axis = PresenceAxis.Horizontal) { retry ->
             TextButton(
-                onClick = onRetry,
+                onClick = retry,
                 shapes = ButtonDefaults.shapes(),
             ) { Text(stringResource(Res.string.settings_retry_action)) }
         }

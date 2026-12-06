@@ -15,6 +15,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import app.logdate.client.media.audio.download.ModelDownloadStatus
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
@@ -81,32 +84,34 @@ internal fun AudioModelProgress(
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
     val reduceMotion by rememberSystemReduceMotion()
-    when (status) {
-        is ModelDownloadStatus.Downloading -> {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                val fraction = status.fraction
-                if (reduceMotion && fraction != null) {
-                    LinearWavyProgressIndicator(progress = { fraction.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = color)
-                } else if (!reduceMotion && fraction == null) {
-                    LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth(), color = color)
-                } else if (!reduceMotion && fraction != null) {
-                    LinearWavyProgressIndicator(progress = { fraction.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = color)
-                }
-                val transferred = formatByteSize(status.bytesDownloaded.coerceAtLeast(0))
-                val total = status.totalBytes?.takeIf { it > 0 }
-                Text(
-                    if (total == null) {
-                        stringResource(Res.string.voice_notes_model_bytes_downloaded, transferred)
+    Presence(value = status as? ModelDownloadStatus.Downloading) { downloading ->
+        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+            val fraction = downloading.fraction
+            // A known fraction always shows; the indeterminate indicator only animates without reduced motion.
+            Presence(visible = fraction != null || !reduceMotion) {
+                ContentSwap(targetState = fraction, contentKey = { it != null }) { shownFraction ->
+                    if (shownFraction != null) {
+                        LinearWavyProgressIndicator(
+                            progress = { shownFraction.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = color,
+                        )
                     } else {
-                        stringResource(Res.string.voice_notes_model_bytes_progress, transferred, formatByteSize(total))
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth(), color = color)
+                    }
+                }
             }
-        }
-
-        else -> {
+            val transferred = formatByteSize(downloading.bytesDownloaded.coerceAtLeast(0))
+            val total = downloading.totalBytes?.takeIf { it > 0 }
+            Text(
+                if (total == null) {
+                    stringResource(Res.string.voice_notes_model_bytes_downloaded, transferred)
+                } else {
+                    stringResource(Res.string.voice_notes_model_bytes_progress, transferred, formatByteSize(total))
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

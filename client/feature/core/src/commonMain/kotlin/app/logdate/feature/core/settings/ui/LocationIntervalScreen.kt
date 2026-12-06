@@ -25,6 +25,9 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.location_interval_selected_frequency
@@ -71,7 +74,6 @@ fun LocationIntervalContent(
     onRetry: (LocationSetting) -> Unit = {},
     onReload: () -> Unit = {},
 ) {
-    val available = state as? LocationSettingsState.Available
     FoldableBookLayout(
         modifier = modifier.fillMaxSize(),
         minPaneWidth = 320.dp,
@@ -84,19 +86,21 @@ fun LocationIntervalContent(
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
             ) {
-                if (available == null) {
-                    LocationSettingAvailability(stringResource(Res.string.location_update_interval), state, onReload)
-                } else {
-                    Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                        Text(
-                            stringResource(Res.string.location_update_frequency, available.settings.minimumPersistIntervalMinutes),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            stringResource(Res.string.location_tracking_battery_note),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                ContentSwap(targetState = state, contentKey = { it is LocationSettingsState.Available }) { shownState ->
+                    if (shownState is LocationSettingsState.Available) {
+                        Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                            Text(
+                                stringResource(Res.string.location_update_frequency, shownState.settings.minimumPersistIntervalMinutes),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            Text(
+                                stringResource(Res.string.location_tracking_battery_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    } else {
+                        LocationSettingAvailability(stringResource(Res.string.location_update_interval), shownState, onReload)
                     }
                 }
             }
@@ -136,19 +140,31 @@ private fun LocationIntervalEditor(
     onReload: () -> Unit,
     showBatteryNote: Boolean,
 ) {
-    val available = state as? LocationSettingsState.Available
-    if (available == null) {
-        LocationSettingAvailability(stringResource(Res.string.tracking_interval), state, onReload)
-        return
+    ContentSwap(targetState = state, contentKey = { it is LocationSettingsState.Available }) { shownState ->
+        if (shownState is LocationSettingsState.Available) {
+            LocationIntervalSlider(shownState, onUpdate, onRetry, onReload, showBatteryNote)
+        } else {
+            LocationSettingAvailability(stringResource(Res.string.tracking_interval), shownState, onReload)
+        }
     }
+}
+
+@Composable
+private fun LocationIntervalSlider(
+    available: LocationSettingsState.Available,
+    onUpdate: (Long) -> Unit,
+    onRetry: (LocationSetting) -> Unit,
+    onReload: () -> Unit,
+    showBatteryNote: Boolean,
+) {
     val intervalOptions = listOf(2L, 5L, 10L, 15L, 30L, 60L, 120L)
     val persistedMinutes = available.settings.minimumPersistIntervalMinutes
     val persistedIndex = intervalOptions.indexOfLast { it <= persistedMinutes }.coerceAtLeast(0)
     var selectedIndex by remember(persistedMinutes) { mutableFloatStateOf(persistedIndex.toFloat()) }
     val selectedMinutes = intervalOptions[selectedIndex.toInt().coerceIn(0, intervalOptions.lastIndex)]
 
-    Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        LocationReadFeedback(state, onReload)
+    Column(Modifier.padding(Spacing.md), verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
+        LocationReadFeedback(available, onReload)
         Text(stringResource(Res.string.location_update_frequency, persistedMinutes), style = MaterialTheme.typography.bodyLarge)
         Slider(
             state =
@@ -162,15 +178,15 @@ private fun LocationIntervalEditor(
             enabled = !available.isSaving(LocationSetting.INTERVAL),
             modifier = Modifier.fillMaxWidth(),
         )
-        if (selectedMinutes != persistedMinutes) {
+        Presence(value = selectedMinutes.takeIf { it != persistedMinutes }) { shownMinutes ->
             Text(
-                stringResource(Res.string.location_interval_selected_frequency, selectedMinutes),
+                stringResource(Res.string.location_interval_selected_frequency, shownMinutes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         LocationOperationFeedback(available, LocationSetting.INTERVAL, onRetry)
-        if (showBatteryNote) {
+        Presence(visible = showBatteryNote) {
             Text(
                 stringResource(Res.string.location_tracking_battery_note),
                 style = MaterialTheme.typography.bodySmall,

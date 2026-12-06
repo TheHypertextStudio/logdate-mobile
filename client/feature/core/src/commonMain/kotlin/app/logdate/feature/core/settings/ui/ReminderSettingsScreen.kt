@@ -22,6 +22,8 @@ import app.logdate.client.location.settings.LocationTrackingSettings
 import app.logdate.client.location.settings.LocationTrackingSettingsRepository
 import app.logdate.client.repository.streak.StreakSettingsRepository
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -101,7 +103,9 @@ internal fun ReminderSettingsScreen(
             text = {
                 Column {
                     Text(stringResource(Res.string.phone_reminders_places_consent_body))
-                    if (failed) Text(stringResource(Res.string.phone_reminders_save_failed), color = MaterialTheme.colorScheme.error)
+                    Presence(visible = failed) {
+                        Text(stringResource(Res.string.phone_reminders_save_failed), color = MaterialTheme.colorScheme.error)
+                    }
                 }
             },
             confirmButton = {

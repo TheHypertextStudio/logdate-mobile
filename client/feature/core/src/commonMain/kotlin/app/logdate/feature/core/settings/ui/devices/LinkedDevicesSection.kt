@@ -26,6 +26,8 @@ import app.logdate.feature.core.settings.ui.watch.WatchStatus
 import app.logdate.feature.core.settings.ui.watch.watchDeviceDescription
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.last_active_label
@@ -84,25 +86,22 @@ fun LinkedDeviceRows(
     onManagePairedWatch: (() -> Unit)? = null,
     pairedWatchStatus: WatchStatus? = null,
 ) {
-    when (state) {
-        LinkedDevicesUiState.Unavailable -> {}
-
-        LinkedDevicesUiState.Loading -> {
-            SimpleSettingsItem(title = stringResource(Res.string.linked_devices_loading), description = null, action = {})
+    Presence(visible = state == LinkedDevicesUiState.Loading) {
+        SimpleSettingsItem(title = stringResource(Res.string.linked_devices_loading), description = null, action = {})
+    }
+    Presence(value = state as? LinkedDevicesUiState.Failed) { failed ->
+        SimpleSettingsItem(title = loadFailureMessage(failed.failure), description = null) {
+            TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_try_again)) }
         }
-
-        is LinkedDevicesUiState.Failed -> {
-            SimpleSettingsItem(title = loadFailureMessage(state.failure), description = null) {
-                TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_try_again)) }
-            }
-        }
-
-        is LinkedDevicesUiState.Listed -> {
-            state.devices.forEach { device ->
+    }
+    // The rows arrive and leave together; the column keeps the container's spacing between them.
+    Presence(value = (state as? LinkedDevicesUiState.Listed)?.takeIf { it.devices.isNotEmpty() }) { listed ->
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            listed.devices.forEach { device ->
                 LinkedDeviceRow(
                     device,
-                    removing = state.removingId == device.id,
-                    removeEnabled = state.removingId == null,
+                    removing = listed.removingId == device.id,
+                    removeEnabled = listed.removingId == null,
                     onRemove = { onRemove(device) },
                     onManage = onManagePairedWatch?.takeIf { device.pairedWatch },
                     status =
@@ -137,39 +136,46 @@ fun LinkedDeviceNoticeMessage(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.testTag(LinkedDevicesTags.NOTICE), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        when (notice) {
+    ContentSwap(targetState = notice, modifier = modifier.testTag(LinkedDevicesTags.NOTICE), contentKey = { it::class }) { shownNotice ->
+        when (shownNotice) {
             is LinkedDeviceNotice.ErasesOnNextConnect -> {
-                Text(
-                    text = stringResource(Res.string.linked_device_erases_on_next_connect, notice.deviceName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_dismiss)) }
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    Text(
+                        text = stringResource(Res.string.linked_device_erases_on_next_connect, shownNotice.deviceName),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_dismiss)) }
+                }
             }
 
             is LinkedDeviceNotice.ClearedUnsent -> {
-                Text(
-                    text =
-                        notice.count?.let { pluralStringResource(Res.plurals.linked_device_cleared_unsent, it, it, notice.deviceName) }
-                            ?: stringResource(Res.string.linked_device_cleared_unknown, notice.deviceName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_dismiss)) }
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    Text(
+                        text =
+                            shownNotice.count?.let {
+                                pluralStringResource(Res.plurals.linked_device_cleared_unsent, it, it, shownNotice.deviceName)
+                            } ?: stringResource(Res.string.linked_device_cleared_unknown, shownNotice.deviceName),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_dismiss)) }
+                }
             }
 
             is LinkedDeviceNotice.RemoveFailed -> {
-                Text(
-                    text = removeFailureMessage(notice.deviceName, notice.failure),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                TextButton(
-                    onClick = { onRetryRemove(notice.deviceId) },
-                    shapes = ButtonDefaults.shapes(),
-                ) { Text(stringResource(UiRes.string.common_try_again)) }
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    Text(
+                        text = removeFailureMessage(shownNotice.deviceName, shownNotice.failure),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                    TextButton(
+                        onClick = { onRetryRemove(shownNotice.deviceId) },
+                        shapes = ButtonDefaults.shapes(),
+                    ) { Text(stringResource(UiRes.string.common_try_again)) }
+                }
             }
         }
     }
@@ -198,29 +204,35 @@ private fun LinkedDeviceRow(
         },
         leadingContent = { Icon(Icons.Outlined.Watch, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
         trailingContent = {
-            if (removing) {
-                DeviceActionProgress()
-            } else {
-                DeviceOptionsMenu { close ->
-                    onManage?.let { manage ->
+            ContentSwap(targetState = removing) { shownRemoving ->
+                if (shownRemoving) {
+                    DeviceActionProgress()
+                } else {
+                    DeviceOptionsMenu { close ->
+                        Presence(value = onManage) { manage ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(Res.string.linked_device_watch_settings)) },
+                                onClick = {
+                                    close()
+                                    manage()
+                                },
+                            )
+                        }
                         DropdownMenuItem(
-                            text = { Text(stringResource(Res.string.linked_device_watch_settings)) },
+                            text = {
+                                Text(
+                                    stringResource(
+                                        if (device.erasesData) Res.string.watch_v2_remove else Res.string.sync_device_remove_label,
+                                    ),
+                                )
+                            },
+                            enabled = removeEnabled,
                             onClick = {
                                 close()
-                                manage()
+                                onRemove()
                             },
                         )
                     }
-                    DropdownMenuItem(
-                        text = {
-                            Text(stringResource(if (device.erasesData) Res.string.watch_v2_remove else Res.string.sync_device_remove_label))
-                        },
-                        enabled = removeEnabled,
-                        onClick = {
-                            close()
-                            onRemove()
-                        },
-                    )
                 }
             }
         },

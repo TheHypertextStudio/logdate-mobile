@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.feature.core.settings.ui.FeatureSwitches
 import app.logdate.feature.core.settings.ui.rememberFeatureEnabled
+import app.logdate.ui.motion.ContentSwap
 import org.koin.compose.koinInject
 
 /**
@@ -23,10 +24,12 @@ fun FeatureRoute(
     featureSwitches: FeatureSwitches = koinInject(),
     content: @Composable () -> Unit,
 ) {
-    when (rememberFeatureEnabled(flag, featureSwitches)) {
-        null -> Unit
-        false -> ExitDeferredRoute(onExit)
-        true -> content()
+    ContentSwap(targetState = rememberFeatureEnabled(flag, featureSwitches)) { enabled ->
+        when (enabled) {
+            null -> Unit
+            false -> ExitDeferredRoute(onExit)
+            true -> content()
+        }
     }
 }
 
@@ -46,5 +49,7 @@ fun AvailableFeatureRoute(
     available: Boolean = flag.isAvailable,
     content: @Composable () -> Unit,
 ) {
-    if (available) content() else ExitDeferredRoute(onExit)
+    ContentSwap(targetState = available) { offered ->
+        if (offered) content() else ExitDeferredRoute(onExit)
+    }
 }

@@ -42,6 +42,10 @@ import app.logdate.ui.common.ToggleSettingsItem
 import app.logdate.ui.common.disabledAlpha
 import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.common.formatting.currentHourCycle
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.HourCycle
 import kotlinx.datetime.LocalTime
@@ -91,28 +95,30 @@ fun RecommendationSettingsScreen(
 ) {
     val flags = koinInject<FeatureFlagStore>()
     val remindersEnabled by remember(flags) { flags.observe(FeatureFlag.WATCH_EXPERIENCE_V2) }.collectAsStateWithLifecycle(false)
-    if (remindersEnabled) {
-        ReminderSettingsScreen(onBack = onBack, onFix = onReminderFix)
-        return
-    }
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    ContentSwap(targetState = remindersEnabled) { showReminders ->
+        if (showReminders) {
+            ReminderSettingsScreen(onBack = onBack, onFix = onReminderFix)
+        } else {
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    RecommendationSettingsContent(
-        settings = uiState.settings,
-        onBack = onBack,
-        onToggleContextualRecommendations = viewModel::toggleContextualRecommendations,
-        onToggleAmbientPrompts = viewModel::toggleAmbientPrompts,
-        onToggleCaptureNudges = viewModel::toggleCaptureNudges,
-        onToggleDraftRescue = viewModel::toggleDraftRescue,
-        onToggleMemoryRecallNotifications = viewModel::toggleMemoryRecallNotifications,
-        onToggleMorningPrompt = viewModel::toggleMorningPrompt,
-        onToggleEveningPrompt = viewModel::toggleEveningPrompt,
-        onSetMorningPromptTime = viewModel::setMorningPromptTime,
-        onSetEveningPromptTime = viewModel::setEveningPromptTime,
-        onToggleSmartRecall = viewModel::toggleAiRecall,
-        modifier = modifier,
-        saveFailed = uiState.saveFailed,
-    )
+            RecommendationSettingsContent(
+                settings = uiState.settings,
+                onBack = onBack,
+                onToggleContextualRecommendations = viewModel::toggleContextualRecommendations,
+                onToggleAmbientPrompts = viewModel::toggleAmbientPrompts,
+                onToggleCaptureNudges = viewModel::toggleCaptureNudges,
+                onToggleDraftRescue = viewModel::toggleDraftRescue,
+                onToggleMemoryRecallNotifications = viewModel::toggleMemoryRecallNotifications,
+                onToggleMorningPrompt = viewModel::toggleMorningPrompt,
+                onToggleEveningPrompt = viewModel::toggleEveningPrompt,
+                onSetMorningPromptTime = viewModel::setMorningPromptTime,
+                onSetEveningPromptTime = viewModel::setEveningPromptTime,
+                onToggleSmartRecall = viewModel::toggleAiRecall,
+                modifier = modifier,
+                saveFailed = uiState.saveFailed,
+            )
+        }
+    }
 }
 
 private enum class PromptTimeSelection {
@@ -150,9 +156,9 @@ fun RecommendationSettingsContent(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             ) {
-                if (saveFailed) MemoriesSaveFailedNotice(Modifier.padding(horizontal = Spacing.lg))
+                Presence(visible = saveFailed) { MemoriesSaveFailedNotice(Modifier.padding(horizontal = Spacing.lg)) }
                 RecommendationOverviewSection(
                     settings = settings,
                     onToggleContextualRecommendations = onToggleContextualRecommendations,
@@ -218,9 +224,9 @@ fun RecommendationSettingsContent(
             null -> null
         }
 
-    if (selectedTime != null) {
+    selectedTime?.let { shownTime ->
         PromptTimePickerDialog(
-            initialTime = selectedTime,
+            initialTime = shownTime,
             onConfirm = { updatedTime ->
                 when (editingPromptTime) {
                     PromptTimeSelection.MORNING -> onSetMorningPromptTime(updatedTime)

@@ -15,8 +15,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.watch.WatchSetupProvider
 import app.logdate.ui.watch.rememberWatchSetupLauncher
@@ -42,10 +46,12 @@ internal fun WatchSystemSetupButton(
     var manufacturerHelp by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val text = label ?: stringResource(Res.string.watch_system_setup)
-    if (prominent) {
-        StepPrimaryButton(text, onClick = { choosing = true }, enabled = launcher != null)
-    } else {
-        Button(onClick = { choosing = true }, enabled = launcher != null, shapes = ButtonDefaults.shapes()) { Text(text) }
+    ContentSwap(targetState = prominent, contentAlignment = Alignment.TopCenter, label = "watch_system_setup_button") { stepButton ->
+        if (stepButton) {
+            StepPrimaryButton(text, onClick = { choosing = true }, enabled = launcher != null)
+        } else {
+            Button(onClick = { choosing = true }, enabled = launcher != null, shapes = ButtonDefaults.shapes()) { Text(text) }
+        }
     }
     if (choosing) {
         AlertDialog(
@@ -82,7 +88,9 @@ internal fun WatchSystemSetupButton(
                         },
                         action = {},
                     )
-                    if (failed) Text(stringResource(Res.string.watch_system_setup_failed), color = MaterialTheme.colorScheme.error)
+                    Presence(visible = failed) {
+                        Text(stringResource(Res.string.watch_system_setup_failed), color = MaterialTheme.colorScheme.error)
+                    }
                 }
             },
             confirmButton = {},

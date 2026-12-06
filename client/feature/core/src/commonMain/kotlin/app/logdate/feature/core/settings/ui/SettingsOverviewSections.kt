@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import app.logdate.feature.core.settings.navigation.SettingsCategory
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.about_logdate
@@ -145,7 +146,7 @@ internal fun SettingsPersonalSection(
             onClick = onNavigateToRewindSettings,
             selected = selectedSection.selectionOf(SettingsCategory.Rewind),
         )
-        if (showEventsSettings) {
+        Presence(visible = showEventsSettings) {
             SettingsNavigationItem(
                 title = stringResource(Res.string.events_settings),
                 description = stringResource(Res.string.events_settings_description),
@@ -154,7 +155,7 @@ internal fun SettingsPersonalSection(
                 selected = selectedSection.selectionOf(SettingsCategory.Events),
             )
         }
-        if (showPeopleSettings) {
+        Presence(visible = showPeopleSettings) {
             SettingsNavigationItem(
                 title = stringResource(Res.string.people_title),
                 description = stringResource(Res.string.people_overview_description),
@@ -195,7 +196,7 @@ internal fun SettingsPrivacySection(
             onClick = onNavigateToPrivacy,
             selected = selectedSection.selectionOf(SettingsCategory.Privacy),
         )
-        if (isAccountRowListed(userProfile.isAuthenticated, SettingsCategory.Account, selectedSection)) {
+        Presence(visible = isAccountRowListed(userProfile.isAuthenticated, SettingsCategory.Account, selectedSection)) {
             SettingsNavigationItem(
                 title = stringResource(Res.string.account_title),
                 description = stringResource(Res.string.account_settings_description),
@@ -204,7 +205,7 @@ internal fun SettingsPrivacySection(
                 selected = selectedSection.selectionOf(SettingsCategory.Account),
             )
         }
-        if (isAccountRowListed(userProfile.isAuthenticated, SettingsCategory.Devices, selectedSection)) {
+        Presence(visible = isAccountRowListed(userProfile.isAuthenticated, SettingsCategory.Devices, selectedSection)) {
             SettingsNavigationItem(
                 title = stringResource(Res.string.devices),
                 description = stringResource(Res.string.devices_settings_description),
@@ -220,7 +221,7 @@ internal fun SettingsPrivacySection(
             onClick = onNavigateToLocation,
             selected = selectedSection.selectionOf(SettingsCategory.Location),
         )
-        onNavigateToWatch?.let { navigateToWatch ->
+        Presence(value = onNavigateToWatch) { navigateToWatch ->
             SettingsNavigationItem(
                 title = stringResource(Res.string.watch_settings),
                 description = stringResource(Res.string.watch_settings_description),
@@ -229,7 +230,7 @@ internal fun SettingsPrivacySection(
                 selected = selectedSection.selectionOf(SettingsCategory.Watch),
             )
         }
-        onNavigateToNotifications?.let { navigateToNotifications ->
+        Presence(value = onNavigateToNotifications) { navigateToNotifications ->
             SettingsNavigationItem(
                 title = stringResource(Res.string.notifications_settings),
                 description = stringResource(Res.string.notifications_settings_description),
@@ -261,7 +262,7 @@ internal fun SettingsDataSection(
             onClick = onNavigateToSync,
             selected = selectedSection.selectionOf(SettingsCategory.Backup),
         )
-        if (!userProfile.isAuthenticated) {
+        Presence(visible = !userProfile.isAuthenticated) {
             SyncPromotionCard(
                 onCreateAccount = onNavigateToCloudAccountCreation,
                 onSignIn = onNavigateToSignIn,

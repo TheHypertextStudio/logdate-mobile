@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsNavigationItem
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.connect_device_description
 import logdate.client.feature.core.generated.resources.connect_device_error_account_mismatch
@@ -38,8 +40,8 @@ fun DeviceApprovalContent(
     onDismiss: () -> Unit,
 ) {
     ConnectDeviceCard(onClick = onConnectClick, enabled = state is DeviceApprovalUiState.Idle)
-    if (state !is DeviceApprovalUiState.Idle) {
-        DeviceConnectionDialog(state, onConnectClick, onApprove, onReject, onDismiss)
+    (state.takeIf { it !is DeviceApprovalUiState.Idle })?.let { shownState ->
+        DeviceConnectionDialog(shownState, onConnectClick, onApprove, onReject, onDismiss)
     }
 }
 

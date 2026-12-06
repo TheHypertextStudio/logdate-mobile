@@ -17,6 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.data_state_account_failed
@@ -32,14 +35,18 @@ internal fun AccountLoadingRegion(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        if (failed) {
-            Text(stringResource(Res.string.data_state_account_failed), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.data_state_retry)) }
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                LoadingIndicator(Modifier.size(20.dp))
-                Text(stringResource(Res.string.data_state_account_loading))
+    Column(modifier, verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+        ContentSwap(targetState = failed) { shownFailed ->
+            if (shownFailed) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    Text(stringResource(Res.string.data_state_account_failed), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.data_state_retry)) }
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    LoadingIndicator(Modifier.size(20.dp))
+                    Text(stringResource(Res.string.data_state_account_loading))
+                }
             }
         }
     }
@@ -52,22 +59,30 @@ internal fun QuotaSettingsRegion(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        if (availability == null || availability.quota != null) QuotaUsageBlock(quotaUsage)
-        when (availability) {
-            null, is QuotaAvailability.Available -> {
-            }
+    Column(modifier, verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+        Presence(visible = availability == null || availability.quota != null) { QuotaUsageBlock(quotaUsage) }
+        Presence(value = availability?.takeIf { it !is QuotaAvailability.Available }) { pending ->
+            ContentSwap(targetState = pending, contentKey = { it::class }) { shownAvailability ->
+                when (shownAvailability) {
+                    is QuotaAvailability.Available -> {
+                    }
 
-            is QuotaAvailability.Loading -> {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    LoadingIndicator(Modifier.size(20.dp))
-                    Text(stringResource(Res.string.data_state_quota_loading))
+                    is QuotaAvailability.Loading -> {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            LoadingIndicator(Modifier.size(20.dp))
+                            Text(stringResource(Res.string.data_state_quota_loading))
+                        }
+                    }
+
+                    is QuotaAvailability.Unavailable -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            Text(stringResource(Res.string.data_state_quota_failed), color = MaterialTheme.colorScheme.error)
+                            TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
+                                Text(stringResource(Res.string.data_state_retry))
+                            }
+                        }
+                    }
                 }
-            }
-
-            is QuotaAvailability.Unavailable -> {
-                Text(stringResource(Res.string.data_state_quota_failed), color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.data_state_retry)) }
             }
         }
     }

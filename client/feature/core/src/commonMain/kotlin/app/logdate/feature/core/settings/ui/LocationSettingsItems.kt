@@ -28,6 +28,10 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.location.settings.LocationTrackingSettings
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
@@ -51,19 +55,21 @@ internal fun LocationToggleSetting(
     onRetry: (LocationSetting) -> Unit,
     onReload: () -> Unit,
 ) {
-    val available = state as? LocationSettingsState.Available
-    if (available == null) {
-        LocationSettingAvailability(title, state, onReload)
-    } else {
-        ToggleSettingsItem(
-            title = title,
-            description = description,
-            checked = value(available.settings),
-            onCheckedChange = onCheckedChange,
-            enabled = !available.isSaving(setting),
-        )
-        LocationOperationFeedback(available, setting, onRetry)
+    // The toggle and its feedback stay separate rows, so a settings section keeps spacing them.
+    ContentSwap(targetState = state, contentKey = { it is LocationSettingsState.Available }) { shownState ->
+        if (shownState is LocationSettingsState.Available) {
+            ToggleSettingsItem(
+                title = title,
+                description = description,
+                checked = value(shownState.settings),
+                onCheckedChange = onCheckedChange,
+                enabled = !shownState.isSaving(setting),
+            )
+        } else {
+            LocationSettingAvailability(title, shownState, onReload)
+        }
     }
+    LocationOperationFeedback(state as? LocationSettingsState.Available, setting, onRetry)
 }
 
 @Composable
@@ -88,10 +94,12 @@ internal fun LocationSettingAvailability(
             )
         },
         trailingContent = {
-            if (state == LocationSettingsState.Unavailable) {
-                TextButton(onClick = onReload, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_retry)) }
-            } else {
-                LocationSettingProgress()
+            ContentSwap(targetState = state == LocationSettingsState.Unavailable) { unavailable ->
+                if (unavailable) {
+                    TextButton(onClick = onReload, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_retry)) }
+                } else {
+                    LocationSettingProgress()
+                }
             }
         },
     )
@@ -102,8 +110,8 @@ internal fun LocationReadFeedback(
     state: LocationSettingsState,
     onReload: () -> Unit,
 ) {
-    val available = state as? LocationSettingsState.Available ?: return
-    if (available.isRefreshing || available.refreshFailed) {
+    val refreshing = (state as? LocationSettingsState.Available)?.takeIf { it.isRefreshing || it.refreshFailed }
+    Presence(value = refreshing) { available ->
         LocationFeedbackRow(
             message =
                 stringResource(
@@ -118,25 +126,25 @@ internal fun LocationReadFeedback(
 
 @Composable
 internal fun LocationOperationFeedback(
-    state: LocationSettingsState.Available,
+    state: LocationSettingsState.Available?,
     setting: LocationSetting,
     onRetry: (LocationSetting) -> Unit,
 ) {
-    val operation = state.operation(setting)
-    if (operation == LocationSettingOperation.Idle) return
-    LocationFeedbackRow(
-        message =
-            stringResource(
-                if (operation is LocationSettingOperation.Failed) {
-                    Res.string.location_setting_save_failed
-                } else {
-                    Res.string.location_setting_saving
-                },
-            ),
-        pending = operation is LocationSettingOperation.Saving,
-        failed = operation is LocationSettingOperation.Failed,
-        onRetry = { onRetry(setting) },
-    )
+    Presence(value = state?.operation(setting)?.takeIf { it != LocationSettingOperation.Idle }) { operation ->
+        LocationFeedbackRow(
+            message =
+                stringResource(
+                    if (operation is LocationSettingOperation.Failed) {
+                        Res.string.location_setting_save_failed
+                    } else {
+                        Res.string.location_setting_saving
+                    },
+                ),
+            pending = operation is LocationSettingOperation.Saving,
+            failed = operation is LocationSettingOperation.Failed,
+            onRetry = { onRetry(setting) },
+        )
+    }
 }
 
 @Composable
@@ -152,26 +160,30 @@ private fun LocationFeedbackRow(
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
                 .semantics { liveRegion = LiveRegionMode.Polite },
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (pending) LocationSettingProgress()
+        Presence(visible = pending, axis = PresenceAxis.Horizontal) { LocationSettingProgress() }
         Text(
             text = message,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodySmall,
             color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (failed) TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_retry)) }
+        Presence(visible = failed, axis = PresenceAxis.Horizontal) {
+            TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_retry)) }
+        }
     }
 }
 
 @Composable
 private fun LocationSettingProgress() {
     val reduceMotion by rememberSystemReduceMotion()
-    if (reduceMotion) {
-        Icon(Icons.Default.HourglassEmpty, contentDescription = null, modifier = Modifier.size(20.dp))
-    } else {
-        LoadingIndicator(modifier = Modifier.size(20.dp))
+    ContentSwap(targetState = reduceMotion) { shownReduceMotion ->
+        if (shownReduceMotion) {
+            Icon(Icons.Default.HourglassEmpty, contentDescription = null, modifier = Modifier.size(20.dp))
+        } else {
+            LoadingIndicator(modifier = Modifier.size(20.dp))
+        }
     }
 }

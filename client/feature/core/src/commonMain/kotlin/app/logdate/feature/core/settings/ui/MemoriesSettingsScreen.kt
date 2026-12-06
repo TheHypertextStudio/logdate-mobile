@@ -29,6 +29,8 @@ import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsChoiceItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.memories
@@ -116,9 +118,9 @@ fun MemoriesSettingsContent(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
             ) {
-                if (saveFailed) MemoriesSaveFailedNotice(Modifier.padding(horizontal = Spacing.lg))
+                Presence(visible = saveFailed) { MemoriesSaveFailedNotice(Modifier.padding(horizontal = Spacing.lg)) }
                 DefaultCaptureModeSettingsSection(
                     captureModeState,
                     onCaptureModeSelected,
@@ -253,7 +255,7 @@ private fun MemoriesWidgetSection(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
     ) {
         Text(
             text = stringResource(Res.string.widget_settings),
@@ -284,7 +286,7 @@ private fun MemoriesWidgetSection(
 
         // Unsupported launchers get no CTA here because a dead-end button is worse
         // than omitting the action entirely.
-        if (widgetInstallUiState == MemoriesWidgetInstallUiState.Available) {
+        Presence(visible = widgetInstallUiState == MemoriesWidgetInstallUiState.Available) {
             MaterialContainer {
                 Column(
                     modifier =

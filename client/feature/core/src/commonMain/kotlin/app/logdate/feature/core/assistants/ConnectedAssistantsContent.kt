@@ -3,7 +3,6 @@
 
 package app.logdate.feature.core.assistants
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +39,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.assistants.AssistantCapability
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.android_assistants_title
@@ -230,37 +232,39 @@ private fun AssistantsAvailability(
     failure: String?,
     onAnytimeAccessChange: (Boolean) -> Unit,
 ) {
-    if (anytimeAccess == null) {
-        AssistantFact(Icons.Rounded.Laptop, stringResource(Res.string.assistants_device_only, deviceName), Modifier.padding(Spacing.sm))
-        return
-    }
-    var explained by rememberSaveable { mutableStateOf(false) }
-    AssistantToggleTile(
-        icon = Icons.Rounded.Bedtime,
-        title = stringResource(Res.string.assistants_anytime_title, deviceName),
-        subtitle =
-            stringResource(if (changing) Res.string.assistants_anytime_updating else Res.string.assistants_anytime_description),
-        checked = anytimeAccess,
-        enabled = !changing,
-        onCheckedChange = onAnytimeAccessChange,
-    ) {
-        Column {
-            if (failure != null && !changing) {
-                Text(
-                    failure,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = Spacing.sm),
-                )
-            }
-            TextButton(onClick = { explained = !explained }) { Text(stringResource(Res.string.assistants_anytime_how)) }
-            AnimatedVisibility(explained) {
-                Text(
-                    stringResource(Res.string.assistants_anytime_explanation),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = Spacing.sm),
-                )
+    ContentSwap(targetState = anytimeAccess, contentKey = { it == null }, label = "AssistantsAvailability") { access ->
+        if (access == null) {
+            AssistantFact(Icons.Rounded.Laptop, stringResource(Res.string.assistants_device_only, deviceName), Modifier.padding(Spacing.sm))
+        } else {
+            var explained by rememberSaveable { mutableStateOf(false) }
+            AssistantToggleTile(
+                icon = Icons.Rounded.Bedtime,
+                title = stringResource(Res.string.assistants_anytime_title, deviceName),
+                subtitle =
+                    stringResource(if (changing) Res.string.assistants_anytime_updating else Res.string.assistants_anytime_description),
+                checked = access,
+                enabled = !changing,
+                onCheckedChange = onAnytimeAccessChange,
+            ) {
+                Column {
+                    Presence(value = failure?.takeIf { !changing }) { shown ->
+                        Text(
+                            shown,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = Spacing.sm),
+                        )
+                    }
+                    TextButton(onClick = { explained = !explained }) { Text(stringResource(Res.string.assistants_anytime_how)) }
+                    Presence(visible = explained) {
+                        Text(
+                            stringResource(Res.string.assistants_anytime_explanation),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = Spacing.sm),
+                        )
+                    }
+                }
             }
         }
     }
@@ -329,9 +333,9 @@ fun ConnectedAssistantContent(
         item(key = "access-label") { AssistantSectionLabel(stringResource(Res.string.assistant_can_see_and_do)) }
         assistantAccessTiles(offered, journals, access, enabled = !disconnecting, onAccessChange, showGroupLabels = false)
         item(key = "disconnect") {
-            Column(Modifier.padding(top = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                if (failure != null && !disconnecting) {
-                    Text(failure, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            Column(Modifier.padding(top = Spacing.md), verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+                Presence(value = failure?.takeIf { !disconnecting }) { shown ->
+                    Text(shown, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                 }
                 FilledTonalButton(
                     onClick = onDisconnect,

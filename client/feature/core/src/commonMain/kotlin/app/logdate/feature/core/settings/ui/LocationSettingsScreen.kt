@@ -31,6 +31,8 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.location_background_tracking_description
@@ -129,7 +131,7 @@ fun LocationSettingsContent(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             ) {
                 SettingsSection(
                     title = stringResource(Res.string.location_services),
@@ -154,9 +156,9 @@ fun LocationSettingsContent(
                     )
                 }
 
-                if (settings?.backgroundTrackingEnabled == true) {
+                Presence(value = settings?.takeIf { it.backgroundTrackingEnabled }) { trackingSettings ->
                     CaptureModeSelector(
-                        currentMode = settings.captureMode,
+                        currentMode = trackingSettings.captureMode,
                         onModeSelected = onSetCaptureMode,
                         modifier = Modifier.padding(horizontal = Spacing.lg),
                         state = state,
@@ -172,9 +174,9 @@ fun LocationSettingsContent(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             ) {
-                if (settings?.backgroundTrackingEnabled == true && settings.captureMode == LocationCaptureMode.PASSIVE) {
+                Presence(visible = settings?.backgroundTrackingEnabled == true && settings.captureMode == LocationCaptureMode.PASSIVE) {
                     SettingsSection(
                         title = "",
                         modifier = Modifier.padding(horizontal = Spacing.lg),
@@ -187,7 +189,7 @@ fun LocationSettingsContent(
                     }
                 }
 
-                if (onShowLocationTimeline != null) {
+                Presence(value = onShowLocationTimeline) { showLocationTimeline ->
                     Column(
                         modifier =
                             Modifier
@@ -202,7 +204,7 @@ fun LocationSettingsContent(
                         )
                         OutlinedCard(
                             modifier = Modifier.fillMaxWidth(),
-                            onClick = onShowLocationTimeline,
+                            onClick = showLocationTimeline,
                         ) {
                             Row(
                                 modifier =

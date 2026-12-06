@@ -3,15 +3,9 @@
 
 package app.logdate.feature.core.settings.ui.watch.v2
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -114,6 +108,12 @@ import app.logdate.feature.core.settings.ui.watch.messageResource
 import app.logdate.feature.core.settings.ui.watch.watchLinkingCopy
 import app.logdate.ui.common.PlatformBackHandler
 import app.logdate.ui.common.applyScreenStyles
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepSecondaryButton
@@ -219,6 +219,14 @@ internal data class WatchSetupProgressContext(
     val sawAppStep: Boolean = false,
 )
 
+/** One setup step together with what it was shown for, so a step on its way out keeps rendering its own state. */
+private data class WatchSetupFrame(
+    val step: WatchSetupVisualStep,
+    val status: WatchStatus?,
+    val failure: WatchRequestFailure?,
+    val progressContext: WatchSetupProgressContext,
+)
+
 private fun WatchSetupVisualStep.isPairingStep(): Boolean =
     this == WatchSetupVisualStep.PAIR_PHONE || this == WatchSetupVisualStep.CONFIRM_PHONE
 
@@ -235,37 +243,6 @@ private fun WatchSetupVisualStep.isAppSentStep(): Boolean =
         this == WatchSetupVisualStep.UPDATE_SENT
 
 private fun WatchSetupVisualStep.isAppStep(): Boolean = isAppPromptStep() || isAppSentStep()
-
-private fun WatchSetupVisualStep.stepOrder(): Int =
-    when (this) {
-        WatchSetupVisualStep.LOADING,
-        WatchSetupVisualStep.UNSUPPORTED,
-        WatchSetupVisualStep.NO_WATCH,
-        WatchSetupVisualStep.DISCOVERY_UNAVAILABLE,
-        -> 0
-
-        WatchSetupVisualStep.CHOOSE_WATCH -> 1
-
-        WatchSetupVisualStep.PAIR_PHONE -> 2
-
-        WatchSetupVisualStep.CONFIRM_PHONE -> 3
-
-        WatchSetupVisualStep.OPEN_WATCH,
-        WatchSetupVisualStep.NOT_INSTALLED,
-        WatchSetupVisualStep.UPDATE_WATCH,
-        WatchSetupVisualStep.UPDATE_PHONE,
-        WatchSetupVisualStep.REQUEST_FAILED,
-        -> 4
-
-        WatchSetupVisualStep.OPENING_WATCH,
-        WatchSetupVisualStep.INSTALL_SENT,
-        WatchSetupVisualStep.UPDATE_SENT,
-        -> 5
-
-        WatchSetupVisualStep.LINKING -> 6
-
-        WatchSetupVisualStep.COMPLETE -> 7
-    }
 
 internal fun resolveWatchSetupProgress(
     step: WatchSetupVisualStep,
@@ -384,14 +361,12 @@ internal fun WatchSetupContent(
     var installSentConfirmed by rememberSaveable(status?.nodeId) { mutableStateOf(false) }
     var awaitingInstallResult by remember(status?.nodeId) { mutableStateOf(false) }
     var failureDismissed by remember(requestFailure) { mutableStateOf(false) }
-    var navigatingBack by remember { mutableStateOf(false) }
     var sawChooser by rememberSaveable { mutableStateOf(availableWatches.size > 1) }
     var sawPairing by rememberSaveable(status?.nodeId) { mutableStateOf(false) }
     var sawAppStep by rememberSaveable(status?.nodeId) { mutableStateOf(false) }
     var lastProgressFraction by remember { mutableStateOf<Float?>(null) }
     val prepareAction = {
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-        navigatingBack = false
         failureDismissed = false
         onClearRequestFailure()
     }
@@ -401,7 +376,6 @@ internal fun WatchSetupContent(
             awaitingOpenResult = false
             installSentConfirmed = false
             awaitingInstallResult = false
-            navigatingBack = false
         }
     }
     LaunchedEffect(awaitingOpenResult, sendingRequest, requestFailure) {
@@ -533,7 +507,6 @@ internal fun WatchSetupContent(
             canReturnToWatchChooser
 
     val stepBack: () -> Unit = {
-        navigatingBack = true
         when {
             switchingWatch && watchChoiceConfirmed -> {
                 switchingWatch = false
@@ -574,7 +547,6 @@ internal fun WatchSetupContent(
         )
     val currentProgress = resolveWatchSetupProgress(visualStep, status, progressContext)
     LaunchedEffect(visualStep, availableWatches.size, currentProgress?.fraction) {
-        navigatingBack = false
         if (availableWatches.size > 1 || visualStep == WatchSetupVisualStep.CHOOSE_WATCH) {
             sawChooser = true
         }
@@ -593,30 +565,24 @@ internal fun WatchSetupContent(
     val switchAction: (() -> Unit)? =
         if (availableWatches.size > 1) {
             {
-                navigatingBack = false
                 switchingWatch = true
             }
         } else {
             null
         }
 
-    val reduceMotion by rememberSystemReduceMotion()
-    AnimatedContent(
-        targetState = visualStep,
+    // The outgoing step keeps the status it was shown for, so it fades out whole instead of going blank.
+    ContentSwap(
+        targetState = WatchSetupFrame(visualStep, status, activeFailure, progressContext),
         modifier = modifier,
-        transitionSpec = {
-            val isBack = navigatingBack || targetState.stepOrder() < initialState.stepOrder()
-            if (reduceMotion) {
-                fadeIn() togetherWith fadeOut()
-            } else if (isBack) {
-                (fadeIn() + slideInHorizontally { -it / 6 }) togetherWith (fadeOut() + slideOutHorizontally { it / 6 })
-            } else {
-                (fadeIn() + slideInHorizontally { it / 6 }) togetherWith (fadeOut() + slideOutHorizontally { -it / 6 })
-            }
-        },
+        contentKey = { it.step },
         label = "watch_setup_step",
-    ) { step ->
-        val stepProgress = resolveWatchSetupProgress(step, status, progressContext)
+    ) { frame ->
+        val step = frame.step
+        val shownStatus = frame.status
+        val shownFailure = frame.failure
+        val shownWatches = shownStatus.availableWatches()
+        val stepProgress = resolveWatchSetupProgress(step, shownStatus, frame.progressContext)
         val enteringStart = remember(step) { lastProgressFraction }
         val animatedStepProgress = stepProgress?.copy(previousFraction = enteringStart)
         when (step) {
@@ -655,11 +621,11 @@ internal fun WatchSetupContent(
             }
 
             WatchSetupVisualStep.CHOOSE_WATCH -> {
-                var selectedNodeId by remember(availableWatches) {
+                var selectedNodeId by remember(shownWatches) {
                     mutableStateOf(
-                        confirmedWatchNodeId?.takeIf { id -> availableWatches.any { it.nodeId == id } }
-                            ?: status?.nodeId?.takeIf { id -> availableWatches.any { it.nodeId == id } }
-                            ?: availableWatches.firstOrNull()?.nodeId,
+                        confirmedWatchNodeId?.takeIf { id -> shownWatches.any { it.nodeId == id } }
+                            ?: shownStatus?.nodeId?.takeIf { id -> shownWatches.any { it.nodeId == id } }
+                            ?: shownWatches.firstOrNull()?.nodeId,
                     )
                 }
                 WatchFlowScaffold(
@@ -669,14 +635,14 @@ internal fun WatchSetupContent(
                     progress = animatedStepProgress,
                     modifier = Modifier.fillMaxSize(),
                     picture =
-                        if (availableWatches.size <= 3) {
+                        if (shownWatches.size <= 3) {
                             { ChooseWatchPicture(it) }
                         } else {
                             null
                         },
                     bodyContent = {
                         Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                            availableWatches.forEach { watch ->
+                            shownWatches.forEach { watch ->
                                 WatchChoiceCard(
                                     watch = watch,
                                     selected = watch.nodeId == selectedNodeId,
@@ -693,9 +659,8 @@ internal fun WatchSetupContent(
                         label = stringResource(Res.string.watch_setup_choose_watch_continue),
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            navigatingBack = false
                             selectedNodeId?.let(onSelectWatch)
-                            confirmedWatchNodeId = selectedNodeId ?: availableWatches.firstOrNull()?.nodeId
+                            confirmedWatchNodeId = selectedNodeId ?: shownWatches.firstOrNull()?.nodeId
                             switchingWatch = false
                         },
                     )
@@ -729,7 +694,7 @@ internal fun WatchSetupContent(
             }
 
             WatchSetupVisualStep.OPEN_WATCH -> {
-                val unknown = status as? WatchStatus.Unknown ?: return@AnimatedContent
+                val unknown = shownStatus as? WatchStatus.Unknown ?: return@ContentSwap
                 val watchName = unknown.watchName ?: ""
                 WatchFlowScaffold(
                     title = stringResource(Res.string.watch_setup_open_title, watchName),
@@ -746,6 +711,7 @@ internal fun WatchSetupContent(
                         )
                     },
                 ) {
+                    @StaticBranch(StaticBranchReason.OptionalSlot)
                     if (onOpenOnWatch != null) {
                         WatchSetupAction(
                             label = stringResource(Res.string.watch_setup_open_action),
@@ -779,7 +745,7 @@ internal fun WatchSetupContent(
             }
 
             WatchSetupVisualStep.OPENING_WATCH -> {
-                val unknown = status as? WatchStatus.Unknown ?: return@AnimatedContent
+                val unknown = shownStatus as? WatchStatus.Unknown ?: return@ContentSwap
                 val watchName = unknown.watchName ?: ""
                 WatchFlowScaffold(
                     title = stringResource(Res.string.watch_setup_opening_title, watchName),
@@ -797,14 +763,14 @@ internal fun WatchSetupContent(
                         )
                     },
                 ) {
-                    if (onOpenOnWatch != null) {
+                    Presence(value = onOpenOnWatch) { openOnWatch ->
                         StepSecondaryButton(
                             text = stringResource(Res.string.watch_setup_send_again),
                             onClick = {
                                 prepareAction()
                                 openSentConfirmed = true
                                 awaitingOpenResult = true
-                                onOpenOnWatch()
+                                openOnWatch()
                             },
                             enabled = !sendingRequest,
                             quiet = true,
@@ -814,8 +780,8 @@ internal fun WatchSetupContent(
             }
 
             WatchSetupVisualStep.PAIR_PHONE -> {
-                val settingUp = status as? WatchStatus.SettingUp ?: return@AnimatedContent
-                val pair = settingUp.step as? WatchSetupStep.PairWithPhone ?: return@AnimatedContent
+                val settingUp = shownStatus as? WatchStatus.SettingUp ?: return@ContentSwap
+                val pair = settingUp.step as? WatchSetupStep.PairWithPhone ?: return@ContentSwap
                 WatchFlowScaffold(
                     title = stringResource(Res.string.watch_setup_associate_title, pair.watchName),
                     description = stringResource(Res.string.watch_setup_associate_description),
@@ -842,9 +808,9 @@ internal fun WatchSetupContent(
             }
 
             WatchSetupVisualStep.CONFIRM_PHONE -> {
-                val settingUp = status as? WatchStatus.SettingUp
+                val settingUp = shownStatus as? WatchStatus.SettingUp
                 val confirm = settingUp?.step as? WatchSetupStep.ConfirmOnPhone
-                val watchName = confirm?.watchName ?: status.availableWatches().firstOrNull()?.displayName
+                val watchName = confirm?.watchName ?: shownWatches.firstOrNull()?.displayName
                 WatchFlowScaffold(
                     title = stringResource(Res.string.watch_association_pending),
                     description = stringResource(Res.string.watch_association_pending_description),
@@ -853,15 +819,14 @@ internal fun WatchSetupContent(
                     progress = animatedStepProgress,
                     announce = true,
                     picture = { AllowPicture(it) },
-                    devicePill =
-                        watchName?.let { name ->
-                            {
-                                WatchPresencePill(
-                                    watchName = name,
-                                    nearby = settingUp?.nearby ?: true,
-                                )
-                            }
-                        },
+                    devicePill = {
+                        Presence(value = watchName) { name ->
+                            WatchPresencePill(
+                                watchName = name,
+                                nearby = settingUp?.nearby ?: true,
+                            )
+                        }
+                    },
                 ) {}
             }
 
@@ -869,21 +834,21 @@ internal fun WatchSetupContent(
                 val watchName: String
                 val nearby: Boolean
                 val nodeId: String?
-                when (status) {
+                when (shownStatus) {
                     is WatchStatus.NotInstalled -> {
-                        watchName = status.watchName
-                        nearby = status.nearby
-                        nodeId = status.nodeId
+                        watchName = shownStatus.watchName
+                        nearby = shownStatus.nearby
+                        nodeId = shownStatus.nodeId
                     }
 
                     is WatchStatus.Unknown -> {
-                        watchName = status.watchName ?: ""
-                        nearby = status.nearby
-                        nodeId = status.nodeId
+                        watchName = shownStatus.watchName ?: ""
+                        nearby = shownStatus.nearby
+                        nodeId = shownStatus.nodeId
                     }
 
                     else -> {
-                        return@AnimatedContent
+                        return@ContentSwap
                     }
                 }
                 WatchFlowScaffold(
@@ -906,7 +871,7 @@ internal fun WatchSetupContent(
                         onClick = {
                             prepareAction()
                             awaitingInstallResult = true
-                            if (status is WatchStatus.Unknown && nodeId != null) {
+                            if (shownStatus is WatchStatus.Unknown && nodeId != null) {
                                 onConfirmMissing(nodeId)
                             } else {
                                 onInstall()
@@ -915,13 +880,13 @@ internal fun WatchSetupContent(
                         enabled = !sendingRequest,
                         busy = sendingRequest,
                     )
-                    if (status is WatchStatus.Unknown && onOpenOnWatch != null) {
+                    Presence(value = onOpenOnWatch.takeIf { shownStatus is WatchStatus.Unknown }) { openOnWatch ->
                         StepSecondaryButton(
                             text = stringResource(Res.string.watch_setup_already_installed_action),
                             onClick = {
                                 prepareAction()
                                 awaitingOpenResult = true
-                                onOpenOnWatch()
+                                openOnWatch()
                             },
                             enabled = !sendingRequest,
                             quiet = true,
@@ -932,10 +897,10 @@ internal fun WatchSetupContent(
 
             WatchSetupVisualStep.INSTALL_SENT -> {
                 val (watchName, nearby) =
-                    when (status) {
-                        is WatchStatus.NotInstalled -> status.watchName to status.nearby
-                        is WatchStatus.Unknown -> (status.watchName ?: "") to status.nearby
-                        else -> return@AnimatedContent
+                    when (shownStatus) {
+                        is WatchStatus.NotInstalled -> shownStatus.watchName to shownStatus.nearby
+                        is WatchStatus.Unknown -> (shownStatus.watchName ?: "") to shownStatus.nearby
+                        else -> return@ContentSwap
                     }
                 WatchFlowScaffold(
                     title = stringResource(Res.string.watch_setup_install_sent_title, watchName),
@@ -959,8 +924,8 @@ internal fun WatchSetupContent(
                             prepareAction()
                             installSentConfirmed = true
                             awaitingInstallResult = true
-                            val nodeId = status.nodeId
-                            if (status is WatchStatus.Unknown && nodeId != null) {
+                            val nodeId = shownStatus.nodeId
+                            if (shownStatus is WatchStatus.Unknown && nodeId != null) {
                                 onConfirmMissing(nodeId)
                             } else {
                                 onInstall()
@@ -973,8 +938,8 @@ internal fun WatchSetupContent(
             }
 
             WatchSetupVisualStep.UPDATE_WATCH -> {
-                val attention = status as? WatchStatus.NeedsAttention ?: return@AnimatedContent
-                val issue = attention.issue as? WatchIssue.WatchUpdateRequired ?: return@AnimatedContent
+                val attention = shownStatus as? WatchStatus.NeedsAttention ?: return@ContentSwap
+                val issue = attention.issue as? WatchIssue.WatchUpdateRequired ?: return@ContentSwap
                 val description =
                     if (issue.watchVersion != null && issue.phoneVersion != null) {
                         stringResource(
@@ -1010,6 +975,7 @@ internal fun WatchSetupContent(
                         enabled = !sendingRequest,
                         busy = sendingRequest,
                     )
+                    @StaticBranch(StaticBranchReason.OptionalSlot)
                     if (onDiagnostics != null) {
                         StepSecondaryButton(
                             text = stringResource(Res.string.watch_setup_troubleshoot_action),
@@ -1030,7 +996,7 @@ internal fun WatchSetupContent(
             }
 
             WatchSetupVisualStep.UPDATE_SENT -> {
-                val attention = status as? WatchStatus.NeedsAttention ?: return@AnimatedContent
+                val attention = shownStatus as? WatchStatus.NeedsAttention ?: return@ContentSwap
                 WatchFlowScaffold(
                     title = stringResource(Res.string.watch_setup_update_sent_title, attention.watchName),
                     description = stringResource(Res.string.watch_setup_update_sent_description),
@@ -1062,8 +1028,8 @@ internal fun WatchSetupContent(
             }
 
             WatchSetupVisualStep.UPDATE_PHONE -> {
-                val attention = status as? WatchStatus.NeedsAttention ?: return@AnimatedContent
-                val issue = attention.issue as? WatchIssue.PhoneUpdateRequired ?: return@AnimatedContent
+                val attention = shownStatus as? WatchStatus.NeedsAttention ?: return@ContentSwap
+                val issue = attention.issue as? WatchIssue.PhoneUpdateRequired ?: return@ContentSwap
                 val description =
                     if (issue.watchVersion != null && issue.phoneVersion != null) {
                         stringResource(
@@ -1089,15 +1055,16 @@ internal fun WatchSetupContent(
                         )
                     },
                 ) {
-                    if (onUpdateOnPhone != null) {
+                    Presence(value = onUpdateOnPhone) { updateOnPhone ->
                         WatchSetupAction(
                             label = stringResource(Res.string.watch_setup_update_phone_action),
                             onClick = {
                                 prepareAction()
-                                onUpdateOnPhone()
+                                updateOnPhone()
                             },
                         )
                     }
+                    @StaticBranch(StaticBranchReason.OptionalSlot)
                     if (onDiagnostics != null) {
                         StepSecondaryButton(
                             text = stringResource(Res.string.watch_setup_troubleshoot_action),
@@ -1118,19 +1085,19 @@ internal fun WatchSetupContent(
             }
 
             WatchSetupVisualStep.REQUEST_FAILED -> {
-                val failure = activeFailure ?: return@AnimatedContent
+                val failure = shownFailure ?: return@ContentSwap
                 val watchName =
-                    when (status) {
-                        is WatchStatus.Unknown -> status.watchName?.takeIf { it.isNotBlank() }
-                        is WatchStatus.NotInstalled -> status.watchName.takeIf { it.isNotBlank() }
-                        is WatchStatus.NeedsAttention -> status.watchName.takeIf { it.isNotBlank() }
+                    when (shownStatus) {
+                        is WatchStatus.Unknown -> shownStatus.watchName?.takeIf { it.isNotBlank() }
+                        is WatchStatus.NotInstalled -> shownStatus.watchName.takeIf { it.isNotBlank() }
+                        is WatchStatus.NeedsAttention -> shownStatus.watchName.takeIf { it.isNotBlank() }
                         else -> null
                     }
                 val nearby =
-                    when (status) {
-                        is WatchStatus.Unknown -> status.nearby
-                        is WatchStatus.NotInstalled -> status.nearby
-                        is WatchStatus.NeedsAttention -> status.nearby
+                    when (shownStatus) {
+                        is WatchStatus.Unknown -> shownStatus.nearby
+                        is WatchStatus.NotInstalled -> shownStatus.nearby
+                        is WatchStatus.NeedsAttention -> shownStatus.nearby
                         else -> true
                     }
                 WatchFlowScaffold(
@@ -1149,111 +1116,115 @@ internal fun WatchSetupContent(
                             badge = Icons.Rounded.PriorityHigh,
                         )
                     },
-                    devicePill =
-                        watchName?.let { name ->
-                            {
-                                WatchPresencePill(
-                                    watchName = name,
-                                    nearby = nearby,
-                                    onSwitch = switchAction,
+                    devicePill = {
+                        Presence(value = watchName) { name ->
+                            WatchPresencePill(
+                                watchName = name,
+                                nearby = nearby,
+                                onSwitch = switchAction,
+                            )
+                        }
+                    },
+                ) {
+                    ContentSwap(
+                        targetState = shownStatus,
+                        contentAlignment = Alignment.TopCenter,
+                        contentKey = { failedStepAction(it, canOpen = onOpenOnWatch != null) },
+                        label = "watch_setup_failed_action",
+                    ) { failedStatus ->
+                        when (failedStepAction(failedStatus, canOpen = onOpenOnWatch != null)) {
+                            FailedStepAction.UPDATE_WATCH -> {
+                                WatchSetupAction(
+                                    label = stringResource(Res.string.watch_setup_update_watch_action),
+                                    onClick = {
+                                        prepareAction()
+                                        awaitingInstallResult = true
+                                        onUpdateOnWatch()
+                                    },
+                                    enabled = !sendingRequest,
+                                    busy = sendingRequest,
                                 )
                             }
-                        },
-                ) {
-                    when {
-                        status is WatchStatus.NeedsAttention && status.issue is WatchIssue.WatchUpdateRequired -> {
-                            WatchSetupAction(
-                                label = stringResource(Res.string.watch_setup_update_watch_action),
-                                onClick = {
-                                    prepareAction()
-                                    awaitingInstallResult = true
-                                    onUpdateOnWatch()
-                                },
-                                enabled = !sendingRequest,
-                                busy = sendingRequest,
-                            )
-                        }
 
-                        status is WatchStatus.Unknown && !status.knownInstalled && status.nodeId != null -> {
-                            WatchSetupAction(
-                                label = stringResource(Res.string.watch_setup_install_action),
-                                onClick = {
-                                    prepareAction()
-                                    awaitingInstallResult = true
-                                    onConfirmMissing(status.nodeId)
-                                },
-                                enabled = !sendingRequest,
-                                busy = sendingRequest,
-                            )
-                        }
+                            FailedStepAction.INSTALL_MISSING -> {
+                                WatchSetupAction(
+                                    label = stringResource(Res.string.watch_setup_install_action),
+                                    onClick = {
+                                        prepareAction()
+                                        awaitingInstallResult = true
+                                        failedStatus?.nodeId?.let(onConfirmMissing)
+                                    },
+                                    enabled = !sendingRequest,
+                                    busy = sendingRequest,
+                                )
+                            }
 
-                        status is WatchStatus.Unknown && status.nodeId != null && onOpenOnWatch != null -> {
-                            WatchSetupAction(
-                                label = stringResource(Res.string.watch_setup_open_action),
-                                onClick = {
-                                    prepareAction()
-                                    awaitingOpenResult = true
-                                    onOpenOnWatch()
-                                },
-                                enabled = !sendingRequest,
-                                busy = sendingRequest,
-                            )
-                        }
+                            FailedStepAction.OPEN -> {
+                                WatchSetupAction(
+                                    label = stringResource(Res.string.watch_setup_open_action),
+                                    onClick = {
+                                        prepareAction()
+                                        awaitingOpenResult = true
+                                        onOpenOnWatch?.invoke()
+                                    },
+                                    enabled = !sendingRequest,
+                                    busy = sendingRequest,
+                                )
+                            }
 
-                        status is WatchStatus.NotInstalled -> {
-                            WatchSetupAction(
-                                label = stringResource(Res.string.watch_setup_install_action),
-                                onClick = {
-                                    prepareAction()
-                                    awaitingInstallResult = true
-                                    onInstall()
-                                },
-                                enabled = !sendingRequest,
-                                busy = sendingRequest,
-                            )
-                        }
+                            FailedStepAction.INSTALL -> {
+                                WatchSetupAction(
+                                    label = stringResource(Res.string.watch_setup_install_action),
+                                    onClick = {
+                                        prepareAction()
+                                        awaitingInstallResult = true
+                                        onInstall()
+                                    },
+                                    enabled = !sendingRequest,
+                                    busy = sendingRequest,
+                                )
+                            }
 
-                        else -> {
-                            WatchSetupAction(
-                                label = stringResource(Res.string.watch_handoff_retry),
-                                onClick = {
-                                    prepareAction()
-                                    onRetry()
-                                },
-                            )
+                            FailedStepAction.RETRY -> {
+                                WatchSetupAction(
+                                    label = stringResource(Res.string.watch_handoff_retry),
+                                    onClick = {
+                                        prepareAction()
+                                        onRetry()
+                                    },
+                                )
+                            }
                         }
                     }
-                    when {
-                        onDiagnostics != null -> {
-                            StepSecondaryButton(
-                                text = stringResource(Res.string.watch_setup_troubleshoot_action),
-                                onClick = onDiagnostics,
-                                quiet = true,
-                            )
-                        }
+                    Presence(value = onDiagnostics) { openDiagnostics ->
+                        StepSecondaryButton(
+                            text = stringResource(Res.string.watch_setup_troubleshoot_action),
+                            onClick = openDiagnostics,
+                            quiet = true,
+                        )
                     }
                 }
             }
 
             WatchSetupVisualStep.LINKING -> {
                 val (linking, nearby) =
-                    when (status) {
+                    when (shownStatus) {
                         is WatchStatus.SettingUp -> {
-                            (status.step as? WatchSetupStep.Linking ?: return@AnimatedContent) to status.nearby
+                            (shownStatus.step as? WatchSetupStep.Linking ?: return@ContentSwap) to shownStatus.nearby
                         }
 
                         is WatchStatus.NeedsAttention -> {
                             val problem =
-                                if (status.issue is WatchIssue.SetUpAgain) {
+                                if (shownStatus.issue is WatchIssue.SetUpAgain) {
                                     WatchLinkProblem.SET_UP_AGAIN
                                 } else {
                                     WatchLinkProblem.RETRYING
                                 }
-                            WatchSetupStep.Linking(status.watchName, problem) to status.nearby
+                            WatchSetupStep.Linking(shownStatus.watchName, problem) to shownStatus.nearby
                         }
 
                         else -> {
-                            return@AnimatedContent
+                            return@ContentSwap
                         }
                     }
                 val copy = watchLinkingCopy(linking)
@@ -1273,9 +1244,9 @@ internal fun WatchSetupContent(
                         )
                     },
                 ) {
-                    copy.action?.let {
+                    Presence(value = copy.action) { actionLabel ->
                         WatchSetupAction(
-                            label = it,
+                            label = actionLabel,
                             onClick = {
                                 prepareAction()
                                 onAssociate()
@@ -1286,7 +1257,7 @@ internal fun WatchSetupContent(
             }
 
             WatchSetupVisualStep.COMPLETE -> {
-                val ready = status as? WatchStatus.Ready ?: return@AnimatedContent
+                val ready = shownStatus as? WatchStatus.Ready ?: return@ContentSwap
                 WatchFlowScaffold(
                     title = stringResource(Res.string.watch_setup_complete_title, ready.watchName),
                     description = stringResource(Res.string.watch_setup_complete_description),
@@ -1303,7 +1274,7 @@ internal fun WatchSetupContent(
                         )
                     },
                 ) {
-                    onCompleteDone?.let { done ->
+                    Presence(value = onCompleteDone) { done ->
                         WatchSetupAction(
                             label = stringResource(Res.string.watch_setup_complete_action),
                             onClick = {
@@ -1317,6 +1288,21 @@ internal fun WatchSetupContent(
         }
     }
 }
+
+/** The one thing to try again on a failed step, so the button swaps only when what it does changes. */
+private enum class FailedStepAction { UPDATE_WATCH, INSTALL_MISSING, OPEN, INSTALL, RETRY }
+
+private fun failedStepAction(
+    status: WatchStatus?,
+    canOpen: Boolean,
+): FailedStepAction =
+    when {
+        status is WatchStatus.NeedsAttention && status.issue is WatchIssue.WatchUpdateRequired -> FailedStepAction.UPDATE_WATCH
+        status is WatchStatus.Unknown && !status.knownInstalled && status.nodeId != null -> FailedStepAction.INSTALL_MISSING
+        status is WatchStatus.Unknown && status.nodeId != null && canOpen -> FailedStepAction.OPEN
+        status is WatchStatus.NotInstalled -> FailedStepAction.INSTALL
+        else -> FailedStepAction.RETRY
+    }
 
 private fun WatchStatus?.availableWatches(): List<DiscoveredWatch> =
     when (this) {
@@ -1405,8 +1391,8 @@ internal fun WatchFlowScaffold(
         val sideInset = if (maxWidth > 560.dp) (maxWidth - 560.dp) / 2 else 0.dp
         val titleModifier = if (announce) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
         val navigationIcon: @Composable () -> Unit = {
-            if (onBack != null) {
-                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+            Presence(value = onBack, axis = PresenceAxis.None) { back ->
+                IconButton(onClick = back, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(UiRes.string.common_back))
                 }
             }
@@ -1416,6 +1402,7 @@ internal fun WatchFlowScaffold(
             modifier = Modifier.fillMaxSize().applyScreenStyles().nestedScroll(scrollBehavior.nestedScrollConnection),
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
+                @StaticBranch(StaticBranchReason.LayoutStructure)
                 if (compactHeader) {
                     TopAppBar(
                         title = {
@@ -1449,6 +1436,7 @@ internal fun WatchFlowScaffold(
         ) { insets ->
             BoxWithConstraints(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.Center) {
                 val availableHeight = this.maxHeight
+                @StaticBranch(StaticBranchReason.LayoutStructure)
                 if (landscape) {
                     Row(
                         modifier =
@@ -1473,25 +1461,19 @@ internal fun WatchFlowScaffold(
                             modifier = Modifier.weight(1f).heightIn(min = (availableHeight - Spacing.md * 2).coerceAtLeast(0.dp)),
                             verticalArrangement = Arrangement.spacedBy(Spacing.md),
                         ) {
-                            when {
-                                picture != null && devicePill != null -> {
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth().weight(1f),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.CenterVertically),
-                                    ) {
-                                        WatchSetupPicture(picture, Modifier.fillMaxWidth().weight(1f))
-                                        devicePill()
-                                    }
-                                }
-
-                                picture != null -> {
+                            // A step without a pill gives its picture the whole room, exactly as a lone picture would take it.
+                            @StaticBranch(StaticBranchReason.OptionalSlot)
+                            if (picture != null) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().weight(1f),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = PresenceArrangement.spacedBy(Spacing.md, Alignment.CenterVertically),
+                                ) {
                                     WatchSetupPicture(picture, Modifier.fillMaxWidth().weight(1f))
+                                    Presence(value = devicePill) { pill -> pill() }
                                 }
-
-                                else -> {
-                                    Spacer(Modifier.weight(1f))
-                                }
+                            } else {
+                                Spacer(Modifier.weight(1f))
                             }
                             WatchSetupActions(action)
                         }
@@ -1505,19 +1487,20 @@ internal fun WatchFlowScaffold(
                                 .verticalScroll(rememberScrollState())
                                 .heightIn(min = availableHeight)
                                 .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm, bottom = Spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                        verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
                     ) {
                         WatchStepWords(description, progress)
                         bodyContent?.invoke(this)
                         Spacer(Modifier.weight(1f))
-                        if (picture != null) {
-                            WatchSetupPicture(picture, Modifier.fillMaxWidth().height(160.dp))
+                        Presence(value = picture) { shownPicture ->
+                            WatchSetupPicture(shownPicture, Modifier.fillMaxWidth().height(160.dp))
                         }
-                        devicePill?.let { pill ->
+                        Presence(value = devicePill) { pill ->
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 pill()
                             }
                         }
+                        @StaticBranch(StaticBranchReason.OptionalSlot)
                         if (picture != null || devicePill != null) {
                             Spacer(Modifier.weight(1f))
                         }
@@ -1536,6 +1519,7 @@ internal fun WatchFlowScaffold(
                         verticalArrangement = Arrangement.spacedBy(Spacing.xl),
                     ) {
                         WatchStepWords(description, progress)
+                        @StaticBranch(StaticBranchReason.OptionalSlot)
                         when {
                             picture != null && devicePill != null -> {
                                 Column(
@@ -1560,7 +1544,7 @@ internal fun WatchFlowScaffold(
                             }
 
                             else -> {
-                                devicePill?.let { pill ->
+                                Presence(value = devicePill) { pill ->
                                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                         pill()
                                     }
@@ -1584,11 +1568,11 @@ private fun WatchStepWords(
     modifier: Modifier = Modifier,
 ) {
     if (progress == null && description == null) return
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-        if (progress != null) {
+    Column(modifier, verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
+        Presence(value = progress) { shownProgress ->
             val reduceMotion by rememberSystemReduceMotion()
-            val target = progress.fraction.coerceIn(0f, 1f)
-            val initial = if (reduceMotion) target else (progress.previousFraction ?: target).coerceIn(0f, 1f)
+            val target = shownProgress.fraction.coerceIn(0f, 1f)
+            val initial = if (reduceMotion) target else (shownProgress.previousFraction ?: target).coerceIn(0f, 1f)
             val animatable = remember { Animatable(initial) }
             LaunchedEffect(target, reduceMotion) {
                 if (reduceMotion) {
@@ -1608,9 +1592,9 @@ private fun WatchStepWords(
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             )
         }
-        description?.let {
+        Presence(value = description) { shownDescription ->
             Text(
-                text = it,
+                text = shownDescription,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1653,7 +1637,7 @@ private fun WatchPresencePill(
         }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
     ) {
         Surface(
             shape = CircleShape,
@@ -1662,18 +1646,20 @@ private fun WatchPresencePill(
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (connected) {
-                    Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = contentColor,
-                    )
-                } else {
-                    Box(Modifier.size(8.dp).background(dotColor, CircleShape))
+                ContentSwap(targetState = connected, contentAlignment = Alignment.Center, label = "watch_pill_mark") { shownConnected ->
+                    if (shownConnected) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = contentColor,
+                        )
+                    } else {
+                        Box(Modifier.size(8.dp).background(dotColor, CircleShape))
+                    }
                 }
                 Text(
                     text = "$watchName · $stateText",
@@ -1683,7 +1669,7 @@ private fun WatchPresencePill(
                 )
             }
         }
-        onSwitch?.let { switch ->
+        Presence(value = onSwitch) { switch ->
             TextButton(onClick = switch, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(Res.string.watch_setup_switch_watch))
             }
@@ -2018,12 +2004,18 @@ internal fun SearchingPicture(side: Dp) {
         Box(Modifier.size(side).border(2.dp, colors.outlineVariant, CircleShape))
         Box(Modifier.size(side * 0.72f).border(2.dp, colors.outlineVariant, CircleShape))
         Mark(Icons.Rounded.Watch, side * 0.44f, CircleShape, colors.secondaryContainer, colors.onSecondaryContainer)
-        val badge = Modifier.align(Alignment.TopEnd).offset(x = -side * 0.08f, y = side * 0.08f)
-        if (reduceMotion) {
-            Mark(Icons.Rounded.Search, side * 0.2f, CircleShape, colors.primary, colors.onPrimary, badge)
-        } else {
-            Surface(modifier = badge.size(side * 0.2f), shape = CircleShape, color = colors.primary) {
-                LoadingIndicator(modifier = Modifier.padding(side * 0.03f), color = colors.onPrimary)
+        ContentSwap(
+            targetState = reduceMotion,
+            modifier = Modifier.align(Alignment.TopEnd).offset(x = -side * 0.08f, y = side * 0.08f),
+            contentAlignment = Alignment.Center,
+            label = "watch_searching_badge",
+        ) { still ->
+            if (still) {
+                Mark(Icons.Rounded.Search, side * 0.2f, CircleShape, colors.primary, colors.onPrimary)
+            } else {
+                Surface(modifier = Modifier.size(side * 0.2f), shape = CircleShape, color = colors.primary) {
+                    LoadingIndicator(modifier = Modifier.padding(side * 0.03f), color = colors.onPrimary)
+                }
             }
         }
     }
@@ -2035,41 +2027,49 @@ private fun LinkingPicture(
     side: Dp,
     problem: WatchLinkProblem?,
 ) {
-    when (problem) {
-        null -> {
-            WorkingPicture(side, MaterialShapes.Cookie9Sided.toShape(), waiting = false)
-        }
+    ContentSwap(targetState = problem, contentAlignment = Alignment.Center, label = "watch_linking_picture") { shownProblem ->
+        when (shownProblem) {
+            null -> {
+                WorkingPicture(side, MaterialShapes.Cookie9Sided.toShape(), waiting = false)
+            }
 
-        WatchLinkProblem.RETRYING -> {
-            WorkingPicture(side, MaterialShapes.Sunny.toShape(), waiting = true)
-        }
+            WatchLinkProblem.RETRYING -> {
+                WorkingPicture(side, MaterialShapes.Sunny.toShape(), waiting = true)
+            }
 
-        WatchLinkProblem.ANOTHER_ACCOUNT -> {
-            StoppedPicture(
-                side,
-                MaterialShapes.SoftBurst.toShape(),
-                WatchSetupTone.PROBLEM,
-                Icons.Rounded.AccountCircle,
-                badge = Icons.Rounded.PriorityHigh,
-            )
-        }
+            WatchLinkProblem.ANOTHER_ACCOUNT -> {
+                StoppedPicture(
+                    side,
+                    MaterialShapes.SoftBurst.toShape(),
+                    WatchSetupTone.PROBLEM,
+                    Icons.Rounded.AccountCircle,
+                    badge = Icons.Rounded.PriorityHigh,
+                )
+            }
 
-        WatchLinkProblem.DEVICE_LIMIT -> {
-            StoppedPicture(
-                side,
-                MaterialShapes.Cookie6Sided.toShape(),
-                WatchSetupTone.PROBLEM,
-                Icons.Rounded.Devices,
-                badge = Icons.Rounded.PriorityHigh,
-            )
-        }
+            WatchLinkProblem.DEVICE_LIMIT -> {
+                StoppedPicture(
+                    side,
+                    MaterialShapes.Cookie6Sided.toShape(),
+                    WatchSetupTone.PROBLEM,
+                    Icons.Rounded.Devices,
+                    badge = Icons.Rounded.PriorityHigh,
+                )
+            }
 
-        WatchLinkProblem.SET_UP_AGAIN -> {
-            StoppedPicture(side, MaterialShapes.Gem.toShape(), WatchSetupTone.PROBLEM, Icons.Rounded.Refresh, badge = Icons.Rounded.Watch)
-        }
+            WatchLinkProblem.SET_UP_AGAIN -> {
+                StoppedPicture(
+                    side,
+                    MaterialShapes.Gem.toShape(),
+                    WatchSetupTone.PROBLEM,
+                    Icons.Rounded.Refresh,
+                    badge = Icons.Rounded.Watch,
+                )
+            }
 
-        WatchLinkProblem.REMOVED -> {
-            StoppedPicture(side, MaterialShapes.Bun.toShape(), WatchSetupTone.QUIET, Icons.Rounded.WatchOff)
+            WatchLinkProblem.REMOVED -> {
+                StoppedPicture(side, MaterialShapes.Bun.toShape(), WatchSetupTone.QUIET, Icons.Rounded.WatchOff)
+            }
         }
     }
 }
@@ -2092,8 +2092,8 @@ internal fun WorkingPicture(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(side * 0.05f)) {
         Mark(Icons.Rounded.Smartphone, side * 0.22f, CircleShape, colors.surfaceContainerHighest, colors.onSurfaceVariant)
         Surface(modifier = Modifier.size(side * 0.44f), shape = shape, color = container, contentColor = content) {
-            Box(contentAlignment = Alignment.Center) {
-                if (reduceMotion) {
+            ContentSwap(targetState = reduceMotion, contentAlignment = Alignment.Center, label = "watch_working_mark") { still ->
+                if (still) {
                     Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(side * 0.2f))
                 } else {
                     LoadingIndicator(modifier = Modifier.size(side * 0.26f), color = content)
@@ -2124,14 +2124,13 @@ internal fun StoppedPicture(
             if (problem) colors.onErrorContainer else colors.onSurfaceVariant,
             Modifier.align(Alignment.TopStart),
         )
-        badge?.let {
+        Presence(value = badge, modifier = Modifier.align(Alignment.BottomEnd), axis = PresenceAxis.None) { shownBadge ->
             Mark(
-                it,
+                shownBadge,
                 side * 0.28f,
                 CircleShape,
                 if (problem) colors.error else colors.outline,
                 if (problem) colors.onError else colors.surface,
-                Modifier.align(Alignment.BottomEnd),
             )
         }
     }

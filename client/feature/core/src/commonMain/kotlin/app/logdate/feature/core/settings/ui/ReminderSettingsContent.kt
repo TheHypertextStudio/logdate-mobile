@@ -25,6 +25,7 @@ import app.logdate.ui.common.SettingsFeatureGroup
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.phone_reminders_campfire_fix
@@ -147,20 +148,24 @@ private fun ReminderAvailabilityRow(
     icon: ImageVector? = null,
     onFix: () -> Unit = {},
 ) {
-    if (fix != null && icon != null) {
-        SettingsNavigationItem(
-            title = stringResource(title),
-            description = stringResource(body),
-            icon = { Icon(icon, contentDescription = null) },
-            onClick = onFix,
-            onClickLabel = stringResource(fix),
-        )
-    } else {
-        SimpleSettingsItem(
-            title = stringResource(title),
-            description = stringResource(body),
-            onClick = null,
-            action = {},
-        )
+    val fixAction = if (fix != null && icon != null) fix to icon else null
+    ContentSwap(targetState = fixAction, contentKey = { it != null }) { shownFixAction ->
+        if (shownFixAction != null) {
+            val (shownFix, shownIcon) = shownFixAction
+            SettingsNavigationItem(
+                title = stringResource(title),
+                description = stringResource(body),
+                icon = { Icon(shownIcon, contentDescription = null) },
+                onClick = onFix,
+                onClickLabel = stringResource(shownFix),
+            )
+        } else {
+            SimpleSettingsItem(
+                title = stringResource(title),
+                description = stringResource(body),
+                onClick = null,
+                action = {},
+            )
+        }
     }
 }

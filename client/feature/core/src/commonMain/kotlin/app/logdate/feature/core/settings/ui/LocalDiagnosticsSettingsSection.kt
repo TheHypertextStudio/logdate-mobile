@@ -32,6 +32,9 @@ import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.diagnostics_clear
@@ -105,7 +108,7 @@ internal fun LocalDiagnosticsSettingsSection(
                 onClick = { confirmClear = true },
             )
         }
-        state.feedback?.let { feedback ->
+        Presence(value = state.feedback) { feedback ->
             val resource =
                 when (feedback) {
                     LocalDiagnosticsFeedback.EXPORTED -> Res.string.diagnostics_exported
@@ -174,11 +177,13 @@ internal fun DiagnosticsPreviewDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.diagnostics_preview)) },
         text = {
-            if (preview == null) {
-                Text(stringResource(Res.string.diagnostics_empty))
-            } else {
-                SelectionContainer(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                    Text(preview, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+            ContentSwap(targetState = preview, contentKey = { it == null }) { shownPreview ->
+                if (shownPreview == null) {
+                    Text(stringResource(Res.string.diagnostics_empty))
+                } else {
+                    SelectionContainer(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                        Text(shownPreview, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                    }
                 }
             }
         },
