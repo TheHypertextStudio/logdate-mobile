@@ -23,17 +23,11 @@ import app.logdate.client.datastore.EntryStartMode
 import app.logdate.client.datastore.LogdatePreferencesDataSource
 import app.logdate.client.media.audio.AudioRecordingManager
 import app.logdate.client.testing.onboarding.DEBUG_SKIP_ONBOARDING_EXTRA
-import android.util.Log
-import io.github.aakira.napier.Antilog
-import io.github.aakira.napier.LogLevel
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
-import org.junit.rules.RuleChain
-import org.junit.rules.TestRule
-import org.junit.runner.Description
-import org.junit.runners.model.Statement
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.koin.mp.KoinPlatform
 import java.io.File
@@ -138,6 +132,9 @@ class VoiceEntryStartE2ETest {
             if (homeShown()) return
             if (compose.onNode(hasTestTag("exit_dialog_discard")).isDisplayed()) {
                 compose.onNode(hasTestTag("exit_dialog_discard")).performClick()
+                // Discard keeps the question up, actions disabled, while the recording stops.
+                compose.waitUntil(15_000) { homeShown() }
+                return
             } else {
                 device.pressBack()
             }
@@ -164,42 +161,5 @@ class VoiceEntryStartE2ETest {
         val destination = File(directory, "voice-entry-start/$name.png")
         destination.parentFile?.mkdirs()
         device.takeScreenshot(destination)
-    }
-}
-
-/**
- * Mirrors the app's own log lines to logcat under [TAG] while a test runs. The app's logcat
- * output is redacted, which leaves a failing recording journey with no account of what the editor
- * and recorder decided.
- */
-private class AppLogMirror : TestRule {
-    override fun apply(
-        base: Statement,
-        description: Description,
-    ): Statement =
-        object : Statement() {
-            override fun evaluate() {
-                val mirror =
-                    object : Antilog() {
-                        override fun performLog(
-                            priority: LogLevel,
-                            tag: String?,
-                            throwable: Throwable?,
-                            message: String?,
-                        ) {
-                            Log.println(priority.ordinal + Log.VERBOSE, TAG, "${tag.orEmpty()} ${message.orEmpty()} ${throwable?.stackTraceToString().orEmpty()}")
-                        }
-                    }
-                Napier.base(mirror)
-                try {
-                    base.evaluate()
-                } finally {
-                    Napier.takeLogarithm(mirror)
-                }
-            }
-        }
-
-    companion object {
-        const val TAG = "VoiceEntryAppLog"
     }
 }
