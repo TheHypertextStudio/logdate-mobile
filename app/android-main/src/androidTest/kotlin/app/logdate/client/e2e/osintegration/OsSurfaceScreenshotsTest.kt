@@ -1045,7 +1045,10 @@ class OsSurfaceScreenshotsTest {
         OsSurfaceCapture.allowBubbles()
 
         OsSurfaceCapture.openCapture(mode = "voice")
-        Thread.sleep(6_000L)
+        // The recording notification, with its Float action, is posted once the recorder runs; a cold
+        // phone emulator can take longer than a fixed pause to load the recorder.
+        OsSurfaceCapture.waitForText("Finish")
+        Thread.sleep(2_000L)
 
         OsSurfaceCapture.openNotifications()
         OsSurfaceCapture.waitForText("Float")
