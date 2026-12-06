@@ -12,6 +12,7 @@ import org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask
 
 plugins {
     id("app.logdate.home-workspace")
+    id("app.logdate.compose-visibility")
     id("app.logdate.screenshot-coverage")
     id("app.logdate.coverage-reports")
     id("app.logdate.dead-code-gate")

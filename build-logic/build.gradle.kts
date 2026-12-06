@@ -57,6 +57,10 @@ gradlePlugin {
             id = "app.logdate.settings-ui"
             implementationClass = "app.logdate.SettingsUiPlugin"
         }
+        register("composeVisibility") {
+            id = "app.logdate.compose-visibility"
+            implementationClass = "app.logdate.ComposeVisibilityPlugin"
+        }
         register("homeWorkspace") {
             id = "app.logdate.home-workspace"
             implementationClass = "app.logdate.HomeWorkspacePlugin"
