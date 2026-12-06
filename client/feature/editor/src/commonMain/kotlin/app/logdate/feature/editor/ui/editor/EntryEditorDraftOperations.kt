@@ -316,13 +316,8 @@ internal fun EntryEditorViewModel.currentDraftPersistenceState(template: EditorS
 internal fun EntryEditorViewModel.authoritativeSelectedJournalIds(
     current: EditorState,
     combined: EditorState,
-): List<Uuid> =
-    if (
-        current.hasJournalSelectionChanges ||
-        current.draftState is DraftState.Active ||
-        current.selectedJournalIds.isNotEmpty()
-    ) {
-        current.selectedJournalIds
-    } else {
-        combined.selectedJournalIds
-    }
+): List<Uuid> = if (hasChosenJournals(current)) current.selectedJournalIds else combined.selectedJournalIds
+
+/** False while the selection is only the suggested first journal that the presented state fills in. */
+internal fun hasChosenJournals(current: EditorState): Boolean =
+    current.hasJournalSelectionChanges || current.draftState is DraftState.Active || current.selectedJournalIds.isNotEmpty()

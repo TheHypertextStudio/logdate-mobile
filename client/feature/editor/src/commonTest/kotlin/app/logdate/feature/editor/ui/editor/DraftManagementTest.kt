@@ -473,12 +473,19 @@ class DraftManagementTest {
             assertEquals("Snapshot admitted for publish", published.content)
         }
 
+    /**
+     * A cold database can deliver the journal list after Save is admitted. Its first journal becomes
+     * the suggested selection, but the entry was saved with what the person saw, so the suggestion is
+     * not a concurrent edit. Edits that can change during a save still fail closed; see
+     * EntryEditorViewModelAudioSaveTest.
+     */
     @Test
-    fun `publish does not clear editor when durable fingerprint changes during save`() =
+    fun `publish finishes when the suggested journal loads during save`() =
         testScope.runTest {
             val originalBlock = viewModel.createNewBlock(BlockType.TEXT) as TextBlockUiState
-            viewModel.updateBlock(originalBlock.copy(content = "Publish with invariant"))
+            viewModel.updateBlock(originalBlock.copy(content = "Saved before journals loaded"))
             advanceUntilIdle()
+            assertEquals(emptyList(), viewModel.editorState.value.selectedJournalIds)
             val publishGate = CompletableDeferred<Unit>()
             journalNotesRepository.createGate = publishGate
 
@@ -496,9 +503,10 @@ class DraftManagementTest {
             advanceUntilIdle()
 
             val finalState = viewModel.editorState.value
-            assertFalse(finalState.shouldExit, "A changed durable fingerprint must fail closed")
-            assertTrue(finalState.isDirty, "The editor must retain the changed content for review")
-            assertNotNull(finalState.errorMessage)
+            assertNull(finalState.errorMessage)
+            assertTrue(finalState.shouldExit, "A suggestion arriving mid-save must not hold an entry that was already saved")
+            val published = journalNotesRepository.allNotesObserved.first().single() as JournalNote.Text
+            assertEquals("Saved before journals loaded", published.content)
         }
 
     @Test

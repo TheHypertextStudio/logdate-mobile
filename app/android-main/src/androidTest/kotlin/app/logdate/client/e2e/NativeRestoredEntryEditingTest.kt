@@ -22,6 +22,7 @@ import app.logdate.client.repository.journals.EntryEditBase
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.feature.editor.ui.editor.DraftState
+import app.logdate.feature.editor.ui.editor.EditorState
 import app.logdate.feature.editor.ui.editor.EntryEditorViewModel
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.editor.delegate.DraftManager
@@ -33,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,20 +66,14 @@ class NativeRestoredEntryEditingTest {
             val collection = launch { model.editorState.collect { } }
             try {
                 withContext(Dispatchers.Main) { model.loadExistingEntry(original.uid) }
-                val loaded = withTimeout(15_000) { model.editorState.first { state -> state.blocks.any { it.id == original.uid } } }
+                val loaded = model.awaitEditor("loaded") { state -> state.blocks.any { it.id == original.uid } }
                 assertFalse(loaded.isReadOnly(original.uid))
                 val block = loaded.blocks.single() as TextBlockUiState
                 val expected = original.content + "Edited today"
                 withContext(Dispatchers.Main) { model.updateBlock(block.copy(content = expected)) }
-                val edited =
-                    withTimeout(15_000) {
-                        model.editorState.first {
-                            (it.blocks.singleOrNull() as? TextBlockUiState)?.content ==
-                                expected
-                        }
-                    }
+                val edited = model.awaitEditor("edited") { (it.blocks.singleOrNull() as? TextBlockUiState)?.content == expected }
                 withContext(Dispatchers.Main) { model.saveEntry(edited) }
-                withTimeout(15_000) { model.editorState.first { it.shouldExit } }
+                model.awaitEditor("saved") { it.shouldExit }
                 assertEquals(expected, (repository.getNoteById(original.uid) as JournalNote.Text).content)
             } finally {
                 collection.cancel()
@@ -280,6 +276,20 @@ class NativeRestoredEntryEditingTest {
                 assertEquals("Retained despite storage failure", (repository.getNoteById(copyId) as JournalNote.Text).content)
                 assertEquals("Other saved edit", (repository.getNoteById(original.uid) as JournalNote.Text).content)
             }
+        }
+
+    /** Names the step that stalled and the editor's state, which a bare coroutine timeout leaves out. */
+    private suspend fun EntryEditorViewModel.awaitEditor(
+        step: String,
+        reached: (EditorState) -> Boolean,
+    ): EditorState =
+        withTimeoutOrNull(15_000) { editorState.first(reached) } ?: editorState.value.let { state ->
+            throw AssertionError(
+                "The editor never reached '$step': loading=${state.isLoading} loadingDrafts=${state.isLoadingDrafts} " +
+                    "saving=${state.isSaving} locked=${state.isEditingLocked} conflict=${state.entryEditConflict} " +
+                    "exit=${state.shouldExit} error=${state.errorMessage} blocks=${state.blocks.size} " +
+                    "journals=${state.selectedJournalIds.size}",
+            )
         }
 
     private suspend fun withEditor(
