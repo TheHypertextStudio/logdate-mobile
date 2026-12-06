@@ -3,9 +3,6 @@
 
 package app.logdate.feature.core.profile.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +47,8 @@ import app.logdate.shared.model.profile.LogDateProfile
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.DefaultSettingsContentContainer
 import app.logdate.ui.common.applyScreenStyles
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.streak.CampfirePresentation
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
@@ -149,42 +148,39 @@ fun ProfileScreenContent(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { paddingValues ->
-        if (uiState.isLoading) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                contentAlignment = Alignment.Center,
-            ) {
-                LoadingIndicator()
-            }
-            return@Scaffold
-        }
+        ContentSwap(targetState = uiState.isLoading, label = "ProfileLoading") { loading ->
+            if (loading) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LoadingIndicator()
+                }
+            } else {
+                Column {
+                    Presence(visible = uiState.updateState is ProfileUpdateState.Updating) {
+                        LinearWavyProgressIndicator(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
 
-        Column {
-            AnimatedVisibility(
-                visible = uiState.updateState is ProfileUpdateState.Updating,
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-                LinearWavyProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                    ProfileAdaptiveContent(
+                        profile = profile,
+                        editState = uiState.editState,
+                        campfire = campfire,
+                        contentPadding = paddingValues,
+                        onNavigateToBirthday = onNavigateToBirthday,
+                        onStartEditingDisplayName = onStartEditingDisplayName,
+                        onCancelEditing = onCancelEditing,
+                        onSaveDisplayName = onSaveDisplayName,
+                        onSaveBio = onSaveBio,
+                    )
+                }
             }
-
-            ProfileAdaptiveContent(
-                profile = profile,
-                editState = uiState.editState,
-                campfire = campfire,
-                contentPadding = paddingValues,
-                onNavigateToBirthday = onNavigateToBirthday,
-                onStartEditingDisplayName = onStartEditingDisplayName,
-                onCancelEditing = onCancelEditing,
-                onSaveDisplayName = onSaveDisplayName,
-                onSaveBio = onSaveBio,
-            )
         }
     }
 }
