@@ -33,6 +33,8 @@ import app.logdate.shared.model.location.VisitMemoryContext
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.PlatformBackHandler
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
@@ -209,14 +211,14 @@ fun HumanLocationHistoryScreen(
                         moreMenu = false
                         recording = true
                     })
-                    if (state.tab == HistoryTab.Places) {
+                    Presence(visible = state.tab == HistoryTab.Places) {
                         val dateText = state.dateLabel.asString()
                         DropdownMenuItem(text = { Text(stringResource(Res.string.history_through_date, dateText)) }, onClick = {
                             moreMenu = false
                             calendar = true
                         })
                     }
-                    if (snapshot?.conflicts?.isNotEmpty() == true) {
+                    Presence(visible = snapshot?.conflicts?.isNotEmpty() == true) {
                         DropdownMenuItem(text = { Text(stringResource(Res.string.history_review_changes)) }, onClick = {
                             moreMenu = false
                             reviewingChanges = true
@@ -302,7 +304,7 @@ fun HumanLocationHistoryScreen(
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(stringResource(Res.string.history_link_memory_body))
-                    if (available.isEmpty()) Text(stringResource(Res.string.history_link_memory_empty))
+                    Presence(visible = available.isEmpty()) { Text(stringResource(Res.string.history_link_memory_empty)) }
                     available.forEach { memory ->
                         TextButton(onClick = {
                             viewModel.linkMemory(visitId, memory.uid)
@@ -329,7 +331,7 @@ fun HumanLocationHistoryScreen(
             text = {
                 Column {
                     Text(access.message.asString())
-                    access.openSettings?.let { open ->
+                    Presence(value = access.openSettings) { open ->
                         TextButton(onClick = open) { Text(stringResource(Res.string.history_app_permission_settings)) }
                     }
                 }

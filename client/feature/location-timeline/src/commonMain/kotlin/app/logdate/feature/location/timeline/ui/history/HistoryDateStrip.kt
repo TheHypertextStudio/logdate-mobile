@@ -40,6 +40,9 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.text.UiText
 import app.logdate.client.text.asString
 import app.logdate.ui.common.ModalBottomSheet
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
@@ -161,26 +164,28 @@ private fun DayActivityDot(
     hasVisits: Boolean,
     hasMemories: Boolean,
 ) {
-    when {
-        hasVisits && hasMemories -> {
-            Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-        }
+    ContentSwap(targetState = hasVisits to hasMemories, label = "DayActivityDot") { (visits, memories) ->
+        when {
+            visits && memories -> {
+                Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+            }
 
-        hasVisits -> {
-            Surface(
-                modifier = Modifier.size(6.dp),
-                shape = CircleShape,
-                color = Color.Transparent,
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
-            ) {}
-        }
+            visits -> {
+                Surface(
+                    modifier = Modifier.size(6.dp),
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+                ) {}
+            }
 
-        hasMemories -> {
-            Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
-        }
+            memories -> {
+                Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
+            }
 
-        else -> {
-            Spacer(Modifier.size(6.dp))
+            else -> {
+                Spacer(Modifier.size(6.dp))
+            }
         }
     }
 }
@@ -205,7 +210,7 @@ internal fun HistoryCalendarSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, dragHandle = { BottomSheetDefaults.DragHandle() }) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -280,7 +285,7 @@ internal fun HistoryCalendarSheet(
                     }
                 }
             }
-            if (latestRecordedDate != null && latestRecordedDate != selectedDate) {
+            Presence(visible = latestRecordedDate != null && latestRecordedDate != selectedDate) {
                 FilledTonalButton(
                     onClick = {
                         onJumpToLatest()

@@ -38,6 +38,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.asString
 import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_add_visit
 import logdate.client.feature.location.timeline.generated.resources.history_details
@@ -69,8 +73,8 @@ internal fun HistoryDateHeader(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (!state.isToday && actions.onJumpToToday != null) {
-                TextButton(onClick = actions.onJumpToToday) {
+            Presence(value = actions.onJumpToToday?.takeIf { !state.isToday }, axis = PresenceAxis.Horizontal) { onJumpToToday ->
+                TextButton(onClick = onJumpToToday) {
                     Text(stringResource(Res.string.history_today))
                 }
             }
@@ -81,7 +85,7 @@ internal fun HistoryDateHeader(
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, stringResource(Res.string.history_next_day))
             }
         }
-        actions.onSelectDate?.let { onSelectDate ->
+        Presence(value = actions.onSelectDate) { onSelectDate ->
             HistoryWeekStrip(days = state.weekDays, selectedDate = state.selectedDate, onSelectDate = onSelectDate)
         }
     }
@@ -106,8 +110,8 @@ private fun HistoryDateButton(
         ) {
             FlowRow(
                 modifier = Modifier.weight(1f).padding(end = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
+                verticalArrangement = PresenceArrangement.spacedBy(4.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -116,7 +120,7 @@ private fun HistoryDateButton(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
-                state.timezoneBadgeLabel?.let { badge ->
+                Presence(value = state.timezoneBadgeLabel, axis = PresenceAxis.Horizontal) { badge ->
                     Surface(
                         shape = RoundedCornerShape(999.dp),
                         color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -146,14 +150,15 @@ internal fun HistoryDayList(
     LazyColumn(modifier, state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
         item { header() }
         if (state.items.isEmpty()) {
-            item {
-                Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item(key = HISTORY_EMPTY_DAY_KEY) {
+                Column(Modifier.animateItem().padding(24.dp), verticalArrangement = PresenceArrangement.spacedBy(12.dp)) {
                     Text(stringResource(Res.string.history_empty_day), style = MaterialTheme.typography.titleLarge)
                     Text(stringResource(Res.string.history_empty_day_body))
                     val latestDate = state.latestRecordedDate
                     val selectedDate = state.selectedDate
-                    if (latestDate != null && latestDate != selectedDate && actions.onJumpToLatest != null) {
-                        TextButton(onClick = actions.onJumpToLatest, contentPadding = PaddingValues(0.dp)) {
+                    val onJumpToLatest = actions.onJumpToLatest?.takeIf { latestDate != null && latestDate != selectedDate }
+                    Presence(value = onJumpToLatest) { onJump ->
+                        TextButton(onClick = onJump, contentPadding = PaddingValues(0.dp)) {
                             Text(stringResource(Res.string.history_jump_to_latest))
                         }
                     }
@@ -196,18 +201,20 @@ internal fun HistoryReplay(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(replayLabel, style = MaterialTheme.typography.labelLarge)
-                state.replayTimeLabel?.let { label ->
+                Presence(value = state.replayTimeLabel) { label ->
                     Text(label.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 }
             }
-            actions.onReplaySpeed?.let { onSpeed ->
+            Presence(value = actions.onReplaySpeed, axis = PresenceAxis.Horizontal) { onSpeed ->
                 TextButton(onClick = onSpeed) {
                     Text(stringResource(Res.string.history_speed_multiplier, state.replaySpeed.toInt()))
                 }
             }
-            actions.onReplayPlaying?.let { onPlay ->
+            Presence(value = actions.onReplayPlaying, axis = PresenceAxis.Horizontal) { onPlay ->
                 TextButton(onClick = { onPlay(!state.replayPlaying) }) {
-                    Text(stringResource(if (state.replayPlaying) Res.string.history_pause else Res.string.history_play))
+                    ContentSwap(targetState = state.replayPlaying, label = "ReplayPlayLabel") { playing ->
+                        Text(stringResource(if (playing) Res.string.history_pause else Res.string.history_play))
+                    }
                 }
             }
             IconButton(
@@ -239,7 +246,7 @@ internal fun HistoryReplay(
             enabled = state.items.size > 1,
             modifier = Modifier.semantics { contentDescription = replayLabel },
         )
-        state.selectedItem?.let { item ->
+        Presence(value = state.selectedItem) { item ->
             Column(
                 Modifier.fillMaxWidth().testTag("history-replay-preview"),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -258,3 +265,5 @@ internal fun HistoryReplay(
         }
     }
 }
+
+private const val HISTORY_EMPTY_DAY_KEY = "history-empty-day"

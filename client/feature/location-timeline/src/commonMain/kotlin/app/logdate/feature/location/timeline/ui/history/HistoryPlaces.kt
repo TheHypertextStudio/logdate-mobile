@@ -39,6 +39,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.asString
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_empty_places
@@ -55,8 +59,8 @@ private fun HistoryPlaceSearch(
 ) {
     var rangeMenu by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = PresenceArrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = PresenceArrangement.spacedBy(8.dp)) {
             Box {
                 FilterChip(
                     selected = true,
@@ -87,7 +91,7 @@ private fun HistoryPlaceSearch(
                     }
                 }
             }
-            if (actions.onPlacesSort != null) {
+            Presence(value = actions.onPlacesSort, axis = PresenceAxis.Horizontal) { onPlacesSort ->
                 Box {
                     FilterChip(
                         selected = state.placesSort != PlacesSortOption.Recent,
@@ -101,7 +105,7 @@ private fun HistoryPlaceSearch(
                                 text = { Text(stringResource(sort.labelRes)) },
                                 onClick = {
                                     sortMenu = false
-                                    actions.onPlacesSort.invoke(sort)
+                                    onPlacesSort(sort)
                                 },
                             )
                         }
@@ -114,16 +118,20 @@ private fun HistoryPlaceSearch(
                 val present = state.places.mapNotNull { it.category?.uppercase() }.toSet()
                 EDIT_CATEGORY_PRESETS.filter { it.key in present }
             }
-        if (availableCategories.isNotEmpty() && actions.onPlacesCategoryFilter != null) {
+        val categoryFilter =
+            actions.onPlacesCategoryFilter
+                ?.takeIf { availableCategories.isNotEmpty() }
+                ?.let { onFilter -> onFilter to availableCategories }
+        Presence(value = categoryFilter) { (onPlacesCategoryFilter, categories) ->
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                availableCategories.forEach { preset ->
+                categories.forEach { preset ->
                     val selected = state.placesCategoryFilter.equals(preset.key, ignoreCase = true)
                     FilterChip(
                         selected = selected,
-                        onClick = { actions.onPlacesCategoryFilter.invoke(if (selected) null else preset.key) },
+                        onClick = { onPlacesCategoryFilter(if (selected) null else preset.key) },
                         leadingIcon = { Icon(categoryIcon(preset.key), null, Modifier.size(16.dp)) },
                         label = { Text(stringResource(preset.labelRes)) },
                     )
@@ -147,16 +155,23 @@ private fun HistoryPlaceRow(
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = PresenceArrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val image = place.memories.firstOrNull { it.thumbnailUri != null }
-            if (image?.thumbnailUri != null) {
-                HistoryMemoryThumbnail(image.thumbnailUri, image.kind == HistoryMemoryKind.Video, 48.dp)
-            } else {
-                Surface(Modifier.size(48.dp), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(categoryIcon(place.category), null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            ContentSwap(
+                targetState = image to place.category,
+                contentKey = { (shownImage, _) -> shownImage?.thumbnailUri != null },
+                label = "HistoryPlaceLeading",
+            ) { (shownImage, category) ->
+                val thumbnailUri = shownImage?.thumbnailUri
+                if (thumbnailUri != null) {
+                    HistoryMemoryThumbnail(thumbnailUri, shownImage.kind == HistoryMemoryKind.Video, 48.dp)
+                } else {
+                    Surface(Modifier.size(48.dp), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(categoryIcon(category), null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                        }
                     }
                 }
             }
@@ -168,9 +183,9 @@ private fun HistoryPlaceRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                place.memories.firstOrNull()?.let {
+                Presence(value = place.memories.firstOrNull()) { memory ->
                     Text(
-                        it.title.asString(),
+                        memory.title.asString(),
                         Modifier.padding(top = 10.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

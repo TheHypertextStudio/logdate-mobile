@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.asString
 import app.logdate.ui.common.PlatformBackHandler
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.PanelContainment
 import app.logdate.ui.workspace.PanelGroup
@@ -97,44 +99,46 @@ internal fun HumanHistoryWorkspace(
                 },
         modifier = modifier.fillMaxSize(),
         header = {
-            if (state.detailVisible) {
-                FilledTonalButton(
-                    onClick = actions.onCloseDetail,
-                    shape = CircleShape,
-                    colors =
-                        ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                    contentPadding = PaddingValues(start = Spacing.md, end = 14.dp, top = 0.dp, bottom = 0.dp),
-                    modifier = Modifier.height(36.dp),
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        stringResource(Res.string.history_close),
-                        Modifier.padding(end = Spacing.xs).size(18.dp),
-                    )
-                    Text(
-                        stringResource(Res.string.history_your_day),
-                        style = MaterialTheme.typography.labelLarge,
+            ContentSwap(targetState = state.detailVisible, label = "HistorySupportingHeader") { detail ->
+                if (detail) {
+                    FilledTonalButton(
+                        onClick = actions.onCloseDetail,
+                        shape = CircleShape,
+                        colors =
+                            ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        contentPadding = PaddingValues(start = Spacing.md, end = 14.dp, top = 0.dp, bottom = 0.dp),
+                        modifier = Modifier.height(36.dp),
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            stringResource(Res.string.history_close),
+                            Modifier.padding(end = Spacing.xs).size(18.dp),
+                        )
+                        Text(
+                            stringResource(Res.string.history_your_day),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                } else {
+                    WorkspaceSectionSwitch(
+                        HistoryTab.entries.map {
+                            stringResource(
+                                if (it ==
+                                    HistoryTab.Day
+                                ) {
+                                    Res.string.history_your_day
+                                } else {
+                                    Res.string.history_your_places
+                                },
+                            )
+                        },
+                        state.tab.ordinal,
+                        { actions.onTab(HistoryTab.entries[it]) },
                     )
                 }
-            } else {
-                WorkspaceSectionSwitch(
-                    HistoryTab.entries.map {
-                        stringResource(
-                            if (it ==
-                                HistoryTab.Day
-                            ) {
-                                Res.string.history_your_day
-                            } else {
-                                Res.string.history_your_places
-                            },
-                        )
-                    },
-                    state.tab.ordinal,
-                    { actions.onTab(HistoryTab.entries[it]) },
-                )
             }
         },
         headerActions = if (state.detailVisible || supportingDetail != null) ({}) else toolbarActions,
@@ -142,37 +146,46 @@ internal fun HumanHistoryWorkspace(
         supportingContextKey = if (supportingDetail != null) "place" else state.selectedItemId.takeIf { state.detailVisible },
         focus = { mapContent(Modifier.fillMaxSize()) },
         supporting = {
-            when {
-                supportingDetail != null -> {
-                    supportingDetail()
+            val supportingMode =
+                when {
+                    supportingDetail != null -> HistorySupportingMode.Place(supportingDetail)
+                    state.detailVisible && state.selectedItem != null -> HistorySupportingMode.Detail(state.selectedItem!!)
+                    state.tab == HistoryTab.Places -> HistorySupportingMode.Places
+                    else -> HistorySupportingMode.Day
                 }
+            ContentSwap(targetState = supportingMode, contentKey = { it::class }, label = "HistorySupporting") { mode ->
+                when (mode) {
+                    is HistorySupportingMode.Place -> {
+                        mode.content()
+                    }
 
-                state.detailVisible && state.selectedItem != null -> {
-                    HistoryDetail(state.selectedItem!!, actions)
-                }
+                    is HistorySupportingMode.Detail -> {
+                        HistoryDetail(mode.item, actions)
+                    }
 
-                state.tab == HistoryTab.Places -> {
-                    HistoryPlacesList(
-                        state,
-                        actions,
-                        placesState,
-                        modifier = if (mapAvailable) Modifier else Modifier.widthIn(max = 720.dp).fillMaxWidth(),
-                        header = if (state.recoveryMessage != null) ({ HistoryRecovery(state, actions) }) else null,
-                    )
-                }
+                    HistorySupportingMode.Places -> {
+                        HistoryPlacesList(
+                            state,
+                            actions,
+                            placesState,
+                            modifier = if (mapAvailable) Modifier else Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+                            header = if (state.recoveryMessage != null) ({ HistoryRecovery(state, actions) }) else null,
+                        )
+                    }
 
-                else -> {
-                    HistoryDayList(state, actions, Modifier.fillMaxSize(), listState = listState) {
-                        HistoryRecovery(state, actions)
-                        HistoryDateHeader(state, actions)
-                        TextButton(
-                            onClick = {
-                                replayVisible = !replayVisible
-                                actions.onReplayPlaying?.invoke(false)
-                            },
-                            modifier = Modifier.padding(horizontal = Spacing.lg),
-                        ) { Text(stringResource(if (replayVisible) Res.string.history_close_replay else Res.string.history_replay)) }
-                        if (replayVisible) HistoryReplay(state, actions)
+                    HistorySupportingMode.Day -> {
+                        HistoryDayList(state, actions, Modifier.fillMaxSize(), listState = listState) {
+                            HistoryRecovery(state, actions)
+                            HistoryDateHeader(state, actions)
+                            TextButton(
+                                onClick = {
+                                    replayVisible = !replayVisible
+                                    actions.onReplayPlaying?.invoke(false)
+                                },
+                                modifier = Modifier.padding(horizontal = Spacing.lg),
+                            ) { Text(stringResource(if (replayVisible) Res.string.history_close_replay else Res.string.history_replay)) }
+                            Presence(visible = replayVisible) { HistoryReplay(state, actions) }
+                        }
                     }
                 }
             }
@@ -185,10 +198,28 @@ private fun HistoryRecovery(
     state: HumanLocationHistoryState,
     actions: HumanLocationHistoryActions,
 ) {
-    state.recoveryMessage?.let { message ->
+    Presence(value = state.recoveryMessage) { message ->
         PanelGroup(Modifier.fillMaxWidth().padding(Spacing.lg)) {
             Text(message.asString())
-            state.recoveryActionLabel?.let { label -> actions.onRecover?.let { TextButton(onClick = it) { Text(label.asString()) } } }
+            val recoverAction = state.recoveryActionLabel?.let { label -> actions.onRecover?.let { onRecover -> label to onRecover } }
+            Presence(value = recoverAction) { (label, onRecover) ->
+                TextButton(onClick = onRecover) { Text(label.asString()) }
+            }
         }
     }
+}
+
+/** What the supporting panel shows. Detail and place content stay in place while their data updates. */
+private sealed interface HistorySupportingMode {
+    data class Place(
+        val content: @Composable () -> Unit,
+    ) : HistorySupportingMode
+
+    data class Detail(
+        val item: HistoryItemUi,
+    ) : HistorySupportingMode
+
+    data object Places : HistorySupportingMode
+
+    data object Day : HistorySupportingMode
 }

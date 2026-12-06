@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import app.logdate.shared.model.location.LocationDayItem
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.workspace.PanelHeader
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_map_unavailable_on_device
@@ -28,7 +30,7 @@ internal actual fun NativeHistoryMap(
     onReadyChanged: (Boolean) -> Unit,
 ) {
     SideEffect { onReadyChanged(false) }
-    if (showStatus) {
+    Presence(visible = showStatus, axis = PresenceAxis.None) {
         PanelHeader(
             stringResource(Res.string.history_map_unavailable_on_device),
             modifier,

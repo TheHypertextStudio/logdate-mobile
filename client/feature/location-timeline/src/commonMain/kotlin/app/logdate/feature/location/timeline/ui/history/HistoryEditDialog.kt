@@ -36,6 +36,9 @@ import app.logdate.shared.model.location.SemanticPlace
 import app.logdate.ui.common.DatePickerDialog
 import app.logdate.ui.common.ModalBottomSheet
 import app.logdate.ui.common.formatting.currentHourCycle
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.HourCycle
 import kotlinx.coroutines.delay
@@ -135,7 +138,7 @@ internal fun HistoryEditDialog(
                         rememberScrollState(),
                     ).padding(horizontal = Spacing.lg)
                     .padding(bottom = Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         ) {
             Text(
                 text =
@@ -151,14 +154,16 @@ internal fun HistoryEditDialog(
                 fontWeight = FontWeight.SemiBold,
             )
 
-            when (action) {
-                HistoryEditAction.ChangeActivity -> {
+            Presence(visible = action == HistoryEditAction.ChangeActivity) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                     HistoryActivityEditSection(item, viewModel, onDismiss)
                 }
+            }
 
-                HistoryEditAction.ChangeTime, HistoryEditAction.AddVisit -> {
+            Presence(value = action.takeIf { it == HistoryEditAction.ChangeTime || it == HistoryEditAction.AddVisit }) { timeAction ->
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                     HistoryTimeEditSection(
-                        action,
+                        timeAction,
                         visit,
                         previousVisit,
                         nextVisit,
@@ -174,44 +179,46 @@ internal fun HistoryEditDialog(
                         onDismiss,
                     )
                 }
-
-                else -> {}
             }
 
-            if (action == HistoryEditAction.ChangePlace || action == HistoryEditAction.AddVisit) {
-                HistoryPlaceEditSection(
-                    action = action,
-                    visit = visit,
-                    name = name,
-                    onNameChange = { name = it },
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = { searchQuery = it },
-                    selectedCategory = selectedCategory,
-                    onSelectCategory = { selectedCategory = it },
-                    radiusMeters = radiusMeters,
-                    onRadiusChange = { radiusMeters = it },
-                    place = place,
-                    onSelectPlace = { selected ->
-                        place = selected
-                        name = selected.name
-                        selectedCategory = selected.category ?: selectedCategory
-                        if (selected.radiusMeters > 0.0) radiusMeters = selected.radiusMeters.toFloat().coerceIn(30f, 500f)
-                        showMapPicker = false
-                    },
-                    filteredSaved = filteredSaved,
-                    filteredNearby = filteredNearby,
-                    loadingNearby = loadingNearby,
-                    showMapPicker = showMapPicker,
-                    onToggleMapPicker = { showMapPicker = !showMapPicker },
-                    anchorLat = visit?.latitude ?: fallbackCoordinate?.latitude,
-                    anchorLon = visit?.longitude ?: fallbackCoordinate?.longitude,
-                    fallbackCoordinate = fallbackCoordinate,
-                )
+            Presence(visible = action == HistoryEditAction.ChangePlace || action == HistoryEditAction.AddVisit) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    HistoryPlaceEditSection(
+                        action = action,
+                        visit = visit,
+                        name = name,
+                        onNameChange = { name = it },
+                        searchQuery = searchQuery,
+                        onSearchQueryChange = { searchQuery = it },
+                        selectedCategory = selectedCategory,
+                        onSelectCategory = { selectedCategory = it },
+                        radiusMeters = radiusMeters,
+                        onRadiusChange = { radiusMeters = it },
+                        place = place,
+                        onSelectPlace = { selected ->
+                            place = selected
+                            name = selected.name
+                            selectedCategory = selected.category ?: selectedCategory
+                            if (selected.radiusMeters > 0.0) radiusMeters = selected.radiusMeters.toFloat().coerceIn(30f, 500f)
+                            showMapPicker = false
+                        },
+                        filteredSaved = filteredSaved,
+                        filteredNearby = filteredNearby,
+                        loadingNearby = loadingNearby,
+                        showMapPicker = showMapPicker,
+                        onToggleMapPicker = { showMapPicker = !showMapPicker },
+                        anchorLat = visit?.latitude ?: fallbackCoordinate?.latitude,
+                        anchorLon = visit?.longitude ?: fallbackCoordinate?.longitude,
+                        fallbackCoordinate = fallbackCoordinate,
+                    )
+                }
             }
 
-            errorRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            Presence(value = errorRes) { error ->
+                Text(stringResource(error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
 
-            if (action != HistoryEditAction.ChangeActivity) {
+            Presence(visible = action != HistoryEditAction.ChangeActivity) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End)) {
                     TextButton(onClick = onDismiss) { Text(stringResource(Res.string.history_cancel)) }
                     Button(onClick = {

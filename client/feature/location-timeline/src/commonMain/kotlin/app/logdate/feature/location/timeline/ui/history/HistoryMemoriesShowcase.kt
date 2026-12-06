@@ -17,6 +17,9 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.text.asString
 import app.logdate.ui.audio.MomentAudioCard
 import app.logdate.ui.handwriting.HandwritingPreview
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.timeline.MomentMediaUiState
 import app.logdate.ui.timeline.newstuff.MomentMediaCollage
@@ -42,11 +45,11 @@ internal fun HistoryMemoriesShowcase(
         }
     val nonVisualMemories = memories.filterNot { it in visualMemories }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        if (visualMemories.isNotEmpty()) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+        Presence(value = visualMemories.takeIf { it.isNotEmpty() }) { visuals ->
             MomentMediaCollage(
                 media =
-                    visualMemories.map { memory ->
+                    visuals.map { memory ->
                         MomentMediaUiState(
                             uri = memory.thumbnailUri.orEmpty(),
                             isVideo = memory.kind == HistoryMemoryKind.Video,
@@ -76,33 +79,51 @@ internal fun HistoryMemoryCard(
     onOpenMemory: (Uuid) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (memory.kind == HistoryMemoryKind.Audio && memory.audio != null) {
-        MomentAudioCard(
-            audio = memory.audio,
-            timeOfDay = null,
-            modifier = modifier.fillMaxWidth().clickable { onOpenMemory(memory.id) },
-        )
-        return
-    }
-    if (memory.handwriting != null && !memory.handwritingUnreadable) {
-        Surface(
-            onClick = { onOpenMemory(memory.id) },
-            modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        ) {
-            HandwritingPreview(
-                document = memory.handwriting,
-                modifier = Modifier.fillMaxWidth().height(140.dp).padding(Spacing.sm),
-            )
+    ContentSwap(targetState = memory, contentKey = { it.presentation() }, label = "HistoryMemoryCard") { shown ->
+        val audio = shown.audio
+        val handwriting = shown.handwriting
+        when {
+            shown.kind == HistoryMemoryKind.Audio && audio != null -> {
+                MomentAudioCard(
+                    audio = audio,
+                    timeOfDay = null,
+                    modifier = modifier.fillMaxWidth().clickable { onOpenMemory(shown.id) },
+                )
+            }
+
+            handwriting != null && !shown.handwritingUnreadable -> {
+                Surface(
+                    onClick = { onOpenMemory(shown.id) },
+                    modifier = modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                ) {
+                    HandwritingPreview(
+                        document = handwriting,
+                        modifier = Modifier.fillMaxWidth().height(140.dp).padding(Spacing.sm),
+                    )
+                }
+            }
+
+            else -> {
+                TimelineMemoryTextBlock(
+                    text = shown.title.asString(),
+                    modifier = modifier,
+                    emphasized = emphasized,
+                    maxLines = 5,
+                    onClick = { onOpenMemory(shown.id) },
+                )
+            }
         }
-        return
     }
-    TimelineMemoryTextBlock(
-        text = memory.title.asString(),
-        modifier = modifier,
-        emphasized = emphasized,
-        maxLines = 5,
-        onClick = { onOpenMemory(memory.id) },
-    )
 }
+
+/** Which card a memory renders as, so a memory's data can update without swapping its card. */
+internal fun HistoryMemoryUi.presentation(): HistoryMemoryPresentation =
+    when {
+        kind == HistoryMemoryKind.Audio && audio != null -> HistoryMemoryPresentation.Audio
+        handwriting != null && !handwritingUnreadable -> HistoryMemoryPresentation.Handwriting
+        else -> HistoryMemoryPresentation.Text
+    }
+
+internal enum class HistoryMemoryPresentation { Audio, Handwriting, Text }
