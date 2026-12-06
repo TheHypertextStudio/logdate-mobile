@@ -91,6 +91,8 @@ internal suspend fun AndroidAudioRecordingManager.startLiveTranscription() {
         return
     }
     try {
+        // A previous session whose speech model was still loading may still be stopping.
+        transcriptionFinishJob?.join()
         if (transcriptionSessionInitialized) service.cancelTranscription()
         transcriptionCollectorJob?.cancelAndJoin()
         val noteId = sessionTargetNoteId
@@ -138,20 +140,29 @@ internal fun AndroidAudioRecordingManager.applyLiveStart(start: TranscriptionSta
     }
 }
 
-internal suspend fun AndroidAudioRecordingManager.finishTranscription(
-    filePath: String?,
-    noteId: Uuid?,
-) {
-    val service = transcriptionService ?: return
-    val transcriptSession = recordingTranscriptSession
-    val liveSessionWasHealthy = liveTranscriptionStarted && transcriptionInputRouter.health.isHealthy
+/** One session's transcript teardown, captured when its recording stops. */
+internal class TranscriptionFinish(
+    val service: TranscriptionService?,
+    val filePath: String?,
+    val noteId: Uuid?,
+    val generation: Long,
+    val transcriptSession: RecordingTranscriptSession?,
+    val liveSessionWasHealthy: Boolean,
+)
+
+internal suspend fun AndroidAudioRecordingManager.finishTranscription(finish: TranscriptionFinish) {
+    val service = finish.service ?: return
+    val noteId = finish.noteId
+    val transcriptSession = finish.transcriptSession
     val stopResult =
         if (service.supportsLiveTranscription) {
             try {
                 stopLiveTranscriptionWithHandoff(service) { result ->
-                    if (liveSessionWasHealthy) {
-                        transcriptionFlow.value = result.text
-                        structuredTranscriptionFlow.value = result
+                    if (finish.liveSessionWasHealthy) {
+                        if (finish.generation == sessionGeneration) {
+                            transcriptionFlow.value = result.text
+                            structuredTranscriptionFlow.value = result
+                        }
                         scheduleTranscriptPersistence(result, noteId, transcriptSession)
                     }
                 }
@@ -164,18 +175,18 @@ internal suspend fun AndroidAudioRecordingManager.finishTranscription(
         } else {
             TranscriptionResult.Error(TranscriptionFailure.NotSupported)
         }
-    liveTranscriptionStarted = false
 
     // File transcription is the recovery path when a live session could not start or
     // terminated with an error. A healthy live session already produced the transcript.
-    val needsFileRecovery = !liveSessionWasHealthy || stopResult is TranscriptionResult.Error
+    val needsFileRecovery = !finish.liveSessionWasHealthy || stopResult is TranscriptionResult.Error
+    val filePath = finish.filePath
     if (needsFileRecovery && service.supportsFileTranscription && filePath != null) {
         scope.launch {
             val result = service.transcribeAudioFile(filePath)
             if (result is TranscriptionResult.Success) {
                 scheduleTranscriptPersistence(result, noteId, transcriptSession)
             }
-            if (sessionTargetNoteId == noteId) {
+            if (finish.generation == sessionGeneration && sessionTargetNoteId == noteId) {
                 if (result is TranscriptionResult.Success) transcriptionFlow.value = result.text
                 structuredTranscriptionFlow.value = result
             }

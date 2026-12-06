@@ -51,6 +51,7 @@ class AndroidAudioRecordingManager(
     internal val serviceController: RecordingServiceController,
     internal val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
     internal val startTimeout: Duration = DEFAULT_START_TIMEOUT,
+    internal val transcriptionHandoffTimeout: Duration = TRANSCRIPTION_HANDOFF_TIMEOUT,
     internal val draftSession: RecordingDraftLifecycle? = null,
     internal val quietSaveEnabled: suspend () -> Boolean = { false },
     internal val onQuietSave: suspend (Uuid) -> Unit = {},
@@ -116,6 +117,13 @@ class AndroidAudioRecordingManager(
      * they never race a still-initializing transcription session.
      */
     internal var transcriptionStartJob: Job? = null
+
+    /**
+     * The previous session's live-transcription teardown, which can outlast [stopRecording]
+     * while the speech model is still loading. The next session's [startLiveTranscription]
+     * joins it so two live sessions never overlap on the shared transcription service.
+     */
+    internal var transcriptionFinishJob: Job? = null
     internal var transcriptionSessionInitialized = false
     internal var serviceStateJob: Job? = null
     internal var quietSaveTriggered = false
@@ -447,7 +455,15 @@ class AndroidAudioRecordingManager(
         requestStopRecording()
     }
 
-    private companion object {
+    internal companion object {
+        /**
+         * How long a stop waits for the live transcript's final result before handing the
+         * recording back. A loaded model answers well within it; a model still loading after
+         * a cold start can take tens of seconds, and the finish then continues in the
+         * background and is still persisted under the note.
+         */
+        val TRANSCRIPTION_HANDOFF_TIMEOUT: Duration = 1.5.seconds
+
         /**
          * Upper bound on the wait for the foreground service to confirm the recorder is
          * running. Preparing MediaRecorder takes well under a second; the bound only has to

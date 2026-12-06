@@ -314,6 +314,70 @@ internal class AndroidAudioRecordingManagerTest : RecordingManagerTestFixture() 
         }
 
     @Test
+    fun `stop hands back the recording without waiting for a slow transcription teardown`() =
+        testScope.runTest {
+            val stopGate = CompletableDeferred<Unit>()
+            val repository = FakeTranscriptionRepository()
+            val noteId = Uuid.random()
+            val transcription =
+                FakeTranscriptionService(
+                    stopGate = stopGate,
+                    liveStopResult = TranscriptionResult.Success("The last words", isFinal = true),
+                )
+            val manager = buildManager(transcription, repository)
+            startAndConfirm(manager, noteId)
+            controller.stopResult = "/recordings/cold-model.m4a"
+
+            var path: String? = null
+            val stopper = launch { path = manager.stopRecording() }
+            advanceTimeBy(AndroidAudioRecordingManager.TRANSCRIPTION_HANDOFF_TIMEOUT + 1.seconds)
+            runCurrent()
+
+            assertTrue(stopper.isCompleted, "A speech model that is still loading must not hold the recording")
+            assertEquals("/recordings/cold-model.m4a", path)
+            assertFalse(manager.isRecording)
+            assertFalse(controller.microphoneActive)
+
+            stopGate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(noteId to "The last words", repository.nextUpdate.await())
+        }
+
+    @Test
+    fun `a slow transcription teardown does not block the next recording`() =
+        testScope.runTest {
+            val stopGate = CompletableDeferred<Unit>()
+            val order = mutableListOf<String>()
+            val manager = buildManager(FakeTranscriptionService(stopGate = stopGate, callOrder = order))
+            startAndConfirm(manager)
+            controller.stopResult = "/recordings/first.m4a"
+            val stopper = launch { manager.stopRecording() }
+            advanceTimeBy(AndroidAudioRecordingManager.TRANSCRIPTION_HANDOFF_TIMEOUT + 1.seconds)
+            runCurrent()
+            stopper.join()
+            assertEquals(listOf("startLiveTranscription"), order)
+            order.clear()
+
+            var started: Boolean? = null
+            val next = launch { started = manager.startRecording(Uuid.random()) }
+            runCurrent()
+            controller.connect(RecordingServiceState(isRecording = true))
+            runCurrent()
+
+            assertEquals(true, started, "The next recording must start while the previous transcript is still finishing")
+            next.join()
+            assertTrue(order.isEmpty(), "The next live transcription must wait for the previous one to stop")
+
+            stopGate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(listOf("stopLiveTranscription", "startLiveTranscription"), order)
+            controller.stopResult = "/recordings/second.m4a"
+            assertEquals("/recordings/second.m4a", manager.stopRecording())
+        }
+
+    @Test
     fun `rebinding the same transcription service does not restart its warm-up`() =
         testScope.runTest {
             val transcription = FakeTranscriptionService()
