@@ -79,6 +79,7 @@ import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.rememberLogDateHaptics
 import app.logdate.ui.provenance.CapturedOnWatchBanner
 import app.logdate.ui.provenance.showsWatchProvenance
+import io.github.aakira.napier.Napier
 import kotlinx.coroutines.launch
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.draft_deleted
@@ -194,6 +195,10 @@ fun EntryEditorContent(
 
     val goBack: (EditorState) -> Unit = { state ->
         val focusNow = state.editorFocus()
+        Napier.d(
+            "Entry editor Back: saving=${state.isSaving}, exiting=${state.shouldExit}, focus=${focusNow::class.simpleName}, " +
+                "expanded=${state.expandedBlockId != null}, asks=${!state.canExitWithoutSaving}",
+        )
         when {
             state.isSaving || state.shouldExit -> {}
 
