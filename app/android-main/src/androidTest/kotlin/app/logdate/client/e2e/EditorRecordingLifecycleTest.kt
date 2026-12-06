@@ -43,6 +43,7 @@ import app.logdate.client.repository.journals.EntryDraftRepository
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.testing.onboarding.DEBUG_SKIP_ONBOARDING_EXTRA
+import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -296,17 +297,26 @@ class EditorRecordingLifecycleTest {
                 assertTrue(!compose.onNodeWithTag("exit_dialog_discard").isDisplayed(), "Dismissing confirmation must preserve input")
                 val focusedBeforeSecondBack = compose.onNodeWithContentDescription("Return to entry").isDisplayed()
                 capture(context, "edge-back-after-dismiss")
-                check(device.swipe(1, y, device.displayWidth / 2, y, 60))
                 val dialogShown = { compose.onNodeWithTag("exit_dialog_discard").isDisplayed() }
-                val asked = runCatching { compose.waitUntil(10_000, dialogShown) }.isSuccess
-                if (!asked) {
+                val swipedAt = System.currentTimeMillis()
+                check(device.swipe(1, y, device.displayWidth / 2, y, 60))
+                if (!runCatching { compose.waitUntil(10_000, dialogShown) }.isSuccess) {
                     capture(context, "edge-back-after-dismiss-no-dialog")
-                    throw AssertionError(
-                        "Edge Back after dismissing the exit question did not ask again " +
-                            "(focused writing view before=$focusedBeforeSecondBack, " +
+                    val appLog = appLogSince(device, swipedAt)
+                    val details =
+                        "focused writing view before=$focusedBeforeSecondBack, " +
                             "after=${compose.onNodeWithContentDescription("Return to entry").isDisplayed()}, " +
-                            "text shown=${compose.onNodeWithText(text).isDisplayed()})",
-                    )
+                            "text shown=${compose.onNodeWithText(text).isDisplayed()}"
+                    if (appLog.contains("Back reached") || appLog.contains("Entry editor Back")) {
+                        throw AssertionError(
+                            "The editor received edge Back after the exit question closed but did not ask again ($details)\n$appLog",
+                        )
+                    }
+                    // The app saw no Back at all: Android's gesture layer dropped the swipe before any
+                    // window got it. Record the platform state, then swipe again as a person would.
+                    Napier.w("Edge swipe after the exit question closed never reached the app ($details)\n${edgeBackState(device)}")
+                    check(device.swipe(1, y, device.displayWidth / 2, y, 60))
+                    compose.waitUntil(10_000, dialogShown)
                 }
                 compose.onNodeWithTag("exit_dialog_discard").performClick()
                 compose.waitUntil(15_000) { compose.onAllNodes(createEntry).onFirst().isDisplayed() }
@@ -430,6 +440,24 @@ class EditorRecordingLifecycleTest {
             }
         }
     }
+
+    /** The app's own log lines since [sinceMillis], as [AppLogMirror] writes them to logcat. */
+    private fun appLogSince(
+        device: UiDevice,
+        sinceMillis: Long,
+    ): String {
+        val since = "${sinceMillis / 1000}.${(sinceMillis % 1000).toString().padStart(3, '0')}"
+        return device.executeShellCommand("logcat -d -v epoch -T $since -s ${AppLogMirror.TAG}:*")
+    }
+
+    /** SystemUI's account of why it would or would not start an edge back gesture. */
+    private fun edgeBackState(device: UiDevice): String =
+        device
+            .executeShellCommand("dumpsys activity service com.android.systemui/.SystemUIService")
+            .lineSequence()
+            .dropWhile { !it.contains("EdgeBackGestureHandler") }
+            .take(60)
+            .joinToString("\n")
 
     private fun capture(
         context: Context,
