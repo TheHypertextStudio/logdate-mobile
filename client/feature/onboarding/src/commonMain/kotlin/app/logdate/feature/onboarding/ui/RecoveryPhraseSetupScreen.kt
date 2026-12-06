@@ -23,6 +23,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.plainTextClipEntry
 import kotlinx.coroutines.launch
 import logdate.client.feature.onboarding.generated.resources.*
@@ -46,47 +48,58 @@ fun RecoveryPhraseSetupScreen(
     onPhraseContinue: (List<String>) -> Unit,
     onLater: () -> Unit = {},
 ) {
-    when {
-        isLoading -> {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                LoadingIndicator()
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(stringResource(Res.string.deriving_encryption_keys))
+    ContentSwap(
+        targetState = isLoading to errorMessage,
+        contentKey = { (loading, error) ->
+            when {
+                loading -> 0
+                error != null -> 1
+                else -> 2
             }
-        }
-
-        errorMessage != null -> {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(
-                    text = stringResource(Res.string.your_recovery_phrase),
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                Text(
-                    text = stringResource(errorMessage),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-                Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(Res.string.recovery_setup_retry))
+        },
+    ) { (loading, error) ->
+        when {
+            loading -> {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    LoadingIndicator()
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(stringResource(Res.string.deriving_encryption_keys))
                 }
             }
-        }
 
-        else -> {
-            RecoveryPhraseDisplayContent(words = words, onSaved = { onPhraseContinue(words) }, onLater = onLater)
+            error != null -> {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.your_recovery_phrase),
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    Text(
+                        text = stringResource(error),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(Res.string.recovery_setup_retry))
+                    }
+                }
+            }
+
+            else -> {
+                RecoveryPhraseDisplayContent(words = words, onSaved = { onPhraseContinue(words) }, onLater = onLater)
+            }
         }
     }
 }
@@ -151,7 +164,7 @@ private fun RecoveryPhrasePane(
     val scope = rememberCoroutineScope()
     Column(
         modifier = modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = PresenceArrangement.spacedBy(16.dp),
     ) {
         Text(
             text = stringResource(Res.string.your_recovery_phrase),
@@ -162,23 +175,29 @@ private fun RecoveryPhrasePane(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (hidden) {
-            FilledTonalButton(onClick = { onHiddenChange(false) }) {
-                Icon(Icons.Outlined.Visibility, contentDescription = null)
-                Text(stringResource(Res.string.recovery_phrase_setup_show), modifier = Modifier.padding(start = 8.dp))
-            }
-        } else {
-            RecoveryPhraseGrid(words = words)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = { scope.launch { clipboard.setClipEntry(plainTextClipEntry(words.joinToString(" "), sensitive = true)) } },
-                ) {
-                    Icon(Icons.Outlined.ContentCopy, contentDescription = null)
-                    Text(stringResource(Res.string.recovery_phrase_setup_copy), modifier = Modifier.padding(start = 8.dp))
+        ContentSwap(targetState = hidden) { isHidden ->
+            if (isHidden) {
+                FilledTonalButton(onClick = { onHiddenChange(false) }) {
+                    Icon(Icons.Outlined.Visibility, contentDescription = null)
+                    Text(stringResource(Res.string.recovery_phrase_setup_show), modifier = Modifier.padding(start = 8.dp))
                 }
-                OutlinedButton(onClick = { onHiddenChange(true) }) {
-                    Icon(Icons.Outlined.VisibilityOff, contentDescription = null)
-                    Text(stringResource(Res.string.recovery_phrase_setup_hide), modifier = Modifier.padding(start = 8.dp))
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    RecoveryPhraseGrid(words = words)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch { clipboard.setClipEntry(plainTextClipEntry(words.joinToString(" "), sensitive = true)) }
+                            },
+                        ) {
+                            Icon(Icons.Outlined.ContentCopy, contentDescription = null)
+                            Text(stringResource(Res.string.recovery_phrase_setup_copy), modifier = Modifier.padding(start = 8.dp))
+                        }
+                        OutlinedButton(onClick = { onHiddenChange(true) }) {
+                            Icon(Icons.Outlined.VisibilityOff, contentDescription = null)
+                            Text(stringResource(Res.string.recovery_phrase_setup_hide), modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
                 }
             }
         }

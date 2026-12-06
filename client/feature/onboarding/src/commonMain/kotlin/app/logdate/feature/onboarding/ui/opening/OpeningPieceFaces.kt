@@ -36,6 +36,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.format.DayOfWeekNames
 import kotlinx.datetime.format.MonthNames
@@ -131,12 +135,14 @@ internal fun PieceFace(
     piece: OpeningPiece,
     today: LocalDate,
 ) {
-    when (val content = piece.content) {
-        is StampContent -> StampFace(today, content.tone)
-        is PrintContent -> PrintFace(content, content.time?.clockTime())
-        is NoteContent -> NoteFace(content, content.time?.clockTime(), pill = piece.height <= PILL_TALLEST)
-        is VoiceContent -> VoiceFace(content)
-        is SketchContent -> SketchFace(content)
+    ContentSwap(targetState = piece, contentKey = { it.content::class }) { shown ->
+        when (val content = shown.content) {
+            is StampContent -> StampFace(today, content.tone)
+            is PrintContent -> PrintFace(content, content.time?.clockTime())
+            is NoteContent -> NoteFace(content, content.time?.clockTime(), pill = shown.height <= PILL_TALLEST)
+            is VoiceContent -> VoiceFace(content)
+            is SketchContent -> SketchFace(content)
+        }
     }
 }
 
@@ -175,24 +181,32 @@ private fun PrintFace(
     content: PrintContent,
     time: String?,
 ) {
-    when (content.frame) {
-        PrintFrame.Instant -> {
-            Column(Modifier.fillMaxSize().padding(start = 8.dp, top = 8.dp, end = 8.dp)) {
-                Picture(content.photo, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(3.dp)))
-                Box(Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 2.dp), contentAlignment = Alignment.CenterStart) {
-                    Text(time.orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    ContentSwap(targetState = content, contentKey = { it.frame }) { shown ->
+        when (shown.frame) {
+            PrintFrame.Instant -> {
+                Column(Modifier.fillMaxSize().padding(start = 8.dp, top = 8.dp, end = 8.dp)) {
+                    Picture(shown.photo, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(3.dp)))
+                    Box(Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 2.dp), contentAlignment = Alignment.CenterStart) {
+                        Text(
+                            time.orEmpty(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
-        }
 
-        PrintFrame.Border -> {
-            Picture(content.photo, Modifier.fillMaxSize().padding(7.dp).clip(RoundedCornerShape(2.dp)))
-        }
+            PrintFrame.Border -> {
+                Picture(shown.photo, Modifier.fillMaxSize().padding(7.dp).clip(RoundedCornerShape(2.dp)))
+            }
 
-        PrintFrame.Bare -> {
-            Box(Modifier.fillMaxSize()) {
-                Picture(content.photo, Modifier.fillMaxSize())
-                if (content.clip != null) ClipBadge(content.clip, Modifier.align(Alignment.BottomStart).padding(8.dp))
+            PrintFrame.Bare -> {
+                Box(Modifier.fillMaxSize()) {
+                    Picture(shown.photo, Modifier.fillMaxSize())
+                    Presence(value = shown.clip, modifier = Modifier.align(Alignment.BottomStart), axis = PresenceAxis.None) { clip ->
+                        ClipBadge(clip, Modifier.padding(8.dp))
+                    }
+                }
             }
         }
     }
@@ -277,6 +291,9 @@ private fun SceneText.words(): String =
         },
     )
 
+/** How a note piece lays out its words. */
+private enum class NoteLayout { Pill, Square, Card }
+
 /** A few words: one line across a pill, large on a sticky square, or under their time on a card. */
 @Composable
 private fun NoteFace(
@@ -285,33 +302,41 @@ private fun NoteFace(
     pill: Boolean,
 ) {
     val ink = content.tone.ink()
-    when {
-        pill -> {
-            Box(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    content.text.words(),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = ink,
-                    maxLines = 1,
-                )
-            }
+    val layout =
+        when {
+            pill -> NoteLayout.Pill
+            content.tone == PieceTone.Peach -> NoteLayout.Square
+            else -> NoteLayout.Card
         }
-
-        content.tone == PieceTone.Peach -> {
-            Box(Modifier.fillMaxSize().padding(14.dp), contentAlignment = Alignment.CenterStart) {
-                Text(content.text.words(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = ink)
-            }
-        }
-
-        else -> {
-            Column(
-                Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
-            ) {
-                if (time != null) {
-                    Text(time, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    ContentSwap(targetState = layout) { shown ->
+        when (shown) {
+            NoteLayout.Pill -> {
+                Box(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        content.text.words(),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = ink,
+                        maxLines = 1,
+                    )
                 }
-                Text(content.text.words(), style = MaterialTheme.typography.bodyMedium, color = ink)
+            }
+
+            NoteLayout.Square -> {
+                Box(Modifier.fillMaxSize().padding(14.dp), contentAlignment = Alignment.CenterStart) {
+                    Text(content.text.words(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = ink)
+                }
+            }
+
+            NoteLayout.Card -> {
+                Column(
+                    Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    verticalArrangement = PresenceArrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                ) {
+                    Presence(value = time) { shownTime ->
+                        Text(shownTime, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(content.text.words(), style = MaterialTheme.typography.bodyMedium, color = ink)
+                }
             }
         }
     }
@@ -325,7 +350,7 @@ private fun VoiceFace(content: VoiceContent) {
     val onAccent = content.tone.paper()
     Column(
         Modifier.fillMaxSize().padding(start = 9.dp, end = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        verticalArrangement = PresenceArrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Canvas(Modifier.size(28.dp)) {
@@ -346,9 +371,9 @@ private fun VoiceFace(content: VoiceContent) {
             }
             Text(content.length, style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.72f))
         }
-        if (content.heard != null) {
+        Presence(value = content.heard) { heard ->
             Text(
-                content.heard.words(),
+                heard.words(),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = ink,
                 textAlign = TextAlign.Start,

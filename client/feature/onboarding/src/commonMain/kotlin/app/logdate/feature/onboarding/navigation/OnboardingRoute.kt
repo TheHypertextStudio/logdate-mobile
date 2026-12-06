@@ -43,6 +43,7 @@ import app.logdate.feature.onboarding.ui.RecoveryPhraseEntryScreen
 import app.logdate.feature.onboarding.ui.RecoveryPhraseSetupScreen
 import app.logdate.feature.onboarding.ui.RecoveryPhraseViewModel
 import app.logdate.feature.onboarding.ui.WelcomeBackScreen
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.navigation.taggedEntry
 import app.logdate.ui.theme.FirstLaunchTheme
 import io.github.aakira.napier.Napier
@@ -261,27 +262,29 @@ fun EntryProviderScope<NavKey>.onboardingEntries(
             )
         }
 
-        if (entryMode == OnboardingEntryMode.CONTINUE_SETUP) {
-            OnboardingInsets {
-                RecoveryPhraseEntryScreen(
-                    onRecoverPhrase = recoveryViewModel::recoverIdentity,
-                    onRecovered = ::continueAfterRecovery,
-                    onSkip = ::continueWithoutRecovery,
-                )
-            }
-        } else {
-            OnboardingInsets {
-                RecoveryPhraseSetupScreen(
-                    words = setupState.words,
-                    isLoading = setupState.isLoading,
-                    errorMessage = setupState.errorMessage,
-                    onRetry = recoveryViewModel::prepareRecoveryPhrase,
-                    onPhraseContinue = { words ->
-                        recoveryViewModel.confirmSaved(words)
-                        continueAfterRecovery()
-                    },
-                    onLater = ::continueAfterRecovery,
-                )
+        ContentSwap(targetState = entryMode == OnboardingEntryMode.CONTINUE_SETUP) { continueSetup ->
+            if (continueSetup) {
+                OnboardingInsets {
+                    RecoveryPhraseEntryScreen(
+                        onRecoverPhrase = recoveryViewModel::recoverIdentity,
+                        onRecovered = ::continueAfterRecovery,
+                        onSkip = ::continueWithoutRecovery,
+                    )
+                }
+            } else {
+                OnboardingInsets {
+                    RecoveryPhraseSetupScreen(
+                        words = setupState.words,
+                        isLoading = setupState.isLoading,
+                        errorMessage = setupState.errorMessage,
+                        onRetry = recoveryViewModel::prepareRecoveryPhrase,
+                        onPhraseContinue = { words ->
+                            recoveryViewModel.confirmSaved(words)
+                            continueAfterRecovery()
+                        },
+                        onLater = ::continueAfterRecovery,
+                    )
+                }
             }
         }
     }

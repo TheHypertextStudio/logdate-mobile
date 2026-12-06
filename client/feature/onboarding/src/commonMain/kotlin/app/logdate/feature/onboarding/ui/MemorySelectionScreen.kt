@@ -78,6 +78,10 @@ import app.logdate.client.media.MediaObject
 import app.logdate.client.permissions.rememberMediaLibraryPermissionState
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffoldDefaults
 import app.logdate.ui.theme.LogDateTheme
@@ -582,10 +586,10 @@ private fun MemorySectionHeader(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
         modifier = Modifier.padding(top = Spacing.md, bottom = Spacing.sm),
     ) {
-        if (showBullet) {
+        Presence(visible = showBullet, axis = PresenceAxis.Horizontal) {
             Box(
                 modifier =
                     Modifier
@@ -944,7 +948,7 @@ private fun SharedTransitionScope.MemoryThumbnail(
                     modifier = Modifier.fillMaxSize(),
                 )
 
-                if (memory is MediaObject.Video) {
+                Presence(visible = memory is MediaObject.Video, axis = PresenceAxis.None) {
                     Icon(
                         Icons.Default.PlayArrow,
                         contentDescription = stringResource(Res.string.video),
@@ -954,11 +958,10 @@ private fun SharedTransitionScope.MemoryThumbnail(
             }
 
             // Selection indicator
-            if (isSelected) {
+            Presence(visible = isSelected, modifier = Modifier.align(Alignment.TopEnd), axis = PresenceAxis.None) {
                 Box(
                     modifier =
                         Modifier
-                            .align(Alignment.TopEnd)
                             .padding(Spacing.sm)
                             .size(24.dp)
                             .background(
@@ -1023,41 +1026,43 @@ private fun SharedTransitionScope.ExpandedMemoryOverlay(
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
-                when (memory) {
-                    is MediaObject.Video -> {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                        ) {
-                            Icon(
-                                Icons.Default.PlayArrow,
-                                contentDescription = stringResource(Res.string.video),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(48.dp),
-                            )
-                            Text(
-                                memory.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                ContentSwap(targetState = memory, contentAlignment = Alignment.Center, contentKey = { it::class }) { shown ->
+                    when (shown) {
+                        is MediaObject.Video -> {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                            ) {
+                                Icon(
+                                    Icons.Default.PlayArrow,
+                                    contentDescription = stringResource(Res.string.video),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(48.dp),
+                                )
+                                Text(
+                                    shown.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
-                    }
 
-                    is MediaObject.Image -> {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                        ) {
-                            Text(
-                                stringResource(Res.string.memory_selection_image_placeholder),
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                memory.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        is MediaObject.Image -> {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                            ) {
+                                Text(
+                                    stringResource(Res.string.memory_selection_image_placeholder),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    shown.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }

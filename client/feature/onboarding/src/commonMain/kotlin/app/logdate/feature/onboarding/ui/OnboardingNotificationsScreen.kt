@@ -25,6 +25,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import app.logdate.client.domain.reminders.ReminderPreferences
 import app.logdate.client.domain.reminders.ReminderPreferencesState
 import app.logdate.client.permissions.rememberNotificationPermissionState
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.step.StepHeroIcon
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
@@ -54,64 +55,66 @@ fun OnboardingNotificationsScreen(
 ) {
     val reminders = koinInject<ReminderPreferences>()
     val reminderState by remember(reminders) { reminders.observe() }.collectAsState(ReminderPreferencesState())
-    if (reminderState.ready && reminderState.rolloutEnabled) {
-        ReminderOnboardingNotificationsStep(
-            onBack = onBack,
-            onNext = onNext,
-            preferences = reminders,
-            state = reminderState,
-            markHandled = viewModel::markNotificationsHandled,
-        )
-        return
-    }
-    val recommendationsEnabled by viewModel.recommendationsEnabled.collectAsState()
-    val permissionState = rememberNotificationPermissionState()
-    val coroutineScope = rememberCoroutineScope()
-    var isSaving by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    val hasDecision = permissionState.hasPermission || permissionState.permissionRequested
+    ContentSwap(targetState = reminderState.ready && reminderState.rolloutEnabled) { reminderStep ->
+        if (reminderStep) {
+            ReminderOnboardingNotificationsStep(
+                onBack = onBack,
+                onNext = onNext,
+                preferences = reminders,
+                state = reminderState,
+                markHandled = viewModel::markNotificationsHandled,
+            )
+        } else {
+            val recommendationsEnabled by viewModel.recommendationsEnabled.collectAsState()
+            val permissionState = rememberNotificationPermissionState()
+            val coroutineScope = rememberCoroutineScope()
+            var isSaving by remember { mutableStateOf(false) }
+            var errorMessage by remember { mutableStateOf<String?>(null) }
+            val hasDecision = permissionState.hasPermission || permissionState.permissionRequested
 
-    OnboardingNotificationsContent(
-        onBack = onBack,
-        onPrimaryAction = {
-            if (hasDecision) {
-                coroutineScope.launch {
-                    isSaving = true
-                    errorMessage = null
-                    viewModel
-                        .markNotificationsHandled()
-                        .onSuccess {
-                            isSaving = false
-                            onNext()
-                        }.onFailure {
-                            errorMessage = getString(Res.string.onboarding_error_save_notifications)
-                            isSaving = false
+            OnboardingNotificationsContent(
+                onBack = onBack,
+                onPrimaryAction = {
+                    if (hasDecision) {
+                        coroutineScope.launch {
+                            isSaving = true
+                            errorMessage = null
+                            viewModel
+                                .markNotificationsHandled()
+                                .onSuccess {
+                                    isSaving = false
+                                    onNext()
+                                }.onFailure {
+                                    errorMessage = getString(Res.string.onboarding_error_save_notifications)
+                                    isSaving = false
+                                }
                         }
-                }
-            } else {
-                permissionState.requestPermission()
-            }
-        },
-        onSkip = {
-            coroutineScope.launch {
-                isSaving = true
-                errorMessage = null
-                viewModel
-                    .markNotificationsHandled()
-                    .onSuccess {
-                        isSaving = false
-                        onNext()
-                    }.onFailure {
-                        errorMessage = getString(Res.string.onboarding_error_save_notifications)
-                        isSaving = false
+                    } else {
+                        permissionState.requestPermission()
                     }
-            }
-        },
-        recommendationsEnabled = recommendationsEnabled,
-        hasDecision = hasDecision,
-        isSaving = isSaving || permissionState.isRequestInFlight || !reminderState.ready,
-        errorMessage = errorMessage,
-    )
+                },
+                onSkip = {
+                    coroutineScope.launch {
+                        isSaving = true
+                        errorMessage = null
+                        viewModel
+                            .markNotificationsHandled()
+                            .onSuccess {
+                                isSaving = false
+                                onNext()
+                            }.onFailure {
+                                errorMessage = getString(Res.string.onboarding_error_save_notifications)
+                                isSaving = false
+                            }
+                    }
+                },
+                recommendationsEnabled = recommendationsEnabled,
+                hasDecision = hasDecision,
+                isSaving = isSaving || permissionState.isRequestInFlight || !reminderState.ready,
+                errorMessage = errorMessage,
+            )
+        }
+    }
 }
 
 @Composable

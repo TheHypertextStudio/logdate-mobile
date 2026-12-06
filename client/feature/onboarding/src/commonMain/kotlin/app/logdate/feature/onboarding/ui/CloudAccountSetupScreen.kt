@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import app.logdate.feature.core.account.CloudAccountOnboardingScreen
 import app.logdate.feature.core.account.CloudAccountOnboardingViewModel
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.step.StepHeroIcon
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepPrimaryButton
@@ -66,27 +67,28 @@ fun CloudAccountSetupScreen(
         }
     }
 
-    if (entryStep != null) {
-        CloudAccountOnboardingScreen(
-            onContinueWithBluesky = onContinueWithBluesky,
-            viewModel = cloudAccountViewModel,
-            onAccountCreated = onContinue,
-            onSkipOnboarding = onSkip,
-            onBack = {
-                cloudAccountViewModel.resetFlow()
-                entryStep = null
-            },
-            modifier = modifier.fillMaxSize(),
-        )
-        return
+    ContentSwap(targetState = entryStep != null) { inAccountFlow ->
+        if (inAccountFlow) {
+            CloudAccountOnboardingScreen(
+                onContinueWithBluesky = onContinueWithBluesky,
+                viewModel = cloudAccountViewModel,
+                onAccountCreated = onContinue,
+                onSkipOnboarding = onSkip,
+                onBack = {
+                    cloudAccountViewModel.resetFlow()
+                    entryStep = null
+                },
+                modifier = modifier.fillMaxSize(),
+            )
+        } else {
+            CloudAccountSetupContent(
+                onBack = onBack,
+                onContinue = { entryStep = CloudAccountOnboardingStep.Welcome },
+                onSkip = onSkip,
+                modifier = modifier,
+            )
+        }
     }
-
-    CloudAccountSetupContent(
-        onBack = onBack,
-        onContinue = { entryStep = CloudAccountOnboardingStep.Welcome },
-        onSkip = onSkip,
-        modifier = modifier,
-    )
 }
 
 @Composable

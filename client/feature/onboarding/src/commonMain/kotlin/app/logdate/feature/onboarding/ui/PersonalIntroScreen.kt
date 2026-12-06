@@ -44,6 +44,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.step.StepHeroIcon
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
@@ -334,43 +336,51 @@ private fun LlmResponseStep(
         hero = { StepHeroIcon(Icons.Rounded.WavingHand, mark = StepMark(MaterialShapes.SoftBoom, StepMarkTone.Secondary)) },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
-            if (response == null) return@StepScaffold
-            Text(
-                text =
-                    if (isLoading) {
-                        stringResource(Res.string.setting_up_your_profile)
-                    } else {
-                        stringResource(Res.string.ready_to_start_your_journaling_journey)
-                    },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Presence(visible = response != null) {
+                Text(
+                    text =
+                        if (isLoading) {
+                            stringResource(Res.string.setting_up_your_profile)
+                        } else {
+                            stringResource(Res.string.ready_to_start_your_journaling_journey)
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         },
     ) {
-        if (response == null) {
-            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                LoadingIndicator()
+        ContentSwap(
+            targetState = response,
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
+            contentKey = { it == null },
+        ) { shownResponse ->
+            if (shownResponse == null) {
+                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    LoadingIndicator()
+                }
+            } else {
+                Text(
+                    text = shownResponse,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color =
+                        if (llmError != null) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    textAlign = TextAlign.Center,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.large)
+                            .padding(Spacing.lg),
+                )
             }
-            return@StepScaffold
         }
-        Text(
-            text = response,
-            style = MaterialTheme.typography.bodyLarge,
-            color =
-                if (llmError != null) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-            textAlign = TextAlign.Center,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.large)
-                    .padding(Spacing.lg),
-        )
     }
 }
 
