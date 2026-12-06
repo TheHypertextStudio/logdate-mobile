@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.focusableWithRing
+import app.logdate.ui.motion.ContentSwap
 import coil3.compose.AsyncImage
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_shelf_browse
@@ -99,10 +100,12 @@ internal fun EditorShelf(
         }
 
         AnimatedVisibility(visible = !isCollapsed) {
-            when (mode) {
-                is ShelfMode.Photos -> ShelfPhotoStrip(photos, onPhotoDrag)
-                is ShelfMode.Stickers -> StickerShelfStrip(stickers, onStickerTap)
-                is ShelfMode.Browse -> ShelfPhotoStrip(browsePhotos, onPhotoDrag)
+            ContentSwap(targetState = mode, contentKey = { it::class }) { shownMode ->
+                when (shownMode) {
+                    is ShelfMode.Photos -> ShelfPhotoStrip(photos, onPhotoDrag)
+                    is ShelfMode.Stickers -> StickerShelfStrip(stickers, onStickerTap)
+                    is ShelfMode.Browse -> ShelfPhotoStrip(browsePhotos, onPhotoDrag)
+                }
             }
         }
     }
@@ -113,36 +116,37 @@ private fun ShelfPhotoStrip(
     photos: List<ShelfPhoto>,
     onPhotoDrag: (ShelfPhoto, Float, Float) -> Unit,
 ) {
-    if (photos.isEmpty()) {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(80.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                stringResource(Res.string.postcards_shelf_photos_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        return
-    }
-
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(photos, key = { it.mediaUri }) { photo ->
-            AsyncImage(
-                model = photo.mediaUri,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier =
-                    Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .focusableWithRing()
-                        .clickable { onPhotoDrag(photo, 0f, 0f) },
-            )
+    ContentSwap(targetState = photos, contentKey = { it.isEmpty() }) { shownPhotos ->
+        if (shownPhotos.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(80.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(Res.string.postcards_shelf_photos_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(shownPhotos, key = { it.mediaUri }) { photo ->
+                    AsyncImage(
+                        model = photo.mediaUri,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier =
+                            Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .focusableWithRing()
+                                .clickable { onPhotoDrag(photo, 0f, 0f) },
+                    )
+                }
+            }
         }
     }
 }
@@ -152,36 +156,37 @@ private fun StickerShelfStrip(
     stickers: List<StickerShelfItem>,
     onStickerTap: (StickerShelfItem) -> Unit,
 ) {
-    if (stickers.isEmpty()) {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(80.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                stringResource(Res.string.postcards_shelf_stickers_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        return
-    }
-
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(stickers, key = { it.id.toString() }) { sticker ->
-            AsyncImage(
-                model = sticker.imageUri,
-                contentDescription = sticker.label,
-                contentScale = ContentScale.Fit,
-                modifier =
-                    Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .focusableWithRing()
-                        .clickable { onStickerTap(sticker) },
-            )
+    ContentSwap(targetState = stickers, contentKey = { it.isEmpty() }) { shownStickers ->
+        if (shownStickers.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(80.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(Res.string.postcards_shelf_stickers_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(shownStickers, key = { it.id.toString() }) { sticker ->
+                    AsyncImage(
+                        model = sticker.imageUri,
+                        contentDescription = sticker.label,
+                        contentScale = ContentScale.Fit,
+                        modifier =
+                            Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .focusableWithRing()
+                                .clickable { onStickerTap(sticker) },
+                    )
+                }
+            }
         }
     }
 }

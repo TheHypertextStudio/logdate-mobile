@@ -3,6 +3,7 @@
 package app.logdate.feature.postcards.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -32,6 +33,9 @@ import androidx.compose.ui.graphics.Color
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.ui.adaptive.HingeAwareOverlay
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_viewer_load_error
 import logdate.client.ui.generated.resources.common_back
@@ -78,16 +82,20 @@ fun PostcardViewerScreen(
                     }
                 },
                 actions = {
-                    val loaded = uiState as? PostcardViewerUiState.Loaded
-                    if (loaded != null) {
-                        IconButton(onClick = { onEditPostcard(loaded.document.id) }) {
-                            Icon(Icons.Filled.Edit, contentDescription = stringResource(UiRes.string.common_edit))
-                        }
-                        IconButton(onClick = {
-                            exportViewModel.startExport()
-                            showExportSheet = true
-                        }) {
-                            Icon(Icons.Filled.Share, contentDescription = stringResource(UiRes.string.common_share))
+                    Presence(
+                        value = uiState as? PostcardViewerUiState.Loaded,
+                        axis = PresenceAxis.Horizontal,
+                    ) { loaded ->
+                        Row {
+                            IconButton(onClick = { onEditPostcard(loaded.document.id) }) {
+                                Icon(Icons.Filled.Edit, contentDescription = stringResource(UiRes.string.common_edit))
+                            }
+                            IconButton(onClick = {
+                                exportViewModel.startExport()
+                                showExportSheet = true
+                            }) {
+                                Icon(Icons.Filled.Share, contentDescription = stringResource(UiRes.string.common_share))
+                            }
                         }
                     }
                 },
@@ -105,54 +113,60 @@ fun PostcardViewerScreen(
                     .padding(paddingValues),
             contentAlignment = Alignment.Center,
         ) {
-            when (val state = uiState) {
-                is PostcardViewerUiState.Loading -> {
-                    LoadingIndicator()
-                }
-
-                is PostcardViewerUiState.Loaded -> {
-                    // The Postcard is a single immersive canvas, so on a folded device it should
-                    // live wholly inside one physical pane rather than straddle a separating hinge.
-                    HingeAwareOverlay {
-                        PostcardViewerContent(
-                            document = state.document,
-                            stickerUriMap = state.stickerUriMap,
-                            onPhotoTap = { photo ->
-                                onNavigateToMoment(photo.momentRef)
-                            },
-                        )
+            ContentSwap(
+                targetState = uiState,
+                contentAlignment = Alignment.Center,
+                contentKey = { it::class },
+            ) { state ->
+                when (state) {
+                    is PostcardViewerUiState.Loading -> {
+                        LoadingIndicator()
                     }
 
-                    if (showExportSheet) {
-                        ExportSheet(
-                            document = state.document,
-                            viewModel = exportViewModel,
-                            stickerUriMap = state.stickerUriMap,
-                            onShareResult = { uri ->
-                                showExportSheet = false
-                                onShareUri(uri)
-                            },
-                            onSaveToFiles =
-                                onSaveToFiles?.let { save ->
-                                    { uri ->
-                                        showExportSheet = false
-                                        save(uri)
-                                    }
+                    is PostcardViewerUiState.Loaded -> {
+                        // The Postcard is a single immersive canvas, so on a folded device it should
+                        // live wholly inside one physical pane rather than straddle a separating hinge.
+                        HingeAwareOverlay {
+                            PostcardViewerContent(
+                                document = state.document,
+                                stickerUriMap = state.stickerUriMap,
+                                onPhotoTap = { photo ->
+                                    onNavigateToMoment(photo.momentRef)
                                 },
-                            onPrint =
-                                onPrint?.let { print ->
-                                    { uri ->
-                                        showExportSheet = false
-                                        print(uri)
-                                    }
-                                },
-                            onDismiss = { showExportSheet = false },
-                        )
-                    }
-                }
+                            )
+                        }
 
-                is PostcardViewerUiState.Error -> {
-                    Text(stringResource(Res.string.postcards_viewer_load_error))
+                        if (showExportSheet) {
+                            ExportSheet(
+                                document = state.document,
+                                viewModel = exportViewModel,
+                                stickerUriMap = state.stickerUriMap,
+                                onShareResult = { uri ->
+                                    showExportSheet = false
+                                    onShareUri(uri)
+                                },
+                                onSaveToFiles =
+                                    onSaveToFiles?.let { save ->
+                                        { uri ->
+                                            showExportSheet = false
+                                            save(uri)
+                                        }
+                                    },
+                                onPrint =
+                                    onPrint?.let { print ->
+                                        { uri ->
+                                            showExportSheet = false
+                                            print(uri)
+                                        }
+                                    },
+                                onDismiss = { showExportSheet = false },
+                            )
+                        }
+                    }
+
+                    is PostcardViewerUiState.Error -> {
+                        Text(stringResource(Res.string.postcards_viewer_load_error))
+                    }
                 }
             }
         }

@@ -49,6 +49,9 @@ import app.logdate.ui.common.ContextMenuItem
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.common.rememberMultiSelectState
 import app.logdate.ui.common.verticalScrollbar
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import coil3.compose.AsyncImage
 import io.github.aakira.napier.Napier
 import logdate.client.feature.postcards.generated.resources.Res
@@ -98,27 +101,32 @@ fun PostcardsCollectionScreen(
 
     Scaffold(
         topBar = {
-            if (multiSelect.hasSelection) {
-                TopAppBar(
-                    title = { Text(stringResource(Res.string.postcards_selection_count, multiSelect.selectionCount)) },
-                    navigationIcon = {
-                        IconButton(onClick = { multiSelect.clear() }) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.postcards_clear_selection))
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = {
-                            multiSelect.selectedIds.forEach { id ->
-                                onDeletePostcard(Uuid.parse(id))
+            ContentSwap(
+                targetState = multiSelect.selectionCount,
+                contentKey = { it > 0 },
+            ) { selectionCount ->
+                if (selectionCount > 0) {
+                    TopAppBar(
+                        title = { Text(stringResource(Res.string.postcards_selection_count, selectionCount)) },
+                        navigationIcon = {
+                            IconButton(onClick = { multiSelect.clear() }) {
+                                Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.postcards_clear_selection))
                             }
-                            multiSelect.clear()
-                        }) {
-                            Icon(Icons.Filled.Delete, contentDescription = stringResource(Res.string.postcards_delete_selected))
-                        }
-                    },
-                )
-            } else {
-                TopAppBar(title = { Text(stringResource(Res.string.postcards_title)) })
+                        },
+                        actions = {
+                            IconButton(onClick = {
+                                multiSelect.selectedIds.forEach { id ->
+                                    onDeletePostcard(Uuid.parse(id))
+                                }
+                                multiSelect.clear()
+                            }) {
+                                Icon(Icons.Filled.Delete, contentDescription = stringResource(Res.string.postcards_delete_selected))
+                            }
+                        },
+                    )
+                } else {
+                    TopAppBar(title = { Text(stringResource(Res.string.postcards_title)) })
+                }
             }
         },
         floatingActionButton = {
@@ -127,73 +135,78 @@ fun PostcardsCollectionScreen(
             }
         },
     ) { paddingValues ->
-        if (postcards.isEmpty()) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    stringResource(Res.string.postcards_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        ContentSwap(
+            targetState = postcards,
+            contentKey = { it.isEmpty() },
+        ) { shownPostcards ->
+            if (shownPostcards.isEmpty()) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(Res.string.postcards_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                val (startPanePostcards, endPanePostcards) = splitPostcardsForBookPosture(shownPostcards)
+                FoldableBookLayout(
+                    modifier =
+                        Modifier
+                            .padding(paddingValues)
+                            .fillMaxSize(),
+                    minPaneWidth = MINIMUM_BOOK_PANE_WIDTH,
+                    startPane = { paneInfo ->
+                        PostcardsGridPane(
+                            postcards = startPanePostcards,
+                            columnCount =
+                                postcardGridColumnCountForBookPane(
+                                    paneWidth = paneInfo.width,
+                                    requestedColumnCount = columnCount,
+                                ),
+                            isSelected = { id -> multiSelect.isSelected(id) },
+                            hasSelection = multiSelect.hasSelection,
+                            onToggleSelection = { id -> multiSelect.toggle(id) },
+                            onOpenPostcard = onOpenPostcard,
+                            onEditPostcard = onEditPostcard,
+                            onDeletePostcard = onDeletePostcard,
+                        )
+                    },
+                    endPane = { paneInfo ->
+                        PostcardsGridPane(
+                            postcards = endPanePostcards,
+                            columnCount =
+                                postcardGridColumnCountForBookPane(
+                                    paneWidth = paneInfo.width,
+                                    requestedColumnCount = columnCount,
+                                ),
+                            isSelected = { id -> multiSelect.isSelected(id) },
+                            hasSelection = multiSelect.hasSelection,
+                            onToggleSelection = { id -> multiSelect.toggle(id) },
+                            onOpenPostcard = onOpenPostcard,
+                            onEditPostcard = onEditPostcard,
+                            onDeletePostcard = onDeletePostcard,
+                        )
+                    },
+                    standardContent = {
+                        PostcardsGridPane(
+                            postcards = shownPostcards,
+                            columnCount = columnCount,
+                            isSelected = { id -> multiSelect.isSelected(id) },
+                            hasSelection = multiSelect.hasSelection,
+                            onToggleSelection = { id -> multiSelect.toggle(id) },
+                            onOpenPostcard = onOpenPostcard,
+                            onEditPostcard = onEditPostcard,
+                            onDeletePostcard = onDeletePostcard,
+                        )
+                    },
                 )
             }
-        } else {
-            val (startPanePostcards, endPanePostcards) = splitPostcardsForBookPosture(postcards)
-            FoldableBookLayout(
-                modifier =
-                    Modifier
-                        .padding(paddingValues)
-                        .fillMaxSize(),
-                minPaneWidth = MINIMUM_BOOK_PANE_WIDTH,
-                startPane = { paneInfo ->
-                    PostcardsGridPane(
-                        postcards = startPanePostcards,
-                        columnCount =
-                            postcardGridColumnCountForBookPane(
-                                paneWidth = paneInfo.width,
-                                requestedColumnCount = columnCount,
-                            ),
-                        isSelected = { id -> multiSelect.isSelected(id) },
-                        hasSelection = multiSelect.hasSelection,
-                        onToggleSelection = { id -> multiSelect.toggle(id) },
-                        onOpenPostcard = onOpenPostcard,
-                        onEditPostcard = onEditPostcard,
-                        onDeletePostcard = onDeletePostcard,
-                    )
-                },
-                endPane = { paneInfo ->
-                    PostcardsGridPane(
-                        postcards = endPanePostcards,
-                        columnCount =
-                            postcardGridColumnCountForBookPane(
-                                paneWidth = paneInfo.width,
-                                requestedColumnCount = columnCount,
-                            ),
-                        isSelected = { id -> multiSelect.isSelected(id) },
-                        hasSelection = multiSelect.hasSelection,
-                        onToggleSelection = { id -> multiSelect.toggle(id) },
-                        onOpenPostcard = onOpenPostcard,
-                        onEditPostcard = onEditPostcard,
-                        onDeletePostcard = onDeletePostcard,
-                    )
-                },
-                standardContent = {
-                    PostcardsGridPane(
-                        postcards = postcards,
-                        columnCount = columnCount,
-                        isSelected = { id -> multiSelect.isSelected(id) },
-                        hasSelection = multiSelect.hasSelection,
-                        onToggleSelection = { id -> multiSelect.toggle(id) },
-                        onOpenPostcard = onOpenPostcard,
-                        onEditPostcard = onEditPostcard,
-                        onDeletePostcard = onDeletePostcard,
-                    )
-                },
-            )
         }
     }
 }
@@ -297,9 +310,9 @@ private fun PostcardCard(
         Box(
             modifier = Modifier.fillMaxSize(),
         ) {
-            if (thumbnailUri != null) {
+            Presence(value = thumbnailUri, axis = PresenceAxis.None) { uri ->
                 AsyncImage(
-                    model = thumbnailUri,
+                    model = uri,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),

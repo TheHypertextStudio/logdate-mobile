@@ -30,6 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformSheet
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_export_and_share
@@ -71,6 +74,7 @@ fun ExportSheet(
         onDismiss()
     }
 
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     if (isExpanded) {
         AlertDialog(
             onDismissRequest = onDismissRequest,
@@ -132,81 +136,97 @@ private fun ExportContent(
 ) {
     val state by viewModel.state.collectAsState()
 
-    when (val current = state) {
-        is ExportUiState.Idle,
-        is ExportUiState.Ready,
-        -> {
-            val selectedPreset =
-                (current as? ExportUiState.Ready)?.preset
-                    ?: ExportPreset.STORY
+    ContentSwap(
+        targetState = state,
+        contentAlignment = Alignment.TopCenter,
+        contentKey = { if (it is ExportUiState.Idle) ExportUiState.Ready::class else it::class },
+    ) { current ->
+        when (current) {
+            is ExportUiState.Idle,
+            is ExportUiState.Ready,
+            -> {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    val selectedPreset =
+                        (current as? ExportUiState.Ready)?.preset
+                            ?: ExportPreset.STORY
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ExportPreset.entries.forEach { preset ->
-                    FilterChip(
-                        selected = preset == selectedPreset,
-                        onClick = { viewModel.selectPreset(preset) },
-                        label = { Text(preset.label) },
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ExportPreset.entries.forEach { preset ->
+                            FilterChip(
+                                selected = preset == selectedPreset,
+                                onClick = { viewModel.selectPreset(preset) },
+                                label = { Text(preset.label) },
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(24.dp))
+
+                    Button(
+                        onClick = { viewModel.render(document, stickerUriMap) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(Res.string.postcards_export_and_share))
+                    }
+                }
+            }
+
+            is ExportUiState.Rendering -> {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    LoadingIndicator()
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(Res.string.postcards_export_rendering), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+
+            is ExportUiState.Complete -> {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(Res.string.postcards_export_ready), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(16.dp))
+                    Button(
+                        onClick = { onShareResult(current.result.uri) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(UiRes.string.common_share))
+                    }
+                    @StaticBranch(StaticBranchReason.OptionalSlot)
+                    if (onSaveToFiles != null) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = { onSaveToFiles(current.result.uri) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(Res.string.postcards_export_save_to_files))
+                        }
+                    }
+                    @StaticBranch(StaticBranchReason.OptionalSlot)
+                    if (onPrint != null) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = { onPrint(current.result.uri) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(Res.string.postcards_export_print))
+                        }
+                    }
+                }
+            }
+
+            is ExportUiState.Failed -> {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        current.message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
                     )
+                    Spacer(Modifier.height(16.dp))
+                    Button(
+                        onClick = { viewModel.startExport() },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(UiRes.string.common_try_again))
+                    }
                 }
-            }
-
-            Spacer(Modifier.height(24.dp))
-
-            Button(
-                onClick = { viewModel.render(document, stickerUriMap) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(Res.string.postcards_export_and_share))
-            }
-        }
-
-        is ExportUiState.Rendering -> {
-            LoadingIndicator()
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(Res.string.postcards_export_rendering), style = MaterialTheme.typography.bodyMedium)
-        }
-
-        is ExportUiState.Complete -> {
-            Text(stringResource(Res.string.postcards_export_ready), style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = { onShareResult(current.result.uri) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(UiRes.string.common_share))
-            }
-            if (onSaveToFiles != null) {
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = { onSaveToFiles(current.result.uri) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(Res.string.postcards_export_save_to_files))
-                }
-            }
-            if (onPrint != null) {
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = { onPrint(current.result.uri) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(Res.string.postcards_export_print))
-                }
-            }
-        }
-
-        is ExportUiState.Failed -> {
-            Text(
-                current.message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-            Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = { viewModel.startExport() },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(UiRes.string.common_try_again))
             }
         }
     }

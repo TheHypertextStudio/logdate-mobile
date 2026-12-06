@@ -74,6 +74,11 @@ import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.common.CursorType
 import app.logdate.ui.common.TooltipBox
 import app.logdate.ui.common.cursorIcon
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_delete_shortcut
 import logdate.client.feature.postcards.generated.resources.postcards_fullscreen
@@ -311,6 +316,7 @@ fun CanvasEditorScreen(
                         }
                     },
                     standardContent = {
+                        @StaticBranch(StaticBranchReason.LayoutStructure)
                         if (useWideLayout) {
                             // Tablet / landscape: tool rail on left, canvas center, shelf on right
                             Row(modifier = Modifier.fillMaxSize()) {
@@ -436,8 +442,7 @@ private fun CanvasArea(
         ) { tool ->
             when (tool) {
                 CanvasTool.SELECT -> {
-                    val selectedId = state.selectedElementId
-                    if (selectedId != null) {
+                    Presence(value = state.selectedElementId, axis = PresenceAxis.None) { selectedId ->
                         SelectionOverlay(
                             selectedElementId = selectedId,
                             viewportScale = viewportState.scale,
@@ -446,8 +451,6 @@ private fun CanvasArea(
                             onTransformElement = viewModel::transformElement,
                             onDeselect = { viewModel.selectElement(null) },
                         )
-                    } else {
-                        Box(Modifier)
                     }
                 }
 
@@ -569,39 +572,41 @@ private fun EditorTopBar(
     TopAppBar(
         modifier = modifier,
         title = {
-            if (isEditingTitle) {
-                BasicTextField(
-                    state = editableTitle,
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    textStyle =
-                        MaterialTheme.typography.titleMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
-                    decorator = { innerTextField ->
-                        if (editableTitle.text.isEmpty()) {
-                            Text(
-                                untitledLabel,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        innerTextField()
-                    },
-                )
-            } else {
-                Text(
-                    text = title.ifEmpty { untitledLabel },
-                    style = MaterialTheme.typography.titleMedium,
-                    color =
-                        if (title.isEmpty()) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
+            ContentSwap(targetState = isEditingTitle) { editing ->
+                if (editing) {
+                    BasicTextField(
+                        state = editableTitle,
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        textStyle =
+                            MaterialTheme.typography.titleMedium.copy(
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+                        decorator = { innerTextField ->
+                            Presence(visible = editableTitle.text.isEmpty(), axis = PresenceAxis.None) {
+                                Text(
+                                    untitledLabel,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            innerTextField()
                         },
-                    modifier = Modifier.clickable { isEditingTitle = true },
-                )
+                    )
+                } else {
+                    Text(
+                        text = title.ifEmpty { untitledLabel },
+                        style = MaterialTheme.typography.titleMedium,
+                        color =
+                            if (title.isEmpty()) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                        modifier = Modifier.clickable { isEditingTitle = true },
+                    )
+                }
             }
         },
         navigationIcon = {
@@ -628,7 +633,7 @@ private fun EditorTopBar(
                     Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(Res.string.postcards_redo))
                 }
             }
-            if (hasSelection) {
+            Presence(visible = hasSelection, axis = PresenceAxis.Horizontal) {
                 TooltipBox(
                     positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
                     tooltip = { PlainTooltip { Text(stringResource(Res.string.postcards_delete_shortcut)) } },
@@ -639,6 +644,7 @@ private fun EditorTopBar(
                     }
                 }
             }
+            @StaticBranch(StaticBranchReason.OptionalSlot)
             if (onToggleFullscreen != null) {
                 TooltipBox(
                     positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
