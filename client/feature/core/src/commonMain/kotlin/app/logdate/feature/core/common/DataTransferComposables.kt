@@ -54,6 +54,10 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import app.logdate.ui.common.Dialog
 import app.logdate.ui.common.MaterialCard
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.PlatformSheet
 import app.logdate.ui.theme.Spacing
@@ -83,7 +87,9 @@ internal fun DataTransferModal(
     // that composes after it; the real dialog and sheet live in their own windows.
     val previewOverlay = if (LocalInspectionMode.current) Modifier.zIndex(1f) else Modifier
     BoxWithConstraints(Modifier.fillMaxSize().then(previewOverlay)) {
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         if (maxWidth >= 840.dp && maxHeight >= 600.dp) {
+            @StaticBranch(StaticBranchReason.Inspection)
             if (LocalInspectionMode.current) {
                 Box(
                     modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)),
@@ -152,7 +158,7 @@ internal fun DataTransferSheetScrollContent(
                         .then(if (footer == null) Modifier.navigationBarsPadding() else Modifier),
                 content = content,
             )
-            if (footer != null) {
+            Presence(value = footer) { shownFooter ->
                 Column(
                     modifier =
                         Modifier
@@ -161,7 +167,7 @@ internal fun DataTransferSheetScrollContent(
                             .padding(top = Spacing.md, bottom = Spacing.md)
                             .navigationBarsPadding(),
                 ) {
-                    footer()
+                    shownFooter()
                 }
             }
         }
@@ -298,17 +304,23 @@ internal fun DataTransferArchiveSummary(
     fileDetails: String?,
     countsSummary: String?,
     modifier: Modifier = Modifier,
-    contained: Boolean = false,
 ) {
-    if (contained) {
-        MaterialCard(
-            modifier = modifier,
-            contentPadding = Spacing.md,
-        ) {
-            ArchiveSummaryText(fileName, fileDetails, countsSummary)
-        }
-    } else {
-        ArchiveSummaryText(fileName, fileDetails, countsSummary, modifier)
+    ArchiveSummaryText(fileName, fileDetails, countsSummary, modifier)
+}
+
+/** [DataTransferArchiveSummary] contained in a card, for an archive shown among other options. */
+@Composable
+internal fun DataTransferArchiveSummaryCard(
+    fileName: String,
+    fileDetails: String?,
+    countsSummary: String?,
+    modifier: Modifier = Modifier,
+) {
+    MaterialCard(
+        modifier = modifier,
+        contentPadding = Spacing.md,
+    ) {
+        ArchiveSummaryText(fileName, fileDetails, countsSummary)
     }
 }
 
@@ -321,22 +333,22 @@ private fun ArchiveSummaryText(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
     ) {
         Text(
             text = fileName,
             style = MaterialTheme.typography.titleSmall,
         )
-        if (fileDetails != null) {
+        Presence(value = fileDetails) { details ->
             Text(
-                text = fileDetails,
+                text = details,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (countsSummary != null) {
+        Presence(value = countsSummary) { counts ->
             Text(
-                text = countsSummary,
+                text = counts,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -432,22 +444,24 @@ internal fun OperationFailureCard(
 
             Spacer(modifier = Modifier.height(Spacing.md))
 
-            if (onContactSupport != null) {
-                TextButton(
-                    onClick = onContactSupport,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),
-                    contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        Icons.Rounded.SupportAgent,
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.IconSize),
-                    )
-                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                    Text(stringResource(Res.string.feedback_contact_support))
+            Presence(value = onContactSupport) { contactSupport ->
+                Column {
+                    TextButton(
+                        onClick = contactSupport,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),
+                        contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
+                        Icon(
+                            Icons.Rounded.SupportAgent,
+                            contentDescription = null,
+                            modifier = Modifier.size(ButtonDefaults.IconSize),
+                        )
+                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                        Text(stringResource(Res.string.feedback_contact_support))
+                    }
+                    Spacer(modifier = Modifier.height(Spacing.sm))
                 }
-                Spacer(modifier = Modifier.height(Spacing.sm))
             }
 
             Row(
