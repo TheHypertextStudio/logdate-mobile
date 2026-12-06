@@ -40,6 +40,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.search.SearchContentType
 import app.logdate.ui.common.focusableWithRing
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.PanelGroup
 import logdate.client.feature.search.generated.resources.Res
@@ -100,6 +104,7 @@ fun SearchNarrowing(
                 onToggleType(option.value)
             }
         }
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     when (layout) {
         SearchNarrowingLayout.Panel -> NarrowingPanel(options, people, places, types, onToggleYear, onClear, modifier)
         SearchNarrowingLayout.Row -> NarrowingRow(options, people + places + types, onToggleYear, onClear, modifier)
@@ -125,23 +130,23 @@ private fun NarrowingPanel(
     modifier: Modifier,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         modifier =
             modifier
                 .testTag(SEARCH_NARROWING_TAG)
                 .verticalScroll(rememberScrollState())
                 .padding(Spacing.lg),
     ) {
-        if (options.years.isNotEmpty()) {
+        Presence(value = options.years.takeIf { it.isNotEmpty() }) { years ->
             PanelGroup(Modifier.fillMaxWidth()) {
                 GroupHeading(stringResource(Res.string.search_narrowing_when))
-                SearchTimeStrip(options.years, onToggleYear)
+                SearchTimeStrip(years, onToggleYear)
             }
         }
         ChipGroup(stringResource(Res.string.search_narrowing_people), people)
         ChipGroup(stringResource(Res.string.search_narrowing_places), places)
         ChipGroup(stringResource(Res.string.search_narrowing_types), types)
-        if (options.anyChosen) {
+        Presence(visible = options.anyChosen) {
             TextButton(
                 onClick = onClear,
                 contentPadding = PaddingValues(start = 0.dp, end = Spacing.md),
@@ -180,10 +185,10 @@ private fun NarrowingRow(
     onClear: () -> Unit,
     modifier: Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = modifier.testTag(SEARCH_NARROWING_TAG)) {
-        if (options.years.isNotEmpty()) {
+    Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm), modifier = modifier.testTag(SEARCH_NARROWING_TAG)) {
+        Presence(value = options.years.takeIf { it.isNotEmpty() }) { years ->
             PanelGroup(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg)) {
-                SearchTimeStrip(options.years, onToggleYear)
+                SearchTimeStrip(years, onToggleYear)
             }
         }
         LazyRow(

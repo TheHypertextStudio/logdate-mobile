@@ -49,6 +49,8 @@ import app.logdate.client.repository.search.SearchResultKey
 import app.logdate.client.repository.search.key
 import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.focusableWithRing
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.search.rememberSearchHighlightStyle
 import app.logdate.ui.search.toUniversalSearchResultUiState
 import app.logdate.ui.theme.Spacing
@@ -317,10 +319,17 @@ internal fun Cover(
         modifier = if (journal) Modifier.size(width = size * 0.75f, height = size) else Modifier.size(size),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            if (uri != null) {
-                AsyncImage(model = uri, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            } else {
-                Icon(imageVector = icon, contentDescription = label)
+            ContentSwap(targetState = uri, contentAlignment = Alignment.Center, label = "SearchCover") { shownUri ->
+                if (shownUri != null) {
+                    AsyncImage(
+                        model = shownUri,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(imageVector = icon, contentDescription = label)
+                }
             }
         }
     }
@@ -391,12 +400,12 @@ private fun DayCard(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier.focusableWithRing().combinedClickable(onClick = { onOpenDay(day.results.first()) }),
         )
-        if (thumbnails.isNotEmpty()) {
+        Presence(value = thumbnails.takeIf { it.isNotEmpty() }) { shownThumbnails ->
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs),
             ) {
-                thumbnails.forEach { result -> DayThumbnail(result, details[result.key], onResultClick, onResultLongClick) }
+                shownThumbnails.forEach { result -> DayThumbnail(result, details[result.key], onResultClick, onResultLongClick) }
             }
         }
         lines.take(MAX_LINES_PER_DAY).forEach { result ->
@@ -409,7 +418,7 @@ private fun DayCard(
                 onResultLongClick,
             )
         }
-        if (lines.size > MAX_LINES_PER_DAY) {
+        Presence(visible = lines.size > MAX_LINES_PER_DAY) {
             TextButton(onClick = { onOpenDay(day.results.first()) }, modifier = Modifier.padding(start = Spacing.sm)) {
                 Text(stringResource(Res.string.search_more_in_day, lines.size - MAX_LINES_PER_DAY))
             }

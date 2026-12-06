@@ -79,6 +79,10 @@ import app.logdate.client.repository.search.key
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.handwritingDelegate
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.PlatformSheet
 import app.logdate.ui.platform.plainTextClipEntry
@@ -311,7 +315,7 @@ fun SearchScreenContent(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         onKeyboardAction = { onCommitSearch() },
                         trailingIcon = {
-                            if (textFieldState.text.isNotEmpty()) {
+                            Presence(visible = textFieldState.text.isNotEmpty(), axis = PresenceAxis.None) {
                                 IconButton(onClick = { textFieldState.clearText() }) {
                                     Icon(
                                         painter = PlatformIcons.close(),
@@ -412,106 +416,118 @@ private fun SearchBodyContent(
     placeMap: (@Composable (String, Double, Double, Modifier) -> Unit)?,
     loadPreview: suspend (SearchResultKey) -> SearchResultPreview?,
 ) {
-    if (adaptive && searchState is SearchScreenState.Results) {
-        AdaptiveSearchBody(
-            results = searchState.results,
-            details = resultDetails,
-            narrowing = narrowingOptions,
-            actions =
-                AdaptiveSearchActions(
-                    onResultClick = { result ->
-                        onCommitSearch()
-                        onResultClick(result)
-                    },
-                    onResultLongClick = onLongClickResult,
-                    onOpenDay = onOpenDay,
-                    onToggleType = onToggleType,
-                    onTogglePerson = onTogglePerson,
-                    onTogglePlace = onTogglePlace,
-                    onToggleYear = onToggleYear,
-                    onClearNarrowing = onClearFilters,
-                ),
-            dayPreview = dayPreview,
-            placeMap = placeMap,
-            loadPreview = loadPreview,
-        )
-        return
-    }
-    FoldableBookLayout(
+    val adaptiveResults = (searchState as? SearchScreenState.Results)?.takeIf { adaptive }
+    ContentSwap(
+        targetState = adaptiveResults,
         modifier = Modifier.fillMaxSize(),
-        minPaneWidth = 320.dp,
-        startPane = {
-            if (adaptive) {
-                SearchNarrowing(
-                    options = narrowingOptions,
-                    layout = SearchNarrowingLayout.Panel,
-                    onToggleType = onToggleType,
-                    onTogglePerson = onTogglePerson,
-                    onTogglePlace = onTogglePlace,
-                    onToggleYear = onToggleYear,
-                    onClear = onClearFilters,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                SearchContextPane(
-                    searchState = searchState,
-                    filters = filters,
-                    onToggleType = onToggleType,
-                    onSetDateRange = onSetDateRange,
-                    onClearFilters = onClearFilters,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        },
-        endPane = {
-            SearchStateContent(
-                searchState = searchState,
-                filters = filters,
-                onQueryChange = onQueryChange,
-                onCommitSearch = onCommitSearch,
-                onClearFilters = onClearFilters,
-                onRemoveRecent = onRemoveRecent,
-                onClearAllRecents = onClearAllRecents,
-                onResultClick = onResultClick,
-                onLongClickResult = onLongClickResult,
-                resultDetails = resultDetails,
-            )
-        },
-        standardContent = {
-            Column(modifier = Modifier.fillMaxSize()) {
-                if (adaptive) {
-                    SearchNarrowing(
-                        options = narrowingOptions,
-                        layout = SearchNarrowingLayout.Row,
+        contentKey = { it != null },
+        label = "SearchBody",
+    ) { results ->
+        if (results != null) {
+            AdaptiveSearchBody(
+                results = results.results,
+                details = resultDetails,
+                narrowing = narrowingOptions,
+                actions =
+                    AdaptiveSearchActions(
+                        onResultClick = { result ->
+                            onCommitSearch()
+                            onResultClick(result)
+                        },
+                        onResultLongClick = onLongClickResult,
+                        onOpenDay = onOpenDay,
                         onToggleType = onToggleType,
                         onTogglePerson = onTogglePerson,
                         onTogglePlace = onTogglePlace,
                         onToggleYear = onToggleYear,
-                        onClear = onClearFilters,
-                    )
-                } else {
-                    FilterChipRow(
+                        onClearNarrowing = onClearFilters,
+                    ),
+                dayPreview = dayPreview,
+                placeMap = placeMap,
+                loadPreview = loadPreview,
+            )
+        } else {
+            FoldableBookLayout(
+                modifier = Modifier.fillMaxSize(),
+                minPaneWidth = 320.dp,
+                startPane = {
+                    ContentSwap(targetState = adaptive, modifier = Modifier.fillMaxSize(), label = "SearchContextPane") { narrowing ->
+                        if (narrowing) {
+                            SearchNarrowing(
+                                options = narrowingOptions,
+                                layout = SearchNarrowingLayout.Panel,
+                                onToggleType = onToggleType,
+                                onTogglePerson = onTogglePerson,
+                                onTogglePlace = onTogglePlace,
+                                onToggleYear = onToggleYear,
+                                onClear = onClearFilters,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            SearchContextPane(
+                                searchState = searchState,
+                                filters = filters,
+                                onToggleType = onToggleType,
+                                onSetDateRange = onSetDateRange,
+                                onClearFilters = onClearFilters,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
+                },
+                endPane = {
+                    SearchStateContent(
+                        searchState = searchState,
                         filters = filters,
-                        onToggleType = onToggleType,
-                        onSetDateRange = onSetDateRange,
+                        onQueryChange = onQueryChange,
+                        onCommitSearch = onCommitSearch,
                         onClearFilters = onClearFilters,
+                        onRemoveRecent = onRemoveRecent,
+                        onClearAllRecents = onClearAllRecents,
+                        onResultClick = onResultClick,
+                        onLongClickResult = onLongClickResult,
+                        resultDetails = resultDetails,
                     )
-                }
-                SearchStateContent(
-                    searchState = searchState,
-                    filters = filters,
-                    onQueryChange = onQueryChange,
-                    onCommitSearch = onCommitSearch,
-                    onClearFilters = onClearFilters,
-                    onRemoveRecent = onRemoveRecent,
-                    onClearAllRecents = onClearAllRecents,
-                    onResultClick = onResultClick,
-                    onLongClickResult = onLongClickResult,
-                    resultDetails = resultDetails,
-                )
-            }
-        },
-    )
+                },
+                standardContent = {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        ContentSwap(targetState = adaptive, label = "SearchFilterRow") { narrowing ->
+                            if (narrowing) {
+                                SearchNarrowing(
+                                    options = narrowingOptions,
+                                    layout = SearchNarrowingLayout.Row,
+                                    onToggleType = onToggleType,
+                                    onTogglePerson = onTogglePerson,
+                                    onTogglePlace = onTogglePlace,
+                                    onToggleYear = onToggleYear,
+                                    onClear = onClearFilters,
+                                )
+                            } else {
+                                FilterChipRow(
+                                    filters = filters,
+                                    onToggleType = onToggleType,
+                                    onSetDateRange = onSetDateRange,
+                                    onClearFilters = onClearFilters,
+                                )
+                            }
+                        }
+                        SearchStateContent(
+                            searchState = searchState,
+                            filters = filters,
+                            onQueryChange = onQueryChange,
+                            onCommitSearch = onCommitSearch,
+                            onClearFilters = onClearFilters,
+                            onRemoveRecent = onRemoveRecent,
+                            onClearAllRecents = onClearAllRecents,
+                            onResultClick = onResultClick,
+                            onLongClickResult = onLongClickResult,
+                            resultDetails = resultDetails,
+                        )
+                    }
+                },
+            )
+        }
+    }
 }
 
 @Composable
@@ -573,106 +589,113 @@ private fun SearchStateContent(
     onLongClickResult: (SearchResult) -> Unit,
     resultDetails: Map<SearchResultKey, SearchResultDetail>,
 ) {
-    when (searchState) {
-        is SearchScreenState.Idle -> {
-            RecentSearchesList(
-                recentSearches = searchState.recentSearches,
-                onSelectRecent = { query -> onQueryChange(query) },
-                onRemoveRecent = onRemoveRecent,
-                onClearAllRecents = onClearAllRecents,
-            )
-        }
-
-        is SearchScreenState.Searching -> {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-                modifier = Modifier.fillMaxSize().padding(top = Spacing.xxl),
-            ) {
-                LoadingIndicator()
-                Text(
-                    text = stringResource(Res.string.searching_entries),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    ContentSwap(
+        targetState = searchState,
+        modifier = Modifier.fillMaxSize(),
+        contentKey = { it::class },
+        label = "SearchState",
+    ) { state ->
+        when (state) {
+            is SearchScreenState.Idle -> {
+                RecentSearchesList(
+                    recentSearches = state.recentSearches,
+                    onSelectRecent = { query -> onQueryChange(query) },
+                    onRemoveRecent = onRemoveRecent,
+                    onClearAllRecents = onClearAllRecents,
                 )
             }
-        }
 
-        is SearchScreenState.Empty -> {
-            val anyFilterActive =
-                filters.contentTypes != null || filters.dateRange != DateRangeFilter.AllTime
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg, Alignment.Top),
-                modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.lg).padding(top = Spacing.xxl),
-            ) {
-                Text(
-                    text = stringResource(Res.string.search_no_results, searchState.query),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (anyFilterActive) {
-                    AssistChip(
-                        onClick = onClearFilters,
-                        label = { Text(stringResource(Res.string.search_empty_clear_filters)) },
-                        leadingIcon = {
-                            Icon(
-                                painter = PlatformIcons.filterOff(),
-                                contentDescription = null,
-                                modifier = Modifier.size(AssistChipDefaults.IconSize),
-                            )
-                        },
+            is SearchScreenState.Searching -> {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                    modifier = Modifier.fillMaxSize().padding(top = Spacing.xxl),
+                ) {
+                    LoadingIndicator()
+                    Text(
+                        text = stringResource(Res.string.searching_entries),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-        }
 
-        is SearchScreenState.Results -> {
-            val highlightStyle = rememberSearchHighlightStyle()
-            val groupedRows =
-                remember(searchState.results, highlightStyle) {
-                    sectionSearchResults(searchState.results).map { (section, items) ->
-                        section to
-                            items.map { result ->
-                                SearchResultRow(
-                                    result = result,
-                                    uiState = result.toUniversalSearchResultUiState(highlightStyle),
+            is SearchScreenState.Empty -> {
+                val anyFilterActive =
+                    filters.contentTypes != null || filters.dateRange != DateRangeFilter.AllTime
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg, Alignment.Top),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.lg).padding(top = Spacing.xxl),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.search_no_results, state.query),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Presence(visible = anyFilterActive) {
+                        AssistChip(
+                            onClick = onClearFilters,
+                            label = { Text(stringResource(Res.string.search_empty_clear_filters)) },
+                            leadingIcon = {
+                                Icon(
+                                    painter = PlatformIcons.filterOff(),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(AssistChipDefaults.IconSize),
                                 )
-                            }
+                            },
+                        )
                     }
                 }
-            // Cap reading width on tablets / desktop / unfolded foldables so result rows stay
-            // scannable instead of stretching to a 1200dp line. Phones at compact width fall
-            // under the cap and use the full screen.
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                LazyColumn(
-                    contentPadding = PaddingValues(bottom = Spacing.lg),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = SearchBarMaxWidth),
-                ) {
-                    groupedRows.forEach { (section, sectionRows) ->
-                        stickyHeader(key = "header_${section.name}") {
-                            SectionHeader(section)
+            }
+
+            is SearchScreenState.Results -> {
+                val highlightStyle = rememberSearchHighlightStyle()
+                val groupedRows =
+                    remember(state.results, highlightStyle) {
+                        sectionSearchResults(state.results).map { (section, items) ->
+                            section to
+                                items.map { result ->
+                                    SearchResultRow(
+                                        result = result,
+                                        uiState = result.toUniversalSearchResultUiState(highlightStyle),
+                                    )
+                                }
                         }
-                        items(
-                            items = sectionRows,
-                            key = { it.uiState.id },
-                        ) { resultRow ->
-                            SearchResultListItem(
-                                state = resultRow.uiState,
-                                result = resultRow.result,
-                                detail = resultDetails[resultRow.result.key],
-                                onClick = {
-                                    onCommitSearch()
-                                    onResultClick(resultRow.result)
-                                },
-                                onLongClick = { onLongClickResult(resultRow.result) },
-                            )
+                    }
+                // Cap reading width on tablets / desktop / unfolded foldables so result rows stay
+                // scannable instead of stretching to a 1200dp line. Phones at compact width fall
+                // under the cap and use the full screen.
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    LazyColumn(
+                        contentPadding = PaddingValues(bottom = Spacing.lg),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = SearchBarMaxWidth),
+                    ) {
+                        groupedRows.forEach { (section, sectionRows) ->
+                            stickyHeader(key = "header_${section.name}") {
+                                SectionHeader(section)
+                            }
+                            items(
+                                items = sectionRows,
+                                key = { it.uiState.id },
+                            ) { resultRow ->
+                                SearchResultListItem(
+                                    state = resultRow.uiState,
+                                    result = resultRow.result,
+                                    detail = resultDetails[resultRow.result.key],
+                                    onClick = {
+                                        onCommitSearch()
+                                        onResultClick(resultRow.result)
+                                    },
+                                    onLongClick = { onLongClickResult(resultRow.result) },
+                                )
+                            }
                         }
                     }
                 }
@@ -720,7 +743,7 @@ private fun ResultActionsSheet(
                 },
                 modifier = Modifier.clickable { onOpenDay() },
             )
-            if (result.content.isNotBlank()) {
+            Presence(visible = result.content.isNotBlank()) {
                 ClassicListItem(
                     headlineContent = { Text(stringResource(Res.string.search_action_copy_text)) },
                     leadingContent = {
@@ -729,13 +752,13 @@ private fun ResultActionsSheet(
                     modifier = Modifier.clickable { onCopyText() },
                 )
             }
-            if (onShare != null) {
+            Presence(value = onShare) { share ->
                 ClassicListItem(
                     headlineContent = { Text(stringResource(Res.string.search_action_share)) },
                     leadingContent = {
                         Icon(painter = PlatformIcons.share(), contentDescription = null)
                     },
-                    modifier = Modifier.clickable { onShare() },
+                    modifier = Modifier.clickable { share() },
                 )
             }
         }
@@ -874,62 +897,64 @@ private fun RecentSearchesList(
     onRemoveRecent: (String) -> Unit,
     onClearAllRecents: () -> Unit,
 ) {
-    if (recentSearches.isEmpty()) {
-        Box(
-            contentAlignment = Alignment.TopCenter,
-            modifier = Modifier.fillMaxSize().padding(top = Spacing.xxl),
-        ) {
-            Text(
-                text = stringResource(Res.string.search_for_entries),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    } else {
-        LazyColumn(modifier = Modifier.fillMaxWidth()) {
-            item(key = "recents_clear_all") {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth().height(40.dp).padding(start = Spacing.lg, end = Spacing.sm),
-                ) {
-                    Text(
-                        text = stringResource(Res.string.search_recent_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    TextButton(onClick = onClearAllRecents) {
-                        Text(stringResource(Res.string.search_recent_clear_all))
+    ContentSwap(targetState = recentSearches, contentKey = { it.isEmpty() }, label = "RecentSearches") { recents ->
+        if (recents.isEmpty()) {
+            Box(
+                contentAlignment = Alignment.TopCenter,
+                modifier = Modifier.fillMaxSize().padding(top = Spacing.xxl),
+            ) {
+                Text(
+                    text = stringResource(Res.string.search_for_entries),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                item(key = "recents_clear_all") {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth().height(40.dp).padding(start = Spacing.lg, end = Spacing.sm),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.search_recent_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        TextButton(onClick = onClearAllRecents) {
+                            Text(stringResource(Res.string.search_recent_clear_all))
+                        }
                     }
                 }
-            }
-            items(items = recentSearches, key = { "recent_$it" }) { query ->
-                ClassicListItem(
-                    headlineContent = { Text(query) },
-                    leadingContent = {
-                        Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            shape = CircleShape,
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(painter = PlatformIcons.history(), contentDescription = null)
+                items(items = recents, key = { "recent_$it" }) { query ->
+                    ClassicListItem(
+                        headlineContent = { Text(query) },
+                        leadingContent = {
+                            Surface(
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                shape = CircleShape,
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(painter = PlatformIcons.history(), contentDescription = null)
+                                }
                             }
-                        }
-                    },
-                    trailingContent = {
-                        IconButton(onClick = { onRemoveRecent(query) }) {
-                            Icon(
-                                painter = PlatformIcons.close(),
-                                contentDescription =
-                                    stringResource(Res.string.search_recent_remove),
-                            )
-                        }
-                    },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickable { onSelectRecent(query) },
-                )
+                        },
+                        trailingContent = {
+                            IconButton(onClick = { onRemoveRecent(query) }) {
+                                Icon(
+                                    painter = PlatformIcons.close(),
+                                    contentDescription =
+                                        stringResource(Res.string.search_recent_remove),
+                                )
+                            }
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        modifier = Modifier.clickable { onSelectRecent(query) },
+                    )
+                }
             }
         }
     }
