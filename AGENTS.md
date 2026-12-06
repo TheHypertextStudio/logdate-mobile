@@ -313,6 +313,16 @@ both minimum widths and a useful dominant visual area; medium portrait should us
 supporting sheet rather than forcing two narrow columns. Grid/media sizes respond to panel-local
 bounds. Preserve each destination's established browsing and playback interactions while migrating framing.
 
+## Compose visibility contract
+
+UI never appears, disappears, or swaps on a single frame. A bare `if`, `when`, or `?.let` that emits UI is
+banned in every client and app source set; `checkComposeVisibilityContract` fails CI on it. Use `Presence`
+(show/hide, or show while a value exists) and `ContentSwap` (replace) from `client/ui/.../motion`, and
+`PresenceArrangement.spacedBy` in a spaced row or column that holds them. Dialogs, sheets, and popups keep
+plain branches because their window animates itself. `@StaticBranch(reason)` is only for inputs that cannot
+change on screen, and `config/compose/static-branch-budget.txt` caps it. Read
+[Compose visibility](docs/reference/standards/compose-visibility.md) before adding UI state.
+
 ## Settings UI contract
 
 Before changing settings UI, read [Settings UI composition](docs/reference/standards/settings-ui.md)

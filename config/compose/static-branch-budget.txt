@@ -1,0 +1,9 @@
+# How many branches may skip Presence/ContentSwap through @StaticBranch, per reason.
+# checkComposeVisibilityContract fails when a reason is used more often than this.
+# Raising a number is a reviewed decision: say in the pull request why the new branch can never change on screen.
+# Lower a number whenever a branch is converted, so the budget never hides new exemptions.
+OptionalSlot | 52
+Platform | 18
+Inspection | 14
+Navigation | 2
+LayoutStructure | 62
