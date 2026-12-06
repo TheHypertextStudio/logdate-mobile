@@ -68,6 +68,19 @@ class UiFlowRecordingTest {
             hold(2_000)
         }
 
+    /** Opens a new entry and leaves its empty first block with Back, the transition that used to vanish in one frame. */
+    @Test(timeout = 120_000)
+    fun flowEmptyBlock() =
+        record("empty_block") {
+            create().click()
+            await(By.clazz("android.widget.EditText"), "the entry text field")
+            hold(2_000)
+            device.pressBack()
+            hold(2_500)
+            device.pressBack()
+            hold(2_000)
+        }
+
     @Test(timeout = 120_000)
     fun flowTimelineBrowse() =
         record("timeline_browse") {
