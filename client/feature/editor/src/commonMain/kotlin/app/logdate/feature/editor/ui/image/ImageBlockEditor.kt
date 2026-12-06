@@ -26,6 +26,10 @@ import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.MarkdownText
 import app.logdate.ui.common.parseMarkdownDocument
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.notes.NoteMediaImage
 import app.logdate.ui.notes.NoteMediaKind
 import logdate.client.feature.editor.generated.resources.Res
@@ -55,79 +59,87 @@ fun ImageBlockEditor(
     modifier: Modifier = Modifier,
     isExpanded: Boolean = true,
 ) {
-    val hasExistingImage = block.uri != null
     var photoRatio by remember(block.uri) { mutableFloatStateOf(4f / 3f) }
     val intrinsic = previewImagePainter?.intrinsicSize
     val painterRatio = intrinsic?.let { it.width / it.height }
     val aspectRatio = painterRatio?.takeIf { it.isFinite() && it > 0f } ?: photoRatio
 
-    if (hasExistingImage) {
-        if (isExpanded) {
-            PhotoEditorLayout(
-                aspectRatio = aspectRatio,
-                framed = block.presentation == PhotoPresentation.Framed,
-                modifier = modifier,
-                preview = {
-                    Box(Modifier.fillMaxSize()) {
-                        ImageBlockPreview(
-                            block,
-                            previewImagePainter,
-                            ContentScale.Fit,
-                            Modifier.fillMaxSize(),
-                            onAspectRatioLoaded = { photoRatio = it },
-                        )
-                        PhotoActionsMenu(block, onBlockUpdated, onDeleteRequested, Modifier.align(Alignment.TopEnd))
-                    }
-                },
-                editor = { PhotoEditingControls(block, onBlockUpdated) },
-            )
-        } else {
-            Box(modifier = modifier.fillMaxWidth()) {
-                if (block.presentation == PhotoPresentation.Framed) {
-                    Column(Modifier.fillMaxWidth().background(Color.White).padding(12.dp)) {
-                        ImageBlockPreview(
-                            block,
-                            previewImagePainter,
-                            ContentScale.Fit,
-                            Modifier.fillMaxWidth(),
-                            wrapToImage = true,
-                        )
-                        if (block.caption.isNotBlank()) {
-                            MarkdownText(
-                                block.caption,
-                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.Black),
-                                modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
-                            )
-                        }
-                    }
+    // An empty photo block offers the picker; a chosen photo replaces it through the shared swap.
+    ContentSwap(targetState = block, contentKey = { it.uri != null }) { image ->
+        if (image.uri != null) {
+            ContentSwap(targetState = isExpanded) { editing ->
+                if (editing) {
+                    PhotoEditorLayout(
+                        aspectRatio = aspectRatio,
+                        framed = image.presentation == PhotoPresentation.Framed,
+                        modifier = modifier,
+                        preview = {
+                            Box(Modifier.fillMaxSize()) {
+                                ImageBlockPreview(
+                                    image,
+                                    previewImagePainter,
+                                    ContentScale.Fit,
+                                    Modifier.fillMaxSize(),
+                                    onAspectRatioLoaded = { photoRatio = it },
+                                )
+                                PhotoActionsMenu(image, onBlockUpdated, onDeleteRequested, Modifier.align(Alignment.TopEnd))
+                            }
+                        },
+                        editor = { PhotoEditingControls(image, onBlockUpdated) },
+                    )
                 } else {
-                    ImageBlockPreview(
-                        block,
-                        previewImagePainter,
-                        ContentScale.Fit,
-                        Modifier.fillMaxWidth(),
-                        wrapToImage = true,
-                    )
-                    MediaOverlayCaptionArea(
-                        caption = block.caption,
-                        onCaptionChanged = { onBlockUpdated(block.copy(caption = it)) },
-                        modifier = Modifier.align(Alignment.BottomStart),
-                    )
+                    Box(modifier = modifier.fillMaxWidth()) {
+                        ContentSwap(targetState = image, contentKey = { it.presentation == PhotoPresentation.Framed }) { shown ->
+                            if (shown.presentation == PhotoPresentation.Framed) {
+                                Column(Modifier.fillMaxWidth().background(Color.White).padding(12.dp)) {
+                                    ImageBlockPreview(
+                                        shown,
+                                        previewImagePainter,
+                                        ContentScale.Fit,
+                                        Modifier.fillMaxWidth(),
+                                        wrapToImage = true,
+                                    )
+                                    Presence(value = shown.caption.takeIf { it.isNotBlank() }) { caption ->
+                                        MarkdownText(
+                                            caption,
+                                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.Black),
+                                            modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
+                                        )
+                                    }
+                                }
+                            } else {
+                                Box(Modifier.fillMaxWidth()) {
+                                    ImageBlockPreview(
+                                        shown,
+                                        previewImagePainter,
+                                        ContentScale.Fit,
+                                        Modifier.fillMaxWidth(),
+                                        wrapToImage = true,
+                                    )
+                                    MediaOverlayCaptionArea(
+                                        caption = shown.caption,
+                                        onCaptionChanged = { onBlockUpdated(shown.copy(caption = it)) },
+                                        modifier = Modifier.align(Alignment.BottomStart),
+                                    )
+                                }
+                            }
+                        }
+                        DeleteMediaButton(
+                            onClick = onDeleteRequested,
+                            contentDescription = stringResource(Res.string.delete_image),
+                            modifier = Modifier.align(Alignment.TopEnd),
+                        )
+                    }
                 }
-                DeleteMediaButton(
-                    onClick = onDeleteRequested,
-                    contentDescription = stringResource(Res.string.delete_image),
-                    modifier = Modifier.align(Alignment.TopEnd),
-                )
             }
+        } else {
+            ImagePickerContent(
+                onImageSelected = { uri ->
+                    onBlockUpdated(image.copy(uri = uri))
+                },
+                modifier = modifier.fillMaxSize(),
+            )
         }
-    } else {
-        ImagePickerContent(
-            onImageSelected = { uri ->
-                onBlockUpdated(block.copy(uri = uri))
-            },
-            modifier = modifier.fillMaxSize(),
-        )
     }
 }
 
@@ -153,26 +165,30 @@ internal fun ImageBlockPreview(
     // collapsing to nothing.
     val wrapRatio = if (ratio.isFinite() && ratio > 0f) ratio else LOADING_RATIO
     val imageModifier = if (wrapToImage) modifier.aspectRatio(wrapRatio) else modifier
+    // A painter is only supplied by previews and tests, and never changes on screen.
+    @StaticBranch(StaticBranchReason.OptionalSlot)
     if (painter != null) {
         Image(painter, description, imageModifier, contentScale = contentScale)
-    } else if (block.uri != null) {
+    } else {
         // A block with no photo yet (an uncaptured camera block) has nothing to preview; only a
         // chosen photo that can't be read is a failure.
-        NoteMediaImage(
-            mediaRef = block.uri,
-            kind = NoteMediaKind.Photo,
-            contentDescription = description,
-            modifier = imageModifier,
-            contentScale = contentScale,
-            onLoaded = { loaded ->
-                val size = loaded.intrinsicSize
-                val loadedValue = size.width / size.height
-                if (loadedValue.isFinite() && loadedValue > 0f && loadedRatio == 0f) {
-                    loadedRatio = loadedValue
-                    onAspectRatioLoaded(loadedValue)
-                }
-            },
-        )
+        Presence(value = block.uri) { uri ->
+            NoteMediaImage(
+                mediaRef = uri,
+                kind = NoteMediaKind.Photo,
+                contentDescription = description,
+                modifier = imageModifier,
+                contentScale = contentScale,
+                onLoaded = { loaded ->
+                    val size = loaded.intrinsicSize
+                    val loadedValue = size.width / size.height
+                    if (loadedValue.isFinite() && loadedValue > 0f && loadedRatio == 0f) {
+                        loadedRatio = loadedValue
+                        onAspectRatioLoaded(loadedValue)
+                    }
+                },
+            )
+        }
     }
 }
 

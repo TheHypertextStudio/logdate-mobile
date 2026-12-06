@@ -101,6 +101,11 @@ import app.logdate.feature.editor.ui.audio.expansion.ImmersiveSystemBarEffect
 import app.logdate.feature.editor.ui.layout.LocalEntryCreationReserve
 import app.logdate.feature.editor.ui.layout.LocalEntryHeaderReserve
 import app.logdate.ui.adaptive.FoldableTabletopLayout
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import io.github.aakira.napier.Napier
@@ -158,6 +163,7 @@ actual fun CameraCaptureContent(
     remoteControl: CameraRemoteControl,
     initialCaptureMode: CaptureMode,
 ) {
+    @StaticBranch(StaticBranchReason.Inspection)
     if (LocalInspectionMode.current) {
         CameraCapturePreviewContent(
             state = CameraCapturePreviewState.LiveCapture(),
@@ -205,7 +211,6 @@ actual fun CameraCaptureContent(
         )
 
     val hasPermissions = cameraPermissions.allPermissionsGranted
-    if (hasPermissions) ImmersiveSystemBarEffect()
 
     // Every shot goes straight into the entry. The block that receives it offers retake.
     LaunchedEffect(uiState.capturedMediaUri) {
@@ -261,19 +266,22 @@ actual fun CameraCaptureContent(
         }
     }
 
-    if (!hasPermissions) {
-        CameraPermissionRequest(
-            onRequestPermission = { cameraPermissions.launchMultiplePermissionRequest() },
-            modifier = modifier,
-        )
-    } else {
-        InlineCameraCapture(
-            viewModel = viewModel,
-            uiState = uiState,
-            onPrepareCaptureTarget = currentOnPrepareCaptureTarget,
-            onClose = currentOnClose,
-            modifier = modifier,
-        )
+    ContentSwap(targetState = hasPermissions) { granted ->
+        if (!granted) {
+            CameraPermissionRequest(
+                onRequestPermission = { cameraPermissions.launchMultiplePermissionRequest() },
+                modifier = modifier,
+            )
+        } else {
+            ImmersiveSystemBarEffect()
+            InlineCameraCapture(
+                viewModel = viewModel,
+                uiState = uiState,
+                onPrepareCaptureTarget = currentOnPrepareCaptureTarget,
+                onClose = currentOnClose,
+                modifier = modifier,
+            )
+        }
     }
 }
 
@@ -282,6 +290,7 @@ fun CameraCapturePreviewContent(
     state: CameraCapturePreviewState,
     modifier: Modifier = Modifier,
 ) {
+    @StaticBranch(StaticBranchReason.Inspection)
     when (state) {
         CameraCapturePreviewState.PermissionRequired -> {
             CameraPermissionRequest(
@@ -305,6 +314,7 @@ fun CameraCapturePreviewContent(
                     )
                 },
                 leadingControl = {
+                    @StaticBranch(StaticBranchReason.Inspection)
                     if (state.showCameraPicker) {
                         CameraRouteSelector(
                             selection = defaultCameraSelection(CameraFacing.BACK),
@@ -474,6 +484,7 @@ private fun StandardCaptureLayout(
                 topReserve = topReserve,
                 bottomReserve = dockTop,
             )
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         when (fit) {
             is CameraViewfinderFit.Card -> {
                 Box(
@@ -590,18 +601,15 @@ private fun BoxScope.ViewfinderOverlays(
                 .padding(top = topInset + 16.dp),
     )
 
-    if (error != null) {
+    Presence(value = error, modifier = Modifier.align(Alignment.TopCenter), axis = PresenceAxis.None) { message ->
         Surface(
-            modifier =
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = topInset + 56.dp, start = 16.dp, end = 16.dp),
+            modifier = Modifier.padding(top = topInset + 56.dp, start = 16.dp, end = 16.dp),
             shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.errorContainer,
             contentColor = MaterialTheme.colorScheme.onErrorContainer,
         ) {
             Text(
-                text = error,
+                text = message,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -720,6 +728,8 @@ private fun InlineCameraCapture(
 
     var currentZoom by remember { mutableFloatStateOf(1f) }
     var pinchCentroid by remember { mutableStateOf<Offset?>(null) }
+    // Where the zoom readout stays while it fades out after the fingers lift.
+    var pinchAnchor by remember { mutableStateOf(Offset.Zero) }
 
     fun applyZoom(ratio: Float) {
         val requested = ratio.coerceIn(1f, MAX_ZOOM)
@@ -808,7 +818,7 @@ private fun InlineCameraCapture(
                                         val zoom = event.calculateZoom()
                                         if (zoom != 1f) {
                                             applyZoom(currentZoom * zoom)
-                                            pinchCentroid = event.calculateCentroid(useCurrent = true)
+                                            pinchCentroid = event.calculateCentroid(useCurrent = true).also { pinchAnchor = it }
                                             event.changes.forEach { it.consume() }
                                         }
                                     } else if (!pinching) {
@@ -841,8 +851,9 @@ private fun InlineCameraCapture(
                 )
                 CameraPreviewRevealCover(streaming = previewStreaming)
 
-                currentFocusPoint?.let { point ->
-                    Canvas(modifier = Modifier.fillMaxSize()) {
+                // The ring's own alpha and scale animate it in and out; before the first tap there is nothing to draw.
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    currentFocusPoint?.let { point ->
                         val ringSize = 72.dp.toPx() * focusRingScale.value
                         drawCircle(
                             color = focusColor.copy(alpha = focusRingAlpha.value),
@@ -853,17 +864,18 @@ private fun InlineCameraCapture(
                     }
                 }
 
-                pinchCentroid?.let { centroid ->
-                    ZoomReadout(
-                        zoom = currentZoom,
-                        modifier =
-                            Modifier.offset {
-                                IntOffset(
-                                    (centroid.x - 28.dp.toPx()).roundToInt(),
-                                    (centroid.y - 64.dp.toPx()).roundToInt(),
-                                )
-                            },
-                    )
+                Presence(
+                    visible = pinchCentroid != null,
+                    modifier =
+                        Modifier.offset {
+                            IntOffset(
+                                (pinchAnchor.x - 28.dp.toPx()).roundToInt(),
+                                (pinchAnchor.y - 64.dp.toPx()).roundToInt(),
+                            )
+                        },
+                    axis = PresenceAxis.None,
+                ) {
+                    ZoomReadout(zoom = currentZoom)
                 }
 
                 AnimatedVisibility(
@@ -874,18 +886,17 @@ private fun InlineCameraCapture(
                     Box(modifier = Modifier.fillMaxSize().background(Color.White))
                 }
 
-                if (switchOverlayAlpha.value > 0f) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .background(Color.Black.copy(alpha = switchOverlayAlpha.value)),
-                    )
-                }
+                // Its alpha animates the camera switch; at zero it draws nothing.
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = switchOverlayAlpha.value)),
+                )
             }
         },
         leadingControl = {
-            if (sideControls.showCameraPicker) {
+            Presence(visible = sideControls.showCameraPicker, axis = PresenceAxis.None) {
                 CameraRouteSelector(
                     selection = uiState.cameraSelection,
                     onDeviceSelected = { deviceId ->
@@ -899,7 +910,9 @@ private fun InlineCameraCapture(
             }
         },
         trailingControl = {
-            if (sideControls.showFlip) FlipCameraButton(enabled = !uiState.isRecording && !isSwitchingCamera, onFlip = ::flip)
+            Presence(visible = sideControls.showFlip, axis = PresenceAxis.None) {
+                FlipCameraButton(enabled = !uiState.isRecording && !isSwitchingCamera, onFlip = ::flip)
+            }
         },
         shutter = {
             CaptureShutter(

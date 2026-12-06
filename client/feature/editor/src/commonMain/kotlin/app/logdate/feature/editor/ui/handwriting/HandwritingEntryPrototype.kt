@@ -40,6 +40,7 @@ import app.logdate.feature.editor.ui.layout.ImmersiveEditorLayout
 import app.logdate.feature.editor.ui.state.BlocksUiState
 import app.logdate.feature.editor.ui.state.EditorBlockPresentation
 import app.logdate.shared.model.Journal
+import app.logdate.ui.motion.Presence
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.ink_add
 import logdate.client.feature.editor.generated.resources.ink_example_body
@@ -220,7 +221,7 @@ fun HandwritingEntryPrototype(
                                 journalExpanded,
                                 { journalExpanded = it },
                             )
-                            if (!inkPresent) {
+                            Presence(visible = !inkPresent) {
                                 TextButton({
                                     inkPresent = true
                                     selected = InkBlockId

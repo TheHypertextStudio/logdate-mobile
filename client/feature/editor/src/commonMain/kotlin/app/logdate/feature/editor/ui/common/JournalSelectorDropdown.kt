@@ -51,6 +51,8 @@ import app.logdate.feature.editor.ui.layout.LocalEditorIsCompact
 import app.logdate.shared.model.Journal
 import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.content.JournalContentCover
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.PlatformPredictiveBackHandler
 import app.logdate.ui.theme.Spacing
@@ -401,7 +403,7 @@ private fun JournalSelectionText(
             overflow = TextOverflow.Ellipsis,
         )
 
-        if (selectedCount > 1 && !isCompact) {
+        Presence(visible = selectedCount > 1 && !isCompact) {
             Text(
                 text = stringResource(Res.string.journal_selector_selected_count, selectedCount),
                 style = MaterialTheme.typography.bodySmall,
@@ -421,7 +423,7 @@ private fun JournalSelectionText(
 @Composable
 private fun SelectorIndicators(selectedCount: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (selectedCount > 0) {
+        Presence(visible = selectedCount > 0, axis = PresenceAxis.Horizontal) {
             Badge(
                 modifier = Modifier.padding(end = 8.dp),
                 containerColor = MaterialTheme.colorScheme.primary,

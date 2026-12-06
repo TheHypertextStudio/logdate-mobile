@@ -35,6 +35,7 @@ import app.logdate.ui.foldable.calculateFoldableSplitLayout
 import app.logdate.ui.foldable.relativeTo
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.foldable.rememberWindowOrigin
+import app.logdate.ui.motion.ContentSwap
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import logdate.client.feature.editor.generated.resources.Res
@@ -95,29 +96,36 @@ internal fun EarlierDayBrowser(
                 rememberFoldableLayoutInfo().relativeTo(origin),
             ) as? FoldableSplitLayout.Vertical
         Box(Modifier.fillMaxSize().verticalScroll(scroll).testTag("entry_day_browser"), contentAlignment = Alignment.TopCenter) {
-            if (split != null && notes.size > 1) {
-                val midpoint = (notes.size + 1) / 2
-                Row(Modifier.fillMaxWidth()) {
-                    BrowserEntries(
-                        notes.take(midpoint),
-                        Modifier.width(split.leftPane.width),
-                    ) { EarlierDayHeading(Modifier.padding(horizontal = 16.dp)) }
-                    Box(Modifier.width(split.hingeBounds.width))
-                    BrowserEntries(notes.drop(midpoint), Modifier.width(split.rightPane.width)) {
-                        Column(Modifier.heightIn(min = 96.dp).padding(horizontal = 16.dp), verticalArrangement = Arrangement.Center) {
-                            Text(
-                                stringResource(Res.string.entry_page_later_entries),
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
+            ContentSwap(
+                targetState = split?.takeIf { notes.size > 1 },
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter,
+                contentKey = { it != null },
+            ) { book ->
+                if (book != null) {
+                    val midpoint = (notes.size + 1) / 2
+                    Row(Modifier.fillMaxWidth()) {
+                        BrowserEntries(
+                            notes.take(midpoint),
+                            Modifier.width(book.leftPane.width),
+                        ) { EarlierDayHeading(Modifier.padding(horizontal = 16.dp)) }
+                        Box(Modifier.width(book.hingeBounds.width))
+                        BrowserEntries(notes.drop(midpoint), Modifier.width(book.rightPane.width)) {
+                            Column(Modifier.heightIn(min = 96.dp).padding(horizontal = 16.dp), verticalArrangement = Arrangement.Center) {
+                                Text(
+                                    stringResource(Res.string.entry_page_later_entries),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
                         }
                     }
+                } else {
+                    BrowserEntries(
+                        notes,
+                        Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                    ) { EarlierDayHeading(Modifier.padding(horizontal = 16.dp)) }
                 }
-            } else {
-                BrowserEntries(
-                    notes,
-                    Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                ) { EarlierDayHeading(Modifier.padding(horizontal = 16.dp)) }
             }
         }
     }

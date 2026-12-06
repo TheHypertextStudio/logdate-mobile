@@ -41,6 +41,8 @@ import app.logdate.feature.editor.ui.layout.EditorFocus
 import app.logdate.feature.editor.ui.layout.editorFocus
 import app.logdate.feature.editor.ui.state.BlocksUiState
 import app.logdate.ui.creation.LocalEntryCreationOpening
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import kotlin.uuid.Uuid
 
@@ -223,12 +225,11 @@ fun MainEditorContent(
                     },
                 ) { target ->
                     val avs = this
-                    CompositionLocalProvider(LocalAnimatedVisibilityScope provides avs) {
-                        when (target) {
-                            EditorDisplay.Empty -> {
-                                if (overviewContent !=
-                                    null
-                                ) {
+                    when (target) {
+                        EditorDisplay.Empty -> {
+                            CompositionLocalProvider(LocalAnimatedVisibilityScope provides avs) {
+                                @StaticBranch(StaticBranchReason.OptionalSlot)
+                                if (overviewContent != null) {
                                     overviewContent(uiState)
                                 } else {
                                     EditorStartContextLayout(entryContext) { pickerModifier ->
@@ -244,8 +245,10 @@ fun MainEditorContent(
                                     }
                                 }
                             }
+                        }
 
-                            is EditorDisplay.Expanded -> {
+                        is EditorDisplay.Expanded -> {
+                            CompositionLocalProvider(LocalAnimatedVisibilityScope provides avs) {
                                 // Read the live block from uiState rather than the
                                 // transition's target snapshot so that edits (typing)
                                 // are reflected immediately without waiting for the
@@ -255,8 +258,11 @@ fun MainEditorContent(
                                         ?: target.block
                                 FocusedEditorBlockContent(liveBlock, uiState, focusProgress, floatingChrome, sts, avs, onAudioResolverReady)
                             }
+                        }
 
-                            EditorDisplay.List -> {
+                        EditorDisplay.List -> {
+                            CompositionLocalProvider(LocalAnimatedVisibilityScope provides avs) {
+                                @StaticBranch(StaticBranchReason.OptionalSlot)
                                 if (overviewContent != null) {
                                     overviewContent(renderedContent)
                                 } else {
@@ -286,6 +292,7 @@ private fun EditorSharedTransitionContainer(
     content: @Composable SharedTransitionScope.() -> Unit,
 ) {
     val providedScope = LocalSharedTransitionScope.current
+    @StaticBranch(StaticBranchReason.OptionalSlot)
     if (providedScope == null) {
         SharedTransitionLayout(modifier, content = content)
     } else {

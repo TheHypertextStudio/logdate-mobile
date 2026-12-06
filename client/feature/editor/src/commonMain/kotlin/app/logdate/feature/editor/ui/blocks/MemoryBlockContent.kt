@@ -49,6 +49,9 @@ import app.logdate.feature.editor.ui.video.VideoPickerContent
 import app.logdate.feature.editor.ui.video.VideoPlayerContent
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.MarkdownText
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.add_a_caption
 import logdate.client.feature.editor.generated.resources.ink_preview_description
@@ -78,116 +81,154 @@ internal fun MemoryBlockContent(
         return
     }
     Column(Modifier.fillMaxWidth()) {
-        when (block) {
-            is HandwritingBlockUiState -> {
-                HandwritingCanvas(
-                    block.page,
-                    Modifier.fillMaxWidth().height(240.dp).clickable(onClick = onSelect),
-                    description = stringResource(Res.string.ink_preview_description),
-                )
-            }
-
-            is TextBlockUiState -> {
-                TextBlockContent(
-                    block,
-                    isExpanded = false,
-                    requestEditingFocus = requestTextFocus || editRequest > 0,
-                    focusRequestKey = editRequest,
-                    minEditorHeight = (if (isSelected) focusedTextHeight else 0.dp).coerceAtLeast(240.dp),
-                    onTextChanged = { onUpdate(block.copy(content = it)) },
-                    onFocused = onSelect,
-                )
-            }
-
-            is ImageBlockUiState -> {
-                if (block.uri == null) {
-                    ImagePickerContent({ onUpdate(block.copy(uri = it)) }, Modifier.fillMaxWidth().height(220.dp))
-                } else {
-                    val framed = block.presentation == PhotoPresentation.Framed
-                    val inset by animateDpAsState(if (framed) 12.dp else 0.dp, label = "photoFrameInset")
-                    Box(Modifier.fillMaxWidth()) {
-                        ImageBlockPreview(
-                            block,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = inset),
-                            wrapToImage = true,
-                            onAspectRatioLoaded = { onPhotoAspectRatioLoaded(block.id, it) },
-                        )
-                        if (!framed && (block.caption.isNotBlank() || isSelected || editRequest > 0)) {
-                            MemoryCaptionField(
-                                block,
-                                onSelect,
-                                onUpdate,
-                                editRequest,
-                                modifier = Modifier.align(Alignment.BottomStart),
-                                overlay = true,
-                            )
-                        }
-                    }
-                }
-            }
-
-            is VideoBlockUiState -> {
-                if (block.uri == null) {
-                    VideoPickerContent(
-                        { uri, duration -> onUpdate(block.copy(uri = uri, durationMs = duration)) },
-                        Modifier.fillMaxWidth().height(220.dp),
+        // A block never changes type, so the swap only keys its content: targeting the type rather than the block
+        // keeps edits from retargeting the swap on every keystroke. Empty and filled states swap below.
+        ContentSwap(targetState = block::class) {
+            when (val current = block) {
+                is HandwritingBlockUiState -> {
+                    HandwritingCanvas(
+                        current.page,
+                        Modifier.fillMaxWidth().height(240.dp).clickable(onClick = onSelect),
+                        description = stringResource(Res.string.ink_preview_description),
                     )
-                } else {
-                    EntryVideo(block.uri)
                 }
-            }
 
-            is AudioBlockUiState -> {
-                AudioBlockEditor(
-                    block,
-                    onUpdate,
-                    onRemove,
-                    onAudioResolverReady,
-                    onPersistRecordingTarget = onPersistAudioRecordingTarget,
-                    modifier =
-                        Modifier.fillMaxWidth().then(
-                            if (block.uri == null) {
-                                Modifier.height(unfinishedRecordingHeight)
-                            } else {
-                                Modifier
-                            },
-                        ),
-                    inline = true,
-                    selected = isSelected,
-                    availableHeight = availableAudioHeight,
-                )
-            }
+                is TextBlockUiState -> {
+                    TextBlockContent(
+                        current,
+                        isExpanded = false,
+                        requestEditingFocus = requestTextFocus || editRequest > 0,
+                        focusRequestKey = editRequest,
+                        minEditorHeight = (if (isSelected) focusedTextHeight else 0.dp).coerceAtLeast(240.dp),
+                        onTextChanged = { onUpdate(current.copy(content = it)) },
+                        onFocused = onSelect,
+                    )
+                }
 
-            is CameraBlockUiState -> {
-                if (block.mediaType == CapturedMediaType.VIDEO && block.uri != null) {
-                    EntryVideo(block.uri)
-                } else {
-                    Box(Modifier.fillMaxWidth()) {
-                        ImageBlockPreview(
-                            ImageBlockUiState(id = block.id, uri = block.uri, caption = block.caption),
-                            modifier = Modifier.fillMaxWidth(),
-                            wrapToImage = true,
-                            onAspectRatioLoaded = { onPhotoAspectRatioLoaded(block.id, it) },
-                        )
-                        if (block.caption.isNotBlank() || isSelected || editRequest > 0) {
-                            MemoryCaptionField(
-                                block,
-                                onSelect,
-                                onUpdate,
-                                editRequest,
-                                modifier = Modifier.align(Alignment.BottomStart),
-                                overlay = true,
+                is ImageBlockUiState -> {
+                    MemoryImage(current, isSelected, editRequest, onSelect, onUpdate, onPhotoAspectRatioLoaded)
+                }
+
+                is VideoBlockUiState -> {
+                    ContentSwap(targetState = current, contentKey = { it.uri != null }) { video ->
+                        if (video.uri == null) {
+                            VideoPickerContent(
+                                { uri, duration -> onUpdate(video.copy(uri = uri, durationMs = duration)) },
+                                Modifier.fillMaxWidth().height(220.dp),
                             )
+                        } else {
+                            EntryVideo(video.uri)
                         }
                     }
+                }
+
+                is AudioBlockUiState -> {
+                    AudioBlockEditor(
+                        current,
+                        onUpdate,
+                        onRemove,
+                        onAudioResolverReady,
+                        onPersistRecordingTarget = onPersistAudioRecordingTarget,
+                        modifier =
+                            Modifier.fillMaxWidth().then(
+                                if (current.uri == null) {
+                                    Modifier.height(unfinishedRecordingHeight)
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                        inline = true,
+                        selected = isSelected,
+                        availableHeight = availableAudioHeight,
+                    )
+                }
+
+                is CameraBlockUiState -> {
+                    MemoryCamera(current, isSelected, editRequest, onSelect, onUpdate, onPhotoAspectRatioLoaded)
                 }
             }
         }
-        if (block is MediaBlockUiState &&
-            (block !is ImageBlockUiState || block.uri == null || block.presentation == PhotoPresentation.Framed) &&
-            (block !is CameraBlockUiState || block.mediaType == CapturedMediaType.VIDEO)
-        ) {
-            MemoryCaptionField(block, onSelect, onUpdate, editRequest)
+        Presence(
+            value =
+                (block as? MediaBlockUiState)?.takeIf {
+                    (it !is ImageBlockUiState || it.uri == null || it.presentation == PhotoPresentation.Framed) &&
+                        (it !is CameraBlockUiState || it.mediaType == CapturedMediaType.VIDEO)
+                },
+        ) { media ->
+            MemoryCaptionField(media, onSelect, onUpdate, editRequest)
+        }
+    }
+}
+
+/** An empty photo offers the picker; a chosen photo replaces it through the shared swap, keyed on whether it exists. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun MemoryImage(
+    block: ImageBlockUiState,
+    isSelected: Boolean,
+    editRequest: Int,
+    onSelect: () -> Unit,
+    onUpdate: (EntryBlockUiState) -> Unit,
+    onPhotoAspectRatioLoaded: (Uuid, Float) -> Unit,
+) {
+    ContentSwap(targetState = block, contentKey = { it.uri != null }) { image ->
+        if (image.uri == null) {
+            ImagePickerContent({ onUpdate(image.copy(uri = it)) }, Modifier.fillMaxWidth().height(220.dp))
+        } else {
+            val framed = image.presentation == PhotoPresentation.Framed
+            val inset by animateDpAsState(if (framed) 12.dp else 0.dp, label = "photoFrameInset")
+            Box(Modifier.fillMaxWidth()) {
+                ImageBlockPreview(
+                    image,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = inset),
+                    wrapToImage = true,
+                    onAspectRatioLoaded = { onPhotoAspectRatioLoaded(image.id, it) },
+                )
+                Presence(
+                    visible = !framed && (image.caption.isNotBlank() || isSelected || editRequest > 0),
+                    modifier = Modifier.align(Alignment.BottomStart),
+                    axis = PresenceAxis.None,
+                ) {
+                    MemoryCaptionField(image, onSelect, onUpdate, editRequest, overlay = true)
+                }
+            }
+        }
+    }
+}
+
+/** A camera photo or clip; the caption overlays a photo and sits below a clip. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun MemoryCamera(
+    block: CameraBlockUiState,
+    isSelected: Boolean,
+    editRequest: Int,
+    onSelect: () -> Unit,
+    onUpdate: (EntryBlockUiState) -> Unit,
+    onPhotoAspectRatioLoaded: (Uuid, Float) -> Unit,
+) {
+    ContentSwap(
+        targetState = block,
+        contentKey = { it.mediaType == CapturedMediaType.VIDEO && it.uri != null },
+    ) { capture ->
+        if (capture.mediaType == CapturedMediaType.VIDEO && capture.uri != null) {
+            EntryVideo(capture.uri)
+        } else {
+            Box(Modifier.fillMaxWidth()) {
+                ImageBlockPreview(
+                    ImageBlockUiState(id = capture.id, uri = capture.uri, caption = capture.caption),
+                    modifier = Modifier.fillMaxWidth(),
+                    wrapToImage = true,
+                    onAspectRatioLoaded = { onPhotoAspectRatioLoaded(capture.id, it) },
+                )
+                Presence(
+                    visible = capture.caption.isNotBlank() || isSelected || editRequest > 0,
+                    modifier = Modifier.align(Alignment.BottomStart),
+                    axis = PresenceAxis.None,
+                ) {
+                    MemoryCaptionField(capture, onSelect, onUpdate, editRequest, overlay = true)
+                }
+            }
         }
     }
 }
@@ -202,16 +243,15 @@ internal fun MemoryCaptionField(
     modifier: Modifier = Modifier,
     overlay: Boolean = false,
 ) {
-    if (block is AudioBlockUiState) {
-        if (block.uri != null && block.caption.isNotBlank()) {
-            MarkdownText(
-                content = block.caption,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                modifier = modifier.clipEntryContentToSafeWindow().padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-        }
-        return
+    val audio = block as? AudioBlockUiState
+    Presence(value = audio?.takeIf { it.uri != null && it.caption.isNotBlank() }?.caption) { caption ->
+        MarkdownText(
+            content = caption,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+            modifier = modifier.clipEntryContentToSafeWindow().padding(horizontal = 16.dp, vertical = 12.dp),
+        )
     }
+    if (audio != null) return
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(editRequest) { if (editRequest > 0) focusRequester.requestFocus() }
     val color =
@@ -261,7 +301,9 @@ internal fun MemoryCaptionField(
         cursorBrush = SolidColor(if (overlay) Color.White else MaterialTheme.colorScheme.primary),
         decorationBox = { input ->
             Box {
-                if (block.caption.isEmpty()) Text(stringResource(Res.string.add_a_caption), color = color.copy(alpha = 0.6f))
+                Presence(visible = block.caption.isEmpty(), axis = PresenceAxis.None) {
+                    Text(stringResource(Res.string.add_a_caption), color = color.copy(alpha = 0.6f))
+                }
                 input()
             }
         },

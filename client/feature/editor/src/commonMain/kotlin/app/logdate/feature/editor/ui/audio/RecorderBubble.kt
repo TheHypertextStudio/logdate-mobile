@@ -44,6 +44,8 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.IconTooltip
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.PresenceArrangement
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
@@ -134,17 +136,19 @@ fun RecorderBubbleContent(
                     .widthIn(max = RecorderMaxWidth)
                     .fillMaxSize()
                     .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = PresenceArrangement.spacedBy(12.dp),
         ) {
             RecorderBubbleHeader(paused = state.paused, onOpenApp = onOpenApp)
-            if (showTranscript) {
-                RecorderBubbleTranscript(
-                    transcript = state.transcript,
-                    paused = state.paused,
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                )
-            } else {
-                Spacer(Modifier.weight(1f))
+            ContentSwap(targetState = showTranscript, modifier = Modifier.fillMaxWidth().weight(1f)) { transcriptShown ->
+                if (transcriptShown) {
+                    RecorderBubbleTranscript(
+                        transcript = state.transcript,
+                        paused = state.paused,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Spacer(Modifier.fillMaxSize())
+                }
             }
             RecordingWaveform(
                 levels = state.levels,

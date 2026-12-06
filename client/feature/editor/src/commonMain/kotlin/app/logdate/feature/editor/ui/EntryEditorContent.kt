@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -72,6 +73,8 @@ import app.logdate.feature.editor.ui.layout.openPhotoId
 import app.logdate.feature.editor.ui.state.rememberBlocksUiState
 import app.logdate.feature.editor.ui.text.LocalEditorTextInputSession
 import app.logdate.feature.editor.ui.text.editorTextInputSession
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.rememberLogDateHaptics
 import app.logdate.ui.provenance.CapturedOnWatchBanner
 import app.logdate.ui.provenance.showsWatchProvenance
@@ -390,13 +393,15 @@ fun EntryEditorContent(
                     focusProgress = handwritingProgress,
                 ) {
                     Column(Modifier.fillMaxSize()) {
-                        if (!isImmersiveBlockActive) {
-                            editorState.markId?.let {
-                                MarkContextBanner(it, editorState.errorMessage, viewModel::continueWithoutMarkedMoment)
-                            }
-                            editorState.visitContext?.let { VisitMemoryContextBanner(it) }
-                            if (showsWatchProvenance(editorState.capturedOnWatch)) {
-                                CapturedOnWatchBanner()
+                        Presence(visible = !isImmersiveBlockActive) {
+                            Column(Modifier.fillMaxWidth()) {
+                                Presence(value = editorState.markId) {
+                                    MarkContextBanner(it, editorState.errorMessage, viewModel::continueWithoutMarkedMoment)
+                                }
+                                Presence(value = editorState.visitContext) { VisitMemoryContextBanner(it) }
+                                Presence(visible = showsWatchProvenance(editorState.capturedOnWatch)) {
+                                    CapturedOnWatchBanner()
+                                }
                             }
                         }
                         MainEditorContent(

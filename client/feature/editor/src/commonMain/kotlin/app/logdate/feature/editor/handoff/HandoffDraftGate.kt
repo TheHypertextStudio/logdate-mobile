@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.logdate.ui.motion.ContentSwap
 import kotlin.uuid.Uuid
 
 /**
@@ -36,22 +37,33 @@ fun HandoffDraftGate(
         return
     }
     val arrival by remember(draftId, attempt) { receiver.arrival(draftId) }.collectAsState(initial = null)
-    when (val current = arrival) {
-        // The first answer comes from this device's own drafts, so there is nothing to show yet.
-        null -> {
-            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {}
-        }
+    ContentSwap(
+        targetState = arrival,
+        contentKey = {
+            when (it) {
+                null -> 0
+                is HandoffDraftArrival.Ready -> 1
+                else -> 2
+            }
+        },
+    ) { current ->
+        when (current) {
+            // The first answer comes from this device's own drafts, so there is nothing to show yet.
+            null -> {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {}
+            }
 
-        is HandoffDraftArrival.Ready -> {
-            editor(current.draftId)
-        }
+            is HandoffDraftArrival.Ready -> {
+                editor(current.draftId)
+            }
 
-        else -> {
-            HandoffDraftArrivalContent(
-                arrival = current,
-                onRetry = { attempt++ },
-                onStartNewEntry = { startedNewEntry = true },
-            )
+            else -> {
+                HandoffDraftArrivalContent(
+                    arrival = current,
+                    onRetry = { attempt++ },
+                    onStartNewEntry = { startedNewEntry = true },
+                )
+            }
         }
     }
 }

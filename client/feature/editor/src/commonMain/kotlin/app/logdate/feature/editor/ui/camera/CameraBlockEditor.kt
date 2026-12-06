@@ -26,6 +26,7 @@ import app.logdate.feature.editor.ui.common.DeleteMediaButton
 import app.logdate.feature.editor.ui.common.MediaOverlayCaptionArea
 import app.logdate.feature.editor.ui.editor.CameraBlockUiState
 import app.logdate.feature.editor.ui.formatMediaDuration
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import coil3.compose.AsyncImage
@@ -140,39 +141,41 @@ private fun CapturedMediaContent(
                 .padding(8.dp)
                 .clip(RoundedCornerShape(16.dp)),
     ) {
-        when (block.mediaType) {
-            CapturedMediaType.PHOTO -> {
-                AsyncImage(
-                    model =
-                        ImageRequest
-                            .Builder(LocalPlatformContext.current)
-                            .data(block.uri)
-                            .build(),
-                    contentDescription = block.caption.ifBlank { stringResource(Res.string.captured_photo) },
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+        ContentSwap(targetState = block, contentKey = { it.mediaType }) { media ->
+            when (media.mediaType) {
+                CapturedMediaType.PHOTO -> {
+                    AsyncImage(
+                        model =
+                            ImageRequest
+                                .Builder(LocalPlatformContext.current)
+                                .data(media.uri)
+                                .build(),
+                        contentDescription = media.caption.ifBlank { stringResource(Res.string.captured_photo) },
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
 
-            CapturedMediaType.VIDEO -> {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            painter = PlatformIcons.play(),
-                            contentDescription = stringResource(Res.string.play_video),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = formatDuration(block.durationMs),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                CapturedMediaType.VIDEO -> {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                painter = PlatformIcons.play(),
+                                contentDescription = stringResource(Res.string.play_video),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = formatDuration(media.durationMs),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }

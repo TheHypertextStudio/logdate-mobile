@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.feature.editor.ui.audio.AudioPlaybackComponent
 import app.logdate.feature.editor.ui.video.VideoPlayerContent
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.notes.ProportionalNoteMedia
 import app.logdate.ui.notes.mediaDescription
@@ -39,55 +41,70 @@ internal fun EarlierEntryContent(
     expanded: Boolean = true,
 ) {
     val mediaMaxHeight = if (expanded) 400.dp else 240.dp
-    when (note) {
-        is JournalNote.Text -> {
-            Text(
-                note.content,
-                style = if (expanded) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
-                maxLines = if (expanded) Int.MAX_VALUE else 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+    // A note never changes kind, so the swap only keys its content.
+    ContentSwap(targetState = note, contentKey = { it::class }) { current ->
+        when (current) {
+            is JournalNote.Text -> {
+                Text(
+                    current.content,
+                    style = if (expanded) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
+                    maxLines = if (expanded) Int.MAX_VALUE else 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
 
-        is JournalNote.Handwriting -> {
-            if (note.unreadableContent != null) {
-                Text(stringResource(Res.string.entry_page_handwriting_newer_version))
-            } else {
-                HandwritingCanvas(
-                    note.document.toPage(),
-                    Modifier.fillMaxWidth().heightIn(min = if (expanded) 208.dp else 120.dp, max = if (expanded) 320.dp else 200.dp),
-                    description = stringResource(Res.string.entry_page_handwritten_entry),
-                    fitPreviewToWidth = !expanded,
-                    adaptInkToPaper = true,
-                    paperColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            is JournalNote.Handwriting -> {
+                ContentSwap(targetState = current, contentKey = { it.unreadableContent != null }) { handwriting ->
+                    if (handwriting.unreadableContent != null) {
+                        Text(stringResource(Res.string.entry_page_handwriting_newer_version))
+                    } else {
+                        HandwritingCanvas(
+                            handwriting.document.toPage(),
+                            Modifier.fillMaxWidth().heightIn(
+                                min = if (expanded) 208.dp else 120.dp,
+                                max = if (expanded) 320.dp else 200.dp,
+                            ),
+                            description = stringResource(Res.string.entry_page_handwritten_entry),
+                            fitPreviewToWidth = !expanded,
+                            adaptInkToPaper = true,
+                            paperColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        )
+                    }
+                }
+            }
+
+            is JournalNote.Image -> {
+                EarlierNoteMedia(current.mediaRef, NoteMediaKind.Photo, current.mediaDescription(), mediaMaxHeight)
+            }
+
+            is JournalNote.Video -> {
+                ContentSwap(targetState = expanded) { reading ->
+                    if (reading) {
+                        VideoPlayerContent(current.mediaRef, Modifier.fillMaxWidth().heightIn(min = 160.dp, max = mediaMaxHeight))
+                    } else {
+                        EarlierNoteMedia(current.mediaRef, NoteMediaKind.Video, current.mediaDescription(), mediaMaxHeight)
+                    }
+                }
+            }
+
+            is JournalNote.Audio -> {
+                AudioPlaybackComponent(
+                    current.mediaRef,
+                    Modifier.fillMaxWidth(),
+                    knownDurationMs = current.durationMs,
+                    contentPadding = if (expanded) 16.dp else 0.dp,
                 )
             }
         }
-
-        is JournalNote.Image -> {
-            EarlierNoteMedia(note.mediaRef, NoteMediaKind.Photo, note.mediaDescription(), mediaMaxHeight)
-            Caption(note.caption)
-        }
-
-        is JournalNote.Video -> {
-            if (expanded) {
-                VideoPlayerContent(note.mediaRef, Modifier.fillMaxWidth().heightIn(min = 160.dp, max = mediaMaxHeight))
-            } else {
-                EarlierNoteMedia(note.mediaRef, NoteMediaKind.Video, note.mediaDescription(), mediaMaxHeight)
-            }
-            Caption(note.caption)
-        }
-
-        is JournalNote.Audio -> {
-            AudioPlaybackComponent(
-                note.mediaRef,
-                Modifier.fillMaxWidth(),
-                knownDurationMs = note.durationMs,
-                contentPadding = if (expanded) 16.dp else 0.dp,
-            )
-            Caption(note.caption)
-        }
     }
+    Caption(
+        when (note) {
+            is JournalNote.Image -> note.caption
+            is JournalNote.Video -> note.caption
+            is JournalNote.Audio -> note.caption
+            else -> ""
+        },
+    )
 }
 
 @Composable
@@ -102,5 +119,5 @@ private fun EarlierNoteMedia(
 
 @Composable
 private fun Caption(caption: String) {
-    if (caption.isNotBlank()) Text(caption)
+    Presence(value = caption.takeIf { it.isNotBlank() }) { text -> Text(text) }
 }

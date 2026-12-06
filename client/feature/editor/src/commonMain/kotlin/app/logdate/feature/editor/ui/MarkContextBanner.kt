@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.logdate.client.repository.moments.MarkedMoment
 import app.logdate.client.repository.moments.MarkedMomentRepository
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.provenance.CaptureTimeLabel
 import app.logdate.ui.theme.Spacing
 import io.github.aakira.napier.Napier
@@ -51,10 +52,12 @@ internal fun MarkContextBanner(
                 MarkContextLookup.Unavailable
             }
     }
-    when (val current = lookup) {
-        MarkContextLookup.Loading -> Unit
-        MarkContextLookup.Unavailable -> MissingMarkContextContent(onContinueAsNew)
-        is MarkContextLookup.Available -> MarkContextBannerContent(current.mark)
+    ContentSwap(targetState = lookup, contentKey = { it::class }) { current ->
+        when (current) {
+            MarkContextLookup.Loading -> Unit
+            MarkContextLookup.Unavailable -> MissingMarkContextContent(onContinueAsNew)
+            is MarkContextLookup.Available -> MarkContextBannerContent(current.mark)
+        }
     }
 }
 

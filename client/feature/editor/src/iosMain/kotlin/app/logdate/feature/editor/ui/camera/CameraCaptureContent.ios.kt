@@ -41,6 +41,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitView
 import app.logdate.client.text.asString
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
@@ -82,6 +86,7 @@ actual fun CameraCaptureContent(
     initialCaptureMode: CaptureMode,
 ) {
     val manager = koinInject<CameraCaptureManager>() as? IosCameraCaptureManager
+    @StaticBranch(StaticBranchReason.Platform)
     if (manager == null) {
         UnavailableCameraCard(onClose = onClose, modifier = modifier)
         return
@@ -116,8 +121,8 @@ actual fun CameraCaptureContent(
             modifier = Modifier.fillMaxSize(),
         )
 
-        if (state.error != null) {
-            ErrorOverlay(error = state.error!!)
+        Presence(value = state.error, axis = PresenceAxis.None) { error ->
+            ErrorOverlay(error = error)
         }
 
         Column(

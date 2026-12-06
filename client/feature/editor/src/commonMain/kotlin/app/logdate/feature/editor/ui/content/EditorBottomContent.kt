@@ -6,6 +6,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.logdate.feature.editor.ui.common.JournalSelectorDropdown
 import app.logdate.shared.model.Journal
+import app.logdate.ui.motion.ContentSwap
 import kotlin.uuid.Uuid
 
 @Suppress("ktlint:standard:function-naming")
@@ -23,16 +24,18 @@ fun EditorBottomContent(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (enabled) {
-            JournalSelectorDropdown(
-                availableJournals = availableJournals,
-                selectedJournalIds = selectedJournalIds,
-                onSelectionChanged = onJournalSelectionChanged,
-                expanded = journalSelectorExpanded,
-                onExpandedChange = onJournalSelectorExpandedChange,
-            )
-        } else {
-            JournalSelectionSummary(availableJournals, selectedJournalIds)
+        ContentSwap(targetState = enabled, contentAlignment = Alignment.TopCenter) { selectable ->
+            if (selectable) {
+                JournalSelectorDropdown(
+                    availableJournals = availableJournals,
+                    selectedJournalIds = selectedJournalIds,
+                    onSelectionChanged = onJournalSelectionChanged,
+                    expanded = journalSelectorExpanded,
+                    onExpandedChange = onJournalSelectorExpandedChange,
+                )
+            } else {
+                JournalSelectionSummary(availableJournals, selectedJournalIds)
+            }
         }
     }
 }

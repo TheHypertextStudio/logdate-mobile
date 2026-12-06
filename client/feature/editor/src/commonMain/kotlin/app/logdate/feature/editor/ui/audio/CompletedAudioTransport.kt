@@ -42,6 +42,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.formatMediaDuration
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.pause
 import logdate.client.feature.editor.generated.resources.play
@@ -77,8 +82,10 @@ internal fun CompletedAudioTransport(
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
         ) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (!compact) Text("$elapsed /", style = timingStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = PresenceArrangement.spacedBy(4.dp)) {
+                    Presence(visible = !compact, axis = PresenceAxis.Horizontal) {
+                        Text("$elapsed /", style = timingStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Text(
                         total,
                         style = timingStyle,
@@ -117,6 +124,8 @@ internal fun CompletedAudioTransport(
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
             ) {
+                // Seeking is offered by passing a callback, which the caller fixes.
+                @StaticBranch(StaticBranchReason.OptionalSlot)
                 if (onProgressChanged != null) {
                     val sliderState = remember(onProgressChanged) { SliderState(value = safeProgress) }
                     LaunchedEffect(safeProgress) {

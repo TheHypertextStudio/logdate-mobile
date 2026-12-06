@@ -28,7 +28,8 @@ internal fun rememberInlineMarkdownVisualTransformation(): VisualTransformation 
     val colors = MaterialTheme.colorScheme
     return remember(typography, colors) {
         InlineMarkdownVisualTransformation { style ->
-            when (style) {
+            // A span style for each markdown kind; it produces a value, it does not emit UI.
+            return@InlineMarkdownVisualTransformation when (style) {
                 InlineMarkdownStyle.HEADING_1 -> typography.headlineMedium.toSpanStyle()
 
                 InlineMarkdownStyle.HEADING_2 -> typography.headlineSmall.toSpanStyle()
