@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import coil3.compose.AsyncImage
@@ -62,15 +63,21 @@ internal fun EventCoverImageCard(
                 ),
         contentAlignment = Alignment.Center,
     ) {
-        if (coverImageUri != null) {
-            AsyncImage(
-                model = coverImageUri,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            EmptyCoverState()
+        ContentSwap(
+            targetState = coverImageUri,
+            contentAlignment = Alignment.Center,
+            contentKey = { it != null },
+        ) { uri ->
+            if (uri != null) {
+                AsyncImage(
+                    model = uri,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                EmptyCoverState()
+            }
         }
     }
 }

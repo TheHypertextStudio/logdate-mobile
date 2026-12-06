@@ -10,7 +10,6 @@ import app.logdate.ui.notes.noteFirstLine
  *
  * Used by both the linked-notes list and the attach-note picker so they stay consistent.
  */
-internal fun JournalNote.headline(): String? =
-    noteFirstLine()?.take(HEADLINE_LENGTH)
+internal fun JournalNote.headline(): String? = noteFirstLine()?.take(HEADLINE_LENGTH)
 
 private const val HEADLINE_LENGTH = 120

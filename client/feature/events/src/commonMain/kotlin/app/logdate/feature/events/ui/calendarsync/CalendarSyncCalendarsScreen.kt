@@ -28,6 +28,8 @@ import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.events.generated.resources.Res
 import logdate.client.feature.events.generated.resources.calendar_sync_calendars_default_label
@@ -102,23 +104,30 @@ fun CalendarSyncCalendarsContent(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             ) {
-                if (isEmpty) {
-                    Text(
-                        text = stringResource(Res.string.calendar_sync_calendars_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = Spacing.lg),
-                    )
-                } else {
-                    for ((accountName, calendars) in groupedByAccount) {
-                        AccountSection(
-                            accountName = accountName,
-                            calendars = calendars,
-                            selectedIds = state.selectedIds,
-                            onToggle = onToggle,
+                ContentSwap(
+                    targetState = isEmpty to groupedByAccount,
+                    contentKey = { (empty, _) -> empty },
+                ) { (empty, groups) ->
+                    if (empty) {
+                        Text(
+                            text = stringResource(Res.string.calendar_sync_calendars_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = Spacing.lg),
                         )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                            for ((accountName, calendars) in groups) {
+                                AccountSection(
+                                    accountName = accountName,
+                                    calendars = calendars,
+                                    selectedIds = state.selectedIds,
+                                    onToggle = onToggle,
+                                )
+                            }
+                        }
                     }
                 }
             }

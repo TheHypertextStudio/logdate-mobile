@@ -31,6 +31,9 @@ import app.logdate.ui.common.SettingsFeatureGroup
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.events.generated.resources.Res
 import logdate.client.feature.events.generated.resources.calendar_sync_settings_activity_row_subtitle
@@ -109,7 +112,7 @@ fun CalendarSyncSettingsContent(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             ) {
                 Text(
                     text = stringResource(Res.string.calendar_sync_settings_description),
@@ -118,23 +121,28 @@ fun CalendarSyncSettingsContent(
                     modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
 
-                when (uiState.permissionState) {
-                    PermissionState.Granted -> {
-                        MasterFeatureToggle(
-                            label = stringResource(Res.string.calendar_sync_settings_master_toggle),
-                            checked = uiState.isSyncEnabled,
-                            onCheckedChange = onSyncEnabledToggled,
-                            modifier = Modifier.padding(horizontal = Spacing.lg),
-                        )
-                    }
+                ContentSwap(
+                    targetState = uiState.permissionState,
+                    contentKey = { it == PermissionState.Granted },
+                ) { permissionState ->
+                    when (permissionState) {
+                        PermissionState.Granted -> {
+                            MasterFeatureToggle(
+                                label = stringResource(Res.string.calendar_sync_settings_master_toggle),
+                                checked = uiState.isSyncEnabled,
+                                onCheckedChange = onSyncEnabledToggled,
+                                modifier = Modifier.padding(horizontal = Spacing.lg),
+                            )
+                        }
 
-                    PermissionState.Denied,
-                    PermissionState.Unknown,
-                    -> {
-                        PermissionRequestCard(
-                            onRequestPermission = onRequestPermission,
-                            modifier = Modifier.padding(horizontal = Spacing.lg),
-                        )
+                        PermissionState.Denied,
+                        PermissionState.Unknown,
+                        -> {
+                            PermissionRequestCard(
+                                onRequestPermission = onRequestPermission,
+                                modifier = Modifier.padding(horizontal = Spacing.lg),
+                            )
+                        }
                     }
                 }
             }
@@ -146,9 +154,9 @@ fun CalendarSyncSettingsContent(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             ) {
-                if (uiState.permissionState == PermissionState.Granted) {
+                Presence(visible = uiState.permissionState == PermissionState.Granted) {
                     SettingsFeatureGroup(enabled = uiState.isSyncEnabled) {
                         SettingsSection(
                             title = stringResource(Res.string.calendar_sync_settings_title),
