@@ -53,6 +53,12 @@ def restore_display(serial, original):
         raise RuntimeError("Could not restore emulator display: " + "; ".join(errors))
 
 
+def pull_frames(serial, label, directory):
+    safe_target(serial)
+    adb(serial, "pull", "/sdcard/Android/data/" + PACKAGE + "/files/recovery-state-acceptance/" + label,
+        directory / "frames")
+
+
 def run(args):
     serial = args.emulator
     avd = safe_target(serial)
@@ -75,16 +81,22 @@ def run(args):
             label = name + "-" + uuid.uuid4().hex
             directory = args.output / label
             directory.mkdir(mode=0o700)
-            instrument(
-                serial,
-                "app.logdate.client.e2e.RestoreStateAccessibilityRuntimeTest#partialRecoveryNeverClaimsCompletionAndActionsRemainReachable",
-                directory / "runtime.log",
-                extras=["-e", "recoveryUiAcceptance", "true", "-e", "recoveryUiLabel", label,
-                        "-e", "recoveryUiFontScale", font],
-            )
-            safe_target(serial)
-            adb(serial, "pull", "/sdcard/Android/data/" + PACKAGE + "/files/recovery-state-acceptance/" + label,
-                directory / "frames")
+            try:
+                instrument(
+                    serial,
+                    "app.logdate.client.e2e.RestoreStateAccessibilityRuntimeTest#partialRecoveryNeverClaimsCompletionAndActionsRemainReachable",
+                    directory / "runtime.log",
+                    extras=["-e", "recoveryUiAcceptance", "true", "-e", "recoveryUiLabel", label,
+                            "-e", "recoveryUiFontScale", font],
+                )
+            except Exception:
+                # The captures taken before a failed assertion show what was on screen when it failed.
+                try:
+                    pull_frames(serial, label, directory)
+                except Exception:
+                    pass
+                raise
+            pull_frames(serial, label, directory)
             if len(list((directory / "frames").glob("*.png"))) != 14:
                 raise RuntimeError("Every recovery state needs content and action captures")
             results.append({"variant": name, "fontScale": float(font), "label": label,

@@ -67,5 +67,25 @@ class RecoveryDisplayCleanupTest(unittest.TestCase):
                 acceptance.display_state("emulator-5580")
 
 
+    def test_a_failed_variant_still_keeps_its_captures(self):
+        original = {"size": "Physical size: 1080x2400", "density": "Physical density: 420", "font": "null"}
+        pulled = []
+        with tempfile.TemporaryDirectory() as temporary:
+            args = type("Args", (), {"emulator": "emulator-5580", "app_apk": "app.apk", "test_apk": "test.apk",
+                                     "output": Path(temporary)})()
+            with patch.object(acceptance, "safe_target", return_value="avd"), \
+                 patch.object(acceptance, "adb"), \
+                 patch.object(acceptance, "mutate"), \
+                 patch.object(acceptance, "display_state", return_value=original), \
+                 patch.object(acceptance, "restore_display") as restore, \
+                 patch.object(acceptance, "pull_frames", side_effect=lambda *call: pulled.append(call)), \
+                 patch.object(acceptance, "instrument", side_effect=RuntimeError("Emulator acceptance failed")):
+                with self.assertRaisesRegex(RuntimeError, "Emulator acceptance failed"):
+                    acceptance.run(args)
+            restore.assert_called_once()
+        self.assertEqual(1, len(pulled))
+        self.assertTrue(pulled[0][1].startswith("phone-"))
+
+
 if __name__ == "__main__":
     unittest.main()
