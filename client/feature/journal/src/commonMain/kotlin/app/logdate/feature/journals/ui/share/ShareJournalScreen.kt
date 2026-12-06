@@ -67,6 +67,12 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.AspectRatios
 import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.applyStandardContentWidth
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.theme.Spacing
@@ -143,40 +149,45 @@ fun ShareJournalScreenContent(
             )
         },
     ) { paddingValues ->
-        when (val state = uiState) {
-            is ShareJournalUiState.Loading -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val loading = stringResource(UiRes.string.common_loading)
-                    LoadingIndicator(Modifier.semantics { contentDescription = loading })
+        ContentSwap(
+            targetState = uiState,
+            contentKey = { it::class },
+        ) { state ->
+            when (state) {
+                is ShareJournalUiState.Loading -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val loading = stringResource(UiRes.string.common_loading)
+                        LoadingIndicator(Modifier.semantics { contentDescription = loading })
+                    }
                 }
-            }
 
-            is ShareJournalUiState.Error -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    StatusMessage(
-                        title = stringResource(Res.string.failed_to_load_journal),
-                        icon = Icons.Rounded.ErrorOutline,
-                        mark = StepMark(MaterialShapes.Pentagon, StepMarkTone.Tertiary),
+                is ShareJournalUiState.Error -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        StatusMessage(
+                            title = stringResource(Res.string.failed_to_load_journal),
+                            icon = Icons.Rounded.ErrorOutline,
+                            mark = StepMark(MaterialShapes.Pentagon, StepMarkTone.Tertiary),
+                        )
+                    }
+                }
+
+                is ShareJournalUiState.Success -> {
+                    ShareJournalContent(
+                        journal = state.journal,
+                        linkSharingAvailable = state.linkSharingAvailable,
+                        onShareToInstagram = { onShareToInstagram(state.journal) },
+                        onShareQrCode = { onShareQrCode(state.journal) },
+                        onShareJournal = { onShareJournal(state.journal) },
+                        modifier = Modifier.padding(paddingValues),
+                        previewCoverPainter = previewCoverPainter,
                     )
                 }
-            }
-
-            is ShareJournalUiState.Success -> {
-                ShareJournalContent(
-                    journal = state.journal,
-                    linkSharingAvailable = state.linkSharingAvailable,
-                    onShareToInstagram = { onShareToInstagram(state.journal) },
-                    onShareQrCode = { onShareQrCode(state.journal) },
-                    onShareJournal = { onShareJournal(state.journal) },
-                    modifier = Modifier.padding(paddingValues),
-                    previewCoverPainter = previewCoverPainter,
-                )
             }
         }
     }
@@ -248,6 +259,7 @@ private fun ShareJournalStandardContent(
     previewCoverPainter: Painter? = null,
 ) {
     BoxWithConstraints(modifier = modifier) {
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         if (maxWidth >= 840.dp || (maxWidth >= 700.dp && maxWidth > maxHeight)) {
             Row(
                 modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.lg),
@@ -392,8 +404,8 @@ private fun ShareJournalActions(
     onShareJournal: () -> Unit,
     onShareToInstagram: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-        if (linkSharingAvailable) {
+    Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
+        Presence(visible = linkSharingAvailable) {
             ShareJournalLinkActions(onShareQrCode = onShareQrCode, onShareJournal = onShareJournal)
         }
 
@@ -503,7 +515,12 @@ private fun ShareJournalCard(
                         .background(coverColor),
                 contentAlignment = Alignment.BottomStart,
             ) {
-                journal.coverImageUri?.let { uri ->
+                Presence(
+                    value = journal.coverImageUri,
+                    modifier = Modifier.matchParentSize(),
+                    axis = PresenceAxis.None,
+                ) { uri ->
+                    @StaticBranch(StaticBranchReason.OptionalSlot)
                     if (previewCoverPainter == null) {
                         AsyncImage(
                             model = uri,
@@ -546,7 +563,7 @@ private fun ShareJournalCard(
                 )
             }
 
-            if (showInfoStrip) {
+            Presence(visible = showInfoStrip) {
                 Column(
                     modifier =
                         Modifier

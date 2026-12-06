@@ -59,6 +59,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.PanelHeader
 import app.logdate.ui.workspace.WorkspacePanel
@@ -198,48 +202,54 @@ private fun PickerGallery(
             .filter { nearEnd -> nearEnd }
             .collect { currentOnLoadMore() }
     }
-    if (state.groups.isEmpty()) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                if (state.query.isBlank()) {
-                    stringResource(Res.string.content_picker_empty)
-                } else {
-                    stringResource(Res.string.content_picker_no_matches)
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        return
-    }
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val gridColumns = contentPickerGridColumnCount(maxWidth, LocalDensity.current.fontScale)
-        LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Fixed(gridColumns),
-            state = gridState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(Spacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalItemSpacing = Spacing.md,
-        ) {
-            state.groups.forEach { group ->
-                item(key = group.date.toString(), span = StaggeredGridItemSpan.FullLine) {
-                    Text(
-                        text = formatDateLocalized(group.date),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(top = Spacing.lg, bottom = Spacing.xs),
-                    )
-                }
-                items(
-                    items = group.items,
-                    key = { it.id },
-                ) { item ->
-                    PickerItemTile(
-                        item = item,
-                        selected = item.id in selectedIds,
-                        previewMedia = previewMedia[item.id],
-                        onClick = { onToggleSelection(item.id) },
-                    )
+    ContentSwap(
+        targetState = state,
+        modifier = modifier.fillMaxSize(),
+        contentKey = { it.groups.isEmpty() },
+    ) { shownState ->
+        if (shownState.groups.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    if (shownState.query.isBlank()) {
+                        stringResource(Res.string.content_picker_empty)
+                    } else {
+                        stringResource(Res.string.content_picker_no_matches)
+                    },
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val gridColumns = contentPickerGridColumnCount(maxWidth, LocalDensity.current.fontScale)
+                LazyVerticalStaggeredGrid(
+                    columns = StaggeredGridCells.Fixed(gridColumns),
+                    state = gridState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(Spacing.lg),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalItemSpacing = Spacing.md,
+                ) {
+                    shownState.groups.forEach { group ->
+                        item(key = group.date.toString(), span = StaggeredGridItemSpan.FullLine) {
+                            Text(
+                                text = formatDateLocalized(group.date),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(top = Spacing.lg, bottom = Spacing.xs),
+                            )
+                        }
+                        items(
+                            items = group.items,
+                            key = { it.id },
+                        ) { item ->
+                            PickerItemTile(
+                                item = item,
+                                selected = item.id in selectedIds,
+                                previewMedia = previewMedia[item.id],
+                                onClick = { onToggleSelection(item.id) },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -288,98 +298,105 @@ private fun PickerItemTile(
             ),
         border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
-        if (item.isVisualMedia) {
-            Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ) {
-                    Column(
-                        modifier = Modifier.padding(Spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ContentSwap(
+            targetState = item,
+            contentKey = { it.isVisualMedia to (it.kind == JournalContentPickerItemKind.RECORDING) },
+        ) { shownItem ->
+            if (shownItem.isVisualMedia) {
+                Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(Spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        ) {
+                            Icon(
+                                if (shownItem.kind == JournalContentPickerItemKind.VIDEO) {
+                                    Icons.Rounded.PlayCircle
+                                } else {
+                                    Icons.Rounded.Image
+                                },
+                                contentDescription = null,
+                                modifier = Modifier.size(36.dp),
+                            )
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    // A loaded preview takes over from the stored media, which takes over from the placeholder.
+                    Presence(value = shownItem.mediaRef.takeIf { previewMedia == null }, axis = PresenceAxis.None) { mediaRef ->
+                        AsyncImage(
+                            model = mediaRef,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                        )
+                    }
+                    Presence(value = previewMedia, axis = PresenceAxis.None) { preview ->
+                        Image(
+                            painter = preview,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                        )
+                    }
+                    Presence(
+                        visible = shownItem.kind == JournalContentPickerItemKind.VIDEO,
+                        modifier = Modifier.align(Alignment.Center),
+                        axis = PresenceAxis.None,
                     ) {
                         Icon(
-                            if (item.kind == JournalContentPickerItemKind.VIDEO) {
-                                Icons.Rounded.PlayCircle
-                            } else {
-                                Icons.Rounded.Image
-                            },
+                            Icons.Rounded.PlayCircle,
                             contentDescription = null,
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.size(28.dp),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    SelectionMarker(
+                        selected = selected,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.sm),
+                    )
+                }
+            } else if (shownItem.kind == JournalContentPickerItemKind.RECORDING) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(end = 36.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        Icon(
+                            Icons.Rounded.GraphicEq,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 3,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                    SelectionMarker(selected, Modifier.align(Alignment.TopEnd))
                 }
-                when {
-                    previewMedia != null -> {
-                        Image(
-                            painter = previewMedia,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                        )
-                    }
-
-                    item.mediaRef != null -> {
-                        AsyncImage(
-                            model = item.mediaRef,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                        )
-                    }
-                }
-                if (item.kind == JournalContentPickerItemKind.VIDEO) {
-                    Icon(
-                        Icons.Rounded.PlayCircle,
-                        contentDescription = null,
-                        modifier = Modifier.align(Alignment.Center).size(28.dp),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                SelectionMarker(
-                    selected = selected,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.sm),
-                )
-            }
-        } else if (item.kind == JournalContentPickerItemKind.RECORDING) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(end = 36.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    Icon(
-                        Icons.Rounded.GraphicEq,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+            } else {
+                Box(Modifier.fillMaxWidth().padding(Spacing.lg)) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 8,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(end = 36.dp).widthIn(max = 720.dp),
                     )
+                    SelectionMarker(selected, Modifier.align(Alignment.TopEnd))
                 }
-                SelectionMarker(selected, Modifier.align(Alignment.TopEnd))
-            }
-        } else {
-            Box(Modifier.fillMaxWidth().padding(Spacing.lg)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 8,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = 36.dp).widthIn(max = 720.dp),
-                )
-                SelectionMarker(selected, Modifier.align(Alignment.TopEnd))
             }
         }
     }
@@ -399,9 +416,8 @@ private fun SelectionMarker(
     selected: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    if (selected) {
+    Presence(visible = selected, modifier = modifier, axis = PresenceAxis.None) {
         Surface(
-            modifier = modifier,
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.primary,
         ) {
@@ -440,58 +456,66 @@ private fun SelectionReview(
     onRemoveSelection: (Uuid) -> Unit,
     onAddSelected: () -> Unit,
 ) {
-    if (selectedItems.isEmpty() && error == null) return
-    Surface(tonalElevation = 3.dp) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Column(
-                modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(Spacing.md),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                if (selectedItems.isNotEmpty()) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        lazyItems(selectedItems, key = { it.id }) { item ->
-                            val itemTitle = item.displayTitle
-                            Card(Modifier.widthIn(max = 168.dp)) {
-                                Row(
-                                    modifier = Modifier.padding(start = Spacing.sm),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(itemTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                    IconButton(onClick = { onRemoveSelection(item.id) }) {
-                                        Icon(
-                                            Icons.Rounded.Close,
-                                            contentDescription = stringResource(Res.string.cd_content_picker_remove_selection, itemTitle),
-                                        )
+    // The bar holds what it last showed while it leaves, so it never empties on its way out.
+    Presence(
+        value = Triple(selectedItems, isAdding, error).takeIf { selectedItems.isNotEmpty() || error != null },
+    ) { (items, adding, addError) ->
+        Surface(tonalElevation = 3.dp) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(Spacing.md),
+                    verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+                ) {
+                    Presence(visible = items.isNotEmpty()) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            lazyItems(items, key = { it.id }) { item ->
+                                val itemTitle = item.displayTitle
+                                Card(Modifier.widthIn(max = 168.dp)) {
+                                    Row(
+                                        modifier = Modifier.padding(start = Spacing.sm),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(itemTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                        IconButton(onClick = { onRemoveSelection(item.id) }) {
+                                            Icon(
+                                                Icons.Rounded.Close,
+                                                contentDescription =
+                                                    stringResource(
+                                                        Res.string.cd_content_picker_remove_selection,
+                                                        itemTitle,
+                                                    ),
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
-                error?.let {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(it), Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = onAddSelected) { Text(stringResource(UiRes.string.common_retry)) }
+                    Presence(value = addError) { shownError ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(shownError), Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
+                            TextButton(onClick = onAddSelected) { Text(stringResource(UiRes.string.common_retry)) }
+                        }
                     }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
-                ) {
-                    Text(
-                        text = stringResource(Res.string.content_picker_selected_count, selectedItems.size),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Button(onClick = onAddSelected, enabled = selectedItems.isNotEmpty() && !isAdding) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
+                    ) {
                         Text(
-                            if (isAdding) {
-                                stringResource(Res.string.content_picker_adding)
-                            } else {
-                                stringResource(Res.string.content_picker_add_count, selectedItems.size)
-                            },
+                            text = stringResource(Res.string.content_picker_selected_count, items.size),
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.weight(1f),
                         )
+                        Button(onClick = onAddSelected, enabled = items.isNotEmpty() && !adding) {
+                            Text(
+                                if (adding) {
+                                    stringResource(Res.string.content_picker_adding)
+                                } else {
+                                    stringResource(Res.string.content_picker_add_count, items.size)
+                                },
+                            )
+                        }
                     }
                 }
             }

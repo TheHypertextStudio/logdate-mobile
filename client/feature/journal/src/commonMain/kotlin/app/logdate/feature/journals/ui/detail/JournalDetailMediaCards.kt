@@ -49,6 +49,10 @@ import app.logdate.ui.common.AspectRatios
 import app.logdate.ui.common.MarkdownPreviewText
 import app.logdate.ui.common.MarkdownText
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.notes.NoteMediaImage
 import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.theme.Spacing
@@ -85,19 +89,21 @@ internal fun TextEntryCard(
                     .animateContentSize()
                     .heightIn(min = 40.dp),
         ) {
-            if (expanded) {
-                MarkdownText(
-                    content = entry.content,
-                    textStyle = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                MarkdownPreviewText(
-                    content = entry.content,
-                    textStyle = MaterialTheme.typography.bodyMedium,
-                    maxLines = 4,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            ContentSwap(targetState = expanded) { showFull ->
+                if (showFull) {
+                    MarkdownText(
+                        content = entry.content,
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    MarkdownPreviewText(
+                        content = entry.content,
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        maxLines = 4,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
     }
@@ -156,7 +162,7 @@ internal fun VideoEntryCard(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        if (entry.caption.isNotBlank()) {
+        Presence(visible = entry.caption.isNotBlank()) {
             Text(
                 text = entry.caption,
                 style = MaterialTheme.typography.bodyMedium,
@@ -222,7 +228,7 @@ internal fun AudioEntryCard(
     ) {
         BoxWithConstraints(modifier = Modifier.weight(1f)) {
             val stackRouteControls = maxWidth < 360.dp && isCurrentEntry
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AnimatedPlayPauseButton(
                         isPlaying = isEntryPlaying,
@@ -267,7 +273,7 @@ internal fun AudioEntryCard(
                             strokeCap = StrokeCap.Round,
                         )
                         Spacer(Modifier.height(2.dp))
-                        if (entry.durationMs > 0) {
+                        Presence(visible = entry.durationMs > 0) {
                             Text(
                                 text = formatAudioDuration(entry.durationMs),
                                 style = MaterialTheme.typography.labelSmall,
@@ -275,17 +281,19 @@ internal fun AudioEntryCard(
                             )
                         }
                     }
-                    if (isCurrentEntry && !stackRouteControls) {
-                        Spacer(Modifier.width(Spacing.sm))
-                        MediaDeviceSelector(
-                            selection = audioPlaybackState.outputSelection,
-                            onDeviceSelected = audioPlaybackState.selectOutputDevice,
-                            label = stringResource(Res.string.audio_output),
-                            modifier = Modifier.widthIn(max = 160.dp),
-                        )
+                    Presence(visible = isCurrentEntry && !stackRouteControls, axis = PresenceAxis.Horizontal) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.width(Spacing.sm))
+                            MediaDeviceSelector(
+                                selection = audioPlaybackState.outputSelection,
+                                onDeviceSelected = audioPlaybackState.selectOutputDevice,
+                                label = stringResource(Res.string.audio_output),
+                                modifier = Modifier.widthIn(max = 160.dp),
+                            )
+                        }
                     }
                 }
-                if (stackRouteControls) {
+                Presence(visible = stackRouteControls) {
                     MediaDeviceSelector(
                         selection = audioPlaybackState.outputSelection,
                         onDeviceSelected = audioPlaybackState.selectOutputDevice,

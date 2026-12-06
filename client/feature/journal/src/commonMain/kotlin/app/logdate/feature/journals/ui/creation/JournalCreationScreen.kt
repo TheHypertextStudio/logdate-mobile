@@ -50,6 +50,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.notes.NoteThumbnail
 import app.logdate.ui.notes.noteWords
 import app.logdate.ui.platform.PlatformSheet
@@ -365,10 +368,11 @@ private fun JournalCreationMemorySection(
         ContainerButton(
             onClick = onAddMedia,
             icon = {
-                if (selectedMediaUris.isNotEmpty()) {
-                    Icon(Icons.Default.Check, contentDescription = null)
-                } else {
-                    Icon(Icons.Default.AddPhotoAlternate, contentDescription = null)
+                ContentSwap(targetState = selectedMediaUris.isNotEmpty()) { hasMedia ->
+                    Icon(
+                        if (hasMedia) Icons.Default.Check else Icons.Default.AddPhotoAlternate,
+                        contentDescription = null,
+                    )
                 }
             },
             label =
@@ -382,10 +386,12 @@ private fun JournalCreationMemorySection(
         ContainerButton(
             onClick = onSelectNotes,
             icon = {
-                if (selectedNoteIds.isNotEmpty()) {
-                    Icon(Icons.Default.Check, contentDescription = null)
-                } else {
-                    Icon(painterResource(Res.drawable.note_stack_add), contentDescription = null)
+                ContentSwap(targetState = selectedNoteIds.isNotEmpty()) { hasNotes ->
+                    if (hasNotes) {
+                        Icon(Icons.Default.Check, contentDescription = null)
+                    } else {
+                        Icon(painterResource(Res.drawable.note_stack_add), contentDescription = null)
+                    }
                 }
             },
             label =
@@ -435,43 +441,48 @@ private fun NotePickerBottomSheet(
                 modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
             )
 
-            if (notes.isEmpty()) {
-                Text(
-                    text = stringResource(Res.string.no_entries_in_this_journal_yet),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(Spacing.lg),
-                )
-            } else {
-                LazyColumn {
-                    items(notes, key = { it.id }) { note ->
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                        ) {
-                            Checkbox(
-                                checked = note.id in selectedNoteIds,
-                                onCheckedChange = { onToggleSelection(note.id) },
-                            )
-                            NoteThumbnail(note.note, size = 48.dp)
-                            Column(modifier = Modifier.weight(1f)) {
-                                note.note.noteWords()?.let { words ->
+            ContentSwap(
+                targetState = notes,
+                contentKey = { it.isEmpty() },
+            ) { shownNotes ->
+                if (shownNotes.isEmpty()) {
+                    Text(
+                        text = stringResource(Res.string.no_entries_in_this_journal_yet),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(Spacing.lg),
+                    )
+                } else {
+                    LazyColumn {
+                        items(shownNotes, key = { it.id }) { note ->
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                            ) {
+                                Checkbox(
+                                    checked = note.id in selectedNoteIds,
+                                    onCheckedChange = { onToggleSelection(note.id) },
+                                )
+                                NoteThumbnail(note.note, size = 48.dp)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Presence(value = note.note.noteWords()) { words ->
+                                        Text(
+                                            text = words,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                     Text(
-                                        text = words,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
+                                        text = note.timestamp.dateAndClockTime(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                                Text(
-                                    text = note.timestamp.dateAndClockTime(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
                             }
                         }
                     }

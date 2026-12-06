@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.notes.NoteMediaImage
 import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.theme.Spacing
@@ -47,25 +48,27 @@ fun JournalGalleryGrid(
             items = mediaEntries,
             key = { it.id },
         ) { entry ->
-            when (entry) {
-                is EntryDisplayData.ImageEntry -> {
-                    GalleryThumbnail(
-                        mediaRef = entry.mediaRef,
-                        kind = NoteMediaKind.Photo,
-                        onClick = { onOpenEntry(entry.id) },
-                    )
-                }
+            ContentSwap(targetState = entry, contentKey = { it::class }) { shownEntry ->
+                when (shownEntry) {
+                    is EntryDisplayData.ImageEntry -> {
+                        GalleryThumbnail(
+                            mediaRef = shownEntry.mediaRef,
+                            kind = NoteMediaKind.Photo,
+                            onClick = { onOpenEntry(shownEntry.id) },
+                        )
+                    }
 
-                is EntryDisplayData.VideoEntry -> {
-                    GalleryThumbnail(
-                        mediaRef = entry.mediaRef,
-                        kind = NoteMediaKind.Video,
-                        onClick = { onOpenEntry(entry.id) },
-                    )
-                }
+                    is EntryDisplayData.VideoEntry -> {
+                        GalleryThumbnail(
+                            mediaRef = shownEntry.mediaRef,
+                            kind = NoteMediaKind.Video,
+                            onClick = { onOpenEntry(shownEntry.id) },
+                        )
+                    }
 
-                else -> {
-                    // Non-media entries don't appear in the gallery
+                    else -> {
+                        // Non-media entries don't appear in the gallery
+                    }
                 }
             }
         }

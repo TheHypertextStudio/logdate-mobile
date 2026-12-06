@@ -43,6 +43,10 @@ import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.LocalHomeScreenPins
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.rememberLogDateHaptics
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.toReadableDateShort
@@ -117,7 +121,7 @@ internal fun JournalDetailBookSummaryPane(
             modifier
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
     ) {
         Text(
             text = uiState.title,
@@ -128,12 +132,16 @@ internal fun JournalDetailBookSummaryPane(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (uiState.entries.isNotEmpty()) {
-            val dates = uiState.entries.map { it.timestamp.toLocalDateTime(TimeZone.currentSystemDefault()).date }
-            val first = dates.min().toReadableDateShort()
-            val last = dates.max().toReadableDateShort()
+        val dateRange =
+            uiState.entries.takeIf { it.isNotEmpty() }?.let { entries ->
+                val dates = entries.map { it.timestamp.toLocalDateTime(TimeZone.currentSystemDefault()).date }
+                val first = dates.min().toReadableDateShort()
+                val last = dates.max().toReadableDateShort()
+                if (first == last) first else "$first – $last"
+            }
+        Presence(value = dateRange) { range ->
             Text(
-                text = if (first == last) first else "$first – $last",
+                text = range,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -149,7 +157,7 @@ internal fun JournalDetailBookSummaryPane(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
             JournalDetailPaneAction(
                 icon = sortIcon(uiState.sortOrder),
                 label =
@@ -170,6 +178,7 @@ internal fun JournalDetailBookSummaryPane(
                 label = stringResource(Res.string.journal_settings_label),
                 onClick = { onNavigateToSettings(uiState.journalId) },
             )
+            @StaticBranch(StaticBranchReason.Platform)
             LocalHomeScreenPins.current?.takeIf { it.canPin }?.let { pins ->
                 JournalDetailPaneAction(
                     icon = Icons.AutoMirrored.Rounded.AddToHomeScreen,
@@ -177,7 +186,7 @@ internal fun JournalDetailBookSummaryPane(
                     onClick = { pins.pinJournal(uiState.journalId, uiState.title) },
                 )
             }
-            if (mergeEnabled) {
+            Presence(visible = mergeEnabled) {
                 JournalDetailPaneAction(
                     icon = Icons.Rounded.Merge,
                     label = stringResource(Res.string.journal_merge_action),

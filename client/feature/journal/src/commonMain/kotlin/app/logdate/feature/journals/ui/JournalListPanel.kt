@@ -18,6 +18,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.workspace.WorkspacePanel
 
 @Composable
@@ -41,20 +42,25 @@ fun JournalListPanel(
                 enter = fadeIn(animationSpec = tween(200)),
                 exit = fadeOut(animationSpec = tween(200)),
             ) {
-                if (journals.isEmpty()) {
-                    NoJournalsScreen(onCreateJournal = onCreateJournal)
-                } else {
-                    JournalListContent(
-                        journals = journals,
-                        layoutMode = layoutMode,
-                        sortOption = sortOption,
-                        onOpenJournal = onOpenJournal,
-                        onBrowseJournals = onBrowseJournals,
-                        onCreateJournal = onCreateJournal,
-                        onToggleLayoutMode = onToggleLayoutMode,
-                        onSortOptionSelected = onSortOptionSelected,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                ContentSwap(
+                    targetState = journals,
+                    contentKey = { it.isEmpty() },
+                ) { shownJournals ->
+                    if (shownJournals.isEmpty()) {
+                        NoJournalsScreen(onCreateJournal = onCreateJournal)
+                    } else {
+                        JournalListContent(
+                            journals = shownJournals,
+                            layoutMode = layoutMode,
+                            sortOption = sortOption,
+                            onOpenJournal = onOpenJournal,
+                            onBrowseJournals = onBrowseJournals,
+                            onCreateJournal = onCreateJournal,
+                            onToggleLayoutMode = onToggleLayoutMode,
+                            onSortOptionSelected = onSortOptionSelected,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }

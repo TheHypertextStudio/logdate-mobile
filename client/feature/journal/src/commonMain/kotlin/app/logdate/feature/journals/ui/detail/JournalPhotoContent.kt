@@ -17,6 +17,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import app.logdate.shared.model.PhotoPresentation
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.notes.NoteMediaImage
 import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.notes.ProportionalNoteMedia
@@ -24,44 +27,52 @@ import app.logdate.ui.notes.ProportionalNoteMedia
 @Suppress("ktlint:standard:function-naming")
 @Composable
 internal fun JournalPhotoContent(entry: EntryDisplayData.ImageEntry) {
-    if (entry.presentation == PhotoPresentation.Framed) {
-        Column(Modifier.fillMaxWidth().background(Color.White).padding(12.dp)) {
-            ProportionalNoteMedia(
-                mediaRef = entry.mediaRef,
-                kind = NoteMediaKind.Photo,
-                contentDescription = entry.caption,
-                maxHeight = 420.dp,
-                contentScale = ContentScale.Fit,
-            )
-            if (entry.caption.isNotBlank()) {
-                Text(
-                    entry.caption,
-                    color = Color.Black,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
+    ContentSwap(
+        targetState = entry,
+        contentKey = { it.presentation == PhotoPresentation.Framed },
+    ) { shownEntry ->
+        if (shownEntry.presentation == PhotoPresentation.Framed) {
+            Column(Modifier.fillMaxWidth().background(Color.White).padding(12.dp)) {
+                ProportionalNoteMedia(
+                    mediaRef = shownEntry.mediaRef,
+                    kind = NoteMediaKind.Photo,
+                    contentDescription = shownEntry.caption,
+                    maxHeight = 420.dp,
+                    contentScale = ContentScale.Fit,
                 )
+                Presence(visible = shownEntry.caption.isNotBlank()) {
+                    Text(
+                        shownEntry.caption,
+                        color = Color.Black,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
+                    )
+                }
             }
-        }
-    } else {
-        Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
-            NoteMediaImage(
-                mediaRef = entry.mediaRef,
-                kind = NoteMediaKind.Photo,
-                contentDescription = entry.caption,
-                modifier = Modifier.fillMaxSize(),
-            )
-            if (entry.caption.isNotBlank()) {
-                Text(
-                    entry.caption,
-                    color = Color.White,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomStart)
-                            .fillMaxWidth()
-                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
-                            .padding(16.dp),
+        } else {
+            Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
+                NoteMediaImage(
+                    mediaRef = shownEntry.mediaRef,
+                    kind = NoteMediaKind.Photo,
+                    contentDescription = shownEntry.caption,
+                    modifier = Modifier.fillMaxSize(),
                 )
+                Presence(
+                    visible = shownEntry.caption.isNotBlank(),
+                    modifier = Modifier.align(Alignment.BottomStart),
+                    axis = PresenceAxis.None,
+                ) {
+                    Text(
+                        shownEntry.caption,
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
+                                .padding(16.dp),
+                    )
+                }
             }
         }
     }

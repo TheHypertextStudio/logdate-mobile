@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +44,8 @@ import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.applyStandardContentWidth
 import app.logdate.ui.common.transitions.TransitionKeys
 import app.logdate.ui.handwriting.HandwritingPreview
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.theme.Spacing
@@ -77,7 +78,7 @@ internal fun JournalDetailEntriesPane(
     val listState = rememberLazyListState()
 
     Column(modifier = modifier) {
-        if (hasMedia && uiState.entries.isNotEmpty()) {
+        Presence(visible = hasMedia && uiState.entries.isNotEmpty()) {
             PrimaryTabRow(selectedTabIndex = selectedTab) {
                 Tab(
                     selected = selectedTab == 0,
@@ -92,14 +93,15 @@ internal fun JournalDetailEntriesPane(
             }
         }
 
-        Box(
+        ContentSwap(
+            targetState = selectedTab == 1 && hasMedia,
             modifier =
                 Modifier
                     .fillMaxSize()
                     .weight(1f),
             contentAlignment = Alignment.TopCenter,
-        ) {
-            if (selectedTab == 1 && hasMedia) {
+        ) { showGallery ->
+            if (showGallery) {
                 JournalGalleryGrid(
                     mediaEntries = mediaEntries,
                     onOpenEntry = onNavigateToNoteDetail,
@@ -142,62 +144,67 @@ private fun JournalTimelinePane(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
-        if (uiState.entries.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                StatusMessage(
-                    title = stringResource(Res.string.no_entries_in_this_journal_yet),
-                    body = stringResource(Res.string.journal_empty_hint),
-                    icon = Icons.Rounded.AutoStories,
-                    mark = StepMark(MaterialShapes.Cookie6Sided, StepMarkTone.Secondary),
-                )
-            }
-        } else {
-            val groupedEntries =
-                remember(uiState.entries) {
-                    groupEntriesByDay(uiState.entries)
-                }
-
-            Column(modifier = Modifier.fillMaxSize()) {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = Spacing.sm),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text =
-                            if (uiState.sortOrder == SortOrder.NEWEST_FIRST) {
-                                stringResource(Res.string.sort_newest_first)
-                            } else {
-                                stringResource(Res.string.sort_oldest_first)
-                            },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        ContentSwap(
+            targetState = uiState.entries,
+            contentKey = { it.isEmpty() },
+        ) { shownEntries ->
+            if (shownEntries.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    StatusMessage(
+                        title = stringResource(Res.string.no_entries_in_this_journal_yet),
+                        body = stringResource(Res.string.journal_empty_hint),
+                        icon = Icons.Rounded.AutoStories,
+                        mark = StepMark(MaterialShapes.Cookie6Sided, StepMarkTone.Secondary),
                     )
                 }
+            } else {
+                val groupedEntries =
+                    remember(shownEntries) {
+                        groupEntriesByDay(shownEntries)
+                    }
 
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding =
-                        PaddingValues(
-                            bottom = Spacing.xl,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    groupedEntries.forEach { (dateLabel, entries) ->
-                        item(key = "header-$dateLabel") {
-                            DaySectionHeader(dateLabel)
-                        }
-                        entries.forEach { entry ->
-                            item(key = "entry-${entry.id}") {
-                                JournalEntryItem(
-                                    entry = entry,
-                                    onClick = { onNavigateToNoteDetail(entry.id) },
-                                    onRemoveFromJournal = { onRemoveNoteFromJournal(entry.id) },
-                                )
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = Spacing.sm),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text =
+                                if (uiState.sortOrder == SortOrder.NEWEST_FIRST) {
+                                    stringResource(Res.string.sort_newest_first)
+                                } else {
+                                    stringResource(Res.string.sort_oldest_first)
+                                },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding =
+                            PaddingValues(
+                                bottom = Spacing.xl,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        groupedEntries.forEach { (dateLabel, entries) ->
+                            item(key = "header-$dateLabel") {
+                                DaySectionHeader(dateLabel)
+                            }
+                            entries.forEach { entry ->
+                                item(key = "entry-${entry.id}") {
+                                    JournalEntryItem(
+                                        entry = entry,
+                                        onClick = { onNavigateToNoteDetail(entry.id) },
+                                        onRemoveFromJournal = { onRemoveNoteFromJournal(entry.id) },
+                                    )
+                                }
                             }
                         }
                     }
@@ -247,64 +254,66 @@ private fun JournalEntryItem(
         rememberNoteViewerSharedBoundsModifier(entry.id)
 
     Column(modifier = modifier) {
-        when (entry) {
-            is EntryDisplayData.HandwritingEntry -> {
-                VerticalEntryCardShell(
-                    timestamp = entry.timestamp,
-                    capturedOnWatch = entry.capturedOnWatch,
-                    capturedDuring = entry.capturedDuring,
-                    onClick = onClick,
-                    onRemoveFromJournal = onRemoveFromJournal,
-                    cardModifier = noteViewerSharedBoundsModifier,
-                ) {
-                    HandwritingPreview(
-                        entry.document,
-                        Modifier.fillMaxWidth().height(240.dp),
-                        unreadable = entry.unreadable,
+        ContentSwap(targetState = entry, contentKey = { it::class }) { shownEntry ->
+            when (shownEntry) {
+                is EntryDisplayData.HandwritingEntry -> {
+                    VerticalEntryCardShell(
+                        timestamp = shownEntry.timestamp,
+                        capturedOnWatch = shownEntry.capturedOnWatch,
+                        capturedDuring = shownEntry.capturedDuring,
+                        onClick = onClick,
+                        onRemoveFromJournal = onRemoveFromJournal,
+                        cardModifier = noteViewerSharedBoundsModifier,
+                    ) {
+                        HandwritingPreview(
+                            shownEntry.document,
+                            Modifier.fillMaxWidth().height(240.dp),
+                            unreadable = shownEntry.unreadable,
+                        )
+                    }
+                }
+
+                is EntryDisplayData.TextEntry -> {
+                    TextEntryCard(
+                        entry = shownEntry,
+                        onClick = onClick,
+                        onRemoveFromJournal = onRemoveFromJournal,
+                        cardModifier = noteViewerSharedBoundsModifier,
+                    )
+                }
+
+                is EntryDisplayData.ImageEntry -> {
+                    ImageEntryCard(
+                        entry = shownEntry,
+                        onClick = onClick,
+                        onRemoveFromJournal = onRemoveFromJournal,
+                        cardModifier = noteViewerSharedBoundsModifier,
+                    )
+                }
+
+                is EntryDisplayData.VideoEntry -> {
+                    VideoEntryCard(
+                        entry = shownEntry,
+                        onClick = onClick,
+                        onRemoveFromJournal = onRemoveFromJournal,
+                        cardModifier = noteViewerSharedBoundsModifier,
+                    )
+                }
+
+                is EntryDisplayData.AudioEntry -> {
+                    AudioEntryCard(
+                        entry = shownEntry,
+                        onClick = onClick,
+                        onRemoveFromJournal = onRemoveFromJournal,
+                        cardModifier = noteViewerSharedBoundsModifier,
                     )
                 }
             }
-
-            is EntryDisplayData.TextEntry -> {
-                TextEntryCard(
-                    entry = entry,
-                    onClick = onClick,
-                    onRemoveFromJournal = onRemoveFromJournal,
-                    cardModifier = noteViewerSharedBoundsModifier,
-                )
-            }
-
-            is EntryDisplayData.ImageEntry -> {
-                ImageEntryCard(
-                    entry = entry,
-                    onClick = onClick,
-                    onRemoveFromJournal = onRemoveFromJournal,
-                    cardModifier = noteViewerSharedBoundsModifier,
-                )
-            }
-
-            is EntryDisplayData.VideoEntry -> {
-                VideoEntryCard(
-                    entry = entry,
-                    onClick = onClick,
-                    onRemoveFromJournal = onRemoveFromJournal,
-                    cardModifier = noteViewerSharedBoundsModifier,
-                )
-            }
-
-            is EntryDisplayData.AudioEntry -> {
-                AudioEntryCard(
-                    entry = entry,
-                    onClick = onClick,
-                    onRemoveFromJournal = onRemoveFromJournal,
-                    cardModifier = noteViewerSharedBoundsModifier,
-                )
-            }
         }
 
-        if (entry.otherJournals.isNotEmpty()) {
+        Presence(value = entry.otherJournals.takeIf { it.isNotEmpty() }) { otherJournals ->
             JournalMembershipBadges(
-                journals = entry.otherJournals,
+                journals = otherJournals,
                 onNavigateToJournal = onNavigateToJournal,
                 modifier = Modifier.padding(top = Spacing.xs),
             )

@@ -33,6 +33,9 @@ import app.logdate.feature.journals.ui.merge.journalMergeAvailability
 import app.logdate.shared.config.LogDateConfigRepository
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.LocalHomeScreenPins
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.WorkspacePanel
 import logdate.client.feature.journal.generated.resources.Res
@@ -141,113 +144,116 @@ fun JournalDetailScreenContent(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier,
 ) {
-    when (uiState) {
-        is JournalDetailUiState.Loading -> {
-            JournalDetailPlaceholder()
-            return
-        }
-
-        is JournalDetailUiState.Error -> {
-            WorkspacePanel(modifier) {
-                Column(Modifier.padding(Spacing.lg)) {
-                    Text(stringResource(Res.string.journal_detail_load_error))
-                    TextButton(onClick = onGoBack) { Text(stringResource(Res.string.journal_detail_back_to_journals)) }
-                }
+    ContentSwap(
+        targetState = uiState,
+        contentKey = { it::class },
+    ) { state ->
+        when (state) {
+            is JournalDetailUiState.Loading -> {
+                JournalDetailPlaceholder()
             }
-            return
-        }
 
-        is JournalDetailUiState.Success -> {
-            var showOverflowMenu by remember { mutableStateOf(false) }
-            var showAddMenu by remember { mutableStateOf(false) }
-            var selectedTab by rememberSaveable { mutableStateOf(0) }
-            val mediaEntries =
-                remember(uiState.entries) {
-                    uiState.entries.filter { it is EntryDisplayData.ImageEntry || it is EntryDisplayData.VideoEntry }
-                }
-            val hasMedia = mediaEntries.isNotEmpty()
-            val journalHeaderTitle = stringResource(Res.string.journal_header_title)
-
-            JournalReadingFrame(modifier) { contextVisible ->
-                WorkspacePanel(Modifier.fillMaxSize()) {
-                    Column(Modifier.fillMaxSize()) {
-                        JournalReadingHeader(if (contextVisible) journalHeaderTitle else uiState.title, onGoBack, actions = {
-                            Box {
-                                IconButton(onClick = { showAddMenu = true }) {
-                                    Icon(Icons.Rounded.Add, stringResource(Res.string.add_to_journal))
-                                }
-                                JournalAddMenu(
-                                    expanded = showAddMenu,
-                                    onDismiss = { showAddMenu = false },
-                                    onCreateEntry = onOpenEditor,
-                                    onAddExistingContent = onOpenContentPicker,
-                                )
-                            }
-                            Box {
-                                IconButton(onClick = { showOverflowMenu = true }) {
-                                    Icon(Icons.Rounded.MoreVert, stringResource(Res.string.cd_journal_options))
-                                }
-                                DropdownMenu(showOverflowMenu, { showOverflowMenu = false }) {
-                                    DropdownMenuItem(text = { Text(stringResource(Res.string.journal_change_order)) }, onClick = {
-                                        showOverflowMenu = false
-                                        onToggleSortOrder()
-                                    })
-                                    DropdownMenuItem(text = { Text(stringResource(Res.string.journal_share_label)) }, onClick = {
-                                        showOverflowMenu = false
-                                        onNavigateToShare(uiState.journalId)
-                                    })
-                                    DropdownMenuItem(text = { Text(stringResource(Res.string.journal_settings_label)) }, onClick = {
-                                        showOverflowMenu = false
-                                        onNavigateToSettings(uiState.journalId)
-                                    })
-                                    AddToHomeScreenItem(uiState) { showOverflowMenu = false }
-                                    if (mergeEnabled) {
-                                        DropdownMenuItem(text = { Text(stringResource(Res.string.journal_merge_action)) }, onClick = {
-                                            showOverflowMenu = false
-                                            onNavigateToMerge(uiState.journalId)
-                                        })
-                                    }
-                                    DropdownMenuItem(text = { Text(stringResource(Res.string.journal_delete_label)) }, onClick = {
-                                        showOverflowMenu = false
-                                        onRequestDelete()
-                                    })
-                                }
-                            }
-                        })
-                        JournalReadingContent(
-                            uiState = uiState,
-                            mediaEntries = mediaEntries,
-                            hasMedia = hasMedia,
-                            selectedTab = selectedTab,
-                            onSelectTab = { selectedTab = it },
-                            onNavigateToNoteDetail = onNavigateToNoteDetail,
-                            onRemoveNoteFromJournal = onRemoveNoteFromJournal,
-                            onToggleSortOrder = onToggleSortOrder,
-                            onNavigateToShare = onNavigateToShare,
-                            onNavigateToSettings = onNavigateToSettings,
-                            onRequestDelete = onRequestDelete,
-                            mergeEnabled = mergeEnabled,
-                            onNavigateToMerge = onNavigateToMerge,
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            contextVisible = contextVisible,
-                        )
-                        SnackbarHost(snackbarHostState)
+            is JournalDetailUiState.Error -> {
+                WorkspacePanel(modifier) {
+                    Column(Modifier.padding(Spacing.lg)) {
+                        Text(stringResource(Res.string.journal_detail_load_error))
+                        TextButton(onClick = onGoBack) { Text(stringResource(Res.string.journal_detail_back_to_journals)) }
                     }
                 }
             }
 
-            if (showDeleteConfirmation) {
-                DeleteConfirmationDialog(
-                    onDismissRequest = onDismissDeleteConfirmation,
-                    onConfirmation = onConfirmDelete,
-                )
-            }
+            is JournalDetailUiState.Success -> {
+                var showOverflowMenu by remember { mutableStateOf(false) }
+                var showAddMenu by remember { mutableStateOf(false) }
+                var selectedTab by rememberSaveable { mutableStateOf(0) }
+                val mediaEntries =
+                    remember(state.entries) {
+                        state.entries.filter { it is EntryDisplayData.ImageEntry || it is EntryDisplayData.VideoEntry }
+                    }
+                val hasMedia = mediaEntries.isNotEmpty()
+                val journalHeaderTitle = stringResource(Res.string.journal_header_title)
 
-            if (showRemoveNoteConfirmation) {
-                RemoveNoteFromJournalDialog(
-                    onDismissRequest = onDismissRemoveNoteConfirmation,
-                    onConfirmation = onConfirmRemoveNote,
-                )
+                JournalReadingFrame(modifier) { contextVisible ->
+                    WorkspacePanel(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize()) {
+                            JournalReadingHeader(if (contextVisible) journalHeaderTitle else state.title, onGoBack, actions = {
+                                Box {
+                                    IconButton(onClick = { showAddMenu = true }) {
+                                        Icon(Icons.Rounded.Add, stringResource(Res.string.add_to_journal))
+                                    }
+                                    JournalAddMenu(
+                                        expanded = showAddMenu,
+                                        onDismiss = { showAddMenu = false },
+                                        onCreateEntry = onOpenEditor,
+                                        onAddExistingContent = onOpenContentPicker,
+                                    )
+                                }
+                                Box {
+                                    IconButton(onClick = { showOverflowMenu = true }) {
+                                        Icon(Icons.Rounded.MoreVert, stringResource(Res.string.cd_journal_options))
+                                    }
+                                    DropdownMenu(showOverflowMenu, { showOverflowMenu = false }) {
+                                        DropdownMenuItem(text = { Text(stringResource(Res.string.journal_change_order)) }, onClick = {
+                                            showOverflowMenu = false
+                                            onToggleSortOrder()
+                                        })
+                                        DropdownMenuItem(text = { Text(stringResource(Res.string.journal_share_label)) }, onClick = {
+                                            showOverflowMenu = false
+                                            onNavigateToShare(state.journalId)
+                                        })
+                                        DropdownMenuItem(text = { Text(stringResource(Res.string.journal_settings_label)) }, onClick = {
+                                            showOverflowMenu = false
+                                            onNavigateToSettings(state.journalId)
+                                        })
+                                        AddToHomeScreenItem(state) { showOverflowMenu = false }
+                                        Presence(visible = mergeEnabled) {
+                                            DropdownMenuItem(text = { Text(stringResource(Res.string.journal_merge_action)) }, onClick = {
+                                                showOverflowMenu = false
+                                                onNavigateToMerge(state.journalId)
+                                            })
+                                        }
+                                        DropdownMenuItem(text = { Text(stringResource(Res.string.journal_delete_label)) }, onClick = {
+                                            showOverflowMenu = false
+                                            onRequestDelete()
+                                        })
+                                    }
+                                }
+                            })
+                            JournalReadingContent(
+                                uiState = state,
+                                mediaEntries = mediaEntries,
+                                hasMedia = hasMedia,
+                                selectedTab = selectedTab,
+                                onSelectTab = { selectedTab = it },
+                                onNavigateToNoteDetail = onNavigateToNoteDetail,
+                                onRemoveNoteFromJournal = onRemoveNoteFromJournal,
+                                onToggleSortOrder = onToggleSortOrder,
+                                onNavigateToShare = onNavigateToShare,
+                                onNavigateToSettings = onNavigateToSettings,
+                                onRequestDelete = onRequestDelete,
+                                mergeEnabled = mergeEnabled,
+                                onNavigateToMerge = onNavigateToMerge,
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                contextVisible = contextVisible,
+                            )
+                            SnackbarHost(snackbarHostState)
+                        }
+                    }
+                }
+
+                if (showDeleteConfirmation) {
+                    DeleteConfirmationDialog(
+                        onDismissRequest = onDismissDeleteConfirmation,
+                        onConfirmation = onConfirmDelete,
+                    )
+                }
+
+                if (showRemoveNoteConfirmation) {
+                    RemoveNoteFromJournalDialog(
+                        onDismissRequest = onDismissRemoveNoteConfirmation,
+                        onConfirmation = onConfirmRemoveNote,
+                    )
+                }
             }
         }
     }
