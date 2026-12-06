@@ -26,6 +26,9 @@ import app.logdate.feature.rewind.ui.RewindDetailUiState
 import app.logdate.feature.rewind.ui.RewindDetailViewModel
 import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.util.toReadableDateShort
 import kotlinx.coroutines.launch
 import logdate.client.feature.rewind.generated.resources.Res
@@ -150,8 +153,7 @@ fun RewindDetailScreen(
         onToggleAudioPlayback = viewModel::toggleAudioPlayback,
     )
 
-    val openSheet = replySheetState as? ReflectionReplySheetState.Open
-    if (openSheet != null) {
+    (replySheetState as? ReflectionReplySheetState.Open)?.let { openSheet ->
         ReflectionPromptReplySheet(
             state = openSheet,
             onSave = viewModel::onReplySubmitted,
@@ -222,42 +224,44 @@ fun RewindDetailScreenContent(
     var showPostViewingSheet by rememberSaveable { mutableStateOf(false) }
     var restartKey by rememberSaveable { mutableStateOf(0) }
 
-    when (val currentState = uiState) {
-        is RewindDetailUiState.Loading -> {
-            RewindLoadingScreen(modifier = modifier.fillMaxSize())
-        }
+    ContentSwap(targetState = uiState, contentKey = { it::class }) { currentState ->
+        when (currentState) {
+            is RewindDetailUiState.Loading -> {
+                RewindLoadingScreen(modifier = modifier.fillMaxSize())
+            }
 
-        is RewindDetailUiState.Success -> {
-            RewindStoryView(
-                panels = currentState.panels,
-                onExit = onExitRewind,
-                modifier = modifier.fillMaxSize(),
-                isFirstView = isFirstView,
-                onFirstViewConsumed = onFirstViewConsumed,
-                restartKey = restartKey,
-                externalPause = externalPause || showPostViewingSheet,
-                accentColor = accentColor,
-                onComplete = { showPostViewingSheet = true },
-                onSharePanel = onSharePanel,
-                onShareRewindStats = onShareRewindStats,
-                onReplyToPrompt = onReplyToPrompt,
-                onDeleteRewind = onDeleteRewind,
-                content = { panel ->
-                    RewindStoryContent(
-                        panel = panel,
-                        audioPlaybackState = audioPlaybackState,
-                        onToggleAudioPlayback = onToggleAudioPlayback,
-                    )
-                },
-            )
-        }
+            is RewindDetailUiState.Success -> {
+                RewindStoryView(
+                    panels = currentState.panels,
+                    onExit = onExitRewind,
+                    modifier = modifier.fillMaxSize(),
+                    isFirstView = isFirstView,
+                    onFirstViewConsumed = onFirstViewConsumed,
+                    restartKey = restartKey,
+                    externalPause = externalPause || showPostViewingSheet,
+                    accentColor = accentColor,
+                    onComplete = { showPostViewingSheet = true },
+                    onSharePanel = onSharePanel,
+                    onShareRewindStats = onShareRewindStats,
+                    onReplyToPrompt = onReplyToPrompt,
+                    onDeleteRewind = onDeleteRewind,
+                    content = { panel ->
+                        RewindStoryContent(
+                            panel = panel,
+                            audioPlaybackState = audioPlaybackState,
+                            onToggleAudioPlayback = onToggleAudioPlayback,
+                        )
+                    },
+                )
+            }
 
-        is RewindDetailUiState.Error -> {
-            RewindErrorScreen(
-                message = stringResource(Res.string.rewind_detail_load_failed),
-                onExit = onExitRewind,
-                modifier = modifier.fillMaxSize(),
-            )
+            is RewindDetailUiState.Error -> {
+                RewindErrorScreen(
+                    message = stringResource(Res.string.rewind_detail_load_failed),
+                    onExit = onExitRewind,
+                    modifier = modifier.fillMaxSize(),
+                )
+            }
         }
     }
 

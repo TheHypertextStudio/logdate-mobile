@@ -37,6 +37,9 @@ import app.logdate.feature.rewind.ui.SubtitledRewindPanelUiState
 import app.logdate.feature.rewind.ui.TextNoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.TransitionRewindPanelUiState
 import app.logdate.feature.rewind.ui.WeatherChipUiState
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.workspace.LocalWorkspacePlaybackInsets
 import coil3.compose.AsyncImage
 import logdate.client.feature.rewind.generated.resources.*
@@ -72,131 +75,133 @@ fun RewindStoryContent(
     audioPlaybackState: AudioPanelPlaybackUiState = AudioPanelPlaybackUiState(),
     onToggleAudioPlayback: (Uuid, String) -> Unit = { _, _ -> },
 ) {
-    when (panel) {
-        is BasicTextRewindPanelUiState -> {
-            BasicTextPanel(
-                text = panel.text,
-                backgroundColor = panel.background.color?.let { Color(it) } ?: MaterialTheme.colorScheme.primary,
-                backgroundImageUri = panel.background.uri,
-                modifier = modifier,
-            )
-        }
-
-        is SubtitledRewindPanelUiState -> {
-            SubtitledPanel(
-                title = panel.title,
-                subtitle = panel.subtitle.asString(),
-                backgroundImageUri = panel.backgroundUri,
-                weatherChip = panel.weatherChip,
-                modifier = modifier,
-            )
-        }
-
-        is BigStatisticRewindPanelUiState -> {
-            StatisticPanel(
-                title = panel.title,
-                statistic = panel.statistic,
-                units = panel.units.asString(),
-                description = panel.description.asString(),
-                backgroundColor = panel.background.color?.let { Color(it) } ?: MaterialTheme.colorScheme.primary,
-                backgroundImageUri = panel.background.uri,
-                modifier = modifier,
-            )
-        }
-
-        is TextNoteRewindPanelUiState -> {
-            TextNotePanel(
-                content = panel.content,
-                dateFormatted = panel.dateFormatted.asString(),
-                backgroundColor = panel.background.color?.let { Color(it) } ?: Color(0xFF1A1A1A),
-                backgroundImageUri = panel.background.uri,
-                modifier = modifier,
-                memoryId = panel.sourceId.toString(),
-            )
-        }
-
-        is ImageRewindPanelUiState -> {
-            ImageNotePanel(
-                imageUri = panel.imageUri,
-                caption = panel.caption,
-                dateFormatted = panel.dateFormatted.asString(),
-                isVideoFrame = panel.isVideoFrame,
-                modifier = modifier,
-                memoryId = panel.sourceId.toString(),
-            )
-        }
-
-        is NarrativeContextRewindPanelUiState -> {
-            NarrativeContextPanel(
-                contextText = panel.contextText,
-                backgroundImageUri = panel.backgroundImageUri,
-                modifier = modifier,
-            )
-        }
-
-        is TransitionRewindPanelUiState -> {
-            TransitionPanel(
-                transitionText = panel.transitionText,
-                modifier = modifier,
-            )
-        }
-
-        is HighlightedQuoteRewindPanelUiState -> {
-            HighlightedQuotePanel(
-                text = panel.text,
-                whyItHits = panel.whyItHits,
-                accentSeed = panel.accentSeed,
-                modifier = modifier,
-            )
-        }
-
-        is ReflectionPromptRewindPanelUiState -> {
-            ReflectionPromptPanel(
-                observation = panel.observation,
-                invitation = panel.invitation,
-                accentSeed = panel.accentSeed,
-                modifier = modifier,
-                existingResponse = panel.existingResponse?.takeIf { panel.repliesAllowed },
-            )
-        }
-
-        is LocationMapRewindPanelUiState -> {
-            LocationMapPanel(
-                points = panel.points,
-                title = panel.title.asString(),
-                subtitle = panel.subtitle.asString(),
-                accentSeed = panel.accentSeed,
-                modifier = modifier,
-            )
-        }
-
-        is AudioNoteRewindPanelUiState -> {
-            AudioNotePanel(
-                sourceId = panel.sourceId,
-                uri = panel.uri,
-                durationMs = panel.durationMs,
-                transcriptionText = panel.transcriptionText,
-                dateFormatted = panel.dateFormatted.asString(),
-                recordedAt = panel.timestamp,
-                cachedAmplitudes = panel.cachedAmplitudes,
-                isPlaying = audioPlaybackState.playingSourceId == panel.sourceId,
-                playbackProgress = if (audioPlaybackState.playingSourceId == panel.sourceId) audioPlaybackState.progress else 0f,
-                onTogglePlayback = onToggleAudioPlayback,
-                modifier = modifier,
-            )
-        }
-
-        // Add this catch-all branch for any future panel types
-        else -> {
-            // This should never happen with the current implementation
-            Box(
-                modifier = modifier.fillMaxSize().background(Color.Black),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(Res.string.unsupported_panel_type),
-                    color = Color.White,
+    ContentSwap(targetState = panel, contentKey = { it::class }) { shown ->
+        when (shown) {
+            is BasicTextRewindPanelUiState -> {
+                BasicTextPanel(
+                    text = shown.text,
+                    backgroundColor = shown.background.color?.let { Color(it) } ?: MaterialTheme.colorScheme.primary,
+                    backgroundImageUri = shown.background.uri,
+                    modifier = modifier,
                 )
+            }
+
+            is SubtitledRewindPanelUiState -> {
+                SubtitledPanel(
+                    title = shown.title,
+                    subtitle = shown.subtitle.asString(),
+                    backgroundImageUri = shown.backgroundUri,
+                    weatherChip = shown.weatherChip,
+                    modifier = modifier,
+                )
+            }
+
+            is BigStatisticRewindPanelUiState -> {
+                StatisticPanel(
+                    title = shown.title,
+                    statistic = shown.statistic,
+                    units = shown.units.asString(),
+                    description = shown.description.asString(),
+                    backgroundColor = shown.background.color?.let { Color(it) } ?: MaterialTheme.colorScheme.primary,
+                    backgroundImageUri = shown.background.uri,
+                    modifier = modifier,
+                )
+            }
+
+            is TextNoteRewindPanelUiState -> {
+                TextNotePanel(
+                    content = shown.content,
+                    dateFormatted = shown.dateFormatted.asString(),
+                    backgroundColor = shown.background.color?.let { Color(it) } ?: Color(0xFF1A1A1A),
+                    backgroundImageUri = shown.background.uri,
+                    modifier = modifier,
+                    memoryId = shown.sourceId.toString(),
+                )
+            }
+
+            is ImageRewindPanelUiState -> {
+                ImageNotePanel(
+                    imageUri = shown.imageUri,
+                    caption = shown.caption,
+                    dateFormatted = shown.dateFormatted.asString(),
+                    isVideoFrame = shown.isVideoFrame,
+                    modifier = modifier,
+                    memoryId = shown.sourceId.toString(),
+                )
+            }
+
+            is NarrativeContextRewindPanelUiState -> {
+                NarrativeContextPanel(
+                    contextText = shown.contextText,
+                    backgroundImageUri = shown.backgroundImageUri,
+                    modifier = modifier,
+                )
+            }
+
+            is TransitionRewindPanelUiState -> {
+                TransitionPanel(
+                    transitionText = shown.transitionText,
+                    modifier = modifier,
+                )
+            }
+
+            is HighlightedQuoteRewindPanelUiState -> {
+                HighlightedQuotePanel(
+                    text = shown.text,
+                    whyItHits = shown.whyItHits,
+                    accentSeed = shown.accentSeed,
+                    modifier = modifier,
+                )
+            }
+
+            is ReflectionPromptRewindPanelUiState -> {
+                ReflectionPromptPanel(
+                    observation = shown.observation,
+                    invitation = shown.invitation,
+                    accentSeed = shown.accentSeed,
+                    modifier = modifier,
+                    existingResponse = shown.existingResponse?.takeIf { shown.repliesAllowed },
+                )
+            }
+
+            is LocationMapRewindPanelUiState -> {
+                LocationMapPanel(
+                    points = shown.points,
+                    title = shown.title.asString(),
+                    subtitle = shown.subtitle.asString(),
+                    accentSeed = shown.accentSeed,
+                    modifier = modifier,
+                )
+            }
+
+            is AudioNoteRewindPanelUiState -> {
+                AudioNotePanel(
+                    sourceId = shown.sourceId,
+                    uri = shown.uri,
+                    durationMs = shown.durationMs,
+                    transcriptionText = shown.transcriptionText,
+                    dateFormatted = shown.dateFormatted.asString(),
+                    recordedAt = shown.timestamp,
+                    cachedAmplitudes = shown.cachedAmplitudes,
+                    isPlaying = audioPlaybackState.playingSourceId == shown.sourceId,
+                    playbackProgress = if (audioPlaybackState.playingSourceId == shown.sourceId) audioPlaybackState.progress else 0f,
+                    onTogglePlayback = onToggleAudioPlayback,
+                    modifier = modifier,
+                )
+            }
+
+            // Add this catch-all branch for any future panel types
+            else -> {
+                // This should never happen with the current implementation
+                Box(
+                    modifier = modifier.fillMaxSize().background(Color.Black),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.unsupported_panel_type),
+                        color = Color.White,
+                    )
+                }
             }
         }
     }
@@ -231,20 +236,22 @@ private fun BasicTextPanel(
         contentAlignment = Alignment.Center,
     ) {
         // Background
-        if (backgroundImageUri != null) {
-            AsyncImage(
-                model = backgroundImageUri,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(backgroundColor),
-            )
+        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { imageUri ->
+            if (imageUri != null) {
+                AsyncImage(
+                    model = imageUri,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(backgroundColor),
+                )
+            }
         }
 
         // Content
@@ -302,20 +309,22 @@ private fun SubtitledPanel(
         modifier = modifier.fillMaxSize(),
     ) {
         // Background
-        if (backgroundImageUri != null) {
-            AsyncImage(
-                model = backgroundImageUri,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-            )
+        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { imageUri ->
+            if (imageUri != null) {
+                AsyncImage(
+                    model = imageUri,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                )
+            }
         }
 
         // Content
@@ -348,12 +357,11 @@ private fun SubtitledPanel(
 
         // Weather chip overlay — quietly placed in the top-end corner so it grounds
         // the title without competing with it.
-        if (weatherChip != null) {
+        Presence(value = weatherChip, modifier = Modifier.align(Alignment.TopEnd), axis = PresenceAxis.None) { chip ->
             WeatherChip(
-                state = weatherChip,
+                state = chip,
                 modifier =
                     Modifier
-                        .align(Alignment.TopEnd)
                         .windowInsetsPadding(LocalWorkspacePlaybackInsets.current)
                         .padding(top = 56.dp, end = 16.dp),
             )
@@ -401,20 +409,22 @@ private fun StatisticPanel(
         contentAlignment = Alignment.Center,
     ) {
         // Background
-        if (backgroundImageUri != null) {
-            AsyncImage(
-                model = backgroundImageUri,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(backgroundColor),
-            )
+        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { imageUri ->
+            if (imageUri != null) {
+                AsyncImage(
+                    model = imageUri,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(backgroundColor),
+                )
+            }
         }
 
         // Content

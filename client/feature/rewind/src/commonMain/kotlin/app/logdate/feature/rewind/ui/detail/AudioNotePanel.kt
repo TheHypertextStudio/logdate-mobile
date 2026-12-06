@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.audio.AudioWaveformComponent
 import app.logdate.ui.audio.rememberAudioContext
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.timeline.newstuff.TimelineTranscriptPreview
 import logdate.client.feature.rewind.generated.resources.Res
@@ -96,7 +97,7 @@ fun AudioNotePanel(
             backgroundColor = AUDIO_PANEL_BACKGROUND,
         ) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp)) {
-                if (hasTranscript) {
+                Presence(visible = hasTranscript) {
                     MaterialTheme(
                         colorScheme =
                             MaterialTheme.colorScheme.copy(
@@ -156,24 +157,26 @@ fun AudioNotePanel(
                         modifier = Modifier.weight(1f).height(56.dp),
                     )
                 }
-                if (isPlaying) {
-                    Spacer(Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = {
-                            playbackProgress
-                        },
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(
-                                    3.dp,
-                                ).clip(
-                                    RoundedCornerShape(1.5.dp),
-                                ),
-                        color = Color.White,
-                        trackColor = Color.White.copy(alpha = 0.2f),
-                        strokeCap = StrokeCap.Round,
-                    )
+                Presence(visible = isPlaying) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Spacer(Modifier.height(8.dp))
+                        LinearProgressIndicator(
+                            progress = {
+                                playbackProgress
+                            },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(
+                                        3.dp,
+                                    ).clip(
+                                        RoundedCornerShape(1.5.dp),
+                                    ),
+                            color = Color.White,
+                            trackColor = Color.White.copy(alpha = 0.2f),
+                            strokeCap = StrokeCap.Round,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(

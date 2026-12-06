@@ -28,6 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.shared.model.ActivityType
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.formatDateLocalized
@@ -62,15 +65,19 @@ fun RewindCoverCard(
 
     val typographicCover = rewind.rewindAvailable && rewind.heroImageUri == null
     Column(modifier, verticalArrangement = if (typographicCover) Arrangement.spacedBy(Spacing.xl) else Arrangement.SpaceBetween) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        FlowRow(
+            horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+        ) {
             RewindCoverDates(rewind, onBackground)
-            if (rewind.milestone != null) {
-                MilestoneBadge(summary = rewind.milestone.summary)
-            } else if (isNew) {
+            Presence(value = rewind.milestone, axis = PresenceAxis.Horizontal) { milestone ->
+                MilestoneBadge(summary = milestone.summary)
+            }
+            Presence(visible = rewind.milestone == null && isNew, axis = PresenceAxis.Horizontal) {
                 NewRewindBadge()
             }
         }
-        if (typographicCover) Spacer(Modifier.height(Spacing.xxxl))
+        Presence(visible = typographicCover) { Spacer(Modifier.height(Spacing.xxxl)) }
         RewindCoverStory(rewind, onBackground)
     }
 }
@@ -82,15 +89,15 @@ private fun RewindCoverDates(
     modifier: Modifier = Modifier,
 ) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
         modifier = modifier,
     ) {
         val dateColor = onBackground.copy(alpha = if (rewind.rewindAvailable) 0.85f else 1f)
         val dominantActivity = rewind.dominantActivity
-        if (rewind.rewindAvailable && dominantActivity != null) {
+        Presence(value = dominantActivity?.takeIf { rewind.rewindAvailable }, axis = PresenceAxis.Horizontal) { activity ->
             Icon(
-                painter = activityTypeIcon(dominantActivity),
+                painter = activityTypeIcon(activity),
                 contentDescription = null,
                 tint = dateColor,
                 modifier = Modifier.size(18.dp),
@@ -111,11 +118,11 @@ private fun RewindCoverStory(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         modifier = modifier,
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -123,7 +130,7 @@ private fun RewindCoverStory(
                 style = MaterialTheme.typography.labelLarge,
                 color = if (rewind.rewindAvailable) onBackground else MaterialTheme.colorScheme.outline,
             )
-            if (!rewind.rewindAvailable) {
+            Presence(visible = !rewind.rewindAvailable, axis = PresenceAxis.Horizontal) {
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.outline,
@@ -139,7 +146,7 @@ private fun RewindCoverStory(
             color = onBackground,
         )
 
-        if (rewind.rewindAvailable && hasMetadata(rewind)) {
+        Presence(visible = rewind.rewindAvailable && hasMetadata(rewind)) {
             RewindStatChipsRow(rewind = rewind, color = onBackground.copy(alpha = 0.85f))
         }
 
@@ -191,32 +198,32 @@ private fun RewindStatChipsRow(
     modifier: Modifier = Modifier,
 ) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        horizontalArrangement = PresenceArrangement.spacedBy(Spacing.md),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
         modifier = modifier,
     ) {
-        if (rewind.entryCount > 0) {
-            RewindStatChip(label = "${rewind.entryCount}", color = color) {
+        Presence(value = rewind.entryCount.takeIf { it > 0 }, axis = PresenceAxis.Horizontal) { entries ->
+            RewindStatChip(label = "$entries", color = color) {
                 Icon(painter = PlatformIcons.note(), contentDescription = null, modifier = Modifier.size(20.dp))
             }
         }
-        if (rewind.photoCount > 0) {
-            RewindStatChip(label = "${rewind.photoCount}", color = color) {
+        Presence(value = rewind.photoCount.takeIf { it > 0 }, axis = PresenceAxis.Horizontal) { photos ->
+            RewindStatChip(label = "$photos", color = color) {
                 Icon(painter = PlatformIcons.camera(), contentDescription = null, modifier = Modifier.size(20.dp))
             }
         }
-        if (rewind.audioCount > 0) {
-            RewindStatChip(label = "${rewind.audioCount}", color = color) {
+        Presence(value = rewind.audioCount.takeIf { it > 0 }, axis = PresenceAxis.Horizontal) { audioNotes ->
+            RewindStatChip(label = "$audioNotes", color = color) {
                 Icon(painter = PlatformIcons.mic(), contentDescription = null, modifier = Modifier.size(20.dp))
             }
         }
-        if (rewind.peopleCount > 0) {
-            RewindStatChip(label = "${rewind.peopleCount}", color = color) {
+        Presence(value = rewind.peopleCount.takeIf { it > 0 }, axis = PresenceAxis.Horizontal) { people ->
+            RewindStatChip(label = "$people", color = color) {
                 Icon(painter = PlatformIcons.people(), contentDescription = null, modifier = Modifier.size(20.dp))
             }
         }
-        if (rewind.primaryLocation != null) {
-            RewindStatChip(label = rewind.primaryLocation, color = color) {
+        Presence(value = rewind.primaryLocation, axis = PresenceAxis.Horizontal) { location ->
+            RewindStatChip(label = location, color = color) {
                 Icon(painter = PlatformIcons.location(), contentDescription = null, modifier = Modifier.size(20.dp))
             }
         }

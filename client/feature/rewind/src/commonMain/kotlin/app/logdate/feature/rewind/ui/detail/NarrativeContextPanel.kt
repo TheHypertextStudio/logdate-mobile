@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.ContentSwap
 import coil3.compose.AsyncImage
 
 /**
@@ -52,15 +53,17 @@ fun NarrativeContextPanel(
         contentAlignment = Alignment.Center,
     ) {
         // Background
-        if (backgroundImageUri != null) {
-            AsyncImage(
-                model = backgroundImageUri,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary))
+        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { imageUri ->
+            if (imageUri != null) {
+                AsyncImage(
+                    model = imageUri,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary))
+            }
         }
 
         // Content container with subtle backdrop

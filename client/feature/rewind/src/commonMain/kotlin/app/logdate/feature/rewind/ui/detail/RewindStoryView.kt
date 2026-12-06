@@ -120,12 +120,11 @@ fun RewindStoryView(
     onDeleteRewind: (() -> Unit)? = null,
     content: @Composable (panel: RewindPanelUiState) -> Unit,
 ) {
-    if (panels.isEmpty()) {
-        LaunchedEffect(Unit) {
-            onExit()
-        }
-        return
+    // Nothing to show: leave. This shows nothing itself, so there is no presence to animate.
+    LaunchedEffect(panels.isEmpty()) {
+        if (panels.isEmpty()) onExit()
     }
+    if (panels.isEmpty()) return
 
     var currentPanelIndex by androidx.compose.runtime.saveable
         .rememberSaveable { mutableIntStateOf(0) }

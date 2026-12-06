@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import app.logdate.feature.rewind.ui.RewindOpenCallback
 import app.logdate.feature.rewind.ui.overview.PastRewindCard
 import app.logdate.feature.rewind.ui.overview.RewindHistoryUiState
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.rewind.generated.resources.*
@@ -57,43 +58,45 @@ fun PastRewindsScreen(
             )
         },
     ) { padding ->
-        if (rewinds.isEmpty()) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .padding(horizontal = Spacing.lg),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(Res.string.past_rewinds_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        } else {
-            LazyColumn(
-                contentPadding =
-                    PaddingValues(
-                        horizontal = Spacing.lg,
-                        vertical = Spacing.sm,
-                    ),
-                verticalArrangement =
-                    androidx.compose.foundation.layout.Arrangement
-                        .spacedBy(Spacing.sm),
-                modifier = Modifier.padding(padding),
-            ) {
-                items(rewinds, key = { it.uid }) { history ->
-                    PastRewindCard(history = history, onOpenRewind = onOpenRewind)
-                }
-                item {
-                    Spacer(
-                        Modifier.windowInsetsBottomHeight(
-                            WindowInsets.systemBars,
-                        ),
+        ContentSwap(targetState = rewinds.isEmpty()) { empty ->
+            if (empty) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(padding)
+                            .padding(horizontal = Spacing.lg),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.past_rewinds_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
                     )
+                }
+            } else {
+                LazyColumn(
+                    contentPadding =
+                        PaddingValues(
+                            horizontal = Spacing.lg,
+                            vertical = Spacing.sm,
+                        ),
+                    verticalArrangement =
+                        androidx.compose.foundation.layout.Arrangement
+                            .spacedBy(Spacing.sm),
+                    modifier = Modifier.padding(padding),
+                ) {
+                    items(rewinds, key = { it.uid }) { history ->
+                        PastRewindCard(history = history, onOpenRewind = onOpenRewind)
+                    }
+                    item {
+                        Spacer(
+                            Modifier.windowInsetsBottomHeight(
+                                WindowInsets.systemBars,
+                            ),
+                        )
+                    }
                 }
             }
         }

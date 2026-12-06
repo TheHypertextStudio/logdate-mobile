@@ -16,6 +16,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.RewindOpenCallback
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.PlatformIcons
 
 /**
@@ -36,41 +39,43 @@ fun PastRewindCard(
     onOpenRewind: RewindOpenCallback,
     modifier: Modifier = Modifier.Companion,
 ) {
-    val milestone = history.milestone
-    if (milestone != null) {
-        MilestoneRewindCard(
-            history = history,
-            milestone = milestone,
-            onOpenRewind = onOpenRewind,
-            modifier = modifier,
-        )
-    } else {
-        Surface(
-            onClick = { onOpenRewind(history.uid) },
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            shape = MaterialTheme.shapes.large,
-            modifier = modifier,
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+    ContentSwap(targetState = history, contentKey = { it.milestone != null }) { shown ->
+        val milestone = shown.milestone
+        if (milestone != null) {
+            MilestoneRewindCard(
+                history = shown,
+                milestone = milestone,
+                onOpenRewind = onOpenRewind,
+                modifier = modifier,
+            )
+        } else {
+            Surface(
+                onClick = { onOpenRewind(shown.uid) },
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shape = MaterialTheme.shapes.large,
+                modifier = modifier,
             ) {
-                Text(
-                    text = history.label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f),
-                )
-                Text(
-                    text = history.title,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                if (history.message.isNotBlank()) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = PresenceArrangement.spacedBy(4.dp),
+                ) {
                     Text(
-                        text = history.message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                        text = shown.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f),
                     )
+                    Text(
+                        text = shown.title,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Presence(value = shown.message.takeIf { it.isNotBlank() }) { message ->
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                        )
+                    }
                 }
             }
         }

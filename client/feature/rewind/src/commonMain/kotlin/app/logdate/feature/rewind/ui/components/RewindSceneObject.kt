@@ -29,6 +29,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.overview.RewindSceneMemory
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import coil3.compose.AsyncImage
 import logdate.client.feature.rewind.generated.resources.Res
@@ -48,90 +52,99 @@ internal fun RewindSceneObject(
     onImageAspect: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    when (memory) {
-        is RewindSceneMemory.Visual -> {
-            var failed by remember(memory.uri) { mutableStateOf(false) }
-            Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-                AsyncImage(
-                    model = memory.uri,
-                    contentDescription =
-                        memory.caption ?: stringResource(
-                            if (memory.isVideo) Res.string.cd_rewind_video_frame else Res.string.cd_rewind_journal_photo,
-                            dateLabel,
-                        ),
-                    contentScale = if (foreground) ContentScale.Fit else ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                    onSuccess = {
-                        failed = false
-                        val image = it.result.image
-                        if (image.height > 0) onImageAspect(image.width.toFloat() / image.height)
-                    },
-                    onError = { failed = true },
-                )
-                if (failed) {
-                    Text(
-                        stringResource(Res.string.rewind_media_unavailable),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(24.dp),
+    ContentSwap(targetState = memory, modifier = modifier, contentKey = { it::class }) { shown ->
+        when (shown) {
+            is RewindSceneMemory.Visual -> {
+                var failed by remember(shown.uri) { mutableStateOf(false) }
+                Box(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AsyncImage(
+                        model = shown.uri,
+                        contentDescription =
+                            shown.caption ?: stringResource(
+                                if (shown.isVideo) Res.string.cd_rewind_video_frame else Res.string.cd_rewind_journal_photo,
+                                dateLabel,
+                            ),
+                        contentScale = if (foreground) ContentScale.Fit else ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                        onSuccess = {
+                            failed = false
+                            val image = it.result.image
+                            if (image.height > 0) onImageAspect(image.width.toFloat() / image.height)
+                        },
+                        onError = { failed = true },
                     )
-                }
-                if (memory.isVideo) {
-                    Icon(
-                        PlatformIcons.play(),
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).size(24.dp),
-                    )
-                }
-            }
-        }
-        is RewindSceneMemory.Writing -> {
-            val density = LocalDensity.current
-            BoxWithConstraints(
-                modifier
-                    .background(
-                        lerp(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.tertiaryContainer, .2f),
-                    ).padding(28.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                val lineHeight = with(density) { writingStyle.lineHeight.toDp() }
-                val lines = (maxHeight / lineHeight).toInt().coerceIn(1, 10)
-                Text(
-                    memory.text,
-                    style = writingStyle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = lines,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        is RewindSceneMemory.Recording -> {
-            Column(
-                modifier.background(MaterialTheme.colorScheme.tertiaryContainer).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        PlatformIcons.mic(),
-                        stringResource(Res.string.rewind_recording_memory),
-                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                    )
-                    if (memory.durationMs > 0) {
-                        val seconds = memory.durationMs / 1000
+                    Presence(visible = failed, axis = PresenceAxis.None) {
                         Text(
-                            "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            stringResource(Res.string.rewind_media_unavailable),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(24.dp),
+                        )
+                    }
+                    Presence(visible = shown.isVideo, modifier = Modifier.align(Alignment.BottomEnd), axis = PresenceAxis.None) {
+                        Icon(
+                            PlatformIcons.play(),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.padding(16.dp).size(24.dp),
                         )
                     }
                 }
-                if (!memory.transcript.isNullOrBlank() && LocalDensity.current.fontScale < 1.5f) {
+            }
+
+            is RewindSceneMemory.Writing -> {
+                val density = LocalDensity.current
+                BoxWithConstraints(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            lerp(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.tertiaryContainer, .2f),
+                        ).padding(28.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    val lineHeight = with(density) { writingStyle.lineHeight.toDp() }
+                    val lines = (maxHeight / lineHeight).toInt().coerceIn(1, 10)
                     Text(
-                        memory.transcript,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        maxLines = 2,
+                        shown.text,
+                        style = writingStyle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = lines,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+            }
+
+            is RewindSceneMemory.Recording -> {
+                Column(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiaryContainer).padding(20.dp),
+                    verticalArrangement = PresenceArrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                ) {
+                    Row(horizontalArrangement = PresenceArrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            PlatformIcons.mic(),
+                            stringResource(Res.string.rewind_recording_memory),
+                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                        )
+                        Presence(value = shown.durationMs.takeIf { it > 0 }, axis = PresenceAxis.Horizontal) { durationMs ->
+                            val seconds = durationMs / 1000
+                            Text(
+                                "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            )
+                        }
+                    }
+                    val roomForTranscript = LocalDensity.current.fontScale < 1.5f
+                    Presence(value = shown.transcript?.takeIf { it.isNotBlank() && roomForTranscript }) { transcript ->
+                        Text(
+                            transcript,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }

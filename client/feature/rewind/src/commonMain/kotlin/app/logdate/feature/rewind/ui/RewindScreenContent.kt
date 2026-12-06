@@ -74,6 +74,9 @@ import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.formatting.LocalToday
 import app.logdate.ui.content.ImageScrimOverlay
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
@@ -261,8 +264,9 @@ fun RewindScreenContent(
                 animateCards = false,
                 modifier = Modifier.weight(1f),
             )
-            if (state is RewindOverviewScreenUiState.NotReady && !state.isGeneratingRewind && preparationAction != null) {
-                Button(onClick = preparationAction, modifier = Modifier.padding(Spacing.lg)) { Text(preparationLabel) }
+            val offersPreparation = state is RewindOverviewScreenUiState.NotReady && !state.isGeneratingRewind
+            Presence(value = preparationAction?.takeIf { offersPreparation }) { action ->
+                Button(onClick = action, modifier = Modifier.padding(Spacing.lg)) { Text(preparationLabel) }
             }
         }
     }
@@ -322,7 +326,7 @@ private fun PeriodControls(
                     }
                 }
             }
-            if (currentWeek != null) {
+            Presence(value = currentWeek, axis = PresenceAxis.Horizontal) { week ->
                 Box {
                     IconButton(onClick = { showOptions = true }) {
                         Icon(PlatformIcons.more(), stringResource(Res.string.rewind_options))
@@ -330,7 +334,7 @@ private fun PeriodControls(
                     DropdownMenu(expanded = showOptions, onDismissRequest = { showOptions = false }) {
                         DropdownMenuItem(
                             text = { Text(stringResource(Res.string.rewind_update)) },
-                            enabled = !currentWeek.isRefreshing,
+                            enabled = !week.isRefreshing,
                             onClick = {
                                 showOptions = false
                                 onRefreshCurrentWeek?.invoke()
@@ -340,20 +344,22 @@ private fun PeriodControls(
                 }
             }
         }
-        if (currentWeek?.isRefreshing == true) {
+        Presence(visible = currentWeek?.isRefreshing == true) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
                 LoadingIndicator(Modifier.size(24.dp))
                 Text(stringResource(Res.string.rewind_updating), style = MaterialTheme.typography.bodyMedium)
             }
         }
-        if (currentWeek?.refreshFailed == true) {
-            Text(
-                stringResource(Res.string.rewind_update_failed),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-            TextButton(onClick = { onRefreshCurrentWeek?.invoke() }) {
-                Text(stringResource(Res.string.rewind_retry_generation))
+        Presence(visible = currentWeek?.refreshFailed == true) {
+            Column {
+                Text(
+                    stringResource(Res.string.rewind_update_failed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                TextButton(onClick = { onRefreshCurrentWeek?.invoke() }) {
+                    Text(stringResource(Res.string.rewind_retry_generation))
+                }
             }
         }
     }
@@ -504,14 +510,11 @@ private fun RewindCardScrollPane(
             }
         }
 
-        if (showNextCardIndicator) {
+        Presence(visible = showNextCardIndicator, modifier = Modifier.align(Alignment.BottomCenter), axis = PresenceAxis.None) {
             NextCardIndicator(
                 listState = listState,
                 itemCount = rewinds.size,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(start = Spacing.lg, end = Spacing.lg, bottom = indicatorBottom, top = Spacing.lg),
+                modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = indicatorBottom, top = Spacing.lg),
             )
         }
     }
@@ -551,22 +554,24 @@ fun FloatingRewindCard(
     cardHeight: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
 ) {
-    if (rewind.rewindAvailable) {
-        RewindWeekScene(rewind, onOpenRewind, modifier.height(cardHeight))
-        return
-    }
-    val reduceMotion by rememberSystemReduceMotion()
-    val elevation by remember(listState, index, reduceMotion) {
-        derivedStateOf {
-            val layout = listState.layoutInfo
-            val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
-            val viewportCenter = (layout.viewportStartOffset + layout.viewportEndOffset) / 2f
-            val viewportHalfHeight = (layout.viewportEndOffset - layout.viewportStartOffset) / 2f
-            val distance = item?.let { (it.offset + it.size / 2f - viewportCenter) / viewportHalfHeight.coerceAtLeast(1f) } ?: 1f
-            rewindCoverElevation(distance, reduceMotion)
+    ContentSwap(targetState = rewind, contentKey = { it.rewindAvailable }) { shown ->
+        if (shown.rewindAvailable) {
+            RewindWeekScene(shown, onOpenRewind, modifier.height(cardHeight))
+        } else {
+            val reduceMotion by rememberSystemReduceMotion()
+            val elevation by remember(listState, index, reduceMotion) {
+                derivedStateOf {
+                    val layout = listState.layoutInfo
+                    val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
+                    val viewportCenter = (layout.viewportStartOffset + layout.viewportEndOffset) / 2f
+                    val viewportHalfHeight = (layout.viewportEndOffset - layout.viewportStartOffset) / 2f
+                    val distance = item?.let { (it.offset + it.size / 2f - viewportCenter) / viewportHalfHeight.coerceAtLeast(1f) } ?: 1f
+                    rewindCoverElevation(distance, reduceMotion)
+                }
+            }
+            RewindCoverContent(shown, onOpenRewind, cardHeight, elevation, modifier)
         }
     }
-    RewindCoverContent(rewind, onOpenRewind, cardHeight, elevation, modifier)
 }
 
 @Composable
@@ -627,40 +632,50 @@ private fun RewindCoverContent(
             // Every available card is built from that week's real content — a real
             // photo first, falling back to a per-rewind accent gradient (never flat
             // decorative color as the primary treatment). Pending cards stay neutral.
-            if (rewind.rewindAvailable) {
-                if (rewind.heroImageUri != null) {
-                    AsyncImage(
-                        model = rewind.heroImageUri,
-                        contentDescription = null,
-                        modifier = Modifier.matchParentSize(),
-                        contentScale = ContentScale.Crop,
-                    )
-                    ImageScrimOverlay(
-                        topAlpha = 0.5f,
-                        bottomAlpha = 0.8f,
-                        modifier = Modifier.matchParentSize(),
-                    )
-                } else {
-                    val accent = rewindAccentColor(rewind.dominantActivity, rewind.rewindId.hashCode())
-                    Box(
-                        modifier =
-                            Modifier
-                                .matchParentSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors =
-                                            listOf(
-                                                accent,
-                                                accent.copy(
-                                                    red = accent.red * 0.7f,
-                                                    green = accent.green * 0.7f,
-                                                    blue = accent.blue * 0.7f,
-                                                ),
+            Presence(visible = rewind.rewindAvailable, modifier = Modifier.matchParentSize(), axis = PresenceAxis.None) {
+                ContentSwap(
+                    targetState = rewind.heroImageUri,
+                    modifier = Modifier.fillMaxSize(),
+                    contentKey = { it != null },
+                ) { heroImageUri ->
+                    if (heroImageUri != null) {
+                        Box(Modifier.fillMaxSize()) {
+                            AsyncImage(
+                                model = heroImageUri,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                            )
+                            ImageScrimOverlay(
+                                topAlpha = 0.5f,
+                                bottomAlpha = 0.8f,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    } else {
+                        val accent = rewindAccentColor(rewind.dominantActivity, rewind.rewindId.hashCode())
+                        Box(Modifier.fillMaxSize()) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                colors =
+                                                    listOf(
+                                                        accent,
+                                                        accent.copy(
+                                                            red = accent.red * 0.7f,
+                                                            green = accent.green * 0.7f,
+                                                            blue = accent.blue * 0.7f,
+                                                        ),
+                                                    ),
                                             ),
-                                    ),
-                                ),
-                    )
-                    ImageScrimOverlay(topAlpha = 0.55f, bottomAlpha = 0.25f, modifier = Modifier.matchParentSize())
+                                        ),
+                            )
+                            ImageScrimOverlay(topAlpha = 0.55f, bottomAlpha = 0.25f, modifier = Modifier.fillMaxSize())
+                        }
+                    }
                 }
             }
             RewindCoverCard(
@@ -741,7 +756,7 @@ fun NextCardIndicator(
 
     val hasNext = currentIndex < itemCount - 1
 
-    if (hasNext) {
+    Presence(visible = hasNext, modifier = modifier, axis = PresenceAxis.None) {
         Surface(
             onClick = {
                 scope.launch {
@@ -749,7 +764,7 @@ fun NextCardIndicator(
                 }
             },
             modifier =
-                modifier
+                Modifier
                     .size(48.dp)
                     .alpha(0.7f),
             shape = CircleShape,
