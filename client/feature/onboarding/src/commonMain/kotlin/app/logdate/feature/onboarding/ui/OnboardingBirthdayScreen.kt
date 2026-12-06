@@ -32,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import app.logdate.ui.common.DatePickerDialog
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.step.StepHeroIcon
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone

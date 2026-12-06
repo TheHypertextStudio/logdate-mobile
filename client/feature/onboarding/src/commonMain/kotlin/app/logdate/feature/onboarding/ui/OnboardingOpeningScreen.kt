@@ -3,20 +3,26 @@
 package app.logdate.feature.onboarding.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import app.logdate.feature.onboarding.ui.opening.OpeningScene
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.rememberDeviceParallax
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
 import app.logdate.ui.step.StepSecondaryButton
 import app.logdate.ui.theme.FirstLaunchTheme
+import app.logdate.ui.theme.Spacing
 import logdate.client.feature.onboarding.generated.resources.Res
 import logdate.client.feature.onboarding.generated.resources.onboarding_action_sign_in
 import logdate.client.feature.onboarding.generated.resources.onboarding_opening_back
@@ -70,7 +76,17 @@ internal fun OnboardingOpeningScreen(
                 onBack = null,
                 containerColor = Color.Transparent,
                 scene = { bounds -> OpeningScene(bounds, tidied = overview, animate = animateScene, parallax = { parallax.value }) },
-                actions = { if (showControls) OpeningActions(overview, onContinue, onBack, onSignIn) },
+                actions = {
+                    Presence(visible = showControls) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        ) {
+                            OpeningActions(overview, onContinue, onBack, onSignIn)
+                        }
+                    }
+                },
             )
         }
     }

@@ -44,6 +44,7 @@ import app.logdate.feature.onboarding.flow.OnboardingCompletionCoordinator
 import app.logdate.feature.onboarding.flow.OnboardingFinishResult
 import app.logdate.feature.onboarding.flow.OnboardingStep
 import app.logdate.ui.GenericLoadingScreen
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.platform.rememberLogDateHaptics
 import app.logdate.ui.step.StepHero
 import app.logdate.ui.step.StepMark
@@ -127,29 +128,42 @@ fun OnboardingCompletionScreen(
         if (finishImmediately) finishOnboarding()
     }
 
-    if (saveFailed) {
-        OnboardingSaveFailedContent(
-            onRetry = {
-                saveFailed = false
-                finishOnboarding()
-            },
-            modifier = modifier,
-        )
-        return
-    }
+    val stage =
+        when {
+            saveFailed -> CompletionStage.SaveFailed
+            finishImmediately -> CompletionStage.Finishing
+            else -> CompletionStage.Overview
+        }
+    ContentSwap(targetState = stage) { shown ->
+        when (shown) {
+            CompletionStage.SaveFailed -> {
+                OnboardingSaveFailedContent(
+                    onRetry = {
+                        saveFailed = false
+                        finishOnboarding()
+                    },
+                    modifier = modifier,
+                )
+            }
 
-    if (finishImmediately) {
-        GenericLoadingScreen(modifier = modifier.testTag(ONBOARDING_COMPLETION_LOADING_TAG))
-        return
-    }
+            CompletionStage.Finishing -> {
+                GenericLoadingScreen(modifier = modifier.testTag(ONBOARDING_COMPLETION_LOADING_TAG))
+            }
 
-    OnboardingCompletionContent(
-        shouldShowFinish = shouldShowFinish,
-        onContinue = { shouldShowFinish = true },
-        onFinish = finishOnboarding,
-        modifier = modifier,
-    )
+            CompletionStage.Overview -> {
+                OnboardingCompletionContent(
+                    shouldShowFinish = shouldShowFinish,
+                    onContinue = { shouldShowFinish = true },
+                    onFinish = finishOnboarding,
+                    modifier = modifier,
+                )
+            }
+        }
+    }
 }
+
+/** What the completion step shows while it finishes onboarding. */
+private enum class CompletionStage { SaveFailed, Finishing, Overview }
 
 @Composable
 fun OnboardingCompletionContent(

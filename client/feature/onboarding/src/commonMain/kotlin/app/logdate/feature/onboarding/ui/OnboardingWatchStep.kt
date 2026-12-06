@@ -3,6 +3,9 @@
 
 package app.logdate.feature.onboarding.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -18,14 +21,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import app.logdate.feature.core.settings.ui.watch.WatchConnectionState
 import app.logdate.feature.core.settings.ui.watch.v2.WatchSetupState
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.step.StepHeroIcon
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
 import app.logdate.ui.step.StepSecondaryButton
+import app.logdate.ui.theme.Spacing
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -158,6 +166,9 @@ internal class WatchOnboardingActions(
     }
 }
 
+/** Which actions the watch step offers above Skip. */
+private enum class WatchActions { Setup, Install, OpenOrRetry }
+
 @Composable
 internal fun OnboardingWatchStepContent(
     connection: WatchConnectionState,
@@ -217,42 +228,69 @@ internal fun OnboardingWatchStepContent(
         onBack = onBack,
         hero = { StepHeroIcon(Icons.Rounded.Watch, mark = StepMark(MaterialShapes.Cookie6Sided, StepMarkTone.Tertiary)) },
         actions = {
-            if (checking != null) {
-                val nodeId = checking.nodeId
-                if (nodeId != null && !checking.knownInstalled) {
-                    StepPrimaryButton(
-                        text = stringResource(Res.string.watch_setup_install_action),
-                        onClick = { onConfirmMissing(nodeId) },
-                        enabled = !busy,
-                        busy = busy,
-                    )
-                    StepSecondaryButton(
-                        text = stringResource(Res.string.watch_setup_already_installed_action),
-                        onClick = onOpenOnWatch,
-                        enabled = !busy,
-                        quiet = true,
-                    )
-                } else {
-                    StepPrimaryButton(
-                        text =
-                            stringResource(
-                                if (nodeId != null) Res.string.watch_setup_open_action else Res.string.watch_setup_try_again_action,
-                            ),
-                        onClick = if (nodeId != null) onOpenOnWatch else onPrimary,
-                        enabled = !busy,
-                        busy = busy,
-                    )
+            ContentSwap(
+                targetState = checking,
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter,
+                contentKey = { shown ->
+                    when {
+                        shown == null -> WatchActions.Setup
+                        shown.nodeId != null && !shown.knownInstalled -> WatchActions.Install
+                        else -> WatchActions.OpenOrRetry
+                    }
+                },
+            ) { shown ->
+                val nodeId = shown?.nodeId
+                when {
+                    shown == null -> {
+                        StepPrimaryButton(
+                            onClick = onPrimary,
+                            text = stringResource(if (installed) Res.string.watch_setup_continue else Res.string.watch_setup_add),
+                            enabled = !busy,
+                            busy = busy,
+                        )
+                    }
+
+                    nodeId != null && !shown.knownInstalled -> {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        ) {
+                            StepPrimaryButton(
+                                text = stringResource(Res.string.watch_setup_install_action),
+                                onClick = { onConfirmMissing(nodeId) },
+                                enabled = !busy,
+                                busy = busy,
+                            )
+                            StepSecondaryButton(
+                                text = stringResource(Res.string.watch_setup_already_installed_action),
+                                onClick = onOpenOnWatch,
+                                enabled = !busy,
+                                quiet = true,
+                            )
+                        }
+                    }
+
+                    else -> {
+                        StepPrimaryButton(
+                            text =
+                                stringResource(
+                                    if (nodeId != null) Res.string.watch_setup_open_action else Res.string.watch_setup_try_again_action,
+                                ),
+                            onClick = if (nodeId != null) onOpenOnWatch else onPrimary,
+                            enabled = !busy,
+                            busy = busy,
+                        )
+                    }
                 }
-            } else {
-                StepPrimaryButton(
-                    onClick = onPrimary,
-                    text = stringResource(if (installed) Res.string.watch_setup_continue else Res.string.watch_setup_add),
-                    enabled = !busy,
-                    busy = busy,
-                )
             }
             StepSecondaryButton(text = stringResource(Res.string.watch_setup_skip), onClick = onSkip, enabled = !saving)
         },
-        content = { if (saveFailed) Text(stringResource(Res.string.watch_setup_save_failed), color = MaterialTheme.colorScheme.error) },
+        content = {
+            Presence(visible = saveFailed) {
+                Text(stringResource(Res.string.watch_setup_save_failed), color = MaterialTheme.colorScheme.error)
+            }
+        },
     )
 }

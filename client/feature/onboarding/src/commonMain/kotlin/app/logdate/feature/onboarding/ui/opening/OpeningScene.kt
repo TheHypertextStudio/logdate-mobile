@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.logdate.ui.common.formatting.LocalToday
 import app.logdate.ui.firstlaunch.PaperPiece
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.LocalLogDateHaptics
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.step.StepSceneBounds
@@ -123,6 +125,7 @@ internal fun OpeningScene(
             val today = LocalToday.current
             val filingOrder = remember(arrangement) { filingOrder(arrangement) }
             // The page lies under today's four pieces and over everything else.
+            @StaticBranch(StaticBranchReason.LayoutStructure)
             arrangement.page?.let { TodayPage(it, tidied, moving, layer = arrangement.pieces.size - 4.5f, today = today) }
             arrangement.pieces.forEachIndexed { order, placed ->
                 key(placed.piece.id) {

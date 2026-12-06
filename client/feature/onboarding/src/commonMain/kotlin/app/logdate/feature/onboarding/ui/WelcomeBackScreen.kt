@@ -41,6 +41,7 @@ import app.logdate.feature.onboarding.flow.OnboardingFinishResult
 import app.logdate.feature.onboarding.flow.OnboardingStep
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.step.StepHero
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepScaffoldDefaults
@@ -94,21 +95,23 @@ fun WelcomeBackScreen(
         modifier = modifier.fillMaxSize().testTag(WELCOME_BACK_ROOT_TAG),
         color = MaterialTheme.colorScheme.background,
     ) {
-        if (saveFailed) {
-            OnboardingSaveFailedContent(
-                onRetry = {
-                    saveFailed = false
-                    finishAttempt++
-                },
-            )
-            return@Surface
-        }
-        AnimatedVisibility(
-            visible = contentVisible,
-            enter = fadeIn(animationSpec = tween(durationMillis = WELCOME_BACK_FADE_MILLIS)),
-            exit = fadeOut(animationSpec = tween(durationMillis = WELCOME_BACK_FADE_MILLIS)),
-        ) {
-            WelcomeBackScreenContent(name = name, modifier = Modifier.fillMaxSize())
+        ContentSwap(targetState = saveFailed) { failed ->
+            if (failed) {
+                OnboardingSaveFailedContent(
+                    onRetry = {
+                        saveFailed = false
+                        finishAttempt++
+                    },
+                )
+            } else {
+                AnimatedVisibility(
+                    visible = contentVisible,
+                    enter = fadeIn(animationSpec = tween(durationMillis = WELCOME_BACK_FADE_MILLIS)),
+                    exit = fadeOut(animationSpec = tween(durationMillis = WELCOME_BACK_FADE_MILLIS)),
+                ) {
+                    WelcomeBackScreenContent(name = name, modifier = Modifier.fillMaxSize())
+                }
+            }
         }
     }
 }

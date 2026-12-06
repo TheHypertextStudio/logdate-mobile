@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.launch
 import logdate.client.feature.onboarding.generated.resources.*
@@ -123,7 +125,7 @@ private fun RecoveryPhraseEntryTopPane(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
                 .imePadding(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = PresenceArrangement.spacedBy(16.dp),
     ) {
         Text(
             text = stringResource(Res.string.enter_recovery_phrase),
@@ -166,7 +168,7 @@ private fun RecoveryPhraseEntryTopPane(
             }
         }
 
-        errorMessageRes?.let { messageRes ->
+        Presence(value = errorMessageRes) { messageRes ->
             Card(
                 colors =
                     CardDefaults.cardColors(
@@ -183,7 +185,7 @@ private fun RecoveryPhraseEntryTopPane(
             }
         }
 
-        if (isRecovering) {
+        Presence(visible = isRecovering) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier =
@@ -217,7 +219,7 @@ private fun RecoveryPhraseEntryBottomPane(
         modifier =
             modifier
                 .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = PresenceArrangement.spacedBy(16.dp),
     ) {
         Spacer(modifier = Modifier.weight(1f))
 
@@ -257,14 +259,16 @@ private fun RecoveryPhraseEntryBottomPane(
 
         // The recovery phrase restores the AT Protocol signing key. Entries sync without it, so
         // demanding it here left someone signing in on a second device with no way forward.
-        if (onSkip != null) {
+        Presence(value = onSkip) { skip ->
             TextButton(
-                onClick = onSkip,
+                onClick = skip,
                 enabled = !isRecovering,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(Res.string.recovery_phrase_entry_skip))
             }
+        }
+        Presence(visible = onSkip != null) {
             Text(
                 text = stringResource(Res.string.recovery_phrase_entry_skip_explanation),
                 style = MaterialTheme.typography.bodySmall,
@@ -296,7 +300,7 @@ private fun RecoveryPhraseEntryCompactContent(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
                 .imePadding(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = PresenceArrangement.spacedBy(16.dp),
     ) {
         Text(
             text = stringResource(Res.string.enter_recovery_phrase),
@@ -336,7 +340,7 @@ private fun RecoveryPhraseEntryCompactContent(
                 }
             }
         }
-        errorMessageRes?.let { messageRes ->
+        Presence(value = errorMessageRes) { messageRes ->
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                 modifier = Modifier.fillMaxWidth(),
@@ -349,7 +353,7 @@ private fun RecoveryPhraseEntryCompactContent(
                 )
             }
         }
-        if (isRecovering) {
+        Presence(visible = isRecovering) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -390,14 +394,16 @@ private fun RecoveryPhraseEntryCompactContent(
         ) {
             Text(stringResource(Res.string.recover_account))
         }
-        if (onSkip != null) {
+        Presence(value = onSkip) { skip ->
             TextButton(
-                onClick = onSkip,
+                onClick = skip,
                 enabled = !isRecovering,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(Res.string.recovery_phrase_entry_skip))
             }
+        }
+        Presence(visible = onSkip != null) {
             Text(
                 text = stringResource(Res.string.recovery_phrase_entry_skip_explanation),
                 style = MaterialTheme.typography.bodySmall,

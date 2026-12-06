@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.billing.model.LogDateBackupPlanOption
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.onboarding.generated.resources.Res
 import logdate.client.feature.onboarding.generated.resources.onboarding_cloud_backup_description
@@ -49,6 +51,7 @@ fun BackupSyncScreenContent(
     onBack: () -> Unit,
     onPlanSelected: (option: LogDateBackupPlanOption) -> Unit,
 ) {
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     if (useCompactLayout) {
         BackupSyncCompactContent(
             onBack = onBack,
