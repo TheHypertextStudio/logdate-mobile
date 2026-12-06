@@ -63,7 +63,7 @@ Never start with generated secrets on production data: anything the old server s
 unreadable. Copy the secrets and media out of Google Cloud with `rescue-from-gcp.sh` (it needs a
 billing account linked for a few minutes), check the key with `verify-server-key.py`, and use
 `selfhost-secrets.env` as `secrets.env`. Then restore the database from Neon with
-`pg_restore` and copy the bucket's objects into the `blob-data` volume under the same paths.
+`pg_restore` and copy the bucket into the `blob-data` volume with `import-gcs-media.sh`.
 [Recovering LogDate Cloud on a new machine](../../docs/runbook/selfhost-recovery.md#getting-data-out-of-google-cloud)
 has the steps.
 

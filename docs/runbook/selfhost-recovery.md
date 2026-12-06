@@ -101,7 +101,10 @@ than the server to prove the key and the copy both still work:
    echo "RELEASE_VERSION=logdate-server@$(git rev-parse HEAD)" > .env
    docker compose up -d --wait postgres
    docker compose exec -T postgres pg_restore -U logdate -d logdate --no-owner --no-privileges < /path/to/db.dump
-   # /path/to/media is the blob root: the folder holding users/, not a folder holding blobs/.
+   # Media rescued from Cloud Storage: keeps object names and private blobs' owner/state.
+   ./import-gcs-media.sh ~/logdate-recovery
+   # Or a backup.sh media archive, extracted. /path/to/media is the blob root: the folder holding
+   # users/ and media/, not a folder holding blobs/.
    docker compose run --rm --no-deps -T -v /path/to/media:/restore:ro blob-permissions \
        sh -c 'mkdir -p /var/lib/logdate/blobs && cp -a /restore/. /var/lib/logdate/blobs/ && chown -R 65532:65532 /var/lib/logdate'
    ```
@@ -158,12 +161,17 @@ down.
    `infra/selfhost/secrets.env` (no Neon URL or user, `POSTGRES_PASSWORD` added). It prints
    sizes and SHA-256 prefixes, never values.
 
-3. Check the key against the copied media, then seal the whole recovery folder into the escrow:
+3. Check the key against the copied media, then seal the secrets into the escrow:
 
    ```bash
    uv run --with cryptography infra/selfhost/verify-server-key.py ~/logdate-recovery/gcs/logdate-media-logdate ~/logdate-recovery/production-secrets.env
    infra/selfhost/escrow.sh seal ~/logdate-recovery/production-secrets.env ~/logdate-recovery/selfhost-secrets.env ~/logdate-recovery/secrets
    ```
+
+4. When the server moves to the new machine, `import-gcs-media.sh` copies the bucket into the
+   blob volume under the same object names (the database records them) and writes private
+   identity-adoption blobs' owner and state, which Cloud Storage kept as object metadata, as
+   extended attributes. It verifies every listed object landed with its size.
 
 The media came to about 4.6 GB in December 2026. Copying it out fits inside Google's free
 100 GB of monthly transfer, so the window costs well under a dollar.
