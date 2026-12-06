@@ -44,6 +44,10 @@ import app.logdate.shared.model.textContent
 import app.logdate.ui.audio.LocalAudioPlaybackState
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.handwriting.HandwritingPreview
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import coil3.compose.AsyncImage
 import io.github.aakira.napier.Napier
@@ -190,31 +194,36 @@ fun DeletionRecoveryContent(
             }
             val edit = record.deletedEdit
             item(key = "${record.id}:$index:summary") {
-                Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    edit?.journal?.let {
-                        Text(it.title, style = MaterialTheme.typography.titleLarge)
-                        if (it.description.isNotBlank()) Text(it.description)
+                Column(
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                    verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+                ) {
+                    Presence(value = edit?.journal) { journal ->
+                        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+                            Text(journal.title, style = MaterialTheme.typography.titleLarge)
+                            Presence(value = journal.description.takeIf { it.isNotBlank() }) { description -> Text(description) }
+                        }
                     }
-                    edit
-                        ?.draft
-                        ?.textContent()
-                        ?.takeIf { it.isNotBlank() }
-                        ?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-                    if (record.recovered) {
-                        Text(stringResource(Res.string.sync_recovery_saved), color = MaterialTheme.colorScheme.primary)
-                    } else {
-                        Button(onClick = { onSave(record.id) }, enabled = savingId == null, shapes = ButtonDefaults.shapes()) {
-                            Text(
-                                stringResource(
-                                    if (savingId ==
-                                        record.id
-                                    ) {
-                                        Res.string.sync_recovery_saving
-                                    } else {
-                                        Res.string.sync_recovery_save
-                                    },
-                                ),
-                            )
+                    Presence(value = edit?.draft?.textContent()?.takeIf { it.isNotBlank() }) { text ->
+                        Text(text, style = MaterialTheme.typography.bodyLarge)
+                    }
+                    ContentSwap(targetState = record.recovered, label = "SavedEditRecovered") { recovered ->
+                        if (recovered) {
+                            Text(stringResource(Res.string.sync_recovery_saved), color = MaterialTheme.colorScheme.primary)
+                        } else {
+                            Button(onClick = { onSave(record.id) }, enabled = savingId == null, shapes = ButtonDefaults.shapes()) {
+                                Text(
+                                    stringResource(
+                                        if (savingId ==
+                                            record.id
+                                        ) {
+                                            Res.string.sync_recovery_saving
+                                        } else {
+                                            Res.string.sync_recovery_save
+                                        },
+                                    ),
+                                )
+                            }
                         }
                     }
                 }
@@ -303,45 +312,58 @@ private fun RecoveryAudio(note: JournalNote.Audio) {
 
 @Composable
 private fun RecoveryNotePreview(note: JournalNote) {
-    Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        when (note) {
-            is JournalNote.Handwriting -> {
-                HandwritingPreview(
-                    document = note.document,
-                    modifier = Modifier.fillMaxWidth().height(240.dp),
-                    unreadable = note.unreadableContent != null,
-                )
-            }
+    Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+        ContentSwap(targetState = note, contentKey = { it::class }, label = "RecoveryNotePreview") { shown ->
+            when (shown) {
+                is JournalNote.Handwriting -> {
+                    HandwritingPreview(
+                        document = shown.document,
+                        modifier = Modifier.fillMaxWidth().height(240.dp),
+                        unreadable = shown.unreadableContent != null,
+                    )
+                }
 
-            is JournalNote.Text -> {
-                Text(note.content, style = MaterialTheme.typography.bodyLarge)
-            }
+                is JournalNote.Text -> {
+                    Text(shown.content, style = MaterialTheme.typography.bodyLarge)
+                }
 
-            is JournalNote.Image -> {
-                var loaded by remember(note.mediaRef) { mutableStateOf(false) }
-                AsyncImage(
-                    note.mediaRef,
-                    stringResource(Res.string.sync_recovery_media),
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 160.dp, max = 320.dp)
-                        .testTag(if (loaded) "saved-edit-image-ready" else "saved-edit-image-loading"),
-                    onSuccess = { loaded = true },
-                )
-                if (note.caption.isNotBlank()) Text(note.caption)
-            }
+                is JournalNote.Image -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        var loaded by remember(shown.mediaRef) { mutableStateOf(false) }
+                        AsyncImage(
+                            shown.mediaRef,
+                            stringResource(Res.string.sync_recovery_media),
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 160.dp, max = 320.dp)
+                                .testTag(if (loaded) "saved-edit-image-ready" else "saved-edit-image-loading"),
+                            onSuccess = { loaded = true },
+                        )
+                        RecoveryCaption(shown.caption)
+                    }
+                }
 
-            is JournalNote.Video -> {
-                VideoNoteViewerContent(note.mediaRef, Modifier.heightIn(max = 320.dp))
-                if (note.caption.isNotBlank()) Text(note.caption)
-            }
+                is JournalNote.Video -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        VideoNoteViewerContent(shown.mediaRef, Modifier.heightIn(max = 320.dp))
+                        RecoveryCaption(shown.caption)
+                    }
+                }
 
-            is JournalNote.Audio -> {
-                RecoveryAudio(note)
-                if (note.caption.isNotBlank()) Text(note.caption)
-                val transcript = note.transcript?.plainText ?: note.transcription
-                if (transcript.isNotBlank()) Text(transcript)
+                is JournalNote.Audio -> {
+                    Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+                        RecoveryAudio(shown)
+                        RecoveryCaption(shown.caption)
+                        val transcript = shown.transcript?.plainText ?: shown.transcription
+                        Presence(value = transcript.takeIf { it.isNotBlank() }) { text -> Text(text) }
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun RecoveryCaption(caption: String) {
+    Presence(value = caption.takeIf { it.isNotBlank() }) { text -> Text(text) }
 }

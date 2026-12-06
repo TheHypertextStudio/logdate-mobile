@@ -45,6 +45,9 @@ import app.logdate.client.sync.BackupRequestState
 import app.logdate.feature.core.settings.ui.formatByteSize
 import app.logdate.ui.common.BannerContent
 import app.logdate.ui.common.MessageBanner
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.last_sync_failed
 import logdate.client.feature.core.generated.resources.sync_account_media_too_large
@@ -182,17 +185,17 @@ fun SyncStatusButton(
                     },
             content = glyph,
         )
-        if (badgeCount > 0) {
+        Presence(
+            value = badgeCount.takeIf { it > 0 },
+            modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = 6.dp),
+            axis = PresenceAxis.None,
+        ) { count ->
             Badge(
                 containerColor = badgeColor,
                 contentColor = contentColorFor(badgeColor),
-                modifier =
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 4.dp, y = 6.dp)
-                        .clearAndSetSemantics {},
+                modifier = Modifier.clearAndSetSemantics {},
             ) {
-                Text(if (badgeCount > MAX_BADGE_COUNT) "$MAX_BADGE_COUNT+" else "$badgeCount")
+                Text(if (count > MAX_BADGE_COUNT) "$MAX_BADGE_COUNT+" else "$count")
             }
         }
     }
@@ -201,19 +204,26 @@ fun SyncStatusButton(
 @Composable
 private fun SyncingGlyph(progressPercent: Int?) {
     val tint = MaterialTheme.colorScheme.primary
-    if (progressPercent == null) {
-        RotatingSyncIcon(tint = tint)
-        return
-    }
-    // The ring moving is the activity signal here, so the glyph inside it holds still.
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(28.dp)) {
-        CircularProgressIndicator(
-            progress = { progressPercent / 100f },
-            modifier = Modifier.matchParentSize(),
-            strokeWidth = 2.dp,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
-        Icon(Icons.Filled.Sync, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+    ContentSwap(
+        targetState = progressPercent,
+        contentAlignment = Alignment.Center,
+        contentKey = { it == null },
+        label = "SyncingGlyph",
+    ) { percent ->
+        if (percent == null) {
+            RotatingSyncIcon(tint = tint)
+        } else {
+            // The ring moving is the activity signal here, so the glyph inside it holds still.
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(28.dp)) {
+                CircularProgressIndicator(
+                    progress = { percent / 100f },
+                    modifier = Modifier.matchParentSize(),
+                    strokeWidth = 2.dp,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                )
+                Icon(Icons.Filled.Sync, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+            }
+        }
     }
 }
 

@@ -32,6 +32,8 @@ import app.logdate.client.sync.metadata.SyncDeadLetterReason
 import app.logdate.client.sync.metadata.SyncDeadLetterRecord
 import app.logdate.client.sync.metadata.effectiveReason
 import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.formatDateLocalized
 import kotlinx.datetime.TimeZone
@@ -62,6 +64,7 @@ import logdate.client.feature.core.generated.resources.sync_review_show_versions
 import logdate.client.feature.core.generated.resources.sync_review_transcript
 import logdate.client.feature.core.generated.resources.sync_review_versions
 import logdate.client.feature.core.generated.resources.sync_review_working_text
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
@@ -86,17 +89,26 @@ internal fun SavedWritingVersions(versions: AudioConflictVersions) {
 
 @Composable
 private fun AudioWritingCandidate(note: JournalNote.Audio) {
-    if (note.caption.isNotBlank()) {
-        Text(stringResource(Res.string.sync_review_caption), style = MaterialTheme.typography.labelMedium)
-        Text(note.caption)
-    }
-    note.transcript?.plainText?.takeIf { it.isNotBlank() }?.let {
-        Text(stringResource(Res.string.sync_review_transcript), style = MaterialTheme.typography.labelMedium)
-        Text(it)
-    }
-    if (note.transcription.isNotBlank() && note.transcription != note.transcript?.plainText) {
-        Text(stringResource(Res.string.sync_review_working_text), style = MaterialTheme.typography.labelMedium)
-        Text(note.transcription)
+    AudioWritingPart(Res.string.sync_review_caption, note.caption.takeIf { it.isNotBlank() })
+    AudioWritingPart(Res.string.sync_review_transcript, note.transcript?.plainText?.takeIf { it.isNotBlank() })
+    AudioWritingPart(
+        Res.string.sync_review_working_text,
+        note.transcription.takeIf { it.isNotBlank() && it != note.transcript?.plainText },
+    )
+}
+
+/** One labelled part of a recording's writing, shown while it has [text]. */
+@Composable
+private fun AudioWritingPart(
+    label: StringResource,
+    text: String?,
+) {
+    Presence(value = text) { shown ->
+        // The candidate's own gap between the label and its text.
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
+            Text(shown)
+        }
     }
 }
 
@@ -107,22 +119,25 @@ private fun SavedWritingVersionsLayout(
     remote: @Composable () -> Unit,
 ) {
     var expanded by remember(versions) { mutableStateOf(false) }
-    Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Text(stringResource(Res.string.sync_review_versions), style = MaterialTheme.typography.titleMedium)
-        TextButton(onClick = { expanded = !expanded }, shapes = ButtonDefaults.shapes()) {
-            Text(stringResource(if (expanded) Res.string.sync_review_hide_versions else Res.string.sync_review_show_versions))
-        }
-        if (expanded) {
-            SelectionContainer {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Text(stringResource(Res.string.sync_review_local), style = MaterialTheme.typography.labelLarge)
-                    local()
-                    Text(stringResource(Res.string.sync_review_remote), style = MaterialTheme.typography.labelLarge)
-                    remote()
+    Column(Modifier.padding(horizontal = Spacing.lg)) {
+        // The divider sits outside the spaced column: a child thinner than the gap would read as one still entering.
+        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+            Text(stringResource(Res.string.sync_review_versions), style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { expanded = !expanded }, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(if (expanded) Res.string.sync_review_hide_versions else Res.string.sync_review_show_versions))
+            }
+            Presence(visible = expanded) {
+                SelectionContainer {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        Text(stringResource(Res.string.sync_review_local), style = MaterialTheme.typography.labelLarge)
+                        local()
+                        Text(stringResource(Res.string.sync_review_remote), style = MaterialTheme.typography.labelLarge)
+                        remote()
+                    }
                 }
             }
         }
-        HorizontalDivider()
+        HorizontalDivider(Modifier.padding(top = Spacing.sm))
     }
 }
 
