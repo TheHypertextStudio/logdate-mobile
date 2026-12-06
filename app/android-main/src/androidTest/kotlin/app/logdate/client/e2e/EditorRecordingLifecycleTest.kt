@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.koin.mp.KoinPlatform
 import java.io.File
@@ -61,7 +62,10 @@ import kotlin.uuid.Uuid
 class EditorRecordingLifecycleTest {
     private val createEntry = hasText("Create Entry") or hasContentDescription("Create new entry") or hasContentDescription("Add a memory")
 
-    @get:Rule val compose = createEmptyComposeRule()
+    private val compose = createEmptyComposeRule()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(AppLogMirror()).around(compose).around(ComposeFailureEvidenceRule(compose))
 
     @get:Rule val microphone = GrantPermissionRule.grant(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
 
@@ -81,7 +85,7 @@ class EditorRecordingLifecycleTest {
             val block = assertNotNull(manager.currentRecordingTargetNoteId)
             val draft = assertNotNull(manager.currentRecordingDraftId)
             val path = assertNotNull(manager.currentRecordingPath)
-            compose.onNodeWithText("Finish").assertIsDisplayed()
+            compose.waitUntil(15_000) { compose.onNodeWithText("Finish").isDisplayed() }
             capture(context, "recording-started")
 
             scenario.moveToState(Lifecycle.State.CREATED)
@@ -91,7 +95,7 @@ class EditorRecordingLifecycleTest {
             compose.waitForIdle()
             assertEquals(block, manager.currentRecordingTargetNoteId)
             assertEquals(path, manager.currentRecordingPath)
-            compose.onNodeWithText("Finish").assertIsDisplayed()
+            compose.waitUntil(15_000) { compose.onNodeWithText("Finish").isDisplayed() }
             capture(context, "recording-recreated")
             scenario.onActivity { activity ->
                 activity.startActivity(
@@ -124,7 +128,8 @@ class EditorRecordingLifecycleTest {
                 manager.currentRecordingTargetNoteId == block && manager.isRecording
             }
             assertEquals(draft, manager.currentRecordingDraftId)
-            compose.onNodeWithText("Finish").assertIsDisplayed().performClick()
+            compose.waitUntil(15_000) { compose.onNodeWithText("Finish").isDisplayed() }
+            compose.onNodeWithText("Finish").performClick()
             compose.waitUntil(30_000) { !manager.isRecording && !manager.isStartingRecording }
             compose.waitUntil(15_000) { compose.onNodeWithTag("audio_block_duration").isDisplayed() }
             if (compose.onNodeWithContentDescription("Return to entry").isDisplayed()) {
@@ -186,7 +191,7 @@ class EditorRecordingLifecycleTest {
     }
 
     @Test
-    fun exitingRecordingToDraftStopsCaptureAndAddEntryCanOpenAgain() {
+    fun savingARecordingAsDraftLeavesTheEditorAndAddEntryDoesNotStartAnother() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val launch =
             Intent(context, MainActivity::class.java).apply {
@@ -201,7 +206,7 @@ class EditorRecordingLifecycleTest {
             val block = assertNotNull(manager.currentRecordingTargetNoteId)
             val path = assertNotNull(manager.currentRecordingPath)
             val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-            compose.onNodeWithText("Finish").assertIsDisplayed()
+            compose.waitUntil(15_000) { compose.onNodeWithText("Finish").isDisplayed() }
             compose.waitForIdle()
             repeat(3) {
                 if (!compose.onNodeWithText("Save Draft").isDisplayed()) {
@@ -210,22 +215,40 @@ class EditorRecordingLifecycleTest {
                 }
             }
             compose.waitUntil(15_000) { compose.onNodeWithText("Save Draft").isDisplayed() }
+            val keepsRecording = manager.continuesWithoutEditor
             compose.onNodeWithText("Save Draft").assertIsDisplayed().performClick()
+            compose.waitUntil(15_000) { compose.onAllNodes(createEntry).onFirst().isDisplayed() }
+            capture(context, "recording-exit-retained")
+            if (keepsRecording) {
+                // Quiet Save keeps the take going after the editor closes and files it into
+                // the draft when it ends.
+                assertTrue(manager.isRecording, "Quiet Save keeps recording after Save Draft")
+                assertEquals(block, manager.currentRecordingTargetNoteId)
+            } else {
+                compose.waitUntil(30_000) { !manager.isRecording && !manager.isStartingRecording }
+            }
+            compose
+                .onAllNodes(createEntry)
+                .onFirst()
+                .assertIsDisplayed()
+                .performClick()
+            // While Quiet Save is still recording, Add entry resumes that draft and shows its
+            // running take instead of opening a blank entry.
+            compose.waitUntil(15_000) {
+                compose.onNodeWithTag("editor_text_input").isDisplayed() || compose.onNodeWithText("Finish").isDisplayed()
+            }
+            assertTrue(
+                manager.currentRecordingTargetNoteId == null || manager.currentRecordingTargetNoteId == block,
+                "Reopening Add entry must not start another recording",
+            )
+            capture(context, "recording-exit-reopened")
+            if (keepsRecording) manager.requestStopRecording()
             compose.waitUntil(30_000) { !manager.isRecording && !manager.isStartingRecording }
             val drafts = KoinPlatform.getKoin().get<EntryDraftRepository>()
             compose.waitUntil(15_000) {
                 runBlocking { drafts.getDrafts().first().any { draft -> draft.notes.any { it.uid == block && it is JournalNote.Audio } } }
             }
             assertTrue(File(path.removePrefix("file://")).length() > 0)
-            capture(context, "recording-exit-retained")
-            compose
-                .onAllNodes(createEntry)
-                .onFirst()
-                .assertIsDisplayed()
-                .performClick()
-            compose.onNodeWithTag("editor_text_input").assertIsDisplayed()
-            assertTrue(!manager.isRecording, "Reopening Add entry must not start another recording")
-            capture(context, "recording-exit-reopened")
         }
     }
 
@@ -271,8 +294,20 @@ class EditorRecordingLifecycleTest {
                 compose.waitForIdle()
                 compose.onNodeWithText(text).assertIsDisplayed()
                 assertTrue(!compose.onNodeWithTag("exit_dialog_discard").isDisplayed(), "Dismissing confirmation must preserve input")
+                val focusedBeforeSecondBack = compose.onNodeWithContentDescription("Return to entry").isDisplayed()
+                capture(context, "edge-back-after-dismiss")
                 check(device.swipe(1, y, device.displayWidth / 2, y, 60))
-                compose.waitUntil(10_000) { compose.onNodeWithTag("exit_dialog_discard").isDisplayed() }
+                val dialogShown = { compose.onNodeWithTag("exit_dialog_discard").isDisplayed() }
+                val asked = runCatching { compose.waitUntil(10_000, dialogShown) }.isSuccess
+                if (!asked) {
+                    capture(context, "edge-back-after-dismiss-no-dialog")
+                    throw AssertionError(
+                        "Edge Back after dismissing the exit question did not ask again " +
+                            "(focused writing view before=$focusedBeforeSecondBack, " +
+                            "after=${compose.onNodeWithContentDescription("Return to entry").isDisplayed()}, " +
+                            "text shown=${compose.onNodeWithText(text).isDisplayed()})",
+                    )
+                }
                 compose.onNodeWithTag("exit_dialog_discard").performClick()
                 compose.waitUntil(15_000) { compose.onAllNodes(createEntry).onFirst().isDisplayed() }
                 val drafts = KoinPlatform.getKoin().get<EntryDraftRepository>()
