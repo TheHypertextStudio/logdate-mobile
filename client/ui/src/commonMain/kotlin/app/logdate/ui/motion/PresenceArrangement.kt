@@ -15,10 +15,10 @@ import kotlin.math.roundToInt
  *
  * `Arrangement.spacedBy` puts a full gap beside a child from its first frame to its last, even while that child is
  * zero pixels tall. So when a child starts entering, everything after it jumps by the gap on frame one, and jumps
- * back on the last frame of its exit. Here a child's gap grows with the child: it is a fraction of the spacing equal
- * to how much of the spacing the child already fills, and once the child is at least as large as the spacing it
- * gets the whole gap. The total always equals `spacedBy`'s whenever no child is smaller than the spacing, so a
- * settled layout is identical.
+ * back on the last frame of its exit. Here a child that is growing or shrinking below the spacing gets a fraction
+ * of the gap equal to how much of the spacing it already fills. A child at least as large as the spacing, or one
+ * whose size held still since the last layout (a divider, a small dot), gets the whole gap, so a settled layout is
+ * identical to `spacedBy`'s. A zero-sized child gets no gap.
  *
  * A gap belongs to the larger of its two neighbours seen so far, which keeps a single entering child's gap
  * continuous whether it is first, last, or between two others.
@@ -47,6 +47,28 @@ private data class GrowingGap(
 ) : Arrangement.HorizontalOrVertical {
     override val spacing: Dp = space
 
+    /** Child sizes from the previous layout, to tell a child that is animating from one that is simply small. */
+    private var previousSizes: IntArray? = null
+
+    private fun fills(
+        sizes: IntArray,
+        gapPx: Int,
+    ): FloatArray {
+        val previous = previousSizes
+        val fills =
+            FloatArray(sizes.size) { index ->
+                val size = sizes[index]
+                val still = previous == null || previous.size != sizes.size || previous[index] == size
+                when {
+                    size <= 0 -> 0f
+                    gapPx <= 0 || size >= gapPx || still -> 1f
+                    else -> size.toFloat() / gapPx
+                }
+            }
+        previousSizes = sizes.copyOf()
+        return fills
+    }
+
     override fun Density.arrange(
         totalSize: Int,
         sizes: IntArray,
@@ -56,13 +78,14 @@ private data class GrowingGap(
         if (sizes.isEmpty()) return
         val gapPx = space.roundToPx()
         val reversed = layoutDirection == LayoutDirection.Rtl
+        val fills = fills(sizes, gapPx)
         if (!reversed) {
-            place(sizes, gapPx, outPositions)
+            place(sizes, fills, gapPx, outPositions)
         } else {
             // Lay out from the end so the first child sits at the right edge, as spacedBy does.
             val mirroredSizes = sizes.reversedArray()
             val mirrored = IntArray(sizes.size)
-            place(mirroredSizes, gapPx, mirrored)
+            place(mirroredSizes, fills.reversedArray(), gapPx, mirrored)
             for (i in sizes.indices) outPositions[i] = mirrored[sizes.size - 1 - i]
         }
         val occupied = outPositions.indices.maxOf { outPositions[it] + sizes[it] }
@@ -76,7 +99,8 @@ private data class GrowingGap(
         outPositions: IntArray,
     ) {
         if (sizes.isEmpty()) return
-        place(sizes, space.roundToPx(), outPositions)
+        val gapPx = space.roundToPx()
+        place(sizes, fills(sizes, gapPx), gapPx, outPositions)
         val occupied = outPositions.indices.maxOf { outPositions[it] + sizes[it] }
         val offset = verticalAlignment?.align(occupied, totalSize) ?: 0
         for (i in outPositions.indices) outPositions[i] += offset
@@ -85,13 +109,14 @@ private data class GrowingGap(
 
 private fun place(
     sizes: IntArray,
+    fills: FloatArray,
     gapPx: Int,
     outPositions: IntArray,
 ) {
     var position = 0f
     var largestSoFar = 0f
     sizes.forEachIndexed { index, size ->
-        val fill = if (gapPx <= 0) 1f else min(1f, size.toFloat() / gapPx)
+        val fill = fills[index]
         if (index > 0) position += gapPx * min(fill, largestSoFar)
         outPositions[index] = position.roundToInt()
         position += size

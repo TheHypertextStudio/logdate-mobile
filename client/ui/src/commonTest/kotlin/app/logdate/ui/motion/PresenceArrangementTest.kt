@@ -54,4 +54,14 @@ class PresenceArrangementTest {
         assertContentEquals(intArrayOf(0, 30), vertical(growing, 30, 0))
         assertContentEquals(intArrayOf(0, 34), vertical(growing, 30, 4))
     }
+
+    @Test
+    fun aChildThatHoldsStillBelowTheSpacingKeepsTheWholeGap() {
+        // A divider or a small dot is not entering: its gaps match spacedBy, now and on later layouts.
+        val spacedBy = vertical(Arrangement.spacedBy(8.dp), 20, 1, 30)
+        assertContentEquals(spacedBy, vertical(growing, 20, 1, 30))
+        assertContentEquals(spacedBy, vertical(growing, 20, 1, 30))
+        // A sibling arriving doesn't make the divider look like it is entering.
+        assertContentEquals(intArrayOf(0, 28, 37, 67), vertical(growing, 20, 1, 30, 0))
+    }
 }
