@@ -20,6 +20,9 @@ import app.logdate.feature.core.common.DataTransferResultHeader
 import app.logdate.feature.core.common.OperationFailureCard
 import app.logdate.feature.core.common.archiveDetails
 import app.logdate.feature.core.common.dataTransferCountsSummary
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.toReadableDateShort
@@ -100,7 +103,7 @@ internal fun RestoreSuccessCard(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
     ) {
         DataTransferResultHeader(
             title = stringResource(title),
@@ -108,12 +111,12 @@ internal fun RestoreSuccessCard(
             icon = statusIcon,
             iconTint = statusTint,
         )
-        if (needsAction) {
+        Presence(visible = needsAction) {
             Button(onClick = onRecoverMedia, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(if (summary.canResume) Res.string.restore_resume_import else Res.string.restore_recover_media))
             }
         }
-        if (summary.recoveringMedia && summary.mediaRecoveryTotal > 0) {
+        Presence(visible = summary.recoveringMedia && summary.mediaRecoveryTotal > 0) {
             Text(
                 stringResource(
                     Res.string.restore_media_recovery_progress,
@@ -124,16 +127,16 @@ internal fun RestoreSuccessCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (summary.unavailableOriginals > 0 || summary.unavailablePreviews > 0) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                if (summary.unavailableOriginals > 0) {
+        Presence(visible = summary.unavailableOriginals > 0 || summary.unavailablePreviews > 0) {
+            Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
+                Presence(visible = summary.unavailableOriginals > 0) {
                     Text(
                         stringResource(Res.string.restore_missing_originals, summary.unavailableOriginals),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (summary.unavailablePreviews > 0) {
+                Presence(visible = summary.unavailablePreviews > 0) {
                     Text(
                         stringResource(Res.string.restore_missing_previews, summary.unavailablePreviews),
                         style = MaterialTheme.typography.bodyMedium,
@@ -153,13 +156,20 @@ internal fun RestoreSuccessCard(
                     summary.mediaImported,
                 ),
         )
-        if (needsAction) {
-            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End), shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(UiRes.string.common_done))
-            }
-        } else {
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(UiRes.string.common_done))
+        ContentSwap(
+            targetState = needsAction,
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.TopEnd,
+            label = "RestoreDoneAction",
+        ) { quiet ->
+            if (quiet) {
+                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(UiRes.string.common_done))
+                }
+            } else {
+                Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(UiRes.string.common_done))
+                }
             }
         }
     }
