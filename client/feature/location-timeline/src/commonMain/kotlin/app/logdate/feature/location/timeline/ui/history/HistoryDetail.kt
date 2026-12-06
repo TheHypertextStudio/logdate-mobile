@@ -46,6 +46,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.asString
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.theme.WorkspaceSurface
 import app.logdate.ui.theme.workspaceContainer
@@ -111,30 +114,34 @@ fun HumanLocationHistoryDetailContent(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(start = Spacing.lg, end = Spacing.lg, top = 10.dp, bottom = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
     ) {
         HistoryDetailHeader(item, actions.onCloseDetail, showCloseAction = showCloseAction)
-        if (!item.isApproximate && item.disambiguationCandidates.isNotEmpty() && actions.onConfirmPlace != null) {
+        val confirmPlace =
+            actions.onConfirmPlace
+                ?.takeIf { !item.isApproximate && item.disambiguationCandidates.isNotEmpty() }
+                ?.let { onConfirmPlace -> Triple(item.id, item.disambiguationCandidates, onConfirmPlace) }
+        Presence(value = confirmPlace) { (itemId, candidates, onConfirmPlace) ->
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                item.disambiguationCandidates.forEach { chip ->
+                candidates.forEach { chip ->
                     SuggestionChip(
-                        onClick = { actions.onConfirmPlace.invoke(item.id, chip.place) },
+                        onClick = { onConfirmPlace(itemId, chip.place) },
                         icon = if (chip.isConfirmation) ({ Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }) else null,
                         label = { Text(chip.label.asString(), style = MaterialTheme.typography.labelMedium) },
                     )
                 }
             }
         }
-        if (item.memories.isNotEmpty() || item.kind == HistoryItemKind.Visit) {
-            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Presence(value = item.takeIf { it.memories.isNotEmpty() || it.kind == HistoryItemKind.Visit }) { shown ->
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                 HistoryMemoriesShowcase(
-                    memories = item.memories,
+                    memories = shown.memories,
                     onOpenMemory = actions.onOpenMemory,
                     emphasized = true,
                 )
-                if (item.kind == HistoryItemKind.Visit) {
+                Presence(visible = shown.kind == HistoryItemKind.Visit) {
                     FilledTonalButton(
-                        onClick = { actions.onEdit(item.id, HistoryEditAction.AddMemory) },
+                        onClick = { actions.onEdit(shown.id, HistoryEditAction.AddMemory) },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Default.Add, null, Modifier.size(20.dp))
@@ -145,7 +152,7 @@ fun HumanLocationHistoryDetailContent(
         }
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
         ) {
             Text(
                 stringResource(Res.string.history_visit_settings),
@@ -154,7 +161,7 @@ fun HumanLocationHistoryDetailContent(
                 modifier = Modifier.padding(start = Spacing.xs).semantics { heading() },
             )
             HistoryDetailActions(item, actions)
-            if (item.kind == HistoryItemKind.Visit) {
+            Presence(visible = item.kind == HistoryItemKind.Visit) {
                 HistoryDeleteAction(onRequestDelete)
             }
         }
@@ -177,7 +184,7 @@ private fun HistoryDetailHeader(
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -186,13 +193,13 @@ private fun HistoryDetailHeader(
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
-            if (showCloseAction) {
+            Presence(visible = showCloseAction, axis = PresenceAxis.Horizontal) {
                 IconButton(onClick = onCloseDetail) {
                     Icon(Icons.Default.Close, stringResource(Res.string.history_close))
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -209,7 +216,7 @@ private fun HistoryDetailHeader(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            if (supporting.isNotBlank()) {
+            Presence(value = supporting.takeIf { it.isNotBlank() }) { supportingText ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -221,7 +228,7 @@ private fun HistoryDetailHeader(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        supporting,
+                        supportingText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

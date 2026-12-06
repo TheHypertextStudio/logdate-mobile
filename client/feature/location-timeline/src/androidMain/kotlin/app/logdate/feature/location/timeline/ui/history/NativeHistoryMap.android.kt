@@ -4,6 +4,7 @@ package app.logdate.feature.location.timeline.ui.history
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.luminance
@@ -35,6 +37,11 @@ import app.logdate.feature.location.timeline.R
 import app.logdate.shared.model.location.LocationDayItem
 import app.logdate.shared.model.location.TravelMode
 import app.logdate.ui.maps.rememberGoogleMapsEnabled
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.workspace.LocalSupportingOverlap
 import app.logdate.ui.workspace.PanelHeader
@@ -87,15 +94,18 @@ internal actual fun NativeHistoryMap(
     val enabled = rememberGoogleMapsEnabled()
     var loaded by remember(enabled) { mutableStateOf(false) }
     SideEffect { onReadyChanged(enabled && loaded) }
+    @StaticBranch(StaticBranchReason.Platform)
     if (!enabled) {
-        if (showStatus) {
-            PanelHeader(
-                stringResource(Res.string.history_map_unavailable_title),
-                modifier,
-                stringResource(Res.string.history_map_unavailable_body),
-            )
-        } else {
-            Box(modifier)
+        ContentSwap(targetState = showStatus, label = "HistoryMapUnavailable") { status ->
+            if (status) {
+                PanelHeader(
+                    stringResource(Res.string.history_map_unavailable_title),
+                    modifier,
+                    stringResource(Res.string.history_map_unavailable_body),
+                )
+            } else {
+                Box(modifier)
+            }
         }
         return
     }
@@ -141,6 +151,7 @@ internal actual fun NativeHistoryMap(
     var previousSelection by remember { mutableStateOf(selectedId) }
     var currentZoom by remember { mutableFloatStateOf(camera.position.zoom) }
     var userExploring by remember { mutableStateOf(false) }
+    var heldPuck by remember { mutableStateOf(replaySample) }
 
     LaunchedEffect(loaded) {
         if (!loaded) {
@@ -237,46 +248,46 @@ internal actual fun NativeHistoryMap(
             },
         ) {
             if (isPlacesCollection) {
-                clusters.forEach { cluster ->
-                    if (cluster.placeCount > 1) {
-                        val icon =
-                            remember(cluster.placeCount, cluster.dominantCategory, darkTheme, primaryArgb, densityBucket) {
-                                HistoryMarkerBitmapCache.descriptor(
-                                    MarkerBitmapKey(
-                                        MarkerVisualKind.Cluster,
-                                        0,
-                                        cluster.dominantCategory,
-                                        false,
-                                        0,
-                                        cluster.placeCount,
-                                        darkTheme,
-                                        primaryArgb,
-                                        densityBucket = densityBucket,
-                                    ),
-                                    density,
-                                )
-                            }
-                        Marker(
-                            state = rememberUpdatedMarkerState(position = cluster.coordinate.toLatLng()),
-                            title = cluster.label.asString(),
-                            icon = icon,
-                            zIndex = 20f,
-                            onClick = {
-                                userExploring = false
-                                onInteraction()
-                                scope.launch { fitClusterBounds(camera, cluster.memberCoordinates, reduceMotion) }
-                                true
-                            },
-                        )
-                    } else {
-                        geometry.markers.firstOrNull { it.id == cluster.id }?.let { marker ->
-                            RenderHistoryMarker(marker, marker.id == selectedId, darkTheme, primaryArgb, density, densityBucket) {
-                                onInteraction()
-                                onSelect(marker.id)
-                            }
+                clusters.filter { it.placeCount > 1 }.forEach { cluster ->
+                    val icon =
+                        remember(cluster.placeCount, cluster.dominantCategory, darkTheme, primaryArgb, densityBucket) {
+                            HistoryMarkerBitmapCache.descriptor(
+                                MarkerBitmapKey(
+                                    MarkerVisualKind.Cluster,
+                                    0,
+                                    cluster.dominantCategory,
+                                    false,
+                                    0,
+                                    cluster.placeCount,
+                                    darkTheme,
+                                    primaryArgb,
+                                    densityBucket = densityBucket,
+                                ),
+                                density,
+                            )
+                        }
+                    Marker(
+                        state = rememberUpdatedMarkerState(position = cluster.coordinate.toLatLng()),
+                        title = cluster.label.asString(),
+                        icon = icon,
+                        zIndex = 20f,
+                        onClick = {
+                            userExploring = false
+                            onInteraction()
+                            scope.launch { fitClusterBounds(camera, cluster.memberCoordinates, reduceMotion) }
+                            true
+                        },
+                    )
+                }
+                clusters
+                    .filter { it.placeCount <= 1 }
+                    .mapNotNull { cluster -> geometry.markers.firstOrNull { it.id == cluster.id } }
+                    .forEach { marker ->
+                        RenderHistoryMarker(marker, marker.id == selectedId, darkTheme, primaryArgb, density, densityBucket) {
+                            onInteraction()
+                            onSelect(marker.id)
                         }
                     }
-                }
             } else {
                 geometry.markers.forEach { marker ->
                     val selected = marker.id == selectedId
@@ -284,15 +295,21 @@ internal actual fun NativeHistoryMap(
                         onInteraction()
                         onSelect(marker.id)
                     }
-                    if (selected && (!marker.confirmedStay || marker.uncertaintyRadiusMeters > 40f)) {
-                        Circle(
-                            center = marker.coordinate.toLatLng(),
-                            radius = marker.uncertaintyRadiusMeters.toDouble().coerceAtLeast(25.0),
-                            fillColor = colors.primary.copy(alpha = 0.12f),
-                            strokeColor = colors.primary.copy(alpha = 0.45f),
-                            strokeWidth = 2f,
-                        )
-                    }
+                    // Map overlays cannot host Compose presence, so the uncertainty ring fades through its own alpha.
+                    val showUncertainty = selected && (!marker.confirmedStay || marker.uncertaintyRadiusMeters > 40f)
+                    val uncertaintyAlpha by animateFloatAsState(
+                        targetValue = if (showUncertainty) 1f else 0f,
+                        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                        label = "HistoryUncertainty",
+                    )
+                    Circle(
+                        center = marker.coordinate.toLatLng(),
+                        radius = marker.uncertaintyRadiusMeters.toDouble().coerceAtLeast(25.0),
+                        fillColor = colors.primary.copy(alpha = 0.12f * uncertaintyAlpha),
+                        strokeColor = colors.primary.copy(alpha = 0.45f * uncertaintyAlpha),
+                        strokeWidth = 2f,
+                        visible = uncertaintyAlpha > 0f,
+                    )
                 }
             }
 
@@ -339,41 +356,53 @@ internal actual fun NativeHistoryMap(
                 )
             }
 
-            replaySample?.let { puck ->
-                val bearingBucket = ((puck.bearingDegrees / 15f).roundToInt() % 24 + 24) % 24
-                val icon =
-                    remember(bearingBucket, darkTheme, primaryArgb, densityBucket) {
-                        HistoryMarkerBitmapCache.descriptor(
-                            MarkerBitmapKey(
-                                MarkerVisualKind.ReplayPuck,
-                                0,
-                                null,
-                                true,
-                                0,
-                                0,
-                                darkTheme,
-                                primaryArgb,
-                                bearingBucket,
-                                densityBucket,
-                            ),
-                            density,
-                        )
-                    }
-                Marker(
-                    state = rememberUpdatedMarkerState(position = LatLng(puck.latitude, puck.longitude)),
-                    icon = icon,
-                    zIndex = 100f,
-                    flat = true,
-                    anchor = Offset(0.5f, 0.5f),
-                    onClick = {
-                        onInteraction()
-                        true
-                    },
-                )
-            }
+            // The puck keeps its last sample and fades through its own alpha, since map overlays cannot host presence.
+            if (replaySample != null) heldPuck = replaySample
+            val puckAlpha by animateFloatAsState(
+                targetValue = if (replaySample != null) 1f else 0f,
+                animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                label = "HistoryReplayPuck",
+            )
+            val puck = heldPuck
+            val bearingBucket = (((puck?.bearingDegrees ?: 0f) / 15f).roundToInt() % 24 + 24) % 24
+            val icon =
+                remember(bearingBucket, darkTheme, primaryArgb, densityBucket) {
+                    HistoryMarkerBitmapCache.descriptor(
+                        MarkerBitmapKey(
+                            MarkerVisualKind.ReplayPuck,
+                            0,
+                            null,
+                            true,
+                            0,
+                            0,
+                            darkTheme,
+                            primaryArgb,
+                            bearingBucket,
+                            densityBucket,
+                        ),
+                        density,
+                    )
+                }
+            Marker(
+                state = rememberUpdatedMarkerState(position = puck?.let { LatLng(it.latitude, it.longitude) } ?: LatLng(0.0, 0.0)),
+                icon = icon,
+                zIndex = 100f,
+                flat = true,
+                anchor = Offset(0.5f, 0.5f),
+                alpha = puckAlpha,
+                visible = puckAlpha > 0f,
+                onClick = {
+                    onInteraction()
+                    true
+                },
+            )
         }
 
-        if (geometry.coordinates.isNotEmpty()) {
+        Presence(
+            visible = geometry.coordinates.isNotEmpty(),
+            modifier = Modifier.align(Alignment.TopEnd),
+            axis = PresenceAxis.None,
+        ) {
             HistoryMapFloatingControls(
                 useHybridMap = useHybridMap,
                 onFitDay = {
@@ -384,8 +413,14 @@ internal actual fun NativeHistoryMap(
                 onToggleMapType = { useHybridMap = !useHybridMap },
             )
         }
-        geometry.markers.firstOrNull { it.id == selectedId }?.let { HistorySelectedMarkerPill(it) }
-        if (timedOut && showStatus) {
+        Presence(
+            value = geometry.markers.firstOrNull { it.id == selectedId },
+            modifier = Modifier.align(Alignment.TopStart),
+            axis = PresenceAxis.None,
+        ) { marker ->
+            HistorySelectedMarkerPill(marker)
+        }
+        Presence(visible = timedOut && showStatus, axis = PresenceAxis.None) {
             PanelHeader(
                 stringResource(Res.string.history_map_slow_title),
                 subtitle = stringResource(Res.string.history_map_slow_body),

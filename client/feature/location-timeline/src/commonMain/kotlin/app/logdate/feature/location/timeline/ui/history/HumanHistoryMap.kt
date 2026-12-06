@@ -37,6 +37,10 @@ import app.logdate.shared.model.location.JourneyLeg
 import app.logdate.shared.model.location.LocationDayItem
 import app.logdate.shared.model.location.PlaceVisit
 import app.logdate.shared.model.location.TravelMode
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_map_approximate_location
 import logdate.client.feature.location.timeline.generated.resources.history_map_no_locations
@@ -223,6 +227,7 @@ fun HumanHistoryMap(
     showStatus: Boolean = true,
     onReadyChanged: (Boolean) -> Unit = {},
 ) {
+    @StaticBranch(StaticBranchReason.Inspection)
     if (!LocalInspectionMode.current) {
         NativeHistoryMap(
             items = items,
@@ -260,15 +265,15 @@ fun HumanHistoryMap(
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val coordinates = geometry.coordinates
-            if (coordinates.isEmpty()) {
+            Presence(visible = coordinates.isEmpty(), modifier = Modifier.align(Alignment.Center), axis = PresenceAxis.None) {
                 Text(
                     stringResource(Res.string.history_map_no_locations),
-                    Modifier.align(Alignment.Center).padding(16.dp),
+                    Modifier.padding(16.dp),
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                return@BoxWithConstraints
             }
+            if (coordinates.isEmpty()) return@BoxWithConstraints
             val width = constraints.maxWidth.toFloat()
             val height = constraints.maxHeight.toFloat()
             val projection = remember(coordinates, width, height) { historyMapProjection(coordinates, width, height) }

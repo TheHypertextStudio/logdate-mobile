@@ -13,6 +13,8 @@ import app.logdate.client.ui.navigation.LocationTimelineRoute
 import app.logdate.feature.core.main.HomeRoute
 import app.logdate.feature.location.timeline.ui.LocationTimelineScreen
 import app.logdate.shared.model.location.VisitMemoryContext
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.navigation.ViewModelsPerVisit
 import app.logdate.ui.navigation.taggedEntry
 import kotlin.uuid.Uuid
@@ -96,7 +98,7 @@ internal fun EntryProviderScope<NavKey>.locationTimelineEntry(
     onOpenNote: (Uuid) -> Unit,
 ) {
     taggedEntry<LocationTimelineRoute>(metadata = ViewModelsPerVisit) {
-        if (placesEnabled == true) {
+        Presence(visible = placesEnabled == true, axis = PresenceAxis.None) {
             LocationTimelineScreen(onAddMemory = onAddMemory, onOpenNote = onOpenNote)
         }
     }

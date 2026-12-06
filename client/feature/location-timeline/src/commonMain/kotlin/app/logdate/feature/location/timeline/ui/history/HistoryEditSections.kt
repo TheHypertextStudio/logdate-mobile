@@ -4,6 +4,7 @@ package app.logdate.feature.location.timeline.ui.history
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -55,6 +56,11 @@ import app.logdate.shared.model.location.SemanticPlace
 import app.logdate.shared.model.location.TravelMode
 import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.theme.Spacing
 import kotlinx.datetime.LocalDate
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_arrived_date
@@ -178,7 +184,9 @@ internal fun ColumnScope.HistoryTimeEditSection(
             )
         }
     }
-    if (useTimeInput) TimeInput(state = startTimePicker) else TimePicker(state = startTimePicker)
+    ContentSwap(targetState = useTimeInput, label = "ArrivalTimeEntry") { keyboard ->
+        if (keyboard) TimeInput(state = startTimePicker) else TimePicker(state = startTimePicker)
+    }
     HorizontalDivider()
     FilterChip(
         selected = false,
@@ -186,16 +194,23 @@ internal fun ColumnScope.HistoryTimeEditSection(
         leadingIcon = { Icon(Icons.Default.CalendarMonth, null, Modifier.size(16.dp)) },
         label = { Text(stringResource(Res.string.history_left_date, departureDate.toString())) },
     )
-    if (useTimeInput) TimeInput(state = endTimePicker) else TimePicker(state = endTimePicker)
+    ContentSwap(targetState = useTimeInput, label = "DepartureTimeEntry") { keyboard ->
+        if (keyboard) TimeInput(state = endTimePicker) else TimePicker(state = endTimePicker)
+    }
 
-    if (action == HistoryEditAction.ChangeTime && visit != null) {
-        val anchor = visit.evidenceIds.firstOrNull()
-        val canShowStructure = previousVisit != null || nextVisit != null || (visit.end - visit.start).inWholeMinutes >= 10
-        if (anchor != null && canShowStructure) {
+    val structure =
+        visit?.takeIf { action == HistoryEditAction.ChangeTime }?.let { editedVisit ->
+            val anchor = editedVisit.evidenceIds.firstOrNull()
+            val canShowStructure =
+                previousVisit != null || nextVisit != null || (editedVisit.end - editedVisit.start).inWholeMinutes >= 10
+            anchor?.takeIf { canShowStructure }?.let { editedVisit to it }
+        }
+    Presence(value = structure) { (editedVisit, anchor) ->
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             HorizontalDivider()
             Text(stringResource(Res.string.history_visit_structure), style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                previousVisit?.evidenceIds?.firstOrNull()?.let { prevAnchor ->
+            FlowRow(horizontalArrangement = PresenceArrangement.spacedBy(8.dp), verticalArrangement = PresenceArrangement.spacedBy(8.dp)) {
+                Presence(value = previousVisit?.evidenceIds?.firstOrNull(), axis = PresenceAxis.Horizontal) { prevAnchor ->
                     OutlinedButton(onClick = {
                         viewModel.mergeVisits(anchor, prevAnchor)
                         onDismiss()
@@ -204,7 +219,7 @@ internal fun ColumnScope.HistoryTimeEditSection(
                         Text(stringResource(Res.string.history_merge_previous), Modifier.padding(start = 6.dp))
                     }
                 }
-                nextVisit?.evidenceIds?.firstOrNull()?.let { nextAnchor ->
+                Presence(value = nextVisit?.evidenceIds?.firstOrNull(), axis = PresenceAxis.Horizontal) { nextAnchor ->
                     OutlinedButton(onClick = {
                         viewModel.mergeVisits(anchor, nextAnchor)
                         onDismiss()
@@ -213,8 +228,9 @@ internal fun ColumnScope.HistoryTimeEditSection(
                         Text(stringResource(Res.string.history_merge_next), Modifier.padding(start = 6.dp))
                     }
                 }
-                if ((visit.end - visit.start).inWholeMinutes >= 10) {
-                    val midpoint = Instant.fromEpochMilliseconds((visit.start.toEpochMilliseconds() + visit.end.toEpochMilliseconds()) / 2)
+                Presence(visible = (editedVisit.end - editedVisit.start).inWholeMinutes >= 10, axis = PresenceAxis.Horizontal) {
+                    val midpoint =
+                        Instant.fromEpochMilliseconds((editedVisit.start.toEpochMilliseconds() + editedVisit.end.toEpochMilliseconds()) / 2)
                     OutlinedButton(onClick = {
                         viewModel.splitVisit(anchor, midpoint)
                         onDismiss()
@@ -279,51 +295,63 @@ internal fun ColumnScope.HistoryPlaceEditSection(
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
     )
-    if (filteredSaved.isNotEmpty()) {
-        Text(stringResource(Res.string.history_saved_places_heading), style = MaterialTheme.typography.labelLarge)
-        filteredSaved.take(6).forEach { option ->
-            val distanceText = formatDistanceAwayText(anchorLat, anchorLon, option.latitude, option.longitude)
-            ClassicListItem(
-                headlineContent = { Text(option.name) },
-                supportingContent = distanceText?.let { text -> { Text(text.asString()) } },
-                leadingContent = { Icon(categoryIcon(option.category), null) },
-                trailingContent =
-                    if (place?.id == option.id) {
-                        { Icon(Icons.Default.Check, null) }
-                    } else {
-                        null
-                    },
-                modifier = Modifier.clickable { onSelectPlace(option) },
-            )
-        }
-    }
-    if (action == HistoryEditAction.ChangePlace) {
-        Text(stringResource(Res.string.history_nearby_suggestions_heading), style = MaterialTheme.typography.labelLarge)
-        when {
-            loadingNearby -> {
-                Text(stringResource(Res.string.history_looking_nearby), style = MaterialTheme.typography.bodySmall)
-            }
-
-            filteredNearby.isEmpty() -> {
-                Text(
-                    stringResource(Res.string.history_no_nearby_matches),
-                    style = MaterialTheme.typography.bodySmall,
+    Presence(value = filteredSaved.takeIf { it.isNotEmpty() }) { saved ->
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Text(stringResource(Res.string.history_saved_places_heading), style = MaterialTheme.typography.labelLarge)
+            saved.take(6).forEach { option ->
+                val distanceText = formatDistanceAwayText(anchorLat, anchorLon, option.latitude, option.longitude)
+                ClassicListItem(
+                    headlineContent = { Text(option.name) },
+                    supportingContent = distanceText?.let { text -> { Text(text.asString()) } },
+                    leadingContent = { Icon(categoryIcon(option.category), null) },
+                    trailingContent =
+                        if (place?.id == option.id) {
+                            { Icon(Icons.Default.Check, null) }
+                        } else {
+                            null
+                        },
+                    modifier = Modifier.clickable { onSelectPlace(option) },
                 )
             }
+        }
+    }
+    Presence(visible = action == HistoryEditAction.ChangePlace) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
+            Text(stringResource(Res.string.history_nearby_suggestions_heading), style = MaterialTheme.typography.labelLarge)
+            ContentSwap(
+                targetState = loadingNearby to filteredNearby,
+                contentKey = { (loading, suggestions) -> loading to suggestions.isEmpty() },
+                label = "NearbySuggestions",
+            ) { (loading, suggestions) ->
+                when {
+                    loading -> {
+                        Text(stringResource(Res.string.history_looking_nearby), style = MaterialTheme.typography.bodySmall)
+                    }
 
-            else -> {
-                filteredNearby.take(5).forEach { suggestion ->
-                    val distText = formatDistanceAwayText(anchorLat, anchorLon, suggestion.latitude, suggestion.longitude)
-                    val supporting =
-                        listOfNotNull(distText, suggestion.locality?.takeIf { it.isNotBlank() }?.toUiText())
-                            .takeIf { it.isNotEmpty() }
-                            ?.let { UiText.Joined(it, " · ") }
-                    ClassicListItem(
-                        headlineContent = { Text(suggestion.name) },
-                        supportingContent = supporting?.let { text -> { Text(text.asString()) } },
-                        leadingContent = { Icon(categoryIcon(suggestion.category), null) },
-                        modifier = Modifier.clickable { onSelectPlace(suggestion.copy(userConfirmed = true)) },
-                    )
+                    suggestions.isEmpty() -> {
+                        Text(
+                            stringResource(Res.string.history_no_nearby_matches),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+
+                    else -> {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                            suggestions.take(5).forEach { suggestion ->
+                                val distText = formatDistanceAwayText(anchorLat, anchorLon, suggestion.latitude, suggestion.longitude)
+                                val supporting =
+                                    listOfNotNull(distText, suggestion.locality?.takeIf { it.isNotBlank() }?.toUiText())
+                                        .takeIf { it.isNotEmpty() }
+                                        ?.let { UiText.Joined(it, " · ") }
+                                ClassicListItem(
+                                    headlineContent = { Text(suggestion.name) },
+                                    supportingContent = supporting?.let { text -> { Text(text.asString()) } },
+                                    leadingContent = { Icon(categoryIcon(suggestion.category), null) },
+                                    modifier = Modifier.clickable { onSelectPlace(suggestion.copy(userConfirmed = true)) },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -335,34 +363,36 @@ internal fun ColumnScope.HistoryPlaceEditSection(
             Modifier.padding(start = 6.dp),
         )
     }
-    if (showMapPicker) {
-        HumanPlacePicker(
-            selected = place,
-            onPoint = { latitude, longitude ->
-                onSelectPlace(
-                    SemanticPlace(
-                        id = place?.id ?: Uuid.random().toString(),
-                        name = name.ifBlank { selectedPlaceFallback },
-                        latitude = latitude,
-                        longitude = longitude,
-                        userConfirmed = true,
-                        radiusMeters = radiusMeters.toDouble(),
-                        category = selectedCategory,
-                    ),
-                )
-            },
-            modifier = Modifier.fillMaxWidth().height(300.dp).clip(MaterialTheme.shapes.medium),
-            radiusMeters = radiusMeters.toDouble(),
-            fallbackCoordinate = visit?.let { HistoryCoordinate(it.latitude, it.longitude) } ?: fallbackCoordinate,
-        )
-        Text(
-            stringResource(Res.string.history_place_boundary_radius, radiusMeters.roundToInt()),
-            style = MaterialTheme.typography.labelLarge,
-        )
-        Slider(
-            state = rememberControlledSliderState(value = radiusMeters, valueRange = 30f..500f),
-            onValueChange = onRadiusChange,
-        )
+    Presence(visible = showMapPicker) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            HumanPlacePicker(
+                selected = place,
+                onPoint = { latitude, longitude ->
+                    onSelectPlace(
+                        SemanticPlace(
+                            id = place?.id ?: Uuid.random().toString(),
+                            name = name.ifBlank { selectedPlaceFallback },
+                            latitude = latitude,
+                            longitude = longitude,
+                            userConfirmed = true,
+                            radiusMeters = radiusMeters.toDouble(),
+                            category = selectedCategory,
+                        ),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth().height(300.dp).clip(MaterialTheme.shapes.medium),
+                radiusMeters = radiusMeters.toDouble(),
+                fallbackCoordinate = visit?.let { HistoryCoordinate(it.latitude, it.longitude) } ?: fallbackCoordinate,
+            )
+            Text(
+                stringResource(Res.string.history_place_boundary_radius, radiusMeters.roundToInt()),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Slider(
+                state = rememberControlledSliderState(value = radiusMeters, valueRange = 30f..500f),
+                onValueChange = onRadiusChange,
+            )
+        }
     }
 }
 

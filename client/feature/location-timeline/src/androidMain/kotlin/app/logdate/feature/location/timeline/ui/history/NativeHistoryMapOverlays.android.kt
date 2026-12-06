@@ -3,7 +3,6 @@
 package app.logdate.feature.location.timeline.ui.history
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -95,16 +94,16 @@ internal fun RenderHistoryMarker(
 }
 
 @Composable
-internal fun BoxScope.HistoryMapFloatingControls(
+internal fun HistoryMapFloatingControls(
     useHybridMap: Boolean,
     onFitDay: () -> Unit,
     onToggleMapType: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier =
-            Modifier
-                .align(Alignment.TopEnd)
+            modifier
                 .padding(Spacing.md)
                 .workspaceControlBackdrop(true),
         shape = MaterialTheme.shapes.large,
@@ -137,7 +136,10 @@ internal fun BoxScope.HistoryMapFloatingControls(
 }
 
 @Composable
-internal fun BoxScope.HistorySelectedMarkerPill(marker: HistoryMapMarker) {
+internal fun HistorySelectedMarkerPill(
+    marker: HistoryMapMarker,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val label = marker.label.asString()
     val pillLabel =
@@ -147,7 +149,7 @@ internal fun BoxScope.HistorySelectedMarkerPill(marker: HistoryMapMarker) {
             label
         }
     Surface(
-        modifier = Modifier.align(Alignment.TopStart).padding(Spacing.md),
+        modifier = modifier.padding(Spacing.md),
         shape = CircleShape,
         color = colors.workspaceContainer(WorkspaceSurface.Raised).copy(alpha = 0.95f),
         tonalElevation = 2.dp,

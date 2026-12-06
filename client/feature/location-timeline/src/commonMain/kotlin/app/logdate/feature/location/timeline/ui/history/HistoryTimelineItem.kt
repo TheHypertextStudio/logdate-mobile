@@ -58,6 +58,9 @@ import app.logdate.client.text.asString
 import app.logdate.shared.model.location.TravelMode
 import app.logdate.ui.audio.MomentAudioCard
 import app.logdate.ui.handwriting.HandwritingPreview
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.timeline.newstuff.TimelineMemoryTextBlock
 import logdate.client.feature.location.timeline.generated.resources.Res
@@ -102,21 +105,23 @@ internal fun HistoryTimelineItem(
             contentColor = if (isSelected) colors.onPrimary else colors.onSurfaceVariant,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                when (item.kind) {
-                    HistoryItemKind.Visit -> {
-                        Box(
-                            Modifier
-                                .size(if (isSelected) 12.dp else 8.dp)
-                                .background(if (isSelected) colors.primary else colors.outline, CircleShape),
-                        )
-                    }
+                ContentSwap(targetState = item.kind, contentAlignment = Alignment.Center, label = "HistoryMarker") { kind ->
+                    when (kind) {
+                        HistoryItemKind.Visit -> {
+                            Box(
+                                Modifier
+                                    .size(if (isSelected) 12.dp else 8.dp)
+                                    .background(if (isSelected) colors.primary else colors.outline, CircleShape),
+                            )
+                        }
 
-                    HistoryItemKind.Journey -> {
-                        Icon(travelModeIcon(item.travelMode), null, Modifier.size(18.dp))
-                    }
+                        HistoryItemKind.Journey -> {
+                            Icon(travelModeIcon(item.travelMode), null, Modifier.size(18.dp))
+                        }
 
-                    HistoryItemKind.Gap -> {
-                        Icon(Icons.Default.MoreHoriz, null, Modifier.size(18.dp))
+                        HistoryItemKind.Gap -> {
+                            Icon(Icons.Default.MoreHoriz, null, Modifier.size(18.dp))
+                        }
                     }
                 }
             }
@@ -140,10 +145,12 @@ internal fun HistoryTimelineItem(
                 },
             contentColor = if (item.kind == HistoryItemKind.Visit && isSelected) colors.onPrimaryContainer else colors.onSurface,
         ) {
-            if (item.kind == HistoryItemKind.Visit) {
-                HistoryVisit(item, isSelected, actions)
-            } else {
-                HistoryConnection(item, actions)
+            ContentSwap(targetState = item.kind == HistoryItemKind.Visit, label = "HistoryItemBody") { visit ->
+                if (visit) {
+                    HistoryVisit(item, isSelected, actions)
+                } else {
+                    HistoryConnection(item, actions)
+                }
             }
         }
     }
@@ -164,7 +171,7 @@ private fun HistoryVisit(
     val supporting = item.supportingText?.asString().orEmpty()
     Column(
         Modifier.padding(horizontal = 16.dp, vertical = if (item.isApproximate) 8.dp else 12.dp),
-        verticalArrangement = Arrangement.spacedBy(if (item.isApproximate) 4.dp else 8.dp),
+        verticalArrangement = PresenceArrangement.spacedBy(if (item.isApproximate) 4.dp else 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -185,23 +192,27 @@ private fun HistoryVisit(
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.history_details))
             }
         }
-        if (supporting.isNotBlank()) {
-            Text(supporting, style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.74f))
+        Presence(value = supporting.takeIf { it.isNotBlank() }) { supportingText ->
+            Text(supportingText, style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.74f))
         }
-        if (isSelected && !item.isApproximate && item.disambiguationCandidates.isNotEmpty() && actions.onConfirmPlace != null) {
+        val confirmPlace =
+            actions.onConfirmPlace
+                ?.takeIf { isSelected && !item.isApproximate && item.disambiguationCandidates.isNotEmpty() }
+                ?.let { onConfirmPlace -> Triple(item.id, item.disambiguationCandidates, onConfirmPlace) }
+        Presence(value = confirmPlace) { (itemId, candidates, onConfirmPlace) ->
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                item.disambiguationCandidates.forEach { chip ->
+                candidates.forEach { chip ->
                     SuggestionChip(
-                        onClick = { actions.onConfirmPlace.invoke(item.id, chip.place) },
+                        onClick = { onConfirmPlace(itemId, chip.place) },
                         icon = if (chip.isConfirmation) ({ Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }) else null,
                         label = { Text(chip.label.asString(), style = MaterialTheme.typography.labelMedium) },
                     )
                 }
             }
         }
-        if (visualMemories.isNotEmpty()) {
-            val shown = visualMemories.take(5)
-            val overflow = visualMemories.size - shown.size
+        Presence(value = visualMemories.takeIf { it.isNotEmpty() }) { visuals ->
+            val shown = visuals.take(5)
+            val overflow = visuals.size - shown.size
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 items(shown, key = { it.id }) { memory ->
                     Surface(onClick = { actions.onOpenMemory(memory.id) }, shape = RoundedCornerShape(12.dp), color = Color.Transparent) {
@@ -229,12 +240,12 @@ private fun HistoryVisit(
                 }
             }
         }
-        if (nonVisualMemories.isNotEmpty()) {
+        Presence(value = nonVisualMemories.takeIf { it.isNotEmpty() }) { others ->
             Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                nonVisualMemories.forEach { HistoryMemoryPreview(it, actions.onOpenMemory) }
+                others.forEach { HistoryMemoryPreview(it, actions.onOpenMemory) }
             }
         }
-        if (item.memories.isEmpty() && !item.isApproximate) {
+        Presence(visible = item.memories.isEmpty() && !item.isApproximate) {
             TextButton(onClick = { actions.onEdit(item.id, HistoryEditAction.AddMemory) }, contentPadding = PaddingValues(0.dp)) {
                 Icon(Icons.Default.Add, null, Modifier.size(16.dp))
                 Text(stringResource(Res.string.history_add_memory), Modifier.padding(start = 6.dp))
@@ -250,14 +261,14 @@ private fun HistoryConnection(
 ) {
     val title = item.title.asString()
     val supporting = item.supportingText?.asString().orEmpty()
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = PresenceArrangement.spacedBy(4.dp)) {
         Text(
             if (item.kind == HistoryItemKind.Journey) listOf(title, supporting).filter { it.isNotBlank() }.joinToString(" · ") else title,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(item.timeLabel.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (item.kind == HistoryItemKind.Gap) {
+        Presence(visible = item.kind == HistoryItemKind.Gap) {
             AssistChip(
                 onClick = { actions.onEdit(item.id, HistoryEditAction.AddVisit) },
                 leadingIcon = { Icon(Icons.Default.Add, null, Modifier.size(16.dp)) },
@@ -272,61 +283,83 @@ internal fun HistoryMemoryPreview(
     memory: HistoryMemoryUi,
     onOpenMemory: (Uuid) -> Unit,
 ) {
-    if (memory.kind == HistoryMemoryKind.Audio && memory.audio != null) {
-        MomentAudioCard(
-            audio = memory.audio,
-            timeOfDay = null,
-            modifier = Modifier.fillMaxWidth().clickable { onOpenMemory(memory.id) },
-        )
-        return
-    }
-    if (memory.thumbnailUri != null) {
-        Surface(
-            onClick = { onOpenMemory(memory.id) },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {
-            Row(
-                Modifier.padding(Spacing.sm),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                HistoryMemoryThumbnail(memory.thumbnailUri, memory.kind == HistoryMemoryKind.Video, 56.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        memory.title.asString(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    val supporting = memory.supportingText?.asString().orEmpty()
-                    if (supporting.isNotBlank()) {
-                        Text(supporting, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    ContentSwap(targetState = memory, contentKey = { it.previewPresentation() }, label = "HistoryMemoryPreview") { shown ->
+        val audio = shown.audio
+        val thumbnailUri = shown.thumbnailUri
+        val handwriting = shown.handwriting
+        when {
+            shown.kind == HistoryMemoryKind.Audio && audio != null -> {
+                MomentAudioCard(
+                    audio = audio,
+                    timeOfDay = null,
+                    modifier = Modifier.fillMaxWidth().clickable { onOpenMemory(shown.id) },
+                )
+            }
+
+            thumbnailUri != null -> {
+                Surface(
+                    onClick = { onOpenMemory(shown.id) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    Row(
+                        Modifier.padding(Spacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        HistoryMemoryThumbnail(thumbnailUri, shown.kind == HistoryMemoryKind.Video, 56.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = PresenceArrangement.spacedBy(2.dp)) {
+                            Text(
+                                shown.title.asString(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            val supporting = shown.supportingText?.asString().orEmpty()
+                            Presence(value = supporting.takeIf { it.isNotBlank() }) { supportingText ->
+                                Text(
+                                    supportingText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
             }
+
+            handwriting != null && !shown.handwritingUnreadable -> {
+                Surface(
+                    onClick = { onOpenMemory(shown.id) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    HandwritingPreview(handwriting, Modifier.fillMaxWidth().height(96.dp).padding(Spacing.sm))
+                }
+            }
+
+            else -> {
+                TimelineMemoryTextBlock(
+                    text = shown.title.asString(),
+                    maxLines = 3,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    onClick = { onOpenMemory(shown.id) },
+                )
+            }
         }
-        return
     }
-    if (memory.handwriting != null && !memory.handwritingUnreadable) {
-        Surface(
-            onClick = { onOpenMemory(memory.id) },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {
-            HandwritingPreview(memory.handwriting, Modifier.fillMaxWidth().height(96.dp).padding(Spacing.sm))
-        }
-        return
-    }
-    TimelineMemoryTextBlock(
-        text = memory.title.asString(),
-        maxLines = 3,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        onClick = { onOpenMemory(memory.id) },
-    )
 }
+
+/** Which preview a memory renders as; a thumbnail outranks handwriting here, unlike the full card. */
+private fun HistoryMemoryUi.previewPresentation(): Int =
+    when {
+        kind == HistoryMemoryKind.Audio && audio != null -> 0
+        thumbnailUri != null -> 1
+        handwriting != null && !handwritingUnreadable -> 2
+        else -> 3
+    }
 
 internal fun travelModeIcon(mode: TravelMode?): ImageVector =
     when (mode) {
