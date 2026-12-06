@@ -19,6 +19,8 @@ on:
       - 'app/android-main/src/androidTest/**/PlatformKeyBackupE2ETest.kt'
       - 'client/device/src/*/kotlin/app/logdate/client/device/crypto/*KeyBackup*'
       - '.github/workflows/feature-flag-acceptance.yml'
+      - '.github/actions/size-managed-emulator/**'
+      - 'scripts/ci/size-managed-emulator.py'
 
 permissions:
   contents: read
@@ -138,6 +140,17 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
+      - name: Name the managed device
+        id: device
+        env:
+          TASK: ${{ matrix.task }}
+        run: echo "name=${TASK%DebugAndroidTest}" >> "$GITHUB_OUTPUT"
+      # At AGP's 2 GiB cap the phone's System UI stops answering ("System UI isn't responding") once
+      # the recorder and speech models load, and drops shade and bubble requests.
+      - name: Size the managed emulator
+        uses: ./.github/actions/size-managed-emulator
+        with:
+          setup-tasks: :app:android-main:${{ steps.device.outputs.name }}Setup
       - name: Run ${{ matrix.lane }} on managed emulators
         env:
           TASK: ${{ matrix.task }}

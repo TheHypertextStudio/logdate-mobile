@@ -89,6 +89,7 @@ object OsSurfaceCapture {
 
     private const val RECORDING_NOTIFICATION_ID = 1001
     private const val DEMO_MODE_ATTEMPTS = 10
+    private const val SHADE_ATTEMPTS = 4
     private const val RETURN_HOME_STEPS = 6
     private const val LONG_PRESS_HOLD_MS = 1_000L
     private const val TOUCH_FRAME_MS = 16L
@@ -488,17 +489,27 @@ object OsSurfaceCapture {
     }
 
     /** Opens the fully expanded Quick Settings panel. */
-    fun openQuickSettings() {
-        device.openQuickSettings()
-        device.waitForIdle()
-        Thread.sleep(800L)
-    }
+    fun openQuickSettings() = openShade("expand-settings") { device.openQuickSettings() }
 
     /** Opens the notification shade. */
-    fun openNotifications() {
-        device.openNotification()
-        device.waitForIdle()
-        Thread.sleep(800L)
+    fun openNotifications() = openShade("expand-notifications") { device.openNotification() }
+
+    /**
+     * Opens the shade and checks that it took focus, asking again through the status bar service if
+     * it did not. A hosted phone emulator's System UI can be busy enough to drop the first request,
+     * which then leaves the test looking for shade content over the app.
+     */
+    private fun openShade(
+        command: String,
+        open: () -> Unit,
+    ) {
+        open()
+        repeat(SHADE_ATTEMPTS) {
+            device.waitForIdle()
+            Thread.sleep(800L)
+            if (shell("dumpsys window").lineSequence().any { "mCurrentFocus" in it && "NotificationShade" in it }) return
+            shell("cmd statusbar $command")
+        }
     }
 
     /**
