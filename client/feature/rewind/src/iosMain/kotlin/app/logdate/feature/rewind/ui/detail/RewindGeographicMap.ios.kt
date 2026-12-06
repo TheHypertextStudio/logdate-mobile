@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import kotlinx.cinterop.useContents
 import kotlinx.coroutines.delay
@@ -161,10 +163,9 @@ internal actual fun RewindGeographicMap(
                 onRelease = { it.delegate = null },
             )
         }
-        if (!loaded) {
+        Presence(visible = !loaded, modifier = Modifier.align(Alignment.Center), axis = PresenceAxis.None) {
             RewindMapMessage(
                 stringResource(if (failed) Res.string.rewind_map_unavailable else Res.string.rewind_map_loading),
-                Modifier.align(Alignment.Center),
             )
         }
     }

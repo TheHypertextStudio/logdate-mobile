@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.logdate.ui.maps.rememberGoogleMapsEnabled
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMapOptions
@@ -148,31 +149,36 @@ internal actual fun RewindGeographicMap(
             animationSpec = tween(if (reduceMotion) 0 else 280),
             label = "RewindMapReveal",
         )
-        val bitmap = image
-        if (bitmap != null) {
-            val loadedDescription = stringResource(Res.string.rewind_map_loaded)
-            val loadingDescription = stringResource(Res.string.rewind_map_loading)
-            Image(
-                bitmap,
-                stringResource(Res.string.rewind_map_accessibility),
-                Modifier.fillMaxSize().graphicsLayer { alpha = reveal }.testTag("rewind-native-map").semantics {
-                    stateDescription =
-                        if (reveal >= 0.99f) loadedDescription else loadingDescription
-                },
-                contentScale = ContentScale.FillBounds,
-            )
-        } else {
-            Crossfade(
-                targetState =
-                    when {
-                        !enabled -> Res.string.rewind_map_not_configured
-                        timedOut -> Res.string.rewind_map_unavailable
-                        else -> Res.string.rewind_map_loading
+        ContentSwap(
+            targetState = image,
+            modifier = Modifier.align(Alignment.Center),
+            contentAlignment = Alignment.Center,
+            contentKey = { it != null },
+        ) { bitmap ->
+            if (bitmap != null) {
+                val loadedDescription = stringResource(Res.string.rewind_map_loaded)
+                val loadingDescription = stringResource(Res.string.rewind_map_loading)
+                Image(
+                    bitmap,
+                    stringResource(Res.string.rewind_map_accessibility),
+                    Modifier.fillMaxSize().graphicsLayer { alpha = reveal }.testTag("rewind-native-map").semantics {
+                        stateDescription =
+                            if (reveal >= 0.99f) loadedDescription else loadingDescription
                     },
-                animationSpec = tween(if (reduceMotion) 0 else 180),
-                modifier = Modifier.align(Alignment.Center),
-                label = "RewindMapStatus",
-            ) { message -> RewindMapMessage(stringResource(message)) }
+                    contentScale = ContentScale.FillBounds,
+                )
+            } else {
+                Crossfade(
+                    targetState =
+                        when {
+                            !enabled -> Res.string.rewind_map_not_configured
+                            timedOut -> Res.string.rewind_map_unavailable
+                            else -> Res.string.rewind_map_loading
+                        },
+                    animationSpec = tween(if (reduceMotion) 0 else 180),
+                    label = "RewindMapStatus",
+                ) { message -> RewindMapMessage(stringResource(message)) }
+            }
         }
         // Keep hit testing in Compose so the story owns taps, holds and swipes.
         Box(

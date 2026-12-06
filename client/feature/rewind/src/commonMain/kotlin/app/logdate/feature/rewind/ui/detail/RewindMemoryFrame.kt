@@ -3,6 +3,7 @@
 
 package app.logdate.feature.rewind.ui.detail
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -14,6 +15,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +29,7 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.ContentSwap
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.rewind_media_loading
 import logdate.client.feature.rewind.generated.resources.rewind_media_ready
@@ -58,6 +61,12 @@ fun RewindMemoryFrame(
             RewindMemoryLoadState.Ready -> stringResource(Res.string.rewind_media_ready)
             RewindMemoryLoadState.Unavailable -> errorMessage ?: stringResource(Res.string.rewind_media_unavailable)
         }
+    // The memory fades in as its status leaves, so the two never swap on one frame.
+    val contentAlpha by animateFloatAsState(
+        targetValue = if (loadState == RewindMemoryLoadState.Ready) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "memoryContentAlpha",
+    )
     key(memoryId) {
         Box(
             modifier.clip(shape).background(backgroundColor).testTag("rewind_memory_$memoryId").semantics {
@@ -70,7 +79,7 @@ fun RewindMemoryFrame(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .alpha(if (loadState == RewindMemoryLoadState.Ready) 1f else 0f)
+                    .alpha(contentAlpha)
                     .semantics { if (loadState != RewindMemoryLoadState.Ready) hideFromAccessibility() },
                 contentAlignment = Alignment.TopStart,
                 propagateMinConstraints = true,
@@ -84,25 +93,27 @@ fun RewindMemoryFrame(
                     Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
                 }
             Box(Modifier.matchParentSize().then(statusInput), contentAlignment = Alignment.Center) {
-                when (loadState) {
-                    RewindMemoryLoadState.Loading -> {
-                        LoadingIndicator(color = Color.White)
-                    }
+                ContentSwap(targetState = loadState, contentAlignment = Alignment.Center) { shown ->
+                    when (shown) {
+                        RewindMemoryLoadState.Loading -> {
+                            LoadingIndicator(color = Color.White)
+                        }
 
-                    RewindMemoryLoadState.Ready -> {}
+                        RewindMemoryLoadState.Ready -> {}
 
-                    RewindMemoryLoadState.Unavailable -> {
-                        Text(
-                            description,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color.White,
-                            modifier =
-                                Modifier
-                                    .padding(
-                                        24.dp,
-                                    ).background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(12.dp))
-                                    .padding(16.dp),
-                        )
+                        RewindMemoryLoadState.Unavailable -> {
+                            Text(
+                                errorMessage ?: stringResource(Res.string.rewind_media_unavailable),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = Color.White,
+                                modifier =
+                                    Modifier
+                                        .padding(
+                                            24.dp,
+                                        ).background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(12.dp))
+                                        .padding(16.dp),
+                            )
+                        }
                     }
                 }
             }

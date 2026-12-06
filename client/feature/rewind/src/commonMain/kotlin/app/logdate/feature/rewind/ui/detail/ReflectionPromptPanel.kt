@@ -18,6 +18,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.reflection_prompt_response_prefix
 import org.jetbrains.compose.resources.stringResource
@@ -51,7 +53,7 @@ fun ReflectionPromptPanel(
     ) {
         Column(
             horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = PresenceArrangement.spacedBy(24.dp),
             modifier = Modifier.padding(horizontal = 40.dp, vertical = 64.dp),
         ) {
             Text(
@@ -70,7 +72,7 @@ fun ReflectionPromptPanel(
                 textAlign = TextAlign.Start,
                 lineHeight = MaterialTheme.typography.headlineMedium.lineHeight,
             )
-            if (existingResponse != null) {
+            Presence(value = existingResponse) { response ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = stringResource(Res.string.reflection_prompt_response_prefix),
@@ -78,7 +80,7 @@ fun ReflectionPromptPanel(
                         color = Color.White.copy(alpha = 0.55f),
                     )
                     Text(
-                        text = existingResponse,
+                        text = response,
                         style = MaterialTheme.typography.bodyLarge,
                         color = Color.White.copy(alpha = 0.85f),
                         fontStyle = FontStyle.Italic,

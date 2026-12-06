@@ -47,6 +47,11 @@ import app.logdate.feature.rewind.ui.RewindOpenCallback
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.feature.rewind.ui.overview.RewindSceneMemory
 import app.logdate.ui.common.formatting.LocalToday
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.util.formatDateLocalized
@@ -92,11 +97,14 @@ internal fun RewindWeekScene(
         ) {
             RewindSceneAtmosphere(rewind, Modifier.fillMaxSize())
             Column(Modifier.fillMaxSize().padding(inset), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(
+                    horizontalArrangement = PresenceArrangement.spacedBy(16.dp),
+                    verticalArrangement = PresenceArrangement.spacedBy(4.dp),
+                ) {
                     Text(dateLabel, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 2)
-                    if (rewind.entryCount > 0) {
+                    Presence(value = rewind.entryCount.takeIf { it > 0 }, axis = PresenceAxis.Horizontal) { entryCount ->
                         Text(
-                            pluralStringResource(Res.plurals.rewind_state_count_entries, rewind.entryCount, rewind.entryCount),
+                            pluralStringResource(Res.plurals.rewind_state_count_entries, entryCount, entryCount),
                             style = MaterialTheme.typography.labelLarge,
                             color = scheme.onSurfaceVariant,
                         )
@@ -109,6 +117,7 @@ internal fun RewindWeekScene(
                     onOpenRewind,
                     Modifier.weight(1f).fillMaxWidth(),
                 )
+                @StaticBranch(StaticBranchReason.LayoutStructure)
                 if (wide) {
                     Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -176,8 +185,14 @@ private fun RewindMemoryComposition(
             }
         val focusHeight =
             when (primary) {
-                is RewindSceneMemory.Visual -> focusWidth / imageAspect
-                is RewindSceneMemory.Recording -> availableHeight.coerceAtMost(180.dp)
+                is RewindSceneMemory.Visual -> {
+                    focusWidth / imageAspect
+                }
+
+                is RewindSceneMemory.Recording -> {
+                    availableHeight.coerceAtMost(180.dp)
+                }
+
                 is RewindSceneMemory.Writing -> {
                     val width = with(density) { (focusWidth - 56.dp).toPx().toInt().coerceAtLeast(1) }
                     val height =
@@ -190,7 +205,10 @@ private fun RewindMemoryComposition(
                             ).size.height
                     (with(density) { height.toDp() } + 56.dp).coerceAtLeast(160.dp).coerceAtMost(availableHeight)
                 }
-                else -> availableHeight.coerceAtMost(220.dp)
+
+                else -> {
+                    availableHeight.coerceAtMost(220.dp)
+                }
             }
         val direction = if (rewind.rewindId.hashCode() and 1 == 0) 1f else -1f
         memories.indices.reversed().forEach { depth ->
@@ -247,12 +265,12 @@ private fun RewindMemoryComposition(
                         ),
             )
         }
-        if (primary == null) {
+        Presence(visible = primary == null, modifier = Modifier.align(Alignment.Center), axis = PresenceAxis.None) {
             Text(
                 rewind.message,
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                modifier = Modifier.padding(24.dp),
             )
         }
     }

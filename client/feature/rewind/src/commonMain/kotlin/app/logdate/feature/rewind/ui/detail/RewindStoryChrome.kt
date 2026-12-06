@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.ReflectionPromptRewindPanelUiState
 import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.close_rewind
@@ -124,6 +126,7 @@ internal fun RewindStoryChrome(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                @StaticBranch(StaticBranchReason.LayoutStructure)
                 if (useOverflow) {
                     Box {
                         IconButton(

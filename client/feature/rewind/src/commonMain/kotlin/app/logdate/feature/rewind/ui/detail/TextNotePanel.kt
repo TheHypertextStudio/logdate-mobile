@@ -5,6 +5,7 @@ package app.logdate.feature.rewind.ui.detail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -23,6 +24,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import coil3.compose.AsyncImage
 
 /**
@@ -62,8 +65,8 @@ fun TextNotePanel(
                 .heightIn(min = minOf(240.dp, availableHeight), max = availableHeight),
             backgroundColor = backgroundColor,
         ) {
-            if (backgroundImageUri != null) {
-                AsyncImage(backgroundImageUri, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Presence(value = backgroundImageUri, modifier = Modifier.matchParentSize(), axis = PresenceAxis.None) { imageUri ->
+                AsyncImage(imageUri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
             Column(
                 Modifier

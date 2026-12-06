@@ -39,6 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.MapPanelPoint
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.workspace.LocalWorkspacePlaybackInsets
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.rewind_map_loading
@@ -98,16 +101,19 @@ fun LocationMapPanel(
         ) {
             MapHeading(title, subtitle, compact)
         }
-        if (geometry.hasLocationsOutsideFrame) {
+        Presence(
+            visible = geometry.hasLocationsOutsideFrame,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            axis = PresenceAxis.None,
+        ) {
             Box(
                 Modifier
-                    .align(Alignment.BottomCenter)
                     .onSizeChanged { noticeHeight = with(density) { it.height.toDp() } }
                     .testTag("rewind-map-notice")
                     .heightIn(max = maxHeight * 0.3f)
                     .windowInsetsPadding(safeInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                     .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-            ) { MainAreaNotice(geometry, Modifier.verticalScroll(rememberScrollState())) }
+            ) { MainAreaNotice(Modifier.verticalScroll(rememberScrollState())) }
         }
     }
 }
@@ -133,20 +139,19 @@ private fun MapHeading(
     )
 }
 
+/**
+ * Says the map shows the main area. Shown only while some locations lie outside the frame; its
+ * caller owns that presence, so the notice keeps its text while it leaves.
+ */
 @Composable
-private fun MainAreaNotice(
-    geometry: RewindMapGeometry,
-    modifier: Modifier = Modifier,
-) {
-    if (geometry.hasLocationsOutsideFrame) {
-        Text(
-            stringResource(Res.string.rewind_map_main_area),
-            modifier = modifier,
-            color = Color.White.copy(alpha = 0.8f),
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.Center,
-        )
-    }
+private fun MainAreaNotice(modifier: Modifier = Modifier) {
+    Text(
+        stringResource(Res.string.rewind_map_main_area),
+        modifier = modifier,
+        color = Color.White.copy(alpha = 0.8f),
+        style = MaterialTheme.typography.bodySmall,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
@@ -156,25 +161,37 @@ private fun MapBackdrop(
     layoutReady: Boolean,
     modifier: Modifier,
 ) {
-    Box(modifier) {
+    val backdrop =
         when {
-            geometry.points.isEmpty() -> {
-                RewindMapMessage(
-                    stringResource(Res.string.rewind_map_no_locations),
-                    Modifier.align(Alignment.Center),
-                )
-            }
+            geometry.points.isEmpty() -> MapBackdropMode.NoLocations
+            !layoutReady -> MapBackdropMode.Loading
+            else -> MapBackdropMode.Map
+        }
+    Box(modifier) {
+        ContentSwap(
+            targetState = backdrop,
+            modifier = Modifier.align(Alignment.Center),
+            contentAlignment = Alignment.Center,
+        ) { shown ->
+            when (shown) {
+                MapBackdropMode.NoLocations -> {
+                    RewindMapMessage(stringResource(Res.string.rewind_map_no_locations))
+                }
 
-            !layoutReady -> {
-                RewindMapMessage(stringResource(Res.string.rewind_map_loading), Modifier.align(Alignment.Center))
-            }
+                MapBackdropMode.Loading -> {
+                    RewindMapMessage(stringResource(Res.string.rewind_map_loading))
+                }
 
-            else -> {
-                RewindGeographicMap(geometry, contentInsets, Modifier.fillMaxSize())
+                MapBackdropMode.Map -> {
+                    RewindGeographicMap(geometry, contentInsets, Modifier.fillMaxSize())
+                }
             }
         }
     }
 }
+
+/** What lies behind the map heading: a message, or the map once it can be laid out. */
+private enum class MapBackdropMode { NoLocations, Loading, Map }
 
 @Composable
 internal expect fun RewindGeographicMap(

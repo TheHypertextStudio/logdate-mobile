@@ -34,6 +34,11 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.logdate.ui.common.parseMarkdownDocument
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import coil3.compose.AsyncImage
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.cd_rewind_journal_photo
@@ -108,7 +113,7 @@ fun ImageNotePanel(
                 Column(Modifier.fillMaxWidth().testTag("rewind-media-content")) {
                     Row(
                         with(density) { Modifier.fillMaxWidth().height(layout.headerHeight.toDp()) }.padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -119,7 +124,7 @@ fun ImageNotePanel(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        if (isVideoFrame) {
+                        Presence(visible = isVideoFrame, axis = PresenceAxis.Horizontal) {
                             Text(
                                 stringResource(Res.string.rewind_video_frame_label),
                                 style = headerStyle,
@@ -137,6 +142,7 @@ fun ImageNotePanel(
                         }
                     val imageModifier =
                         with(density) { Modifier.fillMaxWidth().height(layout.mediaHeight.toDp()).testTag("rewind_media_$memoryId") }
+                    @StaticBranch(StaticBranchReason.Inspection)
                     if (previewPainter != null) {
                         Image(
                             painter = previewPainter,
@@ -155,7 +161,7 @@ fun ImageNotePanel(
                             onSuccess = { loadState = RewindMemoryLoadState.Ready },
                         )
                     }
-                    if (!caption.isNullOrBlank()) {
+                    Presence(value = caption?.takeIf { it.isNotBlank() }) { shownCaption ->
                         Column(
                             with(density) {
                                 Modifier.fillMaxWidth().height(layout.captionHeight.toDp())
@@ -164,7 +170,7 @@ fun ImageNotePanel(
                                 vertical = minOf(12.dp, with(density) { layout.captionHeight.toDp() } / 6),
                             ),
                         ) {
-                            RewindRichMemoryText(content = caption, textStyle = captionStyle)
+                            RewindRichMemoryText(content = shownCaption, textStyle = captionStyle)
                         }
                     }
                 }

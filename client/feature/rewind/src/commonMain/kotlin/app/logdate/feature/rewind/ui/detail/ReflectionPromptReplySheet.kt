@@ -24,6 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformSheet
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.reflection_prompt_reply_cancel
@@ -94,9 +97,9 @@ fun ReflectionPromptReplySheet(
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, alignment = Alignment.End),
+                horizontalArrangement = PresenceArrangement.spacedBy(8.dp, alignment = Alignment.End),
             ) {
-                if (hasExisting) {
+                Presence(visible = hasExisting, axis = PresenceAxis.Horizontal) {
                     TextButton(onClick = { onSave("") }) {
                         Text(stringResource(Res.string.reflection_prompt_reply_clear))
                     }
