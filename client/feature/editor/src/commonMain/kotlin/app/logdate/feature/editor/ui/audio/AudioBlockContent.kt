@@ -41,6 +41,11 @@ import app.logdate.feature.editor.ui.LocalSharedTransitionScope
 import app.logdate.feature.editor.ui.editor.AudioBlockUiState
 import app.logdate.ui.common.MarkdownText
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.audio_output
@@ -125,6 +130,8 @@ fun AudioBlockContent(
             }
         }
     }
+    // The host provides a shared scope or it does not; that never changes while the block is on screen.
+    @StaticBranch(StaticBranchReason.OptionalSlot)
     if (sharedScope == null) {
         SharedTransitionLayout(content = content)
     } else {
@@ -149,10 +156,10 @@ private fun CollapsedAudioContent(
     Column(
         modifier = Modifier.fillMaxWidth(),
     ) {
-        if (transcriptText.isNotBlank()) {
+        Presence(value = transcriptText.takeIf { it.isNotBlank() }) { transcript ->
             Surface(shape = RoundedCornerShape(transcriptRadius), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Text(
-                    text = transcriptText,
+                    text = transcript,
                     style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -241,24 +248,29 @@ private fun ExpandedAudioContent(
                 .heightIn(max = heightLimit)
                 .then(if (mustScroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),
     ) {
-        if (showDeleteAction) {
+        Presence(visible = showDeleteAction) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (block.caption.isNotBlank()) {
-                    MarkdownText(block.caption, textStyle = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                } else {
-                    Box(Modifier.weight(1f))
+                ContentSwap(
+                    targetState = block.caption.takeIf { it.isNotBlank() },
+                    modifier = Modifier.weight(1f),
+                    contentKey = { it != null },
+                ) { caption ->
+                    if (caption != null) {
+                        MarkdownText(caption, textStyle = MaterialTheme.typography.bodyMedium)
+                    } else {
+                        Box(Modifier.fillMaxWidth())
+                    }
                 }
                 IconButton(onClick = onDeleteClicked) {
                     Icon(PlatformIcons.delete(), stringResource(UiRes.string.common_delete))
                 }
             }
         }
-        if (hasTranscript) {
+        Presence(visible = hasTranscript, modifier = if (mustScroll) Modifier else Modifier.weight(1f, fill = false)) {
             Surface(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .then(if (mustScroll) Modifier else Modifier.weight(1f, fill = false))
                         .heightIn(min = 132.dp, max = transcriptHeightLimit.coerceAtLeast(132.dp))
                         .testTag("completed_audio_transcript"),
                 shape = RoundedCornerShape(transcriptRadius),
@@ -273,43 +285,48 @@ private fun ExpandedAudioContent(
                                 16.dp + trailingActionInset,
                             bottom = 16.dp,
                         ),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = PresenceArrangement.spacedBy(16.dp),
                 ) {
-                    if (utterances.isEmpty()) {
-                        Text(
-                            block.transcription,
-                            style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-                        )
-                    } else {
-                        val currentPositionMs = (block.duration * progress).toLong()
-                        utterances.forEachIndexed { index, utterance ->
-                            val active = currentPositionMs >= utterance.startMs && currentPositionMs < utterance.endMs
-                            Row(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .testTag("completed_audio_phrase_$index")
-                                        .semantics { selected = active }
-                                        .clickable(
-                                            enabled = block.duration > 0,
-                                            onClickLabel = stringResource(Res.string.play_from_this_phrase),
-                                        ) { onSeekTimestampClicked(utterance.startMs) },
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Text(
-                                    utterance.text,
-                                    style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-                                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                )
+                    // Plain words until timed phrases exist, then the phrases; the phrases keep their place as playback moves.
+                    ContentSwap(targetState = utterances, contentKey = { it.isEmpty() }) { phrases ->
+                        if (phrases.isEmpty()) {
+                            Text(
+                                block.transcription,
+                                style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                            )
+                        } else {
+                            val currentPositionMs = (block.duration * progress).toLong()
+                            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                phrases.forEachIndexed { index, utterance ->
+                                    val active = currentPositionMs >= utterance.startMs && currentPositionMs < utterance.endMs
+                                    Row(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .testTag("completed_audio_phrase_$index")
+                                                .semantics { selected = active }
+                                                .clickable(
+                                                    enabled = block.duration > 0,
+                                                    onClickLabel = stringResource(Res.string.play_from_this_phrase),
+                                                ) { onSeekTimestampClicked(utterance.startMs) },
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Text(
+                                            utterance.text,
+                                            style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
         }
-        if (hasOutputChoice) {
+        Presence(value = outputSelection?.takeIf { hasOutputChoice }) { selection ->
             Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                MediaDeviceSelector(outputSelection, onOutputDeviceSelected, label = stringResource(Res.string.audio_output))
+                MediaDeviceSelector(selection, onOutputDeviceSelected, label = stringResource(Res.string.audio_output))
             }
         }
         Box(Modifier.padding(12.dp)) {

@@ -53,6 +53,8 @@ import app.logdate.feature.editor.ui.layout.EditorBlockCornerRadius
 import app.logdate.feature.editor.ui.layout.LocalEntryChromeHeight
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.InkTool
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import kotlinx.coroutines.flow.first
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.ink_canvas_description
@@ -116,7 +118,7 @@ internal fun FocusedHandwritingBlock(
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize()) {
-            if (tools.showContext && contextAvailable && paperProgress > 0f) {
+            Presence(visible = tools.showContext && contextAvailable && paperProgress > 0f, axis = PresenceAxis.Horizontal) {
                 Box(Modifier.width(300.dp * paperProgress).clipToBounds()) {
                     EntryContextPreview(
                         context,
@@ -193,10 +195,9 @@ internal fun FocusedHandwritingBlock(
                         }
                     }
                 }
-                if (editable) {
+                Presence(visible = editable, modifier = Modifier.align(Alignment.TopEnd), axis = PresenceAxis.None) {
                     Box(
                         Modifier
-                            .align(Alignment.TopEnd)
                             .onSizeChanged { tools.topControlsHeight = with(density) { it.height.toDp() } }
                             .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                             .statusBarsPadding()
@@ -215,11 +216,10 @@ internal fun FocusedHandwritingBlock(
                         )
                     }
                 }
-                if (editable) {
+                Presence(visible = editable, modifier = Modifier.align(Alignment.BottomCenter), axis = PresenceAxis.None) {
                     Box(
                         modifier =
                             Modifier
-                                .align(Alignment.BottomCenter)
                                 .onSizeChanged { tools.controlsHeight = with(density) { it.height.toDp() } }
                                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                                 .navigationBarsPadding()

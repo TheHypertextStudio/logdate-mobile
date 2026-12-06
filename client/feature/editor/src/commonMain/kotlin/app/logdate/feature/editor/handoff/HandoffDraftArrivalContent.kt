@@ -6,6 +6,7 @@ package app.logdate.feature.editor.handoff
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.handoff_backup_unavailable
@@ -68,46 +70,61 @@ fun HandoffDraftArrivalContent(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(Spacing.xl),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
+            ContentSwap(
+                targetState = arrival,
                 modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-            ) {
-                when (arrival) {
+                contentAlignment = Alignment.Center,
+                contentKey = { it is HandoffDraftArrival.Missing },
+            ) { current ->
+                when (current) {
                     is HandoffDraftArrival.Missing -> {
-                        Icon(
-                            imageVector = Icons.Outlined.CloudOff,
-                            contentDescription = null,
-                            modifier = Modifier.size(StatusSize),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Message(
-                            title = stringResource(Res.string.handoff_missing_title),
-                            body = arrival.reason.message(),
-                        )
-                        // Large text puts the buttons on separate lines instead of wrapping their labels.
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                            itemVerticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            TextButton(onClick = onStartNewEntry) { Text(stringResource(Res.string.handoff_start_new_entry)) }
-                            Button(onClick = onRetry) { Text(stringResource(Res.string.handoff_try_again)) }
+                        ArrivalColumn {
+                            Icon(
+                                imageVector = Icons.Outlined.CloudOff,
+                                contentDescription = null,
+                                modifier = Modifier.size(StatusSize),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Message(
+                                title = stringResource(Res.string.handoff_missing_title),
+                                body = current.reason.message(),
+                            )
+                            // Large text puts the buttons on separate lines instead of wrapping their labels.
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
+                                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                                itemVerticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                TextButton(onClick = onStartNewEntry) { Text(stringResource(Res.string.handoff_start_new_entry)) }
+                                Button(onClick = onRetry) { Text(stringResource(Res.string.handoff_try_again)) }
+                            }
                         }
                     }
 
                     else -> {
-                        LoadingIndicator(modifier = Modifier.size(StatusSize))
-                        Message(
-                            title = stringResource(Res.string.handoff_waiting_title),
-                            body = stringResource(Res.string.handoff_waiting_body),
-                        )
-                        TextButton(onClick = onStartNewEntry) { Text(stringResource(Res.string.handoff_start_new_entry)) }
+                        ArrivalColumn {
+                            LoadingIndicator(modifier = Modifier.size(StatusSize))
+                            Message(
+                                title = stringResource(Res.string.handoff_waiting_title),
+                                body = stringResource(Res.string.handoff_waiting_body),
+                            )
+                            TextButton(onClick = onStartNewEntry) { Text(stringResource(Res.string.handoff_start_new_entry)) }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun ArrivalColumn(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        content = content,
+    )
 }
 
 @Composable

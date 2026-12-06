@@ -38,6 +38,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.blockFocusSpring
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.memory_add
 import org.jetbrains.compose.resources.stringResource
@@ -125,7 +127,8 @@ internal fun EntryCreationDock(
                     .testTag("entry_capture_tools")
                     .padding(horizontal = 8.dp, vertical = if (chromeHeight >= 64.dp) 8.dp else 0.dp),
             ) {
-                if (wordRowProgress < 1f) {
+                // Both rows already cross-fade on the scrubbed progress; presence only removes the spent one.
+                Presence(visible = wordRowProgress < 1f, axis = PresenceAxis.None) {
                     Box(Modifier.graphicsLayer { alpha = 1f - wordRowProgress }) {
                         StoriesCaptureModes(
                             mode,
@@ -136,12 +139,12 @@ internal fun EntryCreationDock(
                         )
                     }
                 }
-                if (wordRowProgress > 0f) {
+                Presence(visible = wordRowProgress > 0f, modifier = Modifier.align(Alignment.Center), axis = PresenceAxis.None) {
                     StoriesCaptureWordRow(
                         mode = mode,
                         onMode = onMode,
                         enabled = modeEligible && modeProgress >= 0.99f && wordRowProgress >= 0.99f,
-                        modifier = Modifier.align(Alignment.Center).graphicsLayer { alpha = wordRowProgress },
+                        modifier = Modifier.graphicsLayer { alpha = wordRowProgress },
                     )
                 }
             }

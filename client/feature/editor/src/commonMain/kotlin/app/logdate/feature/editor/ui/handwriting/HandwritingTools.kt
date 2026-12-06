@@ -3,7 +3,6 @@
 
 package app.logdate.feature.editor.ui.handwriting
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +53,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.postcards.model.InkTool
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.ink_berry
 import logdate.client.feature.editor.generated.resources.ink_black
@@ -108,7 +111,7 @@ internal fun HandwritingTools(
                         DrawingToolButton(choice, stringResource(label), tool == choice, showToolLabel, { onTool(choice) })
                     }
                 }
-                if (showColors) InkColorChoices(color, onColor)
+                Presence(visible = showColors, axis = PresenceAxis.Horizontal) { InkColorChoices(color, onColor) }
                 InkStylePicker(color, width, onColor, onWidth)
                 DrawingOptions(allowTouch, ruled, showContext, contextAvailable, onTouch, onRules, onContext)
             }
@@ -168,15 +171,20 @@ private fun DrawingToolButton(
     ) {
         Row(
             Modifier.padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            when (tool) {
-                InkTool.PEN -> Icon(Icons.Outlined.Draw, null, Modifier.size(20.dp))
-                InkTool.HIGHLIGHTER -> Icon(Icons.Outlined.BorderColor, null, Modifier.size(20.dp))
-                InkTool.ERASER -> EraserGlyph(foreground)
+            ContentSwap(targetState = tool) { glyph ->
+                when (glyph) {
+                    InkTool.PEN -> Icon(Icons.Outlined.Draw, null, Modifier.size(20.dp))
+                    InkTool.HIGHLIGHTER -> Icon(Icons.Outlined.BorderColor, null, Modifier.size(20.dp))
+                    InkTool.ERASER -> EraserGlyph(foreground)
+                }
             }
-            AnimatedVisibility(active && showLabel) { Text(label, style = MaterialTheme.typography.labelLarge) }
+            Presence(
+                visible = active && showLabel,
+                axis = PresenceAxis.Horizontal,
+            ) { Text(label, style = MaterialTheme.typography.labelLarge) }
         }
     }
 }
@@ -239,7 +247,7 @@ private fun InkStylePicker(
                 DropdownMenuItem(
                     text = { Text(stringResource(label)) },
                     leadingIcon = { InkSwatch(inkColor(choice), width) },
-                    trailingIcon = { if (color == choice) Text("✓") },
+                    trailingIcon = { Presence(visible = color == choice, axis = PresenceAxis.None) { Text("✓") } },
                     onClick = {
                         onColor(choice)
                         open = false
@@ -260,7 +268,7 @@ private fun InkStylePicker(
                             )
                         }
                     },
-                    trailingIcon = { if (width == choice) Text("✓") },
+                    trailingIcon = { Presence(visible = width == choice, axis = PresenceAxis.None) { Text("✓") } },
                     onClick = {
                         onWidth(choice)
                         open = false
@@ -312,7 +320,7 @@ private fun DrawingOptions(
             ).filter { (label, _, _) -> contextAvailable || label != Res.string.ink_context }.forEach { (label, checked, action) ->
                 DropdownMenuItem(
                     text = { Text(stringResource(label)) },
-                    trailingIcon = { if (checked) Text("✓") },
+                    trailingIcon = { Presence(visible = checked, axis = PresenceAxis.None) { Text("✓") } },
                     onClick = {
                         action()
                         open = false

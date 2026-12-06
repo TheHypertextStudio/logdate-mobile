@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.logdate.ui.motion.ContentSwap
 import io.github.aakira.napier.Napier
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.camera_permission_not_granted
@@ -40,22 +41,32 @@ actual fun LiveCameraPreview(
     cameraType: CameraType,
     modifier: Modifier,
 ) {
-    if (!canUseCamera) {
-        Box(
-            modifier =
-                modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(Res.string.camera_permission_not_granted),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    ContentSwap(targetState = canUseCamera) { usable ->
+        if (!usable) {
+            Box(
+                modifier =
+                    modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(Res.string.camera_permission_not_granted),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            BoundCameraPreview(cameraType = cameraType, modifier = modifier)
         }
-        return
     }
+}
 
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun BoundCameraPreview(
+    cameraType: CameraType,
+    modifier: Modifier,
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val surfaceRequestState = rememberSurfaceRequestState()
@@ -108,24 +119,26 @@ actual fun LiveCameraPreview(
     }
 
     val surfaceRequest = surfaceRequestState.value
-    if (surfaceRequest != null) {
-        CameraXViewfinder(
-            surfaceRequest = surfaceRequest,
-            implementationMode = ImplementationMode.EXTERNAL,
-            modifier = modifier,
-        )
-    } else {
-        Box(
-            modifier =
-                modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(Res.string.loading_camera),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    ContentSwap(targetState = surfaceRequest, contentKey = { it != null }) { request ->
+        if (request != null) {
+            CameraXViewfinder(
+                surfaceRequest = request,
+                implementationMode = ImplementationMode.EXTERNAL,
+                modifier = modifier,
             )
+        } else {
+            Box(
+                modifier =
+                    modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(Res.string.loading_camera),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

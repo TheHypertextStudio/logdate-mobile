@@ -73,6 +73,10 @@ import app.logdate.ui.foldable.calculateFoldableSplitLayout
 import app.logdate.ui.foldable.relativeTo
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.foldable.rememberWindowOrigin
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.editor.generated.resources.Res
@@ -233,8 +237,9 @@ internal fun EntryPageChrome(
                         traversalIndex = 0f
                     },
             ) {
-                if (!overview.earlierExpanded) {
+                Presence(visible = !overview.earlierExpanded, axis = PresenceAxis.None) {
                     Box(Modifier.graphicsLayer { alpha = 1f - overview.browsingProgress }) {
+                        @StaticBranch(StaticBranchReason.OptionalSlot)
                         if (header != null) {
                             header()
                         } else {
@@ -254,7 +259,7 @@ internal fun EntryPageChrome(
                         }
                     }
                 }
-                if (overview.browsingProgress > 0f || overview.earlierExpanded) {
+                Presence(visible = overview.browsingProgress > 0f || overview.earlierExpanded, axis = PresenceAxis.None) {
                     FilledTonalButton(
                         onClick = { overview.earlierExpanded = false },
                         enabled = overview.earlierExpanded,

@@ -97,6 +97,11 @@ import app.logdate.ui.foldable.calculateFoldableSplitLayout
 import app.logdate.ui.foldable.relativeTo
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.foldable.rememberWindowOrigin
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.rememberLogDateHaptics
 import app.logdate.ui.theme.Spacing
 import kotlinx.coroutines.launch
@@ -290,7 +295,8 @@ internal fun EntryPageOverview(
             calculateFoldableSplitLayout(maxWidth, maxHeight, fold.relativeTo(origin), minPaneWidth = 280.dp)
                 as? FoldableSplitLayout.Vertical
         val reading: @Composable () -> Unit = {
-            if (notes.isNotEmpty()) {
+            // Earlier notes land above a draft the page may scroll to, so their height is final on the first frame.
+            Presence(visible = notes.isNotEmpty(), axis = PresenceAxis.Fade) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp).clipEntryContentToSafeWindow(),
@@ -334,11 +340,13 @@ internal fun EntryPageOverview(
                 )
             }
         }
-        if (pull > 0f && !earlierExpanded && notes.isNotEmpty()) {
+        Presence(visible = pull > 0f && !earlierExpanded && notes.isNotEmpty(), axis = PresenceAxis.None) {
             EarlierDayHeading(
                 Modifier.padding(top = contentTop, start = 16.dp).graphicsLayer { alpha = (pull / threshold).coerceIn(0f, 1f) },
             )
         }
+        // The host provides continuity only for the retained editor, and never switches it on screen.
+        @StaticBranch(StaticBranchReason.OptionalSlot)
         if (continuity != null) {
             RetainedEditorDocument(
                 uiState,
@@ -374,7 +382,7 @@ internal fun EntryPageOverview(
                     )
                 },
             )
-            if (earlierExpanded) EarlierDayBrowser(notes, state.historyScroll)
+            Presence(visible = earlierExpanded, axis = PresenceAxis.None) { EarlierDayBrowser(notes, state.historyScroll) }
         } else {
             browsing.AnimatedContent(
                 transitionSpec = {
@@ -394,6 +402,8 @@ internal fun EntryPageOverview(
                             .testTag("entry_page_scroll"),
                         contentAlignment = Alignment.TopCenter,
                     ) {
+                        // A fold's posture reflows the whole page; both layouts host the same live inputs.
+                        @StaticBranch(StaticBranchReason.LayoutStructure)
                         if (book != null) {
                             Row(Modifier.fillMaxWidth().padding(top = contentTop)) {
                                 Box(
@@ -476,26 +486,29 @@ private fun EntryBlocks(
                     customPresentation = block is HandwritingBlockUiState,
                     focusTransitionProgress = uiState.blockPresentations[block.id]?.focusTransitionProgress ?: 0f,
                 ) {
-                    if (block is TextBlockUiState) {
-                        TextBlockContent(
-                            block,
-                            isExpanded = false,
-                            onTextChanged = { uiState.onUpdateBlock(block.copy(content = it)) },
-                            onFocused = focus,
-                        )
-                    } else {
-                        MemoryBlockContent(
-                            block,
-                            requestTextFocus = false,
-                            isSelected = false,
-                            editRequest = 0,
-                            onSelect = focus,
-                            onUpdate = uiState.onUpdateBlock,
-                            onRemove = { uiState.onDeleteBlock(block.id) },
-                            onAudioResolverReady = onAudioResolverReady,
-                            onPersistAudioRecordingTarget = uiState.onPersistAudioRecordingTarget,
-                            presentation = uiState.blockPresentations[block.id],
-                        )
+                    // Keyed by type, so a block's content updates in place and only a type change swaps it.
+                    ContentSwap(targetState = block, contentKey = { it::class }) { shown ->
+                        if (shown is TextBlockUiState) {
+                            TextBlockContent(
+                                shown,
+                                isExpanded = false,
+                                onTextChanged = { uiState.onUpdateBlock(shown.copy(content = it)) },
+                                onFocused = focus,
+                            )
+                        } else {
+                            MemoryBlockContent(
+                                shown,
+                                requestTextFocus = false,
+                                isSelected = false,
+                                editRequest = 0,
+                                onSelect = focus,
+                                onUpdate = uiState.onUpdateBlock,
+                                onRemove = { uiState.onDeleteBlock(shown.id) },
+                                onAudioResolverReady = onAudioResolverReady,
+                                onPersistAudioRecordingTarget = uiState.onPersistAudioRecordingTarget,
+                                presentation = uiState.blockPresentations[shown.id],
+                            )
+                        }
                     }
                 }
             }

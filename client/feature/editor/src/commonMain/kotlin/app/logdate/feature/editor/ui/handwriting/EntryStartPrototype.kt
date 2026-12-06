@@ -50,6 +50,10 @@ import app.logdate.feature.editor.ui.state.BlocksUiState
 import app.logdate.feature.editor.ui.state.EditorBlockPresentation
 import app.logdate.feature.editor.ui.state.rememberBlocksUiState
 import app.logdate.shared.model.Journal
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.entry_page_sample_journal
 import org.jetbrains.compose.resources.stringResource
@@ -168,6 +172,8 @@ fun EntryStartPrototype(
         blocks = next.blocks
         selected = next.expandedBlockId
     }
+    // The caller chooses the continuous page by passing its overview state; it never changes on screen.
+    @StaticBranch(StaticBranchReason.OptionalSlot)
     if (continuousOverview && overviewStudyState != null) {
         val returnToOverview: () -> Unit = {
             selected?.let { id ->
@@ -252,30 +258,32 @@ fun EntryStartPrototype(
                     drawingBackdrop = if (focusAnyBlock) MaterialTheme.colorScheme.surfaceDim else Color.White,
                     bottomContentTopPadding = if (focusAnyBlock) 0.dp else 24.dp,
                     topBarContent = {
-                        if (focusAnyBlock) {
-                            EntryFocusPrototypeHeader(
-                                block = focusedBlock,
-                                canvasOnly = immersiveTarget,
-                                recording = state.isRecordingAudio,
-                                onReturnToEntry = { selected = null },
-                                onExit = onExit,
-                                journal = journal,
-                                onJournalSelection = {
-                                    selectedJournals =
-                                        if (selectedJournals.isEmpty()) listOf(journal.id) else emptyList()
-                                },
-                                journalSelected = selectedJournals.isNotEmpty(),
-                                onCaptureMode = chooseCapture,
-                            )
-                        } else {
-                            NoteEditorToolbar(
-                                onBack = { if (selected != null) selected = null else onExit() },
-                                onSave = {},
-                                onShowDrafts = {},
-                                actionsVisible = !immersiveTarget,
-                                optionsVisible = false,
-                                saveEnabled = false,
-                            )
+                        ContentSwap(targetState = focusAnyBlock) { focusing ->
+                            if (focusing) {
+                                EntryFocusPrototypeHeader(
+                                    block = focusedBlock,
+                                    canvasOnly = immersiveTarget,
+                                    recording = state.isRecordingAudio,
+                                    onReturnToEntry = { selected = null },
+                                    onExit = onExit,
+                                    journal = journal,
+                                    onJournalSelection = {
+                                        selectedJournals =
+                                            if (selectedJournals.isEmpty()) listOf(journal.id) else emptyList()
+                                    },
+                                    journalSelected = selectedJournals.isNotEmpty(),
+                                    onCaptureMode = chooseCapture,
+                                )
+                            } else {
+                                NoteEditorToolbar(
+                                    onBack = { if (selected != null) selected = null else onExit() },
+                                    onSave = {},
+                                    onShowDrafts = {},
+                                    actionsVisible = !immersiveTarget,
+                                    optionsVisible = false,
+                                    saveEnabled = false,
+                                )
+                            }
                         }
                     },
                     editorContent = {
@@ -284,7 +292,11 @@ fun EntryStartPrototype(
                                 uiState,
                                 entryContext =
                                     entryContextOverride ?: if (showEarlierEntries) {
-                                        { if (focusAnyBlock) EarlierTodayCaptureContext() else EarlierTodayPrototypeContent() }
+                                        {
+                                            ContentSwap(targetState = focusAnyBlock) { focusing ->
+                                                if (focusing) EarlierTodayCaptureContext() else EarlierTodayPrototypeContent()
+                                            }
+                                        }
                                     } else {
                                         null
                                     },
@@ -305,21 +317,25 @@ fun EntryStartPrototype(
                         }
                     },
                     bottomContent = {
-                        if (focusAnyBlock) {
-                            if (blocks.isNotEmpty() && !state.isRecordingAudio && (!continuousOverview || selected != null)) {
-                                EntryFocusPrototypeTools(
-                                    mode = captureModeForBlock(focusedBlock),
-                                    onMode = chooseCapture,
+                        ContentSwap(targetState = focusAnyBlock) { focusing ->
+                            if (focusing) {
+                                Presence(
+                                    visible = blocks.isNotEmpty() && !state.isRecordingAudio && (!continuousOverview || selected != null),
+                                ) {
+                                    EntryFocusPrototypeTools(
+                                        mode = captureModeForBlock(focusedBlock),
+                                        onMode = chooseCapture,
+                                    )
+                                }
+                            } else {
+                                EditorBottomContent(
+                                    listOf(journal),
+                                    selectedJournals,
+                                    { selectedJournals = it },
+                                    journalExpanded,
+                                    { journalExpanded = it },
                                 )
                             }
-                        } else {
-                            EditorBottomContent(
-                                listOf(journal),
-                                selectedJournals,
-                                { selectedJournals = it },
-                                journalExpanded,
-                                { journalExpanded = it },
-                            )
                         }
                     },
                 )

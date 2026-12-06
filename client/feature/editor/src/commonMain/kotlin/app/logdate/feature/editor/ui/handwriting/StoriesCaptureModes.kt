@@ -37,6 +37,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.handwritingDelegator
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import logdate.client.feature.editor.generated.resources.Res
@@ -134,7 +137,7 @@ internal fun StoriesCaptureModes(
                             Row(
                                 Modifier.padding(horizontal = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = PresenceArrangement.spacedBy(6.dp),
                             ) {
                                 Icon(
                                     when (item) {
@@ -147,7 +150,7 @@ internal fun StoriesCaptureModes(
                                     null,
                                     Modifier.size(20.dp),
                                 )
-                                if (active && showLabel && labelFits) {
+                                Presence(visible = active && showLabel && labelFits, axis = PresenceAxis.Horizontal) {
                                     Text(itemLabel, style = labelStyle, maxLines = 1, softWrap = false)
                                 }
                             }

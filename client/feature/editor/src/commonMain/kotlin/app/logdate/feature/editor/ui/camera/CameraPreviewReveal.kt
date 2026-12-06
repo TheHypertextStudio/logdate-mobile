@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.rememberSystemReduceMotion
 
 internal const val CAMERA_PREVIEW_COVER_TAG = "camera_preview_cover"
@@ -38,9 +40,9 @@ internal fun CameraPreviewRevealCover(
         if (reduceMotion) snap() else MaterialTheme.motionScheme.slowEffectsSpec(),
         label = "cameraPreviewReveal",
     )
-    if (reveal < 1f) {
+    Presence(visible = reveal < 1f, modifier = modifier, axis = PresenceAxis.None) {
         Box(
-            modifier
+            Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = 1f - reveal }
                 .background(Color.Black)

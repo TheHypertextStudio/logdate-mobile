@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.ui.common.AspectRatios
 import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -83,6 +85,7 @@ actual fun VideoPlayerContent(
     modifier: Modifier,
 ) {
     val vlcAvailable = remember { VlcMediaPlayerFactory.isAvailable() }
+    @StaticBranch(StaticBranchReason.Platform)
     if (!vlcAvailable) {
         ExternalPlayerFallback(uri = uri, modifier = modifier)
         return

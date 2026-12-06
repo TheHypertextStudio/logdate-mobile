@@ -2,11 +2,6 @@
 
 package app.logdate.feature.editor.ui.audio.expansion
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -46,6 +41,9 @@ import app.logdate.ui.audio.waveform.BezierAudioWaveform
 import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.util.formatDateLocalized
 import kotlinx.datetime.TimeZone
@@ -91,9 +89,9 @@ internal fun ImmersiveAudioContextPane(
             color = onBackgroundColor,
         )
 
-        AnimatedContent(
+        ContentSwap(
             targetState = detectedSounds,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            contentKey = { it.isEmpty() },
             label = "ambient-sound-chips",
         ) { sounds ->
             if (sounds.isEmpty()) {
@@ -149,11 +147,7 @@ internal fun ImmersiveAudioControlsPane(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AnimatedVisibility(
-            visible = controlsVisible,
-            enter = fadeIn(),
-            exit = fadeOut(),
-        ) {
+        Presence(visible = controlsVisible, axis = PresenceAxis.None) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Slider(
                     state = rememberControlledSliderState(progress),
@@ -236,20 +230,22 @@ internal fun ImmersiveAudioControlsPane(
                     }
                 }
 
-                outputSelection?.let { selection ->
-                    Spacer(modifier = Modifier.height(16.dp))
-                    MediaDeviceSelector(
-                        selection = selection,
-                        onDeviceSelected = onOutputDeviceSelected,
-                        label = stringResource(Res.string.audio_output),
-                        colors =
-                            AssistChipDefaults.assistChipColors(
-                                labelColor = onBackgroundColor,
-                                leadingIconContentColor = onBackgroundColor,
-                                trailingIconContentColor = onBackgroundColor,
-                            ),
-                        modifier = Modifier.widthIn(max = 240.dp),
-                    )
+                Presence(value = outputSelection) { selection ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        MediaDeviceSelector(
+                            selection = selection,
+                            onDeviceSelected = onOutputDeviceSelected,
+                            label = stringResource(Res.string.audio_output),
+                            colors =
+                                AssistChipDefaults.assistChipColors(
+                                    labelColor = onBackgroundColor,
+                                    leadingIconContentColor = onBackgroundColor,
+                                    trailingIconContentColor = onBackgroundColor,
+                                ),
+                            modifier = Modifier.widthIn(max = 240.dp),
+                        )
+                    }
                 }
             }
         }

@@ -29,6 +29,7 @@ import app.logdate.feature.editor.ui.editor.VideoBlockUiState
 import app.logdate.feature.editor.ui.layout.LocalEntryChromeHeight
 import app.logdate.shared.model.Journal
 import app.logdate.ui.adaptive.FoldableBookLayout
+import app.logdate.ui.motion.ContentSwap
 import kotlin.math.abs
 
 internal enum class StoryCaptureMode { Write, Handwrite, Camera, Voice, Photos }
@@ -64,10 +65,22 @@ internal fun EntryFocusPrototypeHeader(
 ) {
     val focused = block != null
     val header: @Composable () -> Unit = {
-        if (block is CameraBlockUiState && block.uri == null) {
-            CameraEntryHeader(block, entryBlocks, recording, onReturnToEntry)
-        } else if (block != null) {
-            FocusedEntryHeader(block, recording, onReturnToEntry, onSave, saveEnabled, saveInProgress, autoSaveStatus)
+        // An empty camera block shows the camera's header until its shot exists, then the block's own header.
+        ContentSwap(
+            targetState = block,
+            contentKey = { shown ->
+                when {
+                    shown is CameraBlockUiState && shown.uri == null -> FocusHeader.Camera
+                    shown != null -> FocusHeader.Block
+                    else -> FocusHeader.None
+                }
+            },
+        ) { shown ->
+            if (shown is CameraBlockUiState && shown.uri == null) {
+                CameraEntryHeader(shown, entryBlocks, recording, onReturnToEntry)
+            } else if (shown != null) {
+                FocusedEntryHeader(shown, recording, onReturnToEntry, onSave, saveEnabled, saveInProgress, autoSaveStatus)
+            }
         }
     }
     val overviewHeader: @Composable () -> Unit = {
@@ -147,3 +160,5 @@ internal fun Modifier.captureModeSwipes(
         )
     }
 }
+
+private enum class FocusHeader { Camera, Block, None }

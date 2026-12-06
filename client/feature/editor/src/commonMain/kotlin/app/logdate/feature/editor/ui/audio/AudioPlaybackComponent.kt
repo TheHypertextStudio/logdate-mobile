@@ -41,6 +41,9 @@ import app.logdate.ui.audio.AudioContextProcessor
 import app.logdate.ui.audio.AudioWaveformComponent
 import app.logdate.ui.audio.rememberAudioContext
 import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.capture_state_playback_failed
@@ -102,17 +105,45 @@ private fun ResolvedAudioPlaybackComponent(
     viewModel: AudioViewModel,
     resolvedDurationMs: Long,
 ) {
-    val audioContextProcessor: AudioContextProcessor = koinInject()
     // Get the current UI state from the view model
     val uiState by viewModel.uiState.collectAsState()
 
-    val resolvedDuration = resolvedDurationMs.milliseconds
-    if (uiState.currentUri == audioUri &&
-        (uiState.error == Res.string.capture_state_playback_failed || uiState.error == Res.string.capture_state_playback_start_failed)
-    ) {
-        AudioUnavailableContent(resolvedDurationMs, onRetry = { viewModel.startPlayback(audioUri) }, playbackFailure = true)
-        return
+    val playbackFailed =
+        uiState.currentUri == audioUri &&
+            (uiState.error == Res.string.capture_state_playback_failed || uiState.error == Res.string.capture_state_playback_start_failed)
+    ContentSwap(targetState = playbackFailed) { unavailable ->
+        if (unavailable) {
+            AudioUnavailableContent(resolvedDurationMs, onRetry = { viewModel.startPlayback(audioUri) }, playbackFailure = true)
+        } else {
+            AudioPlaybackControls(
+                audioUri,
+                modifier,
+                initiallyPlaying,
+                waveformEnabled,
+                showTranscription,
+                transcriptionText,
+                viewModel,
+                resolvedDurationMs,
+            )
+        }
     }
+}
+
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun AudioPlaybackControls(
+    audioUri: String,
+    modifier: Modifier,
+    initiallyPlaying: Boolean,
+    waveformEnabled: Boolean,
+    showTranscription: Boolean,
+    transcriptionText: String?,
+    viewModel: AudioViewModel,
+    resolvedDurationMs: Long,
+) {
+    val audioContextProcessor: AudioContextProcessor = koinInject()
+    val uiState by viewModel.uiState.collectAsState()
+    val resolvedDuration = resolvedDurationMs.milliseconds
 
     val recordedAt = remember(audioUri) { Clock.System.now() }
     val waveformAmplitudes =
@@ -196,45 +227,51 @@ private fun ResolvedAudioPlaybackComponent(
         modifier =
             modifier.fillMaxWidth(),
     ) {
-        // Optional transcription display
-        if (showTranscription) {
-            when {
-                uiState.transcriptionInProgress -> {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 16.dp),
-                    ) {
-                        LoadingIndicator(
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
+        // Optional transcription display: a progress row until words arrive, then the words.
+        val transcript = transcriptionText ?: uiState.transcription
+        Presence(visible = showTranscription && (uiState.transcriptionInProgress || transcript != null)) {
+            ContentSwap(
+                targetState = if (uiState.transcriptionInProgress) null else transcript,
+                contentKey = { it == null },
+            ) { words ->
+                when {
+                    words == null -> {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 16.dp),
+                        ) {
+                            LoadingIndicator(
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(Res.string.generating_transcription),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    else -> {
                         Text(
-                            text = stringResource(Res.string.generating_transcription),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = words,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 16.dp),
                         )
                     }
-                }
-
-                transcriptionText != null || uiState.transcription != null -> {
-                    Text(
-                        text = transcriptionText ?: uiState.transcription ?: "",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 16.dp),
-                    )
                 }
             }
         }
 
         // Audio waveform display if enabled
-        if (waveformEnabled) {
+        Presence(visible = waveformEnabled) {
             Box(
                 modifier =
                     Modifier
@@ -249,13 +286,16 @@ private fun ResolvedAudioPlaybackComponent(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                if (playbackState.progressPercentage > 0f) {
+                Presence(
+                    visible = playbackState.progressPercentage > 0f,
+                    modifier = Modifier.align(Alignment.CenterStart),
+                    axis = PresenceAxis.None,
+                ) {
                     Box(
                         modifier =
                             Modifier
                                 .fillMaxWidth(playbackState.progressPercentage)
                                 .height(48.dp)
-                                .align(Alignment.CenterStart)
                                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
                     )
                 }
@@ -292,8 +332,12 @@ private fun ResolvedAudioPlaybackComponent(
                         .size(48.dp)
                         .semantics { role = Role.Button },
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (playbackState.isLoading || (uiState.currentUri == audioUri && uiState.isPlaying != playbackState.isPlaying)) {
+                ContentSwap(
+                    targetState =
+                        playbackState.isLoading || (uiState.currentUri == audioUri && uiState.isPlaying != playbackState.isPlaying),
+                    contentAlignment = Alignment.Center,
+                ) { loading ->
+                    if (loading) {
                         LoadingIndicator(
                             modifier = Modifier.size(24.dp),
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -331,15 +375,17 @@ private fun ResolvedAudioPlaybackComponent(
                 softWrap = false,
             )
 
-            if (!waveformEnabled) {
-                // Only show slider if waveform is disabled
-                Slider(
-                    state = rememberControlledSliderState(playbackState.progressPercentage),
-                    onValueChange = { playbackState.seekToPercentage(it) },
-                    modifier = Modifier.weight(1f),
-                )
-            } else {
-                Spacer(modifier = Modifier.weight(1f))
+            // Only show slider if waveform is disabled
+            ContentSwap(targetState = !waveformEnabled, modifier = Modifier.weight(1f)) { showSlider ->
+                if (showSlider) {
+                    Slider(
+                        state = rememberControlledSliderState(playbackState.progressPercentage),
+                        onValueChange = { playbackState.seekToPercentage(it) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    Spacer(modifier = Modifier.fillMaxWidth())
+                }
             }
 
             // Total duration

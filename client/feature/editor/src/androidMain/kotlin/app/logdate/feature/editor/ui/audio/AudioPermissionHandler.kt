@@ -28,6 +28,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.logdate.client.permissions.PermissionManager
 import app.logdate.client.permissions.PermissionType
+import app.logdate.ui.motion.ContentSwap
 import io.github.aakira.napier.Napier
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.allow_microphone_access
@@ -103,59 +104,65 @@ actual fun AudioPermissionWrapper(content: @Composable () -> Unit) {
         requestAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
-    if (permissionState) {
-        // Permissions granted, show content
-        content()
-    } else {
-        // Permissions not granted, show request UI
-        val openAppSettings = hasRequestedPermission && !showRationale
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(16.dp),
+    ContentSwap(targetState = permissionState) { granted ->
+        if (granted) {
+            // Permissions granted, show content
+            content()
+        } else {
+            // Permissions not granted, show request UI
+            val openAppSettings = hasRequestedPermission && !showRationale
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text =
-                        if (openAppSettings || showRationale) {
-                            stringResource(Res.string.editor_audio_permission_settings_rationale)
-                        } else {
-                            stringResource(Res.string.editor_audio_permission_request_description)
-                        },
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                if (openAppSettings) {
-                    Button(
-                        onClick = {
-                            permissionManager.openAppSettings()
-                        },
-                    ) {
-                        Text(stringResource(Res.string.open_app_settings))
-                    }
-                } else {
-                    Button(
-                        onClick = { requestPermissions() },
-                    ) {
-                        Text(stringResource(Res.string.allow_microphone_access))
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(16.dp),
+                ) {
                     Text(
-                        text = stringResource(Res.string.editor_audio_post_grant_description),
-                        style = MaterialTheme.typography.bodySmall,
+                        text =
+                            if (openAppSettings || showRationale) {
+                                stringResource(Res.string.editor_audio_permission_settings_rationale)
+                            } else {
+                                stringResource(Res.string.editor_audio_permission_request_description)
+                            },
+                        style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    ContentSwap(targetState = openAppSettings, contentAlignment = Alignment.TopCenter) { settings ->
+                        if (settings) {
+                            Button(
+                                onClick = {
+                                    permissionManager.openAppSettings()
+                                },
+                            ) {
+                                Text(stringResource(Res.string.open_app_settings))
+                            }
+                        } else {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Button(
+                                    onClick = { requestPermissions() },
+                                ) {
+                                    Text(stringResource(Res.string.allow_microphone_access))
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                    text = stringResource(Res.string.editor_audio_post_grant_description),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

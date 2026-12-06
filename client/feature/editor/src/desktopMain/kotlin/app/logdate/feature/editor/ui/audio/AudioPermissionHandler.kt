@@ -19,6 +19,8 @@ import app.logdate.client.permissions.PermissionManager
 import app.logdate.client.permissions.PermissionStatus
 import app.logdate.client.permissions.PermissionType
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import io.github.aakira.napier.Napier
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.allow_access

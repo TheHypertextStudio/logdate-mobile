@@ -31,6 +31,8 @@ import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.ui.LocalNavAnimatedVisibilityScope
 import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.keyboard.KeyChord
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -159,6 +161,7 @@ internal fun EntryEditorWindow(
                 )
                 // Cmd+. mirrors macOS's standard "cancel current operation"; only rendered while
                 // a quit is fanning out, so the shortcut and menu disappear once it's irrelevant.
+                @StaticBranch(StaticBranchReason.Platform)
                 if (appState.exitCascadeInFlight) {
                     Item(
                         text = stringResource(Res.string.desktop_menu_cancel_quit),

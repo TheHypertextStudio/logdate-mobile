@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.logdate.feature.editor.ui.LocalEditorInputFocusBookmarks
@@ -70,6 +71,10 @@ import app.logdate.feature.editor.ui.layout.LocalEntryChromeHeight
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.IconTooltip
 import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import coil3.compose.AsyncImage
@@ -153,12 +158,18 @@ internal fun CameraEntryHeader(
                 .weight(1f)
                 .graphicsLayer { alpha = contextAlpha }
                 .then(if (busy) Modifier.semantics { hideFromAccessibility() } else Modifier),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = PresenceArrangement.spacedBy(4.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                LocalCameraPlace.current?.let { place ->
-                    CameraPlaceLine(place, enabled = !busy, modifier = Modifier.weight(1f, fill = false))
-                    Text(" · ", style = MaterialTheme.typography.labelMedium, color = CameraHeaderMuted)
+                Presence(
+                    value = LocalCameraPlace.current,
+                    modifier = Modifier.weight(1f, fill = false),
+                    axis = PresenceAxis.Horizontal,
+                ) { place ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CameraPlaceLine(place, enabled = !busy, modifier = Modifier.weight(1f, fill = false))
+                        Text(" · ", style = MaterialTheme.typography.labelMedium, color = CameraHeaderMuted)
+                    }
                 }
                 Text(
                     // Isolate the time so right-to-left text around it keeps its order.
@@ -170,7 +181,7 @@ internal fun CameraEntryHeader(
                     softWrap = false,
                 )
             }
-            if (memories.isNotEmpty()) CameraFilmstrip(memories)
+            Presence(visible = memories.isNotEmpty()) { CameraFilmstrip(memories) }
         }
     }
 }
@@ -232,7 +243,7 @@ private fun CameraPlaceLine(
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.camera_place_keep)) },
                 leadingIcon = { Icon(Icons.Outlined.Place, null) },
-                trailingIcon = { if (place.saving) Icon(Icons.Outlined.Check, null) },
+                trailingIcon = { Presence(visible = place.saving, axis = PresenceAxis.None) { Icon(Icons.Outlined.Check, null) } },
                 onClick = {
                     place.onSavingChange(true)
                     menuOpen = false
@@ -241,7 +252,7 @@ private fun CameraPlaceLine(
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.camera_place_leave_out)) },
                 leadingIcon = { Icon(Icons.Outlined.LocationOff, null) },
-                trailingIcon = { if (!place.saving) Icon(Icons.Outlined.Check, null) },
+                trailingIcon = { Presence(visible = !place.saving, axis = PresenceAxis.None) { Icon(Icons.Outlined.Check, null) } },
                 onClick = {
                     place.onSavingChange(false)
                     menuOpen = false
@@ -262,6 +273,11 @@ private fun CameraFilmstrip(memories: List<EntryBlockUiState>) {
     val state = rememberLazyListState()
     // New memories land at the trailing end, so keep it in view as the entry grows.
     LaunchedEffect(memories.size) { state.animateScrollToItem(memories.lastIndex) }
+    // Memories join and leave the strip the way blocks do in the entry.
+    val motion = MaterialTheme.motionScheme
+    val itemFade = motion.defaultEffectsSpec<Float>()
+    val itemFadeOut = motion.fastEffectsSpec<Float>()
+    val itemPlacement = motion.defaultEffectsSpec<IntOffset>()
     LazyRow(
         Modifier.fillMaxWidth().height(CameraFilmstripSize).testTag("entry_camera_filmstrip"),
         state = state,
@@ -269,7 +285,10 @@ private fun CameraFilmstrip(memories: List<EntryBlockUiState>) {
         userScrollEnabled = true,
     ) {
         items(memories, key = { it.id.toString() }) { memory ->
-            CameraFilmstripThumbnail(memory, Modifier.animateItem())
+            CameraFilmstripThumbnail(
+                memory,
+                Modifier.animateItem(fadeInSpec = itemFade, placementSpec = itemPlacement, fadeOutSpec = itemFadeOut),
+            )
         }
     }
 }
@@ -290,10 +309,13 @@ private fun CameraFilmstripThumbnail(
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        if (image != null) {
-            AsyncImage(image, null, Modifier.size(CameraFilmstripSize), contentScale = ContentScale.Crop)
-        } else {
-            Icon(memoryGlyph(memory), null, Modifier.size(16.dp), tint = CameraHeaderMuted)
+        // An empty memory shows its glyph until its photo or clip exists.
+        ContentSwap(targetState = image, contentAlignment = Alignment.Center) { shot ->
+            if (shot != null) {
+                AsyncImage(shot, null, Modifier.size(CameraFilmstripSize), contentScale = ContentScale.Crop)
+            } else {
+                Icon(memoryGlyph(memory), null, Modifier.size(16.dp), tint = CameraHeaderMuted)
+            }
         }
     }
 }

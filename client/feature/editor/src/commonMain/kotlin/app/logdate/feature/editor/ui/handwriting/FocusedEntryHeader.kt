@@ -40,6 +40,10 @@ import app.logdate.feature.editor.ui.editor.EntryBlockUiState
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.layout.LocalEntryChromeHeight
 import app.logdate.ui.common.IconTooltip
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.entry_page_block_focus
 import logdate.client.feature.editor.generated.resources.entry_page_draft_error
@@ -83,7 +87,7 @@ internal fun FocusedEntryHeader(
             .padding(horizontal = 12.dp)
             .testTag("entry_mode_focus")
             .semantics { paneTitle = focusTitle },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTooltip(returnDescription) {
@@ -101,7 +105,7 @@ internal fun FocusedEntryHeader(
             }
         }
         Column(Modifier.weight(1f)) {
-            if (block !is TextBlockUiState) {
+            Presence(visible = block !is TextBlockUiState) {
                 Text(
                     memoryBlockLabel(block),
                     style = MaterialTheme.typography.titleMedium,
@@ -109,9 +113,9 @@ internal fun FocusedEntryHeader(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (statusLabel != null) {
+            Presence(value = statusLabel) { label ->
                 Text(
-                    stringResource(statusLabel),
+                    stringResource(label),
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.labelSmall,
                     color = if (draftStatus == AutoSaveStatus.ERROR) MaterialTheme.colorScheme.error else StoryMuted,
@@ -120,7 +124,7 @@ internal fun FocusedEntryHeader(
                 )
             }
         }
-        if (showEntrySave) {
+        Presence(visible = showEntrySave, axis = PresenceAxis.Horizontal) {
             IconTooltip(saveDescription) {
                 FilledIconButton(
                     onClick = onSave,
@@ -128,9 +132,11 @@ internal fun FocusedEntryHeader(
                     shapes = IconButtonDefaults.shapes(),
                     modifier = Modifier.size(HeaderButtonSize).semantics { contentDescription = saveDescription },
                 ) {
-                    when {
-                        saving -> LoadingIndicator(Modifier.size(16.dp))
-                        else -> Icon(Icons.Outlined.Check, null, Modifier.size(HeaderIconSize))
+                    ContentSwap(targetState = saving, contentAlignment = Alignment.Center) { inProgress ->
+                        when {
+                            inProgress -> LoadingIndicator(Modifier.size(16.dp))
+                            else -> Icon(Icons.Outlined.Check, null, Modifier.size(HeaderIconSize))
+                        }
                     }
                 }
             }

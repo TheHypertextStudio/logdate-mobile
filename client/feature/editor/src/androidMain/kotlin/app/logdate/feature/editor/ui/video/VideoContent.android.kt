@@ -92,6 +92,11 @@ import app.logdate.feature.editor.ui.common.findActivity
 import app.logdate.feature.editor.ui.media.ManagedMediaSelectionController
 import app.logdate.feature.editor.ui.media.ManagedMediaSelectionState
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -139,6 +144,7 @@ actual fun VideoPlayerContent(
     uri: String,
     modifier: Modifier,
 ) {
+    @StaticBranch(StaticBranchReason.Inspection)
     if (LocalInspectionMode.current) {
         PreviewVideoPlayerContent(
             previewThumbnailModel = uri,
@@ -295,80 +301,82 @@ actual fun VideoPlayerContent(
         )
 
         // Thumbnail overlay - shown when not playing
-        if (showThumbnail) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .testTag(VideoPlayerTags.PLAY_SURFACE)
-                        .clickable {
-                            showThumbnail = false
-                            exoPlayer.play()
-                        },
-            ) {
-                AsyncImage(
-                    model =
-                        ImageRequest
-                            .Builder(LocalPlatformContext.current)
-                            .data(uri)
-                            .crossfade(true)
-                            .videoFramePercent(0.1)
-                            .build(),
-                    contentDescription = stringResource(Res.string.video_thumbnail),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-
-                // Play button overlay
-                Surface(
-                    shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.9f),
+        ContentSwap(targetState = showThumbnail, modifier = Modifier.fillMaxSize()) { thumbnailShown ->
+            if (thumbnailShown) {
+                Box(
                     modifier =
                         Modifier
-                            .size(64.dp)
-                            .align(Alignment.Center),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.PlayArrow,
-                            contentDescription = stringResource(Res.string.play_video),
-                            modifier = Modifier.size(36.dp),
-                            tint = Color.Black,
-                        )
-                    }
-                }
-            }
-        } else {
-            // Pause button overlay when playing
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .testTag(VideoPlayerTags.PAUSE_SURFACE)
-                        .clickable {
-                            if (isPlaying) {
-                                exoPlayer.pause()
-                                showThumbnail = true
-                            } else {
+                            .fillMaxSize()
+                            .testTag(VideoPlayerTags.PLAY_SURFACE)
+                            .clickable {
+                                showThumbnail = false
                                 exoPlayer.play()
-                            }
-                        },
-                contentAlignment = Alignment.Center,
-            ) {
-                // Semi-transparent pause indicator (briefly visible on tap)
-                if (!isPlaying) {
+                            },
+                ) {
+                    AsyncImage(
+                        model =
+                            ImageRequest
+                                .Builder(LocalPlatformContext.current)
+                                .data(uri)
+                                .crossfade(true)
+                                .videoFramePercent(0.1)
+                                .build(),
+                        contentDescription = stringResource(Res.string.video_thumbnail),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+
+                    // Play button overlay
                     Surface(
                         shape = CircleShape,
-                        color = Color.Black.copy(alpha = 0.5f),
-                        modifier = Modifier.size(64.dp),
+                        color = Color.White.copy(alpha = 0.9f),
+                        modifier =
+                            Modifier
+                                .size(64.dp)
+                                .align(Alignment.Center),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.Pause,
-                                contentDescription = stringResource(Res.string.pause_video),
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = stringResource(Res.string.play_video),
                                 modifier = Modifier.size(36.dp),
-                                tint = Color.White,
+                                tint = Color.Black,
                             )
+                        }
+                    }
+                }
+            } else {
+                // Pause button overlay when playing
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .testTag(VideoPlayerTags.PAUSE_SURFACE)
+                            .clickable {
+                                if (isPlaying) {
+                                    exoPlayer.pause()
+                                    showThumbnail = true
+                                } else {
+                                    exoPlayer.play()
+                                }
+                            },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    // Semi-transparent pause indicator (briefly visible on tap)
+                    Presence(visible = !isPlaying, axis = PresenceAxis.None) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.Black.copy(alpha = 0.5f),
+                            modifier = Modifier.size(64.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Pause,
+                                    contentDescription = stringResource(Res.string.pause_video),
+                                    modifier = Modifier.size(36.dp),
+                                    tint = Color.White,
+                                )
+                            }
                         }
                     }
                 }
@@ -385,6 +393,7 @@ actual fun VideoPlayerContent(
                     .padding(8.dp),
         )
 
+        @StaticBranch(StaticBranchReason.Platform)
         if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             IconButton(
                 onClick = {
@@ -496,6 +505,7 @@ actual fun VideoPickerContent(
     onVideoSelected: (uri: String, durationMs: Long) -> Unit,
     modifier: Modifier,
 ) {
+    @StaticBranch(StaticBranchReason.Inspection)
     if (LocalInspectionMode.current) {
         VideoPickerPreviewContent(modifier = modifier)
         return
@@ -667,38 +677,44 @@ private fun VideoPickerCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            when (importState) {
-                ManagedMediaSelectionState.Idle -> {
-                    OutlinedButton(onClick = onChooseFromGallery) {
-                        Text(stringResource(Res.string.choose_from_gallery))
+            ContentSwap(targetState = importState, contentAlignment = Alignment.TopCenter) { state ->
+                when (state) {
+                    ManagedMediaSelectionState.Idle -> {
+                        OutlinedButton(onClick = onChooseFromGallery) {
+                            Text(stringResource(Res.string.choose_from_gallery))
+                        }
                     }
-                }
 
-                ManagedMediaSelectionState.Importing -> {
-                    LoadingIndicator(
-                        modifier = Modifier.size(28.dp),
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(Res.string.adding_selected_video),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                ManagedMediaSelectionState.Failed -> {
-                    Text(
-                        text = stringResource(Res.string.selected_video_add_failed),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(onClick = onRetryImport) {
-                        Text(stringResource(UiRes.string.common_try_again))
+                    ManagedMediaSelectionState.Importing -> {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            LoadingIndicator(
+                                modifier = Modifier.size(28.dp),
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(Res.string.adding_selected_video),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
-                    TextButton(onClick = onChooseFromGallery) {
-                        Text(stringResource(Res.string.choose_another_video))
+
+                    ManagedMediaSelectionState.Failed -> {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = stringResource(Res.string.selected_video_add_failed),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedButton(onClick = onRetryImport) {
+                                Text(stringResource(UiRes.string.common_try_again))
+                            }
+                            TextButton(onClick = onChooseFromGallery) {
+                                Text(stringResource(Res.string.choose_another_video))
+                            }
+                        }
                     }
                 }
             }
@@ -717,6 +733,7 @@ private fun PreviewVideoPlayerContent(
                 .clip(RoundedCornerShape(12.dp))
                 .aspectRatio(DEFAULT_VIDEO_ASPECT_RATIO),
     ) {
+        @StaticBranch(StaticBranchReason.Inspection)
         if (previewThumbnailModel != null) {
             AsyncImage(
                 model = previewThumbnailModel,

@@ -47,6 +47,7 @@ import app.logdate.feature.editor.ui.state.BlocksUiState
 import app.logdate.feature.editor.ui.text.TextBlockContent
 import app.logdate.feature.editor.ui.video.VideoBlockEditor
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
+import app.logdate.ui.motion.ContentSwap
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.ink_preview_description
 import org.jetbrains.compose.resources.stringResource
@@ -107,89 +108,109 @@ internal fun FocusedEditorBlockContent(
         ) {
             val editBlock: @Composable () -> Unit = {
                 val custom = uiState.blockPresentations[liveBlock.id]
-                if (custom != null && floatingChrome) {
+                val mode =
+                    when {
+                        custom != null && floatingChrome -> FocusedBlockMode.FramedPresentation
+                        custom != null -> FocusedBlockMode.Presentation
+                        else -> FocusedBlockMode.Block
+                    }
+                // Presentations are rebuilt with each frame's focus progress, so the swap targets only the mode.
+                ContentSwap(targetState = mode) { current ->
+                    when (current) {
+                        FocusedBlockMode.FramedPresentation -> {
+                            FocusedBlockLayout(
+                                textEditor = true,
+                                contentPadding = 0.dp,
+                                preview =
+                                    if (rememberFoldableLayoutInfo().hinge?.isSeparating == true) {
+                                        (
+                                            {
+                                                EntryContextPreview(
+                                                    uiState.blocks.filter { it.id != liveBlock.id },
+                                                    Modifier.padding(top = 80.dp).graphicsLayer {
+                                                        alpha =
+                                                            focusProgress
+                                                    },
+                                                )
+                                            }
+                                        )
+                                    } else {
+                                        null
+                                    },
+                                editor = custom?.focused ?: {},
+                            )
+                        }
+
+                        FocusedBlockMode.Presentation -> {
+                            custom?.focused?.invoke()
+                        }
+
+                        FocusedBlockMode.Block -> {
+                            BlockContentInner(
+                                block = liveBlock,
+                                isExpanded = true,
+                                onBlockFocused = uiState.onBlockFocused,
+                                onBlockUpdated = uiState.onUpdateBlock,
+                                onBlockDeleted = uiState.onDeleteBlock,
+                                onAudioResolverReady = onAudioResolverReady,
+                                onPersistAudioRecordingTarget = uiState.onPersistAudioRecordingTarget,
+                                onPersistCameraCaptureTarget = uiState.onPersistCameraCaptureTarget,
+                                modifier =
+                                    Modifier.fillMaxSize().then(
+                                        if (floatingChrome && !FocusedBlockChromePolicy.ownsWindowInsets(liveBlock)) {
+                                            val clearance =
+                                                FocusedBlockChromePolicy.clearanceFor(
+                                                    block = liveBlock,
+                                                    chromeHeight = LocalEntryChromeHeight.current,
+                                                    dockReserve = LocalEntryCreationReserve.current,
+                                                )
+                                            Modifier.entryContentPadding(
+                                                top = clearance.top,
+                                                bottom = clearance.bottom,
+                                            )
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
+                            )
+                        }
+                    }
+                }
+            }
+            // A text block keeps the focused layout beside a photo or the entry's context; the block's type is fixed.
+            ContentSwap(targetState = liveBlock is TextBlockUiState && liveBlock.id !in uiState.blockPresentations) { besidePreview ->
+                if (besidePreview) {
+                    val photo = uiState.blocks.filterIsInstance<ImageBlockUiState>().firstOrNull { it.uri != null }
+                    val showEntryContext = floatingChrome && rememberFoldableLayoutInfo().hinge?.isSeparating == true
                     FocusedBlockLayout(
                         textEditor = true,
-                        contentPadding = 0.dp,
+                        contentPadding = if (floatingChrome) 0.dp else 16.dp,
                         preview =
-                            if (rememberFoldableLayoutInfo().hinge?.isSeparating == true) {
-                                (
+                            if (photo == null) {
+                                if (showEntryContext) {
                                     {
                                         EntryContextPreview(
                                             uiState.blocks.filter { it.id != liveBlock.id },
-                                            Modifier.padding(top = 80.dp).graphicsLayer {
-                                                alpha =
-                                                    focusProgress
-                                            },
+                                            Modifier.padding(top = 80.dp),
                                         )
                                     }
-                                )
-                            } else {
-                                null
-                            },
-                        editor = custom.focused,
-                    )
-                } else if (custom != null) {
-                    custom.focused()
-                } else {
-                    BlockContentInner(
-                        block = liveBlock,
-                        isExpanded = true,
-                        onBlockFocused = uiState.onBlockFocused,
-                        onBlockUpdated = uiState.onUpdateBlock,
-                        onBlockDeleted = uiState.onDeleteBlock,
-                        onAudioResolverReady = onAudioResolverReady,
-                        onPersistAudioRecordingTarget = uiState.onPersistAudioRecordingTarget,
-                        onPersistCameraCaptureTarget = uiState.onPersistCameraCaptureTarget,
-                        modifier =
-                            Modifier.fillMaxSize().then(
-                                if (floatingChrome && !FocusedBlockChromePolicy.ownsWindowInsets(liveBlock)) {
-                                    val clearance =
-                                        FocusedBlockChromePolicy.clearanceFor(
-                                            block = liveBlock,
-                                            chromeHeight = LocalEntryChromeHeight.current,
-                                            dockReserve = LocalEntryCreationReserve.current,
-                                        )
-                                    Modifier.entryContentPadding(
-                                        top = clearance.top,
-                                        bottom = clearance.bottom,
-                                    )
                                 } else {
-                                    Modifier
-                                },
-                            ),
-                    )
-                }
-            }
-            if (liveBlock is TextBlockUiState && liveBlock.id !in uiState.blockPresentations) {
-                val photo = uiState.blocks.filterIsInstance<ImageBlockUiState>().firstOrNull { it.uri != null }
-                val showEntryContext = floatingChrome && rememberFoldableLayoutInfo().hinge?.isSeparating == true
-                FocusedBlockLayout(
-                    textEditor = true,
-                    contentPadding = if (floatingChrome) 0.dp else 16.dp,
-                    preview =
-                        if (photo == null) {
-                            if (showEntryContext) {
-                                {
-                                    EntryContextPreview(
-                                        uiState.blocks.filter { it.id != liveBlock.id },
-                                        Modifier.padding(top = 80.dp),
-                                    )
+                                    null
                                 }
                             } else {
-                                null
-                            }
-                        } else {
-                            { ImageBlockPreview(photo, modifier = Modifier.fillMaxSize()) }
-                        },
-                    editor = editBlock,
-                )
-            } else {
-                editBlock()
+                                { ImageBlockPreview(photo, modifier = Modifier.fillMaxSize()) }
+                            },
+                        editor = editBlock,
+                    )
+                } else {
+                    editBlock()
+                }
             }
         }
     }
 }
+
+private enum class FocusedBlockMode { FramedPresentation, Presentation, Block }
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -204,63 +225,66 @@ internal fun BlockContentInner(
     onPersistCameraCaptureTarget: suspend (Uuid, String, CapturedMediaType) -> Boolean = { _, _, _ -> false },
     modifier: Modifier = Modifier,
 ) {
-    when (block) {
-        is HandwritingBlockUiState -> {
-            HandwritingCanvas(
-                block.page,
-                Modifier.fillMaxWidth().height(240.dp),
-                description = stringResource(Res.string.ink_preview_description),
-            )
-        }
+    // A block never changes type; the swap keys its editor without retargeting on every edit.
+    ContentSwap(targetState = block::class) {
+        when (block) {
+            is HandwritingBlockUiState -> {
+                HandwritingCanvas(
+                    block.page,
+                    Modifier.fillMaxWidth().height(240.dp),
+                    description = stringResource(Res.string.ink_preview_description),
+                )
+            }
 
-        is TextBlockUiState -> {
-            TextBlockContent(
-                block = block,
-                isExpanded = isExpanded,
-                onTextChanged = { newText -> onBlockUpdated(block.copy(content = newText)) },
-                onFocused = { onBlockFocused(block.id) },
-                modifier = modifier,
-            )
-        }
+            is TextBlockUiState -> {
+                TextBlockContent(
+                    block = block,
+                    isExpanded = isExpanded,
+                    onTextChanged = { newText -> onBlockUpdated(block.copy(content = newText)) },
+                    onFocused = { onBlockFocused(block.id) },
+                    modifier = modifier,
+                )
+            }
 
-        is ImageBlockUiState -> {
-            app.logdate.feature.editor.ui.image.ImageBlockEditor(
-                block = block,
-                onBlockUpdated = onBlockUpdated,
-                onDeleteRequested = { onBlockDeleted(block.id) },
-                isExpanded = isExpanded,
-                modifier = modifier,
-            )
-        }
+            is ImageBlockUiState -> {
+                app.logdate.feature.editor.ui.image.ImageBlockEditor(
+                    block = block,
+                    onBlockUpdated = onBlockUpdated,
+                    onDeleteRequested = { onBlockDeleted(block.id) },
+                    isExpanded = isExpanded,
+                    modifier = modifier,
+                )
+            }
 
-        is AudioBlockUiState -> {
-            AudioBlockEditor(
-                block = block,
-                onBlockUpdated = onBlockUpdated,
-                onDeleteRequested = { onBlockDeleted(block.id) },
-                onResolverReady = onAudioResolverReady,
-                onPersistRecordingTarget = onPersistAudioRecordingTarget,
-                modifier = modifier,
-            )
-        }
+            is AudioBlockUiState -> {
+                AudioBlockEditor(
+                    block = block,
+                    onBlockUpdated = onBlockUpdated,
+                    onDeleteRequested = { onBlockDeleted(block.id) },
+                    onResolverReady = onAudioResolverReady,
+                    onPersistRecordingTarget = onPersistAudioRecordingTarget,
+                    modifier = modifier,
+                )
+            }
 
-        is CameraBlockUiState -> {
-            CameraBlockEditor(
-                block = block,
-                onBlockUpdated = onBlockUpdated,
-                onDeleteRequested = { onBlockDeleted(block.id) },
-                onPersistCaptureTarget = onPersistCameraCaptureTarget,
-                modifier = modifier,
-            )
-        }
+            is CameraBlockUiState -> {
+                CameraBlockEditor(
+                    block = block,
+                    onBlockUpdated = onBlockUpdated,
+                    onDeleteRequested = { onBlockDeleted(block.id) },
+                    onPersistCaptureTarget = onPersistCameraCaptureTarget,
+                    modifier = modifier,
+                )
+            }
 
-        is VideoBlockUiState -> {
-            VideoBlockEditor(
-                block = block,
-                onBlockUpdated = onBlockUpdated,
-                onDeleteRequested = { onBlockDeleted(block.id) },
-                modifier = modifier,
-            )
+            is VideoBlockUiState -> {
+                VideoBlockEditor(
+                    block = block,
+                    onBlockUpdated = onBlockUpdated,
+                    onDeleteRequested = { onBlockDeleted(block.id) },
+                    modifier = modifier,
+                )
+            }
         }
     }
 }

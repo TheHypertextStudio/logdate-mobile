@@ -54,6 +54,7 @@ import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.media.storage.playableUrl
 import app.logdate.ui.common.AspectRatios
 import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.motion.ContentSwap
 import io.github.aakira.napier.Napier
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -100,11 +101,21 @@ actual fun VideoPlayerContent(
 ) {
     val mediaFiles = koinInject<MediaFileResolver>()
     val url = remember(uri) { mediaFiles.playableUrl(uri) }
-    if (url == null) {
-        Box(modifier = modifier.background(Color.Black))
-        return
+    ContentSwap(targetState = url, contentKey = { it != null }) { playableUrl ->
+        if (playableUrl == null) {
+            Box(modifier = modifier.background(Color.Black))
+        } else {
+            PlayableVideoContent(uri = uri, url = playableUrl, modifier = modifier)
+        }
     }
+}
 
+@Composable
+private fun PlayableVideoContent(
+    uri: String,
+    url: NSURL,
+    modifier: Modifier,
+) {
     val player: AVPlayer = remember(uri) { AVPlayer(uRL = url) }
     val playerLayer = remember(uri) { AVPlayerLayer.playerLayerWithPlayer(player) }
 

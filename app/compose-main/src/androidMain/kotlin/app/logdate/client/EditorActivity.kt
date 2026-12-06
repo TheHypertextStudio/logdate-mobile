@@ -31,6 +31,8 @@ import app.logdate.feature.editor.ui.editor.EntryEditorViewModel
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.ui.keyboard.AppShortcutScope
 import app.logdate.ui.keyboard.appKeyboardShortcutGroups
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.enableTransparentSystemBars
 import app.logdate.ui.theme.LogDateTheme
 import io.github.aakira.napier.Napier
@@ -130,6 +132,7 @@ class EditorActivity : FragmentActivity() {
                         viewModel = viewModel,
                     )
                 }
+                @StaticBranch(StaticBranchReason.OptionalSlot)
                 if (handoffDraftId != null) {
                     HandoffDraftGate(draftId = handoffDraftId, receiver = handoffDraftReceiver, editor = editor)
                 } else {

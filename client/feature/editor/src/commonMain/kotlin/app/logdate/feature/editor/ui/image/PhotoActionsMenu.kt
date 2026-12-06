@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.delete_image
@@ -62,7 +64,9 @@ internal fun PhotoActionsMenu(
                         )
                     },
                     trailingIcon = {
-                        if (block.presentation == presentation) Icon(PlatformIcons.check(), contentDescription = null)
+                        Presence(visible = block.presentation == presentation, axis = PresenceAxis.None) {
+                            Icon(PlatformIcons.check(), contentDescription = null)
+                        }
                     },
                     onClick = {
                         onBlockUpdated(block.copy(presentation = presentation))

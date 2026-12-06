@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.permissions.PermissionManager
 import app.logdate.client.permissions.PermissionStatus
 import app.logdate.client.permissions.PermissionType
+import app.logdate.ui.motion.ContentSwap
 import kotlinx.coroutines.launch
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.editor_audio_permission_description
@@ -61,34 +62,36 @@ actual fun AudioPermissionWrapper(content: @Composable () -> Unit) {
         }
     }
 
-    if (permissionState) {
-        // Permissions granted, show content
-        content()
-    } else {
-        // Permissions not granted, show request UI
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(16.dp),
+    ContentSwap(targetState = permissionState) { granted ->
+        if (granted) {
+            // Permissions granted, show content
+            content()
+        } else {
+            // Permissions not granted, show request UI
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = stringResource(Res.string.editor_audio_permission_description),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Button(
-                    onClick = { requestPermissions() },
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(16.dp),
                 ) {
-                    Text(stringResource(Res.string.grant_permission))
+                    Text(
+                        text = stringResource(Res.string.editor_audio_permission_description),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Button(
+                        onClick = { requestPermissions() },
+                    ) {
+                        Text(stringResource(Res.string.grant_permission))
+                    }
                 }
             }
         }

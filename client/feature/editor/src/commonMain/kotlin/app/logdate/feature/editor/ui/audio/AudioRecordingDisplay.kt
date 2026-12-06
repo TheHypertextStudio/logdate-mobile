@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.audio.AudioWaveformComponent
 import app.logdate.ui.common.MaterialCard
+import app.logdate.ui.motion.ContentSwap
 import kotlin.time.Duration
 
 /**
@@ -41,30 +42,36 @@ fun AudioRecordingDisplay(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (showTimeAboveWaveform) {
-                AudioTimeDisplay(
-                    recordingDuration = recordingDuration,
-                    isRecording = isRecording,
-                )
+            ContentSwap(targetState = showTimeAboveWaveform, contentAlignment = Alignment.TopCenter) { timeAbove ->
+                if (timeAbove) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        AudioTimeDisplay(
+                            recordingDuration = recordingDuration,
+                            isRecording = isRecording,
+                        )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
-                AudioWaveformComponent(
-                    audioLevels = audioLevels,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                AudioWaveformComponent(
-                    audioLevels = audioLevels,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                        AudioWaveformComponent(
+                            audioLevels = audioLevels,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        AudioWaveformComponent(
+                            audioLevels = audioLevels,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
-                AudioTimeDisplay(
-                    recordingDuration = recordingDuration,
-                    isRecording = isRecording,
-                )
+                        AudioTimeDisplay(
+                            recordingDuration = recordingDuration,
+                            isRecording = isRecording,
+                        )
+                    }
+                }
             }
         }
     }

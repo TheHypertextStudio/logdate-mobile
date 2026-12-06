@@ -33,6 +33,10 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.editor.AutoSaveStatus
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.IconTooltip
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import kotlinx.coroutines.delay
@@ -105,20 +109,20 @@ fun NoteEditorToolbar(
         ) {
             Row(
                 horizontalArrangement =
-                    Arrangement.spacedBy(
+                    PresenceArrangement.spacedBy(
                         Spacing.xs,
                         alignment = Alignment.End,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (autoSaveStatus != null) {
+                Presence(value = autoSaveStatus, axis = PresenceAxis.Horizontal) { status ->
                     AutoSaveIndicator(
-                        status = autoSaveStatus,
+                        status = status,
                         modifier = Modifier.padding(end = Spacing.xs),
                     )
                 }
 
-                if (optionsVisible && draftCount > 0) {
+                Presence(visible = optionsVisible && draftCount > 0, axis = PresenceAxis.Horizontal) {
                     IconTooltip(label = stringResource(Res.string.load_drafts)) {
                         FilledTonalIconButton(
                             onClick = { onShowDrafts() },
@@ -152,7 +156,7 @@ fun NoteEditorToolbar(
                     }
                 }
 
-                if (optionsVisible) {
+                Presence(visible = optionsVisible, axis = PresenceAxis.Horizontal) {
                     IconTooltip(label = stringResource(Res.string.more_options)) {
                         FilledTonalIconButton(
                             onClick = { showMenu = true },
@@ -208,67 +212,69 @@ fun AutoSaveIndicator(
         contentAlignment = Alignment.Center,
     ) {
         // Show different indicators based on status
-        when (status) {
-            AutoSaveStatus.SAVED -> {
-                // Create a temporary visibility state that disappears after a delay
-                var visibleState by remember { mutableStateOf(true) }
+        ContentSwap(targetState = status) { current ->
+            when (current) {
+                AutoSaveStatus.SAVED -> {
+                    // Create a temporary visibility state that disappears after a delay
+                    var visibleState by remember { mutableStateOf(true) }
 
-                // Effect to hide the icon after a brief period
-                LaunchedEffect(status) {
-                    delay(showDuration) // Show for the specified duration
-                    visibleState = false
+                    // Effect to hide the icon after a brief period
+                    LaunchedEffect(current) {
+                        delay(showDuration) // Show for the specified duration
+                        visibleState = false
+                    }
+
+                    // Show a subtle green checkmark that fades in and out
+                    AnimatedVisibility(
+                        visible = visibleState,
+                        enter = fadeIn(animationSpec = tween(300)),
+                        exit = fadeOut(animationSpec = tween(500)),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = stringResource(Res.string.changes_saved),
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
 
-                // Show a subtle green checkmark that fades in and out
-                AnimatedVisibility(
-                    visible = visibleState,
-                    enter = fadeIn(animationSpec = tween(300)),
-                    exit = fadeOut(animationSpec = tween(500)),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = stringResource(Res.string.changes_saved),
-                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                        modifier = Modifier.size(16.dp),
+                AutoSaveStatus.ERROR -> {
+                    // Show error indicator with a temporary visibility state
+                    var visibleState by remember { mutableStateOf(true) }
+
+                    // Effect to hide the error icon after a delay
+                    LaunchedEffect(current) {
+                        delay(showDuration * 2) // Show errors longer
+                        visibleState = false
+                    }
+
+                    AnimatedVisibility(
+                        visible = visibleState,
+                        enter = fadeIn(animationSpec = tween(300)),
+                        exit = fadeOut(animationSpec = tween(500)),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ErrorOutline,
+                            contentDescription = stringResource(Res.string.error_saving),
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+
+                AutoSaveStatus.SAVING -> {
+                    // Very subtle "Saving..." text
+                    Text(
+                        text = stringResource(Res.string.saving),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     )
                 }
-            }
 
-            AutoSaveStatus.ERROR -> {
-                // Show error indicator with a temporary visibility state
-                var visibleState by remember { mutableStateOf(true) }
-
-                // Effect to hide the error icon after a delay
-                LaunchedEffect(status) {
-                    delay(showDuration * 2) // Show errors longer
-                    visibleState = false
+                else -> {
+                    // Don't show anything for IDLE state
                 }
-
-                AnimatedVisibility(
-                    visible = visibleState,
-                    enter = fadeIn(animationSpec = tween(300)),
-                    exit = fadeOut(animationSpec = tween(500)),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ErrorOutline,
-                        contentDescription = stringResource(Res.string.error_saving),
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-
-            AutoSaveStatus.SAVING -> {
-                // Very subtle "Saving..." text
-                Text(
-                    text = stringResource(Res.string.saving),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                )
-            }
-
-            else -> {
-                // Don't show anything for IDLE state
             }
         }
     }

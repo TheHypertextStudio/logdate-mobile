@@ -18,9 +18,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -43,6 +45,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.LocalAnimatedVisibilityScope
@@ -268,7 +271,7 @@ internal fun EntryMemorySequence(
         Column(Modifier.widthIn(max = EditorColumnMaxWidth).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().nestedScroll(pullConnection)) {
                 var photoViewportHeight by remember(maxWidth) { mutableStateOf(maxHeight) }
-                if (!keyboardVisible) SideEffect { photoViewportHeight = maxHeight }
+                SideEffect { if (!keyboardVisible) photoViewportHeight = maxHeight }
                 val availablePhotoHeight = (if (keyboardVisible) photoViewportHeight else maxHeight) - 16.dp
                 val focusedTextHeight = 384.dp
                 val availableAudioHeight = (maxHeight - 16.dp).coerceAtLeast(0.dp)
@@ -281,6 +284,16 @@ internal fun EntryMemorySequence(
                     } else {
                         unfinishedAudioHeight(maxHeight, maxWidth, footerHeight)
                     }
+
+                // Blocks, the earlier-entries context and the add control arrive, leave and make room the same
+                // way: theme fades, and a critically damped placement so neighbours never overshoot or snap.
+                val motion = MaterialTheme.motionScheme
+                val itemFade = motion.defaultEffectsSpec<Float>()
+                val itemFadeOut = motion.fastEffectsSpec<Float>()
+                val itemPlacement = motion.defaultEffectsSpec<IntOffset>()
+
+                fun LazyItemScope.itemMotion() =
+                    Modifier.animateItem(fadeInSpec = itemFade, placementSpec = itemPlacement, fadeOutSpec = itemFadeOut)
 
                 fun blockWidth(block: EntryBlockUiState): Dp {
                     val photo =
@@ -300,7 +313,7 @@ internal fun EntryMemorySequence(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     if (entryContext != null && !presentation.isRecording) {
-                        item(key = "earlier_entries") { entryContext() }
+                        item(key = "earlier_entries") { Box(itemMotion()) { entryContext() } }
                     }
                     items(visibleBlocks, key = { it.id }) { block ->
                         val itemVisibility =
@@ -316,7 +329,7 @@ internal fun EntryMemorySequence(
                         ) {
                             val blockVisibilityScope = this
                             val animatedWidth by animateDpAsState(blockWidth(block), label = "memoryBlockWidth")
-                            Box(Modifier.fillMaxWidth().animateItem(placementSpec = null), contentAlignment = Alignment.TopCenter) {
+                            Box(Modifier.fillMaxWidth().then(itemMotion()), contentAlignment = Alignment.TopCenter) {
                                 MemoryBlockSurface(
                                     showFocusAction = showFocusActions,
                                     block = block,
@@ -392,7 +405,10 @@ internal fun EntryMemorySequence(
                                 uiState.blocks.lastOrNull()?.let(::blockWidth) ?: EditorColumnMaxWidth,
                                 label = "addMemoryWidth",
                             )
-                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                            Box(
+                                Modifier.fillMaxWidth().then(itemMotion()),
+                                contentAlignment = Alignment.TopCenter,
+                            ) {
                                 EndOfEntryAddControl(
                                     allowHandwriting = uiState.allowHandwritingCreation,
                                     progress = revealProgress,

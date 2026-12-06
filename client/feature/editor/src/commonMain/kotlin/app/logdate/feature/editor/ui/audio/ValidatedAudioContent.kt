@@ -3,7 +3,6 @@
 
 package app.logdate.feature.editor.ui.audio
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.formatMediaDuration
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import kotlinx.coroutines.CancellationException
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.audio_preview_checking
@@ -60,16 +63,31 @@ internal fun ValidatedAudioContent(
         value = AudioPreviewResolution(audioUri, duration, loading = false)
     }
     val current = resolved.takeIf { it.uri == audioUri } ?: AudioPreviewResolution(audioUri)
-    Box(modifier.testTag("audio_preview_container").animateContentSize()) {
-        if (!current.loading && current.durationMs != null) {
-            Box(Modifier.testTag("audio_preview_ready")) { content(current.durationMs) }
-        } else if (current.loading) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    ContentSwap(
+        targetState = current,
+        modifier = modifier.testTag("audio_preview_container"),
+        contentKey = {
+            if (!it.loading && it.durationMs != null) {
+                0
+            } else if (it.loading) {
+                1
+            } else {
+                2
+            }
+        },
+    ) { preview ->
+        val readyDurationMs = preview.durationMs
+        if (!preview.loading && readyDurationMs != null) {
+            Box(Modifier.testTag("audio_preview_ready")) { content(readyDurationMs) }
+        } else if (preview.loading) {
+            Column(verticalArrangement = PresenceArrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(if (retry > 0) Res.string.audio_preview_checking else Res.string.audio_preview_loading),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                if (knownDurationMs > 0) Text(formatMediaDuration(knownDurationMs, true), style = MaterialTheme.typography.labelLarge)
+                Presence(visible = knownDurationMs > 0, axis = PresenceAxis.None) {
+                    Text(formatMediaDuration(knownDurationMs, true), style = MaterialTheme.typography.labelLarge)
+                }
                 LoadingIndicator()
             }
         } else {
@@ -84,9 +102,11 @@ internal fun AudioUnavailableContent(
     onRetry: () -> Unit,
     playbackFailure: Boolean = false,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = PresenceArrangement.spacedBy(8.dp)) {
         Text(stringResource(Res.string.audio_preview_unavailable), style = MaterialTheme.typography.titleMedium)
-        if (knownDurationMs > 0) Text(formatMediaDuration(knownDurationMs, true), style = MaterialTheme.typography.labelLarge)
+        Presence(visible = knownDurationMs > 0, axis = PresenceAxis.None) {
+            Text(formatMediaDuration(knownDurationMs, true), style = MaterialTheme.typography.labelLarge)
+        }
         Text(stringResource(Res.string.audio_preview_unavailable_details), style = MaterialTheme.typography.bodyMedium)
         TextButton(onClick = onRetry, modifier = Modifier.testTag("audio_preview_retry")) {
             Text(stringResource(if (playbackFailure) Res.string.audio_preview_retry_playback else Res.string.recording_recovery_retry))

@@ -31,6 +31,7 @@ import app.logdate.feature.editor.ui.editor.EntryBlockUiState
 import app.logdate.feature.editor.ui.editor.HandwritingBlockUiState
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
+import app.logdate.ui.motion.ContentSwap
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.entry_start_earlier_today
 import org.jetbrains.compose.resources.stringResource
@@ -83,26 +84,32 @@ internal fun EntryStartContent(
     }
     BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val compact = maxHeight < 360.dp
-        if (maxWidth >= 840.dp && notes.isNotEmpty()) {
-            Row(
-                Modifier.widthIn(max = 1120.dp).fillMaxWidth().padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                Box(Modifier.weight(1f)) { writing(compact) }
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item { EarlierTodayHeading() }
-                    items(notes, key = { it.uid }) { EarlierNote(it, onOpenEntry) }
+        ContentSwap(
+            targetState = maxWidth >= 840.dp && notes.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
+        ) { beside ->
+            if (beside) {
+                Row(
+                    Modifier.widthIn(max = 1120.dp).fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    Box(Modifier.weight(1f)) { writing(compact) }
+                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item { EarlierTodayHeading() }
+                        items(notes, key = { it.uid }) { EarlierNote(it, onOpenEntry) }
+                    }
                 }
-            }
-        } else {
-            LazyColumn(
-                Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                item { writing(compact) }
-                if (notes.isNotEmpty()) {
-                    item { EarlierTodayHeading() }
-                    items(notes, key = { it.uid }) { EarlierNote(it, onOpenEntry) }
+            } else {
+                LazyColumn(
+                    Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    item { writing(compact) }
+                    if (notes.isNotEmpty()) {
+                        item { EarlierTodayHeading() }
+                        items(notes, key = { it.uid }) { EarlierNote(it, onOpenEntry) }
+                    }
                 }
             }
         }

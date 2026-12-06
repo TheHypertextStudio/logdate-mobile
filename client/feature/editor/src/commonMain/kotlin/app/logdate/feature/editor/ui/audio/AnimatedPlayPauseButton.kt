@@ -1,14 +1,8 @@
 package app.logdate.feature.editor.ui.audio
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledIconButton
@@ -18,6 +12,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -25,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.editor.PlaybackState
 import app.logdate.feature.editor.ui.editor.RecordingState
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.platform.PlatformIcons
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.pause
@@ -40,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
  * Features graceful path-morphing animations where:
  * - Play triangle morphs smoothly into pause bars
  * - Play triangle morphs into stop square (for recording)
- * - Mic icon uses standard AnimatedContent for recording start
+ * - Mic icon arrives through the shared content swap for recording start
  *
  * @param playbackState Current playback state (PLAYING, PAUSED, STOPPED)
  * @param recordingState Current recording state (RECORDING, INACTIVE, etc)
@@ -134,50 +130,50 @@ fun AnimatedPlayPauseButton(
                 else -> MaterialTheme.colorScheme.onPrimary
             }
 
-        // Use morphing icons for play/pause/stop transitions
-        // Use AnimatedContent only for mic icon (recording start state)
-        when {
-            // Recording active: show morphing stop icon
-            recordingState == RecordingState.RECORDING -> {
-                MorphingPlayStopIcon(
-                    isActive = true,
-                    size = iconSize,
-                    tint = contentColor,
-                )
-            }
+        // Morphing icons handle play/pause/stop within a kind; the shared swap moves between kinds
+        // (stop, microphone, play/pause).
+        val iconKind =
+            when {
+                recordingState == RecordingState.RECORDING -> PlayPauseIconKind.Stop
 
-            // Mic states: use AnimatedContent for mic icon
-            recordingState == RecordingState.PAUSED ||
-                (recordingState == RecordingState.INACTIVE && playbackState == PlaybackState.STOPPED) -> {
-                AnimatedContent(
-                    targetState = recordingState,
-                    transitionSpec = {
-                        fadeIn(spring(stiffness = Spring.StiffnessLow)) +
-                            scaleIn(initialScale = 0.8f, animationSpec = spring(stiffness = Spring.StiffnessLow)) togetherWith
-                            fadeOut(spring(stiffness = Spring.StiffnessLow)) +
-                            scaleOut(targetScale = 0.8f, animationSpec = spring(stiffness = Spring.StiffnessLow))
-                    },
-                    label = "MicIconAnimation",
-                ) { _ ->
+                recordingState == RecordingState.PAUSED ||
+                    (recordingState == RecordingState.INACTIVE && playbackState == PlaybackState.STOPPED) -> PlayPauseIconKind.Mic
+
+                else -> PlayPauseIconKind.PlayPause
+            }
+        ContentSwap(targetState = iconKind, contentAlignment = Alignment.Center) { kind ->
+            when (kind) {
+                // Recording active: show morphing stop icon
+                PlayPauseIconKind.Stop -> {
+                    MorphingPlayStopIcon(
+                        isActive = true,
+                        size = iconSize,
+                        tint = contentColor,
+                    )
+                }
+
+                PlayPauseIconKind.Mic -> {
                     Icon(
                         painter = PlatformIcons.mic(),
                         contentDescription = null, // Handled by button semantics
                         modifier = Modifier.size(iconSize),
                     )
                 }
-            }
 
-            // Playback states: use morphing play/pause icon
-            else -> {
-                MorphingPlayPauseIcon(
-                    isPlaying = playbackState == PlaybackState.PLAYING,
-                    size = iconSize,
-                    tint = contentColor,
-                )
+                // Playback states: use morphing play/pause icon
+                PlayPauseIconKind.PlayPause -> {
+                    MorphingPlayPauseIcon(
+                        isPlaying = playbackState == PlaybackState.PLAYING,
+                        size = iconSize,
+                        tint = contentColor,
+                    )
+                }
             }
         }
     }
 }
+
+private enum class PlayPauseIconKind { Stop, Mic, PlayPause }
 
 /**
  * A button that animates between play and pause icons.

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -32,6 +33,9 @@ import app.logdate.feature.editor.ui.handwriting.HandwritingCanvas
 import app.logdate.feature.editor.ui.handwriting.HandwritingPage
 import app.logdate.feature.editor.ui.handwriting.handwritingSharedElement
 import app.logdate.ui.common.handwritingDelegator
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.capture_photo_or_video
 import logdate.client.feature.editor.generated.resources.choose_a_photo
@@ -67,10 +71,15 @@ internal fun EntryStartActions(
             color = MaterialTheme.colorScheme.surface,
         ) {
             Box {
-                if (mode == EntryStartMode.HANDWRITING) StartInkCanvas(ids.getValue(mode), Modifier.matchParentSize())
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 56.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (mode != EntryStartMode.TEXT && mode != EntryStartMode.HANDWRITING) Icon(mode.icon(), null, Modifier.size(24.dp))
+                Presence(visible = mode == EntryStartMode.HANDWRITING, modifier = Modifier.matchParentSize(), axis = PresenceAxis.None) {
+                    StartInkCanvas(ids.getValue(EntryStartMode.HANDWRITING), Modifier.fillMaxSize())
+                }
+                Column(Modifier.padding(20.dp), verticalArrangement = PresenceArrangement.spacedBy(if (compact) 8.dp else 56.dp)) {
+                    Row(horizontalArrangement = PresenceArrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Presence(
+                            value = mode.takeIf { it != EntryStartMode.TEXT && it != EntryStartMode.HANDWRITING },
+                            axis = PresenceAxis.Horizontal,
+                        ) { iconMode -> Icon(iconMode.icon(), null, Modifier.size(24.dp)) }
                         Text(
                             stringResource(
                                 when (mode) {
@@ -85,10 +94,8 @@ internal fun EntryStartActions(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (alternative != null) {
-                        Box(
-                            Modifier.align(Alignment.End),
-                        ) { StartModeAction(alternative, ids.getValue(alternative)) { create(alternative) } }
+                    Presence(value = alternative, modifier = Modifier.align(Alignment.End)) { other ->
+                        Box { StartModeAction(other, ids.getValue(other)) { create(other) } }
                     }
                 }
             }
@@ -108,7 +115,9 @@ private fun StartModeAction(
     onClick: () -> Unit,
 ) {
     Box {
-        if (mode == EntryStartMode.HANDWRITING) StartInkCanvas(id, Modifier.matchParentSize())
+        Presence(visible = mode == EntryStartMode.HANDWRITING, modifier = Modifier.matchParentSize(), axis = PresenceAxis.None) {
+            StartInkCanvas(id, Modifier.fillMaxSize())
+        }
         FilledTonalButton(
             onClick,
             modifier =

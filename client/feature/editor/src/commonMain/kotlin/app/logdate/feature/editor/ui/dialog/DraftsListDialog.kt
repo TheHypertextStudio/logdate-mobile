@@ -38,6 +38,10 @@ import app.logdate.client.repository.journals.EntryDraft
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.ui.common.SwipeToAction
 import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.notes.NoteThumbnail
 import app.logdate.ui.notes.noteWords
 import app.logdate.ui.platform.PlatformIcons
@@ -98,7 +102,7 @@ fun DraftsBottomSheet(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
 
-                if (drafts.isNotEmpty() && !isLoading) {
+                Presence(visible = drafts.isNotEmpty() && !isLoading, axis = PresenceAxis.Horizontal) {
                     TextButton(
                         onClick = onDeleteAllDrafts,
                     ) {
@@ -112,61 +116,72 @@ fun DraftsBottomSheet(
 
             Spacer(modifier = Modifier.height(Spacing.md))
 
-            // Content
-            when {
-                isLoading -> {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(200.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
+            // Content: loading, empty and the list swap; the list stays in place while drafts are deleted.
+            ContentSwap(
+                targetState = drafts.takeUnless { isLoading },
+                contentKey = { shown ->
+                    when {
+                        shown == null -> DraftsContent.Loading
+                        shown.isEmpty() -> DraftsContent.Empty
+                        else -> DraftsContent.List
+                    }
+                },
+            ) { shown ->
+                when {
+                    shown == null -> {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(200.dp),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            LoadingIndicator(
-                                modifier = Modifier.size(32.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Spacer(modifier = Modifier.height(Spacing.md))
-                            Text(
-                                text = stringResource(Res.string.loading_drafts),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                LoadingIndicator(
+                                    modifier = Modifier.size(32.dp),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(modifier = Modifier.height(Spacing.md))
+                                Text(
+                                    text = stringResource(Res.string.loading_drafts),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
-                }
 
-                drafts.isEmpty() -> {
-                    DraftsEmptyState(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(200.dp)
-                                .testTag("drafts_empty_state"),
-                    )
-                }
+                    shown.isEmpty() -> {
+                        DraftsEmptyState(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(200.dp)
+                                    .testTag("drafts_empty_state"),
+                        )
+                    }
 
-                else -> {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    ) {
-                        items(
-                            items = drafts.sortedByDescending { it.updatedAt },
-                            key = { it.id },
-                        ) { draft ->
-                            SwipeToDeleteDraftItem(
-                                draft = draft,
-                                onDraftSelected = { onDraftSelected(draft) },
-                                onDraftDeleted = { onDraftDeleted(draft.id) },
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .testTag("draft_item_${draft.id}"),
-                            )
+                    else -> {
+                        LazyColumn(
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                        ) {
+                            items(
+                                items = shown.sortedByDescending { it.updatedAt },
+                                key = { it.id },
+                            ) { draft ->
+                                SwipeToDeleteDraftItem(
+                                    draft = draft,
+                                    onDraftSelected = { onDraftSelected(draft) },
+                                    onDraftDeleted = { onDraftDeleted(draft.id) },
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .testTag("draft_item_${draft.id}"),
+                                )
+                            }
                         }
                     }
                 }
@@ -270,20 +285,22 @@ private fun DraftListItemContent(
     val previewText = draft.notes.firstNotNullOfOrNull { it.noteWords() }
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        horizontalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        leadingMedia?.let { NoteThumbnail(it, size = 48.dp) }
+        Presence(value = leadingMedia, axis = PresenceAxis.Horizontal) { media -> NoteThumbnail(media, size = 48.dp) }
         Column(modifier = Modifier.weight(1f)) {
-            if (previewText != null || leadingMedia == null) {
-                Text(
-                    text = previewText ?: stringResource(Res.string.empty_draft),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
+            Presence(visible = previewText != null || leadingMedia == null) {
+                Column {
+                    Text(
+                        text = previewText ?: stringResource(Res.string.empty_draft),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -291,15 +308,19 @@ private fun DraftListItemContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (draft.notes.size > 1) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(Res.string.draft_item_count, draft.notes.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Presence(visible = draft.notes.size > 1, axis = PresenceAxis.Horizontal) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(Res.string.draft_item_count, draft.notes.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+private enum class DraftsContent { Loading, Empty, List }

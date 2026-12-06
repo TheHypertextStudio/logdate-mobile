@@ -2,10 +2,6 @@
 
 package app.logdate.feature.editor.ui.blocks
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -49,6 +45,9 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.LocalSharedTransitionScope
 import app.logdate.feature.editor.ui.editor.BlockType
 import app.logdate.feature.editor.ui.layout.LocalEditorCorners
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.close
@@ -175,77 +174,12 @@ internal fun EndOfEntryAddControl(
                         }
                     }
                     Box(Modifier.fillMaxWidth().alpha(((fraction - 0.18f) / 0.72f).coerceIn(0f, 1f))) {
-                        if (wide) {
-                            Row(
-                                Modifier.fillMaxWidth().height(choiceHeight).padding(horizontal = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                CreationChoice(
-                                    BlockType.TEXT,
-                                    stringResource(Res.string.memory_write),
-                                    PlatformIcons.text(),
-                                    gatedAdd,
-                                    Modifier.weight(1f),
-                                    blockId = blockIds[BlockType.TEXT],
-                                    enabled = consumedType == null && expanded && fraction > 0.95f,
-                                    visible = consumedType != BlockType.TEXT,
-                                )
-                                CreationChoice(
-                                    BlockType.IMAGE,
-                                    stringResource(Res.string.memory_add_photo),
-                                    PlatformIcons.photoLibrary(),
-                                    gatedAdd,
-                                    Modifier.weight(1f),
-                                    blockId = blockIds[BlockType.IMAGE],
-                                    enabled = consumedType == null && expanded && fraction > 0.95f,
-                                    visible = consumedType != BlockType.IMAGE,
-                                )
-                                CreationChoice(
-                                    BlockType.AUDIO,
-                                    stringResource(Res.string.memory_record_audio),
-                                    PlatformIcons.mic(),
-                                    gatedAdd,
-                                    Modifier.weight(1f),
-                                    blockId = blockIds[BlockType.AUDIO],
-                                    enabled = consumedType == null && expanded && fraction > 0.95f,
-                                    visible = consumedType != BlockType.AUDIO,
-                                )
-                                CreationChoice(
-                                    BlockType.VIDEO,
-                                    stringResource(Res.string.memory_add_video),
-                                    PlatformIcons.videoFile(),
-                                    gatedAdd,
-                                    Modifier.weight(1f),
-                                    blockId = blockIds[BlockType.VIDEO],
-                                    enabled = consumedType == null && expanded && fraction > 0.95f,
-                                    visible = consumedType != BlockType.VIDEO,
-                                )
-                                CreationChoice(
-                                    BlockType.CAMERA,
-                                    stringResource(Res.string.memory_take_photo),
-                                    PlatformIcons.camera(),
-                                    gatedAdd,
-                                    Modifier.weight(1f),
-                                    blockId = blockIds[BlockType.CAMERA],
-                                    enabled = consumedType == null && expanded && fraction > 0.95f,
-                                    visible = consumedType != BlockType.CAMERA,
-                                )
-                                if (allowHandwriting) {
-                                    CreationChoice(
-                                        BlockType.HANDWRITING,
-                                        stringResource(Res.string.ink_add),
-                                        PlatformIcons.edit(),
-                                        gatedAdd,
-                                        Modifier.weight(1f),
-                                        blockId = blockIds[BlockType.HANDWRITING],
-                                        enabled = consumedType == null && expanded && fraction > 0.95f,
-                                        visible = consumedType != BlockType.HANDWRITING,
-                                    )
-                                }
-                            }
-                        } else {
-                            Column(Modifier.fillMaxWidth().height(choiceHeight).padding(horizontal = 12.dp)) {
-                                Row(Modifier.fillMaxWidth().height(88.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ContentSwap(targetState = wide) { wideChoices ->
+                            if (wideChoices) {
+                                Row(
+                                    Modifier.fillMaxWidth().height(choiceHeight).padding(horizontal = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
                                     CreationChoice(
                                         BlockType.TEXT,
                                         stringResource(Res.string.memory_write),
@@ -276,8 +210,6 @@ internal fun EndOfEntryAddControl(
                                         enabled = consumedType == null && expanded && fraction > 0.95f,
                                         visible = consumedType != BlockType.AUDIO,
                                     )
-                                }
-                                Row(Modifier.fillMaxWidth().height(88.dp), verticalAlignment = Alignment.CenterVertically) {
                                     CreationChoice(
                                         BlockType.VIDEO,
                                         stringResource(Res.string.memory_add_video),
@@ -298,17 +230,84 @@ internal fun EndOfEntryAddControl(
                                         enabled = consumedType == null && expanded && fraction > 0.95f,
                                         visible = consumedType != BlockType.CAMERA,
                                     )
-                                    if (allowHandwriting) {
+                                    Presence(visible = allowHandwriting, modifier = Modifier.weight(1f), axis = PresenceAxis.None) {
                                         CreationChoice(
                                             BlockType.HANDWRITING,
                                             stringResource(Res.string.ink_add),
                                             PlatformIcons.edit(),
                                             gatedAdd,
-                                            Modifier.weight(1f),
                                             blockId = blockIds[BlockType.HANDWRITING],
                                             enabled = consumedType == null && expanded && fraction > 0.95f,
                                             visible = consumedType != BlockType.HANDWRITING,
                                         )
+                                    }
+                                }
+                            } else {
+                                Column(Modifier.fillMaxWidth().height(choiceHeight).padding(horizontal = 12.dp)) {
+                                    Row(Modifier.fillMaxWidth().height(88.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        CreationChoice(
+                                            BlockType.TEXT,
+                                            stringResource(Res.string.memory_write),
+                                            PlatformIcons.text(),
+                                            gatedAdd,
+                                            Modifier.weight(1f),
+                                            blockId = blockIds[BlockType.TEXT],
+                                            enabled = consumedType == null && expanded && fraction > 0.95f,
+                                            visible = consumedType != BlockType.TEXT,
+                                        )
+                                        CreationChoice(
+                                            BlockType.IMAGE,
+                                            stringResource(Res.string.memory_add_photo),
+                                            PlatformIcons.photoLibrary(),
+                                            gatedAdd,
+                                            Modifier.weight(1f),
+                                            blockId = blockIds[BlockType.IMAGE],
+                                            enabled = consumedType == null && expanded && fraction > 0.95f,
+                                            visible = consumedType != BlockType.IMAGE,
+                                        )
+                                        CreationChoice(
+                                            BlockType.AUDIO,
+                                            stringResource(Res.string.memory_record_audio),
+                                            PlatformIcons.mic(),
+                                            gatedAdd,
+                                            Modifier.weight(1f),
+                                            blockId = blockIds[BlockType.AUDIO],
+                                            enabled = consumedType == null && expanded && fraction > 0.95f,
+                                            visible = consumedType != BlockType.AUDIO,
+                                        )
+                                    }
+                                    Row(Modifier.fillMaxWidth().height(88.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        CreationChoice(
+                                            BlockType.VIDEO,
+                                            stringResource(Res.string.memory_add_video),
+                                            PlatformIcons.videoFile(),
+                                            gatedAdd,
+                                            Modifier.weight(1f),
+                                            blockId = blockIds[BlockType.VIDEO],
+                                            enabled = consumedType == null && expanded && fraction > 0.95f,
+                                            visible = consumedType != BlockType.VIDEO,
+                                        )
+                                        CreationChoice(
+                                            BlockType.CAMERA,
+                                            stringResource(Res.string.memory_take_photo),
+                                            PlatformIcons.camera(),
+                                            gatedAdd,
+                                            Modifier.weight(1f),
+                                            blockId = blockIds[BlockType.CAMERA],
+                                            enabled = consumedType == null && expanded && fraction > 0.95f,
+                                            visible = consumedType != BlockType.CAMERA,
+                                        )
+                                        Presence(visible = allowHandwriting, modifier = Modifier.weight(1f), axis = PresenceAxis.None) {
+                                            CreationChoice(
+                                                BlockType.HANDWRITING,
+                                                stringResource(Res.string.ink_add),
+                                                PlatformIcons.edit(),
+                                                gatedAdd,
+                                                blockId = blockIds[BlockType.HANDWRITING],
+                                                enabled = consumedType == null && expanded && fraction > 0.95f,
+                                                visible = consumedType != BlockType.HANDWRITING,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -333,11 +332,12 @@ private fun CreationChoice(
     enabled: Boolean = true,
 ) {
     val sharedScope = LocalSharedTransitionScope.current
-    AnimatedVisibility(visible, modifier = modifier, enter = fadeIn(tween(180)), exit = fadeOut(tween(180))) {
+    // A chosen chip leaves the way every block arrives and leaves, while its surface morphs into the new block.
+    Presence(visible, modifier = modifier, axis = PresenceAxis.None) {
         val sharedModifier =
             if (sharedScope != null && blockId != null) {
                 with(sharedScope) {
-                    Modifier.sharedBounds(rememberSharedContentState("block_surface_$blockId"), this@AnimatedVisibility)
+                    Modifier.sharedBounds(rememberSharedContentState("block_surface_$blockId"), this@Presence)
                 }
             } else {
                 Modifier

@@ -14,6 +14,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.layout.approachLayout
@@ -79,7 +80,11 @@ internal fun RetainedEditorDocument(
     val focusedId = continuity.focusedId
     val maximumProgress = continuity.progress.values.maxOrNull() ?: 0f
     val moving = focusedId != null || maximumProgress > 0f
-    SideEffect { state.blockDocumentTops.keys.retainAll(ui.blocks.map { it.id }.toSet()) }
+    val presence = rememberEditorBlockPresence()
+    SideEffect {
+        state.blockDocumentTops.keys.retainAll(ui.blocks.map { it.id }.toSet())
+        presence.sync(ui.blocks.map { it.id })
+    }
 
     // Capture before focus effects can ask the scroll ancestor to reveal the cursor.
     if (ui.expandedBlockId != null && state.focusScrollBookmark == null) state.focusScrollBookmark = state.scroll.value
@@ -89,10 +94,16 @@ internal fun RetainedEditorDocument(
             state.focusScrollBookmark = null
         }
     }
+    // A removed block fades out beneath the blocks that glide over its place.
+    val leavingBeneath =
+        Modifier.fillMaxWidth().drawWithContent {
+            presence.drawLeaving(this)
+            drawContent()
+        }
     Box(modifier) {
         LookaheadScope {
             Layout(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = leavingBeneath,
                 content = {
                     Box {
                         CompositionLocalProvider(
@@ -156,7 +167,7 @@ internal fun RetainedEditorDocument(
                                 block,
                                 expanded,
                                 progress,
-                                approach.onGloballyPositioned { coordinates ->
+                                approach.then(presence.record(block.id)).onGloballyPositioned { coordinates ->
                                     if (!expanded && progress == 0f && !state.earlierExpanded) {
                                         state.recordDraftReveal(ui.draftReveal, block.id, coordinates)
                                         val top = coordinates.positionInWindow().y
@@ -210,7 +221,10 @@ internal fun RetainedEditorDocument(
                     }
                 val dockPlaceable = children.last().measure(Constraints.fixedWidth(writingWidth.coerceAtLeast(1)))
                 val nowTop = contentTop + if (book == null && read.height > 0) read.height + section else 0
-                var next = nowTop + now.height + related
+                // Blocks glide relative to the start of today's blocks: notes loading above move the whole section,
+                // with its heading, at once.
+                val blocksTop = nowTop + now.height + related
+                var next = blocksTop
                 val positions =
                     ui.blocks.mapIndexed { index, block ->
                         val top = next
@@ -249,7 +263,8 @@ internal fun RetainedEditorDocument(
                             alpha = passiveAlpha
                             clearEntryDock(documentTop + nowTop, state.dockTop, gutter.toFloat())
                         }
-                        dockPlaceable.placeWithLayer(writingLeft, next) { alpha = passiveAlpha }
+                        val dockY = if (lookahead) next else blocksTop + presence.y(DockKey, next - blocksTop, maximumProgress == 0f)
+                        dockPlaceable.placeWithLayer(writingLeft, dockY) { alpha = passiveAlpha }
                     }
                     blocks.forEachIndexed { index, child ->
                         val block = ui.blocks[index]
@@ -280,7 +295,11 @@ internal fun RetainedEditorDocument(
                             val y =
                                 if (lookahead) {
                                     interpolate(positions[index], state.scroll.value, progress)
+                                } else if (progress == 0f && maximumProgress == 0f) {
+                                    blocksTop + presence.y(block.id, positions[index] - blocksTop, animate = true)
                                 } else {
+                                    // Focus motion owns this block's position; keep the presence position in step.
+                                    presence.y(block.id, positions[index] - blocksTop, animate = false)
                                     measure.y
                                         .approach(
                                             positions[index].toFloat(),
@@ -288,12 +307,14 @@ internal fun RetainedEditorDocument(
                                             progress,
                                         ).roundToInt()
                                 }
+                            val alpha = if (lookahead) visible else visible * presence.alpha(block.id)
+                            if (!lookahead) presence.placed(block.id, x, y, alpha)
                             child.placeWithLayer(
                                 x,
                                 y,
                                 zIndex = progress,
                             ) {
-                                alpha = visible
+                                this.alpha = alpha
                                 clearEntryDock(documentTop + y, state.dockTop, gutter.toFloat(), progress)
                             }
                         }
@@ -303,6 +324,9 @@ internal fun RetainedEditorDocument(
         }
     }
 }
+
+/** Identifies the dock among the positions [EditorBlockPresence] animates. */
+private object DockKey
 
 private fun interpolate(
     start: Int,

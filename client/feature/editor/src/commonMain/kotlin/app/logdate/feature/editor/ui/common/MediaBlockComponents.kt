@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.text.rememberInlineMarkdownVisualTransformation
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.add_a_caption
@@ -68,7 +70,7 @@ fun OverlayCaptionField(
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
         cursorBrush = SolidColor(Color.White),
         decorationBox = { inner ->
-            if (caption.isEmpty()) {
+            Presence(visible = caption.isEmpty(), axis = PresenceAxis.None) {
                 Text(
                     stringResource(Res.string.add_a_caption),
                     color = Color.White.copy(alpha = 0.5f),

@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.editor_action_discard
 import logdate.client.feature.editor.generated.resources.editor_delete_block_dialog_description
@@ -63,6 +65,7 @@ internal fun ConfirmEntryExitDialog(
             }
         },
         confirmButton = {
+            @StaticBranch(StaticBranchReason.OptionalSlot)
             if (onSaveAsDraft != null && dialogType == ConfirmDialogType.EXIT_EDITOR) {
                 TextButton(
                     onClick = onConfirm,

@@ -53,6 +53,12 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.layout.LocalEntryChromeHeight
 import app.logdate.shared.model.Journal
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.close
@@ -114,7 +120,7 @@ internal fun EntryJournalHeader(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        if (!largeText && !floating) {
+                        Presence(visible = !largeText && !floating) {
                             Text(entryTitle, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -133,7 +139,11 @@ internal fun EntryJournalHeader(
                         availableJournals.forEach { item ->
                             DropdownMenuItem(
                                 text = { Text(item.title) },
-                                trailingIcon = { if (journalSelected && item.id == journal?.id) Icon(Icons.Outlined.Check, null) },
+                                trailingIcon = {
+                                    Presence(visible = journalSelected && item.id == journal?.id, axis = PresenceAxis.None) {
+                                        Icon(Icons.Outlined.Check, null)
+                                    }
+                                },
                                 onClick = {
                                     onSelectJournal?.invoke(item) ?: onJournalSelection()
                                     journalOpen = false
@@ -144,41 +154,56 @@ internal fun EntryJournalHeader(
                 }
             },
             end = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                     val saveModifier =
                         Modifier.height(40.dp).semantics {
                             contentDescription = saveDescription
                             if (saveInProgress) stateDescription = savingDescription
                             liveRegion = LiveRegionMode.Polite
                         }
-                    if (narrow) {
-                        FilledIconButton(
-                            onClick = onSave,
-                            enabled = saveEnabled && !saveInProgress,
-                            modifier = saveModifier.size(40.dp),
-                        ) {
-                            if (saveInProgress) {
-                                LoadingIndicator(Modifier.size(20.dp))
-                            } else {
-                                Icon(Icons.Outlined.Check, null, Modifier.size(20.dp))
+                    ContentSwap(targetState = narrow) { compactSave ->
+                        if (compactSave) {
+                            FilledIconButton(
+                                onClick = onSave,
+                                enabled = saveEnabled && !saveInProgress,
+                                modifier = saveModifier.size(40.dp),
+                            ) {
+                                ContentSwap(targetState = saveInProgress, contentAlignment = Alignment.Center) { saving ->
+                                    if (saving) {
+                                        LoadingIndicator(Modifier.size(20.dp))
+                                    } else {
+                                        Icon(Icons.Outlined.Check, null, Modifier.size(20.dp))
+                                    }
+                                }
                             }
-                        }
-                    } else {
-                        Button(
-                            onClick = onSave,
-                            enabled = saveEnabled && !saveInProgress,
-                            modifier = saveModifier,
-                            contentPadding = PaddingValues(horizontal = 12.dp),
-                        ) {
-                            if (saveInProgress) {
-                                LoadingIndicator(Modifier.size(20.dp))
-                            } else if (largeText) {
-                                Icon(Icons.Outlined.Check, null, Modifier.size(20.dp))
-                            } else {
-                                Text(stringResource(Res.string.entry_page_save), maxLines = 1)
+                        } else {
+                            Button(
+                                onClick = onSave,
+                                enabled = saveEnabled && !saveInProgress,
+                                modifier = saveModifier,
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                            ) {
+                                ContentSwap(
+                                    targetState =
+                                        if (saveInProgress) {
+                                            SaveLabel.Saving
+                                        } else if (largeText) {
+                                            SaveLabel.Check
+                                        } else {
+                                            SaveLabel.Word
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) { label ->
+                                    when (label) {
+                                        SaveLabel.Saving -> LoadingIndicator(Modifier.size(20.dp))
+                                        SaveLabel.Check -> Icon(Icons.Outlined.Check, null, Modifier.size(20.dp))
+                                        SaveLabel.Word -> Text(stringResource(Res.string.entry_page_save), maxLines = 1)
+                                    }
+                                }
                             }
                         }
                     }
+                    @StaticBranch(StaticBranchReason.OptionalSlot)
                     if (onShowDrafts != null) {
                         Box {
                             FilledTonalIconButton(onClick = { optionsOpen = true }, modifier = Modifier.size(40.dp)) {
@@ -228,3 +253,5 @@ private fun EntryHeaderSlots(
         }
     }
 }
+
+private enum class SaveLabel { Saving, Check, Word }

@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.camera.CapturedMediaType
 import app.logdate.feature.editor.ui.editor.AudioBlockUiState
@@ -31,6 +32,9 @@ import app.logdate.feature.editor.ui.image.ImageBlockPreview
 import app.logdate.feature.editor.ui.layout.EditorBlockCornerRadius
 import app.logdate.ui.common.MarkdownPreviewText
 import app.logdate.ui.common.parseMarkdownDocument
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.notes.ProportionalNoteMedia
 import logdate.client.feature.editor.generated.resources.Res
@@ -44,6 +48,10 @@ internal fun EntryContextPreview(
     blocks: List<EntryBlockUiState>,
     modifier: Modifier = Modifier,
 ) {
+    val motion = MaterialTheme.motionScheme
+    val itemFade = motion.defaultEffectsSpec<Float>()
+    val itemFadeOut = motion.fastEffectsSpec<Float>()
+    val itemPlacement = motion.defaultEffectsSpec<IntOffset>()
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("editor_passive_context"),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -53,53 +61,66 @@ internal fun EntryContextPreview(
     ) {
         items(blocks, key = { it.id }) { block ->
             Surface(
-                modifier = Modifier.fillMaxWidth().testTag("context_block_${block.id}"),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .animateItem(fadeInSpec = itemFade, placementSpec = itemPlacement, fadeOutSpec = itemFadeOut)
+                        .testTag("context_block_${block.id}"),
                 shape = RoundedCornerShape(EditorBlockCornerRadius),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
-                when (block) {
-                    is HandwritingBlockUiState -> {
-                        HandwritingCanvas(
-                            block.page,
-                            Modifier.fillMaxWidth().height(240.dp),
-                            description = stringResource(Res.string.ink_preview_description),
-                            paperColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            adaptInkToPaper = true,
-                        )
-                    }
-
-                    is TextBlockUiState -> {
-                        MarkdownPreviewText(block.content, Modifier.padding(24.dp), maxLines = 8)
-                    }
-
-                    is ImageBlockUiState -> {
-                        if (block.uri != null) ImageBlockPreview(block, wrapToImage = true)
-                    }
-
-                    is CameraBlockUiState -> {
-                        if (block.mediaType == CapturedMediaType.VIDEO) {
-                            ContextVideo(block.uri, block.caption)
-                        } else if (block.uri != null) {
-                            ImageBlockPreview(ImageBlockUiState(id = block.id, uri = block.uri), wrapToImage = true)
+                // A block never changes type, so the swap only keys its preview.
+                ContentSwap(targetState = block::class) {
+                    when (val current = block) {
+                        is HandwritingBlockUiState -> {
+                            HandwritingCanvas(
+                                current.page,
+                                Modifier.fillMaxWidth().height(240.dp),
+                                description = stringResource(Res.string.ink_preview_description),
+                                paperColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                adaptInkToPaper = true,
+                            )
                         }
-                    }
 
-                    is AudioBlockUiState -> {
-                        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(formatMediaDuration(block.duration, true), style = MaterialTheme.typography.labelMedium)
-                            if (block.transcription.isNotBlank()) {
-                                Text(
-                                    block.transcription,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 8,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                        is TextBlockUiState -> {
+                            MarkdownPreviewText(current.content, Modifier.padding(24.dp), maxLines = 8)
+                        }
+
+                        is ImageBlockUiState -> {
+                            Presence(value = current.takeIf { it.uri != null }) { image ->
+                                ImageBlockPreview(image, wrapToImage = true)
                             }
                         }
-                    }
 
-                    is VideoBlockUiState -> {
-                        ContextVideo(block.uri, block.caption)
+                        is CameraBlockUiState -> {
+                            ContentSwap(targetState = current, contentKey = { it.mediaType == CapturedMediaType.VIDEO }) { capture ->
+                                if (capture.mediaType == CapturedMediaType.VIDEO) {
+                                    ContextVideo(capture.uri, capture.caption)
+                                } else {
+                                    Presence(value = capture.uri) { uri ->
+                                        ImageBlockPreview(ImageBlockUiState(id = capture.id, uri = uri), wrapToImage = true)
+                                    }
+                                }
+                            }
+                        }
+
+                        is AudioBlockUiState -> {
+                            Column(Modifier.padding(24.dp), verticalArrangement = PresenceArrangement.spacedBy(12.dp)) {
+                                Text(formatMediaDuration(current.duration, true), style = MaterialTheme.typography.labelMedium)
+                                Presence(value = current.transcription.takeIf { it.isNotBlank() }) { transcription ->
+                                    Text(
+                                        transcription,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 8,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+
+                        is VideoBlockUiState -> {
+                            ContextVideo(current.uri, current.caption)
+                        }
                     }
                 }
             }
@@ -115,14 +136,14 @@ private fun ContextVideo(
     caption: String,
 ) {
     Column {
-        if (uri != null) {
+        Presence(value = uri) { mediaRef ->
             ProportionalNoteMedia(
-                mediaRef = uri,
+                mediaRef = mediaRef,
                 kind = NoteMediaKind.Video,
                 contentDescription = parseMarkdownDocument(caption).plainText.ifBlank { null },
                 maxHeight = 320.dp,
             )
         }
-        if (caption.isNotBlank()) MarkdownPreviewText(caption, Modifier.padding(24.dp))
+        Presence(value = caption.takeIf { it.isNotBlank() }) { text -> MarkdownPreviewText(text, Modifier.padding(24.dp)) }
     }
 }

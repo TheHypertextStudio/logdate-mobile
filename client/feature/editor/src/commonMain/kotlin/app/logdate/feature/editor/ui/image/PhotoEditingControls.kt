@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.sp
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.feature.editor.ui.text.rememberInlineMarkdownVisualTransformation
 import app.logdate.shared.model.PhotoPresentation
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.add_a_caption
 import org.jetbrains.compose.resources.stringResource
@@ -54,7 +56,7 @@ internal fun PhotoEditingControls(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             decorationBox = { input ->
                 Box(Modifier.padding(vertical = 8.dp)) {
-                    if (block.caption.isEmpty()) {
+                    Presence(visible = block.caption.isEmpty(), axis = PresenceAxis.None) {
                         Text(stringResource(Res.string.add_a_caption), style = captionStyle, color = captionColor.copy(alpha = 0.6f))
                     }
                     input()

@@ -38,6 +38,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.client.media.MediaObject
 import app.logdate.feature.editor.ui.media.ManagedMediaSelectionState
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
 import coil3.compose.AsyncImage
 import logdate.client.feature.editor.generated.resources.Res
@@ -389,6 +391,7 @@ private fun PartialAccessBanner(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            @StaticBranch(StaticBranchReason.OptionalSlot)
             if (onManageSelection != null) {
                 OutlinedButton(onClick = onManageSelection) {
                     Text(stringResource(Res.string.manage_photo_selection))
@@ -456,6 +459,8 @@ private fun RecentImageTile(
                     onClick = onClick,
                 ),
     ) {
+        // A painter is only supplied by previews and tests, and never changes on screen.
+        @StaticBranch(StaticBranchReason.OptionalSlot)
         if (previewImagePainter != null) {
             Image(
                 painter = previewImagePainter,

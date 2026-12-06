@@ -1,6 +1,5 @@
 package app.logdate.feature.editor.ui.audio
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -32,6 +31,7 @@ import app.logdate.feature.editor.ui.layout.EditorBlockCornerRadius
 import app.logdate.feature.editor.ui.layout.LocalEditorCorners
 import app.logdate.ui.audio.AudioContextProcessor
 import app.logdate.ui.audio.rememberAudioContext
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.util.formatDateLocalized
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -233,11 +233,24 @@ fun AudioBlockEditor(
             }
         }
     }
-    Box(modifier = modifier) {
-        val failure = block.captureState as? AudioCaptureState.Failed
-        if (failure != null) {
+    val failure = block.captureState as? AudioCaptureState.Failed
+    // Empty (recording), finished (playback) and failed (recovery) replace each other through the shared swap.
+    ContentSwap(
+        targetState = failure to existingAudioUri,
+        modifier = modifier,
+        contentKey = { (failed, uri) ->
+            if (failed != null) {
+                0
+            } else if (uri != null) {
+                1
+            } else {
+                2
+            }
+        },
+    ) { (failed, recordedUri) ->
+        if (failed != null) {
             RecordingRecoveryContent(
-                failure,
+                failed,
                 recovering = recovering,
                 onRetry = {
                     if (!recovering) {
@@ -246,7 +259,7 @@ fun AudioBlockEditor(
                             try {
                                 val recovered =
                                     audioViewModel.pendingAudioRecoverer.recover(
-                                        AudioCaptureState.Stopping(failure.filePath, failure.fallbackFilePath),
+                                        AudioCaptureState.Stopping(failed.filePath, failed.fallbackFilePath),
                                     )
                                 onBlockUpdated(block.copy(captureState = recovered))
                             } finally {
@@ -256,11 +269,11 @@ fun AudioBlockEditor(
                     }
                 },
             )
-        } else if (existingAudioUri != null) {
+        } else if (recordedUri != null) {
             val audioContextProcessor: AudioContextProcessor = koinInject()
             val waveformAmplitudes =
                 rememberAudioContext(
-                    audioUri = existingAudioUri,
+                    audioUri = recordedUri,
                     durationMs = block.duration,
                     recordedAt = block.timestamp,
                     latitude = block.location?.latitude,
@@ -275,7 +288,7 @@ fun AudioBlockEditor(
                 timedTranscript = audioUiState.timedTranscript,
                 playbackProgress = audioUiState.playbackProgress,
                 onPlayPauseClicked = {
-                    audioViewModel.togglePlayback(existingAudioUri, playbackMetadata)
+                    audioViewModel.togglePlayback(recordedUri, playbackMetadata)
                 },
                 onSeekPositionChanged = { position ->
                     audioViewModel.seekTo(position)
@@ -294,46 +307,48 @@ fun AudioBlockEditor(
             )
         } else {
             AudioPermissionWrapper {
-                if (isRecording) {
-                    ActiveRecordingDisplay(
-                        audioLevels = audioLevels,
-                        recordingDuration = audioUiState.duration,
-                        transcriptionText = audioUiState.transcription,
-                        transcriptionIsFinal = audioUiState.isTranscriptionFinal,
-                        transcriptionIsRefining = audioUiState.isTranscriptionRefining,
-                        transcriptionHasError = audioUiState.hasTranscriptionError,
-                        isPaused = audioUiState.isPaused,
-                        onRestart = {
-                            audioViewModel.restartRecording { path, fallbackPath ->
-                                onPersistRecordingTarget(block.id, path, fallbackPath)
-                            }
-                        },
-                        onPause = { audioViewModel.toggleRecordingPause() },
-                        onFinish = { audioViewModel.stopRecording() },
-                        modifier = Modifier.fillMaxSize(),
-                        inputSelection = inputSelection,
-                        onInputSelected = audioRouteRepository::selectInputDevice,
-                    )
-                } else {
-                    VoiceLaunchTriggerEffect(
-                        enabled = block.startOnOpen,
-                        blockId = block.id,
-                        onStartRecording = { requestRecordingStart() },
-                    )
-                    AudioRecordingControls(
-                        recordingState = recordingState,
-                        audioLevels = audioLevels,
-                        recordingDuration = audioUiState.duration,
-                        onStartRecording = {
-                            requestRecordingStart()
-                        },
-                        onStopRecording = { audioViewModel.stopRecording() },
-                        modifier = Modifier.fillMaxSize(),
-                        inputSelection = inputSelection,
-                        onInputSelected = audioRouteRepository::selectInputDevice,
-                        isStarting = audioUiState.isStartingRecording,
-                        errorMessage = audioUiState.error?.let { stringResource(it) },
-                    )
+                ContentSwap(targetState = isRecording) { recording ->
+                    if (recording) {
+                        ActiveRecordingDisplay(
+                            audioLevels = audioLevels,
+                            recordingDuration = audioUiState.duration,
+                            transcriptionText = audioUiState.transcription,
+                            transcriptionIsFinal = audioUiState.isTranscriptionFinal,
+                            transcriptionIsRefining = audioUiState.isTranscriptionRefining,
+                            transcriptionHasError = audioUiState.hasTranscriptionError,
+                            isPaused = audioUiState.isPaused,
+                            onRestart = {
+                                audioViewModel.restartRecording { path, fallbackPath ->
+                                    onPersistRecordingTarget(block.id, path, fallbackPath)
+                                }
+                            },
+                            onPause = { audioViewModel.toggleRecordingPause() },
+                            onFinish = { audioViewModel.stopRecording() },
+                            modifier = Modifier.fillMaxSize(),
+                            inputSelection = inputSelection,
+                            onInputSelected = audioRouteRepository::selectInputDevice,
+                        )
+                    } else {
+                        VoiceLaunchTriggerEffect(
+                            enabled = block.startOnOpen,
+                            blockId = block.id,
+                            onStartRecording = { requestRecordingStart() },
+                        )
+                        AudioRecordingControls(
+                            recordingState = recordingState,
+                            audioLevels = audioLevels,
+                            recordingDuration = audioUiState.duration,
+                            onStartRecording = {
+                                requestRecordingStart()
+                            },
+                            onStopRecording = { audioViewModel.stopRecording() },
+                            modifier = Modifier.fillMaxSize(),
+                            inputSelection = inputSelection,
+                            onInputSelected = audioRouteRepository::selectInputDevice,
+                            isStarting = audioUiState.isStartingRecording,
+                            errorMessage = audioUiState.error?.let { stringResource(it) },
+                        )
+                    }
                 }
             }
         }

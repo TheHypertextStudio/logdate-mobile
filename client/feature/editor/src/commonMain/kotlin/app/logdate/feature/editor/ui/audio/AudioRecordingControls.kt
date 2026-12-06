@@ -42,6 +42,9 @@ import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.audio.AudioWaveformComponent
 import app.logdate.ui.audio.RecordingStopButton
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.rememberLogDateHaptics
 import logdate.client.feature.editor.generated.resources.Res
@@ -271,7 +274,7 @@ private fun RecordingStateRow(
                 },
         )
 
-        if (recordingState == RecordingState.RECORDING) {
+        Presence(visible = recordingState == RecordingState.RECORDING, axis = PresenceAxis.Horizontal) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier =
@@ -298,7 +301,7 @@ private fun RecordingInputSelector(
     enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    inputSelection?.let { selection ->
+    Presence(value = inputSelection) { selection ->
         MediaDeviceSelector(
             selection = selection,
             onDeviceSelected = onInputSelected,
@@ -344,35 +347,42 @@ private fun RecordingWaveformBox(
                 .then(tapModifier),
         contentAlignment = Alignment.Center,
     ) {
-        if (audioLevels.isEmpty() && recordingState != RecordingState.RECORDING) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                IdleMicrophoneMark(checking = recordingState == RecordingState.PROCESSING, enabled = canStart)
-                Text(
-                    text =
-                        if (recordingState == RecordingState.PROCESSING) {
-                            stringResource(Res.string.checking_recording)
+        // The empty recorder's microphone mark until levels arrive, then the live waveform.
+        ContentSwap(
+            targetState = audioLevels.isEmpty() && recordingState != RecordingState.RECORDING,
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) { idle ->
+            if (idle) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    IdleMicrophoneMark(checking = recordingState == RecordingState.PROCESSING, enabled = canStart)
+                    Text(
+                        text =
+                            if (recordingState == RecordingState.PROCESSING) {
+                                stringResource(Res.string.checking_recording)
+                            } else {
+                                stringResource(Res.string.tap_record_to_begin)
+                            },
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                AudioWaveformComponent(
+                    audioLevels = audioLevels,
+                    waveformColor =
+                        if (recordingState == RecordingState.RECORDING) {
+                            MaterialTheme.colorScheme.error
                         } else {
-                            stringResource(Res.string.tap_record_to_begin)
+                            MaterialTheme.colorScheme.primary
                         },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    strokeWidth = 3.dp,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
-        } else {
-            AudioWaveformComponent(
-                audioLevels = audioLevels,
-                waveformColor =
-                    if (recordingState == RecordingState.RECORDING) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
-                strokeWidth = 3.dp,
-                modifier = Modifier.fillMaxSize(),
-            )
         }
     }
 }
@@ -400,15 +410,17 @@ private fun IdleMicrophoneMark(
                 .background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        if (checking) {
-            LoadingIndicator(color = MaterialTheme.colorScheme.onPrimaryContainer)
-        } else {
-            Icon(
-                painter = PlatformIcons.mic(),
-                contentDescription = null,
-                modifier = Modifier.size(IdleMarkIconSize),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
+        ContentSwap(targetState = checking, contentAlignment = Alignment.Center) { verifying ->
+            if (verifying) {
+                LoadingIndicator(color = MaterialTheme.colorScheme.onPrimaryContainer)
+            } else {
+                Icon(
+                    painter = PlatformIcons.mic(),
+                    contentDescription = null,
+                    modifier = Modifier.size(IdleMarkIconSize),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
         }
     }
 }
@@ -424,37 +436,49 @@ private fun RecordingActionButton(
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    if (recordingState == RecordingState.PROCESSING) {
-        Button(onClick = {}, enabled = false, modifier = modifier) {
-            Text(stringResource(Res.string.recording_recovering))
-        }
-    } else if (recordingState == RecordingState.RECORDING) {
-        RecordingStopButton(
-            label = stringResource(Res.string.stop),
-            onStop = onStopRecording,
-            contentDescription = stringResource(Res.string.stop_recording),
-            enabled = enabled,
-            modifier = modifier.testTag("audio_record_stop_button"),
-        )
-    } else {
-        val height = ButtonDefaults.MediumContainerHeight
-        Button(
-            onClick = onStartRecording,
-            enabled = enabled,
-            shapes = ButtonDefaults.shapesFor(height),
-            contentPadding = ButtonDefaults.contentPaddingFor(height),
-            modifier = modifier.heightIn(min = height).testTag("audio_record_start_button"),
-        ) {
-            Icon(
-                painter = PlatformIcons.mic(),
-                contentDescription = stringResource(Res.string.start_recording),
-                modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)),
+    ContentSwap(
+        targetState =
+            when (recordingState) {
+                RecordingState.PROCESSING -> RecordingAction.Recovering
+                RecordingState.RECORDING -> RecordingAction.Stop
+                else -> RecordingAction.Record
+            },
+        contentAlignment = Alignment.TopCenter,
+    ) { action ->
+        if (action == RecordingAction.Recovering) {
+            Button(onClick = {}, enabled = false, modifier = modifier) {
+                Text(stringResource(Res.string.recording_recovering))
+            }
+        } else if (action == RecordingAction.Stop) {
+            RecordingStopButton(
+                label = stringResource(Res.string.stop),
+                onStop = onStopRecording,
+                contentDescription = stringResource(Res.string.stop_recording),
+                enabled = enabled,
+                modifier = modifier.testTag("audio_record_stop_button"),
             )
-            Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
-            Text(
-                text = stringResource(Res.string.record),
-                style = ButtonDefaults.textStyleFor(height),
-            )
+        } else {
+            val height = ButtonDefaults.MediumContainerHeight
+            Button(
+                onClick = onStartRecording,
+                enabled = enabled,
+                shapes = ButtonDefaults.shapesFor(height),
+                contentPadding = ButtonDefaults.contentPaddingFor(height),
+                modifier = modifier.heightIn(min = height).testTag("audio_record_start_button"),
+            ) {
+                Icon(
+                    painter = PlatformIcons.mic(),
+                    contentDescription = stringResource(Res.string.start_recording),
+                    modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)),
+                )
+                Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
+                Text(
+                    text = stringResource(Res.string.record),
+                    style = ButtonDefaults.textStyleFor(height),
+                )
+            }
         }
     }
 }
+
+private enum class RecordingAction { Recovering, Stop, Record }

@@ -57,6 +57,8 @@ import app.logdate.feature.editor.ui.layout.isChoosingMedia
 import app.logdate.feature.editor.ui.video.LocalVideoPlayerTrailingActionInset
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.entry_page_focus_block
@@ -191,15 +193,19 @@ internal fun MemoryBlockSurface(
                     }
                 CompositionLocalProvider(LocalVideoPlayerTrailingActionInset provides blockActionsWidth) { content() }
             }
-            if (!recordingActive && !expanded) {
+            Presence(
+                visible = !recordingActive && !expanded,
+                modifier = Modifier.align(Alignment.TopEnd),
+                axis = PresenceAxis.None,
+            ) {
                 val menuTopInset =
                     if (block is AudioBlockUiState && block.uri != null) {
                         if (isSelected) 8.dp else 4.dp
                     } else {
                         4.dp
                     }
-                Row(Modifier.align(Alignment.TopEnd).padding(top = menuTopInset, end = 4.dp).clipEntryContentToSafeWindow()) {
-                    if (showFocusAction) {
+                Row(Modifier.padding(top = menuTopInset, end = 4.dp).clipEntryContentToSafeWindow()) {
+                    Presence(visible = showFocusAction, axis = PresenceAxis.Horizontal) {
                         IconButton(
                             onClick = onSelect,
                             modifier = Modifier.testTag("focus_block_${block.id}"),
@@ -242,7 +248,11 @@ internal fun MemoryBlockSurface(
                                                 ),
                                             )
                                         },
-                                        trailingIcon = { if (block.presentation == presentation) Icon(PlatformIcons.check(), null) },
+                                        trailingIcon = {
+                                            Presence(visible = block.presentation == presentation, axis = PresenceAxis.None) {
+                                                Icon(PlatformIcons.check(), null)
+                                            }
+                                        },
                                         onClick = {
                                             onUpdate(block.copy(presentation = presentation))
                                             menuOpen = false

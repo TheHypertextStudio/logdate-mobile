@@ -64,6 +64,10 @@ import app.logdate.feature.editor.ui.layout.LocalEditorCorners
 import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.media.MediaDeviceSelectorSheet
 import app.logdate.ui.media.MediaDeviceSelectorTags
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformSheet
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.change_microphone
@@ -209,7 +213,7 @@ private fun ActiveRecordingTranscriptPane(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (collapsed) 8.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(if (transcriptionHasError) 8.dp else 16.dp),
+            verticalArrangement = PresenceArrangement.spacedBy(if (transcriptionHasError) 8.dp else 16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
@@ -220,7 +224,7 @@ private fun ActiveRecordingTranscriptPane(
                         hasTranscript = !transcriptionText.isNullOrBlank() || transcriptionHasError,
                     )
                 }
-                if (transcriptionHasError && !transcriptionText.isNullOrBlank()) {
+                Presence(visible = transcriptionHasError && !transcriptionText.isNullOrBlank(), axis = PresenceAxis.Horizontal) {
                     Surface(
                         onClick = onToggleTranscript,
                         modifier =
@@ -241,19 +245,26 @@ private fun ActiveRecordingTranscriptPane(
                     }
                 }
             }
-            if (!collapsed) {
+            Presence(visible = !collapsed, modifier = Modifier.weight(1f)) {
                 Box(
-                    modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(scrollState),
+                    modifier = Modifier.fillMaxWidth().verticalScroll(scrollState),
                 ) {
-                    val text = transcriptionText.takeUnless { it.isNullOrBlank() }
-                    if (text != null) {
-                        LiveTranscriptText(text = text, isRefining = transcriptionIsRefining)
-                    } else if (!transcriptionHasError) {
-                        Text(
-                            text = stringResource(Res.string.listening),
-                            style = MaterialTheme.typography.displaySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                        )
+                    // "Listening" until the first words arrive, then the live words.
+                    ContentSwap(
+                        targetState = transcriptionText.takeUnless { it.isNullOrBlank() },
+                        contentKey = { it != null },
+                    ) { text ->
+                        if (text != null) {
+                            LiveTranscriptText(text = text, isRefining = transcriptionIsRefining)
+                        } else {
+                            Presence(visible = !transcriptionHasError) {
+                                Text(
+                                    text = stringResource(Res.string.listening),
+                                    style = MaterialTheme.typography.displaySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -296,7 +307,7 @@ private fun ActiveRecordingTransportPane(
                 Box(contentAlignment = Alignment.Center) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = PresenceArrangement.spacedBy(16.dp),
                     ) {
                         RecordingWaveform(
                             levels = audioLevels,
@@ -304,7 +315,7 @@ private fun ActiveRecordingTransportPane(
                             focused = waveformFocused,
                             modifier = Modifier.fillMaxWidth().weight(1f, fill = false).height(if (waveformFocused) 160.dp else 56.dp),
                         )
-                        if (waveformFocused) {
+                        Presence(visible = waveformFocused) {
                             Text(
                                 text = formatDuration(recordingDuration),
                                 style =
@@ -360,45 +371,52 @@ private fun RecordingDockHeader(
                 }.distinctBy { it.groupKey }
         }
     val canSwitch = inputSelection != null && inputSelection.isSelectionControllable && selectableInputs.size > 1
-    if (!showDuration && !canSwitch && !isPaused) return
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (inputSelection != null && canSwitch) {
-            Box(Modifier.weight(1f)) {
-                RecordingInputControl(inputSelection, onInputSelected)
+    Presence(visible = showDuration || canSwitch || isPaused) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
+        ) {
+            ContentSwap(
+                targetState = inputSelection?.takeIf { canSwitch },
+                modifier = Modifier.weight(1f),
+                contentKey = { it != null },
+            ) { selection ->
+                if (selection != null) {
+                    Box(Modifier.fillMaxWidth()) {
+                        RecordingInputControl(selection, onInputSelected)
+                    }
+                } else {
+                    Spacer(Modifier.fillMaxWidth())
+                }
             }
-        } else {
-            Spacer(Modifier.weight(1f))
-        }
-        if (showDuration) {
-            Text(
-                text = formatDuration(recordingDuration),
-                style =
-                    MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Normal,
-                    ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (isPaused) {
-            val restartDescription = stringResource(Res.string.restart_recording)
-            Surface(
-                onClick = onRestart,
-                modifier =
-                    Modifier.size(48.dp).semantics {
-                        role = Role.Button
-                        contentDescription = restartDescription
-                    },
-                shape = RoundedCornerShape(8.dp),
-                color = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(20.dp))
+            Presence(visible = showDuration, axis = PresenceAxis.Horizontal) {
+                Text(
+                    text = formatDuration(recordingDuration),
+                    style =
+                        MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Normal,
+                        ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Presence(visible = isPaused, axis = PresenceAxis.Horizontal) {
+                val restartDescription = stringResource(Res.string.restart_recording)
+                Surface(
+                    onClick = onRestart,
+                    modifier =
+                        Modifier.size(48.dp).semantics {
+                            role = Role.Button
+                            contentDescription = restartDescription
+                        },
+                    shape = RoundedCornerShape(8.dp),
+                    color = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(20.dp))
+                    }
                 }
             }
         }
@@ -490,9 +508,11 @@ private fun RecordingActionSurface(
             horizontalArrangement = Arrangement.Center,
         ) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(if (primary) 24.dp else 28.dp))
-            if (primary) {
-                Spacer(Modifier.width(8.dp))
-                Text(label, style = MaterialTheme.typography.titleMedium)
+            Presence(visible = primary, axis = PresenceAxis.Horizontal) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(label, style = MaterialTheme.typography.titleMedium)
+                }
             }
         }
     }

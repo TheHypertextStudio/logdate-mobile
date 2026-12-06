@@ -1,12 +1,5 @@
 package app.logdate.feature.editor.ui.layout
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,6 +34,8 @@ import app.logdate.ui.foldable.calculateFoldableSplitLayout
 import app.logdate.ui.foldable.relativeTo
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.foldable.rememberWindowOrigin
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.rememberScreenCornerRadius
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.BlendedCaptionBar
@@ -197,7 +192,7 @@ fun ImmersiveEditorLayout(
                             editorContent()
                         }
 
-                        if (!keyboardVisible) {
+                        Presence(visible = !keyboardVisible) {
                             EditorContextVisibility(contextControlsVisible, animateContextControls) {
                                 Box(
                                     modifier =
@@ -264,13 +259,6 @@ private fun EditorContextVisibility(
     animate: Boolean,
     content: @Composable () -> Unit,
 ) {
-    if (animate) {
-        AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn(tween(200)) + expandVertically(tween(300, easing = FastOutSlowInEasing)),
-            exit = fadeOut(tween(150)) + shrinkVertically(tween(300, easing = FastOutSlowInEasing)),
-        ) { content() }
-    } else if (visible) {
-        content()
-    }
+    // Hosts that move the controls themselves keep them in place and only fade them.
+    Presence(visible = visible, axis = if (animate) PresenceAxis.Vertical else PresenceAxis.None) { content() }
 }

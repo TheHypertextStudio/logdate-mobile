@@ -18,6 +18,9 @@ import app.logdate.feature.editor.ui.common.DeleteMediaButton
 import app.logdate.feature.editor.ui.common.MediaOverlayCaptionArea
 import app.logdate.feature.editor.ui.editor.VideoBlockUiState
 import app.logdate.feature.editor.ui.formatMediaDuration
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.delete_video
 import org.jetbrains.compose.resources.stringResource
@@ -40,22 +43,23 @@ fun VideoBlockEditor(
     onDeleteRequested: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val hasExistingVideo = block.uri != null
-
-    if (hasExistingVideo) {
-        VideoDisplayContent(
-            block = block,
-            onBlockUpdated = onBlockUpdated,
-            onDeleteRequested = onDeleteRequested,
-            modifier = modifier,
-        )
-    } else {
-        VideoPickerContent(
-            onVideoSelected = { uri, durationMs ->
-                onBlockUpdated(block.copy(uri = uri, durationMs = durationMs))
-            },
-            modifier = modifier,
-        )
+    // An empty video block offers the picker; a chosen clip replaces it through the shared swap.
+    ContentSwap(targetState = block, contentKey = { it.uri != null }) { video ->
+        if (video.uri != null) {
+            VideoDisplayContent(
+                block = video,
+                onBlockUpdated = onBlockUpdated,
+                onDeleteRequested = onDeleteRequested,
+                modifier = modifier,
+            )
+        } else {
+            VideoPickerContent(
+                onVideoSelected = { uri, durationMs ->
+                    onBlockUpdated(video.copy(uri = uri, durationMs = durationMs))
+                },
+                modifier = modifier,
+            )
+        }
     }
 }
 
@@ -88,17 +92,20 @@ private fun VideoDisplayContent(
             modifier = Modifier.align(Alignment.TopEnd),
         )
 
-        if (block.durationMs > 0) {
+        Presence(
+            value = block.durationMs.takeIf { it > 0 },
+            modifier = Modifier.align(Alignment.BottomEnd),
+            axis = PresenceAxis.None,
+        ) { duration ->
             Surface(
                 modifier =
                     Modifier
-                        .align(Alignment.BottomEnd)
                         .padding(8.dp),
                 shape = RoundedCornerShape(4.dp),
                 color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.7f),
             ) {
                 Text(
-                    text = formatDuration(block.durationMs),
+                    text = formatDuration(duration),
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.inverseOnSurface,

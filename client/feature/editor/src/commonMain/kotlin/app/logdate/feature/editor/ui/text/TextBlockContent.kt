@@ -40,6 +40,8 @@ import app.logdate.feature.editor.ui.LocalEditorInputFocusBookmarks
 import app.logdate.feature.editor.ui.editor.LocalEditorInputTokens
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.ui.common.handwritingDelegate
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import io.github.aakira.napier.Napier
 import logdate.client.feature.editor.generated.resources.Res
@@ -158,7 +160,7 @@ fun TextBlockContent(
             readOnly = readOnly,
             decorationBox = { innerTextField ->
                 Box(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = verticalPadding)) {
-                    if (fieldValue.text.isEmpty()) {
+                    Presence(visible = fieldValue.text.isEmpty(), axis = PresenceAxis.None) {
                         Text(
                             text = stringResource(Res.string.whats_on_your_mind),
                             style = MaterialTheme.typography.titleMedium,
