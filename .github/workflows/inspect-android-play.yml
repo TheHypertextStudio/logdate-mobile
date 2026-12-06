@@ -51,4 +51,17 @@ jobs:
           application="$PLAY_API/applications/studio.hypertext.logdate"
           edit="$(google_api POST "$application/edits" '{}' | jq -er '.id')"
           trap 'google_api DELETE "$application/edits/$edit" >/dev/null' EXIT
-          google_api GET "$application/edits/$edit/tracks" | jq '{tracks: [.tracks[] | {track, releases: [.releases[]? | {name, status, versionCodes}]}]}'
+          google_api GET "$application/edits/$edit/tracks" | jq '{tracks: [.tracks[] | {track, releases: [.releases[]? | {name, status, versionCodes, userFraction, countryTargeting}]}]}'
+          # Why a testing track isn't reachable: the countries it is offered in,
+          # whether a store listing exists, and the app details Play requires.
+          for track in beta alpha; do
+            echo "Country availability for $track:"
+            google_api GET "$application/edits/$edit/countryAvailability/$track" |
+              jq '{syncWithProduction, restOfWorld, countries: ([.countries[]?.countryCode] | length)}' ||
+              echo "(not readable)"
+          done
+          echo 'Store listings:'
+          google_api GET "$application/edits/$edit/listings" |
+            jq '[.listings[]? | {language, title, hasShortDescription: ((.shortDescription // "") != ""), hasFullDescription: ((.fullDescription // "") != "")}]'
+          echo 'App details:'
+          google_api GET "$application/edits/$edit/details" | jq '{defaultLanguage, hasContactEmail: ((.contactEmail // "") != ""), hasContactWebsite: ((.contactWebsite // "") != "")}'
