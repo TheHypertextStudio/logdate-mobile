@@ -1053,9 +1053,14 @@ class OsSurfaceScreenshotsTest {
         OsSurfaceCapture.device.findObject(By.text("Float")).click()
         OsSurfaceCapture.collapseShade()
 
-        // On phones the bubble opens by itself. On tablets it lands in the Bubble Bar; open it there.
-        if (OsSurfaceCapture.device.wait(Until.findObject(By.desc("Open LogDate")), 4_000L) == null) {
-            OsSurfaceCapture.waitForText("Voice recorder").click()
+        // On phones the bubble opens by itself. On tablets it lands collapsed, as a floating bubble or
+        // in the Bubble Bar; tap it open, again if a slow emulator dropped the first tap.
+        repeat(BUBBLE_OPEN_ATTEMPTS) {
+            if (OsSurfaceCapture.device.wait(Until.findObject(By.desc("Open LogDate")), 5_000L) != null) return@repeat
+            val bubble =
+                OsSurfaceCapture.device.findObject(By.res("com.android.systemui", "bubble_view"))
+                    ?: OsSurfaceCapture.waitForText("Voice recorder")
+            bubble.click()
         }
         OsSurfaceCapture.waitForText("Open LogDate")
         // The first bubble shows Android's one-time "Control bubbles anytime" tip; dismiss it.
@@ -1070,6 +1075,8 @@ class OsSurfaceScreenshotsTest {
     }
 
     private companion object {
+        const val BUBBLE_OPEN_ATTEMPTS = 3
+
         /** The entry page's choices that start a piece of writing and a recording, named by what they say. */
         const val WRITE = "Write"
         const val VOICE = "Voice"
