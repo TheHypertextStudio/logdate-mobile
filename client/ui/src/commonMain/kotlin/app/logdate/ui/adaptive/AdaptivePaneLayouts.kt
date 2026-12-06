@@ -30,6 +30,8 @@ import app.logdate.ui.foldable.FoldableLayoutInfo
 import app.logdate.ui.foldable.FoldableSplitLayout
 import app.logdate.ui.foldable.calculateFoldableSplitLayout
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 
 @Immutable
 enum class AdaptiveWidthClass {
@@ -89,6 +91,7 @@ fun AdaptivePaneLayout(
                 minPaneWidth = mainPaneMinWidth,
             )
 
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         when (val splitLayout = foldableSplitLayout) {
             is FoldableSplitLayout.Vertical -> {
                 val splitLayoutInfo = layoutInfo.copy(showSupportingPane = true)
@@ -185,6 +188,7 @@ fun AdaptivePaneLayout(
             }
 
             FoldableSplitLayout.None -> {
+                @StaticBranch(StaticBranchReason.LayoutStructure)
                 if (layoutInfo.showSupportingPane) {
                     Row(
                         modifier =

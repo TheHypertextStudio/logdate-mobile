@@ -31,6 +31,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.IconTooltip
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.WorkspaceSurface
 import app.logdate.ui.theme.workspaceContainer
 import logdate.client.ui.generated.resources.Res
@@ -59,29 +62,34 @@ fun WorkspaceAccountAction(
             ) {
                 Box(Modifier.size(32.dp)) {
                     Icon(Icons.Default.AccountCircle, null, Modifier.matchParentSize())
-                    if (indicator != WorkspaceAccountIndicator.None) {
-                        Icon(
-                            when (indicator) {
-                                WorkspaceAccountIndicator.Working -> Icons.Default.Sync
-                                WorkspaceAccountIndicator.Waiting -> Icons.Default.CloudUpload
-                                else -> Icons.Default.ErrorOutline
-                            },
-                            contentDescription = null,
-                            tint =
-                                if (indicator ==
-                                    WorkspaceAccountIndicator.Attention
-                                ) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                    Presence(
+                        value = indicator.takeIf { it != WorkspaceAccountIndicator.None },
+                        modifier = Modifier.align(Alignment.BottomEnd),
+                        axis = PresenceAxis.None,
+                    ) { shown ->
+                        ContentSwap(targetState = shown, label = "WorkspaceAccountIndicator") { marker ->
+                            Icon(
+                                when (marker) {
+                                    WorkspaceAccountIndicator.Working -> Icons.Default.Sync
+                                    WorkspaceAccountIndicator.Waiting -> Icons.Default.CloudUpload
+                                    else -> Icons.Default.ErrorOutline
                                 },
-                            modifier =
-                                Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .size(16.dp)
-                                    .background(MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Canvas), CircleShape)
-                                    .padding(2.dp),
-                        )
+                                contentDescription = null,
+                                tint =
+                                    if (marker ==
+                                        WorkspaceAccountIndicator.Attention
+                                    ) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                modifier =
+                                    Modifier
+                                        .size(16.dp)
+                                        .background(MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Canvas), CircleShape)
+                                        .padding(2.dp),
+                            )
+                        }
                     }
                 }
             }

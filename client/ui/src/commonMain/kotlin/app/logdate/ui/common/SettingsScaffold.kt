@@ -46,6 +46,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.common_back
@@ -189,6 +191,7 @@ private fun SettingsScaffoldFrame(
         topBar = {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val sideInset = if (maxWidth > maxContentWidth) (maxWidth - maxContentWidth) / 2 else 0.dp
+                @StaticBranch(StaticBranchReason.LayoutStructure)
                 if (compactHeader) {
                     TopAppBar(
                         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -212,6 +215,7 @@ private fun SettingsScaffoldFrame(
         },
         bottomBar = bottomBar,
         snackbarHost = {
+            @StaticBranch(StaticBranchReason.OptionalSlot)
             if (snackbarHostState != null) {
                 SnackbarHost(snackbarHostState)
             }

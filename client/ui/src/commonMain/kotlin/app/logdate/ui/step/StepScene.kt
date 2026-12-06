@@ -19,6 +19,8 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import kotlin.math.max
 import kotlin.math.min
 
@@ -60,6 +62,7 @@ internal fun StepWithScene(
     modifier: Modifier = Modifier,
     step: @Composable BoxScope.() -> Unit,
 ) {
+    @StaticBranch(StaticBranchReason.OptionalSlot)
     if (scene == null) {
         Box(modifier, content = step)
         return

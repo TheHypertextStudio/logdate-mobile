@@ -28,6 +28,8 @@ import app.logdate.ui.audio.model.AudioPalette
 import app.logdate.ui.audio.model.AudioSegment
 import app.logdate.ui.audio.waveform.BezierAudioWaveform
 import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.Res
@@ -70,12 +72,12 @@ fun SpatialExpandedAudioBlock(
     ) {
         Box(Modifier.padding(Spacing.md)) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
             ) {
                 // The words come first: expanding a recording is how you read all of it.
-                if (transcript != null) {
+                Presence(value = transcript) { words ->
                     Text(
-                        text = transcript,
+                        text = words,
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }

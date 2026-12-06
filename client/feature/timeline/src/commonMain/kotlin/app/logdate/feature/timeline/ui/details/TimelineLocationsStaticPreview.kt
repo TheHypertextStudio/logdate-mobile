@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.PlatformIcons
 import logdate.client.feature.timeline.generated.resources.Res
 import logdate.client.feature.timeline.generated.resources.additional_places_count
@@ -81,12 +83,12 @@ internal fun TimelineLocationsStaticPreview(
                     )
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = PresenceArrangement.spacedBy(8.dp)) {
                     LocationSummaryPill(title = primaryLocation.name)
                     supportingLocations.forEach { location ->
                         LocationSummaryPill(title = location.name)
                     }
-                    if (locations.size > supportingLocations.size + 1) {
+                    Presence(visible = locations.size > supportingLocations.size + 1) {
                         Text(
                             text =
                                 stringResource(

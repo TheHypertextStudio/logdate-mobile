@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,6 +54,12 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.text.UiText
 import app.logdate.ui.common.MetadataChip
 import app.logdate.ui.common.PeopleMetadataChip
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import coil3.compose.AsyncImage
 import kotlinx.datetime.LocalDate
@@ -224,8 +231,8 @@ fun TimelineSuggestionBlock(
                     Text(state.message, style = MaterialTheme.typography.titleLarge)
                 }
             }
-            if (state.mediaUris.isNotEmpty()) {
-                RecentMediaCarousel(state.mediaUris)
+            Presence(value = state.mediaUris.takeIf { it.isNotEmpty() }) { media ->
+                RecentMediaCarousel(media)
             }
             SuggestionMetadata(state)
             SuggestionActions(
@@ -359,32 +366,33 @@ private fun SuggestionMetadata(
 ) {
     val hasMetadata = state.people.isNotEmpty() || state.location != null
 
-    if (!hasMetadata) return
-
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        modifier =
-            modifier.padding(
-                start = Spacing.lg,
-                end = Spacing.lg,
-                top = Spacing.sm,
-                bottom = Spacing.lg,
-            ),
-    ) {
-        if (state.people.isNotEmpty()) {
-            PeopleMetadataChip(state.people)
-        }
-        if (state.location != null) {
-            MetadataChip(
-                label = stringResource(Res.string.suggestion_near_location, state.location),
-                icon = {
-                    Icon(
-                        Icons.Default.LocationOn,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                },
-            )
+    // The row leaves with the people and place it last showed, so it never empties before it collapses.
+    Presence(value = state.takeIf { hasMetadata }, modifier = modifier) { shown ->
+        Row(
+            horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+            modifier =
+                Modifier.padding(
+                    start = Spacing.lg,
+                    end = Spacing.lg,
+                    top = Spacing.sm,
+                    bottom = Spacing.lg,
+                ),
+        ) {
+            Presence(value = shown.people.takeIf { it.isNotEmpty() }, axis = PresenceAxis.Horizontal) { people ->
+                PeopleMetadataChip(people)
+            }
+            Presence(value = shown.location, axis = PresenceAxis.Horizontal) { location ->
+                MetadataChip(
+                    label = stringResource(Res.string.suggestion_near_location, location),
+                    icon = {
+                        Icon(
+                            Icons.Default.LocationOn,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    },
+                )
+            }
         }
     }
 }
@@ -461,6 +469,7 @@ private fun SuggestionActions(
             colors = primaryColors,
             modifier = if (tag != null) Modifier.testTag(tag) else Modifier,
         ) {
+            @StaticBranch(StaticBranchReason.OptionalSlot)
             if (icon != null) {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
@@ -482,6 +491,7 @@ private fun SuggestionActions(
             colors = secondaryColors,
             modifier = if (tag != null) Modifier.testTag(tag) else Modifier,
         ) {
+            @StaticBranch(StaticBranchReason.OptionalSlot)
             if (icon != null) {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
@@ -490,39 +500,46 @@ private fun SuggestionActions(
         }
     }
 
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier,
-    ) {
-        when (state.type) {
+    @Composable
+    fun Actions(content: @Composable RowScope.() -> Unit) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+            content = content,
+        )
+    }
+
+    ContentSwap(targetState = state, modifier = modifier, contentKey = { it.type }, label = "SuggestionActions") { shown ->
+        when (shown.type) {
             TimelineSuggestionBlockType.COMPLETE_DRAFT -> {
-                Primary(stringResource(Res.string.finish_draft), Icons.Rounded.EditNote, null) {
-                    state.draftId?.let(onOpenDraft)
+                Actions {
+                    Primary(stringResource(Res.string.finish_draft), Icons.Rounded.EditNote, null) {
+                        shown.draftId?.let(onOpenDraft)
+                    }
                 }
             }
 
             TimelineSuggestionBlockType.EMPTY_DAY -> {
-                Primary(stringResource(Res.string.start_writing), Icons.Rounded.EditNote, null, onStartWriting)
+                Actions {
+                    Primary(stringResource(Res.string.start_writing), Icons.Rounded.EditNote, null, onStartWriting)
+                }
             }
 
             TimelineSuggestionBlockType.MEMORY_RECALL -> {
-                Secondary(stringResource(Res.string.share_link), Icons.Rounded.Share, "timeline_memory_share_action") {
-                    state.memoryDate?.let { onShareMemory(state) }
-                }
-                Primary(stringResource(Res.string.view_memory), Icons.Rounded.History, null) {
-                    state.memoryDate?.let(onViewMemoryDay)
+                Actions {
+                    Secondary(stringResource(Res.string.share_link), Icons.Rounded.Share, "timeline_memory_share_action") {
+                        shown.memoryDate?.let { onShareMemory(shown) }
+                    }
+                    Primary(stringResource(Res.string.view_memory), Icons.Rounded.History, null) {
+                        shown.memoryDate?.let(onViewMemoryDay)
+                    }
                 }
             }
 
-            TimelineSuggestionBlockType.AFTER_ACTIVITY, TimelineSuggestionBlockType.MORNING_START -> {
-                Secondary(stringResource(Res.string.common_dismiss), null, TimelineSuggestionTags.DISMISS, onDismiss)
-                if (state.type == TimelineSuggestionBlockType.MORNING_START) {
-                    Primary(stringResource(Res.string.suggestion_record_voice), Icons.Rounded.Mic, TimelineSuggestionTags.RECORD_VOICE) {
-                        onUse()
-                        onRecordVoice()
-                    }
-                } else {
+            TimelineSuggestionBlockType.AFTER_ACTIVITY -> {
+                Actions {
+                    Secondary(stringResource(Res.string.common_dismiss), null, TimelineSuggestionTags.DISMISS, onDismiss)
                     Primary(stringResource(Res.string.suggestion_add_moment), null, TimelineSuggestionTags.ADD_MOMENT) {
                         onUse()
                         onStartWriting()
@@ -530,8 +547,20 @@ private fun SuggestionActions(
                 }
             }
 
+            TimelineSuggestionBlockType.MORNING_START -> {
+                Actions {
+                    Secondary(stringResource(Res.string.common_dismiss), null, TimelineSuggestionTags.DISMISS, onDismiss)
+                    Primary(stringResource(Res.string.suggestion_record_voice), Icons.Rounded.Mic, TimelineSuggestionTags.RECORD_VOICE) {
+                        onUse()
+                        onRecordVoice()
+                    }
+                }
+            }
+
             TimelineSuggestionBlockType.UPCOMING_EVENT -> {
-                Primary(stringResource(Res.string.suggestion_capture_for_event), Icons.Rounded.EditNote, null, onStartWriting)
+                Actions {
+                    Primary(stringResource(Res.string.suggestion_capture_for_event), Icons.Rounded.EditNote, null, onStartWriting)
+                }
             }
         }
     }

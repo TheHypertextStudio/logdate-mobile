@@ -23,6 +23,8 @@ import app.logdate.ui.audio.expansion.AudioExpansionState
 import app.logdate.ui.audio.expansion.CollapsedAudioCard
 import app.logdate.ui.audio.expansion.SpatialExpandedAudioBlock
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.timeline.MomentAudioUiState
 import app.logdate.ui.timeline.buildTranscriptExcerpt
@@ -111,7 +113,7 @@ fun MomentAudioCard(
         }
     }
     val playbackActions: @Composable () -> Unit = {
-        if (isCurrent) {
+        Presence(visible = isCurrent) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -129,42 +131,48 @@ fun MomentAudioCard(
 
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopStart) {
         val cardModifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().testTag("moment-audio-card")
-        when (controller.currentState) {
-            AudioExpansionState.SPATIAL_EXPANDED -> {
-                SpatialExpandedAudioBlock(
-                    amplitudes = audioContext?.amplitudes.orEmpty(),
-                    progress = progress,
-                    isPlaying = isPlaying,
-                    palette = palette,
-                    durationMs = audio.durationMs,
-                    createdAt = recordedAt,
-                    segments = audioContext?.segments.orEmpty(),
-                    transcript = transcript,
-                    isTranscribing = isTranscribing,
-                    transcriptionStatus = transcriptStatus,
-                    onRetryTranscription = retryTranscription,
-                    onPlayPause = togglePlayback,
-                    onSeek = { position -> if (isCurrent) playbackState.seekTo(position) },
-                    playbackActions = playbackActions,
-                    modifier = cardModifier,
-                )
-            }
+        ContentSwap(
+            targetState = controller.currentState,
+            contentKey = { it == AudioExpansionState.SPATIAL_EXPANDED },
+            label = "MomentAudioCardExpansion",
+        ) { expansion ->
+            when (expansion) {
+                AudioExpansionState.SPATIAL_EXPANDED -> {
+                    SpatialExpandedAudioBlock(
+                        amplitudes = audioContext?.amplitudes.orEmpty(),
+                        progress = progress,
+                        isPlaying = isPlaying,
+                        palette = palette,
+                        durationMs = audio.durationMs,
+                        createdAt = recordedAt,
+                        segments = audioContext?.segments.orEmpty(),
+                        transcript = transcript,
+                        isTranscribing = isTranscribing,
+                        transcriptionStatus = transcriptStatus,
+                        onRetryTranscription = retryTranscription,
+                        onPlayPause = togglePlayback,
+                        onSeek = { position -> if (isCurrent) playbackState.seekTo(position) },
+                        playbackActions = playbackActions,
+                        modifier = cardModifier,
+                    )
+                }
 
-            else -> {
-                CollapsedAudioCard(
-                    amplitudes = audioContext?.amplitudes.orEmpty(),
-                    progress = progress,
-                    isPlaying = isPlaying,
-                    palette = palette,
-                    durationMs = audio.durationMs,
-                    transcriptExcerpt = excerpt,
-                    isTranscribing = isTranscribing,
-                    transcriptionStatus = transcriptStatus,
-                    onRetryTranscription = retryTranscription,
-                    onPlayPause = togglePlayback,
-                    playbackActions = playbackActions,
-                    modifier = cardModifier,
-                )
+                else -> {
+                    CollapsedAudioCard(
+                        amplitudes = audioContext?.amplitudes.orEmpty(),
+                        progress = progress,
+                        isPlaying = isPlaying,
+                        palette = palette,
+                        durationMs = audio.durationMs,
+                        transcriptExcerpt = excerpt,
+                        isTranscribing = isTranscribing,
+                        transcriptionStatus = transcriptStatus,
+                        onRetryTranscription = retryTranscription,
+                        onPlayPause = togglePlayback,
+                        playbackActions = playbackActions,
+                        modifier = cardModifier,
+                    )
+                }
             }
         }
     }

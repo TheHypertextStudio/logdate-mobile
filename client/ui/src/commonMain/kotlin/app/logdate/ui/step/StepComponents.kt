@@ -2,6 +2,7 @@
 
 package app.logdate.ui.step
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -27,6 +29,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.FilledTextField
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 
 private val HeroSize = 88.dp
 private val HeroIconSize = 44.dp
@@ -75,6 +79,11 @@ fun StepPrimaryButton(
     busy: Boolean = false,
 ) {
     val height = ButtonDefaults.MediumContainerHeight
+    val textAlpha by animateFloatAsState(
+        targetValue = if (busy) 0f else 1f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "StepPrimaryButtonText",
+    )
     Button(
         onClick = onClick,
         shapes = ButtonDefaults.shapesFor(height),
@@ -87,9 +96,9 @@ fun StepPrimaryButton(
                 text = text,
                 style = ButtonDefaults.textStyleFor(height),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.alpha(if (busy) 0f else 1f),
+                modifier = Modifier.alpha(textAlpha),
             )
-            if (busy) {
+            Presence(visible = busy, axis = PresenceAxis.None) {
                 LoadingIndicator(
                     modifier = Modifier.size(BusyIndicatorSize),
                     color = LocalContentColor.current,

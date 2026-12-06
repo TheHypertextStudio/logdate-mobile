@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.Presence
 import com.mikepenz.markdown.compose.LocalMarkdownColors
 import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.LocalMarkdownPadding
@@ -77,26 +78,28 @@ fun MarkdownText(
                 codeBlock = { MarkdownDocumentCode(document, readable, it) },
                 eol = { model ->
                     val range = document.projections[model.node]
-                    if (range != null &&
-                        !range.isEmpty() &&
-                        (range.first == 0 || document.plainText.getOrNull(range.first - 1) == '\n')
+                    Presence(
+                        visible =
+                            range != null &&
+                                !range.isEmpty() &&
+                                (range.first == 0 || document.plainText.getOrNull(range.first - 1) == '\n'),
                     ) {
                         Text("", style = readingStyle)
                     }
                 },
                 checkbox = { MarkdownCheckBox(it.content, it.node, it.typography.text) },
                 image = { model ->
-                    document.projections[model.node]?.takeUnless { it.isEmpty() }?.let { range ->
+                    Presence(value = document.projections[model.node]?.takeUnless { it.isEmpty() }) { range ->
                         Text(readable.subSequence(range.first, range.last + 1), style = readingStyle)
                     }
                 },
                 inlineImage = { model ->
-                    document.projections[model.node]?.takeUnless { it.isEmpty() }?.let { range ->
+                    Presence(value = document.projections[model.node]?.takeUnless { it.isEmpty() }) { range ->
                         Text(readable.subSequence(range.first, range.last + 1), style = readingStyle)
                     }
                 },
                 custom = { type, model ->
-                    if (type == MarkdownElementTypes.HTML_BLOCK) {
+                    Presence(visible = type == MarkdownElementTypes.HTML_BLOCK) {
                         Text(
                             document.source.substring(model.node.startOffset, model.node.endOffset),
                             style = readingStyle,

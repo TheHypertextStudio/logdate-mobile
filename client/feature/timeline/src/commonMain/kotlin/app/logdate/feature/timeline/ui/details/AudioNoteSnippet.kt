@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.logdate.ui.audio.MomentAudioCard
 import app.logdate.ui.common.noteDragSource
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.provenance.CapturedOnWatchGlyph
 import app.logdate.ui.provenance.captureActivityText
 import app.logdate.ui.provenance.showsWatchProvenance
@@ -31,13 +33,13 @@ fun AudioNoteSnippet(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
         modifier = modifier.padding(vertical = Spacing.xs).noteDragSource(uiState.noteId.toString()),
     ) {
-        if (showsWatchProvenance(uiState.capturedOnWatch)) {
+        Presence(visible = showsWatchProvenance(uiState.capturedOnWatch)) {
             CapturedOnWatchGlyph()
         }
-        captureActivityText(uiState.capturedDuring)?.let { activity ->
+        Presence(value = captureActivityText(uiState.capturedDuring)) { activity ->
             Text(text = activity, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         MomentAudioCard(

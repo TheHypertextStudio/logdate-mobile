@@ -17,6 +17,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AspectRatios
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import coil3.compose.AsyncImage
 
 @Composable
@@ -29,9 +31,9 @@ fun JournalContentCover(
         size = CoverSize.SMALL,
         modifier = modifier,
     ) {
-        if (imageUri != null) {
+        Presence(value = imageUri, axis = PresenceAxis.None) { uri ->
             AsyncImage(
-                model = imageUri,
+                model = uri,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -50,9 +52,9 @@ fun ImageContentCover(
         size = CoverSize.MEDIUM,
         modifier = modifier,
     ) {
-        if (imageUri != null) {
+        Presence(value = imageUri, axis = PresenceAxis.None) { uri ->
             AsyncImage(
-                model = imageUri,
+                model = uri,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

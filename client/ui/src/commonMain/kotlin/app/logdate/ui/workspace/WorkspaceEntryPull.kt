@@ -51,6 +51,8 @@ import app.logdate.ui.creation.LocalEntryCreationLauncher
 import app.logdate.ui.creation.entryCreationBounds
 import app.logdate.ui.creation.entryCreationMotionSpec
 import app.logdate.ui.creation.rememberEntryCreationSource
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import logdate.client.ui.generated.resources.Res
@@ -135,11 +137,11 @@ internal fun WorkspaceEntryPull(
             .then(PullCancellationElement(state))
             .nestedScroll(connection),
     ) {
-        if (distance.value > 0f) {
+        // The pull already fades the source in with its distance; presence only mounts it while pulled.
+        Presence(visible = distance.value > 0f, modifier = Modifier.align(Alignment.TopCenter), axis = PresenceAxis.None) {
             Surface(
                 modifier =
                     Modifier
-                        .align(Alignment.TopCenter)
                         .widthIn(max = 640.dp)
                         .fillMaxWidth()
                         .padding(16.dp)

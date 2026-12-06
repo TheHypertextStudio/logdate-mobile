@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +57,9 @@ import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.media.device.MediaDeviceUiState
 import app.logdate.client.text.asString
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformSheet
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.common_done
@@ -123,14 +127,26 @@ fun MediaDeviceSelector(
         modifier = modifier.testTag(MediaDeviceSelectorTags.chip(label)),
     )
 
-    if (isSheetVisible) {
+    // The sheet slides itself in and out. A close from inside the sheet, or from a caller sharing
+    // [visibilityState], lets it slide away before it leaves composition instead of cutting it off.
+    val sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
+    var sheetMounted by remember { mutableStateOf(isSheetVisible) }
+    LaunchedEffect(isSheetVisible) {
+        if (isSheetVisible) {
+            sheetMounted = true
+        } else if (sheetMounted) {
+            sheetState.hide()
+            sheetMounted = false
+        }
+    }
+    if (sheetMounted) {
         PlatformSheet(
             onDismissRequest = { isSheetVisible = false },
-            sheetState =
-                rememberBottomSheetState(
-                    initialValue = SheetValue.Hidden,
-                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-                ),
+            sheetState = sheetState,
         ) {
             Box(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                 MediaDeviceSelectorSheet(
@@ -173,7 +189,7 @@ fun MediaDeviceSelectorSheet(
                 .testTag(MediaDeviceSelectorTags.sheet(title))
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = PresenceArrangement.spacedBy(8.dp),
     ) {
         Text(
             text = title,
@@ -181,7 +197,7 @@ fun MediaDeviceSelectorSheet(
             modifier = Modifier.padding(bottom = 8.dp),
         )
 
-        selection.routeControlMessage?.let { message ->
+        Presence(value = selection.routeControlMessage) { message ->
             Text(
                 text = message.asString(),
                 style = MaterialTheme.typography.bodyMedium,
@@ -209,7 +225,7 @@ fun MediaDeviceSelectorSheet(
                     )
                 },
                 trailingContent = {
-                    if (selected) {
+                    Presence(visible = selected, axis = PresenceAxis.None) {
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = stringResource(Res.string.media_device_selected),
@@ -235,7 +251,7 @@ fun MediaDeviceSelectorSheet(
         val hasSelectableDevice =
             selection.isSelectionControllable &&
                 selection.devices.any { it.isAvailable && it.id != selection.selectedDeviceId }
-        if (hasSelectableDevice) {
+        Presence(visible = hasSelectableDevice) {
             Text(
                 text = stringResource(Res.string.media_device_switch_hint),
                 style = MaterialTheme.typography.bodySmall,
@@ -244,17 +260,17 @@ fun MediaDeviceSelectorSheet(
             )
         }
 
-        if (!selection.isSelectionControllable && systemSettingsAction != null) {
+        Presence(value = systemSettingsAction?.takeIf { !selection.isSelectionControllable }) { action ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(
-                    onClick = systemSettingsAction.onClick,
+                    onClick = action.onClick,
                     modifier = Modifier.testTag(MediaDeviceSelectorTags.systemSettingsButton(title)),
                 ) {
-                    Text(systemSettingsAction.label)
+                    Text(action.label)
                 }
             }
         }

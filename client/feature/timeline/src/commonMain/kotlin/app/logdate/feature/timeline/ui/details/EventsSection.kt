@@ -16,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import app.logdate.ui.common.noteDropTarget
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.timeline.DayEventUiState
 import logdate.client.feature.timeline.generated.resources.*
@@ -61,13 +63,13 @@ private fun EventItem(
                 .clickable { onOpenEvent() }
                 .padding(Spacing.lg),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
             Text(
                 text = event.title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            event.description?.takeIf { it.isNotBlank() }?.let { description ->
+            Presence(value = event.description?.takeIf { it.isNotBlank() }) { description ->
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,

@@ -3,11 +3,6 @@
 
 package app.logdate.ui.timeline.newstuff
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -22,10 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.asString
 import app.logdate.ui.common.applyPaddingIfLast
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.restore.LocalIsPostCloudRestore
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.timeline.TimelineDayUiState
@@ -187,12 +181,6 @@ fun TimelineList(
                 }
             }
         }
-    // Retain the last non-null state so the exit animation has content to render.
-    var lastSuggestion by remember { mutableStateOf(suggestionBlockState) }
-    if (suggestionBlockState != null) {
-        lastSuggestion = suggestionBlockState
-    }
-
     // fillMaxWidth so the capped reading column below has room to centre itself; without it the
     // box shrink-wraps to the column and the feed hugs the left edge on wide windows.
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -255,24 +243,19 @@ fun TimelineList(
             item(
                 contentType = TimelineListContentType.SUGGESTION,
             ) {
-                AnimatedVisibility(
-                    visible = suggestionBlockState != null,
-                    enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-                    exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
-                ) {
-                    lastSuggestion?.let { blockState ->
-                        TimelineSuggestionBlock(
-                            state = blockState,
-                            onStartWriting = onStartWriting,
-                            onOpenDraft = onOpenDraft,
-                            onViewMemoryDay = onViewMemoryDay,
-                            onShareMemory = onShareMemory,
-                            onDismiss = onDismissSuggestion,
-                            onUse = onUseSuggestion,
-                            onRecordVoice = onRecordVoice,
-                            modifier = Modifier.padding(Spacing.lg),
-                        )
-                    }
+                // Keeps the last suggestion on screen while it leaves.
+                Presence(value = suggestionBlockState) { blockState ->
+                    TimelineSuggestionBlock(
+                        state = blockState,
+                        onStartWriting = onStartWriting,
+                        onOpenDraft = onOpenDraft,
+                        onViewMemoryDay = onViewMemoryDay,
+                        onShareMemory = onShareMemory,
+                        onDismiss = onDismissSuggestion,
+                        onUse = onUseSuggestion,
+                        onRecordVoice = onRecordVoice,
+                        modifier = Modifier.padding(Spacing.lg),
+                    )
                 }
             }
 
@@ -288,18 +271,20 @@ fun TimelineList(
                 item(
                     contentType = TimelineListContentType.EMPTY_STATE,
                 ) {
-                    if (isPostCloudRestore) {
-                        PostRestoreEmptyState(
-                            onImportBackup = onImportBackup,
-                            onStartWriting = onStartWriting,
-                            onSignIn = onSignInToRestoreAccount,
-                            modifier = Modifier.padding(Spacing.lg),
-                        )
-                    } else {
-                        TimelineEmptyState(
-                            onStartWriting = onStartWriting,
-                            modifier = Modifier.padding(Spacing.lg),
-                        )
+                    ContentSwap(targetState = isPostCloudRestore, label = "TimelineEmptyState") { restored ->
+                        if (restored) {
+                            PostRestoreEmptyState(
+                                onImportBackup = onImportBackup,
+                                onStartWriting = onStartWriting,
+                                onSignIn = onSignInToRestoreAccount,
+                                modifier = Modifier.padding(Spacing.lg),
+                            )
+                        } else {
+                            TimelineEmptyState(
+                                onStartWriting = onStartWriting,
+                                modifier = Modifier.padding(Spacing.lg),
+                            )
+                        }
                     }
                 }
             } else {

@@ -19,6 +19,7 @@ import app.logdate.feature.core.sync.AccountSyncStatus
 import app.logdate.feature.core.sync.SyncAction
 import app.logdate.feature.core.sync.SyncPresentation
 import app.logdate.feature.core.sync.messageResource
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.streak.CampfirePresentation
 import app.logdate.ui.workspace.WorkspaceAccountAction
 import app.logdate.ui.workspace.WorkspaceAccountIndicator
@@ -62,12 +63,12 @@ fun HomeWorkspaceAccountAction(
             accountStatus?.indicator() ?: sync.accountIndicator()
         }
     WorkspaceAccountAction(indicator, summary) { dismiss ->
-        summary?.let {
+        Presence(value = summary) { shown ->
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(shown, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             }
         }
-        if (accountStatus == AccountSyncStatus.WAITING_FOR_WIFI) {
+        Presence(visible = accountStatus == AccountSyncStatus.WAITING_FOR_WIFI) {
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.sync_account_mobile_data)) },
                 onClick = {
@@ -76,13 +77,13 @@ fun HomeWorkspaceAccountAction(
                 },
             )
         }
-        sync.accountRecoveryAction(canUpdateApp)?.let { action ->
+        Presence(value = sync.accountRecoveryAction(canUpdateApp)) { action ->
             DropdownMenuItem(text = { Text(action.accountLabel()) }, onClick = {
                 dismiss()
                 onSyncAction(action)
             })
         }
-        if (hasMergeRecovery) {
+        Presence(visible = hasMergeRecovery) {
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.journal_merge_recovery_title)) },
                 onClick = {
@@ -92,7 +93,7 @@ fun HomeWorkspaceAccountAction(
             )
         }
         HorizontalDivider()
-        if (campfire != null) {
+        Presence(visible = campfire != null) {
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.workspace_journaling_streak)) },
                 leadingIcon = { Icon(Icons.Default.LocalFireDepartment, null) },

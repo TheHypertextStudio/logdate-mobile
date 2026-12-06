@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.timeline_open_full_entry
@@ -42,22 +43,25 @@ fun TimelineMemoryTextBlock(
                 if (onClick == null) Modifier else Modifier.clickable(onClickLabel = clickLabel, onClick = onClick),
             ),
     ) {
-        if (text != null) {
-            Text(
-                text = text,
-                style = if (emphasized) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-                maxLines = maxLines,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(framing),
-            )
-        } else {
-            Column(Modifier.padding(framing), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                listOf(0.88f, 1f, 0.62f).forEach { width ->
-                    Surface(
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                        shape = RoundedCornerShape(4.dp),
-                        modifier = Modifier.fillMaxWidth(width).height(12.dp),
-                    ) {}
+        // The pending lines give way to the text once it arrives; edits to the text keep it in place.
+        ContentSwap(targetState = text, contentKey = { it != null }, label = "TimelineMemoryText") { shown ->
+            if (shown != null) {
+                Text(
+                    text = shown,
+                    style = if (emphasized) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                    maxLines = maxLines,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(framing),
+                )
+            } else {
+                Column(Modifier.padding(framing), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    listOf(0.88f, 1f, 0.62f).forEach { width ->
+                        Surface(
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                            shape = RoundedCornerShape(4.dp),
+                            modifier = Modifier.fillMaxWidth(width).height(12.dp),
+                        ) {}
+                    }
                 }
             }
         }

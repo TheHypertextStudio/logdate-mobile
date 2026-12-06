@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -38,6 +39,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import coil3.compose.AsyncImage
 import io.github.aakira.napier.Napier
@@ -118,12 +124,16 @@ fun NoteMediaImage(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (mediaRef.isNotBlank() && !framesUnavailable) {
+        Presence(
+            visible = mediaRef.isNotBlank() && !framesUnavailable,
+            modifier = Modifier.matchParentSize(),
+            axis = PresenceAxis.None,
+        ) {
             AsyncImage(
                 model = mediaRef,
                 contentDescription = contentDescription,
                 contentScale = contentScale,
-                modifier = Modifier.matchParentSize(),
+                modifier = Modifier.fillMaxSize(),
                 onLoading = { state = NoteMediaLoadState.Loading },
                 onSuccess = { success ->
                     state = NoteMediaLoadState.Ready
@@ -135,9 +145,18 @@ fun NoteMediaImage(
                 },
             )
         }
-        when {
-            state == NoteMediaLoadState.Unavailable -> NoteMediaUnavailable(kind, compact)
-            kind == NoteMediaKind.Video && showVideoBadge -> VideoPlayMark(compact)
+        val overlay =
+            when {
+                state == NoteMediaLoadState.Unavailable -> NoteMediaOverlay.Unavailable
+                kind == NoteMediaKind.Video && showVideoBadge -> NoteMediaOverlay.Play
+                else -> null
+            }
+        ContentSwap(targetState = overlay, label = "NoteMediaOverlay") { shown ->
+            when (shown) {
+                NoteMediaOverlay.Unavailable -> NoteMediaUnavailable(kind, compact)
+                NoteMediaOverlay.Play -> VideoPlayMark(compact)
+                null -> Unit
+            }
         }
     }
 }
@@ -191,6 +210,7 @@ private fun NoteMediaUnavailable(
             if (kind == NoteMediaKind.Video) Res.string.note_block_video_unavailable else Res.string.note_block_photo_unavailable,
         )
     val icon = if (kind == NoteMediaKind.Video) Icons.Outlined.VideocamOff else Icons.Outlined.BrokenImage
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     if (compact) {
         Icon(icon, contentDescription = message, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         return
@@ -220,3 +240,6 @@ private fun VideoPlayMark(compact: Boolean) {
         )
     }
 }
+
+/** What sits over a note's media: the unavailable notice or the video play mark. */
+private enum class NoteMediaOverlay { Unavailable, Play }

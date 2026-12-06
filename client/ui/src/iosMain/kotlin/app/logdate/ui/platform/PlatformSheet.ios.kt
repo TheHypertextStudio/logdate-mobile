@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.ModalBottomSheet
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 
 /**
  * iOS-flavored sheet: 14pt continuous-style rounded top corners, a 36×5pt iOS-style drag
@@ -44,6 +46,7 @@ actual fun PlatformSheet(
     showDragHandle: Boolean,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    @StaticBranch(StaticBranchReason.Inspection)
     if (LocalInspectionMode.current) {
         Box(modifier = Modifier.fillMaxSize()) {
             Surface(
@@ -52,6 +55,7 @@ actual fun PlatformSheet(
                 tonalElevation = 3.dp,
             ) {
                 Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+                    @StaticBranch(StaticBranchReason.OptionalSlot)
                     if (showDragHandle) {
                         IosSheetDragHandle()
                     }

@@ -37,6 +37,8 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.foldable.FoldableLayoutInfo
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 
 /**
@@ -286,6 +288,7 @@ private fun StandardStep(slots: StepSlots) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val defaults = StepScaffoldDefaults
         val short = maxHeight < defaults.PanelMinWindowSize
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         if (short && maxWidth >= defaults.ShortWindowSideBySideMinWidth) {
             Row(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 StepHeaderPane(
@@ -302,6 +305,7 @@ private fun StandardStep(slots: StepSlots) {
             return@BoxWithConstraints
         }
 
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         if (maxWidth < defaults.PanelMinWindowSize || short) {
             StepWithScene(scene = slots.scene, reachesActions = true, fillsWindow = true, modifier = Modifier.fillMaxSize()) {
                 StackedStep(slots = slots, modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))

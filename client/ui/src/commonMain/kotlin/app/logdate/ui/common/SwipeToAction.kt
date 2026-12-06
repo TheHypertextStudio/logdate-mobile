@@ -33,6 +33,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -142,7 +144,7 @@ fun SwipeToAction(
                 .height(containerHeight * removeAnimation.value),
     ) {
         // Action button positioned absolutely in the box, becomes visible as content slides away
-        if (offsetX < 0) {
+        Presence(visible = offsetX < 0, modifier = Modifier.align(Alignment.CenterEnd), axis = PresenceAxis.None) {
             // Position the action button at the end, stays fixed in place
             Surface(
                 onClick = {
@@ -154,7 +156,6 @@ fun SwipeToAction(
                 },
                 modifier =
                     Modifier
-                        .align(Alignment.CenterEnd)
                         .width(actionButtonWidth)
                         .fillMaxHeight()
                         .padding(end = spacing),

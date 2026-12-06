@@ -21,6 +21,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkSurface
 import app.logdate.ui.theme.Spacing
@@ -69,7 +73,7 @@ fun StatusMessage(
     Column(
         modifier = modifier.widthIn(max = StatusMaxWidth).padding(Spacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
     ) {
         StepMarkSurface(mark = mark, size = StatusMarkSize) { icon() }
         Spacer(Modifier.height(Spacing.sm))
@@ -79,15 +83,16 @@ fun StatusMessage(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().semantics { heading() },
         )
-        if (body != null) {
+        Presence(value = body) { shown ->
             Text(
-                text = body,
+                text = shown,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        @StaticBranch(StaticBranchReason.OptionalSlot)
         if (action != null) {
             Spacer(Modifier.height(Spacing.md))
             action()

@@ -20,6 +20,8 @@ import app.logdate.navigation.AppShortcutRequests
 import app.logdate.navigation.LogDateNavDisplay
 import app.logdate.ui.keyboard.AppKeyboardShortcut
 import app.logdate.ui.keyboard.KeyChord
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -89,6 +91,7 @@ internal fun MainWindow(
                 )
                 // Only surfaced while the cascade is fanning out so the keyboard shortcut and
                 // menu both vanish back to normal once there's nothing to cancel.
+                @StaticBranch(StaticBranchReason.Platform)
                 if (appState.exitCascadeInFlight) {
                     Item(
                         text = stringResource(Res.string.desktop_menu_cancel_quit),

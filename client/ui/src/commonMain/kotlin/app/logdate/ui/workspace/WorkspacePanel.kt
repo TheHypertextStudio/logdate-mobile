@@ -23,6 +23,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.theme.WorkspaceSurface
 import app.logdate.ui.theme.workspaceContainer
@@ -58,12 +62,14 @@ fun WorkspacePanel(
     containment: PanelContainment = PanelContainment.Working,
     content: @Composable (PanelLayoutInfo) -> Unit,
 ) {
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     if (LocalPanelFramed.current) {
         BoxWithConstraints(modifier.fillMaxSize()) {
             content(PanelLayoutInfo(role, placement, maxWidth, maxHeight))
         }
         return
     }
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     if (containment == PanelContainment.Collection) {
         BoxWithConstraints(modifier.fillMaxSize()) {
             val info = PanelLayoutInfo(role, placement, maxWidth, maxHeight)
@@ -97,7 +103,7 @@ fun PanelHeader(
     BoxWithConstraints(modifier.padding(Spacing.lg)) {
         val stacked = maxWidth < 320.dp || LocalDensity.current.fontScale >= 1.5f
         val text: @Composable () -> Unit = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                 Text(
                     title,
                     style =
@@ -110,9 +116,12 @@ fun PanelHeader(
                         },
                     modifier = Modifier.semantics { heading() },
                 )
-                subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Presence(value = subtitle) { shown ->
+                    Text(shown, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         if (stacked) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 text()

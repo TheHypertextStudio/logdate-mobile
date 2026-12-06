@@ -2,9 +2,6 @@
 
 package app.logdate.feature.timeline.ui.details
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -14,6 +11,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.profiles.PersonIcon
 import app.logdate.ui.profiles.PersonUiState
 import app.logdate.ui.theme.Spacing
@@ -31,30 +30,28 @@ internal fun PeopleEncounteredSection(
 ) {
     Column(
         modifier = modifier.padding(horizontal = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
     ) {
         Text(stringResource(Res.string.people_encountered), style = MaterialTheme.typography.titleSmall)
-        val showPeople = people.isNotEmpty()
-        AnimatedVisibility(visible = showPeople) {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                items(people) { person ->
-                    val photoUri = person.photoUri
-                    if (photoUri != null) {
-                        PersonIcon(photoUri, person.name)
-                    } else {
-                        PersonIcon(person.name)
+        // One slot for both states, so the empty message and the people row swap in place instead of stacking.
+        ContentSwap(targetState = people, contentKey = { it.isNotEmpty() }, label = "PeopleEncountered") { shown ->
+            if (shown.isNotEmpty()) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    items(shown) { person ->
+                        ContentSwap(targetState = person.photoUri, label = "PersonIcon") { photoUri ->
+                            if (photoUri != null) {
+                                PersonIcon(photoUri, person.name)
+                            } else {
+                                PersonIcon(person.name)
+                            }
+                        }
                     }
                 }
+            } else {
+                Text(stringResource(Res.string.no_people_encountered), style = MaterialTheme.typography.labelSmall)
             }
-        }
-        AnimatedVisibility(
-            visible = !showPeople,
-            enter = fadeIn(),
-            exit = fadeOut(),
-        ) {
-            Text(stringResource(Res.string.no_people_encountered), style = MaterialTheme.typography.labelSmall)
         }
     }
 }

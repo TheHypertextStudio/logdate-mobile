@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.audio.LocalTranscriptionState
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.platform.rememberLogDateHaptics
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.timeline.buildTranscriptExcerpt
@@ -62,8 +63,8 @@ fun TimelineTranscriptPreview(
     val excerpt = remember(transcript) { buildTranscriptExcerpt(transcript) } ?: return
     var isExpanded by remember(noteId, transcript) { mutableStateOf(false) }
 
-    Box(modifier = modifier.fillMaxWidth()) {
-        if (isExpanded) {
+    ContentSwap(targetState = isExpanded, modifier = modifier.fillMaxWidth(), label = "TimelineTranscript") { expanded ->
+        if (expanded) {
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,

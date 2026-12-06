@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.scrollToTop
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.profiles.PersonUiState
 import app.logdate.ui.theme.Spacing
@@ -99,8 +101,12 @@ fun TimelineDayDetailPanel(
             Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
                 PanelHeader(timestamp.toReadableDateShort(), actions = {
                     IconButton(onClick = onExit) { Icon(PlatformIcons.back(), stringResource(Res.string.cd_back_to_your_days)) }
-                    onDecorate?.let { IconButton(onClick = it) { Icon(PlatformIcons.brush(), stringResource(Res.string.decorate)) } }
-                    onOpenRewind?.let { IconButton(onClick = it) { Icon(PlatformIcons.history(), stringResource(Res.string.rewind)) } }
+                    Presence(value = onDecorate, axis = PresenceAxis.Horizontal) { decorate ->
+                        IconButton(onClick = decorate) { Icon(PlatformIcons.brush(), stringResource(Res.string.decorate)) }
+                    }
+                    Presence(value = onOpenRewind, axis = PresenceAxis.Horizontal) { openRewind ->
+                        IconButton(onClick = openRewind) { Icon(PlatformIcons.history(), stringResource(Res.string.rewind)) }
+                    }
                 })
                 TimelineDayDetailList(
                     uiState,

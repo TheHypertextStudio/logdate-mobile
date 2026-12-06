@@ -14,6 +14,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.playback_handoff_accepted
@@ -50,50 +52,52 @@ fun PlaybackHandoffAction(
     state: PlaybackHandoffState,
     modifier: Modifier = Modifier,
 ) {
-    if (!state.available && !state.failed && !state.completed) return
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        if (!state.completed) {
-            AssistChip(
-                onClick = state.onContinue,
-                enabled = state.available && !state.busy,
-                label = {
-                    Text(
-                        if (state.busy) {
-                            stringResource(Res.string.playback_handoff_opening)
-                        } else if (state.failed) {
-                            stringResource(Res.string.playback_handoff_retry)
-                        } else {
-                            stringResource(Res.string.playback_handoff_continue)
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-            )
-        }
-        if (state.failed || state.completed) {
-            Text(
-                stringResource(
-                    if (state.noteNotOnWatch) {
-                        Res.string.playback_handoff_not_on_watch
-                    } else if (state.failed) {
-                        when (state.failure) {
-                            PlaybackHandoffFailure.WATCH_STARTING -> Res.string.playback_handoff_starting
-                            PlaybackHandoffFailure.WATCH_UNREACHABLE -> Res.string.playback_handoff_unreachable
-                            PlaybackHandoffFailure.WATCH_NOT_OPENED -> Res.string.playback_handoff_not_opened
-                            PlaybackHandoffFailure.WATCH_SETUP -> Res.string.playback_handoff_setup
-                            PlaybackHandoffFailure.WATCH_PLAYBACK -> Res.string.playback_handoff_watch_playback
-                            PlaybackHandoffFailure.PHONE_CHANGED -> Res.string.playback_handoff_phone_changed
-                            null -> Res.string.playback_handoff_failed
-                        }
-                    } else {
-                        Res.string.playback_handoff_accepted
+    // The handoff leaves with the state it last showed, so its words never blank out on the way.
+    Presence(value = state.takeIf { it.available || it.failed || it.completed }, modifier = modifier) { shown ->
+        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
+            Presence(visible = !shown.completed) {
+                AssistChip(
+                    onClick = shown.onContinue,
+                    enabled = shown.available && !shown.busy,
+                    label = {
+                        Text(
+                            if (shown.busy) {
+                                stringResource(Res.string.playback_handoff_opening)
+                            } else if (shown.failed) {
+                                stringResource(Res.string.playback_handoff_retry)
+                            } else {
+                                stringResource(Res.string.playback_handoff_continue)
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (state.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
+                )
+            }
+            Presence(visible = shown.failed || shown.completed) {
+                Text(
+                    stringResource(
+                        if (shown.noteNotOnWatch) {
+                            Res.string.playback_handoff_not_on_watch
+                        } else if (shown.failed) {
+                            when (shown.failure) {
+                                PlaybackHandoffFailure.WATCH_STARTING -> Res.string.playback_handoff_starting
+                                PlaybackHandoffFailure.WATCH_UNREACHABLE -> Res.string.playback_handoff_unreachable
+                                PlaybackHandoffFailure.WATCH_NOT_OPENED -> Res.string.playback_handoff_not_opened
+                                PlaybackHandoffFailure.WATCH_SETUP -> Res.string.playback_handoff_setup
+                                PlaybackHandoffFailure.WATCH_PLAYBACK -> Res.string.playback_handoff_watch_playback
+                                PlaybackHandoffFailure.PHONE_CHANGED -> Res.string.playback_handoff_phone_changed
+                                null -> Res.string.playback_handoff_failed
+                            }
+                        } else {
+                            Res.string.playback_handoff_accepted
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (shown.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
         }
     }
 }

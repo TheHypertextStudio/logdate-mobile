@@ -16,6 +16,8 @@ import app.logdate.ui.creation.EntryCreationShape
 import app.logdate.ui.creation.EntryCreationSource
 import app.logdate.ui.creation.LocalEntryCreationLauncher
 import app.logdate.ui.creation.entryCreationBounds
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
 
 @Composable
@@ -47,6 +49,7 @@ internal fun WorkspaceCreateAction(
             }
         }
     }
+    @StaticBranch(StaticBranchReason.OptionalSlot)
     if (extended != null) {
         ExtendedFloatingActionButton(
             text = { Text(label, Modifier.clearAndSetSemantics {}) },

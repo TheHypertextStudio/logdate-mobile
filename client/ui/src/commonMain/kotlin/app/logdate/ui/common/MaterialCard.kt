@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 
 /**
@@ -54,9 +55,9 @@ fun MaterialCard(
                     .fillMaxWidth()
                     .padding(contentPadding),
         ) {
-            title?.let {
+            Presence(value = title) { shown ->
                 Text(
-                    text = it,
+                    text = shown,
                     style = titleStyle,
                     color = contentColor,
                     modifier = Modifier.padding(bottom = Spacing.sm),

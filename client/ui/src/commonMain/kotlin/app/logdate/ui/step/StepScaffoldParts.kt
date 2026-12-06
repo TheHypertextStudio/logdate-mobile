@@ -2,11 +2,6 @@
 
 package app.logdate.ui.step
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +49,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.common_back
@@ -71,6 +71,7 @@ internal fun StepHeaderPane(
     hostsScene: Boolean = false,
 ) {
     val scrollState = rememberScrollState()
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     if (hostsScene && slots.scene != null) {
         // The step is split in two here, so the scene has this side of it to itself.
         StepWithScene(scene = slots.scene, reachesActions = false, fillsWindow = false, modifier = modifier) {
@@ -108,7 +109,10 @@ private fun StepBody(
         content = {
             StepHeader(slots)
             Box { slots.illustration?.invoke() }
-            Box { if (content != null) StepContent(content) }
+            Box {
+                @StaticBranch(StaticBranchReason.OptionalSlot)
+                if (content != null) StepContent(content)
+            }
         },
     ) { measurables, constraints ->
         val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
@@ -143,6 +147,7 @@ internal fun StepDetailPane(
     BoxWithConstraints(modifier = modifier.padding(Spacing.lg), contentAlignment = Alignment.Center) {
         val content = slots.content
         val twoColumns = content != null && maxWidth >= slots.contentMaxWidth * 2 + Spacing.xxl
+        @StaticBranch(StaticBranchReason.LayoutStructure)
         if (twoColumns) {
             Row(
                 modifier = Modifier.fillMaxSize(),
@@ -162,6 +167,7 @@ internal fun StepDetailPane(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            @StaticBranch(StaticBranchReason.OptionalSlot)
             if (content != null) {
                 ScrollingStepContent(
                     content = content,
@@ -208,8 +214,9 @@ private fun StepTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.size(TopBarSlotSize), contentAlignment = Alignment.Center) {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
+            // A step can take its back affordance away while it works, so it fades rather than vanishing.
+            Presence(value = onBack, axis = PresenceAxis.None) { back ->
+                IconButton(onClick = back) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(Res.string.common_back),
@@ -218,18 +225,18 @@ private fun StepTopBar(
             }
         }
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            if (progress != null) {
+            Presence(value = progress, axis = PresenceAxis.None) { shown ->
                 Row(
                     modifier = Modifier.widthIn(max = contentMaxWidth).fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
                     LinearWavyProgressIndicator(
-                        progress = { progress.fraction },
+                        progress = { shown.fraction },
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = "${progress.current}/${progress.total}",
+                        text = "${shown.current}/${shown.total}",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -246,7 +253,6 @@ private val TopBarSlotSize = 48.dp
 @Composable
 private fun StepHeader(slots: StepSlots) {
     val textAlign = if (slots.headerAlignment == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
-    val motion = MaterialTheme.motionScheme
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = slots.headerAlignment,
@@ -260,13 +266,9 @@ private fun StepHeader(slots: StepSlots) {
         Spacer(modifier = Modifier.height(Spacing.xl))
         // A step that changes its words in place fades from one set to the next, and the space
         // they need changes with them, so nothing under the header jumps.
-        AnimatedContent(
+        ContentSwap(
             targetState = slots.title to slots.supportingText,
             modifier = Modifier.stepWords(),
-            transitionSpec = {
-                (fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()))
-                    .using(SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() })
-            },
             label = "Step header words",
         ) { (title, supportingText) ->
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = slots.headerAlignment) {
@@ -276,15 +278,18 @@ private fun StepHeader(slots: StepSlots) {
                     textAlign = textAlign,
                     modifier = Modifier.fillMaxWidth().testTag(STEP_TITLE_TAG),
                 )
-                if (supportingText != null) {
-                    Spacer(modifier = Modifier.height(Spacing.md))
-                    Text(
-                        text = supportingText,
-                        style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = textAlign,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                // Fixed for each set of words: the swap around it fades between sets.
+                Presence(value = supportingText) { text ->
+                    Column(horizontalAlignment = slots.headerAlignment) {
+                        Spacer(modifier = Modifier.height(Spacing.md))
+                        Text(
+                            text = text,
+                            style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = textAlign,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }

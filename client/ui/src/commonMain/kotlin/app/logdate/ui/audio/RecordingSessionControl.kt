@@ -31,6 +31,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.Res
@@ -99,7 +103,8 @@ fun RecordingSessionControl(
                     compact = true,
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+                @StaticBranch(StaticBranchReason.LayoutStructure)
                 if (stacked) {
                     status()
                     action()
@@ -113,9 +118,9 @@ fun RecordingSessionControl(
                         action()
                     }
                 }
-                error?.let {
+                Presence(value = error) { shownError ->
                     Text(
-                        it,
+                        shownError,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

@@ -13,6 +13,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import app.logdate.client.awareness.daylight.DaylightPeriod
 import app.logdate.client.awareness.daylight.stringRes
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.provenance.CapturedOnWatchGlyph
 import app.logdate.ui.provenance.captureActivityText
 import app.logdate.ui.provenance.showsWatchProvenance
@@ -36,16 +39,17 @@ internal fun MomentHeader(
     val placeLabel = moment.labelPlaceName?.let { place -> stringResource(Res.string.timeline_moment_at_place, place) }
     val label = moment.label.ifBlank { placeLabel.orEmpty() }
     val activity = captureActivityText(moment.capturedDuring)
-    if (!showsWatchProvenance(moment.capturedOnWatch)) {
-        MomentLabel(label = label, timeOfDay = timeOfDay, color = color, activity = activity)
-        return
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-    ) {
-        MomentLabel(label = label, timeOfDay = timeOfDay, color = color, activity = activity)
-        CapturedOnWatchGlyph()
+    val onWatch = showsWatchProvenance(moment.capturedOnWatch)
+    // A moment with neither a label nor the glyph emits nothing, so it adds no gap to its column. The header
+    // leaves with the label it last showed.
+    Presence(value = (label to onWatch).takeIf { label.isNotBlank() || onWatch }) { (shownLabel, shownOnWatch) ->
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
+        ) {
+            MomentLabel(label = shownLabel, timeOfDay = timeOfDay, color = color, activity = activity)
+            Presence(visible = shownOnWatch, axis = PresenceAxis.Horizontal) { CapturedOnWatchGlyph() }
+        }
     }
 }
 

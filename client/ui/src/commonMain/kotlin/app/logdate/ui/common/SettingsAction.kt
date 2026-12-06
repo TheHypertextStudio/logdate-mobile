@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -24,12 +25,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
 
@@ -56,15 +62,23 @@ fun SettingsAction(
     val duration = if (reduceMotion) 0 else 160
     Column(
         modifier = modifier.animateContentSize(tween(duration)),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
     ) {
         Button(onClick = onClick, enabled = status != SettingsActionStatus.BUSY, modifier = Modifier.fillMaxWidth()) {
-            if (status == SettingsActionStatus.BUSY) {
-                LoadingIndicator(modifier = Modifier.size(18.dp))
-            } else if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            val busy = status == SettingsActionStatus.BUSY
+            // The leading slot holds the icon, or the indicator while busy; it leaves when neither applies.
+            Presence(visible = busy || icon != null, axis = PresenceAxis.Horizontal) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ContentSwap(targetState = busy, label = "Settings action leading") { working ->
+                        if (working) {
+                            LoadingIndicator(modifier = Modifier.size(18.dp))
+                        } else if (icon != null) {
+                            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                    Spacer(Modifier.width(Spacing.sm))
+                }
             }
-            if (status == SettingsActionStatus.BUSY || icon != null) Spacer(Modifier.width(Spacing.sm))
             AnimatedContent(
                 targetState =
                     when (status) {
@@ -81,9 +95,9 @@ fun SettingsAction(
                 Text(text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
         }
-        if (status == SettingsActionStatus.FAILED && error != null) {
+        Presence(value = error?.takeIf { status == SettingsActionStatus.FAILED }) { failure ->
             Text(
-                error,
+                failure,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
