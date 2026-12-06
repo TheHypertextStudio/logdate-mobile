@@ -24,6 +24,9 @@ import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_L
 import app.logdate.shared.model.Place
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformSheet
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.events.generated.resources.Res
@@ -61,6 +64,7 @@ internal fun EventPlacePicker(
             .windowSizeClass
             .isWidthAtLeastBreakpoint(WIDTH_DP_EXPANDED_LOWER_BOUND)
 
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     if (isExpanded) {
         AlertDialog(
             onDismissRequest = onDismiss,
@@ -110,16 +114,33 @@ private fun PlacePickerContent(
     selectedPlaceId: Uuid?,
     onPlaceSelected: (Uuid?) -> Unit,
 ) {
-    if (availablePlaces.isEmpty()) {
-        Text(
-            text = stringResource(Res.string.event_place_picker_empty),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(Spacing.lg),
-        )
-        return
+    ContentSwap(
+        targetState = availablePlaces,
+        contentKey = { it.isEmpty() },
+    ) { places ->
+        if (places.isEmpty()) {
+            Text(
+                text = stringResource(Res.string.event_place_picker_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(Spacing.lg),
+            )
+        } else {
+            PlacePickerList(
+                availablePlaces = places,
+                selectedPlaceId = selectedPlaceId,
+                onPlaceSelected = onPlaceSelected,
+            )
+        }
     }
+}
 
+@Composable
+private fun PlacePickerList(
+    availablePlaces: List<Place.UserDefined>,
+    selectedPlaceId: Uuid?,
+    onPlaceSelected: (Uuid?) -> Unit,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),

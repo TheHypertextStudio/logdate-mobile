@@ -50,6 +50,9 @@ import app.logdate.shared.model.displayLabel
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.formatting.dateAndClockTimeRange
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.events.generated.resources.Res
@@ -135,7 +138,7 @@ fun EventDetailContent(
                     }
                 },
                 actions = {
-                    if (uiState is EventDetailUiState.Loaded) {
+                    Presence(visible = uiState is EventDetailUiState.Loaded, axis = PresenceAxis.None) {
                         IconButton(onClick = { actions.delete(onGoBack) }) {
                             Icon(
                                 painter = PlatformIcons.delete(),
@@ -151,43 +154,47 @@ fun EventDetailContent(
             EventDetailSaveBar(state = uiState, onSave = actions::save)
         },
     ) { contentPadding ->
-        when (val state = uiState) {
-            EventDetailUiState.Loading -> {
-                CenteredProgress(contentPadding)
-            }
+        ContentSwap(
+            targetState = uiState,
+            contentKey = { it::class },
+        ) { state ->
+            when (state) {
+                EventDetailUiState.Loading -> {
+                    CenteredProgress(contentPadding)
+                }
 
-            EventDetailUiState.NotFound -> {
-                CenteredEmptyState(contentPadding, stringResource(Res.string.event_detail_not_found))
-            }
+                EventDetailUiState.NotFound -> {
+                    CenteredEmptyState(contentPadding, stringResource(Res.string.event_detail_not_found))
+                }
 
-            is EventDetailUiState.Loaded -> {
-                EventDetailLoadedBody(
-                    state = state,
-                    actions = actions,
-                    contentPadding = contentPadding,
-                )
+                is EventDetailUiState.Loaded -> {
+                    EventDetailLoadedBody(
+                        state = state,
+                        actions = actions,
+                        contentPadding = contentPadding,
+                    )
+                }
             }
         }
     }
 
     // Pickers must live as siblings of the Scaffold body, not inside the scrollable LazyColumn,
     // so their internal scroll/gesture handling doesn't conflict with the body's scroll.
-    (uiState as? EventDetailUiState.Loaded)?.let { loaded ->
-        if (loaded.isPlacePickerOpen) {
-            EventPlacePicker(
-                availablePlaces = loaded.availablePlaces,
-                selectedPlaceId = loaded.event.placeId,
-                onPlaceSelected = actions::updatePlace,
-                onDismiss = actions::dismissPlacePicker,
-            )
-        }
-        if (loaded.isAttachSheetOpen) {
-            AttachNoteToEventSheet(
-                attachableNotes = loaded.attachableNotes,
-                onAttach = actions::linkNote,
-                onDismiss = actions::dismissAttachSheet,
-            )
-        }
+    val loadedState = uiState as? EventDetailUiState.Loaded
+    (loadedState?.takeIf { it.isPlacePickerOpen })?.let { loaded ->
+        EventPlacePicker(
+            availablePlaces = loaded.availablePlaces,
+            selectedPlaceId = loaded.event.placeId,
+            onPlaceSelected = actions::updatePlace,
+            onDismiss = actions::dismissPlacePicker,
+        )
+    }
+    (loadedState?.takeIf { it.isAttachSheetOpen })?.let { loaded ->
+        AttachNoteToEventSheet(
+            attachableNotes = loaded.attachableNotes,
+            onAttach = actions::linkNote,
+            onDismiss = actions::dismissAttachSheet,
+        )
     }
 }
 

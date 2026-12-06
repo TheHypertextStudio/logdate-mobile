@@ -3,6 +3,7 @@
 package app.logdate.feature.events.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,9 @@ import androidx.compose.ui.window.DialogProperties
 import app.logdate.ui.common.DatePickerDialog
 import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.common.formatting.currentHourCycle
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.HourCycle
 import app.logdate.util.toReadableDateShort
@@ -82,7 +86,7 @@ internal fun EventTimeRangeSection(
     ) {
         Column(
             modifier = Modifier.padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         ) {
             Text(
                 text = stringResource(Res.string.event_detail_when_heading),
@@ -96,10 +100,10 @@ internal fun EventTimeRangeSection(
                 onPick = onStartTimeChange,
             )
 
-            if (endTime != null) {
+            Presence(value = endTime) { end ->
                 DateTimeChipRow(
                     label = stringResource(Res.string.event_detail_ends_label),
-                    instant = endTime,
+                    instant = end,
                     onPick = { picked -> onEndTimeChange(picked) },
                 )
             }
@@ -133,78 +137,81 @@ private fun DateTimeChipRow(
     var datePickerOpen by rememberSaveable { mutableStateOf(false) }
     var timePickerOpen by rememberSaveable { mutableStateOf(false) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AssistChip(
-                onClick = { datePickerOpen = true },
-                label = { Text(localDateTime.date.toReadableDateShort()) },
+    // Zero-size dialog hosts sit in a Box so they never add spacing to the caller's column.
+    Box {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            AssistChip(
-                onClick = { timePickerOpen = true },
-                label = { Text(instant.clockTime()) },
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AssistChip(
+                    onClick = { datePickerOpen = true },
+                    label = { Text(localDateTime.date.toReadableDateShort()) },
+                )
+                AssistChip(
+                    onClick = { timePickerOpen = true },
+                    label = { Text(instant.clockTime()) },
+                )
+            }
         }
-    }
 
-    if (datePickerOpen) {
-        val initialMillis =
-            localDateTime.date.atStartOfDayIn(zone).toEpochMilliseconds()
-        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
-        DatePickerDialog(
-            onDismissRequest = { datePickerOpen = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerOpen = false
-                        val selectedMillis = datePickerState.selectedDateMillis ?: return@TextButton
-                        val newDate = Instant.fromEpochMilliseconds(selectedMillis).toLocalDateTime(zone).date
-                        onPick(LocalDateTime(newDate, localDateTime.time).toInstant(zone))
-                    },
-                ) { Text(stringResource(UiRes.string.common_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { datePickerOpen = false }) { Text(stringResource(UiRes.string.common_cancel)) }
-            },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            DatePicker(state = datePickerState)
+        if (datePickerOpen) {
+            val initialMillis =
+                localDateTime.date.atStartOfDayIn(zone).toEpochMilliseconds()
+            val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+            DatePickerDialog(
+                onDismissRequest = { datePickerOpen = false },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            datePickerOpen = false
+                            val selectedMillis = datePickerState.selectedDateMillis ?: return@TextButton
+                            val newDate = Instant.fromEpochMilliseconds(selectedMillis).toLocalDateTime(zone).date
+                            onPick(LocalDateTime(newDate, localDateTime.time).toInstant(zone))
+                        },
+                    ) { Text(stringResource(UiRes.string.common_ok)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { datePickerOpen = false }) { Text(stringResource(UiRes.string.common_cancel)) }
+                },
+                properties = DialogProperties(usePlatformDefaultWidth = false),
+            ) {
+                DatePicker(state = datePickerState)
+            }
         }
-    }
 
-    if (timePickerOpen) {
-        val timePickerState =
-            rememberTimePickerState(
-                initialHour = localDateTime.hour,
-                initialMinute = localDateTime.minute,
-                is24Hour = currentHourCycle() == HourCycle.TwentyFourHour,
-            )
-        // M3 1.11 doesn't ship a TimePickerDialog. We reuse DatePickerDialog purely as a
-        // Material-styled dialog scaffold for the standalone TimePicker — it's the pattern
-        // recommended in the M3 docs until a dedicated dialog ships.
-        DatePickerDialog(
-            onDismissRequest = { timePickerOpen = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        timePickerOpen = false
-                        val newTime = LocalTime(timePickerState.hour, timePickerState.minute)
-                        onPick(LocalDateTime(localDateTime.date, newTime).toInstant(zone))
-                    },
-                ) { Text(stringResource(UiRes.string.common_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { timePickerOpen = false }) { Text(stringResource(UiRes.string.common_cancel)) }
-            },
-        ) {
-            TimePicker(state = timePickerState, modifier = Modifier.padding(Spacing.lg))
+        if (timePickerOpen) {
+            val timePickerState =
+                rememberTimePickerState(
+                    initialHour = localDateTime.hour,
+                    initialMinute = localDateTime.minute,
+                    is24Hour = currentHourCycle() == HourCycle.TwentyFourHour,
+                )
+            // M3 1.11 doesn't ship a TimePickerDialog. We reuse DatePickerDialog purely as a
+            // Material-styled dialog scaffold for the standalone TimePicker — it's the pattern
+            // recommended in the M3 docs until a dedicated dialog ships.
+            DatePickerDialog(
+                onDismissRequest = { timePickerOpen = false },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            timePickerOpen = false
+                            val newTime = LocalTime(timePickerState.hour, timePickerState.minute)
+                            onPick(LocalDateTime(localDateTime.date, newTime).toInstant(zone))
+                        },
+                    ) { Text(stringResource(UiRes.string.common_ok)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { timePickerOpen = false }) { Text(stringResource(UiRes.string.common_cancel)) }
+                },
+            ) {
+                TimePicker(state = timePickerState, modifier = Modifier.padding(Spacing.lg))
+            }
         }
     }
 }

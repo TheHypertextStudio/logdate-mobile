@@ -24,6 +24,8 @@ import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.formatting.dateAndClockTimeRange
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.events.generated.resources.Res
 import logdate.client.feature.events.generated.resources.calendar_sync_activity_empty
@@ -86,18 +88,25 @@ fun CalendarSyncActivityContent(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             ) {
-                if (isEmpty) {
-                    Text(
-                        text = stringResource(Res.string.calendar_sync_activity_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = Spacing.lg),
-                    )
-                } else {
-                    events.forEach { event ->
-                        ImportedEventRow(event = event, onClick = { onNavigateToEvent(event.id) })
+                ContentSwap(
+                    targetState = events,
+                    contentKey = { it.isEmpty() },
+                ) { shownEvents ->
+                    if (shownEvents.isEmpty()) {
+                        Text(
+                            text = stringResource(Res.string.calendar_sync_activity_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = Spacing.lg),
+                        )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                            shownEvents.forEach { event ->
+                                ImportedEventRow(event = event, onClick = { onNavigateToEvent(event.id) })
+                            }
+                        }
                     }
                 }
             }

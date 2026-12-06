@@ -25,6 +25,9 @@ import app.logdate.client.repository.journals.JournalNote
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.notes.NoteThumbnail
 import app.logdate.ui.platform.PlatformSheet
 import app.logdate.ui.theme.Spacing
@@ -60,6 +63,7 @@ internal fun AttachNoteToEventSheet(
             .windowSizeClass
             .isWidthAtLeastBreakpoint(WIDTH_DP_EXPANDED_LOWER_BOUND)
 
+    @StaticBranch(StaticBranchReason.LayoutStructure)
     if (isExpanded) {
         AlertDialog(
             onDismissRequest = onDismiss,
@@ -100,32 +104,36 @@ private fun AttachNoteList(
     attachableNotes: List<JournalNote>,
     onAttach: (Uuid) -> Unit,
 ) {
-    if (attachableNotes.isEmpty()) {
-        Text(
-            text = stringResource(Res.string.event_attach_capture_empty),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(Spacing.lg),
-        )
-        return
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-    ) {
-        items(attachableNotes, key = { it.uid }) { note ->
-            val date = note.creationTimestamp.dateAndClockTime()
-            val headline = note.headline()
-            ClassicListItem(
-                leadingContent = { NoteThumbnail(note, size = 48.dp) },
-                headlineContent = { Text(headline ?: date, maxLines = 2) },
-                supportingContent = headline?.let { { Text(date) } },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { onAttach(note.uid) },
+    ContentSwap(
+        targetState = attachableNotes,
+        contentKey = { it.isEmpty() },
+    ) { notes ->
+        if (notes.isEmpty()) {
+            Text(
+                text = stringResource(Res.string.event_attach_capture_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(Spacing.lg),
             )
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                items(notes, key = { it.uid }) { note ->
+                    val date = note.creationTimestamp.dateAndClockTime()
+                    val headline = note.headline()
+                    ClassicListItem(
+                        leadingContent = { NoteThumbnail(note, size = 48.dp) },
+                        headlineContent = { Text(headline ?: date, maxLines = 2) },
+                        supportingContent = headline?.let { { Text(date) } },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onAttach(note.uid) },
+                    )
+                }
+            }
         }
     }
 }

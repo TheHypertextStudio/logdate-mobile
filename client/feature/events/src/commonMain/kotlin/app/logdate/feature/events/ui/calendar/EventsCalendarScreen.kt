@@ -44,6 +44,8 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.formatting.dateAndClockTimeRange
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
@@ -374,21 +376,23 @@ private fun DayCell(
                 fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                 color = numberColor,
             )
-            if (eventCount > 0) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Box(
-                    modifier =
-                        Modifier
-                            .size(4.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.primary
-                                },
-                            ),
-                )
+            Presence(visible = eventCount > 0) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(4.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isSelected) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    },
+                                ),
+                    )
+                }
             }
         }
     }
@@ -401,32 +405,44 @@ private fun DayEventsList(
     onNavigateToEvent: (Uuid) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (selectedDay == null) return
-    if (events.isEmpty()) {
-        Text(
-            text = stringResource(Res.string.events_calendar_empty_day),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        )
-        return
-    }
-    LazyColumn(modifier = modifier.fillMaxWidth()) {
-        items(items = events, key = { event -> event.id.toString() }) { event ->
-            ClassicListItem(
-                headlineContent = { Text(event.title) },
-                supportingContent = {
-                    Text(
-                        text = event.startTime.dateAndClockTimeRange(end = event.endTime, isAllDay = event.isAllDay),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { onNavigateToEvent(event.id) }
-                        .padding(horizontal = Spacing.lg),
-            )
+    ContentSwap(
+        targetState = selectedDay?.let { events },
+        modifier = modifier,
+        contentKey = { it?.isEmpty() },
+    ) { dayEvents ->
+        when {
+            // No day selected: nothing below the calendar.
+            dayEvents == null -> {}
+
+            dayEvents.isEmpty() -> {
+                Text(
+                    text = stringResource(Res.string.events_calendar_empty_day),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                )
+            }
+
+            else -> {
+                LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                    items(items = dayEvents, key = { event -> event.id.toString() }) { event ->
+                        ClassicListItem(
+                            headlineContent = { Text(event.title) },
+                            supportingContent = {
+                                Text(
+                                    text = event.startTime.dateAndClockTimeRange(end = event.endTime, isAllDay = event.isAllDay),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onNavigateToEvent(event.id) }
+                                    .padding(horizontal = Spacing.lg),
+                        )
+                    }
+                }
+            }
         }
     }
 }

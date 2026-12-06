@@ -20,6 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.notes.NoteThumbnail
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
@@ -55,7 +58,7 @@ internal fun EventLinkedNotesSection(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
     ) {
         Text(
             text =
@@ -68,18 +71,25 @@ internal fun EventLinkedNotesSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        if (notes.isEmpty()) {
-            Text(
-                text = stringResource(Res.string.event_detail_no_attached_captures),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            notes.forEach { note ->
-                LinkedNoteCard(
-                    note = note,
-                    onUnlink = { onUnlink(note.uid) },
+        ContentSwap(
+            targetState = notes,
+            contentKey = { it.isEmpty() },
+        ) { shownNotes ->
+            if (shownNotes.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.event_detail_no_attached_captures),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    shownNotes.forEach { note ->
+                        LinkedNoteCard(
+                            note = note,
+                            onUnlink = { onUnlink(note.uid) },
+                        )
+                    }
+                }
             }
         }
 
@@ -114,7 +124,7 @@ private fun LinkedNoteCard(
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 2,
                 )
-                if (headline != null) {
+                Presence(visible = headline != null) {
                     Text(
                         text = date,
                         style = MaterialTheme.typography.labelSmall,
