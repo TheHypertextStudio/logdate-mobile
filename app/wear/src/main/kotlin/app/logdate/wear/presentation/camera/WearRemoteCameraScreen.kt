@@ -39,6 +39,9 @@ import androidx.wear.compose.material3.TimeText
 import app.logdate.client.media.device.MediaDeviceCategory
 import app.logdate.client.media.device.MediaDeviceUiState
 import app.logdate.client.text.asString
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.wear.R
 import app.logdate.wear.presentation.asString
 
@@ -54,46 +57,48 @@ fun WearRemoteCameraScreen(
         return
     }
 
-    when (uiState.phase) {
-        RemoteCameraPhase.IDLE -> {
-            IdleContent(onRequest = viewModel::requestCamera)
-        }
+    ContentSwap(targetState = uiState, contentKey = { it.phase }) { state ->
+        when (state.phase) {
+            RemoteCameraPhase.IDLE -> {
+                IdleContent(onRequest = viewModel::requestCamera)
+            }
 
-        RemoteCameraPhase.REQUESTING -> {
-            RequestingContent()
-        }
+            RemoteCameraPhase.REQUESTING -> {
+                RequestingContent()
+            }
 
-        RemoteCameraPhase.READY -> {
-            ReadyContent(
-                selectedCameraLabel = uiState.selectedCameraLabel.asString(),
-                selectedCameraDeviceId = uiState.selectedCameraDeviceId,
-                availableCameras = uiState.availableCameras,
-                onCapture = viewModel::capture,
-                onSelectBack = viewModel::selectBackCamera,
-                onSelectFront = viewModel::selectFrontCamera,
-                onSelectCameraDevice = viewModel::selectCameraDevice,
-                onSwitchCamera = viewModel::switchCamera,
-                onCancel = viewModel::dismiss,
-            )
-        }
+            RemoteCameraPhase.READY -> {
+                ReadyContent(
+                    selectedCameraLabel = state.selectedCameraLabel.asString(),
+                    selectedCameraDeviceId = state.selectedCameraDeviceId,
+                    availableCameras = state.availableCameras,
+                    onCapture = viewModel::capture,
+                    onSelectBack = viewModel::selectBackCamera,
+                    onSelectFront = viewModel::selectFrontCamera,
+                    onSelectCameraDevice = viewModel::selectCameraDevice,
+                    onSwitchCamera = viewModel::switchCamera,
+                    onCancel = viewModel::dismiss,
+                )
+            }
 
-        RemoteCameraPhase.CAPTURING -> {
-            CapturingContent()
-        }
+            RemoteCameraPhase.CAPTURING -> {
+                CapturingContent()
+            }
 
-        RemoteCameraPhase.PREVIEW -> {
-            PreviewContent(
-                message = uiState.captureStatusMessage?.asString(),
-                onSave = viewModel::dismiss,
-                onMore = viewModel::captureMore,
-            )
-        }
+            RemoteCameraPhase.PREVIEW -> {
+                PreviewContent(
+                    message = state.captureStatusMessage?.asString(),
+                    onSave = viewModel::dismiss,
+                    onMore = viewModel::captureMore,
+                )
+            }
 
-        RemoteCameraPhase.ERROR -> {
-            ErrorContent(
-                message = uiState.errorMessage?.asString(),
-                onDismiss = viewModel::dismiss,
-            )
+            RemoteCameraPhase.ERROR -> {
+                ErrorContent(
+                    message = state.errorMessage?.asString(),
+                    onDismiss = viewModel::dismiss,
+                )
+            }
         }
     }
 }
@@ -249,7 +254,7 @@ private fun CameraDeviceButton(
             text = camera.label.asString(),
             maxLines = 1,
         )
-        if (isSelected) {
+        Presence(visible = isSelected, axis = PresenceAxis.Horizontal) {
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = stringResource(R.string.wear_camera_selected),

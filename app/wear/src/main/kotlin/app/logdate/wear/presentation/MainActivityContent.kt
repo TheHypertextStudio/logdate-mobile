@@ -1,6 +1,7 @@
 package app.logdate.wear.presentation
 
 import androidx.compose.runtime.Composable
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.wear.launch.WearExperience
 import app.logdate.wear.launch.WearLaunchRequest
 import app.logdate.wear.v2.WearAppV2
@@ -13,9 +14,11 @@ internal fun MainActivityContent(
     initialRequest: WearLaunchRequest?,
     newRequests: Flow<WearLaunchRequest>,
 ) {
-    when (experience) {
-        null -> Unit
-        WearExperience.V1 -> WearApp(initialRequest = initialRequest, newRequests = newRequests)
-        WearExperience.V2 -> WearAppV2(initialRequest = initialRequest, newRequests = newRequests)
+    ContentSwap(targetState = experience) { shown ->
+        when (shown) {
+            null -> Unit
+            WearExperience.V1 -> WearApp(initialRequest = initialRequest, newRequests = newRequests)
+            WearExperience.V2 -> WearAppV2(initialRequest = initialRequest, newRequests = newRequests)
+        }
     }
 }

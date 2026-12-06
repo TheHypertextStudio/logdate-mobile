@@ -60,6 +60,10 @@ import app.logdate.client.domain.today.TodaySummary
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.ui.glyphs.LogDateGlyph
 import app.logdate.ui.glyphs.vector
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.streak.Campfire
 import app.logdate.ui.streak.CampfirePresentation
 import app.logdate.ui.streak.campfireShortDescription
@@ -138,13 +142,16 @@ fun TodayPage(
 ) {
     val recorderState = controls.recorder?.state
     val ambient = currentAmbientMode()
+    @StaticBranch(StaticBranchReason.Platform)
     if (recorderState is RecorderState.Live && ambient is AmbientMode.Ambient) {
         AmbientRecordingFace(elapsed = recorderState.elapsed, burnInProtection = ambient.isBurnInProtectionRequired, modifier = modifier)
         return
     }
     val timeText: @Composable () -> Unit = { TodayTimeText(state = state, timeSource = timeSource) }
     TodayScaffold(listState = listState, timeText = timeText, recorder = controls.recorder) { contentPadding ->
-        if (recorderState is RecorderState.Live) RecordingRing(levels = recorderState.levels, modifier = Modifier.fillMaxSize())
+        Presence(value = recorderState as? RecorderState.Live, axis = PresenceAxis.None) { live ->
+            RecordingRing(levels = live.levels, modifier = Modifier.fillMaxSize())
+        }
         TodayList(
             state = state,
             handoff = handoff,
@@ -194,11 +201,14 @@ private fun TodayScaffold(
     recorder: TodayRecorder?,
     content: @Composable BoxScope.(PaddingValues) -> Unit,
 ) {
+    @StaticBranch(StaticBranchReason.OptionalSlot)
     if (recorder == null) {
         ScreenScaffold(scrollState = listState, timeText = timeText, content = content)
         return
     }
-    val edgeButton: @Composable BoxScope.() -> Unit = { if (recorder.state.showsRecordButton) RecordEdgeButton(recorder) }
+    val edgeButton: @Composable BoxScope.() -> Unit = {
+        Presence(visible = recorder.state.showsRecordButton, axis = PresenceAxis.None) { RecordEdgeButton(recorder) }
+    }
     ScreenScaffold(scrollState = listState, edgeButton = edgeButton, timeText = timeText, content = content)
 }
 
@@ -476,15 +486,15 @@ private fun TodayButtonGroup(controls: TodayControls) {
     val addLabel = stringResource(R.string.wear_today_add)
     val markLabel = stringResource(R.string.wear_today_mark)
     ButtonGroup(modifier = Modifier.fillMaxWidth()) {
-        controls.onMark?.let { onMark ->
-            FilledTonalButton(onClick = onMark, modifier = Modifier.weight(1f).testTag(TodayTags.MARK)) {
+        Presence(value = controls.onMark, modifier = Modifier.weight(1f), axis = PresenceAxis.Horizontal) { onMark ->
+            FilledTonalButton(onClick = onMark, modifier = Modifier.fillMaxWidth().testTag(TodayTags.MARK)) {
                 CenteredContent { Icon(imageVector = LogDateGlyph.MARK.vector(), contentDescription = markLabel) }
             }
         }
-        controls.onAdd?.let { onAdd ->
+        Presence(value = controls.onAdd, modifier = Modifier.weight(1f), axis = PresenceAxis.Horizontal) { onAdd ->
             FilledTonalButton(
                 onClick = onAdd,
-                modifier = Modifier.weight(1f).testTag(TodayTags.ADD).semantics { contentDescription = addLabel },
+                modifier = Modifier.fillMaxWidth().testTag(TodayTags.ADD).semantics { contentDescription = addLabel },
             ) {
                 CenteredContent { Text(stringResource(R.string.wear_today_add_symbol)) }
             }

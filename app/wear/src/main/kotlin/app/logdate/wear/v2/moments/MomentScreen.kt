@@ -72,6 +72,10 @@ import androidx.wear.compose.material3.curvedText
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.logdate.client.repository.journals.JournalNote
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.wear.R
 import app.logdate.wear.v2.playback.PlaybackFailure
 import app.logdate.wear.v2.playback.PlaybackSpeed
@@ -94,10 +98,22 @@ fun MomentScreen(
     timeSource: TimeSource = TimeTextDefaults.rememberTimeSource(TimeTextDefaults.timeFormat()),
 ) {
     Box(modifier = modifier.fillMaxSize().testTag(MomentTags.SCREEN)) {
-        when (state) {
-            MomentUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center).testTag(MomentTags.LOADING))
-            MomentUiState.Missing -> MissingMoment(timeSource)
-            is MomentUiState.Ready -> ReadyMoment(state, actions, timeSource)
+        ContentSwap(targetState = state, contentKey = { it::class }) { shown ->
+            when (shown) {
+                MomentUiState.Loading -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.testTag(MomentTags.LOADING))
+                    }
+                }
+
+                MomentUiState.Missing -> {
+                    MissingMoment(timeSource)
+                }
+
+                is MomentUiState.Ready -> {
+                    ReadyMoment(shown, actions, timeSource)
+                }
+            }
         }
     }
 }
@@ -173,31 +189,33 @@ private fun ReadyMoment(
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     var choosingOutput by rememberSaveable { mutableStateOf(false) }
     val askToDelete: (() -> Unit)? = actions.onDelete?.let { { confirmingDelete = true } }
-    val note = state.note
-    if (note is JournalNote.Audio) {
-        val available = actions.onPlayOn != null || actions.onPlayOnPhone != null
-        VoiceMoment(
-            note,
-            state,
-            actions,
-            askToDelete,
-            timeSource,
-            onChooseDestination = if (available) ({ choosingOutput = true }) else null,
-        )
-        PlayOnDialog(
-            visible = choosingOutput,
-            onDismiss = { choosingOutput = false },
-            onWatch = actions.onPlayOn,
-            onPhone = actions.onPlayOnPhone,
-        )
-    } else {
-        MomentDetailsPage(
-            state,
-            askToDelete,
-            onOpenOnPhone = actions.onOpenOnPhone,
-            phoneHandoffMessage = actions.phoneHandoffMessage,
-            timeSource = timeSource,
-        )
+    ContentSwap(targetState = state, contentKey = { it.note is JournalNote.Audio }) { shown ->
+        val note = shown.note
+        if (note is JournalNote.Audio) {
+            val available = actions.onPlayOn != null || actions.onPlayOnPhone != null
+            VoiceMoment(
+                note,
+                shown,
+                actions,
+                askToDelete,
+                timeSource,
+                onChooseDestination = if (available) ({ choosingOutput = true }) else null,
+            )
+            PlayOnDialog(
+                visible = choosingOutput,
+                onDismiss = { choosingOutput = false },
+                onWatch = actions.onPlayOn,
+                onPhone = actions.onPlayOnPhone,
+            )
+        } else {
+            MomentDetailsPage(
+                shown,
+                askToDelete,
+                onOpenOnPhone = actions.onOpenOnPhone,
+                phoneHandoffMessage = actions.phoneHandoffMessage,
+                timeSource = timeSource,
+            )
+        }
     }
     DeleteDialog(
         visible = confirmingDelete,
@@ -222,17 +240,19 @@ private fun VoiceMoment(
     VerticalPagerScaffold(pagerState = pagerState) {
         VerticalPager(state = pagerState, rotaryScrollableBehavior = null) { page ->
             AnimatedPage(page, pagerState) {
-                if (page == PLAYER_PAGE) {
-                    MomentPlayerPage(note, state, actions)
-                } else {
-                    MomentDetailsPage(
-                        state,
-                        onDelete,
-                        onPlayOn = onChooseDestination,
-                        onOpenOnPhone = actions.onOpenOnPhone,
-                        phoneHandoffMessage = actions.phoneHandoffMessage,
-                        timeSource = timeSource,
-                    )
+                ContentSwap(targetState = page == PLAYER_PAGE) { isPlayer ->
+                    if (isPlayer) {
+                        MomentPlayerPage(note, state, actions)
+                    } else {
+                        MomentDetailsPage(
+                            state,
+                            onDelete,
+                            onPlayOn = onChooseDestination,
+                            onOpenOnPhone = actions.onOpenOnPhone,
+                            phoneHandoffMessage = actions.phoneHandoffMessage,
+                            timeSource = timeSource,
+                        )
+                    }
                 }
             }
         }
@@ -282,10 +302,10 @@ private fun MomentPlayerPage(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(CONTROL_SPACING),
+                    horizontalArrangement = PresenceArrangement.spacedBy(CONTROL_SPACING),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (state.playback !is PlaybackState.Failed) {
+                    Presence(visible = state.playback !is PlaybackState.Failed, axis = PresenceAxis.Horizontal) {
                         Text(
                             text =
                                 stringResource(
@@ -297,8 +317,9 @@ private fun MomentPlayerPage(
                             modifier = Modifier.testTag(MomentTags.POSITION),
                         )
                     }
-                    if (state.playback !is PlaybackState.Failed || state.playback.reason != PlaybackFailure.NO_OUTPUT) {
-                        actions.onPlayOn?.let { AudioOutputButton(it) }
+                    val canChooseOutput = state.playback !is PlaybackState.Failed || state.playback.reason != PlaybackFailure.NO_OUTPUT
+                    Presence(value = actions.onPlayOn?.takeIf { canChooseOutput }, axis = PresenceAxis.Horizontal) { onPlayOn ->
+                        AudioOutputButton(onPlayOn)
                     }
                 }
                 PlayerControls(state, actions)
@@ -319,10 +340,10 @@ private fun PlayerControls(
     val speedDescription = stringResource(R.string.wear_moment_speed_description, speedText)
     Row(
         modifier = Modifier.padding(vertical = CONTROL_SPACING),
-        horizontalArrangement = Arrangement.spacedBy(CONTROL_SPACING),
+        horizontalArrangement = PresenceArrangement.spacedBy(CONTROL_SPACING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!noOutput) {
+        Presence(visible = !noOutput, axis = PresenceAxis.Horizontal) {
             CompactButton(
                 onClick = actions.onCycleSpeed,
                 modifier = Modifier.testTag(MomentTags.SPEED).semantics { contentDescription = speedDescription },
@@ -339,9 +360,10 @@ private fun PlayerControls(
                 contentDescription = stringResource(if (playing) R.string.wear_moment_pause else R.string.wear_moment_play),
             )
         }
-        if (noOutput) {
-            actions.onPlayOn?.let { AudioOutputButton(it) }
-        } else {
+        Presence(value = actions.onPlayOn?.takeIf { noOutput }, axis = PresenceAxis.Horizontal) { onPlayOn ->
+            AudioOutputButton(onPlayOn)
+        }
+        Presence(visible = !noOutput, axis = PresenceAxis.Horizontal) {
             IconToggleButton(
                 checked = state.skipSilence,
                 onCheckedChange = actions.onSkipSilenceChange,

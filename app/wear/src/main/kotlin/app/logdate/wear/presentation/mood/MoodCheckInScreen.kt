@@ -27,6 +27,8 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.OutlinedButton
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
 import app.logdate.wear.R
 import app.logdate.wear.capture.Feeling
 import app.logdate.wear.haptic.WearHapticEngine
@@ -59,27 +61,29 @@ fun MoodCheckInScreen(
         }
     }
 
-    when (uiState.step) {
-        MoodCheckInStep.SELECT_MOOD -> {
-            SelectMoodContent(
-                onMoodSelected = { mood -> viewModel.selectMood(mood) },
-            )
-        }
+    ContentSwap(targetState = uiState, contentKey = { it.step }) { state ->
+        when (state.step) {
+            MoodCheckInStep.SELECT_MOOD -> {
+                SelectMoodContent(
+                    onMoodSelected = { mood -> viewModel.selectMood(mood) },
+                )
+            }
 
-        MoodCheckInStep.VOICE_PROMPT -> {
-            VoicePromptContent(
-                selectedMood = uiState.selectedMood,
-                isSaving = uiState.isSaving,
-                saveFailed = uiState.saveFailed,
-                onAttachVoice = { viewModel.attachVoice() },
-                onSkip = { viewModel.skipVoiceAttachment() },
-            )
-        }
+            MoodCheckInStep.VOICE_PROMPT -> {
+                VoicePromptContent(
+                    selectedMood = state.selectedMood,
+                    isSaving = state.isSaving,
+                    saveFailed = state.saveFailed,
+                    onAttachVoice = { viewModel.attachVoice() },
+                    onSkip = { viewModel.skipVoiceAttachment() },
+                )
+            }
 
-        MoodCheckInStep.SAVED -> {
-            MoodSavedContent(
-                saveFeedback = uiState.saveFeedback,
-            )
+            MoodCheckInStep.SAVED -> {
+                MoodSavedContent(
+                    saveFeedback = state.saveFeedback,
+                )
+            }
         }
     }
 }
@@ -127,16 +131,18 @@ internal fun VoicePromptContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        if (selectedMood != null) {
-            Text(
-                text = selectedMood.emoji,
-                style = MaterialTheme.typography.displaySmall,
-            )
-            Text(
-                text = stringResource(selectedMood.labelRes),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
-            )
+        Presence(value = selectedMood) { mood ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = mood.emoji,
+                    style = MaterialTheme.typography.displaySmall,
+                )
+                Text(
+                    text = stringResource(mood.labelRes),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+                )
+            }
         }
         Button(
             onClick = onAttachVoice,
@@ -155,7 +161,7 @@ internal fun VoicePromptContent(
         ) {
             Text(text = stringResource(R.string.wear_mood_skip))
         }
-        if (saveFailed) {
+        Presence(visible = saveFailed) {
             Text(
                 text = stringResource(R.string.wear_mood_save_failed),
                 style = MaterialTheme.typography.bodySmall,

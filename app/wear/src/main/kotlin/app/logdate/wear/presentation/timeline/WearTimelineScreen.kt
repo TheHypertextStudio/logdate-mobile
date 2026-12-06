@@ -18,6 +18,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
+import app.logdate.ui.motion.Presence
 import app.logdate.wear.R
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -119,16 +120,16 @@ private fun TimelineDayCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (day.feeling != null) {
+        Presence(value = day.feeling) { feeling ->
             Text(
-                text = "${day.feeling.emoji} ${stringResource(day.feeling.labelRes)}",
+                text = "${feeling.emoji} ${stringResource(feeling.labelRes)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        if (day.previewText != null) {
+        Presence(value = day.previewText) { previewText ->
             Text(
-                text = day.previewText,
+                text = previewText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

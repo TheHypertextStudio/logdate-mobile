@@ -39,6 +39,7 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.wear.R
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
@@ -77,29 +78,31 @@ fun WearOnboardingScreen(
     var currentPage by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
 
-    when (currentPage) {
-        0 -> {
-            WelcomePage(onNext = { currentPage = 1 })
-        }
+    ContentSwap(targetState = currentPage) { page ->
+        when (page) {
+            0 -> {
+                WelcomePage(onNext = { currentPage = 1 })
+            }
 
-        1 -> {
-            PermissionsPage(onNext = { currentPage = 2 })
-        }
+            1 -> {
+                PermissionsPage(onNext = { currentPage = 2 })
+            }
 
-        2 -> {
-            PhoneConnectionPage(
-                viewModel = onboardingViewModel,
-                onNext = { currentPage = 3 },
-            )
-        }
+            2 -> {
+                PhoneConnectionPage(
+                    viewModel = onboardingViewModel,
+                    onNext = { currentPage = 3 },
+                )
+            }
 
-        3 -> {
-            CompletePage(
-                onStart = {
-                    markOnboardingComplete(context)
-                    onComplete()
-                },
-            )
+            3 -> {
+                CompletePage(
+                    onStart = {
+                        markOnboardingComplete(context)
+                        onComplete()
+                    },
+                )
+            }
         }
     }
 }
@@ -334,16 +337,28 @@ private fun PhoneConnectionPage(
             contentPadding = screenAwareContentPadding,
         ) {
             item(key = "phone-icon") {
-                if (phoneCheckState is PhoneCheckState.Checking) {
-                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
-                } else {
-                    Icon(
-                        imageVector =
-                            if (phoneCheckState is PhoneCheckState.Connected) Icons.Default.PhoneAndroid else Icons.Default.PhonelinkOff,
-                        contentDescription = null,
-                        modifier = Modifier.size(32.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+                ContentSwap(
+                    targetState = phoneCheckState,
+                    contentAlignment = Alignment.Center,
+                    contentKey = {
+                        when (it) {
+                            PhoneCheckState.Checking -> 0
+                            is PhoneCheckState.Connected -> 1
+                            else -> 2
+                        }
+                    },
+                ) { shown ->
+                    if (shown is PhoneCheckState.Checking) {
+                        CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    } else {
+                        Icon(
+                            imageVector =
+                                if (shown is PhoneCheckState.Connected) Icons.Default.PhoneAndroid else Icons.Default.PhonelinkOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(32.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
             item(key = "phone-title") {

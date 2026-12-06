@@ -68,13 +68,20 @@ fun WatchAmbientScope(
     val context = LocalContext.current
     val supported = remember(context) { WearSdkAmbient.isAvailable(context) }
     var manager by remember { mutableStateOf<AmbientModeManager?>(null) }
-    if (enabled && supported) AmbientManagerHost(onManager = { manager = it })
+    AmbientManagerHost(active = enabled && supported, onManager = { manager = it })
     CompositionLocalProvider(LocalAmbientModeManager provides manager, content = content)
 }
 
-/** Runs the ambient manager while composed and reports it; leaving composition stops always-on again. */
+/**
+ * Runs the ambient manager while [active] and reports it; going inactive or leaving composition stops
+ * always-on again. It shows nothing, so there is no presence to animate.
+ */
 @Composable
-private fun AmbientManagerHost(onManager: (AmbientModeManager?) -> Unit) {
+private fun AmbientManagerHost(
+    active: Boolean,
+    onManager: (AmbientModeManager?) -> Unit,
+) {
+    if (!active) return
     val manager = rememberAmbientModeManager()
     DisposableEffect(manager) {
         onManager(manager)
