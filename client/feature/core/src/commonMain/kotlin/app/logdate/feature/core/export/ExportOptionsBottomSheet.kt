@@ -3,11 +3,7 @@
 
 package app.logdate.feature.core.export
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -43,6 +39,11 @@ import app.logdate.feature.core.feedback.FeedbackTopic
 import app.logdate.ui.common.SettingsChoiceItem
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.export
@@ -112,9 +113,8 @@ internal fun ExportBottomSheet(
                     }
                 },
         ) {
-            AnimatedContent(
+            ContentSwap(
                 targetState = exportState,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
                 contentKey = { it::class },
                 label = "export-sheet-state",
             ) { state ->
@@ -179,7 +179,7 @@ internal fun ExportBottomSheet(
                 }
             }
 
-            if (exportState !is ExportState.Configuring && exportState !is ExportState.Selecting) {
+            Presence(visible = exportState !is ExportState.Configuring && exportState !is ExportState.Selecting) {
                 Spacer(modifier = Modifier.height(Spacing.lg))
             }
         }
@@ -244,9 +244,11 @@ internal fun ExportConfigContent(
             )
         }
 
-        if (showActions) {
-            Spacer(modifier = Modifier.height(Spacing.xl))
-            ExportConfigActions(options, onConfirm, onDismiss, buttonsEnabled)
+        Presence(visible = showActions) {
+            Column {
+                Spacer(modifier = Modifier.height(Spacing.xl))
+                ExportConfigActions(options, onConfirm, onDismiss, buttonsEnabled)
+            }
         }
     }
 }
@@ -304,6 +306,7 @@ private fun DateRangeSelector(
         val expandedChoices = maxWidth < 280.dp || LocalDensity.current.fontScale >= 1.2f
         val compactColumns = if (maxWidth < 420.dp) 2 else 4
         Column(modifier = Modifier.animateContentSize()) {
+            @StaticBranch(StaticBranchReason.LayoutStructure)
             if (expandedChoices) {
                 SettingsSection(title = stringResource(Res.string.export_date_range_label)) {
                     options.forEach { (label, range) ->
@@ -337,13 +340,15 @@ private fun DateRangeSelector(
                     is ExportDateRange.Custom -> null
                     else -> stringResource(Res.string.export_date_range_filtered_hint)
                 }
-            if (hintText != null) {
-                Spacer(modifier = Modifier.height(Spacing.xs))
-                Text(
-                    text = hintText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Presence(value = hintText) { hint ->
+                Column {
+                    Spacer(modifier = Modifier.height(Spacing.xs))
+                    Text(
+                        text = hint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
