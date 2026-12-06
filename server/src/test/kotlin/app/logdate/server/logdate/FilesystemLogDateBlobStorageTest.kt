@@ -40,6 +40,34 @@ class FilesystemLogDateBlobStorageTest {
     }
 
     @Test
+    fun `owner cleanup also finds blobs copied from Cloud Storage under their original paths`() {
+        val root = Files.createTempDirectory("logdate-owner-cleanup-gcs-")
+        try {
+            val storage = FilesystemLogDateBlobStorage(root)
+            val owner = UUID.randomUUID()
+            val other = UUID.randomUUID()
+            // A Cloud Storage deployment moved to this machine keeps its object names, which the
+            // database still records: users/<owner>/media/<blob>/<file> and users/<owner>/backups/<blob>.enc.
+            val media = "users/$owner/media/${UUID.randomUUID()}/photo.jpg"
+            val backup = "users/$owner/backups/${UUID.randomUUID()}.enc"
+            val retained = "users/$other/media/${UUID.randomUUID()}/photo.jpg"
+            listOf(media, backup, retained).forEach { path ->
+                val file = root.resolve(path)
+                Files.createDirectories(file.parent)
+                Files.write(file, byteArrayOf(1))
+            }
+            val native = storage.uploadBackup(owner, UUID.randomUUID(), byteArrayOf(2))
+
+            assertEquals(setOf(native, media, backup), storage.listOwnerBlobPaths(owner).toSet())
+            storage.listOwnerBlobPaths(owner).forEach(storage::deleteBlobIfExists)
+            assertEquals(emptyList(), storage.listOwnerBlobPaths(owner))
+            assertNotNull(storage.getBlob(retained))
+        } finally {
+            root.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
     fun `backup file streams through storage without a byte array request`() {
         val root = Files.createTempDirectory("logdate-blob-file-test")
         val source = Files.createTempFile("logdate-blob-source-", ".bin")

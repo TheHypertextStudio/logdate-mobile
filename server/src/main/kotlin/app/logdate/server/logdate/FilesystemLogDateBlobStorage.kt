@@ -205,9 +205,11 @@ class FilesystemLogDateBlobStorage(
         rootPath.resolve(storagePath).deleteIfExists()
     }
 
+    // Blobs moved here from Cloud Storage keep their object names (users/<owner>/...), which the
+    // database records, so account cleanup has to look there as well as in this store's layout.
     override fun listOwnerBlobPaths(ownerId: java.util.UUID): List<String> =
-        LogDateBlobNamespace.entries.flatMap { namespace ->
-            val directory = rootPath.resolve("${namespace.name.lowercase()}/$ownerId")
+        (LogDateBlobNamespace.entries.map { it.name.lowercase() } + CLOUD_STORAGE_OWNER_ROOT).flatMap { prefix ->
+            val directory = rootPath.resolve("$prefix/$ownerId")
             try {
                 Files.walk(directory).use { paths ->
                     paths.filter { Files.isRegularFile(it) }.map { rootPath.relativize(it).toString() }.toList()
@@ -230,6 +232,9 @@ class FilesystemLogDateBlobStorage(
 
     companion object {
         const val ENV_VAR: String = "LOGDATE_BLOB_STORAGE_DIR"
+
+        /** The per-owner root of Cloud Storage object names (GcsMediaStorage.plannedPath). */
+        private const val CLOUD_STORAGE_OWNER_ROOT = "users"
 
         /**
          * Builds a storage rooted at the path in [ENV_VAR], or returns `null` if the env var is
