@@ -51,6 +51,7 @@ import app.logdate.feature.editor.ui.drop.entryPasteTarget
 import app.logdate.feature.editor.ui.editor.EditorAudioCaptureStartGate
 import app.logdate.feature.editor.ui.editor.EditorBackgroundSaveEffect
 import app.logdate.feature.editor.ui.editor.EditorExitReason
+import app.logdate.feature.editor.ui.editor.EditorState
 import app.logdate.feature.editor.ui.editor.EntryEditorViewModel
 import app.logdate.feature.editor.ui.editor.LocalAudioCaptureStartGate
 import app.logdate.feature.editor.ui.editor.LocalEditorInputTokens
@@ -191,32 +192,37 @@ fun EntryEditorContent(
         }
     }
 
-    val handleEditorBack: () -> Unit = {
-        audioCaptureStartGate.runWhenIdle {
-            when {
-                editorState.isSaving || editorState.shouldExit -> {}
+    val goBack: (EditorState) -> Unit = { state ->
+        val focusNow = state.editorFocus()
+        when {
+            state.isSaving || state.shouldExit -> {}
 
-                activeCamera || activeHandwriting || editorState.expandedBlockId != null -> {
-                    viewModel.dismissExpandedBlockOrClearSingleEmpty()
-                }
+            focusNow is EditorFocus.Camera || focusNow is EditorFocus.Drawing || state.expandedBlockId != null -> {
+                viewModel.dismissExpandedBlockOrClearSingleEmpty()
+            }
 
-                shouldReturnToPickerOnBack -> {
-                    viewModel.clearSingleEmptyBlock()
-                }
+            state.shouldReturnToPickerOnBack() -> {
+                viewModel.clearSingleEmptyBlock()
+            }
 
-                viewModel.keepsReopenedDraftOnBack() -> {
-                    saveDraftAndExit()
-                }
+            viewModel.keepsReopenedDraftOnBack() -> {
+                saveDraftAndExit()
+            }
 
-                !editorState.canExitWithoutSaving -> {
-                    showExitConfirmation = true
-                }
+            !state.canExitWithoutSaving -> {
+                showExitConfirmation = true
+            }
 
-                else -> {
-                    onNavigateBack()
-                }
+            else -> {
+                onNavigateBack()
             }
         }
+    }
+
+    // Back while a recording is still starting cancels that start, then goes back from
+    // whatever the editor shows once it has settled.
+    val handleEditorBack: () -> Unit = {
+        audioCaptureStartGate.runCancellingStarts(scope) { goBack(viewModel.editorState.value) }
     }
 
     val exitBackModifier =

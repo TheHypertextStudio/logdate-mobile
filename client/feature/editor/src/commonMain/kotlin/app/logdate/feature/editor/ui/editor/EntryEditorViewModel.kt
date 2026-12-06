@@ -103,6 +103,9 @@ class EntryEditorViewModel(
      */
     internal val audioBlockFinalizers = mutableMapOf<Uuid, AudioBlockFinalizer>()
 
+    /** Recording starts that hold a reservation, so Back can cancel them. */
+    internal val pendingAudioCaptureStarts = PendingAudioCaptureStarts()
+
     internal val textInputRuntimeId = Uuid.random()
 
     // Internal mutable state that can be modified by UI

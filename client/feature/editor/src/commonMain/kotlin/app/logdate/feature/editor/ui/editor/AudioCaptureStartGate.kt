@@ -1,8 +1,12 @@
 package app.logdate.feature.editor.ui.editor
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlin.uuid.Uuid
 
 internal interface AudioCaptureStartGate {
@@ -12,6 +16,34 @@ internal interface AudioCaptureStartGate {
         blockId: Uuid,
         token: Uuid,
     )
+
+    /** Remembers the start that holds [token], so Back can cancel it instead of being ignored. */
+    fun track(
+        token: Uuid,
+        job: Job,
+    ) = Unit
+}
+
+/** Start jobs that hold a reservation. The view model owns one so it outlives recompositions. */
+internal class PendingAudioCaptureStarts {
+    private val jobs = MutableStateFlow<Map<Uuid, Job>>(emptyMap())
+    private val backPending = MutableStateFlow(false)
+
+    fun track(
+        token: Uuid,
+        job: Job,
+    ) {
+        jobs.update { it + (token to job) }
+        job.invokeOnCompletion { jobs.update { current -> current - token } }
+    }
+
+    fun active(): List<Job> = jobs.value.values.toList()
+
+    fun beginBack(): Boolean = backPending.compareAndSet(expect = false, update = true)
+
+    fun endBack() {
+        backPending.value = false
+    }
 }
 
 /** Standalone content may render controls, but only an editor owner can authorize capture. */
@@ -20,17 +52,47 @@ internal val LocalAudioCaptureStartGate = staticCompositionLocalOf<AudioCaptureS
 internal class EditorAudioCaptureStartGate(
     private val state: MutableStateFlow<EditorState>,
     private val inputTokens: Map<Uuid, Uuid>? = null,
+    private val starts: PendingAudioCaptureStarts = PendingAudioCaptureStarts(),
     private val observed: () -> EditorState = { state.value },
 ) : AudioCaptureStartGate {
     constructor(viewModel: EntryEditorViewModel, inputTokens: Map<Uuid, Uuid>? = null) : this(
         viewModel.mutableEditorState,
         inputTokens,
+        viewModel.pendingAudioCaptureStarts,
         { viewModel.editorState.value },
     )
 
     fun runWhenIdle(action: () -> Unit) {
         if (state.value.audioCaptureStartReservations.isEmpty()) action()
     }
+
+    /**
+     * Runs [action] now when no recording is starting. Otherwise cancels the starts and runs
+     * it once they have settled, so Back is never silently dropped while the recorder spins
+     * up. Repeated calls while the starts wind down run [action] once.
+     */
+    fun runCancellingStarts(
+        scope: CoroutineScope,
+        action: () -> Unit,
+    ) {
+        if (state.value.audioCaptureStartReservations.isEmpty()) return action()
+        val pending = starts.active()
+        if (pending.isEmpty() || !starts.beginBack()) return
+        pending.forEach { it.cancel() }
+        scope.launch {
+            try {
+                pending.joinAll()
+            } finally {
+                starts.endBack()
+            }
+            runWhenIdle(action)
+        }
+    }
+
+    override fun track(
+        token: Uuid,
+        job: Job,
+    ) = starts.track(token, job)
 
     override fun claim(blockId: Uuid): Uuid? = state.claimAudioCaptureStart(blockId, observed, inputTokens)
 
@@ -100,7 +162,10 @@ internal fun startReservedAudioCapture(
 ): Job? {
     val token = gate?.claim(blockId) ?: return null
     return try {
-        start().also { job -> job.invokeOnCompletion { gate.release(blockId, token) } }
+        start().also { job ->
+            job.invokeOnCompletion { gate.release(blockId, token) }
+            gate.track(token, job)
+        }
     } catch (failure: Throwable) {
         gate.release(blockId, token)
         throw failure

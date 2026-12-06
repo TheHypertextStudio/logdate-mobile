@@ -53,6 +53,33 @@ class AudioCaptureStartGateTest {
     }
 
     @Test
+    fun backDuringAStartCancelsItAndThenGoesBackOnce() =
+        runTest {
+            val audio = AudioBlockUiState()
+            val state = MutableStateFlow(EditorState(blocks = listOf(audio, TextBlockUiState())))
+            val gate = EditorAudioCaptureStartGate(state)
+            val neverConfirmed = CompletableDeferred<Unit>()
+            val start =
+                assertNotNull(
+                    startReservedAudioCapture(gate, audio.id) {
+                        launch(StandardTestDispatcher(testScheduler)) { neverConfirmed.await() }
+                    },
+                )
+            runCurrent()
+            var backs = 0
+
+            gate.runCancellingStarts(this) { backs++ }
+            gate.runCancellingStarts(this) { backs++ }
+            runCurrent()
+
+            assertTrue(start.isCancelled, "Back must not wait for a recording that has not started yet")
+            assertEquals(1, backs, "Back pressed again while the start winds down must not go back twice")
+            assertTrue(state.value.audioCaptureStartReservations.isEmpty())
+            gate.runCancellingStarts(this) { backs++ }
+            assertEquals(2, backs)
+        }
+
+    @Test
     fun startReservesTheLatestBlockBeforeCoroutineAdmissionWithoutPretendingToRecord() =
         runTest {
             val block = AudioBlockUiState()
