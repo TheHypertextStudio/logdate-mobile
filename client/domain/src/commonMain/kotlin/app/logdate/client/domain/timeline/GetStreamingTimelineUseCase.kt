@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -22,6 +24,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 /**
  * Request type for streaming timeline queries.
@@ -54,6 +57,13 @@ class GetStreamingTimelineUseCase(
             emptyMap(),
         ),
 ) {
+    /**
+     * Previously enriched days keyed by date and their normalized source entries, so adding or
+     * editing a note only re-enriches the affected day and leaves unchanged days settled.
+     */
+    private val cacheMutex = Mutex()
+    private val enrichedDays = LinkedHashMap<LocalDate, CachedEnrichedDay>()
+
     /**
      * Gets streaming timeline based on the request type
      */
@@ -147,7 +157,16 @@ class GetStreamingTimelineUseCase(
         events: List<Event>,
     ): Timeline {
         val notesByDay = groupNotesByDayBoundsUseCase(notes)
-        val basicDays = notesByDay.map { (date, entries) -> buildBasicDay(date, entries, events) }
+        val cachedSnapshot = cacheMutex.withLock { enrichedDays.toMap() }
+        val basicDays =
+            notesByDay.map { (date, entries) ->
+                val cached = cachedSnapshot[date]
+                if (cached != null && matchesProvisionalEnrichment(entries, cached.day.entries)) {
+                    cached.day.copy(events = events.overlapping(cached.day.entries))
+                } else {
+                    buildBasicDay(date, entries, events)
+                }
+            }
         return Timeline(applySorting(basicDays, sortOrder))
     }
 
@@ -203,13 +222,44 @@ class GetStreamingTimelineUseCase(
             recentDates.mapNotNull { date ->
                 val enriched = allNotesByDay[date]
                 if (enriched != null) {
-                    getTimelineDayUseCase(date, enriched, events.overlapping(enriched))
+                    enrichDayIfNeeded(date, enriched, events)
                 } else {
                     fallbackByDay[date]?.let { buildBasicDay(date, it, events) }
                 }
             }
 
         return Timeline(applySorting(days, sortOrder))
+    }
+
+    private suspend fun enrichDayIfNeeded(
+        date: LocalDate,
+        entries: List<JournalNote>,
+        events: List<Event>,
+    ): TimelineDay {
+        val signature = entries.enrichmentInputs()
+        val dayEvents = events.overlapping(entries)
+        val cached =
+            cacheMutex.withLock {
+                enrichedDays[date]?.takeIf { it.signature == signature }?.also { entry ->
+                    enrichedDays.remove(date)
+                    enrichedDays[date] = entry
+                }
+            }
+        if (cached != null) {
+            return cached.day.copy(
+                entries = entries.sortedByDescending { it.creationTimestamp },
+                events = dayEvents,
+            )
+        }
+        val built = getTimelineDayUseCase(date, entries, dayEvents)
+        cacheMutex.withLock {
+            enrichedDays.remove(date)
+            if (enrichedDays.size >= MAX_CACHED_DAYS) {
+                enrichedDays.remove(enrichedDays.keys.first())
+            }
+            enrichedDays[date] = CachedEnrichedDay(signature = signature, day = built)
+        }
+        return built
     }
 
     private fun applySorting(
@@ -220,6 +270,15 @@ class GetStreamingTimelineUseCase(
             TimelineSortOrder.CHRONOLOGICAL -> days.sortedBy { it.date }
             TimelineSortOrder.REVERSE_CHRONOLOGICAL -> days.sortedByDescending { it.date }
         }
+
+    private data class CachedEnrichedDay(
+        val signature: Map<Uuid, JournalNote>,
+        val day: TimelineDay,
+    )
+
+    private companion object {
+        const val MAX_CACHED_DAYS = 128
+    }
 }
 
 private fun List<Event>.overlapping(entries: List<JournalNote>): List<Event> {

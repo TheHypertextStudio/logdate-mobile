@@ -140,6 +140,81 @@ class HomeViewModelTest {
         }
 
     @Test
+    fun `adding a new entry keeps unchanged days loaded and preserves their ui state`() =
+        runTest {
+            val day1At = Instant.parse("2026-03-29T18:00:00Z")
+            val day2At = Instant.parse("2026-03-30T18:00:00Z")
+            val day3At = Instant.parse("2026-03-31T18:00:00Z")
+            val day1Date = day1At.toLocalDateTime(TimeZone.currentSystemDefault()).date
+            val day2Date = day2At.toLocalDateTime(TimeZone.currentSystemDefault()).date
+            val day3Date = day3At.toLocalDateTime(TimeZone.currentSystemDefault()).date
+            val initialNotes =
+                listOf(
+                    textNote("Day 2 entry", day2At),
+                    textNote("Day 1 entry", day1At),
+                )
+            val notes = FakeJournalNotesRepository(initialNotes)
+            val builderCalls = mutableMapOf<LocalDate, Int>()
+            val dayBoundarySettingsRepository = FakeDayBoundarySettingsRepository()
+            val streaming =
+                app.logdate.client.domain.timeline.GetStreamingTimelineUseCase(
+                    notesRepository = notes,
+                    getTimelineDayUseCase =
+                        TimelineDayBuilder { date, entries, events ->
+                            builderCalls[date] = (builderCalls[date] ?: 0) + 1
+                            TimelineDay(
+                                start = entries.minOf { it.creationTimestamp },
+                                end = entries.maxOf { it.creationTimestamp },
+                                tldr = "Summary for $date",
+                                date = date,
+                                events = events,
+                                entries = entries.sortedByDescending { it.creationTimestamp },
+                            )
+                        },
+                    groupNotesByDayBoundsUseCase =
+                        GroupNotesByDayBoundsUseCase(
+                            getDayBoundsUseCase =
+                                GetDayBoundsUseCase(
+                                    healthRepository = FakeHealthRepository(),
+                                    dayBoundarySettingsRepository = dayBoundarySettingsRepository,
+                                ),
+                            dayBoundarySettingsRepository = dayBoundarySettingsRepository,
+                            preferencesDataSource =
+                                object : BoundaryPreferences {
+                                    override suspend fun getPreferences() = BoundaryUserPreferences()
+                                },
+                        ),
+                    eventRepository = NoOpEventRepository,
+                )
+            val model = createViewModel(notesRepository = notes, recentFlowOverride = streaming())
+            val observed = mutableListOf<HomeTimelineUiState>()
+            val job = backgroundScope.launch { model.uiState.collect { observed += it } }
+            advanceUntilIdle()
+
+            val initialItems = model.uiState.value.items
+            val day1Before = initialItems.first { it.date == day1Date }
+            val day2Before = initialItems.first { it.date == day2Date }
+            assertEquals("Summary for $day1Date", day1Before.summary)
+            assertEquals("Summary for $day2Date", day2Before.summary)
+            observed.clear()
+
+            notes.addNote(textNote("Fresh entry today", day3At))
+            advanceUntilIdle()
+
+            assertTrue(observed.isNotEmpty())
+            assertTrue(observed.none { it.isLoading || it.items.isEmpty() }, "Timeline should never re-enter loading on new entry")
+            val latest = model.uiState.value.items
+            assertEquals(3, latest.size)
+            assertSame(day1Before, latest.first { it.date == day1Date })
+            assertSame(day2Before, latest.first { it.date == day2Date })
+            assertEquals("Summary for $day3Date", latest.first { it.date == day3Date }.summary)
+            assertEquals(1, builderCalls[day1Date])
+            assertEquals(1, builderCalls[day2Date])
+            assertEquals(1, builderCalls[day3Date])
+            job.cancel()
+        }
+
+    @Test
     fun `pending journal badges never hide locally loaded entries`() =
         runTest {
             val notes = FakeJournalNotesRepository(generateSequentialDayNotes(3))
@@ -534,6 +609,10 @@ class HomeViewModelTest {
     ) : JournalNotesRepository {
         private val notesFlow = MutableStateFlow(notes.sortedByDescending(JournalNote::creationTimestamp))
         val dayFlows = mutableMapOf<LocalDate, Flow<List<JournalNote>>>()
+
+        fun addNote(note: JournalNote) {
+            notesFlow.value = (listOf(note) + notesFlow.value).sortedByDescending(JournalNote::creationTimestamp)
+        }
 
         override fun observeNotesForDay(day: LocalDate): Flow<List<JournalNote>> =
             dayFlows[day] ?: notesFlow.map { notes ->

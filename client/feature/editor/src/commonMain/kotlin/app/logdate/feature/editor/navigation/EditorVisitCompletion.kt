@@ -10,7 +10,7 @@ fun MutableList<NavKey>.completeEditorVisit(
     val index = indexOfLast { it == saved }
     if (index < 0) return
     removeAt(index)
-    if (none { it is EntryEditorRoute }) {
+    if (none { it is EntryEditorRoute } && (size != 1 || first() != destination)) {
         clear()
         add(destination)
     }
