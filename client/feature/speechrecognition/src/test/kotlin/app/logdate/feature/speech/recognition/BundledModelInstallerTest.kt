@@ -1,5 +1,6 @@
 package app.logdate.feature.speech.recognition
 
+import app.logdate.client.media.audio.SpeechModelLoadDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -97,6 +98,23 @@ class BundledModelInstallerTest {
 
             assertFalse(File(root.parentFile, "escaped.onnx").exists())
             assertFalse(target.exists())
+        }
+
+    @Test
+    fun `extraction runs on the injected dispatcher`() =
+        runBlocking {
+            val dispatcher = SpeechModelLoadDispatcher.background().dispatcher
+            var extractionThreadName = ""
+
+            BundledModelInstaller.ensureInstalled(target, dispatcher) {
+                extractionThreadName = Thread.currentThread().name
+                ByteArrayInputStream(zip)
+            }
+
+            assertTrue(
+                extractionThreadName.startsWith("logdate-speech-model-loader"),
+                "Expected extraction on speech model loader thread, got $extractionThreadName",
+            )
         }
 
     private fun zipOf(vararg entries: Pair<String, ByteArray>): ByteArray {

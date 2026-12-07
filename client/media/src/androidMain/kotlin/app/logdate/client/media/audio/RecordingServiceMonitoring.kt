@@ -129,7 +129,9 @@ internal fun AudioRecordingService.createRecorder(
         if (options.maxDurationMs > 0) setMaxDuration(options.maxDurationMs.toInt())
         setOnInfoListener { _, what, _ -> onRecorderInfo(what) }
         setOnErrorListener { _, what, extra -> onRecorderError(what, extra) }
-        applyPreferredInputDevice(inputDeviceId)
+        if (inputDeviceId != null || AndroidAudioRouteDevices.getPreferredInputDeviceId(this@createRecorder) != null) {
+            applyPreferredInputDevice(inputDeviceId)
+        }
         addOnRoutingChangedListener(
             AudioRouting.OnRoutingChangedListener { routing ->
                 synchronized(recorderLock) {

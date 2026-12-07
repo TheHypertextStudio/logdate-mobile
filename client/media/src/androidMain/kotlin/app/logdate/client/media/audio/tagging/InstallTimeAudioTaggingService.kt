@@ -2,8 +2,10 @@ package app.logdate.client.media.audio.tagging
 
 import android.content.Context
 import app.logdate.client.media.audio.SpeechFeatureProviderLoader
+import app.logdate.client.media.audio.SpeechModelLoadDispatcher
 import app.logdate.client.media.audio.download.ModelDownloadStatus
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,9 +19,10 @@ internal class InstallTimeAudioTaggingService(
     constructor(
         context: Context,
         providerLoader: SpeechFeatureProviderLoader,
+        modelLoadDispatcher: SpeechModelLoadDispatcher = SpeechModelLoadDispatcher(Dispatchers.IO),
     ) : this(
         delegateFactory = {
-            providerLoader.load()?.createAudioTagging(context)
+            providerLoader.load()?.createAudioTagging(context, modelLoadDispatcher.dispatcher)
         },
     )
 

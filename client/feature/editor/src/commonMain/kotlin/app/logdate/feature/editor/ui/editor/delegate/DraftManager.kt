@@ -23,6 +23,7 @@ import app.logdate.shared.model.location.VisitMemoryContext
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
 /**
@@ -64,6 +65,14 @@ class DraftManager(
     suspend fun autoSave(state: EditorState): Uuid? {
         val notes = mutableListOf<JournalNote>()
         val pendingMedia = mutableListOf<PendingMediaRecord>()
+        val hasActiveRecording =
+            state.blocks.any { block ->
+                !state.isReadOnly(block.id) &&
+                    block is AudioBlockUiState &&
+                    (block.captureState as? AudioCaptureState.Recording)?.filePath != null
+            }
+        val activeOwner = if (hasActiveRecording) recordingOwner() else ""
+        val checkpointAt = Clock.System.now()
         for (block in state.blocks) {
             if (state.isReadOnly(block.id)) continue
             val position = notes.size + pendingMedia.size
@@ -71,7 +80,14 @@ class DraftManager(
                 block.toJournalNote()?.let(notes::add)
             }
             if (block is AudioBlockUiState) {
-                block.toPendingMediaRecord(position)?.let(pendingMedia::add)
+                val base = block.toPendingMediaRecord(position)
+                val record =
+                    if (base != null && block.captureState is AudioCaptureState.Recording && base.filePath != null && hasActiveRecording) {
+                        base.copy(recordingOwnerId = activeOwner, checkpointAt = checkpointAt)
+                    } else {
+                        base
+                    }
+                record?.let(pendingMedia::add)
             }
             if (block is CameraBlockUiState && block.uri == null) {
                 block.toPendingMediaRecord(position)?.let(pendingMedia::add)

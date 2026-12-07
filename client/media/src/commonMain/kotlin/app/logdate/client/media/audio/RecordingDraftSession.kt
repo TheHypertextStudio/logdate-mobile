@@ -37,11 +37,14 @@ class RecordingDraftSession(
         path: String,
     ) {
         val owner = currentOwner()
-        withTimeout(10_000) {
-            drafts.getDrafts().first { entries -> entries.any { draft -> draft.pendingMedia.any { it.blockId == blockId } } }
-        }
-        check(currentOwner() == owner) { "Recording account changed" }
-        val preparedDraft = checkNotNull(drafts.checkpointRecording(blockId, path, owner)) { "Recording has no durable draft" }
+        val preparedDraft =
+            drafts.prepareRecording(blockId, path, owner) ?: run {
+                withTimeout(10_000) {
+                    drafts.getDrafts().first { entries -> entries.any { draft -> draft.pendingMedia.any { it.blockId == blockId } } }
+                }
+                check(currentOwner() == owner) { "Recording account changed" }
+                checkNotNull(drafts.prepareRecording(blockId, path, owner)) { "Recording has no durable draft" }
+            }
         draftId = preparedDraft
         recordingBlock = blockId
         recordingOwner = owner

@@ -11,6 +11,7 @@ import app.logdate.client.data.notes.StoredMediaReferenceMigrationLauncher
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.device.crypto.IdentityKeyManager
+import app.logdate.client.domain.notes.drafts.CleanupExpiredDraftsUseCase
 import app.logdate.client.domain.recommendation.AmbientPromptTriggerContext
 import app.logdate.client.domain.reminders.ReminderSignalObserver
 import app.logdate.client.events.EventInferenceScheduler
@@ -59,6 +60,7 @@ internal class AndroidApplicationRuntime(
         isolated("Failed to start the media reference migration") {
             resolve<StoredMediaReferenceMigrationLauncher>().start()
         }
+        cleanupExpiredDraftsInBackground()
         isolated("Failed to initialize ambient prompt scheduling") { startAmbientScheduling() }
         isolated("Failed to observe reminder signals") {
             resolve<ReminderSignalObserver>().start()
@@ -144,6 +146,18 @@ internal class AndroidApplicationRuntime(
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching { resolve<IdentityKeyManager>().ensureExistingIdentityBackup() }
                 .onFailure { Napier.w("Native encryption recovery material needs attention", it) }
+        }
+    }
+
+    private fun cleanupExpiredDraftsInBackground() {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching {
+                val deleted = resolve<CleanupExpiredDraftsUseCase>()()
+                if (deleted > 0) Napier.d("Cleaned up $deleted expired draft(s)")
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+                Napier.w("Failed to clean up expired drafts", error)
+            }
         }
     }
 

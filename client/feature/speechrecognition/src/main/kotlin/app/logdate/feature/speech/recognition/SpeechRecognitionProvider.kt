@@ -5,6 +5,7 @@ import app.logdate.client.media.audio.SpeechFeatureProvider
 import app.logdate.client.media.audio.tagging.AudioTaggingService
 import app.logdate.client.media.audio.transcription.TranscriptAccumulator
 import app.logdate.client.media.audio.transcription.TranscriptionService
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -14,18 +15,24 @@ object SpeechRecognitionProvider : SpeechFeatureProvider {
     override fun createTranscription(
         context: Context,
         scope: CoroutineScope,
+        modelLoadDispatcher: CoroutineDispatcher,
     ): TranscriptionService {
+        val modelManager = SherpaOnnxModelManager(context, modelLoadDispatcher = modelLoadDispatcher)
+        val audioDecoder = AudioDecoder(context)
         val accumulator = TranscriptAccumulator()
-        val recognizerProvider = SherpaOnnxRecognizerProvider(context)
-        val vadProvider = SherpaOnnxVadProvider(context)
-        val offlineRecognizerProvider = SherpaOnnxOfflineRecognizerProvider(context)
+        val recognizerProvider = SherpaOnnxRecognizerProvider(modelManager, modelLoadDispatcher)
+        val vadProvider = SherpaOnnxVadProvider(modelManager, modelLoadDispatcher)
+        val offlineRecognizerProvider = SherpaOnnxOfflineRecognizerProvider(modelManager, modelLoadDispatcher)
         return SherpaOnnxTranscriptionService(
-            context,
-            recognizerProvider,
-            vadProvider,
-            offlineRecognizerProvider,
-            scope,
-            accumulator,
+            context = context,
+            modelManager = modelManager,
+            audioDecoder = audioDecoder,
+            recognizerProvider = recognizerProvider,
+            vadProvider = vadProvider,
+            offlineRecognizerProvider = offlineRecognizerProvider,
+            modelLoadDispatcher = modelLoadDispatcher,
+            scope = scope,
+            accumulator = accumulator,
         )
     }
 
@@ -36,8 +43,12 @@ object SpeechRecognitionProvider : SpeechFeatureProvider {
      * downloaded on demand, and [AudioTaggingService.isAvailable] reports
      * whether tagging can actually run.
      */
-    override fun createAudioTagging(context: Context): AudioTaggingService {
+    override fun createAudioTagging(
+        context: Context,
+        modelLoadDispatcher: CoroutineDispatcher,
+    ): AudioTaggingService {
+        val modelManager = SherpaOnnxModelManager(context, modelLoadDispatcher = modelLoadDispatcher)
         val decoder = AudioDecoder(context)
-        return SherpaOnnxAudioTaggingService(context, decoder)
+        return SherpaOnnxAudioTaggingService(modelManager, decoder, modelLoadDispatcher)
     }
 }

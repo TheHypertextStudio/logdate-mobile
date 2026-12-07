@@ -64,4 +64,42 @@ class RecordingDraftSessionTest {
                     .recordingOwnerId,
             )
         }
+
+    @Test
+    fun `prepare adopts an already-stamped draft without writing again`() =
+        runTest {
+            val backing = FakeLocalEntryDraftStore()
+            var saves = 0
+            val store =
+                object : LocalEntryDraftStore by backing {
+                    override suspend fun saveDraft(draft: app.logdate.client.repository.journals.EntryDraft) {
+                        saves++
+                        backing.saveDraft(draft)
+                    }
+                }
+            val repository = OfflineFirstEntryDraftRepository(store, backgroundScope)
+            val block = Uuid.random()
+            val draft =
+                repository.createDraft(
+                    Uuid.random(),
+                    emptyList(),
+                    listOf(
+                        PendingMediaRecord(
+                            blockId = block,
+                            mediaType = PendingMediaType.AUDIO,
+                            createdAt = Clock.System.now(),
+                            filePath = "/recording.m4a",
+                            recordingOwnerId = "owner",
+                            checkpointAt = Clock.System.now(),
+                        ),
+                    ),
+                )
+            val savesBeforePrepare = saves
+            val session = RecordingDraftSession(repository) { "owner" }
+
+            session.prepare(block, "/recording.m4a")
+
+            assertEquals(draft, session.draftId)
+            assertEquals(savesBeforePrepare, saves)
+        }
 }

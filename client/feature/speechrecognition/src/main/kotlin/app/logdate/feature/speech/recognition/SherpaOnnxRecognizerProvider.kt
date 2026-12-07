@@ -1,6 +1,5 @@
 package app.logdate.feature.speech.recognition
 
-import android.content.Context
 import com.k2fsa.sherpa.onnx.EndpointConfig
 import com.k2fsa.sherpa.onnx.EndpointRule
 import com.k2fsa.sherpa.onnx.FeatureConfig
@@ -13,6 +12,7 @@ import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OnlineStream
 import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,15 +21,14 @@ import kotlinx.coroutines.withContext
 /**
  * Manages the lifecycle of Sherpa-ONNX recognizer and punctuation models.
  *
- * This class owns model extraction (via [SherpaOnnxModelManager]), recognizer
- * initialization, and punctuation initialization. It exposes thin delegates
- * over [OnlineRecognizer] so callers don't need to hold direct references
- * to the native objects.
+ * This class owns recognizer and punctuation initialization using an injected
+ * [SherpaOnnxModelManager]. It exposes thin delegates over [OnlineRecognizer]
+ * so callers don't need to hold direct references to the native objects.
  */
 class SherpaOnnxRecognizerProvider(
-    private val context: Context,
+    private val modelManager: SherpaOnnxModelManager,
+    private val modelLoadDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val modelManager = SherpaOnnxModelManager(context)
     private var recognizer: OnlineRecognizer? = null
     private var punctuation: OnlinePunctuation? = null
     private val initMutex = Mutex()
@@ -39,7 +38,7 @@ class SherpaOnnxRecognizerProvider(
             if (recognizer != null) return@withLock
 
             val sttModelPath =
-                withContext(Dispatchers.IO) {
+                withContext(modelLoadDispatcher) {
                     modelManager.getModelPath()
                 } ?: throw IllegalStateException("Sherpa-ONNX STT model not available")
 
@@ -75,13 +74,13 @@ class SherpaOnnxRecognizerProvider(
                 )
 
             recognizer =
-                withContext(Dispatchers.IO) {
+                withContext(modelLoadDispatcher) {
                     OnlineRecognizer(assetManager = null, config = config)
                 }
             Napier.d("Sherpa-ONNX recognizer loaded from $sttModelPath")
 
             val punctModelPath =
-                withContext(Dispatchers.IO) {
+                withContext(modelLoadDispatcher) {
                     modelManager.getPunctuationModelPath()
                 }
             if (punctModelPath != null) {
@@ -97,7 +96,7 @@ class SherpaOnnxRecognizerProvider(
                             ),
                     )
                 punctuation =
-                    withContext(Dispatchers.IO) {
+                    withContext(modelLoadDispatcher) {
                         OnlinePunctuation(assetManager = null, config = punctConfig)
                     }
                 Napier.d("Sherpa-ONNX punctuation model loaded from $punctModelPath")

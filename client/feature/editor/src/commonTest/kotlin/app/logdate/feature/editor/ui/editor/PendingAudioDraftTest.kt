@@ -315,4 +315,37 @@ class PendingAudioDraftTest {
             assertEquals("", audio.transcription)
             assertEquals(AudioCaptureState.Stopping("/audio/legacy.m4a"), audio.captureState)
         }
+
+    @Test
+    fun `autosaving an active recording stamps owner and checkpoint on the initial write`() =
+        runTest {
+            val ownedManager =
+                DraftManager(
+                    updateEntryDraft = UpdateEntryDraftUseCase(repository),
+                    createEntryDraft = CreateEntryDraftUseCase(repository),
+                    fetchEntryDraft = FetchEntryDraftUseCase(repository),
+                    deleteEntryDraft = DeleteEntryDraftUseCase(repository, FakeJournalNotesRepository()),
+                    deleteAllDraftsUseCase = DeleteAllDraftsUseCase(repository),
+                    cleanupExpiredDraftsUseCase = CleanupExpiredDraftsUseCase(repository),
+                    recordingOwner = { "account-owner" },
+                )
+            val recording =
+                AudioBlockUiState(
+                    timestamp = recordedAt,
+                    captureState = AudioCaptureState.Recording("/audio/live.m4a"),
+                )
+
+            val id = assertNotNull(ownedManager.autoSave(EditorState(blocks = listOf(recording))))
+            val pending =
+                repository
+                    .getDraft(id)
+                    .first()
+                    .getOrThrow()
+                    .pendingMedia
+                    .single()
+
+            assertEquals("/audio/live.m4a", pending.filePath)
+            assertEquals("account-owner", pending.recordingOwnerId)
+            assertNotNull(pending.checkpointAt)
+        }
 }

@@ -161,17 +161,6 @@ class EntryEditorViewModel(
 
     init {
         viewModelScope.launch {
-            try {
-                val deleted = draftManager.cleanupExpired()
-                if (deleted > 0) {
-                    Napier.d("Cleaned up $deleted expired draft(s)")
-                }
-            } catch (e: Exception) {
-                Napier.e("Failed to clean up expired drafts: ${e.message}", e)
-            }
-        }
-
-        viewModelScope.launch {
             val defaults = contentLoader.loadDefaultJournals()
             if (defaults.isNotEmpty()) {
                 mutableEditorState.update { state ->

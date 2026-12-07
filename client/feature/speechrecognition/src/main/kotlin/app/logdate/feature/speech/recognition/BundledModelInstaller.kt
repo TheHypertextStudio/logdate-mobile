@@ -1,5 +1,6 @@
 package app.logdate.feature.speech.recognition
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,7 +22,7 @@ import kotlin.uuid.Uuid
  */
 internal object BundledModelInstaller {
     private const val COMPLETE_MARKER = ".installed"
-    private const val BUFFER_SIZE = 8192
+    private const val BUFFER_SIZE = 65536
     private val lock = Mutex()
 
     fun isInstalled(targetDir: File): Boolean = targetDir.resolve(COMPLETE_MARKER).isFile
@@ -33,12 +34,13 @@ internal object BundledModelInstaller {
      */
     suspend fun ensureInstalled(
         targetDir: File,
+        dispatcher: CoroutineDispatcher = Dispatchers.IO,
         open: () -> InputStream,
     ) {
         if (isInstalled(targetDir)) return
         lock.withLock {
             if (isInstalled(targetDir)) return
-            withContext(Dispatchers.IO) { install(targetDir, open) }
+            withContext(dispatcher) { install(targetDir, open) }
         }
     }
 

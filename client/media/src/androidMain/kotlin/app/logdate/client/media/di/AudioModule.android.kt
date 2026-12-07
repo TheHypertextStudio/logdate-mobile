@@ -13,9 +13,12 @@ import app.logdate.client.media.audio.AudioPlaybackManager
 import app.logdate.client.media.audio.AudioRecordingManager
 import app.logdate.client.media.audio.AudioStorage
 import app.logdate.client.media.audio.QuietSaveNotifier
+import app.logdate.client.media.audio.RecordingDraftLifecycle
 import app.logdate.client.media.audio.RecordingDraftSession
+import app.logdate.client.media.audio.RecordingServiceController
 import app.logdate.client.media.audio.RecordingSessionOptions
 import app.logdate.client.media.audio.SpeechFeatureProviderLoader
+import app.logdate.client.media.audio.SpeechModelLoadDispatcher
 import app.logdate.client.media.audio.tagging.AudioTaggingService
 import app.logdate.client.media.audio.tagging.InstallTimeAudioTaggingService
 import app.logdate.client.media.audio.transcription.InstallTimeTranscriptionService
@@ -26,6 +29,7 @@ import app.logdate.client.repository.account.AccountRepository
 import kotlinx.coroutines.flow.first
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 /**
@@ -34,44 +38,47 @@ import org.koin.dsl.module
 actual val audioModule: Module =
     module {
         single<AudioStorage> { AndroidAudioStorage(androidContext()) }
-        // Provide the Android implementation of AudioRecordingManager as a singleton
+        single<AudioPlaybackManager> { AndroidAudioPlaybackManager(androidContext(), get(), mediaFiles = get()) }
+        single<AudioDurationResolver> { AndroidAudioDurationResolver(androidContext(), mediaFiles = get()) }
+        single<AudioRouteRepository> { AndroidAudioRouteRepository(androidContext()) }
+        single { QuietSaveNotifier(androidContext()) }
+        single {
+            RecordingSessionOptions(
+                crashSafe = true,
+                holdWakeLock = true,
+                pauseOnInterruption = true,
+                excludeIncompleteFromBackup = true,
+            )
+        }
+        single<RecordingServiceController> { AndroidRecordingServiceController(androidContext(), get()) }
+        factory<RecordingDraftLifecycle> {
+            val accounts = get<AccountRepository>()
+            RecordingDraftSession(get()) {
+                accounts.currentAccount
+                    .first()
+                    ?.id
+                    ?.toString() ?: "anonymous"
+            }
+        }
         single<AudioRecordingManager> {
             val preferences = get<LogdatePreferencesDataSource>()
             val flags = get<FeatureFlagStore>()
-            val accounts = get<AccountRepository>()
-            val notifier = QuietSaveNotifier(androidContext())
+            val notifier = get<QuietSaveNotifier>()
             AndroidAudioRecordingManager(
                 audioStorage = get(),
                 transcriptionRepository = get(),
                 audioTaggingService = get(),
                 audioTagRepository = get(),
                 audioRouteRepository = get(),
-                serviceController =
-                    AndroidRecordingServiceController(
-                        androidContext(),
-                        RecordingSessionOptions(
-                            crashSafe = true,
-                            holdWakeLock = true,
-                            pauseOnInterruption = true,
-                            excludeIncompleteFromBackup = true,
-                        ),
-                    ),
-                draftSession =
-                    RecordingDraftSession(get()) {
-                        accounts.currentAccount
-                            .first()
-                            ?.id
-                            ?.toString() ?: "anonymous"
-                    },
+                serviceController = get(),
+                draftSession = get(),
                 quietSaveEnabled = { flags.isEnabled(FeatureFlag.QUIET_SAVE) && preferences.observeQuietSaveEnabled().first() },
-                onQuietSave = { notifier.saved(it) },
+                onQuietSave = notifier::saved,
             )
         }
-        single<AudioPlaybackManager> { AndroidAudioPlaybackManager(androidContext(), get(), mediaFiles = get()) }
-        single<AudioDurationResolver> { AndroidAudioDurationResolver(androidContext(), mediaFiles = get()) }
-        single<AudioRouteRepository> { AndroidAudioRouteRepository(androidContext()) }
 
-        single { SpeechFeatureProviderLoader() }
+        singleOf(::SpeechFeatureProviderLoader)
+        single { SpeechModelLoadDispatcher.background() }
 
         // Core on-device speech ships as an install-time feature split. The facade
         // keeps the base module independent of Sherpa-ONNX while making recording
@@ -81,6 +88,7 @@ actual val audioModule: Module =
                 context = androidContext(),
                 scope = get(),
                 providerLoader = get(),
+                modelLoadDispatcher = get(),
             )
         }
 
@@ -89,6 +97,7 @@ actual val audioModule: Module =
             InstallTimeAudioTaggingService(
                 context = androidContext(),
                 providerLoader = get(),
+                modelLoadDispatcher = get(),
             )
         }
     }

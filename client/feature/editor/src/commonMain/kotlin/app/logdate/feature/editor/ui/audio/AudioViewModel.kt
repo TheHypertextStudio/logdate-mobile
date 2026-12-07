@@ -293,7 +293,7 @@ class AudioViewModel(
             try {
                 recordingMutex.withLock {
                     if (!ownsActiveRecording()) return@launch
-                    val uri = stopRecordingInternal(publishRecording = false) ?: return@launch
+                    val uri = stopRecordingInternal(publishRecording = false, discardTranscript = true) ?: return@launch
                     previousRecording =
                         mutableUiState.value.copy(
                             recordedAudioUri = uri,

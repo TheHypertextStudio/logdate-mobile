@@ -1,6 +1,5 @@
 package app.logdate.feature.speech.recognition
 
-import android.content.Context
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
@@ -8,6 +7,7 @@ import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizerResult
 import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -29,9 +29,9 @@ import kotlinx.coroutines.withContext
  * should fall back to streaming-only transcription.
  */
 class SherpaOnnxOfflineRecognizerProvider(
-    private val context: Context,
+    private val modelManager: SherpaOnnxModelManager,
+    private val modelLoadDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val modelManager = SherpaOnnxModelManager(context)
     private var recognizer: OfflineRecognizer? = null
     private val initMutex = Mutex()
 
@@ -43,9 +43,8 @@ class SherpaOnnxOfflineRecognizerProvider(
      * Eagerly loads the Whisper recognizer into memory. Safe to call multiple times.
      * Returns false if the model is not available on device.
      *
-     * Call this as soon as the user starts recording so the model is hot by the
-     * time the recording stops, eliminating model-load latency from the
-     * refinement pipeline.
+     * Call this once the recording is underway or finishing so the model is hot by the
+     * time refinement runs without competing with recording startup.
      */
     suspend fun ensureInitialized(): Boolean =
         initMutex.withLock {
@@ -78,7 +77,7 @@ class SherpaOnnxOfflineRecognizerProvider(
                 )
 
             recognizer =
-                withContext(Dispatchers.IO) {
+                withContext(modelLoadDispatcher) {
                     OfflineRecognizer(assetManager = null, config = config)
                 }
             Napier.d("Whisper offline recognizer loaded")

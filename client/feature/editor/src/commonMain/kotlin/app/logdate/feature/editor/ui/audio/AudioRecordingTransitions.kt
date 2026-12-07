@@ -39,7 +39,10 @@ internal fun AudioViewModel.settleCancelledStart(
 }
 
 /** Must be called with [recordingMutex] held. A stop while idle is ignored. */
-internal suspend fun AudioViewModel.stopRecordingInternal(publishRecording: Boolean = true): String? {
+internal suspend fun AudioViewModel.stopRecordingInternal(
+    publishRecording: Boolean = true,
+    discardTranscript: Boolean = false,
+): String? {
     val session = mutableUiState.value
     val activeOwner = audioRecordingManager.currentRecordingTargetNoteId
     if (activeOwner != null && activeOwner != lastTargetNoteId) {
@@ -54,7 +57,12 @@ internal suspend fun AudioViewModel.stopRecordingInternal(publishRecording: Bool
     Napier.d("AudioViewModel: Stopping recording")
     var completedUri: String? = null
     try {
-        val uri = audioRecordingManager.stopRecording()
+        val uri =
+            if (discardTranscript) {
+                audioRecordingManager.stopRecordingDiscardingTranscript()
+            } else {
+                audioRecordingManager.stopRecording()
+            }
         completedUri = uri
         stopRecordingCollectors()
         val resolvedDuration =

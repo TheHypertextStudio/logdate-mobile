@@ -366,8 +366,7 @@ class AudioRecordingService : Service() {
                 mediaRecorder = recorder
                 recordingStartTime = System.currentTimeMillis()
                 isPaused = false
-                synchronized(recorderLock) { quietSaveDetector.reset() }
-                acquireSessionResources()
+                quietSaveDetector.reset()
                 mutableRecordingState.update {
                     it.copy(
                         isRecording = true,
@@ -379,6 +378,7 @@ class AudioRecordingService : Service() {
                         quietSaveTriggered = false,
                     )
                 }
+                acquireSessionResources()
                 publishInputRoute(recorder)
                 monitorRecording(requireNotNull(recordingFile))
                 Napier.d("Recording started successfully")

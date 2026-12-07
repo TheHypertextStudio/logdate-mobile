@@ -45,6 +45,13 @@ interface AudioRecordingManager {
     suspend fun stopRecording(): String?
 
     /**
+     * Stops audio recording and returns the finalized file without waiting for live transcription
+     * handoff. Used when restarting a take whose transcript is immediately discarded while the
+     * audio file is still kept as a fallback.
+     */
+    suspend fun stopRecordingDiscardingTranscript(): String? = stopRecording()
+
+    /**
      * Gets a flow of audio level values during recording (0.0 to 1.0)
      */
     fun getAudioLevelFlow(): Flow<Float>

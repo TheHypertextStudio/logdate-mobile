@@ -1,6 +1,5 @@
 package app.logdate.feature.speech.recognition
 
-import android.content.Context
 import app.logdate.client.media.audio.transcription.TranscriptAccumulator
 import app.logdate.client.media.audio.transcription.TranscriptionFailure
 import app.logdate.client.media.audio.transcription.TranscriptionResult
@@ -15,9 +14,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 internal class SherpaOnnxTranscriptProcessor(
-    private val context: Context,
+    private val audioDecoder: AudioDecoder,
     private val recognizerProvider: SherpaOnnxRecognizerProvider,
     private val offlineRecognizerProvider: SherpaOnnxOfflineRecognizerProvider,
+    private val createFileVad: () -> SherpaOnnxVadProvider,
     private val terminalizer: TranscriptionSessionTerminalizer,
 ) {
     /**
@@ -90,12 +90,12 @@ internal class SherpaOnnxTranscriptProcessor(
 
     suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult =
         withContext(Dispatchers.Default) {
-            val fileVad = SherpaOnnxVadProvider(context)
+            val fileVad = createFileVad()
             try {
                 fileVad.ensureInitialized()
                 val hasSamples =
                     try {
-                        feedFileTranscriptionAudio(AudioDecoder(context).decodeMono16kHz(audioUri), fileVad::acceptWaveform)
+                        feedFileTranscriptionAudio(audioDecoder.decodeMono16kHz(audioUri), fileVad::acceptWaveform)
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: Exception) {

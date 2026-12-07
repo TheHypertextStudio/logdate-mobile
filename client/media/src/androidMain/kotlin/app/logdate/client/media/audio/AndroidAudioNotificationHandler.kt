@@ -48,6 +48,16 @@ class AndroidAudioNotificationHandler(
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     }
 
+    private var channelRegistered = false
+
+    private fun ensureRecordingChannelRegistered() {
+        if (channelRegistered) return
+        if (notificationManager.getNotificationChannel(CHANNEL_ID) == null) {
+            LogDateNotificationRegistrar(context).registerChannel(LogDateNotificationChannelKey.AUDIO_RECORDING)
+        }
+        channelRegistered = true
+    }
+
     /**
      * Creates a PendingIntent for notification actions
      */
@@ -82,7 +92,7 @@ class AndroidAudioNotificationHandler(
         startTimeMillis: Long = Clock.System.now().toEpochMilliseconds(),
         recordedMillis: Long = 0L,
     ): Notification {
-        LogDateNotificationRegistrar(context).registerChannel(LogDateNotificationChannelKey.AUDIO_RECORDING)
+        ensureRecordingChannelRegistered()
         val titleRes =
             if (isRecording) {
                 R.string.audio_recording_notification_title
