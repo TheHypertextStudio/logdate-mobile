@@ -76,7 +76,6 @@ class AndroidAudioRouteRepository(
 
     init {
         audioManager.registerAudioDeviceCallback(deviceCallback, null)
-        refreshDevices()
     }
 
     override fun selectInputDevice(deviceId: String) {
@@ -205,8 +204,8 @@ object AndroidAudioRouteDevices {
         context: Context,
         preferredDeviceId: String?,
     ): AudioDeviceInfo? {
+        val deviceId = preferredDeviceId ?: getPreferredInputDeviceId(context) ?: return null
         val audioManager = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val deviceId = preferredDeviceId ?: getPreferredInputDeviceId(context)
         return audioManager
             .getDevices(AudioManager.GET_DEVICES_INPUTS)
             .firstOrNull {

@@ -8,6 +8,8 @@ import app.logdate.client.media.audio.download.ModelPackageInstallation
 import app.logdate.client.media.audio.download.checkedModelPackageReady
 import app.logdate.client.media.audio.download.downloadModelPackage
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import java.io.File
 
@@ -24,6 +26,7 @@ import java.io.File
 class SherpaOnnxModelManager(
     private val context: Context,
     private val availableBytes: (File) -> Long = { it.usableSpace },
+    private val modelLoadDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val sttModelDir = File(context.filesDir, STT_MODEL_DIR_NAME)
     private val punctModelDir = File(context.filesDir, PUNCT_MODEL_DIR_NAME)
@@ -176,7 +179,7 @@ class SherpaOnnxModelManager(
         targetDir: File,
     ) {
         Napier.d("Extracting model from assets/$assetName")
-        BundledModelInstaller.ensureInstalled(targetDir) { context.assets.open(assetName) }
+        BundledModelInstaller.ensureInstalled(targetDir, modelLoadDispatcher) { context.assets.open(assetName) }
         Napier.d("Model extracted to ${targetDir.absolutePath}")
     }
 

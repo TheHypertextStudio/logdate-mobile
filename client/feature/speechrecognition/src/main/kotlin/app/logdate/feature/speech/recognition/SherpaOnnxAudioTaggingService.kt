@@ -1,6 +1,5 @@
 package app.logdate.feature.speech.recognition
 
-import android.content.Context
 import app.logdate.client.media.audio.download.ModelDownloadController
 import app.logdate.client.media.audio.download.ModelDownloadStatus
 import app.logdate.client.media.audio.tagging.AudioTaggingResult
@@ -12,6 +11,7 @@ import com.k2fsa.sherpa.onnx.AudioTaggingConfig
 import com.k2fsa.sherpa.onnx.AudioTaggingModelConfig
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,10 +44,10 @@ import kotlinx.coroutines.withContext
  * transcription pipeline is for.
  */
 class SherpaOnnxAudioTaggingService(
-    private val context: Context,
+    private val modelManager: SherpaOnnxModelManager,
     private val audioDecoder: AudioDecoder,
+    private val modelLoadDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AudioTaggingService {
-    private val modelManager = SherpaOnnxModelManager(context)
     private var tagging: AudioTagging? = null
     private val initMutex = Mutex()
 
@@ -96,7 +96,7 @@ class SherpaOnnxAudioTaggingService(
                 )
 
             tagging =
-                withContext(Dispatchers.IO) {
+                withContext(modelLoadDispatcher) {
                     AudioTagging(assetManager = null, config = config)
                 }
             Napier.d("Sherpa-ONNX audio tagging loaded")

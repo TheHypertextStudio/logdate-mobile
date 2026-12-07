@@ -199,11 +199,13 @@ class OfflineFirstTranscriptionRepository(
     override suspend fun captureRecordingTranscript(
         noteId: Uuid,
         audioUri: String,
-    ): TranscriptionWorkToken =
-        mutate {
-            val row = transcriptionDao.getTranscriptionByNoteId(noteId)
-            TranscriptionWorkToken(noteId, audioUri, row?.revision ?: 0, transcriptionId = row?.id, documentJson = row?.documentJson)
-        }
+    ): TranscriptionWorkToken {
+        // Read-only ownership snapshot: avoid taking a Room write transaction or media claim
+        // fence on the recording start path; persistRecordingTranscript still validates revision
+        // and document state atomically inside mutate {}.
+        val row = transcriptionDao.getTranscriptionByNoteId(noteId)
+        return TranscriptionWorkToken(noteId, audioUri, row?.revision ?: 0, transcriptionId = row?.id, documentJson = row?.documentJson)
+    }
 
     override suspend fun persistRecordingTranscript(
         work: TranscriptionWorkToken,

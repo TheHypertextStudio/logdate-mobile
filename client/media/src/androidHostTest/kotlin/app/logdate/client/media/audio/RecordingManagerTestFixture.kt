@@ -224,6 +224,7 @@ internal class FakeTranscriptionService(
 ) : TranscriptionService {
     private val results = MutableSharedFlow<TranscriptionResult>(replay = 1)
     var warmUpCalls = 0
+    var cancelCalls = 0
     val inputRequests = mutableListOf<String?>()
 
     var inputRoutingAccepted = true
@@ -264,7 +265,9 @@ internal class FakeTranscriptionService(
         }
     }
 
-    override suspend fun cancelTranscription() = Unit
+    override suspend fun cancelTranscription() {
+        cancelCalls++
+    }
 
     override fun getSupportedLanguages(): List<String> = listOf("en-US")
 

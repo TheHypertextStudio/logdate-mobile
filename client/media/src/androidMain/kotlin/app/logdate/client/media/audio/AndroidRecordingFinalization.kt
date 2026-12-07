@@ -13,7 +13,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.uuid.Uuid
 
-internal suspend fun AndroidAudioRecordingManager.stopSessionLocked(): String? {
+internal suspend fun AndroidAudioRecordingManager.stopSessionLocked(discardTranscript: Boolean = false): String? {
     if (!recordingStateFlow.value && externallyRecordedPath == null && !serviceEnded) {
         Napier.w("Attempted to stop recording while not recording")
         return null
@@ -53,43 +53,76 @@ internal suspend fun AndroidAudioRecordingManager.stopSessionLocked(): String? {
     if (filePath == null) recordingTarget = null
 
     val noteId = sessionTargetNoteId
-    if (filePath != null && noteId != null) {
-        runAmbientTagging(filePath, noteId)
+    if (discardTranscript) {
+        discardTranscription()
+    } else {
+        if (filePath != null && noteId != null) {
+            runAmbientTagging(filePath, noteId)
+        }
+        awaitTranscriptionHandoff(launchTranscriptionFinish(filePath))
     }
-    awaitTranscriptionHandoff(launchTranscriptionFinish(filePath, noteId))
     return filePath
 }
 
+/** Detaches the active recording's transcription session so subsequent recordings start clean. */
+internal fun AndroidAudioRecordingManager.detachTranscriptionSession(): ActiveTranscriptionSession {
+    val detached = activeTranscription
+    activeTranscription = ActiveTranscriptionSession()
+    return detached
+}
+
 /**
- * Stops the live transcript on the manager's own scope. The session's state is captured
+ * Serializes transcription teardown on [AndroidAudioRecordingManager.transcriptionFinishJob] so
+ * the next recording's [startLiveTranscription] can join it before reopening the microphone.
+ */
+private fun AndroidAudioRecordingManager.enqueueTranscriptionTeardown(
+    failureMessage: String,
+    teardown: suspend () -> Unit,
+): Job {
+    val previous = transcriptionFinishJob
+    val job =
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            previous?.join()
+            try {
+                teardown()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Napier.e(failureMessage, e)
+            }
+        }
+    transcriptionFinishJob = job
+    return job
+}
+
+/**
+ * Drops live transcription when a recording is restarted so the previous take's audio
+ * capture is released in the background without refining, tagging, or saving its transcript.
+ */
+internal fun AndroidAudioRecordingManager.discardTranscription() {
+    val service = transcriptionService
+    detachTranscriptionSession().cancelOwnership()
+    transcriptionCollectorJob?.cancel()
+    transcriptionCollectorJob = null
+    enqueueTranscriptionTeardown("Transcription failed to cancel cleanly during restart") {
+        service?.cancelTranscription()
+    }
+}
+
+/**
+ * Stops the live transcript on the manager's own scope. The session's state is detached
  * before the first suspension, so a slow finish cannot read the next session's state.
  */
-internal fun AndroidAudioRecordingManager.launchTranscriptionFinish(
-    filePath: String?,
-    noteId: Uuid?,
-): Job {
+internal fun AndroidAudioRecordingManager.launchTranscriptionFinish(filePath: String?): Job {
     val finish =
         TranscriptionFinish(
             service = transcriptionService,
             filePath = filePath,
-            noteId = noteId,
-            generation = sessionGeneration,
-            transcriptSession = recordingTranscriptSession,
-            liveSessionWasHealthy = liveTranscriptionStarted && transcriptionInputRouter.health.isHealthy,
+            session = detachTranscriptionSession(),
         )
-    liveTranscriptionStarted = false
-    val previous = transcriptionFinishJob
-    return scope
-        .launch(start = CoroutineStart.UNDISPATCHED) {
-            previous?.join()
-            try {
-                finishTranscription(finish)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Napier.e("Transcription failed to stop cleanly; the recording is kept", e)
-            }
-        }.also { transcriptionFinishJob = it }
+    return enqueueTranscriptionTeardown("Transcription failed to stop cleanly; the recording is kept") {
+        finishTranscription(finish)
+    }
 }
 
 /**
@@ -144,6 +177,7 @@ internal suspend fun AndroidAudioRecordingManager.preserveCancelledRecording() {
     }
     transcriptionStartJob?.join()
     transcriptionStartJob = null
+    detachTranscriptionSession().cancelOwnership()
     try {
         if (transcriptionService?.supportsLiveTranscription == true) {
             transcriptionService?.stopLiveTranscription()
@@ -151,7 +185,6 @@ internal suspend fun AndroidAudioRecordingManager.preserveCancelledRecording() {
     } catch (e: Exception) {
         Napier.e("Error releasing transcription after a cancelled stop", e)
     }
-    liveTranscriptionStarted = false
 }
 
 /**

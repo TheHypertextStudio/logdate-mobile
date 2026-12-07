@@ -11,6 +11,7 @@ import app.logdate.client.repository.transcription.TranscriptionStatus
 import app.logdate.client.repository.transcription.TranscriptionWorkToken
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.uuid.Uuid
@@ -76,4 +77,62 @@ internal class RecordingTranscriptSession(
     var work: TranscriptionWorkToken?,
 ) {
     val mutex = Mutex()
+}
+
+/**
+ * Non-nullable handle for an in-flight recording's transcript ownership snapshot.
+ *
+ * [None] represents a session with no target note ID (e.g., Wear OS or tests); [Pending]
+ * wraps the asynchronous ownership lookup launched alongside recorder startup.
+ */
+internal sealed interface TranscriptSessionHandle {
+    fun cancel() = Unit
+
+    data object None : TranscriptSessionHandle
+
+    class Pending(
+        private val deferred: Deferred<RecordingTranscriptSession?>,
+    ) : TranscriptSessionHandle {
+        suspend fun await(): RecordingTranscriptSession? = deferred.await()
+
+        override fun cancel() = deferred.cancel()
+    }
+}
+
+/**
+ * Per-recording live-transcription state owned by [AndroidAudioRecordingManager].
+ *
+ * Grouping note identity, generation, ownership handle, input health, and live-output
+ * health on one session object means stopping, restarting, or cancelling a recording simply
+ * detaches this session instead of manually resetting loose booleans across the manager.
+ */
+internal class ActiveTranscriptionSession(
+    val noteId: Uuid? = null,
+    val generation: Long = 0L,
+    val ownership: TranscriptSessionHandle = TranscriptSessionHandle.None,
+    val inputHealth: TranscriptionInputHealth = TranscriptionInputHealth(),
+) {
+    @Volatile
+    private var liveOutputState: LiveOutputState = LiveOutputState.NotStarted
+
+    val liveSessionWasHealthy: Boolean
+        get() = liveOutputState == LiveOutputState.Healthy && inputHealth.isHealthy
+
+    fun markLiveStarted() {
+        liveOutputState = LiveOutputState.Healthy
+    }
+
+    fun markLiveDegraded() {
+        liveOutputState = LiveOutputState.Degraded
+    }
+
+    fun cancelOwnership() {
+        ownership.cancel()
+    }
+
+    private enum class LiveOutputState {
+        NotStarted,
+        Healthy,
+        Degraded,
+    }
 }

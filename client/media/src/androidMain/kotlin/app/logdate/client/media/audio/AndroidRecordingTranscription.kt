@@ -9,6 +9,7 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -26,7 +27,11 @@ internal fun AndroidAudioRecordingManager.bindTranscriptionService(service: Tran
     transcriptionWarmUpJob =
         scope.launch {
             try {
+                // Never compete with an in-flight recording start for CPU or flash I/O.
+                recordingStartingFlow.first { !it }
                 service.warmUp()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Napier.e("Transcription model warm-up failed", e)
             }
@@ -36,27 +41,27 @@ internal fun AndroidAudioRecordingManager.bindTranscriptionService(service: Tran
     // that is still mid-utterance when the editor view model goes away continues to
     // flow through here and gets persisted to the database.
     transcriptionCollectorJob?.cancel()
-    val noteId = sessionTargetNoteId
-    val transcriptSession = recordingTranscriptSession
-    val inputHealth = transcriptionInputRouter.health
+    val session = activeTranscription
     transcriptionCollectorJob =
         scope.launch {
             service.getTranscriptionFlow().collectLatest { result ->
-                onTranscriptionResult(result, noteId, inputHealth, transcriptSession)
+                onTranscriptionResult(result, session)
             }
         }
 }
 
 internal fun AndroidAudioRecordingManager.onTranscriptionResult(
     result: TranscriptionResult,
-    noteId: Uuid?,
-    inputHealth: TranscriptionInputHealth,
-    transcriptSession: RecordingTranscriptSession?,
+    session: ActiveTranscriptionSession,
 ) {
-    if (result is TranscriptionResult.Success && !inputHealth.isHealthy) return
-    if (result is TranscriptionResult.Error && result.reason == TranscriptionFailure.AudioError) inputHealth.isHealthy = false
-    if (result is TranscriptionResult.Success) scheduleTranscriptPersistence(result, noteId, transcriptSession)
-    if (noteId != sessionTargetNoteId) return
+    if (result is TranscriptionResult.Success && !session.inputHealth.isHealthy) return
+    if (result is TranscriptionResult.Error && result.reason == TranscriptionFailure.AudioError) {
+        session.inputHealth.isHealthy = false
+    }
+    if (result is TranscriptionResult.Success) {
+        scheduleTranscriptPersistence(result, session.noteId, session.ownership)
+    }
+    if (session.noteId != sessionTargetNoteId) return
     when (result) {
         is TranscriptionResult.Success -> {
             transcriptionFlow.value = result.text
@@ -66,7 +71,7 @@ internal fun AndroidAudioRecordingManager.onTranscriptionResult(
         is TranscriptionResult.Error -> {
             Napier.e("Transcription error: ${result.reason}")
             if (result.reason != TranscriptionFailure.PersistenceError) {
-                liveTranscriptionStarted = false
+                session.markLiveDegraded()
             }
             structuredTranscriptionFlow.value = result
         }
@@ -95,15 +100,13 @@ internal suspend fun AndroidAudioRecordingManager.startLiveTranscription() {
         transcriptionFinishJob?.join()
         if (transcriptionSessionInitialized) service.cancelTranscription()
         transcriptionCollectorJob?.cancelAndJoin()
-        val noteId = sessionTargetNoteId
-        val transcriptSession = recordingTranscriptSession
-        val inputHealth = transcriptionInputRouter.health
+        val session = activeTranscription
         val results = service.getTranscriptionFlow()
         val outgoingReplayCount = results.replayCache.size
         transcriptionCollectorJob =
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 results.drop(outgoingReplayCount).collectLatest { result ->
-                    onTranscriptionResult(result, noteId, inputHealth, transcriptSession)
+                    onTranscriptionResult(result, session)
                 }
             }
         transcriptionSessionInitialized = true
@@ -112,7 +115,7 @@ internal suspend fun AndroidAudioRecordingManager.startLiveTranscription() {
             updateTranscriptionInput(
                 serviceController.serviceState.value?.routedInputDeviceId ?: audioRouteRepository.requestedInputDeviceIds.first(),
             )
-            applyLiveStart(service.startLiveTranscription())
+            applyLiveStart(session, service.startLiveTranscription())
             updateTranscriptionInput(
                 serviceController.serviceState.value?.routedInputDeviceId ?: audioRouteRepository.requestedInputDeviceIds.first(),
                 verifyActiveInput = true,
@@ -126,12 +129,15 @@ internal suspend fun AndroidAudioRecordingManager.startLiveTranscription() {
     }
 }
 
-internal fun AndroidAudioRecordingManager.applyLiveStart(start: TranscriptionStartResult) {
+internal fun AndroidAudioRecordingManager.applyLiveStart(
+    session: ActiveTranscriptionSession,
+    start: TranscriptionStartResult,
+) {
     when (start) {
         TranscriptionStartResult.Started,
         TranscriptionStartResult.AlreadyRunning,
         -> {
-            liveTranscriptionStarted = true
+            session.markLiveStarted()
         }
 
         is TranscriptionStartResult.Failed -> {
@@ -144,26 +150,22 @@ internal fun AndroidAudioRecordingManager.applyLiveStart(start: TranscriptionSta
 internal class TranscriptionFinish(
     val service: TranscriptionService?,
     val filePath: String?,
-    val noteId: Uuid?,
-    val generation: Long,
-    val transcriptSession: RecordingTranscriptSession?,
-    val liveSessionWasHealthy: Boolean,
+    val session: ActiveTranscriptionSession,
 )
 
 internal suspend fun AndroidAudioRecordingManager.finishTranscription(finish: TranscriptionFinish) {
     val service = finish.service ?: return
-    val noteId = finish.noteId
-    val transcriptSession = finish.transcriptSession
+    val session = finish.session
     val stopResult =
         if (service.supportsLiveTranscription) {
             try {
                 stopLiveTranscriptionWithHandoff(service) { result ->
-                    if (finish.liveSessionWasHealthy) {
-                        if (finish.generation == sessionGeneration) {
+                    if (session.liveSessionWasHealthy) {
+                        if (session.generation == sessionGeneration) {
                             transcriptionFlow.value = result.text
                             structuredTranscriptionFlow.value = result
                         }
-                        scheduleTranscriptPersistence(result, noteId, transcriptSession)
+                        scheduleTranscriptPersistence(result, session.noteId, session.ownership)
                     }
                 }
             } catch (e: CancellationException) {
@@ -178,15 +180,15 @@ internal suspend fun AndroidAudioRecordingManager.finishTranscription(finish: Tr
 
     // File transcription is the recovery path when a live session could not start or
     // terminated with an error. A healthy live session already produced the transcript.
-    val needsFileRecovery = !finish.liveSessionWasHealthy || stopResult is TranscriptionResult.Error
+    val needsFileRecovery = !session.liveSessionWasHealthy || stopResult is TranscriptionResult.Error
     val filePath = finish.filePath
     if (needsFileRecovery && service.supportsFileTranscription && filePath != null) {
         scope.launch {
             val result = service.transcribeAudioFile(filePath)
             if (result is TranscriptionResult.Success) {
-                scheduleTranscriptPersistence(result, noteId, transcriptSession)
+                scheduleTranscriptPersistence(result, session.noteId, session.ownership)
             }
-            if (finish.generation == sessionGeneration && sessionTargetNoteId == noteId) {
+            if (session.generation == sessionGeneration && sessionTargetNoteId == session.noteId) {
                 if (result is TranscriptionResult.Success) transcriptionFlow.value = result.text
                 structuredTranscriptionFlow.value = result
             }
@@ -209,9 +211,10 @@ internal suspend fun AndroidAudioRecordingManager.finishTranscription(finish: Tr
 internal suspend fun AndroidAudioRecordingManager.persistRefinedTranscript(
     result: TranscriptionResult.Success,
     noteId: Uuid,
-    transcriptSession: RecordingTranscriptSession,
+    transcriptSession: TranscriptSessionHandle.Pending,
 ) {
-    if (!transcriptWriter.persist(result, transcriptSession)) {
+    val session = transcriptSession.await() ?: return
+    if (!transcriptWriter.persist(result, session)) {
         Napier.e("Transcript persistence exhausted retries for $noteId")
         structuredTranscriptionFlow.value = TranscriptionResult.Error(TranscriptionFailure.PersistenceError)
     }
@@ -220,9 +223,9 @@ internal suspend fun AndroidAudioRecordingManager.persistRefinedTranscript(
 internal fun AndroidAudioRecordingManager.scheduleTranscriptPersistence(
     result: TranscriptionResult.Success,
     noteId: Uuid? = sessionTargetNoteId,
-    transcriptSession: RecordingTranscriptSession? = recordingTranscriptSession,
+    transcriptSession: TranscriptSessionHandle = activeTranscription.ownership,
 ) {
-    if ((result.text.isBlank() && !result.isFinal) || noteId == null || transcriptSession == null) return
+    if ((result.text.isBlank() && !result.isFinal) || noteId == null || transcriptSession !is TranscriptSessionHandle.Pending) return
     // The active note is saved after recording stops; completed older sessions can
     // already persist while a new recording runs.
     if (recordingStateFlow.value && noteId == sessionTargetNoteId) return
@@ -242,17 +245,19 @@ internal fun AndroidAudioRecordingManager.scheduleTranscriptPersistence(
     }
 }
 
-internal suspend fun AndroidAudioRecordingManager.beginTranscriptSession(
-    noteId: Uuid?,
+internal fun AndroidAudioRecordingManager.launchTranscriptSession(
+    noteId: Uuid,
     path: String,
-): RecordingTranscriptSession? =
-    noteId?.let {
-        try {
-            transcriptWriter.begin(it, path)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Napier.e("Could not capture recording transcript ownership; file recovery remains available", e)
-            null
-        }
-    }
+): TranscriptSessionHandle.Pending =
+    TranscriptSessionHandle.Pending(
+        scope.async {
+            try {
+                transcriptWriter.begin(noteId, path)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Napier.e("Could not capture recording transcript ownership; file recovery remains available", e)
+                null
+            }
+        },
+    )

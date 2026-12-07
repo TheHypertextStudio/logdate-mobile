@@ -1,11 +1,11 @@
 package app.logdate.feature.speech.recognition
 
-import android.content.Context
 import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.SpeechSegment
 import com.k2fsa.sherpa.onnx.Vad
 import com.k2fsa.sherpa.onnx.VadModelConfig
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,9 +21,9 @@ import kotlinx.coroutines.withContext
  * Silero VAD expects audio in fixed [WINDOW_SIZE] sample chunks at [SAMPLE_RATE]Hz.
  */
 class SherpaOnnxVadProvider(
-    private val context: Context,
+    private val modelManager: SherpaOnnxModelManager,
+    private val modelLoadDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val modelManager = SherpaOnnxModelManager(context)
     private var vad: Vad? = null
     private val initMutex = Mutex()
 
@@ -32,7 +32,7 @@ class SherpaOnnxVadProvider(
             if (vad != null) return@withLock
 
             val modelPath =
-                withContext(Dispatchers.IO) {
+                withContext(modelLoadDispatcher) {
                     modelManager.getVadModelPath()
                 } ?: throw IllegalStateException("Silero VAD model not available")
 
@@ -55,7 +55,7 @@ class SherpaOnnxVadProvider(
                 )
 
             vad =
-                withContext(Dispatchers.IO) {
+                withContext(modelLoadDispatcher) {
                     Vad(assetManager = null, config = config)
                 }
             Napier.d("Silero VAD loaded")

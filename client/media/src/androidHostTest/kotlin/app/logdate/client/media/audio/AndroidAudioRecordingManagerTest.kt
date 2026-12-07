@@ -3,6 +3,8 @@ package app.logdate.client.media.audio
 import app.logdate.client.media.audio.transcription.TranscriptionFailure
 import app.logdate.client.media.audio.transcription.TranscriptionResult
 import app.logdate.client.media.audio.transcription.TranscriptionStartResult
+import app.logdate.client.repository.transcription.TranscriptionRepository
+import app.logdate.client.repository.transcription.TranscriptionWorkToken
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -473,5 +475,87 @@ internal class AndroidAudioRecordingManagerTest : RecordingManagerTestFixture() 
             assertEquals(firstNoteId, saved.first)
             assertEquals("First note's final refinement", saved.second)
             assertNull(manager.getTranscriptionFlow().first(), "An outgoing refinement must not appear in the new recording")
+        }
+
+    @Test
+    fun `start does not wait for transcript ownership capture before opening the recorder`() =
+        testScope.runTest {
+            val captureGate = CompletableDeferred<Unit>()
+            val repository =
+                object : TranscriptionRepository by FakeTranscriptionRepository() {
+                    override suspend fun captureRecordingTranscript(
+                        noteId: Uuid,
+                        audioUri: String,
+                    ): TranscriptionWorkToken {
+                        captureGate.await()
+                        return TranscriptionWorkToken(noteId, audioUri, 0)
+                    }
+                }
+            val manager = buildManager(repository = repository)
+            val noteId = Uuid.random()
+            var started: Boolean? = null
+            val job = launch { started = manager.startRecording(noteId) }
+            runCurrent()
+
+            assertEquals(1, controller.startCalls, "Recorder must start without waiting on Room transcript lookup")
+            controller.connect(RecordingServiceState(isRecording = true))
+            runCurrent()
+            job.join()
+
+            assertEquals(true, started)
+            assertTrue(manager.isRecording)
+            captureGate.complete(Unit)
+            advanceUntilIdle()
+            manager.stopRecording()
+        }
+
+    @Test
+    fun `warm-up waits until an in-flight recording start completes`() =
+        testScope.runTest {
+            val transcription = FakeTranscriptionService()
+            val manager = buildManager(transcription = null)
+            val targetGate = CompletableDeferred<Unit>()
+            val starting =
+                launch {
+                    manager.startRecording(Uuid.random()) {
+                        targetGate.await()
+                        true
+                    }
+                }
+            runCurrent()
+            assertTrue(manager.isStartingRecording)
+
+            manager.setTranscriptionService(transcription)
+            runCurrent()
+            assertEquals(0, transcription.warmUpCalls, "Warm-up must wait while recording start is in flight")
+
+            targetGate.complete(Unit)
+            runCurrent()
+            controller.connect(RecordingServiceState(isRecording = true))
+            runCurrent()
+            starting.join()
+            advanceUntilIdle()
+
+            assertEquals(1, transcription.warmUpCalls)
+            manager.stopRecording()
+        }
+
+    @Test
+    fun `stopRecordingDiscardingTranscript cancels live transcription without waiting on handoff`() =
+        testScope.runTest {
+            val stopGate = CompletableDeferred<Unit>()
+            val transcription = FakeTranscriptionService(stopGate = stopGate)
+            val manager = buildManager(transcription)
+            startAndConfirm(manager, Uuid.random())
+            controller.stopResult = "/recordings/restarted.m4a"
+
+            var path: String? = null
+            val stopper = launch { path = manager.stopRecordingDiscardingTranscript() }
+            runCurrent()
+
+            assertTrue(stopper.isCompleted, "Restart stop must not wait for a discarded take's transcription handoff")
+            assertEquals("/recordings/restarted.m4a", path)
+            advanceUntilIdle()
+            assertEquals(1, transcription.cancelCalls)
         }
 }

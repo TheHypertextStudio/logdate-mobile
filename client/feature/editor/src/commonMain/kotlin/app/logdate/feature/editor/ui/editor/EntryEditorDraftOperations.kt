@@ -82,7 +82,9 @@ internal suspend fun EntryEditorViewModel.persistAudioRecordingTargetImpl(
     val persisted =
         try {
             draftPersistenceMutex.withLock {
-                persistLatestDraftUntilStable(snapshot) != null
+                // Persist the allocated target once so the microphone can open immediately; any
+                // asynchronous journal-selection load is captured by normal autosave afterward.
+                persistDraftSnapshot(currentDraftPersistenceState(snapshot)) != null
             }
         } catch (cancellation: CancellationException) {
             throw cancellation

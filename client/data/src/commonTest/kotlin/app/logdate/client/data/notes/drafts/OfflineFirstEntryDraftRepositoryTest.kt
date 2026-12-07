@@ -116,6 +116,86 @@ class OfflineFirstEntryDraftRepositoryTest {
             assertEquals(setOf(bulk, expired), recorded.toSet())
         }
 
+    @Test
+    fun `updating a draft without changing its media does not journal reclamation candidates`() =
+        runTest(testDispatcher) {
+            val recorded = mutableListOf<String>()
+            val journal = MediaReclamationJournal { reference -> recorded += reference }
+            val local = OfflineFirstEntryDraftRepository(draftStore, CoroutineScope(testDispatcher), mediaReclamation = journal)
+            val owned = "file:///data/user/0/studio.hypertext.logdate/files/media/draft.jpg"
+            val image = createTestImageNote().copy(mediaRef = owned)
+            val draftId = local.createDraft(listOf(image))
+
+            local.updateDraft(draftId, listOf(image, createTestTextNote()))
+
+            assertTrue(recorded.isEmpty(), "Retained media must not trigger redundant reclamation writes")
+        }
+
+    @Test
+    fun `prepareRecording adopts an already-durable draft without rewriting storage or journaling reclamation`() =
+        runTest(testDispatcher) {
+            val backing = FakeLocalEntryDraftStore()
+            var saveCalls = 0
+            val countingStore =
+                object : LocalEntryDraftStore by backing {
+                    override suspend fun saveDraft(draft: EntryDraft) {
+                        saveCalls++
+                        backing.saveDraft(draft)
+                    }
+                }
+            val recorded = mutableListOf<String>()
+            val local =
+                OfflineFirstEntryDraftRepository(
+                    countingStore,
+                    CoroutineScope(testDispatcher),
+                    mediaReclamation = MediaReclamationJournal { recorded += it },
+                )
+            val blockId = Uuid.random()
+            val path = "file:///data/user/0/studio.hypertext.logdate/files/audio_notes/take.m4a"
+            val draftId =
+                local.createDraft(
+                    uid = Uuid.random(),
+                    notes = emptyList(),
+                    pendingMedia =
+                        listOf(
+                            PendingMediaRecord(
+                                blockId = blockId,
+                                mediaType = PendingMediaType.AUDIO,
+                                createdAt = Clock.System.now(),
+                                filePath = path,
+                                recordingOwnerId = "owner",
+                                checkpointAt = Clock.System.now(),
+                            ),
+                        ),
+                )
+            val savesAfterCreate = saveCalls
+
+            assertEquals(draftId, local.prepareRecording(blockId, path, "owner"))
+            assertEquals(savesAfterCreate, saveCalls, "Already-durable recording draft must be adopted without rewriting storage")
+            assertTrue(recorded.isEmpty())
+            assertNull(local.prepareRecording(blockId, path, "other-owner"))
+        }
+
+    @Test
+    fun `deleteExpiredDrafts skips store reads when no draft is expired`() =
+        runTest(testDispatcher) {
+            val backing = FakeLocalEntryDraftStore()
+            var getAllCalls = 0
+            val countingStore =
+                object : LocalEntryDraftStore by backing {
+                    override suspend fun getAllDrafts(): List<EntryDraft> {
+                        getAllCalls++
+                        return backing.getAllDrafts()
+                    }
+                }
+            val local = OfflineFirstEntryDraftRepository(countingStore, CoroutineScope(testDispatcher))
+            local.createDraft(listOf(createTestTextNote()))
+            val readsAfterInit = getAllCalls
+
+            assertEquals(0, local.deleteExpiredDrafts(maxAge = 30.days))
+            assertEquals(readsAfterInit, getAllCalls)
+        }
+
     @BeforeTest
     fun setup() {
         draftStore = FakeLocalEntryDraftStore()

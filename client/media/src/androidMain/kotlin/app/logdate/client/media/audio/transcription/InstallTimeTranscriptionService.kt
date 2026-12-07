@@ -2,10 +2,12 @@ package app.logdate.client.media.audio.transcription
 
 import android.content.Context
 import app.logdate.client.media.audio.SpeechFeatureProviderLoader
+import app.logdate.client.media.audio.SpeechModelLoadDispatcher
 import app.logdate.client.media.audio.download.ModelDownloadStatus
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,10 +34,11 @@ internal class InstallTimeTranscriptionService(
         context: Context,
         scope: CoroutineScope,
         providerLoader: SpeechFeatureProviderLoader,
+        modelLoadDispatcher: SpeechModelLoadDispatcher = SpeechModelLoadDispatcher(Dispatchers.IO),
     ) : this(
         scope = scope,
         delegateFactory = {
-            providerLoader.load()?.createTranscription(context, scope)
+            providerLoader.load()?.createTranscription(context, scope, modelLoadDispatcher.dispatcher)
         },
     )
 

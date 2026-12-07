@@ -314,6 +314,31 @@ class OfflineFirstTranscriptionRepositoryTest {
         }
 
     @Test
+    fun `captureRecordingTranscript reads without entering a write transaction`() =
+        runTest {
+            val id = Uuid.random()
+            val transactions =
+                object : app.logdate.client.sync.SyncTransactionManager {
+                    override suspend fun <T> withTransaction(block: suspend () -> T): T =
+                        error("captureRecordingTranscript must not acquire a write transaction")
+                }
+            val repository =
+                OfflineFirstTranscriptionRepository(
+                    transcriptionDao = FakeTranscriptionDao(),
+                    audioNoteDao = FakeAudioNoteDao(),
+                    transcriptionManager = FakeTranscriptionManager(true),
+                    now = { now },
+                    transactionManager = transactions,
+                )
+
+            val token = repository.captureRecordingTranscript(id, "/audio_notes/instant.m4a")
+
+            assertEquals(id, token.noteId)
+            assertEquals("/audio_notes/instant.m4a", token.audioUri)
+            assertEquals(0, token.transcriptRevision)
+        }
+
+    @Test
     fun `repository restart resumes an interrupted recent transcription once`() =
         runTest {
             val id = Uuid.random()

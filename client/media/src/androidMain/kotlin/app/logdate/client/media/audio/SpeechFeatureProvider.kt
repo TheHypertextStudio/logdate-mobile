@@ -4,7 +4,9 @@ import android.content.Context
 import app.logdate.client.media.audio.tagging.AudioTaggingService
 import app.logdate.client.media.audio.transcription.TranscriptionService
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Base-module contract implemented by the install-time speech feature.
@@ -17,9 +19,13 @@ interface SpeechFeatureProvider {
     fun createTranscription(
         context: Context,
         scope: CoroutineScope,
+        modelLoadDispatcher: CoroutineDispatcher = Dispatchers.IO,
     ): TranscriptionService
 
-    fun createAudioTagging(context: Context): AudioTaggingService
+    fun createAudioTagging(
+        context: Context,
+        modelLoadDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    ): AudioTaggingService
 }
 
 /** Loads the install-time speech feature without a direct base-to-feature dependency. */

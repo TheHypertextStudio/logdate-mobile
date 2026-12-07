@@ -30,6 +30,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlin.uuid.Uuid
 
 /**
@@ -98,15 +99,10 @@ class AndroidAudioRecordingManager(
      * window (the editor closing mid-start) must queue behind the start instead of being
      * dropped, or the recorder it is about to confirm would run with nobody to stop it.
      */
-    @Volatile
-    internal var startInFlight = false
     internal val recordingStartingFlow = MutableStateFlow(false)
 
     @Volatile
     internal var sessionGeneration = 0L
-
-    @Volatile
-    internal var liveTranscriptionStarted = false
 
     /**
      * The in-flight (or most recently finished) call to [startLiveTranscription]. Recording
@@ -143,7 +139,7 @@ class AndroidAudioRecordingManager(
     internal var transcriptionCollectorJob: Job? = null
     internal var transcriptionWarmUpJob: Job? = null
     internal val transcriptWriter = RecordingTranscriptWriter(transcriptionRepository)
-    internal var recordingTranscriptSession: RecordingTranscriptSession? = null
+    internal var activeTranscription: ActiveTranscriptionSession = ActiveTranscriptionSession()
 
     internal var quietSaveForSession = false
 
@@ -157,7 +153,7 @@ class AndroidAudioRecordingManager(
         get() = recordingStateFlow.value
 
     override val isStartingRecording: Boolean
-        get() = startInFlight
+        get() = recordingStartingFlow.value
 
     override fun getRecordingStartingFlow(): StateFlow<Boolean> = recordingStartingFlow.asStateFlow()
 
@@ -184,12 +180,10 @@ class AndroidAudioRecordingManager(
     ): Boolean =
         withContext(workDispatcher) {
             sessionMutex.withLock {
-                startInFlight = true
                 recordingStartingFlow.value = true
                 try {
                     startSessionLocked(targetNoteId, onTargetReady)
                 } finally {
-                    startInFlight = false
                     recordingStartingFlow.value = false
                 }
             }
@@ -203,33 +197,56 @@ class AndroidAudioRecordingManager(
             Napier.w("Attempted to start recording while a session is active or awaiting handoff")
             return false
         }
+        val startMark = TimeSource.Monotonic.markNow()
         sessionGeneration++
         sessionDraftId = null
         val target = prepareRecordingTarget(audioStorage, onTargetReady) ?: return false
+        val targetMs = startMark.elapsedNow().inWholeMilliseconds
         recordingTarget = target
         recordingDraftSaved = false
         sessionTargetNoteId = targetNoteId
-        recordingTranscriptSession = beginTranscriptSession(targetNoteId, target.path)
         externallyRecordedPath = null
-        liveTranscriptionStarted = false
         transcriptionInputRouter.reset()
+        activeTranscription =
+            ActiveTranscriptionSession(
+                noteId = targetNoteId,
+                generation = sessionGeneration,
+                inputHealth = transcriptionInputRouter.health,
+            )
         transcriptionFlow.value = null
         structuredTranscriptionFlow.value = null
 
         var confirmed = false
+        var draftMs = 0L
+        var serviceMs = 0L
         try {
+            val draftMark = TimeSource.Monotonic.markNow()
             if (targetNoteId != null) {
                 draftSession?.prepare(targetNoteId, target.path)
                 sessionDraftId = draftSession?.draftId
             }
+            draftMs = draftMark.elapsedNow().inWholeMilliseconds
             quietSaveTriggered = false
             serviceEnded = false
             lastCheckpointSeconds = 0
             lastCheckpointPaused = false
             quietSaveForSession = targetNoteId != null && draftSession != null && quietSaveEnabled()
             serviceController.configureQuietSave(quietSaveForSession)
+            val serviceMark = TimeSource.Monotonic.markNow()
             val started = serviceController.start(target.path, audioRouteRepository.requestedInputDeviceIds.first())
+            // Capture the transcript ownership snapshot concurrently with service startup so Room
+            // never delays opening the microphone.
+            if (started && targetNoteId != null) {
+                activeTranscription =
+                    ActiveTranscriptionSession(
+                        noteId = targetNoteId,
+                        generation = sessionGeneration,
+                        ownership = launchTranscriptSession(targetNoteId, target.path),
+                        inputHealth = transcriptionInputRouter.health,
+                    )
+            }
             confirmed = started && awaitServiceStarted() != null
+            serviceMs = serviceMark.elapsedNow().inWholeMilliseconds
         } catch (e: TimeoutCancellationException) {
             Napier.e("Timed out preparing recording session", e)
         } catch (e: CancellationException) {
@@ -238,6 +255,7 @@ class AndroidAudioRecordingManager(
             Napier.e("Could not start the recording service", e)
         } finally {
             if (!confirmed) {
+                detachTranscriptionSession().cancelOwnership()
                 try {
                     serviceController.shutdown()
                 } finally {
@@ -248,6 +266,8 @@ class AndroidAudioRecordingManager(
             }
         }
         if (!confirmed) return false
+        val totalMs = startMark.elapsedNow().inWholeMilliseconds
+        Napier.i("Audio recording started in ${totalMs}ms (target=${targetMs}ms, draft=${draftMs}ms, service=${serviceMs}ms)")
         recordingStateFlow.value = true
         observeService()
         transcriptionStartJob = scope.launch { startLiveTranscription() }
@@ -347,9 +367,13 @@ class AndroidAudioRecordingManager(
         }
     }
 
-    override suspend fun stopRecording(): String? =
+    override suspend fun stopRecording(): String? = stopRecordingInternal(discardTranscript = false)
+
+    override suspend fun stopRecordingDiscardingTranscript(): String? = stopRecordingInternal(discardTranscript = true)
+
+    private suspend fun stopRecordingInternal(discardTranscript: Boolean): String? =
         sessionMutex.withLock {
-            val filePath = withContext(workDispatcher) { stopSessionLocked() }
+            val filePath = withContext(workDispatcher) { stopSessionLocked(discardTranscript) }
             recordingTarget = null
             externallyRecordedPath = null
             filePath
@@ -392,7 +416,7 @@ class AndroidAudioRecordingManager(
                             serviceController.serviceState.value?.routedInputDeviceId
                                 ?: audioRouteRepository.requestedInputDeviceIds.first(),
                         )
-                        applyLiveStart(service.startLiveTranscription())
+                        applyLiveStart(activeTranscription, service.startLiveTranscription())
                         updateTranscriptionInput(
                             serviceController.serviceState.value?.routedInputDeviceId
                                 ?: audioRouteRepository.requestedInputDeviceIds.first(),
@@ -427,7 +451,7 @@ class AndroidAudioRecordingManager(
         // the singleton's own scope so the foreground service is released and
         // the Whisper refinement coroutine — already launched on the long-lived
         // transcription service scope — keeps running to completion.
-        if (!recordingStateFlow.value && !startInFlight && externallyRecordedPath == null && !serviceEnded) return
+        if (!recordingStateFlow.value && !recordingStartingFlow.value && externallyRecordedPath == null && !serviceEnded) return
         val requestedSession = sessionGeneration
         scope.launch {
             try {

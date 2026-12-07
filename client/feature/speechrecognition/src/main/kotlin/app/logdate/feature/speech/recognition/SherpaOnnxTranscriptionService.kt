@@ -16,6 +16,7 @@ import app.logdate.client.media.audio.transcription.TranscriptionStartResult
 import com.k2fsa.sherpa.onnx.OnlineStream
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,9 +49,12 @@ import kotlinx.coroutines.withTimeout
  */
 class SherpaOnnxTranscriptionService(
     private val context: Context,
+    private val modelManager: SherpaOnnxModelManager,
+    private val audioDecoder: AudioDecoder,
     private val recognizerProvider: SherpaOnnxRecognizerProvider,
     private val vadProvider: SherpaOnnxVadProvider,
     private val offlineRecognizerProvider: SherpaOnnxOfflineRecognizerProvider,
+    private val modelLoadDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val scope: CoroutineScope,
     private val accumulator: TranscriptAccumulator,
 ) : TranscriptionService {
@@ -58,7 +62,13 @@ class SherpaOnnxTranscriptionService(
     private val terminalizer = TranscriptionSessionTerminalizer(_transcriptionFlow::emit)
     private val audioCapture = TranscriptionAudioCapture(context)
     private val transcriptProcessor =
-        SherpaOnnxTranscriptProcessor(context, recognizerProvider, offlineRecognizerProvider, terminalizer)
+        SherpaOnnxTranscriptProcessor(
+            audioDecoder = audioDecoder,
+            recognizerProvider = recognizerProvider,
+            offlineRecognizerProvider = offlineRecognizerProvider,
+            createFileVad = { SherpaOnnxVadProvider(modelManager, modelLoadDispatcher) },
+            terminalizer = terminalizer,
+        )
     private val liveDecoder = SherpaOnnxLiveDecoder(recognizerProvider, vadProvider, accumulator, terminalizer)
 
     private var stream: OnlineStream? = null
@@ -76,10 +86,9 @@ class SherpaOnnxTranscriptionService(
     override suspend fun warmUp() {
         recognizerProvider.ensureInitialized()
         vadProvider.ensureInitialized()
-        // Refinement is optional. If the Whisper model hasn't been downloaded
-        // yet, ensureInitialized() returns false instead of throwing — the app
-        // falls back to streaming-only transcription without the user noticing.
-        offlineRecognizerProvider.ensureInitialized()
+        // Offline Whisper refinement is pre-warmed asynchronously inside startLiveTranscription()
+        // once recording is active so opening an audio entry never competes with a 4-thread
+        // offline model load.
     }
 
     override fun getTranscriptionFlow(): SharedFlow<TranscriptionResult> = _transcriptionFlow.asSharedFlow()
@@ -365,8 +374,6 @@ class SherpaOnnxTranscriptionService(
     override val supportsLiveTranscription: Boolean = true
 
     override val supportsFileTranscription: Boolean = true
-
-    private val modelManager by lazy { SherpaOnnxModelManager(context) }
 
     private val modelDownload =
         ModelDownloadController(

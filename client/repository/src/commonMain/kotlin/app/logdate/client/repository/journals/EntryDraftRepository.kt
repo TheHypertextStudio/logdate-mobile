@@ -22,6 +22,18 @@ interface EntryDraftRepository {
         return createDraft(draft.id, draft.notes, draft.pendingMedia, draft.selectedJournalIds, draft.visitContext, draft.markId)
     }
 
+    /**
+     * Ensures the draft owning [blockId] durably records [path] under [ownerId], returning its
+     * draft ID. Implementations whose in-memory state already reflects [path] and [ownerId] can
+     * adopt the draft directly without rewriting storage; otherwise this falls back to
+     * [checkpointRecording].
+     */
+    suspend fun prepareRecording(
+        blockId: Uuid,
+        path: String,
+        ownerId: String,
+    ): Uuid? = checkpointRecording(blockId, path, ownerId)
+
     suspend fun checkpointRecording(
         blockId: Uuid,
         path: String,
