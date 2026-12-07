@@ -44,4 +44,23 @@ class RecordingEditorDestinationTest {
         RecordingEditorDestination.open(stack, destination)
         assertEquals(listOf<NavKey>(destination), stack)
     }
+
+    @Test
+    fun `completing the sole editor above home pops it without clearing home`() {
+        val editor = EntryEditorRoute()
+        val backing = mutableListOf<NavKey>(Home, editor)
+        var clearCount = 0
+        val tracked =
+            object : MutableList<NavKey> by backing {
+                override fun clear() {
+                    clearCount++
+                    backing.clear()
+                }
+            }
+
+        tracked.completeEditorVisit(editor, Home)
+
+        assertEquals(listOf<NavKey>(Home), tracked)
+        assertEquals(0, clearCount)
+    }
 }

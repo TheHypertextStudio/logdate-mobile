@@ -777,6 +777,241 @@ class GetStreamingTimelineUseCaseTest {
             assertEquals(listOf(1, 2), dayCounts.await(), "Should re-emit when data changes")
         }
 
+    @Test
+    fun `adding a new entry does not re-enrich or degrade unchanged days`() =
+        runTest {
+            val day1Date = kotlinx.datetime.LocalDate(2026, 10, 26)
+            val day2Date = kotlinx.datetime.LocalDate(2026, 10, 27)
+            val day3Date = kotlinx.datetime.LocalDate(2026, 10, 28)
+            val placeName = "Houndstooth Coffee"
+            val place = NotePlace(id = Uuid.random(), name = placeName, latitude = 30.2672, longitude = -97.7431)
+            val day1Note =
+                JournalNote.Image(
+                    uid = Uuid.random(),
+                    mediaRef = "file:///coffee.jpg",
+                    caption = "Morning pour-over",
+                    creationTimestamp = Instant.parse("2026-10-26T15:00:00Z"),
+                    lastUpdated = Instant.parse("2026-10-26T15:00:00Z"),
+                    location = NoteLocation(coordinates = NoteCoordinates(30.2672, -97.7431), place = place),
+                )
+            val day2Note = createTestNote("Quiet afternoon", Instant.parse("2026-10-27T15:00:00Z"))
+            val day3Note = createTestNote("Brand new entry", Instant.parse("2026-10-28T15:00:00Z"))
+            val notesFlow = MutableStateFlow<List<JournalNote>>(listOf(day2Note, day1Note))
+            val reactiveRepo =
+                object : JournalNotesRepository by mockNotesRepository {
+                    override fun observeRecentNotes(limit: Int): Flow<List<JournalNote>> = notesFlow.map { it.take(limit) }
+
+                    override fun observeNotesInRange(
+                        start: Instant,
+                        end: Instant,
+                    ): Flow<List<JournalNote>> = notesFlow
+                }
+            val builderCalls = mutableMapOf<kotlinx.datetime.LocalDate, Int>()
+            val day3EnrichmentGate = CompletableDeferred<Unit>()
+            val countingBuilder =
+                TimelineDayBuilder { date, entries, events ->
+                    builderCalls[date] = (builderCalls[date] ?: 0) + 1
+                    if (date == day3Date) day3EnrichmentGate.await()
+                    val places =
+                        if (date == day1Date) {
+                            listOf(TimelinePlaceVisit(place.id.toString(), placeName, place.latitude, place.longitude))
+                        } else {
+                            extractPlacesVisited(entries)
+                        }
+                    val moments =
+                        inferMomentsHeuristically(entries, places).map {
+                            it.copy(label = "AI moment for $date", inferenceSource = MomentInferenceSource.AI_INFERRED)
+                        }
+                    TimelineDay(
+                        start = entries.minOf { it.creationTimestamp },
+                        end = entries.maxOf { it.creationTimestamp },
+                        tldr = "Summary for $date",
+                        date = date,
+                        events = events,
+                        placesVisited = places,
+                        moments = moments,
+                        parts = extractDayParts(entries),
+                        entries = entries.sortedByDescending { it.creationTimestamp },
+                    )
+                }
+            val streaming = GetStreamingTimelineUseCase(reactiveRepo, countingBuilder, calendarDateGrouper(), StreamingNoOpEventRepository)
+            val observed = mutableListOf<Timeline>()
+            val job = backgroundScope.launch { streaming().collect { observed += it } }
+            runCurrent()
+
+            assertEquals(1, builderCalls[day1Date])
+            assertEquals(1, builderCalls[day2Date])
+            val beforeAddIndex = observed.size
+
+            // Add a brand-new entry on day 3 while day 3's enrichment is still pending.
+            notesFlow.value = listOf(day3Note, day2Note, day1Note)
+            runCurrent()
+
+            val emissionsWhileDay3Pending = observed.drop(beforeAddIndex)
+            assertTrue(emissionsWhileDay3Pending.isNotEmpty(), "Expected immediate emission for the new entry")
+            emissionsWhileDay3Pending.forEach { timeline ->
+                val retainedDay1 = timeline.days.first { it.date == day1Date }
+                assertEquals("Summary for $day1Date", retainedDay1.tldr)
+                assertEquals(placeName, retainedDay1.placesVisited.single().name)
+                assertEquals("AI moment for $day1Date", retainedDay1.moments.single().label)
+                val retainedDay2 = timeline.days.first { it.date == day2Date }
+                assertEquals("Summary for $day2Date", retainedDay2.tldr)
+                assertEquals("AI moment for $day2Date", retainedDay2.moments.single().label)
+            }
+
+            // Finish day 3's enrichment; unchanged days must not have been re-built.
+            day3EnrichmentGate.complete(Unit)
+            runCurrent()
+
+            assertEquals(1, builderCalls[day1Date], "Unchanged day 1 should not be re-enriched")
+            assertEquals(1, builderCalls[day2Date], "Unchanged day 2 should not be re-enriched")
+            assertEquals(1, builderCalls[day3Date], "New day 3 should be enriched once")
+            val enrichedDay3 = observed.last().days.first { it.date == day3Date }
+            assertEquals("Summary for $day3Date", enrichedDay3.tldr)
+            job.cancel()
+        }
+
+    @Test
+    fun `resubscribing with provisional empty places and captions reuses cached unchanged days`() =
+        runTest {
+            val day1Date = kotlinx.datetime.LocalDate(2026, 10, 26)
+            val day2Date = kotlinx.datetime.LocalDate(2026, 10, 27)
+            val coordinates = NoteCoordinates(30.2672, -97.7431)
+            val placeName = "Houndstooth Coffee"
+            val place = NotePlace(id = Uuid.random(), name = placeName, latitude = 30.2672, longitude = -97.7431)
+            val enrichedPhoto =
+                JournalNote.Image(
+                    uid = Uuid.random(),
+                    mediaRef = "file:///coffee.jpg",
+                    caption = "Morning pour-over",
+                    creationTimestamp = Instant.parse("2026-10-26T15:00:00Z"),
+                    lastUpdated = Instant.parse("2026-10-26T15:00:00Z"),
+                    location = NoteLocation(coordinates = coordinates, place = place),
+                )
+            val provisionalPhoto =
+                enrichedPhoto.copy(
+                    caption = "",
+                    location = NoteLocation(coordinates = coordinates, place = null),
+                )
+            val newNote = createTestNote("New entry", Instant.parse("2026-10-27T15:00:00Z"))
+            var subscriptions = 0
+            val fullNotes = MutableStateFlow<List<JournalNote>>(listOf(enrichedPhoto))
+            val repo =
+                object : JournalNotesRepository by mockNotesRepository {
+                    override fun observeRecentNotes(limit: Int): Flow<List<JournalNote>> =
+                        flow {
+                            subscriptions++
+                            if (subscriptions == 1) {
+                                emit(listOf(enrichedPhoto))
+                            } else {
+                                // Simulate JournalNoteQueries.observeRecentNotes .onStart empty place/caption wave
+                                emit(listOf(newNote, provisionalPhoto))
+                                emit(listOf(newNote, enrichedPhoto))
+                            }
+                            awaitCancellation()
+                        }
+
+                    override fun observeNotesInRange(
+                        start: Instant,
+                        end: Instant,
+                    ): Flow<List<JournalNote>> = fullNotes
+                }
+            val builderCalls = mutableMapOf<kotlinx.datetime.LocalDate, Int>()
+            val countingBuilder =
+                TimelineDayBuilder { date, entries, events ->
+                    builderCalls[date] = (builderCalls[date] ?: 0) + 1
+                    val places =
+                        if (date == day1Date) {
+                            listOf(TimelinePlaceVisit(place.id.toString(), placeName, place.latitude, place.longitude))
+                        } else {
+                            extractPlacesVisited(entries)
+                        }
+                    val moments =
+                        inferMomentsHeuristically(entries, places).map {
+                            it.copy(label = "AI moment for $date", inferenceSource = MomentInferenceSource.AI_INFERRED)
+                        }
+                    TimelineDay(
+                        start = entries.minOf { it.creationTimestamp },
+                        end = entries.maxOf { it.creationTimestamp },
+                        tldr = "Summary for $date",
+                        date = date,
+                        events = events,
+                        placesVisited = places,
+                        moments = moments,
+                        parts = extractDayParts(entries),
+                        entries = entries.sortedByDescending { it.creationTimestamp },
+                    )
+                }
+            val streaming = GetStreamingTimelineUseCase(repo, countingBuilder, calendarDateGrouper(), StreamingNoOpEventRepository)
+
+            val firstJob = backgroundScope.launch { streaming().collect {} }
+            runCurrent()
+            assertEquals(1, builderCalls[day1Date])
+            firstJob.cancel()
+
+            // Return from editor after leaving Home long enough for subscription teardown.
+            fullNotes.value = listOf(newNote, enrichedPhoto)
+            val afterReturn = mutableListOf<Timeline>()
+            val secondJob = backgroundScope.launch { streaming().collect { afterReturn += it } }
+            runCurrent()
+
+            assertTrue(afterReturn.isNotEmpty())
+            afterReturn.forEach { timeline ->
+                val day1 = timeline.days.first { it.date == day1Date }
+                assertEquals("Summary for $day1Date", day1.tldr)
+                assertEquals(placeName, day1.placesVisited.single().name)
+                assertEquals("AI moment for $day1Date", day1.moments.single().label)
+            }
+            assertEquals(1, builderCalls[day1Date], "Unchanged day 1 should stay cached across resubscriptions")
+            assertEquals(1, builderCalls[day2Date], "Only the newly added day should enrich")
+            secondJob.cancel()
+        }
+
+    @Test
+    fun `editing a note re-enriches only the modified day`() =
+        runTest {
+            val day1Date = kotlinx.datetime.LocalDate(2026, 10, 26)
+            val day2Date = kotlinx.datetime.LocalDate(2026, 10, 27)
+            val day1Note = createTestNote("Unchanged day", Instant.parse("2026-10-26T15:00:00Z"))
+            val day2Note = createTestNote("Original text", Instant.parse("2026-10-27T15:00:00Z"))
+            val notesFlow = MutableStateFlow<List<JournalNote>>(listOf(day2Note, day1Note))
+            val repo =
+                object : JournalNotesRepository by mockNotesRepository {
+                    override fun observeRecentNotes(limit: Int): Flow<List<JournalNote>> = notesFlow
+
+                    override fun observeNotesInRange(
+                        start: Instant,
+                        end: Instant,
+                    ): Flow<List<JournalNote>> = notesFlow
+                }
+            val builderCalls = mutableMapOf<kotlinx.datetime.LocalDate, Int>()
+            val countingBuilder =
+                TimelineDayBuilder { date, entries, events ->
+                    builderCalls[date] = (builderCalls[date] ?: 0) + 1
+                    TimelineDay(
+                        start = entries.minOf { it.creationTimestamp },
+                        end = entries.maxOf { it.creationTimestamp },
+                        tldr = entries.filterIsInstance<JournalNote.Text>().joinToString(" ") { it.content },
+                        date = date,
+                        events = events,
+                        entries = entries.sortedByDescending { it.creationTimestamp },
+                    )
+                }
+            val streaming = GetStreamingTimelineUseCase(repo, countingBuilder, calendarDateGrouper(), StreamingNoOpEventRepository)
+            val observed = mutableListOf<Timeline>()
+            val job = backgroundScope.launch { streaming().collect { observed += it } }
+            runCurrent()
+
+            notesFlow.value = listOf(day2Note.copy(content = "Edited text"), day1Note)
+            runCurrent()
+
+            assertEquals(1, builderCalls[day1Date], "Unchanged day 1 should not be re-enriched")
+            assertEquals(2, builderCalls[day2Date], "Modified day 2 should be re-enriched")
+            val updatedDay2 = observed.last().days.first { it.date == day2Date }
+            assertEquals("Edited text", updatedDay2.tldr)
+            job.cancel()
+        }
+
     private fun createTestNote(
         content: String,
         timestamp: Instant,
