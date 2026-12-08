@@ -63,6 +63,24 @@ class DraftManager(
      * @return The draft ID if a draft was created or updated, null if skipped.
      */
     suspend fun autoSave(state: EditorState): Uuid? {
+        val (notes, pendingMedia) = collectDraftContent(state)
+
+        if (
+            notes.isEmpty() &&
+            pendingMedia.isEmpty() &&
+            !state.hasJournalSelectionChanges &&
+            state.draftState == DraftState.None
+        ) {
+            Napier.d("Skip autosave: no editable content")
+            return null
+        }
+
+        val draftId = writeDraft(state, notes, pendingMedia)
+        Napier.d("Auto-saved draft: $draftId (${notes.size} notes, ${pendingMedia.size} pending)")
+        return draftId
+    }
+
+    private suspend fun collectDraftContent(state: EditorState): Pair<List<JournalNote>, List<PendingMediaRecord>> {
         val notes = mutableListOf<JournalNote>()
         val pendingMedia = mutableListOf<PendingMediaRecord>()
         val hasActiveRecording =
@@ -93,52 +111,44 @@ class DraftManager(
                 block.toPendingMediaRecord(position)?.let(pendingMedia::add)
             }
         }
+        return notes to pendingMedia
+    }
 
-        if (
-            notes.isEmpty() &&
-            pendingMedia.isEmpty() &&
-            !state.hasJournalSelectionChanges &&
-            state.draftState == DraftState.None
-        ) {
-            Napier.d("Skip autosave: no editable content")
-            return null
-        }
-
-        val draftId =
-            when (val draft = state.draftState) {
-                is DraftState.Active -> {
-                    updateEntryDraft(
-                        draftId = draft.id,
-                        content = notes,
-                        pendingMedia = pendingMedia,
-                        selectedJournalIds = state.selectedJournalIds,
-                        visitContext = state.visitContext,
-                        markId = state.markId,
-                        editBase = state.entryEditBase,
-                    )
-                    pendingDraftId = null
-                    draft.id
-                }
-
-                DraftState.None -> {
-                    val candidateId = pendingDraftId ?: Uuid.random().also { pendingDraftId = it }
-                    createEntryDraft(
-                        draftId = candidateId,
-                        notes = notes,
-                        pendingMedia = pendingMedia,
-                        selectedJournalIds = state.selectedJournalIds,
-                        visitContext = state.visitContext,
-                        markId = state.markId,
-                        editBase = state.entryEditBase,
-                    ).also {
-                        pendingDraftId = null
-                    }
-                }
+    private suspend fun writeDraft(
+        state: EditorState,
+        notes: List<JournalNote>,
+        pendingMedia: List<PendingMediaRecord>,
+    ): Uuid =
+        when (val draft = state.draftState) {
+            is DraftState.Active -> {
+                updateEntryDraft(
+                    draftId = draft.id,
+                    content = notes,
+                    pendingMedia = pendingMedia,
+                    selectedJournalIds = state.selectedJournalIds,
+                    visitContext = state.visitContext,
+                    markId = state.markId,
+                    editBase = state.entryEditBase,
+                )
+                pendingDraftId = null
+                draft.id
             }
 
-        Napier.d("Auto-saved draft: $draftId (${notes.size} notes, ${pendingMedia.size} pending)")
-        return draftId
-    }
+            DraftState.None -> {
+                val candidateId = pendingDraftId ?: Uuid.random().also { pendingDraftId = it }
+                createEntryDraft(
+                    draftId = candidateId,
+                    notes = notes,
+                    pendingMedia = pendingMedia,
+                    selectedJournalIds = state.selectedJournalIds,
+                    visitContext = state.visitContext,
+                    markId = state.markId,
+                    editBase = state.entryEditBase,
+                ).also {
+                    pendingDraftId = null
+                }
+            }
+        }
 
     /**
      * Loads a draft by ID and converts its notes and pending media to UI blocks.
