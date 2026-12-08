@@ -7,9 +7,11 @@ import app.logdate.wear.v2.phone.PhoneLink
 import app.logdate.wear.v2.phone.PhoneLinkRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -40,7 +42,7 @@ class WearOnboardingViewModelTest {
     @Test
     fun `connected phone offers its setup destination`() =
         runTest {
-            coEvery { phoneLinks.current() } returns PhoneLink.Connected("phone-1", "Pixel")
+            every { phoneLinks.observe() } returns flowOf(PhoneLink.Connected("phone-1", "Pixel"))
             coEvery { phoneHandoff.open(any(), any()) } returns HandoffResult.SENT
 
             val viewModel = WearOnboardingViewModel(phoneLinks, phoneHandoff)
@@ -56,7 +58,7 @@ class WearOnboardingViewModelTest {
     @Test
     fun `missing phone app offers its Play listing`() =
         runTest {
-            coEvery { phoneLinks.current() } returns PhoneLink.AppMissing("phone-1")
+            every { phoneLinks.observe() } returns flowOf(PhoneLink.AppMissing("phone-1"))
             coEvery { phoneHandoff.openAppListing("phone-1") } returns HandoffResult.SENT
 
             val viewModel = WearOnboardingViewModel(phoneLinks, phoneHandoff)
@@ -70,7 +72,8 @@ class WearOnboardingViewModelTest {
     @Test
     fun `disconnected phone can be checked again without opening a link`() =
         runTest {
-            coEvery { phoneLinks.current() } returnsMany listOf(PhoneLink.NotConnected, PhoneLink.Connected("phone-1", "Pixel"))
+            every { phoneLinks.observe() } returnsMany
+                listOf(flowOf(PhoneLink.NotConnected), flowOf(PhoneLink.Connected("phone-1", "Pixel")))
 
             val viewModel = WearOnboardingViewModel(phoneLinks, phoneHandoff)
             assertEquals(PhoneCheckState.NotConnected, viewModel.phoneCheckState.value)
@@ -84,7 +87,7 @@ class WearOnboardingViewModelTest {
     @Test
     fun `unsupported phone remains an optional watch-only path`() =
         runTest {
-            coEvery { phoneLinks.current() } returns PhoneLink.Unsupported
+            every { phoneLinks.observe() } returns flowOf(PhoneLink.Unsupported)
             val viewModel = WearOnboardingViewModel(phoneLinks, phoneHandoff)
             assertEquals(PhoneCheckState.Unsupported, viewModel.phoneCheckState.value)
         }

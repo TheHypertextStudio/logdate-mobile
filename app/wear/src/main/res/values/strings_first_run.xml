@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_first_run_welcome_title">Welcome to LogDate</string>
+    <string name="wear_first_run_welcome_body">Record moments from your wrist. They are saved on this watch.</string>
+    <string name="wear_first_run_start">Start</string>
+    <string name="wear_first_run_not_now">Not now</string>
+    <string name="wear_first_run_try_again">Try again</string>
+    <string name="wear_first_run_done">Done</string>
+    <string name="wear_first_run_continue">Continue</string>
+
+    <string name="wear_first_run_looking_title">Looking for your phone</string>
+    <string name="wear_first_run_looking_body">Keep your phone nearby.</string>
+    <string name="wear_first_run_looking_button">Looking</string>
+
+    <string name="wear_first_run_linking_title">Linking to your phone</string>
+    <string name="wear_first_run_linking_body">Keep your phone nearby with LogDate open.</string>
+    <string name="wear_first_run_linking_button">Linking</string>
+
+    <string name="wear_first_run_linked_title">Watch linked</string>
+    <string name="wear_first_run_linked_body">This watch is linked to your phone.</string>
+    <string name="wear_first_run_linked_returning_body">Your LogDate account is on this watch.</string>
+
+    <string name="wear_first_run_get_app_title">Get LogDate on your phone</string>
+    <string name="wear_first_run_get_app_body">Install LogDate on your phone. This watch connects when it is ready.</string>
+    <string name="wear_first_run_get_app_button">Open on phone</string>
+
+    <string name="wear_first_run_installing_title">Installing on your phone</string>
+    <string name="wear_first_run_installing_body">Open LogDate on your phone to finish. This watch continues on its own.</string>
+    <string name="wear_first_run_installing_button">Waiting for phone</string>
+
+    <string name="wear_first_run_get_app_failed_title">Could not open the listing</string>
+    <string name="wear_first_run_get_app_failed_body">Search for LogDate in the Play Store on your phone.</string>
+
+    <string name="wear_first_run_bluetooth_title">Turn on Bluetooth</string>
+    <string name="wear_first_run_bluetooth_body">Turn on Bluetooth on this watch. It connects once Bluetooth is on.</string>
+    <string name="wear_first_run_bluetooth_button">Waiting for Bluetooth</string>
+
+    <string name="wear_first_run_not_found_title">Phone not found</string>
+    <string name="wear_first_run_not_found_body">Keep your phone nearby with Bluetooth on, then try again.</string>
+
+    <string name="wear_first_run_link_failed_title">Link did not finish</string>
+    <string name="wear_first_run_link_failed_body">Open LogDate on your phone, then try again.</string>
+
+    <string name="wear_first_run_unsupported_title">Phone not supported</string>
+    <string name="wear_first_run_unsupported_body">Link this watch to an Android phone with LogDate to sync moments. Recording still works here.</string>
+</resources>

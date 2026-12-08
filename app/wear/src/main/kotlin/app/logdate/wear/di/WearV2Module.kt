@@ -77,6 +77,9 @@ import app.logdate.wear.v2.capture.CaptureSheetViewModel
 import app.logdate.wear.v2.continuity.WatchPlaybackHandoff
 import app.logdate.wear.v2.continuity.WatchPlaybackReceiver
 import app.logdate.wear.v2.continuity.WatchRecordingContinuity
+import app.logdate.wear.v2.firstrun.FirstRunStore
+import app.logdate.wear.v2.firstrun.FirstRunViewModel
+import app.logdate.wear.v2.firstrun.SharedPreferencesFirstRunStore
 import app.logdate.wear.v2.flow.FlowViewModel
 import app.logdate.wear.v2.haptics.HapticsPreferenceStore
 import app.logdate.wear.v2.haptics.SharedPreferencesHapticsPreferenceStore
@@ -277,6 +280,16 @@ val wearV2Module =
             )
         }
         viewModel { FlowViewModel(dayClock = get(), notesRepository = get()) }
+        single<FirstRunStore> { SharedPreferencesFirstRunStore(get<Context>()) }
+        viewModel {
+            val handoff = get<PhoneHandoff>()
+            FirstRunViewModel(
+                phone = get<PhoneLinkRepository>().observe(),
+                link = get<app.logdate.wear.sync.v2.link.WatchLinkStore>().observe(),
+                openAppListing = { nodeId -> handoff.openAppListing(nodeId) },
+                store = get(),
+            )
+        }
         viewModel {
             val peers = get<WatchDeliveryPeer>()
             val members = get<WindowMembershipStore>()
