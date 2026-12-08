@@ -2,6 +2,7 @@ package app.logdate.ui.motion
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -40,6 +41,21 @@ object PresenceArrangement {
     ): Arrangement.Vertical = GrowingGap(space, null, alignment)
 }
 
+/**
+ * Counts finished [Presence] animations. [GrowingGap] reads it while it arranges, so each finished animation
+ * runs one more layout of every spaced row and column, which is when a thin child gets its whole gap back.
+ */
+internal object PresenceSettles {
+    private val generation = mutableIntStateOf(0)
+
+    fun settled() {
+        generation.intValue += 1
+    }
+
+    /** Read during layout so the layout runs again when an animation ends. */
+    fun observe(): Int = generation.intValue
+}
+
 private data class GrowingGap(
     val space: Dp,
     val horizontalAlignment: Alignment.Horizontal?,
@@ -75,6 +91,7 @@ private data class GrowingGap(
         layoutDirection: LayoutDirection,
         outPositions: IntArray,
     ) {
+        PresenceSettles.observe()
         if (sizes.isEmpty()) return
         val gapPx = space.roundToPx()
         val reversed = layoutDirection == LayoutDirection.Rtl
@@ -98,6 +115,7 @@ private data class GrowingGap(
         sizes: IntArray,
         outPositions: IntArray,
     ) {
+        PresenceSettles.observe()
         if (sizes.isEmpty()) return
         val gapPx = space.roundToPx()
         place(sizes, fills(sizes, gapPx), gapPx, outPositions)
