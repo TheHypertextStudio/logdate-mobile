@@ -137,8 +137,12 @@ class OnboardingViewModel(
     val progressSnapshot: StateFlow<OnboardingProgressSnapshot> =
         combine(baseProgressSnapshot, watchRollout, watchSetup.connection()) { base, enabled, connection ->
             base.copy(
+                // With Bluetooth off the phone can't tell whether there is a watch at all, so onboarding doesn't offer one.
                 watchAvailable =
-                    enabled && connection != WatchConnectionState.Loading && connection != WatchConnectionState.NoPairedWatch,
+                    enabled &&
+                        connection != WatchConnectionState.Loading &&
+                        connection != WatchConnectionState.NoPairedWatch &&
+                        connection != WatchConnectionState.BluetoothOff,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, baseProgressSnapshot.value)
 
