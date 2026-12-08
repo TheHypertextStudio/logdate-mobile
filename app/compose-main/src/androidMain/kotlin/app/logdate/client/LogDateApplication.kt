@@ -26,6 +26,8 @@ import app.logdate.di.logDateWorkManagerConfiguration
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,6 +41,8 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.context.GlobalContext
 import kotlin.time.Duration.Companion.minutes
 
+private const val DEVICE_WORK_FIRST_FRAME_TIMEOUT_MS = 1_500L
+
 /**
  * Application class for the LogDate Android app.
  *
@@ -50,14 +54,23 @@ class LogDateApplication :
     Configuration.Provider,
     SingletonImageLoader.Factory {
     private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val firstFrameRendered = CompletableDeferred<Unit>()
     private var dependenciesInitialized = false
 
     internal val startup =
-        ApplicationStartup(startupScope, startDeviceWork = ::startBackgroundWork) {
+        ApplicationStartup(
+            startupScope,
+            startDeviceWork = ::startBackgroundWork,
+            awaitDeviceWorkGate = { withTimeoutOrNull(DEVICE_WORK_FIRST_FRAME_TIMEOUT_MS) { firstFrameRendered.await() } },
+        ) {
             awaitAndroidUserUnlock()
             withContext(Dispatchers.Main.immediate) { initializeUnlockedApplication() }
             openJournalStorage()
         }
+
+    internal fun notifyFirstFrameRendered() {
+        firstFrameRendered.complete(Unit)
+    }
 
     /**
      * Lets WorkManager set itself up the moment it is first needed. Android can start this process
@@ -82,17 +95,16 @@ class LogDateApplication :
         observeNativeRestoreDeliveryCompletions(startupScope, nativeRestoreDeliveryCompletions(), startup) {
             resumeRetainedJournalReconciliation(this@LogDateApplication)
         }
-        startupScope.launch(Dispatchers.Main.immediate) {
+        startup.start()
+        startupScope.launch(Dispatchers.IO) {
             awaitAndroidUserUnlock()
-            val cleanup =
-                runCatching {
-                    withContext(Dispatchers.IO) {
-                        discardAbandonedNativeIosTransfer(this@LogDateApplication)
-                    }
-                }
-            cleanup.exceptionOrNull()?.let { if (it is kotlinx.coroutines.CancellationException) throw it }
-            initializeUnlockedApplication()
-            cleanup.onFailure { Napier.w("Native transfer cleanup remains pending", it) }
+            try {
+                discardAbandonedNativeIosTransfer(this@LogDateApplication)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Napier.w("Native transfer cleanup remains pending", error)
+            }
         }
     }
 

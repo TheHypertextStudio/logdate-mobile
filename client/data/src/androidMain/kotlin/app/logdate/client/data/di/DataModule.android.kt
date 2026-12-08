@@ -18,6 +18,7 @@ import app.logdate.client.data.location.RoomHistoryRecordStore
 import app.logdate.client.data.maintenance.DataIntegrityService
 import app.logdate.client.data.media.OfflineIndexedMediaRepository
 import app.logdate.client.data.moments.OfflineFirstMarkedMomentRepository
+import app.logdate.client.data.notes.AutomaticTranscriptionStartup
 import app.logdate.client.data.notes.DatabaseNotePlaceResolver
 import app.logdate.client.data.notes.NativeMediaQuarantine
 import app.logdate.client.data.notes.NotePlaceResolver
@@ -210,6 +211,7 @@ actual val dataModule: Module =
                         get<app.logdate.client.database.LogDateDatabase>().downloadInboxDao(),
                     ),
                 retainedMedia = { getOrNull<SyncConflictStore>()?.retainedMediaReferences().orEmpty() },
+                automaticTranscriptionStartup = AutomaticTranscriptionStartup.DEFERRED,
             )
         }
         single {
@@ -414,9 +416,7 @@ actual val dataModule: Module =
                 searchDao = get(),
                 preferencesDataSource = get(),
                 externalScope = get(),
-            ).also { manager ->
-                manager.ensureStarted()
-            }
+            )
         }
         single<SearchRepository> {
             AndroidPlatformSearchRepository(

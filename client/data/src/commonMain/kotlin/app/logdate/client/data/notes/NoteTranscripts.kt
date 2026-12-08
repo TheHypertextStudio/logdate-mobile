@@ -1,6 +1,7 @@
 package app.logdate.client.data.notes
 
 import app.logdate.client.repository.journals.JournalNote
+import app.logdate.client.repository.transcription.TranscriptionData
 import app.logdate.client.repository.transcription.TranscriptionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -15,11 +16,16 @@ internal fun Flow<List<JournalNote>>.withTranscripts(
         repository.observeAllTranscriptions().let { flow ->
             if (waitForInitialTranscripts) flow else flow.onStart { emit(emptyList()) }
         }
-    return combine(transcripts) { notes, transcripts ->
-        val documents = transcripts.associate { it.noteId to it.transcriptDocument }
-        notes.map { note ->
-            if (note is JournalNote.Audio) note.copy(transcript = documents[note.uid] ?: note.transcript) else note
-        }
+    return combine(transcripts) { notes, transcriptRows ->
+        notes.applyTranscripts(transcriptRows)
+    }
+}
+
+internal fun List<JournalNote>.applyTranscripts(transcripts: List<TranscriptionData>): List<JournalNote> {
+    if (transcripts.isEmpty()) return this
+    val documents = transcripts.associate { it.noteId to it.transcriptDocument }
+    return map { note ->
+        if (note is JournalNote.Audio) note.copy(transcript = documents[note.uid] ?: note.transcript) else note
     }
 }
 

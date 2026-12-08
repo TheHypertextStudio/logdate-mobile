@@ -63,3 +63,18 @@ fun resolveNavBootstrapAction(
         NavBootstrapAction.None
     }
 }
+
+/**
+ * Picks the initial back stack root so returning, unlocked launches without a pending route
+ * render [HomeRoute] on the first composition instead of flashing [BaseRoute].
+ */
+fun initialNavRoot(
+    isOnboarded: Boolean,
+    requiresUnlock: Boolean,
+    pendingNavKey: NavKey? = null,
+): NavKey =
+    if (isOnboarded && !requiresUnlock && pendingNavKey == null) {
+        HomeRoute
+    } else {
+        BaseRoute
+    }

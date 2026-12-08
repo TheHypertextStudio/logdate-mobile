@@ -82,6 +82,12 @@ interface TranscriptionDao {
     @Query("SELECT * FROM transcriptions")
     fun observeAllTranscriptions(): Flow<List<TranscriptionEntity>>
 
+    /**
+     * Observes transcriptions for the given [noteIds].
+     */
+    @Query("SELECT * FROM transcriptions WHERE noteId IN (:noteIds)")
+    fun observeTranscriptionsByNoteIds(noteIds: List<Uuid>): Flow<List<TranscriptionEntity>>
+
     @Query("SELECT * FROM transcriptions")
     suspend fun getAllTranscriptions(): List<TranscriptionEntity>
 

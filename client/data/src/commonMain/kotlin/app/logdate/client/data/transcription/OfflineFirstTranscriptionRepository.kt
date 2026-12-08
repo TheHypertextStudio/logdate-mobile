@@ -30,6 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -142,6 +143,23 @@ class OfflineFirstTranscriptionRepository(
 
     override fun observeAllTranscriptions(): Flow<List<TranscriptionData>> =
         transcriptionDao.observeAllTranscriptions().map { rows -> rows.map { it.toTranscriptionData() } }
+
+    override fun observeTranscriptions(noteIds: Set<Uuid>): Flow<List<TranscriptionData>> =
+        when {
+            noteIds.isEmpty() -> {
+                flowOf(emptyList())
+            }
+
+            noteIds.size > QUERY_BATCH_SIZE -> {
+                observeAllTranscriptions().map { rows -> rows.filter { it.noteId in noteIds } }
+            }
+
+            else -> {
+                transcriptionDao.observeTranscriptionsByNoteIds(noteIds.toList()).map { rows ->
+                    rows.map { it.toTranscriptionData() }
+                }
+            }
+        }
 
     override suspend fun requestTranscription(noteId: Uuid): Boolean =
         requestTranscription(noteId, resumeActive = false, priority = TranscriptionPriority.FOREGROUND, explicitRequest = true)
@@ -483,3 +501,6 @@ class OfflineFirstTranscriptionRepository(
             false
         }
 }
+
+/** Stays well under SQLite's bound-parameter limit for `IN (...)` lookups. */
+private const val QUERY_BATCH_SIZE = 500

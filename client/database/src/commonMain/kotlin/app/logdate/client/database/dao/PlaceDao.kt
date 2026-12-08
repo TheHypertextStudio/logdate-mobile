@@ -29,6 +29,9 @@ interface PlaceDao {
     @Query("SELECT * FROM places WHERE id = :id AND deleted_at IS NULL")
     fun observeById(id: Uuid): Flow<PlaceEntity?>
 
+    @Query("SELECT * FROM places WHERE id IN (:ids) AND deleted_at IS NULL")
+    fun observeByIds(ids: List<Uuid>): Flow<List<PlaceEntity>>
+
     @Query("SELECT * FROM places WHERE deleted_at IS NULL ORDER BY last_updated DESC")
     fun observeAll(): Flow<List<PlaceEntity>>
 

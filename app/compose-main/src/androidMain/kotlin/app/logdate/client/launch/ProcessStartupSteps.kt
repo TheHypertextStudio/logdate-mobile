@@ -5,7 +5,6 @@ import android.content.pm.ApplicationInfo
 import app.logdate.client.CrashlyticsAntilog
 import app.logdate.client.LogcatAntilog
 import app.logdate.client.data.notes.NativeMediaQuarantine
-import app.logdate.client.data.search.AndroidPlatformSearchIndexManager
 import app.logdate.client.database.LogDateDatabase
 import app.logdate.client.device.restore.PostRestoreDetector
 import app.logdate.client.restore.NativeMediaQuarantineScheduler
@@ -44,8 +43,7 @@ internal fun Application.initializeLoggingAndKoin() {
 
 /**
  * Opens the encrypted journal database, after first moving recordings that finished while the app was
- * stopped into place, then settles media a native restore left in quarantine and starts the Android
- * search index. Needs Koin.
+ * stopped into place, then settles media a native restore left in quarantine. Needs Koin.
  */
 internal suspend fun Application.openJournalStorage() {
     recoverCompletedRecordingFiles(filesDir)
@@ -58,6 +56,5 @@ internal suspend fun Application.openJournalStorage() {
         detector::acknowledgeMediaQuarantine,
         { NativeMediaQuarantineScheduler.enqueue(this, it) },
     )
-    koin.get<AndroidPlatformSearchIndexManager>()
     Napier.i("Encrypted storage ready", tag = APP_STARTUP_TAG)
 }

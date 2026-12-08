@@ -45,6 +45,11 @@ class PassphraseBackupStore(
             listOfNotNull(readKey(backupFile()), readKey(pendingFile()))
         }
 
+    fun matchesCommittedBackup(passphrase: ByteArray): Boolean =
+        synchronized(backupLock) {
+            !pendingFile().exists() && readKey(backupFile())?.contentEquals(passphrase) == true
+        }
+
     private fun readKey(file: File): ByteArray? =
         runCatching {
             if (!file.exists()) return null

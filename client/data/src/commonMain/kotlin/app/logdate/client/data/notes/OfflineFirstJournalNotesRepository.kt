@@ -44,6 +44,14 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
+ * Controls when [OfflineFirstJournalNotesRepository] starts automatic audio transcription recovery.
+ */
+enum class AutomaticTranscriptionStartup {
+    ON_INIT,
+    DEFERRED,
+}
+
+/**
  * Local-first implementation of [JournalNotesRepository], [ExportableJournalContentRepository],
  * and [SyncableJournalNotesRepository] backed by the Room note and journal-content DAOs.
  *
@@ -74,6 +82,7 @@ import kotlin.uuid.Uuid
  * @property mediaReclamation Records owned media candidates before note deletion commits.
  * @property retainedMedia Returns media references held by retained conflict edits.
  * @property mediaClaimFence Serializes note media creation and reclamation against concurrent cleanup.
+ * @param automaticTranscriptionStartup Controls whether automatic audio transcription starts on init or waits for deferred startup.
  */
 class OfflineFirstJournalNotesRepository(
     private val textNoteDao: TextNoteDao,
@@ -99,11 +108,14 @@ class OfflineFirstJournalNotesRepository(
     private val mediaReclamation: MediaReclamationJournal = MediaReclamationJournal.None,
     private val retainedMedia: suspend () -> Set<String> = { emptySet() },
     private val mediaClaimFence: MediaClaimFence = MediaClaimFence.Disabled,
+    automaticTranscriptionStartup: AutomaticTranscriptionStartup = AutomaticTranscriptionStartup.ON_INIT,
 ) : JournalNotesRepository,
     ExportableJournalContentRepository,
     SyncableJournalNotesRepository {
     init {
-        transcriptionRepository?.startAutomaticTranscriptions(syncScope)
+        if (automaticTranscriptionStartup == AutomaticTranscriptionStartup.ON_INIT) {
+            transcriptionRepository?.startAutomaticTranscriptions(syncScope)
+        }
     }
 
     private val queries =
@@ -120,7 +132,8 @@ class OfflineFirstJournalNotesRepository(
 
     private val mediaIndexer = JournalNoteMediaIndexer(mediaManager, indexedMediaRepository)
 
-    override val allNotesObserved: Flow<List<JournalNote>> = queries.allNotesObserved
+    override val allNotesObserved: Flow<List<JournalNote>>
+        get() = queries.allNotesObserved
 
     override fun observeNotesInJournal(journalId: Uuid): Flow<List<JournalNote>> = queries.observeNotesInJournal(journalId)
 

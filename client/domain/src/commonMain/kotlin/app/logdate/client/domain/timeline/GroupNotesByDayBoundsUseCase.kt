@@ -1,6 +1,7 @@
 package app.logdate.client.domain.timeline
 
 import app.logdate.client.domain.dayboundary.DayBoundarySettingsRepository
+import app.logdate.client.health.DayBoundsResolution
 import app.logdate.client.health.model.DayBounds
 import app.logdate.client.health.util.LogdatePreferencesDataSource
 import app.logdate.client.repository.journals.JournalNote
@@ -40,21 +41,29 @@ class GroupNotesByDayBoundsUseCase(
     suspend operator fun invoke(
         notes: List<JournalNote>,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
+        resolution: DayBoundsResolution = DayBoundsResolution.LOCAL_AND_REMOTE,
     ): Map<LocalDate, List<JournalNote>> {
         if (notes.isEmpty()) return emptyMap()
 
         val settings = dayBoundarySettingsRepository.getSettings()
-        val hasExplicitDayStartHour = preferencesDataSource.getPreferences().dayStartHour != null
-        if (!settings.sleepBasedBoundariesEnabled && !hasExplicitDayStartHour) {
+        val preferences = preferencesDataSource.getPreferences()
+        if (!settings.sleepBasedBoundariesEnabled && preferences.dayStartHour == null) {
             return notes.groupBy { it.creationTimestamp.toLocalDateTime(timeZone).date }
         }
 
-        return groupWithDayBounds(notes, timeZone)
+        return groupWithDayBounds(
+            notes = notes,
+            timeZone = timeZone,
+            sleepBasedBoundariesEnabled = settings.sleepBasedBoundariesEnabled,
+            resolution = resolution,
+        )
     }
 
     private suspend fun groupWithDayBounds(
         notes: List<JournalNote>,
         timeZone: TimeZone,
+        sleepBasedBoundariesEnabled: Boolean,
+        resolution: DayBoundsResolution,
     ): Map<LocalDate, List<JournalNote>> {
         val calendarDates =
             notes
@@ -69,12 +78,16 @@ class GroupNotesByDayBoundsUseCase(
                     add(date.minus(1, DateTimeUnit.DAY))
                     add(date)
                 }
-            }.sorted()
+            }
 
-        val boundsByDate = mutableMapOf<LocalDate, DayBounds>()
-        for (date in datesToFetch) {
-            getDayBoundsUseCase(date, timeZone).getOrNull()?.let { boundsByDate[date] = it }
-        }
+        val boundsByDate =
+            getDayBoundsUseCase
+                .forDates(
+                    dates = datesToFetch,
+                    timeZone = timeZone,
+                    sleepBasedBoundariesEnabled = sleepBasedBoundariesEnabled,
+                    resolution = resolution,
+                ).getOrDefault(emptyMap())
 
         if (boundsByDate.isEmpty()) {
             return notes.groupBy { it.creationTimestamp.toLocalDateTime(timeZone).date }

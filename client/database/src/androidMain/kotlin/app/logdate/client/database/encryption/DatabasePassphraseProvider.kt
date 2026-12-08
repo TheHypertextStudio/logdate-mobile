@@ -31,19 +31,7 @@ class DatabasePassphraseProvider(
     private val hasExistingDatabase: () -> Boolean = { false },
 ) {
     suspend fun getPassphraseCandidates(): List<ByteArray> {
-        val primary =
-            try {
-                secureStorage.getString(storageKey())
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                Napier.w("Primary database key could not be read; trying portable recovery material")
-                null
-            }
-        val primaryKey =
-            primary?.let { encoded ->
-                runCatching { Base64.decode(encoded) }.getOrNull()?.takeIf { it.size == KEY_LENGTH_BYTES }
-            }
+        val primaryKey = readValidPrimaryKey()
         val candidates =
             (listOfNotNull(primaryKey) + backupStore.readCandidates())
                 .filter { it.size == KEY_LENGTH_BYTES }
@@ -63,8 +51,27 @@ class DatabasePassphraseProvider(
     /** Persist only a key that SQLCipher has already accepted for the retained database. */
     suspend fun confirmOpenedDatabasePassphrase(passphrase: ByteArray) {
         require(passphrase.size == KEY_LENGTH_BYTES) { "Database passphrase has an invalid length" }
-        backupStore.write(passphrase)
-        secureStorage.putString(storageKey(), Base64.encode(passphrase))
+        if (!backupStore.matchesCommittedBackup(passphrase)) {
+            backupStore.write(passphrase)
+        }
+        if (readValidPrimaryKey()?.contentEquals(passphrase) != true) {
+            secureStorage.putString(storageKey(), Base64.encode(passphrase))
+        }
+    }
+
+    private suspend fun readValidPrimaryKey(): ByteArray? {
+        val primary =
+            try {
+                secureStorage.getString(storageKey())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                Napier.w("Primary database key could not be read; trying portable recovery material")
+                null
+            }
+        return primary?.let { encoded ->
+            runCatching { Base64.decode(encoded) }.getOrNull()?.takeIf { it.size == KEY_LENGTH_BYTES }
+        }
     }
 
     private companion object {

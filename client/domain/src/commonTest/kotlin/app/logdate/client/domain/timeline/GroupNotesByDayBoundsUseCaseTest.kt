@@ -2,12 +2,21 @@
 
 package app.logdate.client.domain.timeline
 
+import app.logdate.client.health.DayBoundsResolution
+import app.logdate.client.health.HealthDataAvailability
+import app.logdate.client.health.LocalFirstHealthRepository
 import app.logdate.client.health.model.DayBounds
+import app.logdate.client.health.model.SleepSession
+import app.logdate.client.health.model.TimeOfDay
 import app.logdate.client.repository.journals.JournalNote
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -345,6 +354,70 @@ class GroupNotesByDayBoundsUseCaseTest {
             assertEquals(1, result.values.single().size, "The single note must be in that day")
         }
 
+    @Test
+    fun `local only resolution groups immediately without remote sleep fetch`() =
+        runTest {
+            val march14 = LocalDate(2025, 3, 14)
+            val march15 = LocalDate(2025, 3, 15)
+            val settingsRepo = FakeDayBoundarySettingsRepository(sleepEnabled = true)
+            val healthRepo =
+                RecordingHealthRepository(
+                    suspendOnRemote = true,
+                    boundsByDate =
+                        mapOf(
+                            march14 to DayBounds(localInstant(2025, 3, 14, 7, 0), localInstant(2025, 3, 15, 2, 0)),
+                            march15 to DayBounds(localInstant(2025, 3, 15, 7, 0), localInstant(2025, 3, 16, 2, 0)),
+                        ),
+                )
+            val useCase =
+                GroupNotesByDayBoundsUseCase(
+                    GetDayBoundsUseCase(healthRepo, settingsRepo),
+                    settingsRepo,
+                    FakeBoundaryPreferences(),
+                )
+            val lateNightNote = textNote("Late night", localInstant(2025, 3, 15, 1, 30))
+            val morningNote = textNote("Morning", localInstant(2025, 3, 15, 10, 0))
+
+            val result =
+                useCase(
+                    notes = listOf(lateNightNote, morningNote),
+                    timeZone = timezone,
+                    resolution = DayBoundsResolution.LOCAL_ONLY,
+                )
+
+            assertEquals(0, healthRepo.singleDateCalls)
+            assertEquals(listOf(DayBoundsResolution.LOCAL_ONLY), healthRepo.batchResolutions)
+            assertEquals(listOf(lateNightNote), result[march14])
+            assertEquals(listOf(morningNote), result[march15])
+        }
+
+    @Test
+    fun `batch grouping calls getDayBoundsForDates once instead of per date`() =
+        runTest {
+            val settingsRepo = FakeDayBoundarySettingsRepository(sleepEnabled = true)
+            val healthRepo = RecordingHealthRepository()
+            val useCase =
+                GroupNotesByDayBoundsUseCase(
+                    GetDayBoundsUseCase(healthRepo, settingsRepo),
+                    settingsRepo,
+                    FakeBoundaryPreferences(),
+                )
+            val notes =
+                (11..15).map { day ->
+                    textNote("Entry $day", localInstant(2025, 3, day, 12, 0))
+                }
+
+            val result = useCase(notes, timezone)
+
+            assertEquals(0, healthRepo.singleDateCalls)
+            assertEquals(1, healthRepo.batchDateSets.size)
+            assertEquals(
+                (10..15).map { LocalDate(2025, 3, it) }.toSet(),
+                healthRepo.batchDateSets.single(),
+            )
+            assertEquals(notes.size, result.values.sumOf { it.size })
+        }
+
     // --- Helpers ---
 
     private fun localInstant(
@@ -377,5 +450,71 @@ class GroupNotesByDayBoundsUseCaseTest {
             settingsRepo,
             FakeBoundaryPreferences(dayStartHour),
         )
+    }
+
+    private class RecordingHealthRepository(
+        private val suspendOnRemote: Boolean = false,
+        private val boundsByDate: Map<LocalDate, DayBounds> = emptyMap(),
+    ) : LocalFirstHealthRepository {
+        var singleDateCalls = 0
+        val batchDateSets = mutableListOf<Set<LocalDate>>()
+        val batchResolutions = mutableListOf<DayBoundsResolution>()
+
+        override suspend fun getHealthDataAvailability(): HealthDataAvailability = HealthDataAvailability.AVAILABLE
+
+        override suspend fun isHealthDataAvailable(): Boolean = true
+
+        override suspend fun getAvailableDataTypes(): List<String> = emptyList()
+
+        override suspend fun hasSleepPermissions(): Boolean = true
+
+        override suspend fun requestSleepPermissions(): Boolean = true
+
+        override suspend fun getSleepSessions(
+            start: Instant,
+            end: Instant,
+        ): List<SleepSession> = emptyList()
+
+        override suspend fun getAverageWakeUpTime(
+            timeZone: TimeZone,
+            days: Int,
+        ): TimeOfDay? = null
+
+        override suspend fun getAverageSleepTime(
+            timeZone: TimeZone,
+            days: Int,
+        ): TimeOfDay? = null
+
+        override suspend fun getDayBoundsForDate(
+            date: LocalDate,
+            timeZone: TimeZone,
+            sleepBasedBoundariesEnabled: Boolean,
+        ): DayBounds {
+            singleDateCalls++
+            return defaultBounds(date, timeZone)
+        }
+
+        override suspend fun getDayBoundsForDates(
+            dates: Set<LocalDate>,
+            timeZone: TimeZone,
+            sleepBasedBoundariesEnabled: Boolean,
+            resolution: DayBoundsResolution,
+        ): Map<LocalDate, DayBounds> {
+            batchDateSets.add(dates)
+            batchResolutions.add(resolution)
+            if (suspendOnRemote && resolution == DayBoundsResolution.LOCAL_AND_REMOTE) {
+                awaitCancellation()
+            }
+            return dates.associateWith { date -> boundsByDate[date] ?: defaultBounds(date, timeZone) }
+        }
+
+        private fun defaultBounds(
+            date: LocalDate,
+            timeZone: TimeZone,
+        ): DayBounds =
+            DayBounds(
+                start = LocalDateTime(date, LocalTime(4, 0)).toInstant(timeZone),
+                end = LocalDateTime(date.plus(1, DateTimeUnit.DAY), LocalTime(4, 0)).toInstant(timeZone),
+            )
     }
 }

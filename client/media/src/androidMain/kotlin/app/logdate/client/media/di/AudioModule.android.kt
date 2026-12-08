@@ -83,7 +83,7 @@ actual val audioModule: Module =
         // Core on-device speech ships as an install-time feature split. The facade
         // keeps the base module independent of Sherpa-ONNX while making recording
         // treat transcription as an always-present product capability.
-        single<TranscriptionService>(createdAtStart = true) {
+        single<TranscriptionService> {
             InstallTimeTranscriptionService(
                 context = androidContext(),
                 scope = get(),
@@ -93,7 +93,7 @@ actual val audioModule: Module =
         }
 
         // CED remains an optional model download inside the installed speech feature.
-        single<AudioTaggingService>(createdAtStart = true) {
+        single<AudioTaggingService> {
             InstallTimeAudioTaggingService(
                 context = androidContext(),
                 providerLoader = get(),

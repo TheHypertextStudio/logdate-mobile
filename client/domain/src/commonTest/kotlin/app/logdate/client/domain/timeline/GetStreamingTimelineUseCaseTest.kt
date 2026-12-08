@@ -1,6 +1,12 @@
 package app.logdate.client.domain.timeline
 
 import app.logdate.client.domain.entities.ExtractPeopleUseCase
+import app.logdate.client.health.DayBoundsResolution
+import app.logdate.client.health.HealthDataAvailability
+import app.logdate.client.health.LocalFirstHealthRepository
+import app.logdate.client.health.model.DayBounds
+import app.logdate.client.health.model.SleepSession
+import app.logdate.client.health.model.TimeOfDay
 import app.logdate.client.intelligence.AIError
 import app.logdate.client.intelligence.AIResult
 import app.logdate.client.intelligence.EntrySummarizer
@@ -46,6 +52,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -1012,6 +1025,79 @@ class GetStreamingTimelineUseCaseTest {
             job.cancel()
         }
 
+    @Test
+    fun `basic timeline emits immediately when remote day bounds suspend forever`() =
+        runTest {
+            val note = createTestNote("Saved entry", Instant.parse("2025-01-15T12:00:00Z"))
+            mockNotesRepository.recentNotes = listOf(note)
+            mockNotesRepository.allNotes = listOf(note)
+            val healthRepo = GatedDayBoundsHealthRepository(suspendRemote = true)
+            val settingsRepo = FakeDayBoundarySettingsRepository(sleepEnabled = true)
+            val grouper =
+                GroupNotesByDayBoundsUseCase(
+                    getDayBoundsUseCase = GetDayBoundsUseCase(healthRepo, settingsRepo),
+                    dayBoundarySettingsRepository = settingsRepo,
+                    preferencesDataSource = FakeBoundaryPreferences(),
+                )
+            val streaming =
+                GetStreamingTimelineUseCase(
+                    notesRepository = mockNotesRepository,
+                    getTimelineDayUseCase = buildTimelineDayUseCase(),
+                    groupNotesByDayBoundsUseCase = grouper,
+                    eventRepository = StreamingNoOpEventRepository,
+                )
+            val observed = mutableListOf<Timeline>()
+            val job = backgroundScope.launch { streaming().collect { observed += it } }
+
+            runCurrent()
+
+            assertEquals(1, observed.size)
+            val day =
+                observed
+                    .single()
+                    .days
+                    .single()
+            assertEquals(note.uid, day.entries.single().uid)
+            assertEquals("", day.tldr)
+            assertEquals(
+                listOf(DayBoundsResolution.LOCAL_ONLY, DayBoundsResolution.LOCAL_AND_REMOTE),
+                healthRepo.resolutions,
+            )
+            job.cancel()
+        }
+
+    @Test
+    fun `enriched timeline skips fallback grouping when all recent dates are covered`() =
+        runTest {
+            val note = createTestNote("Covered entry", Instant.parse("2025-01-15T12:00:00Z"))
+            mockNotesRepository.recentNotes = listOf(note)
+            mockNotesRepository.allNotes = listOf(note)
+            val healthRepo = GatedDayBoundsHealthRepository(suspendRemote = false)
+            val settingsRepo = FakeDayBoundarySettingsRepository(sleepEnabled = true)
+            val grouper =
+                GroupNotesByDayBoundsUseCase(
+                    getDayBoundsUseCase = GetDayBoundsUseCase(healthRepo, settingsRepo),
+                    dayBoundarySettingsRepository = settingsRepo,
+                    preferencesDataSource = FakeBoundaryPreferences(),
+                )
+            val streaming =
+                GetStreamingTimelineUseCase(
+                    notesRepository = mockNotesRepository,
+                    getTimelineDayUseCase = buildTimelineDayUseCase(),
+                    groupNotesByDayBoundsUseCase = grouper,
+                    eventRepository = StreamingNoOpEventRepository,
+                )
+
+            val emissions = streaming().take(2).toList()
+
+            assertEquals("", emissions[0].days.single().tldr)
+            assertEquals("Test summary", emissions[1].days.single().tldr)
+            assertEquals(
+                listOf(DayBoundsResolution.LOCAL_ONLY, DayBoundsResolution.LOCAL_AND_REMOTE),
+                healthRepo.resolutions,
+            )
+        }
+
     private fun createTestNote(
         content: String,
         timestamp: Instant,
@@ -1242,5 +1328,60 @@ class GetStreamingTimelineUseCaseTest {
             eventId: Uuid,
             noteId: Uuid,
         ): Result<Unit> = Result.success(Unit)
+    }
+
+    private class GatedDayBoundsHealthRepository(
+        private val suspendRemote: Boolean,
+    ) : LocalFirstHealthRepository {
+        val resolutions = mutableListOf<DayBoundsResolution>()
+
+        override suspend fun getHealthDataAvailability(): HealthDataAvailability = HealthDataAvailability.AVAILABLE
+
+        override suspend fun isHealthDataAvailable(): Boolean = true
+
+        override suspend fun getAvailableDataTypes(): List<String> = emptyList()
+
+        override suspend fun hasSleepPermissions(): Boolean = true
+
+        override suspend fun requestSleepPermissions(): Boolean = true
+
+        override suspend fun getSleepSessions(
+            start: Instant,
+            end: Instant,
+        ): List<SleepSession> = emptyList()
+
+        override suspend fun getAverageWakeUpTime(
+            timeZone: TimeZone,
+            days: Int,
+        ): TimeOfDay? = null
+
+        override suspend fun getAverageSleepTime(
+            timeZone: TimeZone,
+            days: Int,
+        ): TimeOfDay? = null
+
+        override suspend fun getDayBoundsForDate(
+            date: LocalDate,
+            timeZone: TimeZone,
+            sleepBasedBoundariesEnabled: Boolean,
+        ): DayBounds = error("Expected batched getDayBoundsForDates call")
+
+        override suspend fun getDayBoundsForDates(
+            dates: Set<LocalDate>,
+            timeZone: TimeZone,
+            sleepBasedBoundariesEnabled: Boolean,
+            resolution: DayBoundsResolution,
+        ): Map<LocalDate, DayBounds> {
+            resolutions.add(resolution)
+            if (suspendRemote && resolution == DayBoundsResolution.LOCAL_AND_REMOTE) {
+                awaitCancellation()
+            }
+            return dates.associateWith { date ->
+                DayBounds(
+                    start = LocalDateTime(date, LocalTime(4, 0)).toInstant(timeZone),
+                    end = LocalDateTime(date.plus(1, DateTimeUnit.DAY), LocalTime(4, 0)).toInstant(timeZone),
+                )
+            }
+        }
     }
 }

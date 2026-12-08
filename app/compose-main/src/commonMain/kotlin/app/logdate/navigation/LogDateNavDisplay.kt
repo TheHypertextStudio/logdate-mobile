@@ -170,7 +170,15 @@ fun LogDateNavDisplay(
         .collectAsState(initial = false)
     val cloudPlansEnabled by remember(workspaceFlags) { workspaceFlags.observe(FeatureFlag.CLOUD_PLANS) }
         .collectAsState(initial = FeatureFlag.CLOUD_PLANS.defaultEnabled)
-    val backStack = rememberNavBackStack(appNavSavedStateConfiguration, BaseRoute)
+    val backStack =
+        rememberNavBackStack(
+            appNavSavedStateConfiguration,
+            initialNavRoot(
+                isOnboarded = appUiState.isOnboarded,
+                requiresUnlock = appUiState.requiresUnlock,
+                pendingNavKey = pendingNavKey,
+            ),
+        )
     val placesEnabled by rememberPlacesBetaNavigation(workspaceFlags, backStack, appUiState.isOnboarded, appUiState.requiresUnlock)
 
     NavBootstrapEffect(

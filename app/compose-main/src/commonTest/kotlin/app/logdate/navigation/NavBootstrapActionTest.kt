@@ -186,4 +186,49 @@ class NavBootstrapActionTest {
             ),
         )
     }
+
+    @Test
+    fun `initial nav root opens home when onboarded, unlocked, and no destination is pending`() {
+        assertEquals(
+            HomeRoute,
+            initialNavRoot(
+                isOnboarded = true,
+                requiresUnlock = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `initial nav root holds base route when app requires unlock`() {
+        assertEquals(
+            BaseRoute,
+            initialNavRoot(
+                isOnboarded = true,
+                requiresUnlock = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `initial nav root holds base route when user is not onboarded`() {
+        assertEquals(
+            BaseRoute,
+            initialNavRoot(
+                isOnboarded = false,
+                requiresUnlock = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `initial nav root holds base route when a launch destination is pending`() {
+        assertEquals(
+            BaseRoute,
+            initialNavRoot(
+                isOnboarded = true,
+                requiresUnlock = false,
+                pendingNavKey = DataSettingsRoute,
+            ),
+        )
+    }
 }

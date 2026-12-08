@@ -1,5 +1,6 @@
 package app.logdate.client.domain.timeline
 
+import app.logdate.client.health.DayBoundsResolution
 import app.logdate.client.repository.events.EventRepository
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
@@ -156,7 +157,7 @@ class GetStreamingTimelineUseCase(
         sortOrder: TimelineSortOrder,
         events: List<Event>,
     ): Timeline {
-        val notesByDay = groupNotesByDayBoundsUseCase(notes)
+        val notesByDay = groupNotesByDayBoundsUseCase(notes, resolution = DayBoundsResolution.LOCAL_ONLY)
         val cachedSnapshot = cacheMutex.withLock { enrichedDays.toMap() }
         val basicDays =
             notesByDay.map { (date, entries) ->
@@ -216,7 +217,12 @@ class GetStreamingTimelineUseCase(
                 note.creationTimestamp.toLocalDateTime(timeZone).date in windowDates
             }
         val allNotesByDay = groupNotesByDayBoundsUseCase(relevantNotes)
-        val fallbackByDay = groupNotesByDayBoundsUseCase(fallbackNotes)
+        val fallbackByDay =
+            if (recentDates.any { it !in allNotesByDay }) {
+                groupNotesByDayBoundsUseCase(fallbackNotes)
+            } else {
+                emptyMap()
+            }
 
         val days =
             recentDates.mapNotNull { date ->

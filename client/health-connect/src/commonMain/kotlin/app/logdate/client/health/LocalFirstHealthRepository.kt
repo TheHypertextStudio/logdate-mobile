@@ -85,4 +85,48 @@ interface LocalFirstHealthRepository : HealthDataRepository {
         timeZone: TimeZone,
         sleepBasedBoundariesEnabled: Boolean = true,
     ): DayBounds
+
+    /**
+     * Determines the semantic day bounds for a batch of [dates].
+     *
+     * Implementations can query a single union window across [dates] instead of issuing
+     * per-date queries. When [resolution] is [DayBoundsResolution.LOCAL_ONLY], only cached
+     * sleep data and local preferences are consulted without hitting remote health APIs.
+     *
+     * @param dates The calendar dates to resolve bounds for
+     * @param timeZone The user's current time zone
+     * @param sleepBasedBoundariesEnabled Whether sleep-based boundaries are enabled
+     * @param resolution Controls whether remote health data may be queried on cache misses
+     * @return Map from each requested [LocalDate] to its resolved [DayBounds]
+     */
+    suspend fun getDayBoundsForDates(
+        dates: Set<LocalDate>,
+        timeZone: TimeZone,
+        sleepBasedBoundariesEnabled: Boolean = true,
+        resolution: DayBoundsResolution = DayBoundsResolution.LOCAL_AND_REMOTE,
+    ): Map<LocalDate, DayBounds> =
+        dates.associateWith { date ->
+            getDayBoundsForDate(
+                date = date,
+                timeZone = timeZone,
+                sleepBasedBoundariesEnabled =
+                    sleepBasedBoundariesEnabled && resolution == DayBoundsResolution.LOCAL_AND_REMOTE,
+            )
+        }
+}
+
+/**
+ * Controls how [LocalFirstHealthRepository.getDayBoundsForDates] resolves sleep-based day bounds.
+ */
+enum class DayBoundsResolution {
+    /**
+     * Reads cached sleep data first and queries the platform health provider on a cache miss.
+     */
+    LOCAL_AND_REMOTE,
+
+    /**
+     * Uses only already-cached sleep data and local preferences without querying the platform
+     * health provider.
+     */
+    LOCAL_ONLY,
 }
