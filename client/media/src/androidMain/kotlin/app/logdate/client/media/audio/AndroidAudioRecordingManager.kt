@@ -202,19 +202,7 @@ class AndroidAudioRecordingManager(
         sessionDraftId = null
         val target = prepareRecordingTarget(audioStorage, onTargetReady) ?: return false
         val targetMs = startMark.elapsedNow().inWholeMilliseconds
-        recordingTarget = target
-        recordingDraftSaved = false
-        sessionTargetNoteId = targetNoteId
-        externallyRecordedPath = null
-        transcriptionInputRouter.reset()
-        activeTranscription =
-            ActiveTranscriptionSession(
-                noteId = targetNoteId,
-                generation = sessionGeneration,
-                inputHealth = transcriptionInputRouter.health,
-            )
-        transcriptionFlow.value = null
-        structuredTranscriptionFlow.value = null
+        initializeSessionState(target, targetNoteId)
 
         var confirmed = false
         var draftMs = 0L
@@ -226,10 +214,6 @@ class AndroidAudioRecordingManager(
                 sessionDraftId = draftSession?.draftId
             }
             draftMs = draftMark.elapsedNow().inWholeMilliseconds
-            quietSaveTriggered = false
-            serviceEnded = false
-            lastCheckpointSeconds = 0
-            lastCheckpointPaused = false
             quietSaveForSession = targetNoteId != null && draftSession != null && quietSaveEnabled()
             serviceController.configureQuietSave(quietSaveForSession)
             val serviceMark = TimeSource.Monotonic.markNow()
@@ -254,16 +238,7 @@ class AndroidAudioRecordingManager(
         } catch (e: Exception) {
             Napier.e("Could not start the recording service", e)
         } finally {
-            if (!confirmed) {
-                detachTranscriptionSession().cancelOwnership()
-                try {
-                    serviceController.shutdown()
-                } finally {
-                    recordingTarget = null
-                    sessionTargetNoteId = null
-                    sessionDraftId = null
-                }
-            }
+            if (!confirmed) cleanupFailedSessionStart()
         }
         if (!confirmed) return false
         val totalMs = startMark.elapsedNow().inWholeMilliseconds
@@ -272,6 +247,40 @@ class AndroidAudioRecordingManager(
         observeService()
         transcriptionStartJob = scope.launch { startLiveTranscription() }
         return true
+    }
+
+    private fun initializeSessionState(
+        target: AudioRecordingTarget,
+        targetNoteId: Uuid?,
+    ) {
+        recordingTarget = target
+        recordingDraftSaved = false
+        sessionTargetNoteId = targetNoteId
+        externallyRecordedPath = null
+        quietSaveTriggered = false
+        serviceEnded = false
+        lastCheckpointSeconds = 0
+        lastCheckpointPaused = false
+        transcriptionInputRouter.reset()
+        activeTranscription =
+            ActiveTranscriptionSession(
+                noteId = targetNoteId,
+                generation = sessionGeneration,
+                inputHealth = transcriptionInputRouter.health,
+            )
+        transcriptionFlow.value = null
+        structuredTranscriptionFlow.value = null
+    }
+
+    private suspend fun cleanupFailedSessionStart() {
+        detachTranscriptionSession().cancelOwnership()
+        try {
+            serviceController.shutdown()
+        } finally {
+            recordingTarget = null
+            sessionTargetNoteId = null
+            sessionDraftId = null
+        }
     }
 
     /**
