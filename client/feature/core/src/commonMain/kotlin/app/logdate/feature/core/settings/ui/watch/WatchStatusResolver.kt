@@ -57,22 +57,7 @@ object WatchStatusResolver {
             }
 
             is WatchConnectionState.NeedsAssociation -> {
-                compatibilityIssue(peer.compatibility)?.let { issue ->
-                    return WatchStatus.NeedsAttention(
-                        watchName = connection.watchName,
-                        nearby = connection.isNearby,
-                        issue = issue,
-                        nodeId = connection.nodeId,
-                    )
-                }
-                WatchStatus.SettingUp(
-                    step =
-                        connection.linking?.let { WatchSetupStep.Linking(connection.watchName, it.problem) }
-                            ?: WatchSetupStep.PairWithPhone(connection.watchName),
-                    nodeId = connection.nodeId,
-                    nearby = connection.isNearby,
-                    availableWatches = connection.availableWatches,
-                )
+                needsAssociation(connection, peer)
             }
 
             WatchConnectionState.AssociationPending -> {
@@ -96,6 +81,28 @@ object WatchStatusResolver {
                 installed(connection.watchName, nearby = false, peer, windowDays, connection.nodeId)
             }
         }
+
+    private fun needsAssociation(
+        connection: WatchConnectionState.NeedsAssociation,
+        peer: WatchPeerSnapshot,
+    ): WatchStatus {
+        compatibilityIssue(peer.compatibility)?.let { issue ->
+            return WatchStatus.NeedsAttention(
+                watchName = connection.watchName,
+                nearby = connection.isNearby,
+                issue = issue,
+                nodeId = connection.nodeId,
+            )
+        }
+        return WatchStatus.SettingUp(
+            step =
+                connection.linking?.let { WatchSetupStep.Linking(connection.watchName, it.problem) }
+                    ?: WatchSetupStep.PairWithPhone(connection.watchName),
+            nodeId = connection.nodeId,
+            nearby = connection.isNearby,
+            availableWatches = connection.availableWatches,
+        )
+    }
 
     private fun installed(
         watchName: String,
