@@ -208,6 +208,14 @@ private fun PhoneStep.frame(): FrameCopy =
             )
         }
 
+        else -> {
+            problemFrame()
+        }
+    }
+
+/** Steps that say something went wrong or that the person can leave. */
+private fun PhoneStep.problemFrame(): FrameCopy =
+    when (this) {
         is PhoneStep.GetAppFailed -> {
             FrameCopy(
                 R.string.wear_first_run_get_app_failed_title,
@@ -261,5 +269,9 @@ private fun PhoneStep.frame(): FrameCopy =
                 { it.onFinish() },
                 canLeave = false,
             )
+        }
+
+        else -> {
+            error("No problem copy for $this")
         }
     }
