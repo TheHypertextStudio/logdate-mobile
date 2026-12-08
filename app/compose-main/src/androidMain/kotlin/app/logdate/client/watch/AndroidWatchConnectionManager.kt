@@ -1,5 +1,6 @@
 package app.logdate.client.watch
 
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -102,6 +103,7 @@ class AndroidWatchConnectionManager(
         } ?: false
     },
     private val probeWatchInfo: (suspend (String) -> WatchPingProbe)? = null,
+    private val bluetoothEnabled: () -> Boolean = { isBluetoothEnabled(context) },
 ) : WatchConnectionManager {
     private val transportSnapshots =
         MutableSharedFlow<WatchTransportSnapshot>(
@@ -419,9 +421,10 @@ class AndroidWatchConnectionManager(
 
                         val detectedAppNodes = probeAndTrackAppNodes(connectedNodes, advertisedNodes = appNodes)
                         WatchTransportSnapshot(
-                            connectedNodes = connectedNodes,
-                            appNodes = detectedAppNodes,
-                            knownAppNodes = knownAppNodes.values.toList(),
+                            connectedNodes = connectedNodes.map(::withReportedName),
+                            appNodes = detectedAppNodes.map(::withReportedName),
+                            knownAppNodes = knownAppNodes.values.map(::withReportedName),
+                            bluetoothEnabled = bluetoothEnabled(),
                         )
                     } catch (e: CancellationException) {
                         throw e
@@ -476,6 +479,15 @@ class AndroidWatchConnectionManager(
             WatchPingProbe.Unreachable
         }
 
+    /**
+     * The model a watch reports about itself, when it has answered a ping, in place of the system's node name,
+     * which can be a generic or out-of-date name such as "Google Pixel Watch" for any Pixel Watch.
+     */
+    private fun withReportedName(node: WatchNodeSnapshot): WatchNodeSnapshot {
+        val reported = (peerPings.value[node.id] as? WatchPingProbe.Supported)?.info?.deviceModel
+        return if (reported.isNullOrBlank()) node else node.copy(displayName = reported)
+    }
+
     private fun evictNode(nodeId: String) {
         knownAppNodes.remove(nodeId)
         retriedNodes.remove(nodeId)
@@ -492,3 +504,12 @@ class AndroidWatchConnectionManager(
             WatchPingProbe.Unreachable -> false
         }
 }
+
+/** Whether this phone's Bluetooth is on; true when the phone can't say, so a missing answer never blocks setup. */
+private fun isBluetoothEnabled(context: Context): Boolean =
+    try {
+        context.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled ?: true
+    } catch (e: SecurityException) {
+        Napier.w(e) { "Could not read whether Bluetooth is on" }
+        true
+    }

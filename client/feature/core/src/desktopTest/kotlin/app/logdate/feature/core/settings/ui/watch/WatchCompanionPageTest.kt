@@ -30,6 +30,7 @@ import app.logdate.feature.core.settings.ui.watch.WatchLinkLine
 import app.logdate.feature.core.settings.ui.watch.WatchLinkProblem
 import app.logdate.feature.core.settings.ui.watch.WatchSetupStep
 import app.logdate.feature.core.settings.ui.watch.WatchStatus
+import app.logdate.feature.core.settings.ui.watch.v2.WATCH_LINK_DEADLINE_MS
 import app.logdate.feature.core.settings.ui.watch.v2.WatchCompanionPage
 import app.logdate.feature.core.settings.ui.watch.v2.WatchCompanionPreferences
 import app.logdate.feature.core.settings.ui.watch.v2.WatchCompanionSections
@@ -93,13 +94,14 @@ class WatchCompanionPageTest {
                     )
                 }
             }
-            onNodeWithText("Connecting to Pixel Watch").assertExists()
+            useThisWatch()
+            onNodeWithText("Connecting").assertExists()
             onNodeWithText("Connect").assertDoesNotExist()
             onNodeWithText("Try again").assertDoesNotExist()
 
             step = WatchSetupStep.Linking("Pixel Watch", WatchLinkProblem.ANOTHER_ACCOUNT)
             waitForIdle()
-            onNodeWithText("Pixel Watch uses another account").assertExists()
+            onNodeWithText("Another account").assertExists()
             onNodeWithText("Try again").performClick()
             assertEquals(1, retries)
 
@@ -236,7 +238,7 @@ class WatchCompanionPageTest {
             onNodeWithText("Install on watch").performClick()
             assertEquals(1, installRequests)
             waitForIdle()
-            onNodeWithText("Finish installing on Pixel Watch").assertExists()
+            onNodeWithText("Finish on your watch").assertExists()
             onNodeWithText("Check your watch", substring = true).assertExists()
             onNodeWithText("Open on watch instead", substring = true).assertDoesNotExist()
             onNodeWithText("Check connection").assertDoesNotExist()
@@ -383,15 +385,15 @@ class WatchCompanionPageTest {
                     )
                 }
             }
-            onNodeWithText("Choose your watch").assertExists()
+            onNodeWithText("Find your watch").assertExists()
             onNodeWithText("Pixel Watch 3").assertExists()
             onNodeWithText("Galaxy Watch 7").assertExists()
             saveScreenshot(onRoot().captureToImage(), "watch-setup-choose-watch.png")
 
             onNodeWithText("Galaxy Watch 7").performClick()
-            onNodeWithText("Continue").performClick()
+            onNodeWithText("Use this watch").performClick()
             assertEquals(listOf("watch-b"), selected)
-            onNodeWithText("Install LogDate on Pixel Watch 3").assertExists()
+            onNodeWithText("Get LogDate").assertExists()
         }
 
     @Test
@@ -423,24 +425,23 @@ class WatchCompanionPageTest {
                     )
                 }
             }
-            onNodeWithText("Choose your watch").assertExists()
+            onNodeWithText("Find your watch").assertExists()
             onNodeWithText("Watch 6").performScrollTo()
             onNodeWithText("Watch 6").assertExists()
-            onNodeWithText("Continue").performScrollTo()
-            onNodeWithText("Continue").assertExists()
+            onNodeWithText("Use this watch").performScrollTo()
+            onNodeWithText("Use this watch").assertExists()
             saveScreenshot(onRoot().captureToImage(), "watch-setup-choose-watch-many.png")
         }
 
     @Test
-    fun `unverified watch leads with Install LogDate directly and supports Open on watch instead fallback`() =
+    fun `an unverified watch starts on Find your watch, then offers one install action and Back returns to Find`() =
         runDesktopComposeUiTest(width = 411, height = 891) {
             val confirmed = mutableListOf<String>()
-            var opened = 0
             var backs = 0
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     WatchCompanionPage(
-                        status = WatchStatus.Unknown("Pixel Watch", "watch-a", knownInstalled = false),
+                        status = WatchStatus.Unknown("Pixel Watch 4", "watch-a", knownInstalled = false),
                         requestFailure = null,
                         onBack = { backs++ },
                         onAssociate = {},
@@ -452,31 +453,210 @@ class WatchCompanionPageTest {
                         onDiagnostics = {},
                         onRemove = {},
                         onConfirmMissing = { confirmed += it },
-                        onOpenOnWatch = { opened++ },
+                        onOpenOnWatch = {},
                     )
                 }
             }
-            onNodeWithTag("watch_setup_art").assertExists()
-            onNodeWithText("Install LogDate on Pixel Watch").assertExists()
-            onNodeWithText("Don’t have it on your watch?").assertDoesNotExist()
-            onNodeWithText("Check connection").assertDoesNotExist()
-            onNodeWithText("Connection details").assertDoesNotExist()
-            saveScreenshot(onRoot().captureToImage(), "watch-setup-open-watch.png")
+            // The first thing anyone sees is the first step, never an install prompt for a watch they haven't picked.
+            onNodeWithText("Find your watch").assertExists()
+            onNodeWithText("Pixel Watch 4").assertExists()
+            onNodeWithText("Get LogDate").assertDoesNotExist()
+            saveScreenshot(onRoot().captureToImage(), "watch-setup-find-watch.png")
 
-            onNodeWithText("Open on watch instead").performClick()
-            assertEquals(1, opened)
-            waitForIdle()
-            onNodeWithText("Opening LogDate on Pixel Watch").assertExists()
-            saveScreenshot(onRoot().captureToImage(), "watch-setup-opening-watch.png")
+            useThisWatch()
+            onNodeWithTag("watch_setup_art").assertExists()
+            onNodeWithText("Get LogDate").assertExists()
+            onNodeWithText("Open on watch instead").assertDoesNotExist()
+            onNodeWithText("Change watch").assertExists()
+            saveScreenshot(onRoot().captureToImage(), "watch-setup-install-unverified.png")
 
             onNodeWithContentDescription("Back").performClick()
+            waitForIdle()
             assertEquals(0, backs)
-            onNodeWithText("Install LogDate on Pixel Watch").assertExists()
+            onNodeWithText("Find your watch").assertExists()
 
+            useThisWatch()
             onNodeWithText("Install on watch").performClick()
             assertEquals(listOf("watch-a"), confirmed)
             waitForIdle()
-            onNodeWithText("Finish installing on Pixel Watch").assertExists()
+            onNodeWithText("Finish on your watch").assertExists()
+        }
+
+    @Test
+    fun `a watch that is only reachable through the cloud can't be set up until it is nearby`() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            val selected = mutableListOf<String>()
+            val farAway = DiscoveredWatch("old-watch", "Google Pixel Watch", isNearby = false, appInstalled = false)
+            setContent {
+                LogDateTheme(dynamicColor = false) {
+                    WatchCompanionPage(
+                        status = WatchStatus.Unknown("Google Pixel Watch", "old-watch", nearby = false, availableWatches = listOf(farAway)),
+                        requestFailure = null,
+                        onBack = {},
+                        onAssociate = {},
+                        onInstall = {},
+                        onReminders = {},
+                        onTiles = {},
+                        onMicrophone = {},
+                        onNotifications = {},
+                        onDiagnostics = {},
+                        onRemove = {},
+                        onSelectWatch = { selected += it },
+                    )
+                }
+            }
+            onNodeWithText("Find your watch").assertExists()
+            onNodeWithText("Bring this watch close to your phone to set it up.").assertExists()
+            onNodeWithText("Use this watch").assertIsNotEnabled()
+            onNodeWithText("Get LogDate").assertDoesNotExist()
+            assertEquals(emptyList(), selected)
+        }
+
+    @Test
+    fun `bluetooth off asks to turn it on before naming any watch`() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            setContent {
+                LogDateTheme(dynamicColor = false) {
+                    WatchCompanionPage(
+                        status = WatchStatus.BluetoothOff,
+                        requestFailure = null,
+                        onBack = {},
+                        onAssociate = {},
+                        onInstall = {},
+                        onReminders = {},
+                        onTiles = {},
+                        onMicrophone = {},
+                        onNotifications = {},
+                        onDiagnostics = {},
+                        onRemove = {},
+                    )
+                }
+            }
+            onNodeWithText("Turn on Bluetooth").assertExists()
+            onNodeWithText("Get LogDate").assertDoesNotExist()
+            onNodeWithText("Google Pixel Watch", substring = true).assertDoesNotExist()
+            saveScreenshot(onRoot().captureToImage(), "watch-setup-bluetooth-off.png")
+        }
+
+    @Test
+    fun `connecting gives up after its deadline, and Try again visibly starts over`() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            var retries = 0
+            setContent {
+                LogDateTheme(dynamicColor = false) {
+                    WatchCompanionPage(
+                        status = WatchStatus.SettingUp(WatchSetupStep.Linking("Pixel Watch 4"), "watch-a"),
+                        requestFailure = null,
+                        onBack = {},
+                        onAssociate = { retries++ },
+                        onInstall = {},
+                        onReminders = {},
+                        onTiles = {},
+                        onMicrophone = {},
+                        onNotifications = {},
+                        onDiagnostics = {},
+                        onRemove = {},
+                    )
+                }
+            }
+            useThisWatch()
+            onNodeWithText("Connecting").assertExists()
+            onNodeWithText("Try again").assertDoesNotExist()
+
+            mainClock.advanceTimeBy(WATCH_LINK_DEADLINE_MS + 1_000)
+            waitForIdle()
+            onNodeWithText("Can't connect").assertExists()
+            onNodeWithText("Connecting").assertDoesNotExist()
+            saveScreenshot(onRoot().captureToImage(), "watch-setup-cant-connect.png")
+
+            onNodeWithText("Try again").performClick()
+            waitForIdle()
+            assertEquals(1, retries)
+            onNodeWithText("Connecting").assertExists()
+            onNodeWithText("Try again").assertDoesNotExist()
+
+            mainClock.advanceTimeBy(WATCH_LINK_DEADLINE_MS + 1_000)
+            waitForIdle()
+            onNodeWithText("Can't connect").assertExists()
+        }
+
+    @Test
+    fun `a phone that already gave up shows the failure, and Try again shows a fresh attempt`() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            var retries = 0
+            setContent {
+                LogDateTheme(dynamicColor = false) {
+                    WatchCompanionPage(
+                        status = WatchStatus.SettingUp(WatchSetupStep.Linking("Pixel Watch 4", WatchLinkProblem.RETRYING), "watch-a"),
+                        requestFailure = null,
+                        onBack = {},
+                        onAssociate = { retries++ },
+                        onInstall = {},
+                        onReminders = {},
+                        onTiles = {},
+                        onMicrophone = {},
+                        onNotifications = {},
+                        onDiagnostics = {},
+                        onRemove = {},
+                    )
+                }
+            }
+            useThisWatch()
+            // Never "still connecting" beside a Try again button: the screen says it failed.
+            onNodeWithText("Can't connect").assertExists()
+            onNodeWithText("Still connecting", substring = true).assertDoesNotExist()
+            onNodeWithText("Try again").performClick()
+            waitForIdle()
+            assertEquals(1, retries)
+            onNodeWithText("Connecting").assertExists()
+            onNodeWithText("Try again").assertDoesNotExist()
+        }
+
+    @Test
+    fun `change watch from the Watch page opens Find your watch, and Back keeps the current watch`() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            val watches =
+                listOf(
+                    DiscoveredWatch("watch-a", "Pixel Watch 4", isNearby = true, appInstalled = true),
+                    DiscoveredWatch("watch-b", "Galaxy Watch 7", isNearby = true, appInstalled = false),
+                )
+            val selected = mutableListOf<String>()
+            var backs = 0
+            setContent {
+                LogDateTheme(dynamicColor = false) {
+                    WatchCompanionPage(
+                        status = WatchStatus.Ready("Pixel Watch 4", nearby = true, nodeId = "watch-a", availableWatches = watches),
+                        requestFailure = null,
+                        onBack = { backs++ },
+                        onAssociate = {},
+                        onInstall = {},
+                        onReminders = {},
+                        onTiles = {},
+                        onMicrophone = {},
+                        onNotifications = {},
+                        onDiagnostics = {},
+                        onRemove = {},
+                        onSelectWatch = { selected += it },
+                    )
+                }
+            }
+            onNodeWithText("Change watch").performScrollTo().performClick()
+            waitForIdle()
+            onNodeWithText("Find your watch").assertExists()
+            onNodeWithText("Galaxy Watch 7").assertExists()
+            saveScreenshot(onRoot().captureToImage(), "watch-change-watch.png")
+
+            onNodeWithContentDescription("Back").performClick()
+            waitForIdle()
+            assertEquals(0, backs)
+            onNodeWithText("Find your watch").assertDoesNotExist()
+            onNodeWithText("Change watch").assertExists()
+
+            onNodeWithText("Change watch").performScrollTo().performClick()
+            waitForIdle()
+            onNodeWithText("Galaxy Watch 7").performClick()
+            useThisWatch()
+            assertEquals(listOf("watch-b"), selected)
         }
 
     @Test
@@ -502,13 +682,14 @@ class WatchCompanionPageTest {
                         )
                     }
                 }
+                useThisWatch()
                 onNodeWithTag("watch_setup_art").assertExists()
                 onNodeWithText("Don’t have it on your watch?").assertDoesNotExist()
                 onNodeWithText("Install on watch").assertDoesNotExist()
                 onNodeWithText("Check connection").assertDoesNotExist()
                 onNodeWithText("Microphone").assertDoesNotExist()
                 onNodeWithText("Remove watch").assertDoesNotExist()
-                onNodeWithText("Pixel Watch didn’t respond").assertExists()
+                onNodeWithText("No response").assertExists()
                 onNodeWithText("Open on watch").assertExists()
                 saveScreenshot(onRoot().captureToImage(), "watch-setup-open-installed-$width-$height.png")
                 onNodeWithText("Troubleshoot connection").performClick()
@@ -551,7 +732,7 @@ class WatchCompanionPageTest {
 
             status = WatchStatus.Ready("Pixel Watch", nearby = true, link = WatchLinkLine.ON_ITS_OWN)
             waitForIdle()
-            onNodeWithText("Pixel Watch is ready").assertExists()
+            onNodeWithText("You're set").assertExists()
             saveScreenshot(onRoot().captureToImage(), "watch-setup-complete.png")
 
             onNodeWithText("Done").performClick()
@@ -591,34 +772,34 @@ class WatchCompanionPageTest {
                 }
             }
 
-            onNodeWithText("Choose your watch").assertExists()
-            onNodeWithText("Continue").performClick()
+            onNodeWithText("Find your watch").assertExists()
+            onNodeWithText("Use this watch").performClick()
             waitForIdle()
-            onNodeWithText("Install LogDate on Pixel Watch 5").assertExists()
+            onNodeWithText("Get LogDate").assertExists()
 
             onNodeWithText("Install on watch").performClick()
             waitForIdle()
-            onNodeWithText("Finish installing on Pixel Watch 5").assertExists()
+            onNodeWithText("Finish on your watch").assertExists()
 
             // Back on INSTALL_SENT returns to NOT_INSTALLED instead of closing the watch flow.
             onNodeWithContentDescription("Back").performClick()
             waitForIdle()
-            onNodeWithText("Install LogDate on Pixel Watch 5").assertExists()
+            onNodeWithText("Get LogDate").assertExists()
             assertEquals(0, backs)
 
             // Back from an inline request failure clears the failure and returns to NOT_INSTALLED.
             failure = WatchRequestFailure.WATCH_DID_NOT_RESPOND
             waitForIdle()
-            onNodeWithText("Pixel Watch 5 didn’t respond").assertExists()
+            onNodeWithText("No response").assertExists()
             onNodeWithContentDescription("Back").performClick()
             waitForIdle()
-            onNodeWithText("Install LogDate on Pixel Watch 5").assertExists()
+            onNodeWithText("Get LogDate").assertExists()
             assertEquals(0, backs)
 
-            // Back from single selected watch step returns to Choose your watch.
+            // Back from the selected watch step returns to Find your watch.
             onNodeWithContentDescription("Back").performClick()
             waitForIdle()
-            onNodeWithText("Choose your watch").assertExists()
+            onNodeWithText("Find your watch").assertExists()
             assertEquals(0, backs)
 
             // Back from the root chooser invokes the parent back navigation.
@@ -658,13 +839,13 @@ class WatchCompanionPageTest {
                 }
             }
 
-            onNodeWithText("Update LogDate on Pixel Watch 5").assertExists()
+            onNodeWithText("Update your watch").assertExists()
             onNodeWithText("0.1.0", substring = true).assertExists()
             saveScreenshot(onRoot().captureToImage(), "watch-setup-update-watch.png")
             onNodeWithText("Update on watch").performClick()
             assertEquals(1, updateWatchClicks)
             waitForIdle()
-            onNodeWithText("Finish updating on Pixel Watch 5").assertExists()
+            onNodeWithText("Finish on your watch").assertExists()
             saveScreenshot(onRoot().captureToImage(), "watch-setup-update-sent.png")
 
             status =
@@ -674,7 +855,7 @@ class WatchCompanionPageTest {
                     issue = WatchIssue.PhoneUpdateRequired(watchVersion = "0.3.0", phoneVersion = "0.1.0"),
                 )
             waitForIdle()
-            onNodeWithText("Update LogDate on this phone").assertExists()
+            onNodeWithText("Update this phone").assertExists()
             saveScreenshot(onRoot().captureToImage(), "watch-setup-update-phone.png")
             onNodeWithText("Update on phone").performClick()
             assertEquals(1, updatePhoneClicks)
@@ -750,11 +931,11 @@ class WatchCompanionPageTest {
             waitForIdle()
             onNodeWithText("Install on watch").performClick()
             waitForIdle()
-            onNodeWithText("Install LogDate on Pixel Watch 5").assertExists()
+            onNodeWithText("Get LogDate").assertExists()
 
             sending = false
             waitForIdle()
-            onNodeWithText("Finish installing on Pixel Watch 5").assertExists()
+            onNodeWithText("Finish on your watch").assertExists()
         }
 
     @Test
@@ -790,7 +971,7 @@ class WatchCompanionPageTest {
             }
 
             assertEquals(0.20f, progressFraction(), 0.01f)
-            onNodeWithText("Continue").performClick()
+            onNodeWithText("Use this watch").performClick()
             waitForIdle()
             assertEquals(0.40f, progressFraction(), 0.01f)
 
@@ -807,7 +988,7 @@ class WatchCompanionPageTest {
             assertEquals(0.20f, progressFraction(), 0.01f)
 
             // Advancing all the way keeps Linking below 100% until Ready reaches 100%.
-            onNodeWithText("Continue").performClick()
+            onNodeWithText("Use this watch").performClick()
             waitForIdle()
             onNodeWithText("Install on watch").performClick()
             waitForIdle()
@@ -848,27 +1029,32 @@ class WatchCompanionPageTest {
                 }
             }
 
-            onNodeWithText("Continue").performClick()
+            onNodeWithText("Use this watch").performClick()
             waitForIdle()
-            onNodeWithText("Install LogDate on Pixel Watch 5").assertExists()
+            onNodeWithText("Get LogDate").assertExists()
 
             // Reordering availableWatches must not reset the user back to the chooser.
             status = WatchStatus.NotInstalled("Pixel Watch 5", "watch-a", availableWatches = listOf(watchB, watchA))
             waitForIdle()
-            onNodeWithText("Install LogDate on Pixel Watch 5").assertExists()
+            onNodeWithText("Get LogDate").assertExists()
 
             onNodeWithText("Install on watch").performClick()
             waitForIdle()
             sending = false
             waitForIdle()
-            onNodeWithText("Finish installing on Pixel Watch 5").assertExists()
+            onNodeWithText("Finish on your watch").assertExists()
 
             // Tapping Send install prompt again keeps the UI on INSTALL_SENT while busy.
             onNodeWithText("Send install prompt again").performClick()
             waitForIdle()
-            onNodeWithText("Finish installing on Pixel Watch 5").assertExists()
+            onNodeWithText("Finish on your watch").assertExists()
             onNodeWithText("Send install prompt again").assertIsNotEnabled()
         }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.useThisWatch() {
+        onNodeWithText("Use this watch").performScrollTo().performClick()
+        waitForIdle()
+    }
 
     private fun androidx.compose.ui.test.ComposeUiTest.progressFraction(): Float {
         mainClock.advanceTimeBy(1_000)

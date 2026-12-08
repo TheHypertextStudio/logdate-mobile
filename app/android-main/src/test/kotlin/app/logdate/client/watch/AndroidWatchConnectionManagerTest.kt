@@ -334,7 +334,7 @@ class AndroidWatchConnectionManagerTest {
         }
 
     @Test
-    fun `uninstalling LogDate on a previously linked watch evicts stale install state and lets install reopen Play`() =
+    fun `uninstalling LogDate on a linked watch says it isn't answering and install still reopens Play`() =
         runTest {
             var installedOnWatch = true
             every { nodeClient.connectedNodes } returns Tasks.forResult(listOf(withLogDate))
@@ -350,19 +350,21 @@ class AndroidWatchConnectionManagerTest {
                     pingWatch = { installedOnWatch },
                 )
 
-            assertEquals(WatchConnectionState.Connected("Pixel Watch", withLogDate.id), manager.observeConnectionState().first())
+            assertEquals(
+                WatchConnectionState.Connected(
+                    "Pixel Watch",
+                    withLogDate.id,
+                    listOf(DiscoveredWatch(withLogDate.id, "Pixel Watch", isNearby = true, appInstalled = true)),
+                ),
+                manager.observeConnectionState().first(),
+            )
 
             installedOnWatch = false
             manager.refresh()
 
             assertEquals(
-                WatchConnectionState.AppUnknown(
-                    watchName = "Pixel Watch",
-                    nodeId = withLogDate.id,
-                    knownInstalled = false,
-                    isNearby = true,
-                    availableWatches = listOf(DiscoveredWatch(withLogDate.id, "Pixel Watch", isNearby = true, appInstalled = false)),
-                ),
+                // Still linked, so the Watch page says LogDate isn't answering instead of starting setup over.
+                WatchConnectionState.AppNotResponding(watchName = "Pixel Watch", nodeId = withLogDate.id, isNearby = true),
                 manager.observeConnectionState().first(),
             )
             assertEquals(WatchRequestResult.Sent, manager.confirmMissingAppAndInstall(withLogDate.id))
@@ -394,20 +396,22 @@ class AndroidWatchConnectionManagerTest {
             val manager = manager(verifiedAppNodes = flowOf(setOf(withLogDate.id)))
             val collector = launch(Dispatchers.Unconfined) { manager.observeConnectionState().collect { states += it } }
             runCurrent()
-            assertEquals(WatchConnectionState.Connected("Pixel Watch", withLogDate.id), states.last())
+            assertEquals(
+                WatchConnectionState.Connected(
+                    "Pixel Watch",
+                    withLogDate.id,
+                    listOf(DiscoveredWatch(withLogDate.id, "Pixel Watch", isNearby = true, appInstalled = true)),
+                ),
+                states.last(),
+            )
 
             installedOnWatch = false
             manager.onWatchRemoved(withLogDate.id)
             runCurrent()
 
             assertEquals(
-                WatchConnectionState.AppUnknown(
-                    watchName = "Pixel Watch",
-                    nodeId = withLogDate.id,
-                    knownInstalled = false,
-                    isNearby = true,
-                    availableWatches = listOf(DiscoveredWatch(withLogDate.id, "Pixel Watch", isNearby = true, appInstalled = false)),
-                ),
+                // Still linked, so the Watch page says LogDate isn't answering instead of starting setup over.
+                WatchConnectionState.AppNotResponding(watchName = "Pixel Watch", nodeId = withLogDate.id, isNearby = true),
                 states.last(),
             )
             collector.cancel()
@@ -440,6 +444,7 @@ class AndroidWatchConnectionManagerTest {
         retryWatch = retryWatch,
         linkingScope = linkingScope,
         pingWatch = pingWatch,
+        bluetoothEnabled = { true },
         ioDispatcher = Dispatchers.Unconfined,
         nodeClient = nodeClient,
         capabilityClient = capabilityClient,

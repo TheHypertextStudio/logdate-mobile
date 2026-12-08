@@ -42,6 +42,7 @@ import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepSecondaryButton
 import app.logdate.ui.theme.Spacing
+import app.logdate.ui.watch.rememberBluetoothSettingsLauncher
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.watch_app_not_installed
 import logdate.client.feature.core.generated.resources.watch_app_not_installed_description
@@ -54,9 +55,12 @@ import logdate.client.feature.core.generated.resources.watch_attention_set_up_ag
 import logdate.client.feature.core.generated.resources.watch_connected
 import logdate.client.feature.core.generated.resources.watch_discovery_unavailable
 import logdate.client.feature.core.generated.resources.watch_install_on_watch
+import logdate.client.feature.core.generated.resources.watch_issue_not_responding_description
+import logdate.client.feature.core.generated.resources.watch_issue_not_responding_title
 import logdate.client.feature.core.generated.resources.watch_link_on_its_own
 import logdate.client.feature.core.generated.resources.watch_link_through_phone
 import logdate.client.feature.core.generated.resources.watch_linking_set_up_again_action
+import logdate.client.feature.core.generated.resources.watch_linking_try_again
 import logdate.client.feature.core.generated.resources.watch_loading
 import logdate.client.feature.core.generated.resources.watch_needs_association
 import logdate.client.feature.core.generated.resources.watch_needs_association_description
@@ -72,6 +76,9 @@ import logdate.client.feature.core.generated.resources.watch_setup_update_phone_
 import logdate.client.feature.core.generated.resources.watch_setup_update_phone_title
 import logdate.client.feature.core.generated.resources.watch_setup_update_watch_description
 import logdate.client.feature.core.generated.resources.watch_setup_update_watch_title
+import logdate.client.feature.core.generated.resources.watch_step_bluetooth_action
+import logdate.client.feature.core.generated.resources.watch_step_bluetooth_description
+import logdate.client.feature.core.generated.resources.watch_step_bluetooth_title
 import logdate.client.feature.core.generated.resources.watch_sync_now
 import logdate.client.feature.core.generated.resources.watch_sync_pending
 import logdate.client.feature.core.generated.resources.watch_sync_up_to_date
@@ -136,6 +143,22 @@ internal fun WatchStatusCard(
                     }
                 }
 
+                WatchStatus.BluetoothOff -> {
+                    val openBluetooth = rememberBluetoothSettingsLauncher()
+                    CenteredStatus(
+                        icon = Icons.Outlined.Watch,
+                        iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        title = stringResource(Res.string.watch_step_bluetooth_title),
+                        description = stringResource(Res.string.watch_step_bluetooth_description),
+                    ) {
+                        Presence(value = openBluetooth) { open ->
+                            Button(onClick = { open() }, shapes = ButtonDefaults.shapes()) {
+                                Text(stringResource(Res.string.watch_step_bluetooth_action))
+                            }
+                        }
+                    }
+                }
+
                 WatchStatus.NoWatch -> {
                     CenteredStatus(
                         icon = Icons.Outlined.Watch,
@@ -168,7 +191,7 @@ internal fun WatchStatusCard(
                 }
 
                 is WatchStatus.NeedsAttention -> {
-                    AttentionStatus(shownStatus, onRequestSync, onBeginAssociation, onDiagnostics)
+                    AttentionStatus(shownStatus, onRequestSync, onBeginAssociation, onDiagnostics, onRetry, onConfirmMissing)
                 }
             }
         }
@@ -351,9 +374,16 @@ private fun AttentionStatus(
     onRequestSync: (() -> Unit)?,
     onBeginAssociation: () -> Unit = {},
     onDiagnostics: (() -> Unit)? = null,
+    onRetry: () -> Unit = {},
+    onInstallMissing: (String) -> Unit = {},
 ) {
     val (title, description) =
         when (val issue = status.issue) {
+            WatchIssue.AppNotResponding -> {
+                stringResource(Res.string.watch_issue_not_responding_title, status.watchName) to
+                    stringResource(Res.string.watch_issue_not_responding_description)
+            }
+
             WatchIssue.SetUpAgain -> {
                 stringResource(Res.string.watch_attention_set_up_again) to
                     stringResource(Res.string.watch_attention_set_up_again_description)
@@ -384,6 +414,33 @@ private fun AttentionStatus(
         )
         ContentSwap(targetState = status.issue, contentKey = { it::class }, label = "watch_attention_actions") { shownIssue ->
             when (shownIssue) {
+                WatchIssue.AppNotResponding -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
+                        verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
+                    ) {
+                        Button(onClick = onRetry, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(Res.string.watch_linking_try_again))
+                        }
+                        // Play's listing shows Open when LogDate is still there, so this is safe either way.
+                        Presence(value = status.nodeId) { nodeId ->
+                            StepSecondaryButton(
+                                text = stringResource(Res.string.watch_install_on_watch),
+                                onClick = { onInstallMissing(nodeId) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        Presence(value = onDiagnostics) { diagnostics ->
+                            StepSecondaryButton(
+                                text = stringResource(Res.string.watch_setup_troubleshoot_action),
+                                onClick = diagnostics,
+                                modifier = Modifier.fillMaxWidth(),
+                                quiet = true,
+                            )
+                        }
+                    }
+                }
+
                 WatchIssue.SetUpAgain -> {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),

@@ -2,6 +2,7 @@ package app.logdate.wear.sync
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.pm.PackageInfoCompat
@@ -112,6 +113,7 @@ class WearDataLayerListenerService : WearableListenerService() {
             return WatchPingInfo(
                 appVersionName = versionName,
                 appVersionCode = versionCode,
+                deviceModel = Build.MODEL,
             ).encodeToBytes()
         }
         if (!isSupportedRequestPath(path)) {

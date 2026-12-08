@@ -17,6 +17,7 @@ import logdate.client.feature.core.generated.resources.watch_attention_set_up_ag
 import logdate.client.feature.core.generated.resources.watch_connected
 import logdate.client.feature.core.generated.resources.watch_discovery_unavailable
 import logdate.client.feature.core.generated.resources.watch_installation_unknown
+import logdate.client.feature.core.generated.resources.watch_issue_not_responding_title
 import logdate.client.feature.core.generated.resources.watch_loading
 import logdate.client.feature.core.generated.resources.watch_needs_association
 import logdate.client.feature.core.generated.resources.watch_no_paired
@@ -24,6 +25,7 @@ import logdate.client.feature.core.generated.resources.watch_out_of_range
 import logdate.client.feature.core.generated.resources.watch_settings
 import logdate.client.feature.core.generated.resources.watch_setup_update_phone_title
 import logdate.client.feature.core.generated.resources.watch_setup_update_watch_title
+import logdate.client.feature.core.generated.resources.watch_step_bluetooth_title
 import logdate.client.feature.core.generated.resources.watch_sync_pending
 import logdate.client.feature.core.generated.resources.watch_sync_up_to_date
 import logdate.client.feature.core.generated.resources.watch_unsupported
@@ -84,6 +86,10 @@ internal fun watchDeviceDescription(status: WatchStatus?): String =
             stringResource(Res.string.watch_no_paired)
         }
 
+        WatchStatus.BluetoothOff -> {
+            stringResource(Res.string.watch_step_bluetooth_title)
+        }
+
         WatchStatus.Unsupported -> {
             stringResource(Res.string.watch_unsupported)
         }
@@ -102,6 +108,7 @@ internal fun watchDeviceDescription(status: WatchStatus?): String =
 
         is WatchStatus.NeedsAttention -> {
             when (val issue = status.issue) {
+                WatchIssue.AppNotResponding -> stringResource(Res.string.watch_issue_not_responding_title, status.watchName)
                 WatchIssue.SetUpAgain -> stringResource(Res.string.watch_attention_set_up_again)
                 is WatchIssue.CapturesNotSent -> stringResource(Res.string.watch_attention_not_sent, issue.count)
                 is WatchIssue.WatchUpdateRequired -> stringResource(Res.string.watch_setup_update_watch_title, status.watchName)

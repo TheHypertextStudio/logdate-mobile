@@ -12,6 +12,8 @@ data class WatchPingInfo(
     val minPeerProtocolVersion: Int = WearProtocol.MIN_COMPATIBLE_PROTOCOL_VERSION,
     val appVersionName: String? = null,
     val appVersionCode: Int? = null,
+    /** The watch's own model, such as "Pixel Watch 4", so the phone never has to guess it from a node name. */
+    val deviceModel: String? = null,
 ) {
     fun encodeToBytes(): ByteArray = WearJson.encodeToBytes(serializer(), this)
 

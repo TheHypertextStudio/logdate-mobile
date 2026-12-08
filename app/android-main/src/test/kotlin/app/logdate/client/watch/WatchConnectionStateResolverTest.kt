@@ -166,7 +166,14 @@ class WatchConnectionStateResolverTest {
                 verifiedNodes = setOf(cloudWatch.id),
             )
 
-        assertEquals(WatchConnectionState.Connected("Pixel Watch", "watch-cloud"), state)
+        assertEquals(
+            WatchConnectionState.Connected(
+                "Pixel Watch",
+                "watch-cloud",
+                listOf(DiscoveredWatch("watch-cloud", "Pixel Watch", isNearby = false, appInstalled = true)),
+            ),
+            state,
+        )
     }
 
     @Test
@@ -191,7 +198,7 @@ class WatchConnectionStateResolverTest {
     }
 
     @Test
-    fun `uninstalling LogDate from a previously verified watch leaves Connected immediately`() {
+    fun `uninstalling LogDate from a linked watch leaves Connected at once but keeps the link`() {
         val watch = WatchNodeSnapshot(id = "pixel-watch-5", displayName = "Pixel Watch 5", isNearby = true)
         val state =
             resolveWearAppConnection(
@@ -205,13 +212,7 @@ class WatchConnectionStateResolverTest {
             )
 
         assertEquals(
-            WatchConnectionState.AppUnknown(
-                watchName = "Pixel Watch 5",
-                nodeId = "pixel-watch-5",
-                knownInstalled = false,
-                isNearby = true,
-                availableWatches = listOf(DiscoveredWatch("pixel-watch-5", "Pixel Watch 5", isNearby = true, appInstalled = false)),
-            ),
+            WatchConnectionState.AppNotResponding(watchName = "Pixel Watch 5", nodeId = "pixel-watch-5", isNearby = true),
             state,
         )
     }

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Troubleshoot
 import androidx.compose.material.icons.filled.Watch
@@ -67,6 +68,8 @@ import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.watch.WatchSetupProvider
 import logdate.client.feature.core.generated.resources.Res
+import logdate.client.feature.core.generated.resources.watch_change_watch
+import logdate.client.feature.core.generated.resources.watch_change_watch_description
 import logdate.client.feature.core.generated.resources.watch_companion_versions
 import logdate.client.feature.core.generated.resources.watch_connected
 import logdate.client.feature.core.generated.resources.watch_link_on_its_own
@@ -141,10 +144,20 @@ fun WatchCompanionPage(
         }
     }
     val showCompletion = status is WatchStatus.Ready && startedInSetup && !completionDismissed
+    // Change watch reopens setup at Find your watch over a working watch; keeping that watch closes it again.
+    var changingWatch by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(status) {
+        if (status !is WatchStatus.Ready && status !is WatchStatus.NeedsAttention) changingWatch = false
+    }
     // Each side keeps the status it was shown for while it leaves, so finishing setup fades the completed step out
     // whole (its Done button included) instead of redrawing it as the page it is handing over to.
     ContentSwap(
-        targetState = WatchPageFrame(inSetup = !verified || showCompletion, status = status, requestFailure = requestFailure),
+        targetState =
+            WatchPageFrame(
+                inSetup = !verified || showCompletion || changingWatch,
+                status = status,
+                requestFailure = requestFailure,
+            ),
         modifier = modifier,
         contentKey = { it.inSetup },
         label = "watch_companion_page",
@@ -165,12 +178,22 @@ fun WatchCompanionPage(
                 onSelectWatch = onSelectWatch,
                 onDiagnostics = onDiagnostics,
                 // In setup a ready watch is always the completion step, which offers Done.
-                onCompleteDone = if (frame.status is WatchStatus.Ready) ({ completionDismissed = true }) else null,
+                onCompleteDone =
+                    if (frame.status is WatchStatus.Ready) {
+                        {
+                            completionDismissed = true
+                            changingWatch = false
+                        }
+                    } else {
+                        null
+                    },
                 onUpdateOnWatch = onUpdateOnWatch,
                 onUpdateOnPhone = onUpdateOnPhone,
                 onClearRequestFailure = onClearRequestFailure,
                 onClearInstallRequestSent = onClearInstallRequestSent,
                 sendingRequest = sendingRequest,
+                changingWatch = changingWatch && verified,
+                onKeepWatch = { changingWatch = false },
             )
         } else {
             VerifiedWatchPage(
@@ -185,6 +208,7 @@ fun WatchCompanionPage(
                 onNotifications = onNotifications,
                 onDiagnostics = onDiagnostics,
                 onRemove = onRemove,
+                onChangeWatch = { changingWatch = true },
                 onRetry = onRetry,
                 onConfirmMissing = onConfirmMissing,
                 onOpenOnWatch = onOpenOnWatch,
@@ -219,6 +243,7 @@ private fun VerifiedWatchPage(
     onNotifications: () -> Unit,
     onDiagnostics: () -> Unit,
     onRemove: () -> Unit,
+    onChangeWatch: () -> Unit,
     onRetry: () -> Unit,
     onConfirmMissing: (String) -> Unit,
     onOpenOnWatch: (() -> Unit)?,
@@ -320,6 +345,12 @@ private fun VerifiedWatchPage(
     }
     val connection: @Composable () -> Unit = {
         SettingsSection(stringResource(Res.string.watch_v2_connection_section)) {
+            SettingsNavigationItem(
+                stringResource(Res.string.watch_change_watch),
+                stringResource(Res.string.watch_change_watch_description),
+                icon = { Icon(Icons.Default.SwapHoriz, null) },
+                onClick = onChangeWatch,
+            )
             SettingsNavigationItem(
                 stringResource(Res.string.watch_v2_diagnostics),
                 stringResource(Res.string.watch_v2_diagnostics_description),

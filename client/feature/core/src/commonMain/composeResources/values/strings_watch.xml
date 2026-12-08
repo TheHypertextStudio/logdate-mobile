@@ -32,7 +32,7 @@
     <string name="watch_setup_associate_action">Connect</string>
     <string name="watch_linking_title">Connecting to %1$s</string>
     <string name="watch_linking_description">Keep your watch nearby. This takes a few seconds.</string>
-    <string name="watch_linking_retrying_title">Still connecting to %1$s</string>
+    <string name="watch_linking_retrying_title">Couldn&apos;t connect to %1$s</string>
     <string
     name="watch_linking_retrying_description"
   >Open LogDate on your watch and keep it close. We&apos;ll keep trying.</string>
@@ -451,4 +451,46 @@
     name="watch_missing_confirm_description"
   >Continue only if you checked this watch and LogDate isn’t installed. This opens its Google Play listing.</string>
     <string name="watch_missing_confirm_cancel">Cancel</string>
+    <!-- Setup step titles: short, one line, never the watch name (the device chip carries it). -->
+    <string name="watch_step_find_title">Find your watch</string>
+    <string name="watch_step_find_description">Choose the watch you want to use with LogDate.</string>
+    <string name="watch_step_find_not_nearby">Bring this watch close to your phone to set it up.</string>
+    <string name="watch_step_use_watch">Use this watch</string>
+    <string name="watch_step_pair_new">Pair a new watch</string>
+    <string name="watch_step_bluetooth_title">Turn on Bluetooth</string>
+    <string
+    name="watch_step_bluetooth_description"
+  >We find and set up your watch over Bluetooth. Turn it on and we&apos;ll look again by ourselves.</string>
+    <string name="watch_step_bluetooth_action">Open Bluetooth settings</string>
+    <string name="watch_step_install_title">Get LogDate</string>
+    <string name="watch_step_install_sent_title">Finish on your watch</string>
+    <string name="watch_step_open_title">Open LogDate</string>
+    <string name="watch_step_opening_title">Opening LogDate</string>
+    <string name="watch_step_connect_title">Connect</string>
+    <string name="watch_step_connecting_title">Connecting</string>
+    <string name="watch_step_cant_connect_title">Can&apos;t connect</string>
+    <string
+    name="watch_step_cant_connect_description"
+  >We couldn&apos;t reach LogDate on your watch. Keep it close with Bluetooth on, open LogDate on it, then try again.</string>
+    <string name="watch_step_another_account_title">Another account</string>
+    <string name="watch_step_device_limit_title">Device limit reached</string>
+    <string name="watch_step_set_up_again_title">Setup didn&apos;t finish</string>
+    <string name="watch_step_removed_title">Not set up</string>
+    <string name="watch_step_update_watch_title">Update your watch</string>
+    <string name="watch_step_update_sent_title">Finish on your watch</string>
+    <string name="watch_step_update_phone_title">Update this phone</string>
+    <string name="watch_step_complete_title">You&apos;re set</string>
+    <string name="watch_step_unsupported_title">No watch support</string>
+    <string name="watch_step_unavailable_title">Can&apos;t check right now</string>
+    <string name="watch_step_request_open_failed_title">Couldn&apos;t open LogDate</string>
+    <string name="watch_step_request_not_installed_title">LogDate isn&apos;t installed</string>
+    <string name="watch_step_request_no_response_title">No response</string>
+    <string name="watch_step_request_installed_title">Already installed</string>
+    <string name="watch_step_request_unknown_title">Check your watch</string>
+    <string name="watch_change_watch">Change watch</string>
+    <string name="watch_change_watch_description">Use LogDate with a different watch</string>
+    <string name="watch_issue_not_responding_title">LogDate on %1$s isn&apos;t answering</string>
+    <string
+    name="watch_issue_not_responding_description"
+  >Open LogDate on your watch and keep it close. If it&apos;s no longer installed, get it again from Google Play on your watch.</string>
 </resources>

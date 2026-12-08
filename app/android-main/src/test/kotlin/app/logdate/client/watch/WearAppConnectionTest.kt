@@ -24,7 +24,10 @@ class WearAppConnectionTest {
 
     @Test
     fun `verified exact peer is connected without manufacturer CDM privileges`() {
-        assertEquals(WatchConnectionState.Connected("Pixel Watch", "watch-a"), resolveWearAppConnection(transport, setOf("watch-a")))
+        assertEquals(
+            WatchConnectionState.Connected("Pixel Watch", "watch-a", discovered),
+            resolveWearAppConnection(transport, setOf("watch-a")),
+        )
     }
 
     @Test
@@ -36,18 +39,44 @@ class WearAppConnectionTest {
     }
 
     @Test
-    fun `previously verified connected watch leaves Connected when LogDate is no longer detected`() {
+    fun `a linked watch that misses one check stays linked and says LogDate isn't answering`() {
         val missingApp = WatchTransportSnapshot(connectedNodes = listOf(watch))
         assertEquals(
-            WatchConnectionState.AppUnknown(
-                watchName = "Pixel Watch",
-                nodeId = "watch-a",
-                knownInstalled = false,
-                isNearby = true,
-                availableWatches = listOf(DiscoveredWatch("watch-a", "Pixel Watch", isNearby = true, appInstalled = false)),
-            ),
+            WatchConnectionState.AppNotResponding(watchName = "Pixel Watch", nodeId = "watch-a", isNearby = true),
             resolveWearAppConnection(missingApp, setOf("watch-a")),
         )
+    }
+
+    @Test
+    fun `a nearby watch is chosen over one reachable only through the cloud`() {
+        val oldWatch = WatchNodeSnapshot("old-watch", "Google Pixel Watch", isNearby = false)
+        val newWatch = WatchNodeSnapshot("new-watch", "Pixel Watch 4", isNearby = true)
+        val state = resolveWearAppConnection(WatchTransportSnapshot(connectedNodes = listOf(oldWatch, newWatch)), emptySet())
+        assertEquals("new-watch", state.nodeId)
+    }
+
+    @Test
+    fun `with Bluetooth off an unlinked watch asks for Bluetooth instead of an install`() {
+        val oldWatch = WatchNodeSnapshot("old-watch", "Google Pixel Watch", isNearby = false)
+        assertEquals(
+            WatchConnectionState.BluetoothOff,
+            resolveWearAppConnection(WatchTransportSnapshot(connectedNodes = listOf(oldWatch), bluetoothEnabled = false), emptySet()),
+        )
+        assertEquals(
+            WatchConnectionState.BluetoothOff,
+            resolveWearAppConnection(WatchTransportSnapshot(bluetoothEnabled = false), emptySet()),
+        )
+    }
+
+    @Test
+    fun `with Bluetooth off a linked watch that works through the cloud stays connected`() {
+        val cloudOnly = WatchNodeSnapshot("watch-a", "Pixel Watch", isNearby = false)
+        val state =
+            resolveWearAppConnection(
+                WatchTransportSnapshot(listOf(cloudOnly), listOf(cloudOnly), bluetoothEnabled = false),
+                setOf("watch-a"),
+            )
+        assertEquals("watch-a", (state as WatchConnectionState.Connected).nodeId)
     }
 
     @Test

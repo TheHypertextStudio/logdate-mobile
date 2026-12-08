@@ -43,6 +43,19 @@ object WatchStatusResolver {
                 WatchStatus.NoWatch
             }
 
+            WatchConnectionState.BluetoothOff -> {
+                WatchStatus.BluetoothOff
+            }
+
+            is WatchConnectionState.AppNotResponding -> {
+                WatchStatus.NeedsAttention(
+                    watchName = connection.watchName,
+                    nearby = connection.isNearby,
+                    issue = WatchIssue.AppNotResponding,
+                    nodeId = connection.nodeId,
+                )
+            }
+
             is WatchConnectionState.NeedsAssociation -> {
                 compatibilityIssue(peer.compatibility)?.let { issue ->
                     return WatchStatus.NeedsAttention(
@@ -76,7 +89,7 @@ object WatchStatusResolver {
             }
 
             is WatchConnectionState.Connected -> {
-                installed(connection.watchName, nearby = true, peer, windowDays, connection.nodeId)
+                installed(connection.watchName, nearby = true, peer, windowDays, connection.nodeId, connection.availableWatches)
             }
 
             is WatchConnectionState.OutOfRange -> {
@@ -90,6 +103,7 @@ object WatchStatusResolver {
         peer: WatchPeerSnapshot,
         windowDays: Int,
         nodeId: String?,
+        availableWatches: List<DiscoveredWatch> = emptyList(),
     ): WatchStatus {
         compatibilityIssue(peer.compatibility)?.let { issue ->
             return WatchStatus.NeedsAttention(watchName = watchName, nearby = nearby, issue = issue, nodeId = nodeId)
@@ -101,6 +115,7 @@ object WatchStatusResolver {
                 nodeId = nodeId,
                 watchVersion = peer.watchVersion,
                 phoneVersion = peer.phoneVersion,
+                availableWatches = availableWatches,
             )
         }
         val watch = peer.watch
@@ -120,6 +135,7 @@ object WatchStatusResolver {
             nodeId = nodeId,
             watchVersion = peer.watchVersion,
             phoneVersion = peer.phoneVersion,
+            availableWatches = availableWatches,
         )
     }
 

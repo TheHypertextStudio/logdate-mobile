@@ -331,7 +331,10 @@ fun WatchConnectionState.displayWatchName(): String? =
 
         is WatchConnectionState.AppUnknown -> watchName
 
+        is WatchConnectionState.AppNotResponding -> watchName
+
         WatchConnectionState.Loading,
+        WatchConnectionState.BluetoothOff,
         WatchConnectionState.NoPairedWatch,
         WatchConnectionState.AssociationPending,
         WatchConnectionState.Unavailable,

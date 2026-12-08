@@ -21,6 +21,7 @@ data class WatchTransportSnapshot(
     val appNodes: List<WatchNodeSnapshot> = emptyList(),
     val available: Boolean = true,
     val knownAppNodes: List<WatchNodeSnapshot> = emptyList(),
+    val bluetoothEnabled: Boolean = true,
 )
 
 /** Phone-side association status reported by Companion Device Manager. */
@@ -78,7 +79,7 @@ fun resolveWatchConnectionState(
                     )
                 }
             }
-        }
+        }.withBluetooth(transport)
     }
 
 private fun resolveLegacyWatchConnectionState(
@@ -170,42 +171,69 @@ fun resolveWearAppConnection(
     if (!transport.available) return WatchConnectionState.Unavailable
     val discovered = transport.discoveredWatches()
     val appNodeIds = transport.appNodes.mapTo(mutableSetOf()) { it.id }
-    val preferred = selectedNodeId?.let { id -> transport.connectedNodes.firstOrNull { it.id == id } }
+    val connected = transport.connectedNodes
+    val preferred = selectedNodeId?.let { id -> connected.firstOrNull { it.id == id } }
+    // A watch reached only through the cloud is not one the person can set up right now, so a linked watch or a
+    // nearby one comes first; a node that is neither is never picked over them.
     val watch =
         preferred
-            ?: transport.connectedNodes.firstOrNull { it.id in verifiedNodes && it.id in appNodeIds }
-            ?: transport.connectedNodes.firstOrNull { it.id in verifiedNodes }
-            ?: transport.connectedNodes.firstOrNull()
+            ?: connected.firstOrNull { it.id in verifiedNodes && it.id in appNodeIds }
+            ?: connected.firstOrNull { it.id in verifiedNodes }
+            ?: connected.firstOrNull { it.isNearby && it.id in appNodeIds }
+            ?: connected.firstOrNull { it.isNearby }
+            ?: connected.firstOrNull()
     if (watch == null) {
         val known = (transport.appNodes + transport.knownAppNodes).firstOrNull { it.id in verifiedNodes }
         val id = known?.id ?: verifiedNodes.firstOrNull()
         return if (id != null) {
             WatchConnectionState.OutOfRange(known?.displayName ?: FALLBACK_WATCH_NAME, id)
         } else {
-            WatchConnectionState.NoPairedWatch
+            WatchConnectionState.NoPairedWatch.withBluetooth(transport)
         }
     }
-    // Check live watch app presence before trusting persisted link verification, so uninstalling LogDate
-    // on the watch immediately leaves Connected instead of showing stale setup/companion state.
     if (watch.id !in appNodeIds) {
-        return WatchConnectionState.AppUnknown(
+        // A linked watch stays linked when one check misses it: the Watch page says LogDate isn't answering
+        // instead of starting setup over and asking to install an app that is probably there.
+        if (watch.id in verifiedNodes) {
+            return WatchConnectionState
+                .AppNotResponding(
+                    watchName = watch.displayName,
+                    nodeId = watch.id,
+                    isNearby = watch.isNearby,
+                ).withBluetooth(transport)
+        }
+        return WatchConnectionState
+            .AppUnknown(
+                watchName = watch.displayName,
+                nodeId = watch.id,
+                knownInstalled = transport.knownAppNodes.any { it.id == watch.id },
+                isNearby = watch.isNearby,
+                availableWatches = discovered,
+            ).withBluetooth(transport)
+    }
+    if (watch.id in verifiedNodes) return WatchConnectionState.Connected(watch.displayName, watch.id, discovered)
+    // LogDate links a watch that has the app by itself; the system's pairing prompt is never needed.
+    return WatchConnectionState
+        .NeedsAssociation(
             watchName = watch.displayName,
             nodeId = watch.id,
-            knownInstalled = transport.knownAppNodes.any { it.id == watch.id },
+            linking = WatchLinking(),
             isNearby = watch.isNearby,
             availableWatches = discovered,
-        )
-    }
-    if (watch.id in verifiedNodes) return WatchConnectionState.Connected(watch.displayName, watch.id)
-    // LogDate links a watch that has the app by itself; the system's pairing prompt is never needed.
-    return WatchConnectionState.NeedsAssociation(
-        watchName = watch.displayName,
-        nodeId = watch.id,
-        linking = WatchLinking(),
-        isNearby = watch.isNearby,
-        availableWatches = discovered,
-    )
+        ).withBluetooth(transport)
 }
+
+/**
+ * With Bluetooth off, the phone reaches watches only through the cloud, where it can't tell whether LogDate is
+ * installed or set a watch up. Anything short of a working watch becomes "turn on Bluetooth" instead of a guess.
+ */
+private fun WatchConnectionState.withBluetooth(transport: WatchTransportSnapshot): WatchConnectionState =
+    when {
+        transport.bluetoothEnabled -> this
+        this is WatchConnectionState.Connected || this is WatchConnectionState.OutOfRange -> this
+        this is WatchConnectionState.Unavailable || this is WatchConnectionState.Loading -> this
+        else -> WatchConnectionState.BluetoothOff
+    }
 
 /** What the Watch page can say about a failed link, in terms of what the person can do about it. */
 fun PhoneLinkFailure.toWatchLinkProblem(): WatchLinkProblem =
