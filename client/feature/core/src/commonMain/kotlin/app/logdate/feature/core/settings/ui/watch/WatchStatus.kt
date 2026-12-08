@@ -20,6 +20,9 @@ sealed interface WatchStatus {
     /** No watch is paired with this phone. */
     data object NoWatch : WatchStatus
 
+    /** Bluetooth is off on this phone, so a watch can't be found or set up until it is on. */
+    data object BluetoothOff : WatchStatus
+
     /** Discovery is unavailable, or a reachable watch has not reported its app installation. */
     data class Unknown(
         val watchName: String? = null,
@@ -60,6 +63,7 @@ sealed interface WatchStatus {
         override val nodeId: String? = null,
         val watchVersion: String? = null,
         val phoneVersion: String? = null,
+        val availableWatches: List<DiscoveredWatch> = emptyList(),
     ) : WatchStatus
 
     /** The watch reported a problem the person needs to know about. */
@@ -112,6 +116,9 @@ data class WatchWindowLine(
 )
 
 sealed interface WatchIssue {
+    /** LogDate on a linked watch did not answer: it may be closed, updating, or no longer installed. */
+    data object AppNotResponding : WatchIssue
+
     /** The watch lost its link to the account and needs to be set up again. */
     data object SetUpAgain : WatchIssue
 

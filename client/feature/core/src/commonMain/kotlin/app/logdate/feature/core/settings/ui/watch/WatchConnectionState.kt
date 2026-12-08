@@ -56,6 +56,7 @@ sealed interface WatchConnectionState {
     data class Connected(
         val watchName: String,
         override val nodeId: String? = null,
+        val availableWatches: List<DiscoveredWatch> = emptyList(),
     ) : WatchConnectionState
 
     /**
@@ -73,6 +74,16 @@ sealed interface WatchConnectionState {
 
     /** Discovery failed; this says nothing about pairing or installation. */
     data object Unavailable : WatchConnectionState
+
+    /** Bluetooth is off on this phone, so a watch that is not linked yet can't be found or set up. */
+    data object BluetoothOff : WatchConnectionState
+
+    /** A watch this phone already linked is connected, but LogDate on it did not answer. It stays linked. */
+    data class AppNotResponding(
+        val watchName: String,
+        override val nodeId: String? = null,
+        val isNearby: Boolean = true,
+    ) : WatchConnectionState
 
     /** The watch is reachable, but a missing advertisement cannot establish package absence. */
     data class AppUnknown(
