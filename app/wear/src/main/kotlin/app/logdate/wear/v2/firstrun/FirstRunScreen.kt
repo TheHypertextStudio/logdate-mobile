@@ -1,7 +1,6 @@
 package app.logdate.wear.v2.firstrun
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +37,7 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.wear.R
 
@@ -79,7 +79,7 @@ fun FirstRunScreen(
                     .verticalScroll(rememberScrollState())
                     .testTag(FirstRunTags.SCREEN),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = PresenceArrangement.spacedBy(8.dp),
         ) {
             Text(
                 text = stringResource(step.title),
