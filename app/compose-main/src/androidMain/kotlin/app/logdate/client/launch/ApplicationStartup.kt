@@ -26,8 +26,21 @@ internal sealed interface ApplicationStartupState {
 internal class ApplicationStartup(
     private val scope: CoroutineScope,
     private val startDeviceWork: (suspend () -> Unit)? = null,
+    private val awaitDeviceWorkGate: (suspend () -> Unit)? = null,
     private val initialize: suspend () -> Unit,
 ) {
+    /** Keeps the 3-argument JVM constructor used via reflection in background restore tests. */
+    constructor(
+        scope: CoroutineScope,
+        startDeviceWork: (suspend () -> Unit)?,
+        initialize: suspend () -> Unit,
+    ) : this(
+        scope = scope,
+        startDeviceWork = startDeviceWork,
+        awaitDeviceWorkGate = null,
+        initialize = initialize,
+    )
+
     private val mutableState = MutableStateFlow<ApplicationStartupState>(ApplicationStartupState.Loading)
     val state: StateFlow<ApplicationStartupState> = mutableState.asStateFlow()
     private var job: Job? = null
@@ -101,6 +114,7 @@ internal class ApplicationStartup(
         val start = startDeviceWork ?: return
         scope.launch {
             try {
+                awaitDeviceWorkGate?.invoke()
                 start()
             } catch (cancelled: CancellationException) {
                 throw cancelled

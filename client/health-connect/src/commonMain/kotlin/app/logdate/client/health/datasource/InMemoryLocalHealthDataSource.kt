@@ -3,6 +3,8 @@ package app.logdate.client.health.datasource
 import app.logdate.client.health.model.SleepSession
 import app.logdate.client.health.model.TimeOfDay
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -15,8 +17,13 @@ import kotlin.time.Instant
  * this would be replaced with a database-backed implementation.
  */
 class InMemoryLocalHealthDataSource : LocalHealthDataSource {
+    private val mutex = Mutex()
+
     // Cache for sleep sessions, keyed by session ID
     private val sleepSessionsCache = mutableMapOf<String, SleepSession>()
+
+    // Merged, sorted intervals `[start, end]` whose remote queries completed cleanly
+    private val cachedRanges = mutableListOf<Pair<Instant, Instant>>()
 
     // Cache for average wake-up times, keyed by time zone ID
     private val averageWakeUpTimeCache = mutableMapOf<String, TimeOfDay>()
@@ -33,77 +40,146 @@ class InMemoryLocalHealthDataSource : LocalHealthDataSource {
     override suspend fun isAvailable(): Boolean = true
 
     override suspend fun storeSleepSessions(sessions: List<SleepSession>) {
-        sessions.forEach { session ->
-            sleepSessionsCache[session.id] = session
+        mutex.withLock {
+            evictIfExpired()
+            sessions.forEach { session ->
+                sleepSessionsCache[session.id] = session
+            }
+            updateLastUpdateTime()
         }
-        updateLastUpdateTime()
         Napier.d("Stored ${sessions.size} sleep sessions in memory cache")
     }
 
     override suspend fun getSleepSessions(
         start: Instant,
         end: Instant,
-    ): List<SleepSession> {
-        if (isCacheInvalid()) {
-            Napier.d("Sleep sessions cache is invalid, returning empty list")
-            return emptyList()
+    ): List<SleepSession> =
+        mutex.withLock {
+            if (isCacheInvalid() || start > end) {
+                Napier.d("Sleep sessions cache is invalid, returning empty list")
+                return@withLock emptyList()
+            }
+
+            sleepSessionsCache.values
+                .filter {
+                    it.endTime > start && it.startTime < end
+                }.sortedBy { it.startTime }
+                .also {
+                    Napier.d("Retrieved ${it.size} sleep sessions from memory cache")
+                }
         }
 
-        return sleepSessionsCache.values
-            .filter {
-                it.startTime >= start && it.endTime <= end
-            }.sortedBy { it.startTime }
-            .also {
-                Napier.d("Retrieved ${it.size} sleep sessions from memory cache")
+    override suspend fun hasCachedRange(
+        start: Instant,
+        end: Instant,
+    ): Boolean =
+        mutex.withLock {
+            if (isCacheInvalid() || start > end) {
+                return@withLock false
             }
+            cachedRanges.any { (rStart, rEnd) -> rStart <= start && rEnd >= end }
+        }
+
+    override suspend fun markRangeCached(
+        start: Instant,
+        end: Instant,
+    ) {
+        if (start > end) return
+        mutex.withLock {
+            evictIfExpired()
+            mergeRangeLocked(start, end)
+            updateLastUpdateTime()
+        }
     }
 
     override suspend fun storeAverageWakeUpTime(
         timeZone: TimeZone,
         wakeUpTime: TimeOfDay,
     ) {
-        averageWakeUpTimeCache[timeZone.id] = wakeUpTime
-        updateLastUpdateTime()
+        mutex.withLock {
+            evictIfExpired()
+            averageWakeUpTimeCache[timeZone.id] = wakeUpTime
+            updateLastUpdateTime()
+        }
         Napier.d("Stored average wake-up time in memory cache: $wakeUpTime for time zone ${timeZone.id}")
     }
 
-    override suspend fun getAverageWakeUpTime(timeZone: TimeZone): TimeOfDay? {
-        if (isCacheInvalid()) {
-            Napier.d("Average wake-up time cache is invalid, returning null")
-            return null
-        }
+    override suspend fun getAverageWakeUpTime(timeZone: TimeZone): TimeOfDay? =
+        mutex.withLock {
+            if (isCacheInvalid()) {
+                Napier.d("Average wake-up time cache is invalid, returning null")
+                return@withLock null
+            }
 
-        return averageWakeUpTimeCache[timeZone.id].also {
-            Napier.d("Retrieved average wake-up time from memory cache: $it for time zone ${timeZone.id}")
+            averageWakeUpTimeCache[timeZone.id].also {
+                Napier.d("Retrieved average wake-up time from memory cache: $it for time zone ${timeZone.id}")
+            }
         }
-    }
 
     override suspend fun storeAverageSleepTime(
         timeZone: TimeZone,
         sleepTime: TimeOfDay,
     ) {
-        averageSleepTimeCache[timeZone.id] = sleepTime
-        updateLastUpdateTime()
+        mutex.withLock {
+            evictIfExpired()
+            averageSleepTimeCache[timeZone.id] = sleepTime
+            updateLastUpdateTime()
+        }
         Napier.d("Stored average sleep time in memory cache: $sleepTime for time zone ${timeZone.id}")
     }
 
-    override suspend fun getAverageSleepTime(timeZone: TimeZone): TimeOfDay? {
-        if (isCacheInvalid()) {
-            Napier.d("Average sleep time cache is invalid, returning null")
-            return null
-        }
+    override suspend fun getAverageSleepTime(timeZone: TimeZone): TimeOfDay? =
+        mutex.withLock {
+            if (isCacheInvalid()) {
+                Napier.d("Average sleep time cache is invalid, returning null")
+                return@withLock null
+            }
 
-        return averageSleepTimeCache[timeZone.id].also {
-            Napier.d("Retrieved average sleep time from memory cache: $it for time zone ${timeZone.id}")
+            averageSleepTimeCache[timeZone.id].also {
+                Napier.d("Retrieved average sleep time from memory cache: $it for time zone ${timeZone.id}")
+            }
         }
-    }
 
     override suspend fun clearCache() {
-        sleepSessionsCache.clear()
-        averageWakeUpTimeCache.clear()
-        averageSleepTimeCache.clear()
-        lastUpdateTime = 0
+        mutex.withLock {
+            sleepSessionsCache.clear()
+            cachedRanges.clear()
+            averageWakeUpTimeCache.clear()
+            averageSleepTimeCache.clear()
+            lastUpdateTime = 0
+        }
         Napier.d("Cleared memory cache")
+    }
+
+    private fun mergeRangeLocked(
+        start: Instant,
+        end: Instant,
+    ) {
+        var mergedStart = start
+        var mergedEnd = end
+        val remaining = mutableListOf<Pair<Instant, Instant>>()
+        for ((existingStart, existingEnd) in cachedRanges) {
+            if (existingEnd < mergedStart || existingStart > mergedEnd) {
+                remaining.add(existingStart to existingEnd)
+            } else {
+                if (existingStart < mergedStart) mergedStart = existingStart
+                if (existingEnd > mergedEnd) mergedEnd = existingEnd
+            }
+        }
+        remaining.add(mergedStart to mergedEnd)
+        remaining.sortBy { it.first }
+        cachedRanges.clear()
+        cachedRanges.addAll(remaining)
+    }
+
+    private fun evictIfExpired() {
+        if (lastUpdateTime != 0L && isCacheInvalid()) {
+            sleepSessionsCache.clear()
+            cachedRanges.clear()
+            averageWakeUpTimeCache.clear()
+            averageSleepTimeCache.clear()
+            lastUpdateTime = 0
+        }
     }
 
     /**

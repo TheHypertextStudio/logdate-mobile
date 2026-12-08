@@ -9,6 +9,7 @@ import app.logdate.client.database.dao.PlaceDao
 import app.logdate.client.database.entities.PlaceEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -72,6 +73,11 @@ private class FakePlaceDao : PlaceDao {
     override suspend fun getById(id: Uuid): PlaceEntity? = null
 
     override fun observeById(id: Uuid): Flow<PlaceEntity?> = MutableStateFlow(null)
+
+    override fun observeByIds(ids: List<Uuid>): Flow<List<PlaceEntity>> {
+        val idSet = ids.toSet()
+        return placesFlow.map { places -> places.filter { it.id in idSet && it.deletedAt == null } }
+    }
 
     override fun observeAll(): Flow<List<PlaceEntity>> = placesFlow
 

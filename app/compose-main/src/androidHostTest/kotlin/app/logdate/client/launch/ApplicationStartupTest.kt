@@ -378,4 +378,53 @@ class ApplicationStartupTest {
             runCurrent()
             assertEquals(1, attempts)
         }
+
+    @Test
+    fun `device work gate holds device startup until signaled while ready is reported immediately`() =
+        runTest {
+            val content = CompletableDeferred<Unit>()
+            val gate = CompletableDeferred<Unit>()
+            var starts = 0
+            val startup =
+                ApplicationStartup(
+                    backgroundScope,
+                    startDeviceWork = { starts++ },
+                    awaitDeviceWorkGate = { gate.await() },
+                ) {
+                    content.await()
+                }
+            startup.start()
+            runCurrent()
+            assertIs<ApplicationStartupState.Loading>(startup.state.value)
+            assertEquals(0, starts)
+
+            content.complete(Unit)
+            runCurrent()
+            assertIs<ApplicationStartupState.Ready>(startup.state.value)
+            assertTrue(startup.awaitReady())
+            assertEquals(0, starts, "Device work must wait for the gate even after storage is Ready")
+
+            gate.complete(Unit)
+        }
+
+    @Test
+    fun `device work runs once the device work gate releases`() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            var starts = 0
+            val startup =
+                ApplicationStartup(
+                    backgroundScope,
+                    startDeviceWork = { starts++ },
+                    awaitDeviceWorkGate = { gate.await() },
+                ) {}
+            startup.start()
+            runCurrent()
+            assertTrue(startup.awaitReady())
+            assertEquals(0, starts)
+
+            gate.complete(Unit)
+            runCurrent()
+            assertEquals(1, starts, "Device work must start once the gate releases")
+        }
 }

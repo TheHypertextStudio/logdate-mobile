@@ -4,6 +4,7 @@ import app.logdate.client.repository.journals.JournalNote
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlin.uuid.Uuid
 
 /**
@@ -14,6 +15,13 @@ interface TranscriptionRepository {
     fun startAutomaticTranscriptions(scope: CoroutineScope) = Unit
 
     fun observeAllTranscriptions(): Flow<List<TranscriptionData>> = flowOf(emptyList())
+
+    fun observeTranscriptions(noteIds: Set<Uuid>): Flow<List<TranscriptionData>> =
+        if (noteIds.isEmpty()) {
+            flowOf(emptyList())
+        } else {
+            observeAllTranscriptions().map { rows -> rows.filter { it.noteId in noteIds } }
+        }
 
     /** Keeps a downloaded file's transcript bound when its remote URI becomes a local path. */
     suspend fun rebindMediaReference(

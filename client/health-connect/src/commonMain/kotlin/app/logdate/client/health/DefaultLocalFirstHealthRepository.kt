@@ -6,7 +6,9 @@ import app.logdate.client.health.model.DayBounds
 import app.logdate.client.health.model.SleepSession
 import app.logdate.client.health.model.TimeOfDay
 import app.logdate.client.health.util.LogdatePreferencesDataSource
+import app.logdate.client.health.util.UserPreferences
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
@@ -75,30 +77,29 @@ class DefaultLocalFirstHealthRepository(
     ): List<SleepSession> =
         withContext(ioDispatcher) {
             try {
-                // Try to get from local cache first
-                val localSessions = localDataSource.getSleepSessions(start, end)
-                if (localSessions.isNotEmpty()) {
-                    Napier.d("Returning ${localSessions.size} sleep sessions from local cache")
-                    return@withContext localSessions
+                if (localDataSource.hasCachedRange(start, end)) {
+                    val cachedSessions = localDataSource.getSleepSessions(start, end)
+                    Napier.d("Returning ${cachedSessions.size} sleep sessions from cached range")
+                    return@withContext cachedSessions
                 }
 
-                // If not in cache or empty, try remote
                 if (remoteDataSource.isAvailable() && remoteDataSource.hasSleepPermissions()) {
                     Napier.d("Fetching sleep sessions from remote data source")
                     val remoteSessions = remoteDataSource.getSleepSessions(start, end)
 
-                    // Cache the result
                     if (remoteSessions.isNotEmpty()) {
                         Napier.d("Caching ${remoteSessions.size} sleep sessions")
                         localDataSource.storeSleepSessions(remoteSessions)
                     }
+                    localDataSource.markRangeCached(start, end)
 
                     return@withContext remoteSessions
                 }
 
-                // If remote is not available, return empty list
                 Napier.d("Remote data source not available, returning empty list")
                 emptyList()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Napier.e("Error getting sleep sessions", e)
                 emptyList()
@@ -190,55 +191,130 @@ class DefaultLocalFirstHealthRepository(
         timeZone: TimeZone,
         sleepBasedBoundariesEnabled: Boolean,
     ): DayBounds =
-        withContext(ioDispatcher) {
-            try {
-                if (sleepBasedBoundariesEnabled) {
-                    val perDayBounds = getPerDaySleepBounds(date, timeZone)
-                    if (perDayBounds != null) {
-                        return@withContext perDayBounds
-                    }
+        getDayBoundsForDates(
+            dates = setOf(date),
+            timeZone = timeZone,
+            sleepBasedBoundariesEnabled = sleepBasedBoundariesEnabled,
+            resolution = DayBoundsResolution.LOCAL_AND_REMOTE,
+        ).getValue(date)
+
+    override suspend fun getDayBoundsForDates(
+        dates: Set<LocalDate>,
+        timeZone: TimeZone,
+        sleepBasedBoundariesEnabled: Boolean,
+        resolution: DayBoundsResolution,
+    ): Map<LocalDate, DayBounds> {
+        if (dates.isEmpty()) return emptyMap()
+
+        return withContext(ioDispatcher) {
+            val preferences = readPreferencesSafely()
+            if (!sleepBasedBoundariesEnabled) {
+                return@withContext dates.associateWith { date ->
+                    computePreferredBounds(date, timeZone, preferences)
                 }
-                getUserPreferredBounds(date, timeZone)
-            } catch (e: Exception) {
-                Napier.e("Error getting day bounds", e)
-                getDefaultDayBounds(date, timeZone)
             }
+
+            val minDate = dates.min()
+            val maxDate = dates.max()
+            val overallStart =
+                LocalDateTime(minDate.minus(1, DateTimeUnit.DAY), LocalTime(18, 0)).toInstant(timeZone)
+            val overallEnd =
+                LocalDateTime(maxDate.plus(1, DateTimeUnit.DAY), LocalTime(14, 0)).toInstant(timeZone)
+
+            val allSessions = loadSleepSessionsForRange(overallStart, overallEnd, resolution)
+            dates.associateWith { date ->
+                val fallbackBounds = computePreferredBounds(date, timeZone, preferences)
+                resolveDayBoundsFromSessions(date, timeZone, allSessions, fallbackBounds)
+            }
+        }
+    }
+
+    private suspend fun readPreferencesSafely(): UserPreferences =
+        try {
+            preferencesDataSource.getPreferences()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            Napier.e("Error reading preferences for day bounds", e)
+            UserPreferences()
+        }
+
+    private suspend fun loadSleepSessionsForRange(
+        start: Instant,
+        end: Instant,
+        resolution: DayBoundsResolution,
+    ): List<SleepSession> {
+        if (resolution == DayBoundsResolution.LOCAL_ONLY) {
+            return readCachedSessionsSafely(start, end)
+        }
+
+        return try {
+            if (localDataSource.hasCachedRange(start, end)) {
+                localDataSource.getSleepSessions(start, end)
+            } else if (remoteDataSource.isAvailable() && remoteDataSource.hasSleepPermissions()) {
+                val remoteSessions = remoteDataSource.getSleepSessions(start, end)
+                if (remoteSessions.isNotEmpty()) {
+                    localDataSource.storeSleepSessions(remoteSessions)
+                }
+                localDataSource.markRangeCached(start, end)
+                remoteSessions
+            } else {
+                Napier.d("Sleep permissions not granted or health data unavailable, using preferred bounds")
+                emptyList()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            Napier.e("Error getting sleep sessions for day bounds", e)
+            readCachedSessionsSafely(start, end)
+        }
+    }
+
+    private suspend fun readCachedSessionsSafely(
+        start: Instant,
+        end: Instant,
+    ): List<SleepSession> =
+        try {
+            localDataSource.getSleepSessions(start, end)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            Napier.e("Error reading cached sleep sessions for day bounds", e)
+            emptyList()
         }
 
     /**
-     * Determines day bounds from actual per-day sleep session data.
-     *
-     * Uses a single query spanning D-1 18:00 to D+1 14:00, then splits results
-     * into wake-up candidates (ending before D 14:00) and bedtime candidates
-     * (starting after D 14:00). Each boundary falls back independently.
+     * Filters [allSessions] to `[D-1 18:00, D+1 14:00]` using overlap semantics, then splits
+     * results into wake-up candidates (`endTime <= D 14:00`) and bedtime candidates
+     * (`startTime >= D 14:00`). Each boundary falls back independently to [fallbackBounds].
      */
-    private suspend fun getPerDaySleepBounds(
+    private fun resolveDayBoundsFromSessions(
         date: LocalDate,
         timeZone: TimeZone,
-    ): DayBounds? {
-        if (!hasSleepPermissions()) {
-            Napier.d("Sleep permissions not granted, skipping per-day sleep bounds")
-            return null
-        }
+        allSessions: List<SleepSession>,
+        fallbackBounds: DayBounds,
+    ): DayBounds {
+        if (allSessions.isEmpty()) return fallbackBounds
 
         val previousDay = date.minus(1, DateTimeUnit.DAY)
         val nextDay = date.plus(1, DateTimeUnit.DAY)
-        val windowStart = LocalDateTime(previousDay, LocalTime(18, 0)).toInstant(timeZone)
-        val windowEnd = LocalDateTime(nextDay, LocalTime(14, 0)).toInstant(timeZone)
-        val allSessions = getSleepSessions(windowStart, windowEnd)
+        val winStart = LocalDateTime(previousDay, LocalTime(18, 0)).toInstant(timeZone)
+        val winEnd = LocalDateTime(nextDay, LocalTime(14, 0)).toInstant(timeZone)
+
+        val dateSessions =
+            allSessions.filter { session ->
+                session.endTime > winStart && session.startTime < winEnd
+            }
+        if (dateSessions.isEmpty()) return fallbackBounds
 
         val midday = LocalDateTime(date, LocalTime(14, 0)).toInstant(timeZone)
-        val wakeUpSession = findPrimarySleepSession(allSessions.filter { it.endTime <= midday })
-        val bedtimeSession = findPrimarySleepSession(allSessions.filter { it.startTime >= midday })
+        val wakeUpSession = findPrimarySleepSession(dateSessions.filter { it.endTime <= midday })
+        val bedtimeSession = findPrimarySleepSession(dateSessions.filter { it.startTime >= midday })
 
         val dayStart = wakeUpSession?.endTime
         val dayEnd = bedtimeSession?.startTime
+        if (dayStart == null && dayEnd == null) return fallbackBounds
 
-        if (dayStart == null && dayEnd == null) {
-            return null
-        }
-
-        val fallbackBounds = getUserPreferredBounds(date, timeZone)
         return DayBounds(
             start = dayStart ?: fallbackBounds.start,
             end = dayEnd ?: fallbackBounds.end,
@@ -258,13 +334,13 @@ class DefaultLocalFirstHealthRepository(
     }
 
     /**
-     * Gets day bounds from user preferences, falling back to [DEFAULT_DAY_START_HOUR].
+     * Computes day bounds from user preferences, falling back to [DEFAULT_DAY_START_HOUR].
      */
-    private suspend fun getUserPreferredBounds(
+    private fun computePreferredBounds(
         date: LocalDate,
         timeZone: TimeZone,
+        preferences: UserPreferences,
     ): DayBounds {
-        val preferences = preferencesDataSource.getPreferences()
         val startHour = preferences.dayStartHour ?: DEFAULT_DAY_START_HOUR
         val endHour = preferences.dayEndHour
 
@@ -281,19 +357,6 @@ class DefaultLocalFirstHealthRepository(
 
         val nextDay = date.plus(1, DateTimeUnit.DAY)
         val dayEnd = LocalDateTime(nextDay, LocalTime(startHour, 0)).toInstant(timeZone)
-        return DayBounds(start = dayStart, end = dayEnd)
-    }
-
-    /**
-     * Last-resort fallback using [DEFAULT_DAY_START_HOUR].
-     */
-    private fun getDefaultDayBounds(
-        date: LocalDate,
-        timeZone: TimeZone,
-    ): DayBounds {
-        val dayStart = LocalDateTime(date, LocalTime(DEFAULT_DAY_START_HOUR, 0)).toInstant(timeZone)
-        val nextDay = date.plus(1, DateTimeUnit.DAY)
-        val dayEnd = LocalDateTime(nextDay, LocalTime(DEFAULT_DAY_START_HOUR, 0)).toInstant(timeZone)
         return DayBounds(start = dayStart, end = dayEnd)
     }
 

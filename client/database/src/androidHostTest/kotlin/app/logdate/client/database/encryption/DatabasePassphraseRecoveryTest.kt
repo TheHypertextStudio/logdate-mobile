@@ -14,6 +14,8 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.attribute.FileTime
 import kotlin.io.encoding.Base64
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -33,6 +35,7 @@ class DatabasePassphraseRecoveryTest {
 
     @AfterTest
     fun cleanup() {
+        File(directory, "db_recovery").setWritable(true, true)
         directory.deleteRecursively()
     }
 
@@ -398,5 +401,47 @@ class DatabasePassphraseRecoveryTest {
             }
 
             assertEquals(Base64.encode(original), pending.readText())
+        }
+
+    @Test
+    fun `confirming already synchronized passphrase skips both backup and primary rewrites`() =
+        runTest {
+            val key = ByteArray(32) { 14 }
+            store.write(key)
+            val recoveryDir = File(directory, "db_recovery")
+            val backupFile = File(recoveryDir, "passphrase_backup")
+            val sentinelTime = FileTime.fromMillis(1_000_000L)
+            Files.setLastModifiedTime(backupFile.toPath(), sentinelTime)
+            coEvery { secureStorage.getString("db_encryption_key") } returns Base64.encode(key)
+            assertTrue(store.matchesCommittedBackup(key))
+
+            assertTrue(recoveryDir.setWritable(false, false))
+            try {
+                DatabasePassphraseProvider(secureStorage, store) { true }.confirmOpenedDatabasePassphrase(key)
+            } finally {
+                recoveryDir.setWritable(true, true)
+            }
+
+            assertEquals(sentinelTime, Files.getLastModifiedTime(backupFile.toPath()))
+            assertContentEquals(key, store.read())
+            assertFalse(File(recoveryDir, "passphrase_backup.part").exists())
+            coVerify(exactly = 0) { secureStorage.putString(any(), any()) }
+        }
+
+    @Test
+    fun `confirming passphrase promotes leftover pending file even when committed backup already matches`() =
+        runTest {
+            val key = ByteArray(32) { 15 }
+            store.write(key)
+            val pending = pendingKeyFile(Base64.encode(key))
+            coEvery { secureStorage.getString("db_encryption_key") } returns Base64.encode(key)
+            assertFalse(store.matchesCommittedBackup(key))
+
+            DatabasePassphraseProvider(secureStorage, store) { true }.confirmOpenedDatabasePassphrase(key)
+
+            assertFalse(pending.exists())
+            assertTrue(store.matchesCommittedBackup(key))
+            assertContentEquals(key, store.read())
+            coVerify(exactly = 0) { secureStorage.putString(any(), any()) }
         }
 }

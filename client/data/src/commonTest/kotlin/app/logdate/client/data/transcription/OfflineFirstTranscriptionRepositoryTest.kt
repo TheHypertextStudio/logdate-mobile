@@ -14,6 +14,8 @@ import app.logdate.client.repository.transcription.TranscriptDocumentStatus
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -582,6 +584,39 @@ class OfflineFirstTranscriptionRepositoryTest {
             )
         }
 
+    @Test
+    fun `observing empty transcription id set returns empty without querying dao`() =
+        runTest {
+            val rows = FakeTranscriptionDao()
+            val repository = OfflineFirstTranscriptionRepository(rows, FakeAudioNoteDao(), FakeTranscriptionManager(true), now = { now })
+
+            val observed = repository.observeTranscriptions(emptySet()).first()
+
+            assertEquals(emptyList(), observed)
+            assertEquals(0, rows.observeAllCalls)
+            assertEquals(emptyList(), rows.observedNoteIdBatches)
+        }
+
+    @Test
+    fun `observing scoped transcription ids queries by note ids instead of all rows`() =
+        runTest {
+            val targetId = Uuid.random()
+            val otherId = Uuid.random()
+            val rows =
+                FakeTranscriptionDao().apply {
+                    insertTranscription(transcription(targetId, TranscriptionStatus.COMPLETED, now).copy(text = "Target words"))
+                    insertTranscription(transcription(otherId, TranscriptionStatus.COMPLETED, now).copy(text = "Other words"))
+                }
+            val repository = OfflineFirstTranscriptionRepository(rows, FakeAudioNoteDao(), FakeTranscriptionManager(true), now = { now })
+
+            val observed = repository.observeTranscriptions(setOf(targetId)).first()
+
+            assertEquals(listOf(targetId), observed.map { it.noteId })
+            assertEquals(listOf("Target words"), observed.map { it.text })
+            assertEquals(0, rows.observeAllCalls)
+            assertEquals(listOf(listOf(targetId)), rows.observedNoteIdBatches)
+        }
+
     private fun audioNote(noteId: Uuid) =
         AudioNoteEntity(
             uid = noteId,
@@ -640,6 +675,9 @@ internal class FakeTranscriptionDao(
     private val values = linkedMapOf<Uuid, TranscriptionEntity>()
     private val flows = mutableMapOf<Uuid, MutableStateFlow<TranscriptionEntity?>>()
     private val allRows = MutableStateFlow<List<TranscriptionEntity>>(emptyList())
+    var observeAllCalls = 0
+        private set
+    val observedNoteIdBatches = mutableListOf<List<Uuid>>()
 
     override suspend fun insertTranscription(transcription: TranscriptionEntity): Long {
         if (throwOnInsert) error("insert unavailable")
@@ -670,7 +708,16 @@ internal class FakeTranscriptionDao(
     override fun observeTranscriptionByNoteId(noteId: Uuid): Flow<TranscriptionEntity?> =
         flows.getOrPut(noteId) { MutableStateFlow(values[noteId]) }
 
-    override fun observeAllTranscriptions(): Flow<List<TranscriptionEntity>> = allRows
+    override fun observeAllTranscriptions(): Flow<List<TranscriptionEntity>> {
+        observeAllCalls += 1
+        return allRows
+    }
+
+    override fun observeTranscriptionsByNoteIds(noteIds: List<Uuid>): Flow<List<TranscriptionEntity>> {
+        observedNoteIdBatches += noteIds
+        val idSet = noteIds.toSet()
+        return allRows.map { rows -> rows.filter { it.noteId in idSet } }
+    }
 
     override suspend fun getAllTranscriptions(): List<TranscriptionEntity> = values.values.toList()
 

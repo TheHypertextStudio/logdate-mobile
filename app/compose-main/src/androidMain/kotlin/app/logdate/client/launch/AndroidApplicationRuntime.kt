@@ -8,6 +8,7 @@ import app.logdate.client.bubble.RecordingBubbleNotifier
 import app.logdate.client.calendar.CalendarImportScheduler
 import app.logdate.client.data.account.RestoreCredentialLifecycle
 import app.logdate.client.data.notes.StoredMediaReferenceMigrationLauncher
+import app.logdate.client.data.search.AndroidPlatformSearchIndexManager
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.device.crypto.IdentityKeyManager
@@ -21,6 +22,7 @@ import app.logdate.client.notifications.LiveUpdatesSwitch
 import app.logdate.client.notifications.LogDateNotificationRegistrar
 import app.logdate.client.notifications.RecordingBubbleSwitch
 import app.logdate.client.platform.PlatformComponentToggler
+import app.logdate.client.repository.transcription.TranscriptionRepository
 import app.logdate.client.rewind.RewindGenerationScheduler
 import app.logdate.client.shortcuts.DynamicShortcutRefreshObserver
 import app.logdate.client.shortcuts.DynamicShortcutScheduler
@@ -98,6 +100,16 @@ internal class AndroidApplicationRuntime(
         startWatchReceipts()
         runCatching { resolve<WatchWindowPublisher>().start(resolve<CoroutineScope>()) }
             .onFailure { Napier.w("Failed to start publishing watch libraries", it) }
+        startDeferredIndexingAndTranscription()
+    }
+
+    private fun startDeferredIndexingAndTranscription() {
+        isolated("Failed to start Android search indexing") {
+            resolve<AndroidPlatformSearchIndexManager>().ensureStarted()
+        }
+        isolated("Failed to start automatic audio transcription recovery") {
+            resolve<TranscriptionRepository>().startAutomaticTranscriptions(resolve<CoroutineScope>())
+        }
     }
 
     private fun startAmbientScheduling() {

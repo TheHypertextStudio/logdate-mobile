@@ -48,7 +48,7 @@ internal class JournalNoteQueries(
     private val notePlaceResolver: NotePlaceResolver,
     private val transcriptionRepository: TranscriptionRepository?,
 ) {
-    val allNotesObserved: Flow<List<JournalNote>> =
+    val allNotesObserved: Flow<List<JournalNote>> by lazy {
         notePlaceResolver
             .observeAll()
             .combine(
@@ -64,6 +64,7 @@ internal class JournalNoteQueries(
                 val captionMap = captions.associate { it.noteId to it.caption }
                 notes.map { note -> note.withCaption(captionMap) }
             }.withTranscripts(transcriptionRepository)
+    }
 
     /** Reads only the notes linked to [journalId]; a journal too large for one query filters the full list. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -194,6 +195,7 @@ internal class JournalNoteQueries(
             }.withTranscripts(transcriptionRepository)
 
     private fun List<JournalNote>.withCaptions(captions: List<MediaCaptionEntity>): List<JournalNote> {
+        if (captions.isEmpty()) return this
         val captionMap = captions.associate { it.noteId to it.caption }
         return map { note -> note.withCaption(captionMap) }
     }
@@ -208,25 +210,48 @@ internal class JournalNoteQueries(
             (text + image + audio + video).map(Instant::fromEpochMilliseconds)
         }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun observeRecentNotes(limit: Int): Flow<List<JournalNote>> =
-        notePlaceResolver
-            .observeAll()
-            .onStart { emit(emptyMap()) }
-            .combine(
-                observeNoteBuckets(
-                    textFlow = textNoteDao.getRecentNotes(limit),
-                    imageFlow = imageNoteDao.getRecentNotes(limit),
-                    audioFlow = audioNoteDao.getRecentNotes(limit),
-                    videoFlow = videoNoteDao.getRecentNotes(limit),
-                ).map { buckets -> buckets.sliceNewest(limit = limit) },
-            ) { placeLookup, buckets ->
-                buckets
-                    .toNotes(placeLookup)
-                    .sortedByDescending { it.creationTimestamp }
-            }.combine(mediaCaptionDao.observeAll().onStart { emit(emptyList()) }) { notes, captions ->
-                val captionMap = captions.associate { it.noteId to it.caption }
-                notes.map { note -> note.withCaption(captionMap) }
-            }.withTranscripts(transcriptionRepository, waitForInitialTranscripts = false)
+        observeNoteBuckets(
+            textFlow = textNoteDao.getRecentNotes(limit),
+            imageFlow = imageNoteDao.getRecentNotes(limit),
+            audioFlow = audioNoteDao.getRecentNotes(limit),
+            videoFlow = videoNoteDao.getRecentNotes(limit),
+        ).map { buckets -> buckets.sliceNewest(limit = limit) }
+            .distinctUntilChanged()
+            .flatMapLatest(::observeRecentScopedNotes)
+            .distinctUntilChanged()
+
+    private fun observeRecentScopedNotes(buckets: NoteBuckets): Flow<List<JournalNote>> {
+        val placeIds = buckets.placeIds()
+        val mediaIds = buckets.mediaIds()
+        val audioIds = buckets.audioIds()
+        val placesFlow =
+            if (placeIds.isEmpty()) {
+                flowOf(emptyMap())
+            } else {
+                notePlaceResolver.observeByIds(placeIds).onStart { emit(emptyMap()) }
+            }
+        val captionsFlow =
+            when {
+                mediaIds.isEmpty() -> flowOf(emptyList())
+                mediaIds.size > QUERY_BATCH_SIZE -> mediaCaptionDao.observeAll().onStart { emit(emptyList()) }
+                else -> mediaCaptionDao.observeCaptions(mediaIds).onStart { emit(emptyList()) }
+            }
+        val transcriptsFlow =
+            if (audioIds.isEmpty() || transcriptionRepository == null) {
+                flowOf(emptyList())
+            } else {
+                transcriptionRepository.observeTranscriptions(audioIds).onStart { emit(emptyList()) }
+            }
+        return combine(placesFlow, captionsFlow, transcriptsFlow) { placeLookup, captions, transcripts ->
+            buckets
+                .toNotes(placeLookup)
+                .withCaptions(captions)
+                .applyTranscripts(transcripts)
+                .sortedByDescending(JournalNote::creationTimestamp)
+        }
+    }
 
     fun observeRecentAudioNotes(limit: Int): Flow<List<JournalNote.Audio>> =
         notePlaceResolver
@@ -419,6 +444,8 @@ internal class JournalNoteQueries(
         }
 
         fun mediaIds(): List<Uuid> = imageNotes.map { it.uid } + audioNotes.map { it.uid } + videoNotes.map { it.uid }
+
+        fun audioIds(): Set<Uuid> = audioNotes.mapTo(HashSet(audioNotes.size)) { it.uid }
 
         fun placeIds(): Set<Uuid> =
             buildSet {

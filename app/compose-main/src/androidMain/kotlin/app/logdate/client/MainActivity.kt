@@ -79,6 +79,7 @@ import app.logdate.ui.keyboard.appKeyboardShortcutGroups
 import app.logdate.ui.platform.enableTransparentSystemBars
 import io.github.aakira.napier.Napier
 import io.github.vinceglb.filekit.core.FileKit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -195,7 +196,7 @@ class MainActivity : FragmentActivity() {
     private fun completeStartup(savedInstanceState: Bundle?) {
         // Enqueue only network-constrained work. CloudBackupWorker checks SessionStorage and
         // exits without touching the network when the user is signed out or offline.
-        cloudBackupScheduler.schedulePeriodicBackup()
+        lifecycleScope.launch(Dispatchers.IO) { cloudBackupScheduler.schedulePeriodicBackup() }
         if (savedInstanceState == null) {
             applyOnboardingTestFixtureFromLaunchIntent()
         }
@@ -242,6 +243,9 @@ class MainActivity : FragmentActivity() {
             }
         }
         markLaunchStage(LaunchStage.ComposeAttached)
+        window.decorView.post {
+            (application as? LogDateApplication)?.notifyFirstFrameRendered()
+        }
         Napier.i("MainActivity onCreate: Compose content attached", tag = APP_LAUNCH_TAG)
 
         if (savedInstanceState == null && intent?.let { handleMultiWindowIntent(it) } == true) {

@@ -1,6 +1,7 @@
 package app.logdate.client.domain.timeline
 
 import app.logdate.client.domain.dayboundary.DayBoundarySettingsRepository
+import app.logdate.client.health.DayBoundsResolution
 import app.logdate.client.health.LocalFirstHealthRepository
 import app.logdate.client.health.model.DayBounds
 import io.github.aakira.napier.Napier
@@ -36,6 +37,32 @@ class GetDayBoundsUseCase(
             throw e
         } catch (e: Exception) {
             Napier.e("Error getting day bounds", e)
+            Result.failure(e)
+        }
+
+    /**
+     * Resolves day bounds for [dates] in a single batch using the caller-provided
+     * [sleepBasedBoundariesEnabled] and [resolution].
+     */
+    suspend fun forDates(
+        dates: Set<LocalDate>,
+        timeZone: TimeZone,
+        sleepBasedBoundariesEnabled: Boolean,
+        resolution: DayBoundsResolution = DayBoundsResolution.LOCAL_AND_REMOTE,
+    ): Result<Map<LocalDate, DayBounds>> =
+        try {
+            val bounds =
+                healthRepository.getDayBoundsForDates(
+                    dates = dates,
+                    timeZone = timeZone,
+                    sleepBasedBoundariesEnabled = sleepBasedBoundariesEnabled,
+                    resolution = resolution,
+                )
+            Result.success(bounds)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Napier.e("Error getting day bounds for ${dates.size} dates", e)
             Result.failure(e)
         }
 }

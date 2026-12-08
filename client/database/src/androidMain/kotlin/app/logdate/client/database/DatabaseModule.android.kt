@@ -55,13 +55,8 @@ actual val databaseModule: Module =
                         migratePlaintextDatabaseIfNeeded(context, candidates.first())
                         val opened =
                             openDatabaseWithPassphraseCandidates(candidates) { passphrase ->
-                                val database =
-                                    getRoomDatabase(
-                                        getDatabaseBuilder(context, passphrase),
-                                        driver = null,
-                                    )
+                                val database = openEncryptedRoomDatabase(context, passphrase)
                                 try {
-                                    database.openHelper.writableDatabase
                                     protectDatabaseFile(context)
                                     database
                                 } catch (error: Exception) {

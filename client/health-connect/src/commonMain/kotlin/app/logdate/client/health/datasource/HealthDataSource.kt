@@ -82,6 +82,24 @@ interface LocalHealthDataSource : HealthDataSource {
     suspend fun getAverageSleepTime(timeZone: TimeZone): TimeOfDay?
 
     /**
+     * Checks whether the cache already holds a valid, complete response covering `[start, end]`.
+     *
+     * Enables negative caching when a remote query legitimately returned zero sleep sessions.
+     */
+    suspend fun hasCachedRange(
+        start: Instant,
+        end: Instant,
+    ): Boolean = false
+
+    /**
+     * Records that `[start, end]` has been fetched from the remote source, including empty results.
+     */
+    suspend fun markRangeCached(
+        start: Instant,
+        end: Instant,
+    ) = Unit
+
+    /**
      * Clears all cached health data.
      */
     suspend fun clearCache()
