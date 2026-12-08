@@ -188,7 +188,7 @@ class NavBootstrapActionTest {
     }
 
     @Test
-    fun `initial nav root opens home when onboarded, unlocked, and no destination is pending`() {
+    fun `initial nav root opens home when onboarded unlocked and no destination is pending`() {
         assertEquals(
             HomeRoute,
             initialNavRoot(
