@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -60,6 +61,41 @@ class WatchSetupCoordinatorTest {
             job.cancel()
             job.join()
             assertEquals(listOf(WatchSetupState.OpeningPlayOnWatch, WatchSetupState.WaitingForInstall), states)
+        }
+
+    @Test
+    fun `dismissing the confirm-this-watch dialog fails setup at once`() =
+        runTest {
+            val manager = Manager(WatchConnectionState.NeedsAssociation("Watch", nodeId = "watch-a"))
+            val states = mutableListOf<WatchSetupState>()
+            val job = launch { DefaultWatchSetupCoordinator(manager) { true }.addToWatch().toList(states) }
+            runCurrent()
+            assertEquals(listOf<WatchSetupState>(WatchSetupState.ConfirmingOnPhone), states)
+            assertEquals(1, manager.associationCalls)
+            manager.state.value = WatchConnectionState.AssociationPending
+            runCurrent()
+            manager.state.value = WatchConnectionState.NeedsAssociation("Watch", nodeId = "watch-a")
+            runCurrent()
+            assertEquals(listOf(WatchSetupState.ConfirmingOnPhone, WatchSetupState.Failed), states)
+            job.join()
+            assertEquals(0L, currentTime)
+        }
+
+    @Test
+    fun `a confirm-this-watch dialog that never answers fails setup at its deadline`() =
+        runTest {
+            val manager = Manager(WatchConnectionState.NeedsAssociation("Watch", nodeId = "watch-a"))
+            val states = mutableListOf<WatchSetupState>()
+            val job = launch { DefaultWatchSetupCoordinator(manager) { true }.addToWatch().toList(states) }
+            runCurrent()
+            manager.state.value = WatchConnectionState.AssociationPending
+            advanceTimeBy(WATCH_ASSOCIATION_DEADLINE_MS - 1)
+            runCurrent()
+            assertEquals(listOf<WatchSetupState>(WatchSetupState.ConfirmingOnPhone), states)
+            advanceTimeBy(2)
+            runCurrent()
+            assertEquals(listOf(WatchSetupState.ConfirmingOnPhone, WatchSetupState.Failed), states)
+            job.join()
         }
 
     @Test

@@ -46,6 +46,9 @@ interface WatchSetupCoordinator {
     suspend fun isReady(connection: WatchConnectionState): Boolean = false
 }
 
+/** The longest setup waits for the system's confirm-this-watch dialog before it reports a failure. */
+internal const val WATCH_ASSOCIATION_DEADLINE_MS = 60_000L
+
 class DefaultWatchSetupCoordinator(
     private val manager: WatchConnectionManager,
     private val verifiedReady: suspend (WatchConnectionState) -> Boolean,
@@ -114,16 +117,28 @@ class DefaultWatchSetupCoordinator(
         return true
     }
 
-    /** Asks the person to confirm the watch on this phone when the system has not associated it yet. */
+    /**
+     * Asks the person to confirm the watch on this phone when the system has not associated it yet.
+     *
+     * Ends as soon as the system dialog is dismissed or fails, when the state falls back from pending to
+     * needing the association, and at [WATCH_ASSOCIATION_DEADLINE_MS] at the latest, so a dialog that never
+     * answers can't hold setup open.
+     */
     private suspend fun FlowCollector<WatchSetupState>.confirmAssociation(start: WatchConnectionState): WatchConnectionState {
         if (start !is WatchConnectionState.NeedsAssociation && start != WatchConnectionState.AssociationPending) return start
         emit(WatchSetupState.ConfirmingOnPhone)
         if (start is WatchConnectionState.NeedsAssociation) manager.beginAssociation()
         val targetNode = start.nodeId
-        return connection().first {
-            (targetNode == null || it.nodeId == targetNode) &&
-                (it is WatchConnectionState.AppNotInstalled || it.hasApp())
-        }
+        var sawPending = start == WatchConnectionState.AssociationPending
+        return withTimeoutOrNull(WATCH_ASSOCIATION_DEADLINE_MS) {
+            connection().first {
+                if (it == WatchConnectionState.AssociationPending) sawPending = true
+                val associated =
+                    (targetNode == null || it.nodeId == targetNode) &&
+                        (it is WatchConnectionState.AppNotInstalled || it.hasApp())
+                associated || (sawPending && it is WatchConnectionState.NeedsAssociation)
+            }
+        } ?: start
     }
 
     /** Installs on a watch whose missing app the person confirmed; null when that confirmation does not apply. */
