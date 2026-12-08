@@ -28,7 +28,7 @@ import kotlin.time.Duration.Companion.seconds
  * The redesigned watch app's first run: Welcome, then the phone. Nothing here asks for a permission
  * or an account, and every step can be left with Not now.
  *
- * Looking for the phone ends within [LOOKUP_DEADLINE] in a step that says what to do. Linking ends
+ * Looking for the phone ends within [LOOKUP_DEADLINE], in a step that says what to do. Linking ends
  * within [LINK_DEADLINE]. Bluetooth off and a missing LogDate move on by themselves once the phone
  * reports the change; a pending install gives up after [INSTALL_DEADLINE] and asks again.
  */
@@ -43,6 +43,9 @@ class FirstRunViewModel(
 
     private val latestPhone: StateFlow<PhoneLink?> = phone.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private var work: Job? = null
+
+    /** True while the Play listing is being opened, so a second tap doesn't open it again. */
+    private var opening = false
 
     /** Leaves Welcome and looks for the phone. */
     fun start() {
@@ -65,19 +68,29 @@ class FirstRunViewModel(
                 is PhoneStep.GetAppFailed -> step.nodeId
                 else -> return
             }
+        if (opening) return
         work?.cancel()
         work =
             viewModelScope.launch {
-                val seen = latestPhone.value
-                when (openAppListing(nodeId)) {
+                val seen = PhoneLink.AppMissing(nodeId)
+                opening = true
+                val result =
+                    try {
+                        openAppListing(nodeId)
+                    } finally {
+                        opening = false
+                    }
+                when (result) {
                     HandoffResult.SENT -> {
                         show(PhoneStep.Installing)
-                        route(awaitPhoneChange(seen, INSTALL_DEADLINE) ?: PhoneLink.AppMissing(nodeId))
+                        val next = awaitPhoneChange(seen, INSTALL_DEADLINE)
+                        route(if (next == null) PhoneLink.AppMissing(nodeId) else lookUp())
                     }
 
                     HandoffResult.FAILED -> {
                         show(PhoneStep.GetAppFailed(nodeId))
-                        route(awaitPhoneChange(seen))
+                        awaitPhoneChange(seen)
+                        route(lookUp())
                     }
                 }
             }
@@ -93,12 +106,19 @@ class FirstRunViewModel(
 
     private fun look() {
         work?.cancel()
-        work =
-            viewModelScope.launch {
-                show(PhoneStep.Looking)
-                val phone = withTimeoutOrNull(LOOKUP_DEADLINE) { latestPhone.filterNotNull().first { it.isSettled() } }
-                route(phone)
-            }
+        work = viewModelScope.launch { route(lookUp()) }
+    }
+
+    /**
+     * The phone's answer for a fresh look. A held answer that already means something (a phone in reach,
+     * a missing app, Bluetooth off) is used at once. Any other held answer is stale until the phone
+     * reports something new, so the look waits for that change within [LOOKUP_DEADLINE].
+     */
+    private suspend fun lookUp(): PhoneLink? {
+        show(PhoneStep.Looking)
+        val held = latestPhone.value
+        if (held.isFinal()) return held
+        return withTimeoutOrNull(LOOKUP_DEADLINE) { latestPhone.filterNotNull().first { it.isSettled() && it != held } }
     }
 
     private suspend fun route(phone: PhoneLink?) {
@@ -118,7 +138,8 @@ class FirstRunViewModel(
 
             PhoneLink.BluetoothOff -> {
                 show(PhoneStep.BluetoothOff)
-                route(awaitPhoneChange(PhoneLink.BluetoothOff))
+                awaitPhoneChange(PhoneLink.BluetoothOff)
+                route(lookUp())
             }
 
             else -> {
@@ -128,7 +149,7 @@ class FirstRunViewModel(
     }
 
     /**
-     * The next phone state that is decided and differs from [seen], or null once [deadline] passes.
+     * The next phone state that is settled and differs from [seen], or null once [deadline] passes.
      * Without a deadline it waits for as long as the step is up.
      */
     private suspend fun awaitPhoneChange(
@@ -155,7 +176,7 @@ class FirstRunViewModel(
     }
 
     companion object {
-        /** How long the watch looks for its phone before saying it can't find it. */
+        /** How long the watch looks for its phone before saying it can't reach it. */
         val LOOKUP_DEADLINE = 5.seconds
 
         /** How long the phone has to link this watch; the phone's own setup gives up at the same time. */
@@ -165,6 +186,10 @@ class FirstRunViewModel(
         val INSTALL_DEADLINE = 2.minutes
     }
 }
+
+/** Answers that need no more waiting: a phone in reach, a missing app, Bluetooth off, or an iPhone. */
+private fun PhoneLink?.isFinal(): Boolean =
+    this is PhoneLink.Connected || this is PhoneLink.AppMissing || this == PhoneLink.BluetoothOff || this == PhoneLink.Unsupported
 
 private fun WatchLinkRecord?.isLinkedWith(nodeId: String): Boolean =
     this != null && phoneNode == nodeId && peerLinkState().let { it == PeerLinkState.PAIRED || it == PeerLinkState.LINKED }

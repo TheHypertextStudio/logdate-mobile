@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.Check
@@ -74,9 +76,10 @@ fun FirstRunScreen(
                     .fillMaxSize()
                     .padding(contentPadding)
                     .padding(horizontal = 24.dp)
+                    .verticalScroll(rememberScrollState())
                     .testTag(FirstRunTags.SCREEN),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 text = stringResource(step.title),
@@ -86,7 +89,7 @@ fun FirstRunScreen(
             )
             ContentSwap(
                 targetState = step.picture,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(64.dp),
                 contentAlignment = Alignment.Center,
             ) { picture ->
                 Icon(

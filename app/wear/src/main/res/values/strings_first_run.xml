@@ -35,8 +35,8 @@
     <string name="wear_first_run_bluetooth_body">Turn on Bluetooth on this watch. It connects once Bluetooth is on.</string>
     <string name="wear_first_run_bluetooth_button">Waiting for Bluetooth</string>
 
-    <string name="wear_first_run_not_found_title">Phone not found</string>
-    <string name="wear_first_run_not_found_body">Keep your phone nearby with Bluetooth on, then try again.</string>
+    <string name="wear_first_run_not_found_title">Can\'t reach your phone</string>
+    <string name="wear_first_run_not_found_body">Keep your phone nearby with Bluetooth on and LogDate installed, then try again.</string>
 
     <string name="wear_first_run_link_failed_title">Link did not finish</string>
     <string name="wear_first_run_link_failed_body">Open LogDate on your phone, then try again.</string>
