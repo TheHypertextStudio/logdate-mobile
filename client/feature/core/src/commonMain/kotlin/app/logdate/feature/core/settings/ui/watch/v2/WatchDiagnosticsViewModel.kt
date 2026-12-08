@@ -91,7 +91,7 @@ class WatchDiagnosticsViewModel(
 
                 WatchDiagnosticFix.INSTALL -> {
                     val result =
-                        if (lastConnection is WatchConnectionState.AppUnknown) {
+                        if (lastConnection is WatchConnectionState.AppUnknown || lastConnection is WatchConnectionState.AppNotResponding) {
                             manager.confirmMissingAppAndInstall(node)
                         } else {
                             manager.installAppOnWatch(node)

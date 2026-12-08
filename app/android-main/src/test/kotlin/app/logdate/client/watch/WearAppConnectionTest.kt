@@ -8,6 +8,7 @@ import app.logdate.feature.core.settings.ui.watch.WatchLinking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class WearAppConnectionTest {
     private val watch = WatchNodeSnapshot("watch-a", "Pixel Watch", true)
@@ -77,6 +78,33 @@ class WearAppConnectionTest {
                 setOf("watch-a"),
             )
         assertEquals("watch-a", (state as WatchConnectionState.Connected).nodeId)
+    }
+
+    @Test
+    fun `with Bluetooth off a linked watch that stops answering stays out of setup`() {
+        val linked = WatchNodeSnapshot("watch-a", "Pixel Watch", isNearby = true)
+        val state =
+            resolveWearAppConnection(
+                WatchTransportSnapshot(connectedNodes = listOf(linked), bluetoothEnabled = false),
+                setOf("watch-a"),
+            )
+        assertTrue(state is WatchConnectionState.AppNotResponding, "was $state")
+    }
+
+    @Test
+    fun `watches are named by the model they report unless two report the same model`() {
+        val nodes =
+            listOf(
+                WatchNodeSnapshot("a", "Google Pixel Watch", isNearby = true),
+                WatchNodeSnapshot("b", "Pixel Watch 4 1A2B", isNearby = true),
+                WatchNodeSnapshot("c", "Pixel Watch 4 9F0E", isNearby = true),
+                WatchNodeSnapshot("d", "Galaxy Watch", isNearby = true),
+            )
+        val models = mapOf("a" to "Pixel Watch 2", "b" to "Pixel Watch 4", "c" to "Pixel Watch 4", "d" to " ")
+        assertEquals(
+            listOf("Pixel Watch 2", "Pixel Watch 4 1A2B", "Pixel Watch 4 9F0E", "Galaxy Watch"),
+            reportedWatchNames(nodes) { models[it] }.map { it.displayName },
+        )
     }
 
     @Test

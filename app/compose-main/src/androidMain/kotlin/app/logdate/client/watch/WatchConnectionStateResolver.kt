@@ -230,8 +230,14 @@ fun resolveWearAppConnection(
 private fun WatchConnectionState.withBluetooth(transport: WatchTransportSnapshot): WatchConnectionState =
     when {
         transport.bluetoothEnabled -> this
+
+        // A linked watch keeps its own state: Bluetooth being off must not send it back into setup.
         this is WatchConnectionState.Connected || this is WatchConnectionState.OutOfRange -> this
+
+        this is WatchConnectionState.AppNotResponding -> this
+
         this is WatchConnectionState.Unavailable || this is WatchConnectionState.Loading -> this
+
         else -> WatchConnectionState.BluetoothOff
     }
 

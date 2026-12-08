@@ -141,7 +141,13 @@ class WatchSettingsViewModel(
 
     fun confirmMissingAppAndInstall(nodeId: String) {
         val current = connectionState.value
-        if (current !is WatchConnectionState.AppUnknown || current.nodeId != nodeId || current.knownInstalled) {
+        val confirmable =
+            when (current) {
+                is WatchConnectionState.AppUnknown -> current.nodeId == nodeId && !current.knownInstalled
+                is WatchConnectionState.AppNotResponding -> current.nodeId == nodeId
+                else -> false
+            }
+        if (!confirmable) {
             refresh()
             return
         }
