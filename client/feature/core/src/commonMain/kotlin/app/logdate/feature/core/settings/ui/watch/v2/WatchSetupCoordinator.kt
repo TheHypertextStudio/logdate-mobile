@@ -95,6 +95,11 @@ class DefaultWatchSetupCoordinator(
         ) {
             return WatchSetupState.CheckOnWatch(initial.watchName, initial.nodeId, initial.knownInstalled)
         }
+        // A linked watch that stopped answering has had LogDate, so it's checked on the watch unless its absence was confirmed.
+        if (initial is WatchConnectionState.AppNotResponding && confirmedNodeId != initial.nodeId) {
+            return WatchSetupState.CheckOnWatch(initial.watchName, initial.nodeId, knownInstalled = true)
+        }
+        if (initial == WatchConnectionState.BluetoothOff) return WatchSetupState.Failed
         return null
     }
 
@@ -108,9 +113,21 @@ class DefaultWatchSetupCoordinator(
         val targetNode = start.nodeId ?: associated.nodeId
         val installed =
             when (associated) {
-                is WatchConnectionState.AppUnknown -> installAfterMissingConfirmation(associated, confirmedNodeId, targetNode)
-                is WatchConnectionState.AppNotInstalled -> installOnWatch(associated, targetNode)
-                else -> associated
+                is WatchConnectionState.AppUnknown -> {
+                    installAfterMissingConfirmation(associated.nodeId, associated.knownInstalled, confirmedNodeId, targetNode)
+                }
+
+                is WatchConnectionState.AppNotResponding -> {
+                    installAfterMissingConfirmation(associated.nodeId, knownInstalled = false, confirmedNodeId, targetNode)
+                }
+
+                is WatchConnectionState.AppNotInstalled -> {
+                    installOnWatch(associated, targetNode)
+                }
+
+                else -> {
+                    associated
+                }
             }
         if (installed == null || !installed.hasApp()) return false
         awaitVerifiedReady(installed)
@@ -143,13 +160,14 @@ class DefaultWatchSetupCoordinator(
 
     /** Installs on a watch whose missing app the person confirmed; null when that confirmation does not apply. */
     private suspend fun FlowCollector<WatchSetupState>.installAfterMissingConfirmation(
-        current: WatchConnectionState.AppUnknown,
+        nodeId: String?,
+        knownInstalled: Boolean,
         confirmedNodeId: String?,
         targetNode: String?,
     ): WatchConnectionState? {
-        if (current.nodeId != confirmedNodeId || current.knownInstalled) return null
+        if (nodeId == null || nodeId != confirmedNodeId || knownInstalled) return null
         emit(WatchSetupState.OpeningPlayOnWatch)
-        if (manager.confirmMissingAppAndInstall(checkNotNull(current.nodeId)) != WatchRequestResult.Sent) return null
+        if (manager.confirmMissingAppAndInstall(nodeId) != WatchRequestResult.Sent) return null
         emit(WatchSetupState.WaitingForInstall)
         return connection().first { it.nodeId == targetNode && it.hasApp() }
     }

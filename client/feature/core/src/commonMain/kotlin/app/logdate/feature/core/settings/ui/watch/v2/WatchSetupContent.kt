@@ -340,6 +340,7 @@ internal fun WatchSetupContent(
     onClearInstallRequestSent: () -> Unit = {},
     sendingRequest: Boolean = false,
     changingWatch: Boolean = false,
+    keptWatchNodeId: String? = null,
     onKeepWatch: () -> Unit = {},
 ) {
     val haptic = LocalHapticFeedback.current
@@ -636,7 +637,7 @@ internal fun WatchSetupContent(
                             ),
                         onClick = {
                             prepareAction()
-                            openBluetooth?.invoke() ?: onRetry()
+                            if (openBluetooth?.invoke() != true) onRetry()
                         },
                     )
                 }
@@ -697,7 +698,7 @@ internal fun WatchSetupContent(
                         onClick = {
                             val chosen = selected ?: return@WatchSetupAction
                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            if (changingWatch && shownStatus is WatchStatus.Ready && chosen.nodeId == shownStatus.nodeId) {
+                            if (changingWatch && chosen.nodeId == keptWatchNodeId) {
                                 onKeepWatch()
                             } else {
                                 onSelectWatch(chosen.nodeId)

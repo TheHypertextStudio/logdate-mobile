@@ -658,7 +658,99 @@ class WatchCompanionPageTest {
             waitForIdle()
             onNodeWithText("Galaxy Watch 7").performClick()
             useThisWatch()
-            assertEquals(listOf("watch-b"), selected)
+            assertEquals(listOf("watch-a", "watch-b"), selected)
+        }
+
+    @Test
+    fun `backing out of Change watch after choosing another watch goes back to the linked one`() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            val watches =
+                listOf(
+                    DiscoveredWatch("watch-a", "Pixel Watch 4", isNearby = true, appInstalled = true),
+                    DiscoveredWatch("watch-b", "Galaxy Watch 7", isNearby = true, appInstalled = false),
+                )
+            val linked = WatchStatus.Ready("Pixel Watch 4", nearby = true, nodeId = "watch-a", availableWatches = watches)
+            var status by mutableStateOf<WatchStatus>(linked)
+            var backs = 0
+            setContent {
+                LogDateTheme(dynamicColor = false) {
+                    WatchCompanionPage(
+                        status = status,
+                        requestFailure = null,
+                        onBack = { backs++ },
+                        onAssociate = {},
+                        onInstall = {},
+                        onReminders = {},
+                        onTiles = {},
+                        onMicrophone = {},
+                        onNotifications = {},
+                        onDiagnostics = {},
+                        onRemove = {},
+                        onSelectWatch = { id ->
+                            status =
+                                if (id ==
+                                    "watch-a"
+                                ) {
+                                    linked
+                                } else {
+                                    WatchStatus.NotInstalled("Galaxy Watch 7", "watch-b", availableWatches = watches)
+                                }
+                        },
+                    )
+                }
+            }
+            onNodeWithText("Change watch").performScrollTo().performClick()
+            waitForIdle()
+            onNodeWithText("Galaxy Watch 7").performClick()
+            useThisWatch()
+            onNodeWithText("Get LogDate").assertExists()
+
+            onNodeWithContentDescription("Back").performClick()
+            waitForIdle()
+            onNodeWithText("Find your watch").assertExists()
+            onNodeWithContentDescription("Back").performClick()
+            waitForIdle()
+            assertEquals(0, backs)
+            assertEquals(linked, status)
+            onNodeWithText("Change watch").assertExists()
+            onNodeWithText("You're set").assertDoesNotExist()
+        }
+
+    @Test
+    fun `choosing the same watch under Change watch keeps it even while it needs attention`() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            var associations = 0
+            setContent {
+                LogDateTheme(dynamicColor = false) {
+                    WatchCompanionPage(
+                        status =
+                            WatchStatus.NeedsAttention(
+                                watchName = "Pixel Watch 4",
+                                nearby = true,
+                                issue = WatchIssue.AppNotResponding,
+                                nodeId = "watch-a",
+                            ),
+                        requestFailure = null,
+                        onBack = {},
+                        onAssociate = { associations++ },
+                        onInstall = {},
+                        onReminders = {},
+                        onTiles = {},
+                        onMicrophone = {},
+                        onNotifications = {},
+                        onDiagnostics = {},
+                        onRemove = {},
+                    )
+                }
+            }
+            onNodeWithText("Change watch").performScrollTo().performClick()
+            waitForIdle()
+            onNodeWithText("Find your watch").assertExists()
+            useThisWatch()
+            onNodeWithText("Find your watch").assertDoesNotExist()
+            onNodeWithText("Can't connect").assertDoesNotExist()
+            onNodeWithText("Change watch").assertExists()
+            assertEquals(0, associations)
         }
 
     @Test

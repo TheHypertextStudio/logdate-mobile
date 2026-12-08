@@ -421,9 +421,9 @@ class AndroidWatchConnectionManager(
 
                         val detectedAppNodes = probeAndTrackAppNodes(connectedNodes, advertisedNodes = appNodes)
                         WatchTransportSnapshot(
-                            connectedNodes = connectedNodes.map(::withReportedName),
-                            appNodes = detectedAppNodes.map(::withReportedName),
-                            knownAppNodes = knownAppNodes.values.map(::withReportedName),
+                            connectedNodes = withReportedNames(connectedNodes),
+                            appNodes = withReportedNames(detectedAppNodes),
+                            knownAppNodes = withReportedNames(knownAppNodes.values.toList()),
                             bluetoothEnabled = bluetoothEnabled(),
                         )
                     } catch (e: CancellationException) {
@@ -480,13 +480,12 @@ class AndroidWatchConnectionManager(
         }
 
     /**
-     * The model a watch reports about itself, when it has answered a ping, in place of the system's node name,
-     * which can be a generic or out-of-date name such as "Google Pixel Watch" for any Pixel Watch.
+     * The model each watch reports about itself, when it has answered a ping, in place of the system's node name,
+     * which can be a generic or out-of-date name such as "Google Pixel Watch" for any Pixel Watch. Watches that
+     * report the same model keep their system names, so two of one model can still be told apart.
      */
-    private fun withReportedName(node: WatchNodeSnapshot): WatchNodeSnapshot {
-        val reported = (peerPings.value[node.id] as? WatchPingProbe.Supported)?.info?.deviceModel
-        return if (reported.isNullOrBlank()) node else node.copy(displayName = reported)
-    }
+    private fun withReportedNames(nodes: List<WatchNodeSnapshot>): List<WatchNodeSnapshot> =
+        reportedWatchNames(nodes) { id -> (peerPings.value[id] as? WatchPingProbe.Supported)?.info?.deviceModel }
 
     private fun evictNode(nodeId: String) {
         knownAppNodes.remove(nodeId)
@@ -513,3 +512,22 @@ private fun isBluetoothEnabled(context: Context): Boolean =
         Napier.w(e) { "Could not read whether Bluetooth is on" }
         true
     }
+
+/** Names [nodes] by the model each reports through [reportedModel], except where two nodes report the same model. */
+fun reportedWatchNames(
+    nodes: List<WatchNodeSnapshot>,
+    reportedModel: (String) -> String?,
+): List<WatchNodeSnapshot> {
+    val models = nodes.associate { it.id to reportedModel(it.id)?.takeIf(String::isNotBlank) }
+    val shared =
+        models.values
+            .filterNotNull()
+            .groupingBy { it }
+            .eachCount()
+            .filterValues { it > 1 }
+            .keys
+    return nodes.map { node ->
+        val model = models[node.id]
+        if (model == null || model in shared) node else node.copy(displayName = model)
+    }
+}

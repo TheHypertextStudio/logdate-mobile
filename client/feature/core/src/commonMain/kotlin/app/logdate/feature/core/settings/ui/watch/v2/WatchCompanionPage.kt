@@ -137,17 +137,21 @@ fun WatchCompanionPage(
     val verified = status is WatchStatus.Ready || (status is WatchStatus.NeedsAttention && !updateRequired)
     var startedInSetup by rememberSaveable { mutableStateOf(status != null && !verified) }
     var completionDismissed by rememberSaveable { mutableStateOf(false) }
+    // Change watch reopens setup at Find your watch over a working watch. It remembers that watch until setup
+    // finishes on another one, so choosing it again or backing out of setup goes back to it.
+    var changingWatch by rememberSaveable { mutableStateOf(false) }
+    var keptWatchNodeId by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(status) {
-        if (status != null && !verified) {
+        // While changing watches, the other watch's status is only a look at it: going back must not count as setup.
+        if (status != null && !verified && !changingWatch) {
             startedInSetup = true
             completionDismissed = false
         }
     }
     val showCompletion = status is WatchStatus.Ready && startedInSetup && !completionDismissed
-    // Change watch reopens setup at Find your watch over a working watch; keeping that watch closes it again.
-    var changingWatch by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(status) {
-        if (status !is WatchStatus.Ready && status !is WatchStatus.NeedsAttention) changingWatch = false
+    val keepWatch: () -> Unit = {
+        keptWatchNodeId?.let(onSelectWatch)
+        changingWatch = false
     }
     // Each side keeps the status it was shown for while it leaves, so finishing setup fades the completed step out
     // whole (its Done button included) instead of redrawing it as the page it is handing over to.
@@ -192,8 +196,9 @@ fun WatchCompanionPage(
                 onClearRequestFailure = onClearRequestFailure,
                 onClearInstallRequestSent = onClearInstallRequestSent,
                 sendingRequest = sendingRequest,
-                changingWatch = changingWatch && verified,
-                onKeepWatch = { changingWatch = false },
+                changingWatch = changingWatch,
+                keptWatchNodeId = keptWatchNodeId,
+                onKeepWatch = keepWatch,
             )
         } else {
             VerifiedWatchPage(
@@ -208,7 +213,10 @@ fun WatchCompanionPage(
                 onNotifications = onNotifications,
                 onDiagnostics = onDiagnostics,
                 onRemove = onRemove,
-                onChangeWatch = { changingWatch = true },
+                onChangeWatch = {
+                    keptWatchNodeId = frame.status?.nodeId
+                    changingWatch = true
+                },
                 onRetry = onRetry,
                 onConfirmMissing = onConfirmMissing,
                 onOpenOnWatch = onOpenOnWatch,
