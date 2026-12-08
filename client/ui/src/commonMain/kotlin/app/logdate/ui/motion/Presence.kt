@@ -11,6 +11,7 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -23,14 +24,18 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
 import app.logdate.ui.platform.rememberSystemReduceMotion
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 
 /*
  * Presence and content swaps for the whole app.
@@ -115,7 +120,14 @@ fun Presence(
     content: @Composable AnimatedVisibilityScope.() -> Unit,
 ) {
     val transitions = presenceTransitions(axis)
-    AnimatedVisibility(visible, modifier, transitions.enter, transitions.exit, label, content)
+    val state = remember { MutableTransitionState(visible) }
+    state.targetState = visible
+    // A spaced column gives a thin child that is still growing only part of its gap, and only its next layout
+    // can hand over the rest. Saying when an animation ends asks for that layout; nothing else would.
+    LaunchedEffect(state) {
+        snapshotFlow { state.isIdle }.drop(1).filter { it }.collect { PresenceSettles.settled() }
+    }
+    AnimatedVisibility(state, modifier, transitions.enter, transitions.exit, label, content)
 }
 
 /** Shows [content] while [value] is non-null, keeping the last value on screen while it leaves. */
