@@ -21,6 +21,8 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /** Where the watch stands with the phone it is paired with. */
 sealed interface PhoneLink {
@@ -36,17 +38,21 @@ sealed interface PhoneLink {
     /** Discovery has not completed or could not be read; installation is unknown. */
     data object Unknown : PhoneLink
 
+    /** A phone is connected but doesn't advertise LogDate yet; one lookup can't tell a missing app from a slow one. */
     data class AppUnknown(
         val nodeId: String,
     ) : PhoneLink
 
-    /** The connected phone runs Android but not LogDate. */
+    /** The nearby phone runs Android and has gone without LogDate for [PhoneLinkRepository.ABSENCE_CONFIRMATION]. */
     data class AppMissing(
         val nodeId: String,
     ) : PhoneLink
 
     /** The paired phone is an iPhone, which LogDate does not run on. */
     data object Unsupported : PhoneLink
+
+    /** No phone with LogDate is in reach and the watch's Bluetooth is off, so turning it on is the next step. */
+    data object BluetoothOff : PhoneLink
 }
 
 /**
@@ -56,14 +62,24 @@ sealed interface PhoneLink {
  *
  * Every call to Play services is bounded by [LOOKUP_TIMEOUT], so a stalled Play services reports the
  * phone as not connected instead of holding back the screens that show the link.
+ *
+ * A nearby Android phone that advertises no LogDate install, reachable or not, is reported as
+ * [PhoneLink.AppMissing] only once it has stayed that way for [ABSENCE_CONFIRMATION]; until then it
+ * is [PhoneLink.AppUnknown], so a capability that is still propagating never reads as a missing app.
+ * [bluetoothEnabled] is null when the watch can't tell.
  */
 class PhoneLinkRepository(
     private val capabilityClient: CapabilityClient,
     private val nodeClient: NodeClient,
     private val phoneType: () -> Int,
     private val ioDispatcher: CoroutineDispatcher,
+    private val bluetoothEnabled: () -> Boolean? = { null },
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
     private val lookups = Mutex()
+
+    /** The nearby phone last seen without LogDate, and when that was first seen. */
+    private var absence: Pair<String, TimeMark>? = null
 
     fun observe(): Flow<PhoneLink> =
         callbackFlow {
@@ -101,6 +117,12 @@ class PhoneLinkRepository(
         }
 
     private suspend fun lookUp(): PhoneLink {
+        val link = resolve()
+        if (link !is PhoneLink.AppUnknown && link !is PhoneLink.AppMissing) absence = null
+        return link
+    }
+
+    private suspend fun resolve(): PhoneLink {
         val type = phoneType()
         if (type == PhoneTypeHelper.DEVICE_TYPE_IOS) return PhoneLink.Unsupported
         val withLogDate =
@@ -110,10 +132,29 @@ class PhoneLinkRepository(
                 .nodes
         val phone = withLogDate.firstOrNull(Node::isNearby) ?: withLogDate.firstOrNull()
         if (phone != null) return PhoneLink.Connected(nodeId = phone.id, phoneName = phone.displayName)
+        if (bluetoothEnabled() == false) return PhoneLink.BluetoothOff
         val connected = nodeClient.connectedNodes.await()
         val paired = connected.firstOrNull(Node::isNearby) ?: connected.firstOrNull() ?: return PhoneLink.NotConnected
         if (type != PhoneTypeHelper.DEVICE_TYPE_ANDROID) return PhoneLink.NotConnected
-        return PhoneLink.AppUnknown(nodeId = paired.id)
+        return if (paired.isNearby && !advertisesLogDate(paired.id) && absenceConfirmed(paired.id)) {
+            PhoneLink.AppMissing(nodeId = paired.id)
+        } else {
+            PhoneLink.AppUnknown(nodeId = paired.id)
+        }
+    }
+
+    /** Whether [nodeId] advertises LogDate at all, even while it can't be reached. */
+    private suspend fun advertisesLogDate(nodeId: String): Boolean =
+        capabilityClient
+            .getCapability(WearDataLayerClient.PHONE_CAPABILITY, CapabilityClient.FILTER_ALL)
+            .await()
+            .nodes
+            .any { it.id == nodeId }
+
+    /** Records that [nodeId] lacks LogDate and says whether it has for long enough to trust. */
+    private fun absenceConfirmed(nodeId: String): Boolean {
+        val seen = absence?.takeIf { it.first == nodeId } ?: (nodeId to timeSource.markNow()).also { absence = it }
+        return seen.second.elapsedNow() >= ABSENCE_CONFIRMATION
     }
 
     private suspend fun startListening(listener: CapabilityClient.OnCapabilityChangedListener): Boolean =
@@ -129,8 +170,11 @@ class PhoneLinkRepository(
             false
         }
 
-    private companion object {
+    companion object {
         /** How long a Play services call may take before the phone counts as not connected. */
-        val LOOKUP_TIMEOUT = 5.seconds
+        private val LOOKUP_TIMEOUT = 5.seconds
+
+        /** How long a nearby phone must go without LogDate before the watch says the app is missing. */
+        val ABSENCE_CONFIRMATION = 3.seconds
     }
 }

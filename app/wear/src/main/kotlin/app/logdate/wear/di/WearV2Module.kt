@@ -98,6 +98,7 @@ import app.logdate.wear.v2.permissions.SharedPreferencesPermissionPromptStore
 import app.logdate.wear.v2.permissions.WatchPermission
 import app.logdate.wear.v2.phone.PhoneHandoff
 import app.logdate.wear.v2.phone.PhoneLinkRepository
+import app.logdate.wear.v2.phone.watchBluetoothEnabled
 import app.logdate.wear.v2.playback.AndroidMomentPlaybackEngine
 import app.logdate.wear.v2.playback.MomentPlaybackEngine
 import app.logdate.wear.v2.playback.MomentPlayer
@@ -237,6 +238,7 @@ val wearV2Module =
                 nodeClient = Wearable.getNodeClient(context),
                 phoneType = { PhoneTypeHelper.getPhoneDeviceType(context) },
                 ioDispatcher = Dispatchers.IO,
+                bluetoothEnabled = { watchBluetoothEnabled(context) },
             )
         }
         single {

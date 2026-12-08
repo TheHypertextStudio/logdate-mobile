@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.time.TestTimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PhoneLinkRepositoryTest {
@@ -25,18 +26,23 @@ class PhoneLinkRepositoryTest {
     private val nodeClient = mockk<NodeClient>()
     private val listener = slot<CapabilityClient.OnCapabilityChangedListener>()
     private var phoneType = PhoneTypeHelper.DEVICE_TYPE_ANDROID
+    private var bluetooth: Boolean? = true
+    private val clock = TestTimeSource()
     private val repository =
         PhoneLinkRepository(
             capabilityClient = capabilityClient,
             nodeClient = nodeClient,
             phoneType = { phoneType },
             ioDispatcher = UnconfinedTestDispatcher(),
+            bluetoothEnabled = { bluetooth },
+            timeSource = clock,
         )
 
     init {
         every { capabilityClient.addListener(capture(listener), WearDataLayerClient.PHONE_CAPABILITY) } returns Tasks.forResult<Void>(null)
         every { capabilityClient.removeListener(any(), WearDataLayerClient.PHONE_CAPABILITY) } returns Tasks.forResult(true)
         reachable()
+        advertised()
         connected()
     }
 
@@ -62,6 +68,84 @@ class PhoneLinkRepositoryTest {
             connected(node("phone-1", "Pixel 9"))
 
             assertEquals(PhoneLink.AppUnknown(nodeId = "phone-1"), repository.current())
+        }
+
+    @Test
+    fun `a nearby phone that keeps lacking LogDate is missing the app`() =
+        runTest {
+            connected(node("phone-1", "Pixel 9"))
+
+            assertEquals(PhoneLink.AppUnknown(nodeId = "phone-1"), repository.current())
+            clock += PhoneLinkRepository.ABSENCE_CONFIRMATION
+            assertEquals(PhoneLink.AppMissing(nodeId = "phone-1"), repository.current())
+        }
+
+    @Test
+    fun `back-to-back lookups don't confirm a missing app`() =
+        runTest {
+            connected(node("phone-1", "Pixel 9"))
+
+            repeat(5) { assertEquals(PhoneLink.AppUnknown(nodeId = "phone-1"), repository.current()) }
+        }
+
+    @Test
+    fun `a phone that advertises LogDate out of reach is never missing the app`() =
+        runTest {
+            connected(node("phone-1", "Pixel 9"))
+            advertised(node("phone-1", "Pixel 9"))
+
+            repository.current()
+            clock += PhoneLinkRepository.ABSENCE_CONFIRMATION * 2
+            assertEquals(PhoneLink.AppUnknown(nodeId = "phone-1"), repository.current())
+        }
+
+    @Test
+    fun `a phone reached only through the cloud is never missing the app`() =
+        runTest {
+            connected(node("phone-1", "Pixel 9", nearby = false))
+
+            repository.current()
+            clock += PhoneLinkRepository.ABSENCE_CONFIRMATION * 2
+            assertEquals(PhoneLink.AppUnknown(nodeId = "phone-1"), repository.current())
+        }
+
+    @Test
+    fun `LogDate showing up restarts the wait before the app counts as missing`() =
+        runTest {
+            connected(node("phone-1", "Pixel 9"))
+            repository.current()
+            clock += PhoneLinkRepository.ABSENCE_CONFIRMATION
+
+            reachable(node("phone-1", "Pixel 9"))
+            repository.current()
+            reachable()
+
+            assertEquals(PhoneLink.AppUnknown(nodeId = "phone-1"), repository.current())
+        }
+
+    @Test
+    fun `Bluetooth off without a reachable LogDate phone asks for Bluetooth`() =
+        runTest {
+            bluetooth = false
+
+            assertEquals(PhoneLink.BluetoothOff, repository.current())
+        }
+
+    @Test
+    fun `a LogDate phone reached through the cloud is connected even with Bluetooth off`() =
+        runTest {
+            bluetooth = false
+            reachable(node("phone-1", "Pixel 9", nearby = false))
+
+            assertEquals(PhoneLink.Connected(nodeId = "phone-1", phoneName = "Pixel 9"), repository.current())
+        }
+
+    @Test
+    fun `Bluetooth the watch can't read leaves the link as found`() =
+        runTest {
+            bluetooth = null
+
+            assertEquals(PhoneLink.NotConnected, repository.current())
         }
 
     @Test
@@ -148,6 +232,13 @@ class PhoneLinkRepositoryTest {
         val info = mockk<CapabilityInfo> { every { nodes } returns phones.toSet() }
         every {
             capabilityClient.getCapability(WearDataLayerClient.PHONE_CAPABILITY, CapabilityClient.FILTER_REACHABLE)
+        } returns Tasks.forResult(info)
+    }
+
+    private fun advertised(vararg phones: Node) {
+        val info = mockk<CapabilityInfo> { every { nodes } returns phones.toSet() }
+        every {
+            capabilityClient.getCapability(WearDataLayerClient.PHONE_CAPABILITY, CapabilityClient.FILTER_ALL)
         } returns Tasks.forResult(info)
     }
 

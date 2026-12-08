@@ -35,10 +35,21 @@ class WearOnboardingViewModel(
             mutablePhoneCheckState.value =
                 try {
                     when (val link = phoneLinks.current()) {
-                        is PhoneLink.Connected -> PhoneCheckState.Connected(link.nodeId, link.phoneName)
-                        is PhoneLink.AppMissing -> PhoneCheckState.AppMissing(link.nodeId)
-                        PhoneLink.Unsupported -> PhoneCheckState.Unsupported
-                        is PhoneLink.AppUnknown, PhoneLink.Unknown, PhoneLink.NotConnected -> PhoneCheckState.NotConnected
+                        is PhoneLink.Connected -> {
+                            PhoneCheckState.Connected(link.nodeId, link.phoneName)
+                        }
+
+                        is PhoneLink.AppMissing -> {
+                            PhoneCheckState.AppMissing(link.nodeId)
+                        }
+
+                        PhoneLink.Unsupported -> {
+                            PhoneCheckState.Unsupported
+                        }
+
+                        is PhoneLink.AppUnknown, PhoneLink.Unknown, PhoneLink.NotConnected, PhoneLink.BluetoothOff -> {
+                            PhoneCheckState.NotConnected
+                        }
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled

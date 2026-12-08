@@ -363,6 +363,10 @@ private fun ConnectionDetailsCard(details: WatchConnectionDetails) {
                         stringResource(R.string.wear_connection_phone_unsupported)
                     }
 
+                    app.logdate.wear.v2.phone.PhoneLink.BluetoothOff -> {
+                        stringResource(R.string.wear_connection_bluetooth_off)
+                    }
+
                     else -> {
                         null
                     }
