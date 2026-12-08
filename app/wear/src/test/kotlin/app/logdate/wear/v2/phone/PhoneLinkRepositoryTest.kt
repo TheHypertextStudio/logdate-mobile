@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -144,8 +145,35 @@ class PhoneLinkRepositoryTest {
     fun `Bluetooth the watch can't read leaves the link as found`() =
         runTest {
             bluetooth = null
+            connected(node("phone-1", "Pixel 9"))
 
-            assertEquals(PhoneLink.NotConnected, repository.current())
+            assertEquals(PhoneLink.AppUnknown(nodeId = "phone-1"), repository.current())
+        }
+
+    @Test
+    fun `a long silence between lookups restarts the wait before the app counts as missing`() =
+        runTest {
+            connected(node("phone-1", "Pixel 9"))
+            assertEquals(PhoneLink.AppUnknown(nodeId = "phone-1"), repository.current())
+
+            clock += 30.seconds
+
+            assertEquals(PhoneLink.AppUnknown(nodeId = "phone-1"), repository.current())
+        }
+
+    @Test
+    fun `a failed lookup restarts the wait before the app counts as missing`() =
+        runTest {
+            connected(node("phone-1", "Pixel 9"))
+            repository.current()
+            clock += PhoneLinkRepository.ABSENCE_CONFIRMATION
+            every {
+                capabilityClient.getCapability(WearDataLayerClient.PHONE_CAPABILITY, CapabilityClient.FILTER_REACHABLE)
+            } returns Tasks.forException(IllegalStateException("Wearable API unavailable"))
+            assertEquals(PhoneLink.Unknown, repository.current())
+
+            reachable()
+            assertEquals(PhoneLink.AppUnknown(nodeId = "phone-1"), repository.current())
         }
 
     @Test
