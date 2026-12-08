@@ -106,6 +106,7 @@ import app.logdate.feature.core.settings.ui.watch.WatchRequestFailure
 import app.logdate.feature.core.settings.ui.watch.WatchSetupStep
 import app.logdate.feature.core.settings.ui.watch.WatchStatus
 import app.logdate.feature.core.settings.ui.watch.WatchSystemSetupButton
+import app.logdate.feature.core.settings.ui.watch.WatchSystemSetupStyle
 import app.logdate.feature.core.settings.ui.watch.messageResource
 import app.logdate.feature.core.settings.ui.watch.watchLinkingCopy
 import app.logdate.ui.common.PlatformBackHandler
@@ -605,7 +606,7 @@ internal fun WatchSetupContent(
                     WatchSystemSetupButton(
                         launcher = setupLauncher ?: rememberWatchSetupLauncher(),
                         label = stringResource(Res.string.watch_setup_start_action),
-                        prominent = true,
+                        style = WatchSystemSetupStyle.StepPrimary,
                     )
                 }
             }
@@ -656,6 +657,13 @@ internal fun WatchSetupContent(
                     onBack = stepBack,
                     progress = animatedStepProgress,
                     modifier = Modifier.fillMaxSize(),
+                    secondaryAction = {
+                        WatchSystemSetupButton(
+                            launcher = setupLauncher ?: rememberWatchSetupLauncher(),
+                            label = stringResource(Res.string.watch_step_pair_new),
+                            style = WatchSystemSetupStyle.StepSecondary,
+                        )
+                    },
                     picture =
                         if (shownWatches.size <= 3) {
                             { ChooseWatchPicture(it) }
@@ -697,11 +705,6 @@ internal fun WatchSetupContent(
                             }
                         },
                         enabled = selected?.isNearby == true,
-                    )
-                    WatchSystemSetupButton(
-                        launcher = setupLauncher ?: rememberWatchSetupLauncher(),
-                        label = stringResource(Res.string.watch_step_pair_new),
-                        prominent = false,
                     )
                 }
             }
@@ -792,21 +795,22 @@ internal fun WatchSetupContent(
                             onSwitch = switchAction,
                         )
                     },
-                ) {
-                    Presence(value = onOpenOnWatch) { openOnWatch ->
-                        StepSecondaryButton(
-                            text = stringResource(Res.string.watch_setup_send_again),
-                            onClick = {
-                                prepareAction()
-                                openSentConfirmed = true
-                                awaitingOpenResult = true
-                                openOnWatch()
-                            },
-                            enabled = !sendingRequest,
-                            quiet = true,
-                        )
-                    }
-                }
+                    secondaryAction = {
+                        Presence(value = onOpenOnWatch) { openOnWatch ->
+                            StepSecondaryButton(
+                                text = stringResource(Res.string.watch_setup_send_again),
+                                onClick = {
+                                    prepareAction()
+                                    openSentConfirmed = true
+                                    awaitingOpenResult = true
+                                    openOnWatch()
+                                },
+                                enabled = !sendingRequest,
+                                quiet = true,
+                            )
+                        }
+                    },
+                )
             }
 
             WatchSetupVisualStep.PAIR_PHONE -> {
@@ -935,24 +939,25 @@ internal fun WatchSetupContent(
                             onSwitch = switchAction,
                         )
                     },
-                ) {
-                    StepSecondaryButton(
-                        text = stringResource(Res.string.watch_setup_send_install_again),
-                        onClick = {
-                            prepareAction()
-                            installSentConfirmed = true
-                            awaitingInstallResult = true
-                            val nodeId = shownStatus.nodeId
-                            if (shownStatus is WatchStatus.Unknown && nodeId != null) {
-                                onConfirmMissing(nodeId)
-                            } else {
-                                onInstall()
-                            }
-                        },
-                        enabled = !sendingRequest,
-                        quiet = true,
-                    )
-                }
+                    secondaryAction = {
+                        StepSecondaryButton(
+                            text = stringResource(Res.string.watch_setup_send_install_again),
+                            onClick = {
+                                prepareAction()
+                                installSentConfirmed = true
+                                awaitingInstallResult = true
+                                val nodeId = shownStatus.nodeId
+                                if (shownStatus is WatchStatus.Unknown && nodeId != null) {
+                                    onConfirmMissing(nodeId)
+                                } else {
+                                    onInstall()
+                                }
+                            },
+                            enabled = !sendingRequest,
+                            quiet = true,
+                        )
+                    },
+                )
             }
 
             WatchSetupVisualStep.UPDATE_WATCH -> {
@@ -982,6 +987,22 @@ internal fun WatchSetupContent(
                             onSwitch = switchAction,
                         )
                     },
+                    secondaryAction = {
+                        StepSecondaryButton(
+                            text =
+                                stringResource(
+                                    onDiagnostics?.let { Res.string.watch_setup_troubleshoot_action }
+                                        ?: Res.string.watch_handoff_retry,
+                                ),
+                            onClick = {
+                                onDiagnostics?.invoke() ?: run {
+                                    prepareAction()
+                                    onRetry()
+                                }
+                            },
+                            quiet = true,
+                        )
+                    },
                 ) {
                     WatchSetupAction(
                         label = stringResource(Res.string.watch_setup_update_watch_action),
@@ -993,23 +1014,6 @@ internal fun WatchSetupContent(
                         enabled = !sendingRequest,
                         busy = sendingRequest,
                     )
-                    @StaticBranch(StaticBranchReason.OptionalSlot)
-                    if (onDiagnostics != null) {
-                        StepSecondaryButton(
-                            text = stringResource(Res.string.watch_setup_troubleshoot_action),
-                            onClick = onDiagnostics,
-                            quiet = true,
-                        )
-                    } else {
-                        StepSecondaryButton(
-                            text = stringResource(Res.string.watch_handoff_retry),
-                            onClick = {
-                                prepareAction()
-                                onRetry()
-                            },
-                            quiet = true,
-                        )
-                    }
                 }
             }
 
@@ -1030,19 +1034,20 @@ internal fun WatchSetupContent(
                             onSwitch = switchAction,
                         )
                     },
-                ) {
-                    StepSecondaryButton(
-                        text = stringResource(Res.string.watch_setup_send_update_again),
-                        onClick = {
-                            prepareAction()
-                            installSentConfirmed = true
-                            awaitingInstallResult = true
-                            onUpdateOnWatch()
-                        },
-                        enabled = !sendingRequest,
-                        quiet = true,
-                    )
-                }
+                    secondaryAction = {
+                        StepSecondaryButton(
+                            text = stringResource(Res.string.watch_setup_send_update_again),
+                            onClick = {
+                                prepareAction()
+                                installSentConfirmed = true
+                                awaitingInstallResult = true
+                                onUpdateOnWatch()
+                            },
+                            enabled = !sendingRequest,
+                            quiet = true,
+                        )
+                    },
+                )
             }
 
             WatchSetupVisualStep.UPDATE_PHONE -> {
@@ -1072,6 +1077,22 @@ internal fun WatchSetupContent(
                             onSwitch = switchAction,
                         )
                     },
+                    secondaryAction = {
+                        StepSecondaryButton(
+                            text =
+                                stringResource(
+                                    onDiagnostics?.let { Res.string.watch_setup_troubleshoot_action }
+                                        ?: Res.string.watch_handoff_retry,
+                                ),
+                            onClick = {
+                                onDiagnostics?.invoke() ?: run {
+                                    prepareAction()
+                                    onRetry()
+                                }
+                            },
+                            quiet = true,
+                        )
+                    },
                 ) {
                     Presence(value = onUpdateOnPhone) { updateOnPhone ->
                         WatchSetupAction(
@@ -1080,23 +1101,6 @@ internal fun WatchSetupContent(
                                 prepareAction()
                                 updateOnPhone()
                             },
-                        )
-                    }
-                    @StaticBranch(StaticBranchReason.OptionalSlot)
-                    if (onDiagnostics != null) {
-                        StepSecondaryButton(
-                            text = stringResource(Res.string.watch_setup_troubleshoot_action),
-                            onClick = onDiagnostics,
-                            quiet = true,
-                        )
-                    } else {
-                        StepSecondaryButton(
-                            text = stringResource(Res.string.watch_handoff_retry),
-                            onClick = {
-                                prepareAction()
-                                onRetry()
-                            },
-                            quiet = true,
                         )
                     }
                 }
@@ -1140,6 +1144,15 @@ internal fun WatchSetupContent(
                                 watchName = name,
                                 nearby = nearby,
                                 onSwitch = switchAction,
+                            )
+                        }
+                    },
+                    secondaryAction = {
+                        Presence(value = onDiagnostics) { openDiagnostics ->
+                            StepSecondaryButton(
+                                text = stringResource(Res.string.watch_setup_troubleshoot_action),
+                                onClick = openDiagnostics,
+                                quiet = true,
                             )
                         }
                     },
@@ -1214,13 +1227,6 @@ internal fun WatchSetupContent(
                             }
                         }
                     }
-                    Presence(value = onDiagnostics) { openDiagnostics ->
-                        StepSecondaryButton(
-                            text = stringResource(Res.string.watch_setup_troubleshoot_action),
-                            onClick = openDiagnostics,
-                            quiet = true,
-                        )
-                    }
                 }
             }
 
@@ -1282,6 +1288,15 @@ internal fun WatchSetupContent(
                             onSwitch = switchAction,
                         )
                     },
+                    secondaryAction = {
+                        Presence(value = onDiagnostics.takeIf { shownProblem != null }) { openDiagnostics ->
+                            StepSecondaryButton(
+                                text = stringResource(Res.string.watch_setup_troubleshoot_action),
+                                onClick = openDiagnostics,
+                                quiet = true,
+                            )
+                        }
+                    },
                 ) {
                     Presence(value = copy.action) { actionLabel ->
                         WatchSetupAction(
@@ -1292,13 +1307,6 @@ internal fun WatchSetupContent(
                                 retriedAttempt = attempt
                                 onAssociate()
                             },
-                        )
-                    }
-                    Presence(value = onDiagnostics.takeIf { shownProblem != null }) { openDiagnostics ->
-                        StepSecondaryButton(
-                            text = stringResource(Res.string.watch_setup_troubleshoot_action),
-                            onClick = openDiagnostics,
-                            quiet = true,
                         )
                     }
                 }
@@ -1462,7 +1470,8 @@ internal fun WatchFlowScaffold(
     picture: (@Composable (Dp) -> Unit)? = null,
     devicePill: (@Composable () -> Unit)? = null,
     bodyContent: (@Composable ColumnScope.() -> Unit)? = null,
-    action: @Composable ColumnScope.() -> Unit,
+    secondaryAction: @Composable () -> Unit = {},
+    action: @Composable ColumnScope.() -> Unit = {},
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val largeText = LocalDensity.current.fontScale >= 1.6f
@@ -1562,7 +1571,7 @@ internal fun WatchFlowScaffold(
                             } else {
                                 Spacer(Modifier.weight(1f))
                             }
-                            WatchSetupActions(action)
+                            WatchSetupActions(action, secondaryAction)
                         }
                     }
                 } else if (short || largeText) {
@@ -1591,7 +1600,7 @@ internal fun WatchFlowScaffold(
                         if (picture != null || devicePill != null) {
                             Spacer(Modifier.weight(1f))
                         }
-                        WatchSetupActions(action)
+                        WatchSetupActions(action, secondaryAction)
                     }
                 } else {
                     val panelHeight = if (maxWidth >= 600.dp) minOf(availableHeight, 760.dp) else availableHeight
@@ -1640,7 +1649,7 @@ internal fun WatchFlowScaffold(
                                 Spacer(Modifier.weight(1f))
                             }
                         }
-                        WatchSetupActions(action)
+                        WatchSetupActions(action, secondaryAction)
                     }
                 }
             }
@@ -1881,16 +1890,48 @@ private fun WatchSetupPicture(
     }
 }
 
-/** The action's room, kept as tall as the button on a step that has none so the picture never changes size. */
+/**
+ * The actions' room: one slot for the main action with one for the other action under it.
+ *
+ * Both slots keep their size on every step, filled or not, so the main button and the text button
+ * under it never trade places or move from one step to the next, and the picture never changes size.
+ */
 @Composable
-private fun WatchSetupActions(action: @Composable ColumnScope.() -> Unit) {
+private fun WatchSetupActions(
+    action: @Composable ColumnScope.() -> Unit,
+    secondaryAction: @Composable () -> Unit,
+) {
     Column(
-        modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
+        modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        content = action,
-    )
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = ButtonDefaults.MediumContainerHeight)
+                    .testTag(WATCH_SETUP_PRIMARY_SLOT_TAG),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            content = action,
+        )
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = WatchSecondaryActionHeight)
+                    .testTag(WATCH_SETUP_SECONDARY_SLOT_TAG),
+            contentAlignment = Alignment.Center,
+        ) {
+            secondaryAction()
+        }
+    }
 }
+
+internal const val WATCH_SETUP_PRIMARY_SLOT_TAG = "watch_setup_primary_slot"
+internal const val WATCH_SETUP_SECONDARY_SLOT_TAG = "watch_setup_secondary_slot"
+private val WatchSecondaryActionHeight = 48.dp
 
 /** One filled shape holding one symbol: the piece every setup picture is built from. */
 @Composable

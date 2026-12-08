@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.logdate.feature.core.settings.ui.watch.WatchSystemSetupButton
+import app.logdate.feature.core.settings.ui.watch.WatchSystemSetupStyle
 import app.logdate.feature.core.settings.ui.watch.messageResource
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
@@ -183,7 +184,7 @@ fun WatchDiagnosticsContent(
                     modifier = Modifier.fillMaxSize(),
                     picture = { IntroPicture(it) },
                 ) {
-                    WatchSystemSetupButton(prominent = true)
+                    WatchSystemSetupButton(style = WatchSystemSetupStyle.StepPrimary)
                     StepSecondaryButton(
                         text = stringResource(Res.string.watch_v2_check_again),
                         onClick = onCheck,

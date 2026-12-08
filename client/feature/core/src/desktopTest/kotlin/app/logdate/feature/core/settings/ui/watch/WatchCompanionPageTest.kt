@@ -31,6 +31,8 @@ import app.logdate.feature.core.settings.ui.watch.WatchLinkProblem
 import app.logdate.feature.core.settings.ui.watch.WatchSetupStep
 import app.logdate.feature.core.settings.ui.watch.WatchStatus
 import app.logdate.feature.core.settings.ui.watch.v2.WATCH_LINK_DEADLINE_MS
+import app.logdate.feature.core.settings.ui.watch.v2.WATCH_SETUP_PRIMARY_SLOT_TAG
+import app.logdate.feature.core.settings.ui.watch.v2.WATCH_SETUP_SECONDARY_SLOT_TAG
 import app.logdate.feature.core.settings.ui.watch.v2.WatchCompanionPage
 import app.logdate.feature.core.settings.ui.watch.v2.WatchCompanionPreferences
 import app.logdate.feature.core.settings.ui.watch.v2.WatchCompanionSections
@@ -936,6 +938,75 @@ class WatchCompanionPageTest {
             sending = false
             waitForIdle()
             onNodeWithText("Finish on your watch").assertExists()
+        }
+
+    @Test
+    fun `main and other actions keep the same place on every setup step`() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            val watches =
+                listOf(
+                    DiscoveredWatch("watch-a", "Pixel Watch 4", isNearby = true, appInstalled = false),
+                    DiscoveredWatch("watch-b", "Galaxy Watch 7", isNearby = true, appInstalled = false),
+                )
+            var status by mutableStateOf<WatchStatus>(
+                WatchStatus.NotInstalled("Pixel Watch 4", "watch-a", availableWatches = watches),
+            )
+            var installSent by mutableStateOf(false)
+            setContent {
+                LogDateTheme(dynamicColor = false) {
+                    WatchCompanionPage(
+                        status = status,
+                        requestFailure = null,
+                        onBack = {},
+                        onAssociate = {},
+                        onInstall = { installSent = true },
+                        onReminders = {},
+                        onTiles = {},
+                        onMicrophone = {},
+                        onNotifications = {},
+                        onDiagnostics = {},
+                        onRemove = {},
+                        installRequestSent = installSent,
+                        onClearInstallRequestSent = { installSent = false },
+                    )
+                }
+            }
+            val slots = mutableListOf<Pair<String, Pair<Float, Float>>>()
+
+            fun record(
+                step: String,
+                primary: String?,
+                secondary: String?,
+            ) {
+                waitForIdle()
+                val primarySlot = onNodeWithTag(WATCH_SETUP_PRIMARY_SLOT_TAG).fetchSemanticsNode().boundsInRoot
+                val secondarySlot = onNodeWithTag(WATCH_SETUP_SECONDARY_SLOT_TAG).fetchSemanticsNode().boundsInRoot
+                primary?.let { label ->
+                    val button = onNodeWithText(label).fetchSemanticsNode().boundsInRoot
+                    assertTrue(primarySlot.contains(button.center), "$step: \"$label\" belongs in the main action slot")
+                }
+                secondary?.let { label ->
+                    val button = onNodeWithText(label).fetchSemanticsNode().boundsInRoot
+                    assertTrue(secondarySlot.contains(button.center), "$step: \"$label\" belongs in the other action slot")
+                }
+                slots += step to (primarySlot.top to secondarySlot.top)
+            }
+
+            record("find", primary = "Use this watch", secondary = "Pair a new watch")
+            onNodeWithText("Use this watch").performClick()
+            record("install", primary = "Install on watch", secondary = null)
+            onNodeWithText("Install on watch").performClick()
+            record("install sent", primary = null, secondary = "Send install prompt again")
+            status = WatchStatus.SettingUp(WatchSetupStep.Linking("Pixel Watch 4"), "watch-a", availableWatches = watches)
+            record("connecting", primary = null, secondary = null)
+            mainClock.advanceTimeBy(WATCH_LINK_DEADLINE_MS + 1_000)
+            record("can't connect", primary = "Try again", secondary = "Troubleshoot connection")
+
+            val (firstStep, firstSlots) = slots.first()
+            slots.drop(1).forEach { (step, stepSlots) ->
+                assertEquals(firstSlots.first, stepSlots.first, 0.5f, "main action moved between $firstStep and $step")
+                assertEquals(firstSlots.second, stepSlots.second, 0.5f, "other action moved between $firstStep and $step")
+            }
         }
 
     @Test
