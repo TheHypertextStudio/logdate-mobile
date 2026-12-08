@@ -193,3 +193,9 @@ class PhoneLinkRepository(
         private val ABSENCE_GAP = 10.seconds
     }
 }
+
+/**
+ * Whether this is an answer the watch can act on. [PhoneLink.AppUnknown] and [PhoneLink.Unknown] are
+ * not: the first one can't yet tell a missing app from a slow one, and the second means the lookup failed.
+ */
+fun PhoneLink.isSettled(): Boolean = this != PhoneLink.Unknown && this !is PhoneLink.AppUnknown

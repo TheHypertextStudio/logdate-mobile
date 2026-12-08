@@ -39,4 +39,8 @@ sealed interface WearRoute : NavKey {
     /** The phone's camera, driven from the watch. */
     @Serializable
     data object PhoneCamera : WearRoute
+
+    /** The first run: Welcome, then the phone. Shown once, before Today. */
+    @Serializable
+    data object FirstRun : WearRoute
 }

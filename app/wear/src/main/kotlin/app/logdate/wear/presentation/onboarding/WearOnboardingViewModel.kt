@@ -6,12 +6,16 @@ import app.logdate.wear.v2.phone.HandoffResult
 import app.logdate.wear.v2.phone.PhoneHandoff
 import app.logdate.wear.v2.phone.PhoneLink
 import app.logdate.wear.v2.phone.PhoneLinkRepository
+import app.logdate.wear.v2.phone.isSettled
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 
 /** Helps first-time watch users finish optional phone setup without blocking local capture. */
 class WearOnboardingViewModel(
@@ -34,7 +38,9 @@ class WearOnboardingViewModel(
         viewModelScope.launch {
             mutablePhoneCheckState.value =
                 try {
-                    when (val link = phoneLinks.current()) {
+                    val link =
+                        withTimeoutOrNull(PHONE_LOOKUP_DEADLINE) { phoneLinks.observe().first { it.isSettled() } } ?: PhoneLink.Unknown
+                    when (link) {
                         is PhoneLink.Connected -> {
                             PhoneCheckState.Connected(link.nodeId, link.phoneName)
                         }
@@ -103,3 +109,6 @@ enum class PhoneActionState {
     SENT,
     FAILED,
 }
+
+/** How long onboarding waits for the phone to settle; a first lookup can take a few seconds to confirm an app is missing. */
+private val PHONE_LOOKUP_DEADLINE = 8.seconds

@@ -37,6 +37,11 @@ import app.logdate.wear.v2.capture.CaptureConfirmation
 import app.logdate.wear.v2.capture.CaptureSheetViewModel
 import app.logdate.wear.v2.capture.rememberRemoteTextInput
 import app.logdate.wear.v2.continuity.WatchPlaybackHandoff
+import app.logdate.wear.v2.firstrun.FirstRunActions
+import app.logdate.wear.v2.firstrun.FirstRunScreen
+import app.logdate.wear.v2.firstrun.FirstRunState
+import app.logdate.wear.v2.firstrun.FirstRunStore
+import app.logdate.wear.v2.firstrun.FirstRunViewModel
 import app.logdate.wear.v2.flow.FlowActions
 import app.logdate.wear.v2.flow.FlowPage
 import app.logdate.wear.v2.flow.FlowViewModel
@@ -96,7 +101,10 @@ fun WearAppV2(
     val recorder = koinInject<RecorderViewModel>()
     val marker = koinViewModel<MarkViewModel>()
     val recorderState by recorder.state.collectAsState()
-    val backStack = rememberNavBackStack(*initialRequest.toV2BackStack().toTypedArray())
+    val firstRunStore = koinInject<FirstRunStore>()
+    val startsWithFirstRun = !firstRunStore.isComplete() && (initialRequest == null || initialRequest == WearLaunchRequest.Home)
+    val initialStack = if (startsWithFirstRun) listOf(WearRoute.FirstRun) else initialRequest.toV2BackStack()
+    val backStack = rememberNavBackStack(*initialStack.toTypedArray())
     var recordLaunchHandled by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (recordLaunchHandled || initialRequest != WearLaunchRequest.Record) return@LaunchedEffect
@@ -147,6 +155,12 @@ fun WearAppV2(
                                     )
                                 }
                                 entry<WearRoute.PhoneCamera> { PhoneCameraEntry(onDone = { close(WearRoute.PhoneCamera) }) }
+                                entry<WearRoute.FirstRun> {
+                                    FirstRunEntry(onDone = {
+                                        backStack.clear()
+                                        backStack.add(WearRoute.Home)
+                                    })
+                                }
                             },
                     )
                 }
@@ -426,4 +440,25 @@ private fun PhoneCameraEntry(onDone: () -> Unit) {
     }
     if (state.navigateBack) return
     WearRemoteCameraScreen(viewModel = viewModel, onNavigateBack = {})
+}
+
+/** The first run. It ends by handing over to Today, and it hands over at once when the person ends it. */
+@Composable
+private fun FirstRunEntry(onDone: () -> Unit) {
+    val viewModel = koinViewModel<FirstRunViewModel>()
+    val state by viewModel.state.collectAsState()
+    LaunchedEffect(state) {
+        if (state == FirstRunState.Finished) onDone()
+    }
+    if (state == FirstRunState.Finished) return
+    FirstRunScreen(
+        state = state,
+        actions =
+            FirstRunActions(
+                onStart = viewModel::start,
+                onRetry = viewModel::retry,
+                onGetApp = viewModel::getApp,
+                onFinish = viewModel::finish,
+            ),
+    )
 }
