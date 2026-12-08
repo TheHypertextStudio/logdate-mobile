@@ -185,4 +185,42 @@ class FirstRunViewModelTest {
             assertEquals(FirstRunState.Finished, vm.state.value)
             assertTrue(store.complete)
         }
+
+    @Test
+    fun `a held NotConnected reading is checked again before the phone is called unreachable`() =
+        runTest(dispatcher) {
+            val vm =
+                FirstRunViewModel(
+                    phone = MutableStateFlow(PhoneLink.NotConnected),
+                    link = MutableStateFlow(null),
+                    openAppListing = { HandoffResult.SENT },
+                    store = FakeStore(),
+                )
+            vm.start()
+            runCurrent()
+            assertEquals(FirstRunState.Phone(PhoneStep.Looking), vm.state.value)
+            advanceUntilIdle()
+            assertEquals(FirstRunState.Phone(PhoneStep.NotFound), vm.state.value)
+        }
+
+    @Test
+    fun `Bluetooth coming back on looks again before it gives up`() =
+        runTest(dispatcher) {
+            val phone = MutableStateFlow<PhoneLink>(PhoneLink.BluetoothOff)
+            val vm =
+                FirstRunViewModel(
+                    phone = phone,
+                    link = MutableStateFlow(null),
+                    openAppListing = { HandoffResult.SENT },
+                    store = FakeStore(),
+                )
+            vm.start()
+            runCurrent()
+            phone.value = PhoneLink.NotConnected
+            runCurrent()
+            assertEquals(FirstRunState.Phone(PhoneStep.Looking), vm.state.value)
+            phone.value = PhoneLink.Connected("n1", "Pixel")
+            runCurrent()
+            assertEquals(FirstRunState.Phone(PhoneStep.Linking), vm.state.value)
+        }
 }
