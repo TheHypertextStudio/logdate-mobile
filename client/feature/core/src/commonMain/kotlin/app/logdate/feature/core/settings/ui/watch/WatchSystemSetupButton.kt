@@ -22,6 +22,7 @@ import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.step.StepPrimaryButton
+import app.logdate.ui.step.StepSecondaryButton
 import app.logdate.ui.watch.WatchSetupProvider
 import app.logdate.ui.watch.rememberWatchSetupLauncher
 import logdate.client.feature.core.generated.resources.Res
@@ -35,22 +36,42 @@ import logdate.client.feature.core.generated.resources.watch_system_setup_other_
 import logdate.client.feature.core.generated.resources.watch_system_setup_pixel
 import org.jetbrains.compose.resources.stringResource
 
+/** How the manufacturer setup button looks where it sits. */
+internal enum class WatchSystemSetupStyle {
+    /** A plain button inside a card. */
+    Plain,
+
+    /** A step's main action. */
+    StepPrimary,
+
+    /** A step's other action, in plain text under the main one. */
+    StepSecondary,
+}
+
 /** Manufacturer setup precedes LogDate's separate companion association permission. */
 @Composable
 internal fun WatchSystemSetupButton(
     label: String? = null,
-    prominent: Boolean = false,
+    style: WatchSystemSetupStyle = WatchSystemSetupStyle.Plain,
     launcher: ((WatchSetupProvider) -> Boolean)? = rememberWatchSetupLauncher(),
 ) {
     var choosing by remember { mutableStateOf(false) }
     var manufacturerHelp by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val text = label ?: stringResource(Res.string.watch_system_setup)
-    ContentSwap(targetState = prominent, contentAlignment = Alignment.TopCenter, label = "watch_system_setup_button") { stepButton ->
-        if (stepButton) {
-            StepPrimaryButton(text, onClick = { choosing = true }, enabled = launcher != null)
-        } else {
-            Button(onClick = { choosing = true }, enabled = launcher != null, shapes = ButtonDefaults.shapes()) { Text(text) }
+    ContentSwap(targetState = style, contentAlignment = Alignment.TopCenter, label = "watch_system_setup_button") { shownStyle ->
+        when (shownStyle) {
+            WatchSystemSetupStyle.StepPrimary -> {
+                StepPrimaryButton(text, onClick = { choosing = true }, enabled = launcher != null)
+            }
+
+            WatchSystemSetupStyle.StepSecondary -> {
+                StepSecondaryButton(text, onClick = { choosing = true }, enabled = launcher != null)
+            }
+
+            WatchSystemSetupStyle.Plain -> {
+                Button(onClick = { choosing = true }, enabled = launcher != null, shapes = ButtonDefaults.shapes()) { Text(text) }
+            }
         }
     }
     if (choosing) {

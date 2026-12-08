@@ -35,7 +35,7 @@
     <string name="watch_linking_retrying_title">Couldn&apos;t connect to %1$s</string>
     <string
     name="watch_linking_retrying_description"
-  >Open LogDate on your watch and keep it close. We&apos;ll keep trying.</string>
+  >Open LogDate on your watch and keep it close. This screen moves on when it connects.</string>
     <string name="watch_linking_another_account_title">%1$s uses another account</string>
     <string
     name="watch_linking_another_account_description"
@@ -295,12 +295,12 @@
     <string name="watch_remove_loading">Checking your watch…</string>
     <string name="watch_remove_review">Remove %1$s?</string>
     <plurals name="watch_remove_unsent">
-        <item quantity="one">%1$d moment on this watch hasn&apos;t synced yet. We&apos;ll try to save it first. If we can&apos;t, it&apos;s cleared with the watch.</item>
-        <item quantity="other">%1$d moments on this watch haven&apos;t synced yet. We&apos;ll try to save them first. Any we can&apos;t save are cleared with the watch.</item>
+        <item quantity="one">%1$d moment on this watch hasn&apos;t synced yet. Removing the watch tries to save it first. If that fails, it&apos;s cleared with the watch.</item>
+        <item quantity="other">%1$d moments on this watch haven&apos;t synced yet. Removing the watch tries to save them first. Any that fail are cleared with the watch.</item>
     </plurals>
     <string
     name="watch_remove_unsent_unknown"
-  >We can&apos;t check this watch right now. Anything on it that hasn&apos;t synced is cleared with it.</string>
+  >This watch can&apos;t be checked right now. Anything on it that hasn&apos;t synced is cleared with it.</string>
     <string
     name="watch_remove_consequence"
   >LogDate is cleared from the watch. Your journal on this phone and your backups aren&apos;t affected.</string>
@@ -460,7 +460,7 @@
     <string name="watch_step_bluetooth_title">Turn on Bluetooth</string>
     <string
     name="watch_step_bluetooth_description"
-  >We find and set up your watch over Bluetooth. Turn it on and we&apos;ll look again by ourselves.</string>
+  >Watch setup needs Bluetooth. Turn it on and this screen moves on by itself.</string>
     <string name="watch_step_bluetooth_action">Open Bluetooth settings</string>
     <string name="watch_step_install_title">Get LogDate</string>
     <string name="watch_step_install_sent_title">Finish on your watch</string>
@@ -471,7 +471,7 @@
     <string name="watch_step_cant_connect_title">Can&apos;t connect</string>
     <string
     name="watch_step_cant_connect_description"
-  >We couldn&apos;t reach LogDate on your watch. Keep it close with Bluetooth on, open LogDate on it, then try again.</string>
+  >Couldn&apos;t reach LogDate on your watch. Keep it close with Bluetooth on, open LogDate on it, then try again.</string>
     <string name="watch_step_another_account_title">Another account</string>
     <string name="watch_step_device_limit_title">Device limit reached</string>
     <string name="watch_step_set_up_again_title">Setup didn&apos;t finish</string>
