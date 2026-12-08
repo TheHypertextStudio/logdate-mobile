@@ -81,6 +81,9 @@ class PhoneLinkRepository(
     /** The nearby phone last seen without LogDate, and when that was first seen. */
     private var absence: Pair<String, TimeMark>? = null
 
+    /** When the last lookup that could confirm an absence ran; a wait is restarted after a long silence. */
+    private var lastLookup: TimeMark? = null
+
     fun observe(): Flow<PhoneLink> =
         callbackFlow {
             send(current())
@@ -105,16 +108,22 @@ class PhoneLinkRepository(
         lookups.withLock {
             try {
                 withTimeoutOrNull(LOOKUP_TIMEOUT) { withContext(ioDispatcher) { lookUp() } }
-                    ?: PhoneLink.Unknown.also {
-                        Napier.w("Play services didn't answer the phone lookup in time; reporting it as not connected")
-                    }
+                    ?: unknownAfterMiss("Play services didn't answer the phone lookup in time; reporting it as not connected")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Napier.e("Couldn't look up the paired phone; reporting it as not connected", e)
-                PhoneLink.Unknown
+                unknownAfterMiss(null)
             }
         }
+
+    /** A lookup that failed says nothing about the app, so any wait for it starts over. */
+    private fun unknownAfterMiss(message: String?): PhoneLink {
+        absence = null
+        lastLookup = null
+        message?.let(Napier::w)
+        return PhoneLink.Unknown
+    }
 
     private suspend fun lookUp(): PhoneLink {
         val link = resolve()
@@ -136,11 +145,11 @@ class PhoneLinkRepository(
         val connected = nodeClient.connectedNodes.await()
         val paired = connected.firstOrNull(Node::isNearby) ?: connected.firstOrNull() ?: return PhoneLink.NotConnected
         if (type != PhoneTypeHelper.DEVICE_TYPE_ANDROID) return PhoneLink.NotConnected
-        return if (paired.isNearby && !advertisesLogDate(paired.id) && absenceConfirmed(paired.id)) {
-            PhoneLink.AppMissing(nodeId = paired.id)
-        } else {
-            PhoneLink.AppUnknown(nodeId = paired.id)
+        if (!paired.isNearby || advertisesLogDate(paired.id)) {
+            absence = null
+            return PhoneLink.AppUnknown(nodeId = paired.id)
         }
+        return if (absenceConfirmed(paired.id)) PhoneLink.AppMissing(nodeId = paired.id) else PhoneLink.AppUnknown(nodeId = paired.id)
     }
 
     /** Whether [nodeId] advertises LogDate at all, even while it can't be reached. */
@@ -153,7 +162,10 @@ class PhoneLinkRepository(
 
     /** Records that [nodeId] lacks LogDate and says whether it has for long enough to trust. */
     private fun absenceConfirmed(nodeId: String): Boolean {
-        val seen = absence?.takeIf { it.first == nodeId } ?: (nodeId to timeSource.markNow()).also { absence = it }
+        val gap = lastLookup?.elapsedNow()
+        lastLookup = timeSource.markNow()
+        val kept = absence?.takeIf { it.first == nodeId && (gap == null || gap <= ABSENCE_GAP) }
+        val seen = kept ?: (nodeId to timeSource.markNow()).also { absence = it }
         return seen.second.elapsedNow() >= ABSENCE_CONFIRMATION
     }
 
@@ -176,5 +188,8 @@ class PhoneLinkRepository(
 
         /** How long a nearby phone must go without LogDate before the watch says the app is missing. */
         val ABSENCE_CONFIRMATION = 3.seconds
+
+        /** A longer silence than this between lookups restarts the wait, so an old lookup never counts toward a new one. */
+        private val ABSENCE_GAP = 10.seconds
     }
 }
