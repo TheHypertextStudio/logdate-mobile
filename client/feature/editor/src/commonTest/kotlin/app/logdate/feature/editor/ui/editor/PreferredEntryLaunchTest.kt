@@ -112,7 +112,7 @@ class PreferredEntryLaunchTest {
             )
         }
 
-    @Test fun `a first entry opens ready to write, then yields to the draft it was left as`() =
+    @Test fun `a first entry opens ready to write and then yields to the draft it was left as`() =
         testScope.runTest {
             val gate = CompletableDeferred<Unit>()
             val drafts = FakeEntryDraftRepository().apply { draftListGate = gate }
