@@ -57,7 +57,7 @@ import app.logdate.feature.editor.ui.editor.EntryBlockUiState
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.editor.delegate.PendingAudioResolver
-import app.logdate.feature.editor.ui.editor.photoPresentation
+import app.logdate.feature.editor.ui.editor.mediaPresentation
 import app.logdate.feature.editor.ui.layout.EditorBlockCornerRadius
 import app.logdate.feature.editor.ui.layout.EditorColumnMaxWidth
 import app.logdate.feature.editor.ui.layout.EditorSurfaceInset
@@ -301,7 +301,7 @@ internal fun EntryMemorySequence(
                         block is ImageBlockUiState ||
                             (block is CameraBlockUiState && block.mediaType != CapturedMediaType.VIDEO && block.uri != null)
                     if (!photo) return EditorColumnMaxWidth
-                    val framed = block.photoPresentation == PhotoPresentation.Framed
+                    val framed = block.mediaPresentation == PhotoPresentation.Framed
                     val photoHeightLimit = (availablePhotoHeight - if (framed) 108.dp else 0.dp).coerceAtLeast(200.dp)
                     return minOf(EditorColumnMaxWidth, photoHeightLimit * (aspectRatios[block.id] ?: 4f / 3f))
                 }

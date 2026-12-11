@@ -64,9 +64,9 @@ internal object NativeArchive3SourceCensus {
             }
         }
 
-    // Source columns were reviewed against the exported Room 64 schema before claiming complete scope.
+    // Source columns were reviewed against the exported Room 65 schema before claiming complete scope.
     // NativeArchive3SourceCensusTest fails when a newer schema is exported, so each schema change is reviewed here.
-    internal const val REVIEWED_ROOM_IDENTITY = "57374db83e7f35a0a3d6719dbd61109c"
+    internal const val REVIEWED_ROOM_IDENTITY = "fa286968fb1b1d6dcbc79663b55e1fe4"
     private const val SYNC_RECORDS_IMPORT_MARKER = "sync_records_imported_from_preferences_v1"
     private val ignorablePreference =
         Regex(
@@ -174,6 +174,9 @@ internal object NativeArchive3SourceCensus {
                 )
             ) {
                 add("imagePresentation")
+            }
+            if (hasUnexpectedValue(database, "video_notes", "presentation", PhotoPresentation.entries.map { it.name }, false)) {
+                add("videoPresentation")
             }
         }
 

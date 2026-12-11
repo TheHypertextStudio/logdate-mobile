@@ -66,6 +66,7 @@ fun JournalNote.toDomainBlock(): EntryBlockUiState =
                 caption = caption,
                 timeZoneId = timeZoneId,
                 noteLocation = location,
+                presentation = presentation,
             )
         }
 
@@ -153,6 +154,7 @@ fun EntryBlockUiState.toJournalNote(): JournalNote? {
                         lastUpdated = now,
                         mediaRef = mediaRef,
                         caption = caption,
+                        presentation = presentation,
                         timeZoneId = timeZoneId,
                         location = noteLocation,
                     )
@@ -168,6 +170,7 @@ fun EntryBlockUiState.toJournalNote(): JournalNote? {
                 lastUpdated = now,
                 mediaRef = uri ?: return null,
                 caption = caption,
+                presentation = presentation,
                 timeZoneId = timeZoneId,
                 location = noteLocation,
             )

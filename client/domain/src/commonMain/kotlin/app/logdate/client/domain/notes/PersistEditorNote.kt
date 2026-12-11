@@ -87,6 +87,7 @@ private fun JournalNote.withEditorChanges(
                 copy(
                     mediaRef = it.mediaRef,
                     caption = it.caption,
+                    presentation = it.presentation,
                     durationMs = it.durationMs ?: durationMs,
                     creationTimestamp = it.creationTimestamp,
                     lastUpdated = updatedAt,

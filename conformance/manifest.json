@@ -16,7 +16,7 @@
   ],
   "inputs": {
     "description": "The lexicon and example files these fixtures were generated from. A client copies lexicons/ at this revision and checks each file's sha256. digest is the SHA-256 of the lines '<sha256>  <path>' for all files, sorted by path.",
-    "digest": "05954c3ad589860cbecd8b28dfabfadf6cc15d03b20fa69d4986a97993688d6c",
+    "digest": "8a53d6b7e1e739fb27fd6f06f147a6242f733365e3d75f7914bef40efe3f009f",
     "files": {
       "lexicons/app/logdate/actor/profile.json": "f4c7b4672319cf885e5cb1c40e25eef5d2989557adbc882172f463ba3a85ddfc",
       "lexicons/app/logdate/actor/settings.json": "c607132ea5d1fb1e75411ef26b952b5fc386174d5f26ab3425703e29a17e5ccd",
@@ -35,8 +35,8 @@
       "lexicons/app/logdate/graph/connection.json": "834192f24e7b7561ff982bb9906d3413a587b0c5902414013385ea404bf575f6",
       "lexicons/app/logdate/graph/mute.json": "6d667b40f26c34bd8623e8fdb4b7d222f829ec519c1651fff7ea597037b039bd",
       "lexicons/app/logdate/health/snapshot.json": "b28edf0bb40f0cc9ee17c2fb0e41af89d7a932143e32adde7bc28582cb5ec7df",
-      "lexicons/app/logdate/journal/draft.json": "6b9183a7978552f5691b618c8eb6c3be29086aa3be95ece3b668eee690296edc",
-      "lexicons/app/logdate/journal/entry.json": "34a303112df56ff46b39147fd082160ee14bcf80199859cfb8663a50b9011eea",
+      "lexicons/app/logdate/journal/draft.json": "4ed31ca60b8bf219e06c4779dd132aa1baf70725304bed0ab70c73527b248353",
+      "lexicons/app/logdate/journal/entry.json": "ce6c3c379bc42b23f80b8281e436e787936cf372caf624df6818eed7391ece0f",
       "lexicons/app/logdate/journal/journal.json": "989c124b370a3b196759da1a72a393e9289c8dd33befb29ec95506446ddbfb3b",
       "lexicons/app/logdate/journal/markedMoment.json": "2391248c0b9cffb128f7db76386074ef1df2ef5fd5f1da2d0b3354631b0d698a",
       "lexicons/app/logdate/journal/membership.json": "c921c3bfdf326ad9104d5395f04b37799a2a30e6d25921294adcbb8e70ba78a4",

@@ -19,7 +19,7 @@ internal object ContentSyncSchemaDocs {
                         "lastUpdated" to "When the entry was last edited on the device. $EPOCH_MS",
                         "syncVersion" to SYNC_VERSION_IGNORED,
                         "deviceId" to DEVICE_ID,
-                        "photoPresentation" to "Photo layout: `EdgeToEdge` or `Framed`. Omit on updates to preserve the current layout.",
+                        "photoPresentation" to "Photo or video layout: `EdgeToEdge` or `Framed`. Omit on updates to preserve the current layout.",
                         "caption" to "Caption for an image or video, or `null`. $ENCRYPTED_BY_APPS",
                         "location" to "Where the entry was written, or `null`. $ENCRYPTED_BY_APPS",
                         "transcript" to
@@ -49,7 +49,7 @@ internal object ContentSyncSchemaDocs {
                         "syncVersion" to SYNC_VERSION_IGNORED,
                         "deviceId" to DEVICE_ID,
                         "versionConstraint" to "Optional conflict check; see `VersionConstraint`.",
-                        "photoPresentation" to "Photo layout: `EdgeToEdge` or `Framed`. Omit on updates to preserve the current layout.",
+                        "photoPresentation" to "Photo or video layout: `EdgeToEdge` or `Framed`. Omit on updates to preserve the current layout.",
                         "caption" to "New caption, or omit to keep the current one. $ENCRYPTED_BY_APPS",
                         "location" to "New location, or omit to keep the current one. $ENCRYPTED_BY_APPS",
                         "transcript" to "Encrypted audio transcript; omit to preserve it while media is unchanged. $ENCRYPTED_BY_APPS",
@@ -89,7 +89,7 @@ internal object ContentSyncSchemaDocs {
                         "lastUpdated" to "The `lastUpdated` the client sent on its last write, stored as given. $EPOCH_MS",
                         "serverVersion" to SERVER_VERSION_ASSIGNED,
                         "isDeleted" to IS_DELETED_ALWAYS_FALSE,
-                        "photoPresentation" to "Photo layout: `EdgeToEdge` or `Framed`. Omit on updates to preserve the current layout.",
+                        "photoPresentation" to "Photo or video layout: `EdgeToEdge` or `Framed`. Omit on updates to preserve the current layout.",
                         "caption" to "Caption for an image or video, or `null`. $ENCRYPTED_BY_APPS",
                         "location" to "Where the entry was written, or `null`. $ENCRYPTED_BY_APPS",
                         "transcript" to

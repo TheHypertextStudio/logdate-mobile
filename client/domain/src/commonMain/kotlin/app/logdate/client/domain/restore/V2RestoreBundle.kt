@@ -319,6 +319,7 @@ private fun toSerializableBlock(
                 mediaPath,
                 thumbnailUri = block.thumbnail?.toRestoreReference(draftId, block.id, RecoveryMediaRole.THUMBNAIL),
                 caption = block.caption.orEmpty(),
+                presentation = PhotoPresentation.entries.firstOrNull { it.name == block.photoPresentation } ?: PhotoPresentation.EdgeToEdge,
             )
         }
 

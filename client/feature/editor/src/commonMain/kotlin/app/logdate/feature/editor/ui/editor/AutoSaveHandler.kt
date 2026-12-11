@@ -363,6 +363,7 @@ internal fun getEditorDraftFingerprint(state: EditorState): String =
                         appendFingerprintField(block.uri)
                         appendFingerprintField(block.caption)
                         appendFingerprintField(block.durationMs)
+                        appendFingerprintField(block.presentation)
                     }
 
                     is AudioBlockUiState -> {

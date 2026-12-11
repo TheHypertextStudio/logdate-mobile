@@ -87,6 +87,7 @@ data class SerializableVideoBlock(
     val uri: String? = null,
     val thumbnailUri: String? = null,
     val caption: String = "",
+    val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
 ) : SerializableEntryBlock()
 
 @Serializable

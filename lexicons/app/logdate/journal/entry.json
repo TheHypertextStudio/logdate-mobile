@@ -176,6 +176,15 @@
         "durationMs": {
           "type": "integer",
           "minimum": 0
+        },
+        "presentation": {
+          "type": "string",
+          "maxLength": 32,
+          "knownValues": [
+            "edgeToEdge",
+            "framed"
+          ],
+          "description": "How the video is framed when the entry is shown. Defaults to edgeToEdge."
         }
       }
     },

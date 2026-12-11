@@ -253,6 +253,7 @@ data class VideoNoteUiState(
     val thumbnailUri: String? = null,
     val duration: Long = 0, // Duration in milliseconds
     val caption: String = "",
+    val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
     override val journals: List<JournalBadgeUiState> = emptyList(),
     override val capturedOnWatch: Boolean = false,
     override val capturedDuring: CaptureActivity? = null,

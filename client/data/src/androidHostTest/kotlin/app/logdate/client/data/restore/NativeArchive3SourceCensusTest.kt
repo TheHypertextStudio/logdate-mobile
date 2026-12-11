@@ -167,6 +167,7 @@ class NativeArchive3SourceCensusTest {
                                     val presentationColumn =
                                         when (table) {
                                             "image_notes" -> ", presentation TEXT"
+                                            "video_notes" -> ", presentation TEXT NOT NULL DEFAULT 'EdgeToEdge'"
                                             "text_notes" -> ", content_format TEXT NOT NULL DEFAULT 'text'"
                                             else -> ""
                                         }
@@ -198,10 +199,15 @@ class NativeArchive3SourceCensusTest {
             database.execSQL("INSERT INTO text_notes VALUES (NULL, NULL, NULL, 'future-format')")
             assertEquals(setOf("noteCaptureDevice", "noteContentFormat"), NativeArchive3SourceCensus.unrepresentedNoteFields(database))
             database.execSQL("INSERT INTO audio_notes VALUES (NULL, 'future-activity', NULL)")
-            database.execSQL("INSERT INTO video_notes VALUES (NULL, NULL, '{\"future\":true}')")
+            database.execSQL("INSERT INTO video_notes VALUES (NULL, NULL, '{\"future\":true}', 'Framed')")
             database.execSQL("INSERT INTO image_notes VALUES (NULL, NULL, NULL, 'FuturePresentation')")
             assertEquals(
                 setOf("noteCaptureDevice", "noteContentFormat", "noteCaptureActivity", "imagePresentation"),
+                NativeArchive3SourceCensus.unrepresentedNoteFields(database),
+            )
+            database.execSQL("INSERT INTO video_notes VALUES (NULL, NULL, NULL, 'FuturePresentation')")
+            assertEquals(
+                setOf("noteCaptureDevice", "noteContentFormat", "noteCaptureActivity", "imagePresentation", "videoPresentation"),
                 NativeArchive3SourceCensus.unrepresentedNoteFields(database),
             )
         } finally {
@@ -479,7 +485,8 @@ class NativeArchive3SourceCensusTest {
 
     @Test
     fun `unreviewed source schema cannot claim a complete archive`() {
-        assertEquals(true, NativeArchive3SourceCensus.reviewedRoomIdentity("57374db83e7f35a0a3d6719dbd61109c"))
+        assertEquals(true, NativeArchive3SourceCensus.reviewedRoomIdentity("fa286968fb1b1d6dcbc79663b55e1fe4"))
+        assertEquals(false, NativeArchive3SourceCensus.reviewedRoomIdentity("57374db83e7f35a0a3d6719dbd61109c"))
         assertEquals(false, NativeArchive3SourceCensus.reviewedRoomIdentity("5440244b79ef6d001d1c3d76890d98ee"))
         assertEquals(false, NativeArchive3SourceCensus.reviewedRoomIdentity("d8b23ded9a1a82c49e39b8df9ef25e35"))
         assertEquals(false, NativeArchive3SourceCensus.reviewedRoomIdentity("a future schema"))
