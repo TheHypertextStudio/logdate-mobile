@@ -14,6 +14,7 @@ import app.logdate.client.data.notes.StoredMediaReferenceMigration
 import app.logdate.client.data.notes.StoredMediaReferenceMigrationLauncher
 import app.logdate.client.data.rewind.OfflineFirstRewindRepository
 import app.logdate.client.database.databaseModule
+import app.logdate.client.datastore.KeyValueStorage
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.device.di.deviceInstanceModule
@@ -70,6 +71,7 @@ import app.logdate.wear.sync.PhoneReachability
 import app.logdate.wear.sync.WatchSyncFacade
 import app.logdate.wear.sync.WatchSyncScheduler
 import app.logdate.wear.sync.WatchSyncWork
+import app.logdate.wear.sync.WearAudioDeliveryStore
 import app.logdate.wear.sync.WearDataLayerClient
 import app.logdate.wear.sync.WearDataLayerSyncManager
 import app.logdate.wear.sync.WearDeadLetterMigration
@@ -138,6 +140,7 @@ val wearDataModule =
         single<PhoneReachability> { CapabilityPhoneReachability(Wearable.getCapabilityClient(get<Context>()), get()) }
         single<SyncDeadLetterStore> { KeyValueSyncDeadLetterStore(get()) }
         single<SyncRetryScheduleStore> { KeyValueSyncRetryScheduleStore(get()) }
+        single { WearAudioDeliveryStore(get<KeyValueStorage>()) }
         single {
             WearDataLayerSyncManager(
                 dataLayerClient = get(),
