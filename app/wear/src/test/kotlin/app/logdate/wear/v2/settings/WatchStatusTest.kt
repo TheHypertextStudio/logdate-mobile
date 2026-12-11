@@ -25,7 +25,12 @@ class WatchStatusTest {
     @Test
     fun `an unlinked watch keeps its moments without waiting for anything`() {
         assertEquals(WatchStatus.Healthy, watchStatusOf(status(pending = 3), null, linked = false))
-        assertEquals(WatchStatus.Healthy, watchStatusOf(status(pending = 3, errors = true), phone, linked = false))
+        assertEquals(WatchStatus.Healthy, watchStatusOf(status(pending = 3, errors = true), null, linked = false))
+    }
+
+    @Test
+    fun `an unlinked watch still reports a send that failed`() {
+        assertEquals(WatchStatus.SendFailing(3), watchStatusOf(status(pending = 3, errors = true), phone, linked = false))
     }
 
     @Test

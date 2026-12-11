@@ -34,7 +34,8 @@ sealed interface WatchStatus {
  * failures as items set aside and the cloud engine as its last error, so a last error is a failed
  * backup, whether or not the phone is in reach.
  *
- * A watch that isn't [linked] keeps its moments: they wait for nothing, so it reports no wait.
+ * A watch that isn't [linked] keeps its moments: they wait for nothing, so it never says they wait for
+ * the phone. A failed send or backup is still reported.
  */
 fun watchStatusOf(
     sync: SyncStatus,
@@ -42,9 +43,9 @@ fun watchStatusOf(
     linked: Boolean = true,
 ): WatchStatus {
     if (sync.pausedReason == SyncPausedReason.NEEDS_DEVICE_LINK) return WatchStatus.NeedsDeviceLink
-    if (sync.pendingUploads == 0 || !linked) return WatchStatus.Healthy
+    if (sync.pendingUploads == 0) return WatchStatus.Healthy
     if (sync.lastError != null && !sync.isSyncing) return WatchStatus.BackupFailing(sync.pendingUploads)
-    if (phone == null) return WatchStatus.WaitingForPhone(sync.pendingUploads)
+    if (phone == null) return if (linked) WatchStatus.WaitingForPhone(sync.pendingUploads) else WatchStatus.Healthy
     if (sync.hasErrors && !sync.isSyncing) return WatchStatus.SendFailing(sync.pendingUploads)
     return WatchStatus.Healthy
 }

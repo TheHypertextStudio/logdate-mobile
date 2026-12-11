@@ -161,6 +161,7 @@ internal fun phoneCardOf(
         val broken = needsLink || state == PeerLinkState.NEEDS_RELINK || (link != null && link.phoneNode != phone.nodeId)
         if (broken) return PhoneCard.SetUp(phone.nodeId)
     }
-    if (almostFull && state == PeerLinkState.UNLINKED) return PhoneCard.MoreSpace
+    // A phone that can't run LogDate can't give more space, so it isn't offered.
+    if (almostFull && state == PeerLinkState.UNLINKED && phone != PhoneLink.Unsupported) return PhoneCard.MoreSpace
     return PhoneCard.None
 }
