@@ -3,24 +3,17 @@
 
 package app.logdate.feature.editor.ui.handwriting
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
@@ -48,21 +41,17 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.layout.LocalEntryChromeHeight
 import app.logdate.shared.model.Journal
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.motion.ContentSwap
-import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
-import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.close
-import logdate.client.feature.editor.generated.resources.entry_page_choose_journal
 import logdate.client.feature.editor.generated.resources.entry_page_drafts_count
 import logdate.client.feature.editor.generated.resources.entry_page_entry
 import logdate.client.feature.editor.generated.resources.entry_page_options
@@ -84,10 +73,8 @@ internal fun EntryJournalHeader(
     saveInProgress: Boolean,
     onShowDrafts: (() -> Unit)?,
     draftCount: Int,
-    floating: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    var journalOpen by remember { mutableStateOf(false) }
     var optionsOpen by remember { mutableStateOf(false) }
     val largeText = LocalDensity.current.fontScale >= 1.5f
     val entryTitle = stringResource(Res.string.entry_page_entry)
@@ -109,49 +96,7 @@ internal fun EntryJournalHeader(
                 ) { Icon(Icons.Outlined.Close, stringResource(Res.string.close)) }
             },
             center = {
-                Box {
-                    Column(
-                        Modifier
-                            .then(if (floating) Modifier.background(StoryChrome, RoundedCornerShape(24.dp)) else Modifier)
-                            .heightIn(min = 48.dp)
-                            .clickable { journalOpen = true }
-                            .padding(horizontal = Spacing.sm)
-                            .testTag("entry_journal_chooser"),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Presence(visible = !largeText && !floating) {
-                            Text(entryTitle, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                if (journalSelected) journal?.title.orEmpty() else stringResource(Res.string.entry_page_choose_journal),
-                                Modifier.weight(1f, fill = false),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = StoryMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp), tint = StoryMuted)
-                        }
-                    }
-                    DropdownMenu(journalOpen, onDismissRequest = { journalOpen = false }) {
-                        availableJournals.forEach { item ->
-                            DropdownMenuItem(
-                                text = { Text(item.title) },
-                                trailingIcon = {
-                                    Presence(visible = journalSelected && item.id == journal?.id, axis = PresenceAxis.None) {
-                                        Icon(Icons.Outlined.Check, null)
-                                    }
-                                },
-                                onClick = {
-                                    onSelectJournal?.invoke(item) ?: onJournalSelection()
-                                    journalOpen = false
-                                },
-                            )
-                        }
-                    }
-                }
+                EntryJournalChooser(journal, journalSelected, availableJournals, onSelectJournal, onJournalSelection)
             },
             end = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
