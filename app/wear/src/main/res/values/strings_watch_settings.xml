@@ -2,34 +2,34 @@
 <resources>
     <!-- Settings at the end of the moment list, in the new watch app -->
     <plurals name="wear_settings_waiting_for_phone">
-        <item quantity="one">%1$d moment waiting for your phone</item>
-        <item quantity="other">%1$d moments waiting for your phone</item>
+        <item quantity="one">%1$d moment not on phone</item>
+        <item quantity="other">%1$d moments not on phone</item>
     </plurals>
     <string
     name="wear_settings_waiting_for_phone_body"
-  >They’re sent when your phone is nearby</string>
-    <string name="wear_settings_send_failing">Some moments couldn’t reach your phone</string>
-    <string name="wear_settings_send_retry">Tap to try again</string>
-    <string name="wear_settings_send_retrying">Trying again…</string>
-    <string name="wear_settings_backup_failing">Some moments couldn’t back up</string>
+  >Syncs when phone is nearby</string>
+    <string name="wear_settings_send_failing">Moments not sent</string>
+    <string name="wear_settings_send_retry">Tap to send</string>
+    <string name="wear_settings_send_retrying">Sending…</string>
+    <string name="wear_settings_backup_failing">Moments not backed up</string>
     <string name="wear_settings_needs_link">Finish setup on phone</string>
     <string
     name="wear_settings_needs_link_body"
-  >Bring your phone nearby so this watch can sync</string>
+  >Bring phone nearby</string>
     <string name="wear_settings_phone_not_reachable">Phone not reachable</string>
-    <string name="wear_settings_haptics_all">All haptics</string>
-    <string name="wear_settings_haptics_all_body">Crown ticks and saves too</string>
-    <string name="wear_settings_haptics_essential">Essential haptics</string>
-    <string name="wear_settings_haptics_essential_body">Recording, marks and errors only</string>
+    <string name="wear_settings_haptics_all">All vibrations</string>
+    <string name="wear_settings_haptics_all_body">Includes scrolling and saving</string>
+    <string name="wear_settings_haptics_essential">Essential vibrations</string>
+    <string name="wear_settings_haptics_essential_body">Recording and marks only</string>
     <string name="wear_settings_places">Places</string>
-    <string name="wear_settings_places_body">Save where you are with each moment</string>
+    <string name="wear_settings_places_body">Save location with moments</string>
     <string name="wear_settings_more_on_phone">More on your phone</string>
     <string name="wear_settings_more_space">More space</string>
-    <string name="wear_settings_more_space_body">Link to your phone to keep more moments</string>
+    <string name="wear_settings_more_space_body">Link your phone</string>
     <string name="wear_settings_reminders">Reminders</string>
-    <string name="wear_settings_reminders_off">A nudge to record, at most once a day</string>
-    <string name="wear_settings_reminders_workouts">After workouts and in the evening</string>
-    <string name="wear_settings_reminders_evening">In the evening</string>
+    <string name="wear_settings_reminders_off">Off</string>
+    <string name="wear_settings_reminders_workouts">After workouts, evenings</string>
+    <string name="wear_settings_reminders_evening">Evenings</string>
     <string name="wear_connection_title">Connection</string>
     <string name="wear_connection_phone_reachable">%1$s is reachable</string>
     <string name="wear_connection_phone_offline">Phone not reachable</string>
