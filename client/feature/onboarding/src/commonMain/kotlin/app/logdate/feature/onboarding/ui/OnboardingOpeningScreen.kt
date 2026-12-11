@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.onboarding.ui.opening.OpeningScene
+import app.logdate.ui.creation.EntryCreationShape
+import app.logdate.ui.creation.entryCreationBounds
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.rememberDeviceParallaxLayers
 import app.logdate.ui.platform.rememberSystemReduceMotion
@@ -156,7 +158,11 @@ private fun OpeningActions(
     StepPrimaryButton(
         text = stringResource(if (overview) Res.string.onboarding_opening_continue else Res.string.onboarding_opening_overview_action),
         onClick = onContinue,
-        modifier = Modifier.testTag(if (overview) ONBOARDING_OVERVIEW_CONTINUE_TAG else ONBOARDING_START_GET_STARTED_TAG),
+        // "Add your first memory" grows into the first entry, as the create button does from Home.
+        modifier =
+            Modifier
+                .entryCreationBounds(if (overview) FIRST_ENTRY_CREATION_SOURCE else null, sourceShape = EntryCreationShape.Round)
+                .testTag(if (overview) ONBOARDING_OVERVIEW_CONTINUE_TAG else ONBOARDING_START_GET_STARTED_TAG),
     )
     StepSecondaryButton(
         text = stringResource(if (overview) Res.string.onboarding_opening_back else Res.string.onboarding_action_sign_in),
@@ -164,6 +170,9 @@ private fun OpeningActions(
         modifier = Modifier.testTag(if (overview) "onboarding_overview_back" else ONBOARDING_START_FROM_BACKUP_TAG),
     )
 }
+
+/** The create button the first entry grows out of: "Add your first memory" on the overview. */
+const val FIRST_ENTRY_CREATION_SOURCE = "onboarding-first-entry"
 
 // The opening sets its words a size larger on screens at least this tall.
 private val PROMINENT_WORDS_MIN_HEIGHT = 720.dp

@@ -473,7 +473,7 @@ fun LogDateNavDisplay(
                                     onboardingFirstEntry(
                                         onBack = { backStack.removeLastOrNull() },
                                         onSaved = { backStack.completeFirstEntry() },
-                                        metadata = onboardingRouteTransitionMetadata,
+                                        metadata = firstEntryRouteTransitionMetadata,
                                     )
                                     onboardingEntries(
                                         onContinueWithBluesky = { backStack.add(BlueskySignInRoute()) },

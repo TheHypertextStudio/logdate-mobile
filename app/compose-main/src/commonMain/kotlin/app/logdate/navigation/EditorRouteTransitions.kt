@@ -104,6 +104,18 @@ internal val onboardingRouteTransitionMetadata: Map<String, Any> =
         predictivePop = { _ -> onboardingAxis(forward = false) },
     ).toMetadata()
 
+/**
+ * The first entry grows out of the opening's button as a container transform, so the routes
+ * themselves don't move: the opening stays put until the transform ends, and on the way back the
+ * entry fades while it shrinks into the button.
+ */
+internal val firstEntryRouteTransitionMetadata: Map<String, Any> =
+    RouteTransitions(
+        forward = { EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished },
+        pop = { EnterTransition.None togetherWith fadeOut() },
+        predictivePop = { _ -> EnterTransition.None togetherWith fadeOut() },
+    ).toMetadata()
+
 internal val homeRouteTransitionMetadata: Map<String, Any> =
     RouteTransitions(
         forward = {
