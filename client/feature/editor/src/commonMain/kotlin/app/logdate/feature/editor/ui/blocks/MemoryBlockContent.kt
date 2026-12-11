@@ -38,7 +38,7 @@ import app.logdate.feature.editor.ui.editor.MediaBlockUiState
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.editor.VideoBlockUiState
 import app.logdate.feature.editor.ui.editor.delegate.PendingAudioResolver
-import app.logdate.feature.editor.ui.editor.photoPresentation
+import app.logdate.feature.editor.ui.editor.mediaPresentation
 import app.logdate.feature.editor.ui.handwriting.HandwritingCanvas
 import app.logdate.feature.editor.ui.image.ImageBlockPreview
 import app.logdate.feature.editor.ui.image.ImagePickerContent
@@ -53,6 +53,7 @@ import app.logdate.ui.common.MarkdownText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.theme.mediaScrim
 import app.logdate.ui.theme.onMediaPaper
 import app.logdate.ui.theme.onMediaScrim
 import logdate.client.feature.editor.generated.resources.Res
@@ -120,7 +121,7 @@ internal fun MemoryBlockContent(
                                 Modifier.fillMaxWidth().height(220.dp),
                             )
                         } else {
-                            EntryVideo(video.uri)
+                            MemoryVideo(video, video.uri, isSelected, editRequest, onSelect, onUpdate)
                         }
                     }
                 }
@@ -151,15 +152,15 @@ internal fun MemoryBlockContent(
                 }
             }
         }
+        // Framed media and recordings keep their caption below; edge-to-edge media lays it over the picture.
         Presence(
             value =
                 (block as? MediaBlockUiState)?.takeIf {
-                    (it !is ImageBlockUiState || it.uri == null || it.presentation == PhotoPresentation.Framed) &&
-                        (
-                            it !is CameraBlockUiState ||
-                                it.mediaType == CapturedMediaType.VIDEO ||
-                                it.presentation == PhotoPresentation.Framed
-                        )
+                    when {
+                        it.mediaPresentation == PhotoPresentation.Framed -> true
+                        it is CameraBlockUiState -> false
+                        else -> it.uri == null || it.mediaPresentation == null
+                    }
                 },
         ) { media ->
             MemoryCaptionField(media, onSelect, onUpdate, editRequest)
@@ -203,7 +204,7 @@ private fun MemoryImage(
     }
 }
 
-/** A camera photo or clip; the caption overlays a photo and sits below a clip. */
+/** A camera photo or clip, framed or edge to edge like any other photo or video. */
 @Suppress("ktlint:standard:function-naming")
 @Composable
 private fun MemoryCamera(
@@ -219,7 +220,7 @@ private fun MemoryCamera(
         contentKey = { it.mediaType == CapturedMediaType.VIDEO && it.uri != null },
     ) { capture ->
         if (capture.mediaType == CapturedMediaType.VIDEO && capture.uri != null) {
-            EntryVideo(capture.uri)
+            MemoryVideo(capture, capture.uri, isSelected, editRequest, onSelect, onUpdate)
         } else {
             val framed = capture.presentation == PhotoPresentation.Framed
             val inset by animateDpAsState(if (framed) 12.dp else 0.dp, label = "cameraFrameInset")
@@ -266,7 +267,7 @@ internal fun MemoryCaptionField(
     val color =
         if (overlay) {
             MaterialTheme.colorScheme.onMediaScrim
-        } else if (block.photoPresentation == PhotoPresentation.Framed) {
+        } else if (block.mediaPresentation == PhotoPresentation.Framed) {
             MaterialTheme.colorScheme.onMediaPaper
         } else {
             MaterialTheme.colorScheme.onSurface
@@ -298,14 +299,14 @@ internal fun MemoryCaptionField(
                 .onFocusChanged { if (it.isFocused) onSelect() }
                 .then(
                     if (overlay) {
-                        Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))))
+                        Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.mediaScrim)))
                     } else {
                         Modifier
                     },
                 ).padding(16.dp)
                 .heightIn(min = 32.dp),
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = color),
-        cursorBrush = SolidColor(if (overlay) Color.White else MaterialTheme.colorScheme.primary),
+        cursorBrush = SolidColor(if (overlay) MaterialTheme.colorScheme.onMediaScrim else MaterialTheme.colorScheme.primary),
         decorationBox = { input ->
             Box {
                 Presence(visible = block.caption.isEmpty(), axis = PresenceAxis.None) {
@@ -318,16 +319,36 @@ internal fun MemoryCaptionField(
 }
 
 /**
- * A clip at its own proportions: the player sizes itself to the video, so a vertical camera clip
- * stands upright, centered, instead of shrinking inside a widescreen box. Tall clips stop at
- * [EntryVideoMaxHeight] so one clip can't fill the page.
+ * A clip with its caption: framed clips sit on paper with the caption below, and edge-to-edge clips
+ * lay the caption over the bottom of the video, where the player keeps no controls.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
-private fun EntryVideo(uri: String) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        VideoPlayerContent(uri, Modifier.heightIn(max = EntryVideoMaxHeight))
+private fun MemoryVideo(
+    block: MediaBlockUiState,
+    uri: String,
+    isSelected: Boolean,
+    editRequest: Int,
+    onSelect: () -> Unit,
+    onUpdate: (EntryBlockUiState) -> Unit,
+) {
+    val framed = block.mediaPresentation == PhotoPresentation.Framed
+    val inset by animateDpAsState(if (framed) 12.dp else 0.dp, label = "videoFrameInset")
+    Box(Modifier.fillMaxWidth().padding(horizontal = inset), contentAlignment = Alignment.Center) {
+        Box {
+            VideoPlayerContent(uri, Modifier.heightIn(max = EntryVideoMaxHeight))
+            Box(Modifier.matchParentSize()) {
+                Presence(
+                    visible = !framed && (block.caption.isNotBlank() || isSelected || editRequest > 0),
+                    modifier = Modifier.align(Alignment.BottomStart),
+                    axis = PresenceAxis.None,
+                ) {
+                    MemoryCaptionField(block, onSelect, onUpdate, editRequest, overlay = true)
+                }
+            }
+        }
     }
 }
 
+/** Tall clips stop here so one clip can't fill the page. */
 private val EntryVideoMaxHeight = 480.dp

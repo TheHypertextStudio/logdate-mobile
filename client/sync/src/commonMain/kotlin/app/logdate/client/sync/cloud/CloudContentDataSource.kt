@@ -195,7 +195,12 @@ class DefaultCloudContentDataSource(
                     is JournalNote.Audio -> encryptNoteCaption(uid, caption)
                     else -> null
                 },
-            photoPresentation = (this as? JournalNote.Image)?.presentation?.name,
+            photoPresentation =
+                when (this) {
+                    is JournalNote.Image -> presentation.name
+                    is JournalNote.Video -> presentation.name
+                    else -> null
+                },
             location = encryptNoteLocation(uid, location),
             transcript = (this as? JournalNote.Audio)?.transcript?.let { encryptNoteTranscript(uid, it) },
             capturedOn = capturedOn?.let { encryptNoteCapturedOn(uid, it) },
@@ -237,7 +242,12 @@ class DefaultCloudContentDataSource(
                     is JournalNote.Audio -> encryptNoteCaption(uid, caption)
                     else -> null
                 },
-            photoPresentation = (this as? JournalNote.Image)?.presentation?.name,
+            photoPresentation =
+                when (this) {
+                    is JournalNote.Image -> presentation.name
+                    is JournalNote.Video -> presentation.name
+                    else -> null
+                },
             location = encryptNoteLocation(uid, location),
             transcript = (this as? JournalNote.Audio)?.transcript?.let { encryptNoteTranscript(uid, it) },
             capturedOn = capturedOn?.let { encryptNoteCapturedOn(uid, it) },
@@ -292,6 +302,7 @@ class DefaultCloudContentDataSource(
                     lastUpdated = lastUpdated,
                     mediaRef = mediaUri ?: "",
                     caption = decryptNoteCaption(uid, caption.orEmpty()),
+                    presentation = PhotoPresentation.entries.firstOrNull { it.name == photoPresentation } ?: PhotoPresentation.EdgeToEdge,
                     location = decryptNoteLocation(uid, location),
                     syncVersion = serverVersion,
                     capturedOn = decryptNoteCapturedOn(uid, capturedOn),

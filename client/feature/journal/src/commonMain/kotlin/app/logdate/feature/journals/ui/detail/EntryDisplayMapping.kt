@@ -51,6 +51,7 @@ internal fun JournalNote.toEntryDisplayData(otherJournals: List<JournalReference
                 timestamp = creationTimestamp,
                 mediaRef = mediaRef,
                 caption = caption,
+                presentation = presentation,
                 otherJournals = otherJournals,
                 capturedOnWatch = isCapturedOnWatch,
                 capturedDuring = capturedDuring,

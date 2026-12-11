@@ -182,6 +182,7 @@ class DraftRecordMapper(
                         media = mediaOf(block.uri, owner),
                         thumbnail = mediaOf(block.thumbnailUri, owner),
                         caption = block.caption.ifEmpty { null },
+                        presentation = block.presentation.takeIf { it == PhotoPresentation.Framed }?.let(::presentationValue),
                     ),
                 )
             }
@@ -295,6 +296,7 @@ class DraftRecordMapper(
             uri = uriOf(block.media, at.id),
             thumbnailUri = uriOf(block.thumbnail, at.id),
             caption = block.caption.orEmpty(),
+            presentation = photoPresentationOf(block.presentation),
         )
     }
 

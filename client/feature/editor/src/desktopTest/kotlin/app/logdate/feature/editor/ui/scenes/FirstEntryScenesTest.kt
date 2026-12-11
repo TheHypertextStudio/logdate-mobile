@@ -12,6 +12,7 @@ import app.logdate.feature.editor.ui.EntryEditorContent
 import app.logdate.feature.editor.ui.editor.BlockType
 import app.logdate.feature.editor.ui.editor.CameraBlockUiState
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
+import app.logdate.feature.editor.ui.editor.VideoBlockUiState
 import app.logdate.feature.editor.ui.handwriting.samplePhotoUri
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.theme.LogDateTheme
@@ -45,6 +46,19 @@ class FirstEntryScenesTest(
             when {
                 name.contains("opened") -> {
                     vm.initializePreferredEntryMode(EntryStartMode.TEXT)
+                }
+
+                name.contains("video") -> {
+                    val video = vm.createNewBlock(BlockType.VIDEO) as VideoBlockUiState
+                    vm.updateBlock(video.copy(uri = samplePhotoUri(), durationMs = 14_000, presentation = scenePresentation()))
+                    waitForIdle()
+                    vm.updateBlock(
+                        (
+                            vm.editorState.value.blocks
+                                .first { it.id == video.id } as VideoBlockUiState
+                        ).copy(caption = sceneCaption()),
+                    )
+                    vm.setExpandedBlockId(video.id)
                 }
 
                 name.contains("gallery") -> {
@@ -84,7 +98,12 @@ class FirstEntryScenesTest(
 
     private fun scenePresentation() = if (name.contains("framed")) PhotoPresentation.Framed else PhotoPresentation.EdgeToEdge
 
-    private fun sceneCaption() = if (name.contains("captioned") || name.contains("framed")) "Saturday at the lake" else ""
+    private fun sceneCaption() =
+        when {
+            name.contains("video") && (name.contains("captioned") || name.contains("framed")) -> "Jumping off the dock"
+            name.contains("captioned") || name.contains("framed") -> "Saturday at the lake"
+            else -> ""
+        }
 
     companion object {
         @JvmStatic
@@ -107,6 +126,11 @@ class FirstEntryScenesTest(
                 arrayOf("tablet-photo-framed", 1280, 800),
                 arrayOf("phone-photo-framed-back", 412, 915),
                 arrayOf("phone-photo-captioned-back", 412, 915),
+                arrayOf("phone-video-captioned", 412, 915),
+                arrayOf("phone-video-framed", 412, 915),
+                arrayOf("phone-video-captioned-back", 412, 915),
+                arrayOf("phone-video-framed-back", 412, 915),
+                arrayOf("small-phone-photo-captioned-back", 360, 800),
             )
     }
 }

@@ -47,8 +47,8 @@ import app.logdate.feature.editor.ui.editor.HandwritingBlockUiState
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.editor.VideoBlockUiState
-import app.logdate.feature.editor.ui.editor.photoPresentation
-import app.logdate.feature.editor.ui.editor.withPhotoPresentation
+import app.logdate.feature.editor.ui.editor.mediaPresentation
+import app.logdate.feature.editor.ui.editor.withMediaPresentation
 import app.logdate.feature.editor.ui.editorFocusPadding
 import app.logdate.feature.editor.ui.handwriting.handwritingSharedElement
 import app.logdate.feature.editor.ui.layout.EditorBlockCornerRadius
@@ -104,7 +104,7 @@ internal fun MemoryBlockSurface(
     LaunchedEffect(recordingActive) {
         if (recordingActive) menuOpen = false
     }
-    val framed = block.photoPresentation == PhotoPresentation.Framed && !expanded
+    val framed = block.mediaPresentation == PhotoPresentation.Framed && !expanded
     val progress = if (LocalBlockFocusId.current == block.id) LocalBlockFocusProgress.current ?: focusTransitionProgress else 0f
     val sharedPaper = customPresentation && block is HandwritingBlockUiState && !retainedSurface
     val surfaceColor by animateColorAsState(
@@ -169,7 +169,7 @@ internal fun MemoryBlockSurface(
                             }
                         }
 
-                        is ImageBlockUiState, is CameraBlockUiState -> {
+                        is ImageBlockUiState, is VideoBlockUiState, is CameraBlockUiState -> {
                             Modifier.padding(top = photoTopInset)
                         }
 
@@ -210,7 +210,8 @@ internal fun MemoryBlockSurface(
                     } else {
                         4.dp
                     }
-                Row(Modifier.padding(top = menuTopInset, end = 4.dp).clipEntryContentToSafeWindow()) {
+                // On a print the actions sit on the picture, inside the paper border.
+                Row(Modifier.padding(top = menuTopInset + photoTopInset, end = 4.dp + photoTopInset).clipEntryContentToSafeWindow()) {
                     Presence(visible = showFocusAction, axis = PresenceAxis.Horizontal) {
                         IconButton(
                             onClick = onSelect,
@@ -239,7 +240,7 @@ internal fun MemoryBlockSurface(
                                 menuOpen = false
                                 onEdit()
                             })
-                            val photoPresentation = block.photoPresentation
+                            val photoPresentation = block.mediaPresentation
                             if (photoPresentation != null) {
                                 PhotoPresentation.entries.forEach { presentation ->
                                     DropdownMenuItem(
@@ -262,7 +263,7 @@ internal fun MemoryBlockSurface(
                                             }
                                         },
                                         onClick = {
-                                            onUpdate(block.withPhotoPresentation(presentation))
+                                            onUpdate(block.withMediaPresentation(presentation))
                                             menuOpen = false
                                         },
                                     )

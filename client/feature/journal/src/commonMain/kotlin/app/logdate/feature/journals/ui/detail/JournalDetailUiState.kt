@@ -86,6 +86,7 @@ sealed interface EntryDisplayData {
         override val timestamp: Instant,
         val mediaRef: String,
         val caption: String,
+        val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
         override val otherJournals: List<JournalReference> = emptyList(),
         override val capturedOnWatch: Boolean = false,
         override val capturedDuring: CaptureActivity? = null,

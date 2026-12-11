@@ -58,6 +58,7 @@ internal fun JournalNote.hasSamePersistedContent(other: JournalNote): Boolean {
             other is JournalNote.Video &&
                 mediaRef == other.mediaRef &&
                 caption == other.caption &&
+                presentation == other.presentation &&
                 sameKnownDuration(durationMs, other.durationMs)
         }
     }

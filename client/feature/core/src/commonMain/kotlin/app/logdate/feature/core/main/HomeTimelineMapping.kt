@@ -189,6 +189,7 @@ private fun List<JournalNote>.toUiState(membershipMap: Map<Uuid, List<Journal>> 
                     uri = note.mediaRef,
                     timestamp = note.creationTimestamp,
                     caption = note.caption,
+                    presentation = note.presentation,
                     journals = noteJournals,
                     capturedOnWatch = note.isCapturedOnWatch,
                     capturedDuring = note.capturedDuring,

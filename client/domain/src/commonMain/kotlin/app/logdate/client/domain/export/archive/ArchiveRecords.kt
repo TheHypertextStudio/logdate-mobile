@@ -7,6 +7,7 @@ import app.logdate.client.repository.journals.mediaRefOrNull
 import app.logdate.client.repository.location.LocationHistoryItem
 import app.logdate.shared.model.EditorDraft
 import app.logdate.shared.model.Journal
+import app.logdate.shared.model.PhotoPresentation
 import app.logdate.shared.model.Place
 import app.logdate.shared.model.SerializableAudioBlock
 import app.logdate.shared.model.SerializableCameraBlock
@@ -116,7 +117,12 @@ internal fun JournalNote.toArchiveNote(
         unreadableHandwriting = (this as? JournalNote.Handwriting)?.unreadableContent,
         textFormat = ArchiveTextFormat.MARKDOWN.takeIf { text != null },
         caption = caption.takeUnless { this is JournalNote.Text },
-        photoPresentation = (this as? JournalNote.Image)?.presentation?.name,
+        photoPresentation =
+            when (this) {
+                is JournalNote.Image -> presentation.name
+                is JournalNote.Video -> presentation.takeIf { it == PhotoPresentation.Framed }?.name
+                else -> null
+            },
         capturedOn = capturedOn?.wireName,
         capturedDuring = capturedDuring?.wireName,
         media = mediaRefOrNull()?.let(media::refFor),
@@ -202,6 +208,7 @@ private fun SerializableEntryBlock.toArchiveBlock(media: MediaReferences): Archi
                 media = uri?.let(media::refFor),
                 thumbnail = thumbnailUri?.let(media::refFor),
                 caption = caption.ifEmpty { null },
+                photoPresentation = presentation.takeIf { it == PhotoPresentation.Framed }?.name,
             )
         }
 
