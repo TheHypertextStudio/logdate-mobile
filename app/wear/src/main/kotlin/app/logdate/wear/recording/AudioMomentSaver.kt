@@ -7,7 +7,11 @@ import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.journals.SystemCaptureTimeZone
 import app.logdate.wear.capture.WatchCaptureWriteGuard
+import app.logdate.wear.capture.WatchRemovedException
+import app.logdate.wear.capture.extraOrNull
 import app.logdate.wear.health.NoteHealthAnnotator
+import app.logdate.wear.launch.JournalFault
+import app.logdate.wear.launch.journalFaultOf
 import app.logdate.wear.location.WearLocationCaptureCoordinator
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
@@ -28,11 +32,19 @@ sealed interface AudioSaveResult {
     data object TooShort : AudioSaveResult
 
     /**
-     * The note could not be stored. The file and its raw file stay on disk, so saving again, or
-     * startup recovery, can still make it a note.
+     * The watch is being removed, which erases its captures, so the recording isn't stored. The
+     * removal deletes its file.
+     */
+    data object Refused : AudioSaveResult
+
+    /**
+     * The note could not be stored: the watch is out of space ([storageFull]) or its storage failed.
+     * The file and its raw file stay on disk, so saving again, or startup recovery, can still make it
+     * a note.
      */
     data class Failed(
         val path: String,
+        val storageFull: Boolean = false,
     ) : AudioSaveResult
 }
 
@@ -72,9 +84,13 @@ class AudioMomentSaver(
             AudioSaveResult.Saved(persist(path, durationMs))
         } catch (e: CancellationException) {
             throw e
+        } catch (e: WatchRemovedException) {
+            Napier.w("Recording $path isn't stored: this watch is being removed", e)
+            AudioSaveResult.Refused
         } catch (e: Exception) {
-            Napier.e("Failed to save recording $path", e)
-            AudioSaveResult.Failed(path)
+            val full = journalFaultOf(e) == JournalFault.STORAGE_FULL
+            Napier.e("Failed to save recording $path${if (full) ": the watch is out of space" else ""}", e)
+            AudioSaveResult.Failed(path, storageFull = full)
         }
     }
 
@@ -99,7 +115,8 @@ class AudioMomentSaver(
     ): JournalNote.Audio =
         captureGuard.write {
             val now = clock.now()
-            val location = withTimeoutOrNull(LOCATION_TIMEOUT_MS) { locationCaptureCoordinator.captureForJournalEntry() }
+            val location =
+                extraOrNull("place") { withTimeoutOrNull(LOCATION_TIMEOUT_MS) { locationCaptureCoordinator.captureForJournalEntry() } }
             val note =
                 JournalNote.Audio(
                     mediaRef = path,
@@ -109,7 +126,7 @@ class AudioMomentSaver(
                     durationMs = durationMs,
                     location = location,
                     timeZoneId = SystemCaptureTimeZone.currentTimeZoneId(),
-                    capturedDuring = captureActivity.now(),
+                    capturedDuring = extraOrNull("activity") { captureActivity.now() },
                 )
             notesRepository.create(note)
             // The raw file marks a recording as unsaved for startup recovery, so it goes once the note exists.

@@ -2,8 +2,10 @@ package app.logdate.wear.v2.capture
 
 import app.cash.turbine.test
 import app.logdate.wear.capture.Feeling
+import app.logdate.wear.capture.QuickSave
 import app.logdate.wear.sync.ReachablePhone
 import app.logdate.wear.v2.haptics.RecordedHaptics
+import app.logdate.wear.v2.retry.QUICK_ATTEMPTS
 import app.logdate.wear.v2.retry.retryDelay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,7 +31,8 @@ class CaptureSheetViewModelTest {
     private val phone = MutableStateFlow<ReachablePhone?>(null)
     private val savedTexts = mutableListOf<String>()
     private val savedFeelings = mutableListOf<Feeling>()
-    private var saves = true
+    private var outcome = QuickSave.SAVED
+    private var tries = 0
     private val haptics = RecordedHaptics()
 
     @Before
@@ -96,15 +99,15 @@ class CaptureSheetViewModelTest {
         }
 
     @Test
-    fun `a save that fails once is retried by itself and confirmed`() =
+    fun `a save whose storage fails once is tried again and confirmed`() =
         runTest {
-            saves = false
+            outcome = QuickSave.STORAGE_FAILED
             val viewModel = watched(viewModel())
 
             viewModel.saveText("Coffee with Sam")
             runCurrent()
             assertTrue(viewModel.uiState.value.saving)
-            saves = true
+            outcome = QuickSave.SAVED
             advanceTimeBy(retryDelay(0).inWholeMilliseconds + 1)
             runCurrent()
             assertEquals(CaptureResult.SAVED, viewModel.uiState.value.result)
@@ -112,15 +115,16 @@ class CaptureSheetViewModelTest {
         }
 
     @Test
-    fun `a save that keeps failing says so and the message can be dismissed`() =
+    fun `a save whose storage keeps failing says so after a few tries and the message can be dismissed`() =
         runTest {
-            saves = false
+            outcome = QuickSave.STORAGE_FAILED
             val viewModel = watched(viewModel())
 
             viewModel.saveText("Coffee with Sam")
             advanceTimeBy(10_000)
             runCurrent()
             assertEquals(CaptureResult.FAILED, viewModel.uiState.value.result)
+            assertEquals(QUICK_ATTEMPTS, tries)
             assertEquals(listOf("actionRejected"), haptics.played)
 
             viewModel.dismissResult()
@@ -128,15 +132,45 @@ class CaptureSheetViewModelTest {
             assertEquals(CaptureResult.NONE, viewModel.uiState.value.result)
         }
 
+    @Test
+    fun `a full watch says storage full at once without trying again`() =
+        runTest {
+            outcome = QuickSave.STORAGE_FULL
+            val viewModel = watched(viewModel())
+
+            viewModel.saveText("Coffee with Sam")
+            runCurrent()
+
+            assertEquals(CaptureResult.STORAGE_FULL, viewModel.uiState.value.result)
+            assertEquals(1, tries)
+        }
+
+    @Test
+    fun `a note refused while the watch is being removed shows no error and is not tried again`() =
+        runTest {
+            outcome = QuickSave.REFUSED
+            val viewModel = watched(viewModel())
+
+            viewModel.saveFeeling(Feeling.OK)
+            advanceTimeBy(10_000)
+            runCurrent()
+
+            assertEquals(CaptureResult.NONE, viewModel.uiState.value.result)
+            assertFalse(viewModel.uiState.value.saving)
+            assertEquals(1, tries)
+        }
+
     private fun viewModel() =
         CaptureSheetViewModel(
             textSaver = { text ->
-                if (saves) savedTexts += text
-                saves
+                tries++
+                if (outcome == QuickSave.SAVED) savedTexts += text
+                outcome
             },
             feelingSaver = { feeling ->
-                if (saves) savedFeelings += feeling
-                saves
+                tries++
+                if (outcome == QuickSave.SAVED) savedFeelings += feeling
+                outcome
             },
             phoneReachability = { phone },
             haptics = haptics,

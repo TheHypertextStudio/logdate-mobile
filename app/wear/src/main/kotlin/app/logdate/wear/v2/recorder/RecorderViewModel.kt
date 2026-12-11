@@ -76,6 +76,7 @@ class RecorderViewModel(
     mediaFiles: MediaFileResolver? = null,
     continuity: WatchRecordingContinuity? = null,
     private val moodAfterRecording: suspend () -> Boolean = { true },
+    private val fileExists: (String) -> Boolean = { path -> File(path).exists() },
 ) : ViewModel(),
     RecordGestureListener,
     RecorderActions {
@@ -401,9 +402,12 @@ class RecorderViewModel(
     }
 
     /**
-     * Saves the finished recording, retrying a failed save a few times while Saving shows. If it still
-     * fails, Record is free again and the save keeps retrying in the background; the file stays on the
-     * watch, and startup recovery saves it if the app is closed first.
+     * Saves a finished recording. Each outcome has one cause and one way out:
+     * - The watch is being removed: the removal erases captures, so nothing is stored.
+     * - The watch is full: the person sees it with the way to storage, and the save runs again by
+     *   itself until space frees up, the file is gone or the watch is removed.
+     * - Storage failed: a few quick tries, then the recording is left to startup recovery, which
+     *   saves it the next time the app opens (its raw file marks it unsaved).
      */
     private suspend fun save(
         path: String,
@@ -411,26 +415,48 @@ class RecorderViewModel(
     ) {
         var result = saver.save(path, elapsed)
         var attempt = 0L
-        while (result is AudioSaveResult.Failed && attempt < QUICK_ATTEMPTS - 1) {
+        while (result is AudioSaveResult.Failed && !result.storageFull && attempt < QUICK_ATTEMPTS - 1) {
             delay(retryDelay(attempt++))
             result = saver.save(path, elapsed)
         }
         when (result) {
-            is AudioSaveResult.Saved -> onSaved(result.note)
-            AudioSaveResult.TooShort -> onTooShort()
-            is AudioSaveResult.Failed -> keepSavingInBackground(path, elapsed, attempt + 1)
+            is AudioSaveResult.Saved -> {
+                onSaved(result.note)
+            }
+
+            AudioSaveResult.TooShort -> {
+                onTooShort()
+            }
+
+            AudioSaveResult.Refused -> {
+                mutableState.value = RecorderState.Ready
+            }
+
+            is AudioSaveResult.Failed -> {
+                if (result.storageFull) {
+                    fail(RecorderFailure.NOT_ENOUGH_STORAGE)
+                    saveOnceThereIsRoom(path, elapsed)
+                } else {
+                    Napier.e("Recording $path is left for startup recovery after its storage failed")
+                    mutableState.value = RecorderState.Ready
+                }
+            }
         }
     }
 
-    private fun keepSavingInBackground(
+    /** Saves a recording that met a full watch once there is room, without holding the screen. */
+    private fun saveOnceThereIsRoom(
         path: String,
         elapsed: Duration,
-        firstAttempt: Long,
     ) {
-        mutableState.value = RecorderState.Ready
         applicationScope.launch {
-            var attempt = firstAttempt
-            while (saver.save(path, elapsed) is AudioSaveResult.Failed) delay(retryDelay(attempt++))
+            var attempt = 0L
+            while (true) {
+                delay(retryDelay(attempt++))
+                if (!fileExists(path)) return@launch
+                val result = saver.save(path, elapsed)
+                if (result !is AudioSaveResult.Failed || !result.storageFull) return@launch
+            }
         }
     }
 

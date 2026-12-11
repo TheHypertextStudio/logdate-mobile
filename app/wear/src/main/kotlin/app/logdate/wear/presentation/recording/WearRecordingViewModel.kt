@@ -337,6 +337,11 @@ class WearRecordingViewModel(
                 showTooShort()
             }
 
+            AudioSaveResult.Refused -> {
+                // The watch is being removed; its captures are erased, so there is nothing to save.
+                _uiState.update { it.copy(phase = RecordingPhase.READY) }
+            }
+
             is AudioSaveResult.Failed -> {
                 unsavedPath = result.path
                 _uiState.update { it.copy(phase = RecordingPhase.ERROR, error = RecordingError.SAVE_FAILED) }
