@@ -90,6 +90,9 @@ class WatchSettingsViewModel(
         combine(status, connectionDetails, syncManager.syncStatusFlow) { status, details, sync ->
             status to details.copy(pending = sync.pendingUploads, lastSync = sync.lastSyncTime)
         }
+    private val moreSpace =
+        combine(unlinked, phoneLinks.observe()) { isUnlinked, phone -> isUnlinked && phone != PhoneLink.Unsupported }
+            .distinctUntilChanged()
     private val places =
         combine(locationSettings.observeSettings(), locationGranted) { settings, granted -> settings.autoTrackForJournalEntries && granted }
     private val phoneSettingsNode =
@@ -107,7 +110,7 @@ class WatchSettingsViewModel(
             haptics.preference,
             places,
             phoneSettingsNode,
-            combine(handoff, retrying, remindersSetting, unlinked, ::Extras),
+            combine(handoff, retrying, remindersSetting, moreSpace, ::Extras),
         ) { syncStatus, hapticsChoice, placesOn, node, extras ->
             WatchSettingsUiState(
                 status = syncStatus.first,
@@ -118,7 +121,7 @@ class WatchSettingsViewModel(
                 handoff = extras.handoff,
                 retrying = extras.retrying,
                 reminders = extras.reminders,
-                moreSpace = extras.unlinked,
+                moreSpace = extras.moreSpace,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), WatchSettingsUiState())
 
@@ -219,7 +222,7 @@ class WatchSettingsViewModel(
         val handoff: HandoffState,
         val retrying: Boolean,
         val reminders: RemindersSetting,
-        val unlinked: Boolean,
+        val moreSpace: Boolean,
     )
 
     /** Evening reminders need notifications; workouts additionally need activity access. */

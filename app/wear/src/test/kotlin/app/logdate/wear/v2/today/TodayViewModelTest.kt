@@ -296,6 +296,16 @@ class TodayViewModelTest {
         }
 
     @Test
+    fun `a watch paired to a phone that can't run LogDate is not offered more space`() =
+        runTest {
+            every { phoneLinks.observe() } returns flowOf(PhoneLink.Unsupported)
+
+            viewModel(storageAlmostFull = flowOf(true)).uiState.test {
+                assertEquals(PhoneCard.None, (expectMostRecentItem() as TodayUiState.Ready).phoneCard)
+            }
+        }
+
+    @Test
     fun `a linked watch almost out of space gets no card`() =
         runTest {
             every { watchLinks.observe() } returns flowOf(WatchLinkRecord(mode = LinkMode.PAIR, phoneNode = "phone-1", linkedAt = 1L))
