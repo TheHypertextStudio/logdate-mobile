@@ -3,9 +3,11 @@ package app.logdate.wear
 import android.app.Application
 import app.logdate.client.data.notes.StoredMediaReferenceMigrationLauncher
 import app.logdate.client.database.LogDateDatabase
+import app.logdate.client.database.journalDatabaseFile
 import app.logdate.client.datastore.LogDateConfigDataSource
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.device.restore.nativeRestoreDeliveryCompletions
+import app.logdate.client.device.restore.retainedJournalPassphraseFile
 import app.logdate.client.media.audio.RecordingNotificationDecorator
 import app.logdate.client.notifications.LogDateNotificationChannelKey
 import app.logdate.client.notifications.LogDateNotificationRegistrar
@@ -17,6 +19,7 @@ import app.logdate.wear.di.wearIdentityModule
 import app.logdate.wear.di.wearSyncV2Module
 import app.logdate.wear.di.wearV2Module
 import app.logdate.wear.launch.FeatureSwitch
+import app.logdate.wear.launch.JournalSetAside
 import app.logdate.wear.launch.WearStartup
 import app.logdate.wear.launch.WearStartupObservers
 import app.logdate.wear.launch.WearStartupState
@@ -49,6 +52,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
+import java.io.File
 
 /**
  * Application class for LogDate Wear OS app.
@@ -85,6 +89,14 @@ class LogDateWearApplication :
             },
             recoverRecording = { recoverInterruptedRecordings(launchedAtMs) },
             startObservers = { startReadyObservers() },
+            setAsideJournal = {
+                val keyBackup = retainedJournalPassphraseFile(this)
+                JournalSetAside(
+                    databaseFile = journalDatabaseFile(this),
+                    setAsideRoot = File(noBackupFilesDir, "journal-set-aside"),
+                    keyBackups = listOf(keyBackup, File("${keyBackup.path}.part")),
+                ).setAside()
+            },
         )
 
     /** WATCH_EXPERIENCE_V2 for code that can't suspend, such as the recording notification. */

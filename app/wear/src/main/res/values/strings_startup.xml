@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wear_startup_opening">Opening LogDate…</string>
+    <string name="wear_startup_storage_full">Storage full</string>
+    <string name="wear_startup_storage_full_action">Storage</string>
+    <string name="wear_startup_needs_update">Update needed</string>
+    <string name="wear_startup_needs_update_action">Update</string>
 </resources>

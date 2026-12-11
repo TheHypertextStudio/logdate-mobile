@@ -13,6 +13,7 @@ import app.logdate.client.data.notes.OfflineFirstJournalNotesRepository
 import app.logdate.client.data.notes.StoredMediaReferenceMigration
 import app.logdate.client.data.notes.StoredMediaReferenceMigrationLauncher
 import app.logdate.client.data.rewind.OfflineFirstRewindRepository
+import app.logdate.client.database.JournalOpenCheck
 import app.logdate.client.database.databaseModule
 import app.logdate.client.datastore.KeyValueStorage
 import app.logdate.client.datastore.featureflags.FeatureFlag
@@ -59,6 +60,7 @@ import app.logdate.wear.health.HealthServicesWearHealthSensorManager
 import app.logdate.wear.health.NoteHealthAnnotator
 import app.logdate.wear.health.UnavailableWearHealthSensorManager
 import app.logdate.wear.health.WearHealthSensorManager
+import app.logdate.wear.launch.JournalQuickCheck
 import app.logdate.wear.location.WearLocationCaptureCoordinator
 import app.logdate.wear.reminders.SharedWatchReminderSettings
 import app.logdate.wear.reminders.WatchReminderHours
@@ -110,6 +112,7 @@ import org.koin.dsl.module
 val wearDataModule =
     module {
         includes(databaseModule)
+        single<JournalOpenCheck> { JournalQuickCheck }
         includes(deviceInstanceModule)
         includes(datastoreModule)
         includes(configModule)
