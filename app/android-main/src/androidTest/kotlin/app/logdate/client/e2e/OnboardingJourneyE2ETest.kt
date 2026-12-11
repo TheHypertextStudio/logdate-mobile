@@ -18,6 +18,7 @@ import app.logdate.feature.onboarding.ui.CLOUD_ACCOUNT_SETUP_ROOT_TAG
 import app.logdate.feature.onboarding.ui.MEMORIES_IMPORT_INFO_ROOT_TAG
 import app.logdate.feature.onboarding.ui.ONBOARDING_BIRTHDAY_ROOT_TAG
 import app.logdate.feature.onboarding.ui.ONBOARDING_OVERVIEW_CONTINUE_TAG
+import app.logdate.feature.onboarding.ui.ONBOARDING_RECOMMENDATIONS_ROOT_TAG
 import app.logdate.feature.onboarding.ui.ONBOARDING_START_FROM_BACKUP_TAG
 import app.logdate.feature.onboarding.ui.ONBOARDING_START_GET_STARTED_TAG
 import app.logdate.feature.onboarding.ui.ONBOARDING_START_ROOT_TAG
@@ -31,11 +32,12 @@ import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.junit.runners.model.Statement
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
  * The first launch a new person sees, end to end in the app: the opening, the overview it turns
- * into, the first memory in the editor, and Home once that memory is saved
+ * into, the first memory in the editor, and the setup steps that follow once that memory is saved
  * (`client/feature/onboarding/README.md`, "First launch").
  *
  * The opening deals its pieces with animations that do not end on their own, so the Compose clock
@@ -57,7 +59,7 @@ class OnboardingJourneyE2ETest {
             .around(ComposeFailureEvidenceRule(composeRule))
 
     @Test
-    fun `first launch goes from the opening to the first memory and then Home`() {
+    fun `first launch goes from the opening to the first memory and then on to setup`() {
         awaitOpening()
         capture(ONBOARDING_START_ROOT_TAG, "fresh", "01_opening.png")
 
@@ -81,9 +83,10 @@ class OnboardingJourneyE2ETest {
         composeRule.onNodeWithTag(EDITOR_TEXT_INPUT).performTextInput(FIRST_MEMORY)
         composeRule.onNode(hasContentDescription(SAVE_ENTRY)).performClick()
 
-        waitFor(hasContentDescription(HOME_ACCOUNT_ACTION), timeoutMillis = 15_000)
+        // Saving the first memory continues into setup; onboarding finishes at the end of it.
+        waitFor(hasTestTag(ONBOARDING_RECOMMENDATIONS_ROOT_TAG), timeoutMillis = 15_000)
         assertRetiredStepsAreGone()
-        assertTrue(environment.userStateRepository.current.value.isOnboarded, "Saving the first memory must finish onboarding")
+        assertFalse(environment.userStateRepository.current.value.isOnboarded, "Saving the first memory must not skip the rest of setup")
         val saved = runBlocking { environment.journalNotesRepository.allNotesObserved.first() }
         assertTrue(saved.any { it is JournalNote.Text && it.content == FIRST_MEMORY }, "The first memory was not saved: $saved")
     }
@@ -177,7 +180,6 @@ class OnboardingJourneyE2ETest {
         const val PHOTOS = "Photos"
         const val SAVE_ENTRY = "Save entry"
         const val SIGN_IN_WITH_PASSKEY = "Sign in with passkey"
-        const val HOME_ACCOUNT_ACTION = "Account, backup and settings"
     }
 }
 

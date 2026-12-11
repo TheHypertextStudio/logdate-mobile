@@ -45,7 +45,7 @@ const val ONBOARDING_LOCATION_SKIP_TAG = "onboarding_location_skip"
 
 @Composable
 fun OnboardingLocationScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onNext: (Boolean) -> Unit,
     viewModel: OnboardingViewModel = koinViewModel(),
 ) {
@@ -105,7 +105,7 @@ fun OnboardingLocationScreen(
 
 @Composable
 fun OnboardingLocationContent(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onEnable: () -> Unit,
     onSkip: () -> Unit,
     isSaving: Boolean = false,

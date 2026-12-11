@@ -11,7 +11,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -93,7 +92,6 @@ import app.logdate.feature.library.navigation.MediaDetailRoute
 import app.logdate.feature.library.navigation.libraryEntries
 import app.logdate.feature.library.ui.LibraryScreen
 import app.logdate.feature.location.timeline.ui.LocationTimelineScreen
-import app.logdate.feature.onboarding.flow.OnboardingCompletionCoordinator
 import app.logdate.feature.onboarding.navigation.FirstEntryMemorySelection
 import app.logdate.feature.onboarding.navigation.onboardingEntries
 import app.logdate.feature.postcards.navigation.PostcardEditorRoute
@@ -125,7 +123,6 @@ import app.logdate.ui.provenance.LocalActivityContextVisible
 import app.logdate.ui.provenance.LocalWatchProvenanceVisible
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
@@ -153,8 +150,6 @@ fun LogDateNavDisplay(
 ) {
     val creationLauncher = remember { EntryCreationLauncher() }
     val workspaceFlags: FeatureFlagStore = koinInject()
-    val onboardingCompletion: OnboardingCompletionCoordinator = koinInject()
-    val navigationScope = rememberCoroutineScope()
     val gyroSensor: GyroSensorProvider = koinInject()
     val watchExperienceEnabled by remember(workspaceFlags) { workspaceFlags.observe(FeatureFlag.WATCH_EXPERIENCE_V2) }
         .collectAsState(initial = FeatureFlag.WATCH_EXPERIENCE_V2.defaultEnabled)
@@ -379,9 +374,7 @@ fun LogDateNavDisplay(
                                             if (appUiState.isOnboarded) {
                                                 backStack.completeEditorVisit(saved, HomeRoute)
                                             } else {
-                                                navigationScope.launch {
-                                                    backStack.completeFirstEntry(saved, onboardingCompletion::finishOnboarding)
-                                                }
+                                                backStack.completeFirstEntry(saved)
                                             }
                                         },
                                         metadata = editorRouteTransitionMetadata,
@@ -492,6 +485,8 @@ fun LogDateNavDisplay(
                                         metadata = onboardingRouteTransitionMetadata,
                                         onCreateFirstEntry = { backStack.add(EntryEditorRoute(firstEntry = true)) },
                                         onGoToItem = { route -> backStack.add(route) },
+                                        onReplaceItem = { route -> backStack.replaceTop(route) },
+                                        canNavigateBack = { backStack.size > 1 },
                                     )
                                     postcardsEntries(
                                         onOpenPostcard = { backStack.add(PostcardViewerRoute(it)) },

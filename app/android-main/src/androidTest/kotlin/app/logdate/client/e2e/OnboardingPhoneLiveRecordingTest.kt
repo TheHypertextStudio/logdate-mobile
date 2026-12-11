@@ -90,20 +90,15 @@ class OnboardingPhoneLiveRecordingTest {
             }
             SystemClock.sleep(1_200)
 
-            // Saving opens Home with the entry on it and nothing in between.
+            // Saving continues into device setup, which starts with suggestions.
             device.tap(By.desc(SAVE_ENTRY))
             val deadline = SystemClock.elapsedRealtime() + 15_000
-            while (!device.hasObject(HOME)) {
+            while (!device.hasObject(By.text(SUGGESTIONS_STEP))) {
                 for (retired in RETIRED_SCREENS) check(!device.hasObject(By.textContains(retired))) { "\"$retired\" came back" }
-                check(SystemClock.elapsedRealtime() < deadline) { "Home did not open after the first entry was saved" }
+                check(SystemClock.elapsedRealtime() < deadline) { "Setup did not continue after the first entry was saved" }
                 SystemClock.sleep(100)
             }
-            device.await(By.textContains("Evening walk along the water"))
             SystemClock.sleep(2_400)
-            device.swipe(360, 1100, 360, 920, 20)
-            SystemClock.sleep(1_000)
-            device.swipe(360, 920, 360, 1100, 20)
-            SystemClock.sleep(1_500)
         }
 
     @Test(timeout = 180_000)
@@ -186,6 +181,7 @@ class OnboardingPhoneLiveRecordingTest {
         const val SIGN_IN_WITH_PASSKEY = "Sign in with passkey"
         const val SAVE_ENTRY = "Save entry"
         const val WELCOME_BACK = "Welcome back"
+        const val SUGGESTIONS_STEP = "Personalized suggestions"
         val TEXT_FIELD: BySelector = By.clazz("android.widget.EditText")
         val HOME: BySelector = By.desc("Account, backup and settings")
         val RETIRED_SCREENS = listOf("Your fire is lit", "Happy logging", "Your first entry is saved", "Welcome to LogDate")

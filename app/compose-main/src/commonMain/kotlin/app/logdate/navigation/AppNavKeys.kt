@@ -78,6 +78,7 @@ import app.logdate.feature.journals.navigation.ShareJournalRoute
 import app.logdate.feature.library.navigation.LibraryOverviewRoute
 import app.logdate.feature.library.navigation.MediaDetailRoute
 import app.logdate.feature.onboarding.navigation.AccountCreation
+import app.logdate.feature.onboarding.navigation.AfterFirstEntry
 import app.logdate.feature.onboarding.navigation.AppOverview
 import app.logdate.feature.onboarding.navigation.BirthdayIntro
 import app.logdate.feature.onboarding.navigation.FeatureDayBoundaries
@@ -142,6 +143,7 @@ val appNavSavedStateConfiguration: SavedStateConfiguration =
                     subclass(FeatureNotifications::class, FeatureNotifications.serializer())
                     subclass(FeatureWatch::class, FeatureWatch.serializer())
                     subclass(OnboardingComplete::class, OnboardingComplete.serializer())
+                    subclass(AfterFirstEntry::class, AfterFirstEntry.serializer())
                     subclass(FirstEntryImportOffer::class, FirstEntryImportOffer.serializer())
                     subclass(FirstEntryMemorySelection::class, FirstEntryMemorySelection.serializer())
                     subclass(WelcomeBack::class, WelcomeBack.serializer())

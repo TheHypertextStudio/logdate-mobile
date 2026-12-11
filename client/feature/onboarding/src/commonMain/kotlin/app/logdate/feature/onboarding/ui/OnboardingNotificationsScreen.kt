@@ -49,7 +49,7 @@ const val ONBOARDING_NOTIFICATIONS_SKIP_TAG = "onboarding_notifications_skip"
 
 @Composable
 fun OnboardingNotificationsScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onNext: () -> Unit,
     viewModel: OnboardingViewModel = koinViewModel(),
 ) {
@@ -119,7 +119,7 @@ fun OnboardingNotificationsScreen(
 
 @Composable
 fun OnboardingNotificationsContent(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onPrimaryAction: () -> Unit,
     onSkip: () -> Unit,
     recommendationsEnabled: Boolean,

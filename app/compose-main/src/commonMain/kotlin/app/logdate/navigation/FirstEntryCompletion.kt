@@ -1,23 +1,27 @@
 package app.logdate.navigation
 
 import androidx.navigation3.runtime.NavKey
-import app.logdate.feature.core.main.HomeRoute
 import app.logdate.feature.editor.navigation.EntryEditorRoute
 import app.logdate.feature.editor.navigation.completeEditorVisit
-import app.logdate.feature.onboarding.flow.OnboardingFinishResult
-import app.logdate.feature.onboarding.navigation.OnboardingComplete
+import app.logdate.feature.onboarding.navigation.AfterFirstEntry
 
 /**
- * Saving the first entry is what finishes onboarding, so the editor hands off straight to Home.
+ * Saving the first entry hands off to the setup steps that follow it, not to Home.
  *
- * When the completion cannot be saved the editor hands off to [OnboardingComplete] instead, which
- * retries and says what failed. Opening Home with onboarding still unfinished would send the next
- * launch back to the start.
+ * First launch opens the editor before any setup step, so onboarding is not finished yet: the
+ * account, places, notification and watch steps still run, and the completion step saves that
+ * onboarding is done before Home opens. The opening is not kept below them, since the entry it
+ * led to is already saved.
  */
-internal suspend fun MutableList<NavKey>.completeFirstEntry(
-    saved: EntryEditorRoute,
-    finishOnboarding: suspend () -> OnboardingFinishResult,
-) {
-    val destination = if (finishOnboarding() == OnboardingFinishResult.Finished) HomeRoute else OnboardingComplete
-    completeEditorVisit(saved, destination)
+internal fun MutableList<NavKey>.completeFirstEntry(saved: EntryEditorRoute) {
+    completeEditorVisit(saved, AfterFirstEntry)
+}
+
+/** Replaces the top entry with [route], so Back skips the entry it replaced. */
+internal fun MutableList<NavKey>.replaceTop(route: NavKey) {
+    if (isEmpty()) {
+        add(route)
+    } else {
+        set(lastIndex, route)
+    }
 }

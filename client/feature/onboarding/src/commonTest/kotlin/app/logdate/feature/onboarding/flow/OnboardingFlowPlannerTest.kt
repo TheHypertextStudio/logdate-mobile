@@ -32,6 +32,35 @@ class OnboardingFlowPlannerTest {
     }
 
     @Test
+    fun `saving the first entry continues into device setup when nothing is configured`() {
+        assertEquals(OnboardingStep.RECOMMENDATIONS, firstStepAfterFirstEntry(OnboardingProgressSnapshot()))
+    }
+
+    @Test
+    fun `saving the first entry skips the steps this device already handled`() {
+        val snapshot =
+            OnboardingProgressSnapshot(
+                recommendationsHandledOnThisDevice = true,
+                healthConnectStatus = HealthConnectStatus.NOT_AVAILABLE,
+            )
+
+        assertEquals(OnboardingStep.LOCATION, firstStepAfterFirstEntry(snapshot))
+    }
+
+    @Test
+    fun `saving the first entry finishes onboarding when every step is handled`() {
+        val snapshot =
+            OnboardingProgressSnapshot(
+                recommendationsHandledOnThisDevice = true,
+                healthConnectStatus = HealthConnectStatus.NOT_AVAILABLE,
+                locationHandledOnThisDevice = true,
+                notificationsHandledOnThisDevice = true,
+            )
+
+        assertEquals(OnboardingStep.COMPLETE, firstStepAfterFirstEntry(snapshot))
+    }
+
+    @Test
     fun `fresh flow includes full setup sequence when nothing is configured`() {
         val snapshot = OnboardingProgressSnapshot()
 

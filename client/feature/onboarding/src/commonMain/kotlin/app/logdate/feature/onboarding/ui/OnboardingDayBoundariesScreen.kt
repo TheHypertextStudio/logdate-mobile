@@ -58,7 +58,7 @@ const val ONBOARDING_DAY_BOUNDARIES_SKIP_TAG = "onboarding_day_boundaries_skip"
 
 @Composable
 fun OnboardingDayBoundariesScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onNext: (Boolean) -> Unit,
     onSetUpHealthConnect: () -> Unit = {},
     viewModel: OnboardingViewModel = koinViewModel(),
@@ -224,7 +224,7 @@ internal fun resolveDayBoundariesPostPermissionAction(
 @Composable
 fun OnboardingDayBoundariesContent(
     gateState: HealthConnectGateState,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onEnable: () -> Unit,
     onSkip: () -> Unit,
     isSaving: Boolean = false,

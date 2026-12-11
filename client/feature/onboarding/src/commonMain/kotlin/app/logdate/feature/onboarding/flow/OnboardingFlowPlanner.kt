@@ -63,6 +63,22 @@ fun nextOnboardingStepAfter(
         .firstOrNull { step -> shouldIncludeStep(step, snapshot) }
 }
 
+/**
+ * The setup step that follows a fresh first entry.
+ *
+ * First launch opens the editor right after the opening, before any setup step. Saving that
+ * entry hands off here, so the steps that set up how the app behaves on this device
+ * (suggestions, day boundaries, places, notifications, watch) still run, and onboarding still
+ * ends on [OnboardingStep.COMPLETE]. First launch leaves out the steps before them: the name,
+ * photo import, account and birthday are offered later, from Settings.
+ */
+fun firstStepAfterFirstEntry(snapshot: OnboardingProgressSnapshot): OnboardingStep =
+    nextOnboardingStepAfter(
+        currentStep = OnboardingStep.BIRTHDAY,
+        entryMode = OnboardingEntryMode.FRESH,
+        snapshot = snapshot,
+    ) ?: OnboardingStep.COMPLETE
+
 private fun onboardingStepOrderFor(
     entryMode: OnboardingEntryMode,
     healthConnectStatus: HealthConnectStatus,

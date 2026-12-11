@@ -58,7 +58,7 @@ const val ONBOARDING_BIRTHDAY_CONFIRM_TAG = "onboarding_birthday_confirm"
 
 @Composable
 fun OnboardingBirthdayScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onNext: () -> Unit,
     persistBirthday: suspend (Instant) -> Result<Unit>,
 ) {
@@ -95,7 +95,7 @@ fun OnboardingBirthdayScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OnboardingBirthdayContent(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onBirthdaySelected: (Instant) -> Unit,
     isSaving: Boolean = false,
     errorMessage: String? = null,

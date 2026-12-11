@@ -56,6 +56,13 @@ data object FeatureWatch : OnboardingBaseRoute
 @Serializable
 data object OnboardingComplete : OnboardingBaseRoute
 
+/**
+ * Hands off from the first entry to the setup steps that follow it. It shows nothing itself and
+ * replaces itself with the next step as soon as the setup progress has loaded.
+ */
+@Serializable
+data object AfterFirstEntry : OnboardingBaseRoute
+
 @Serializable
 data object FirstEntryImportOffer : OnboardingBaseRoute
 

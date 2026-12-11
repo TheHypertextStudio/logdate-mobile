@@ -19,7 +19,7 @@ import org.jetbrains.compose.resources.getString
 
 @Composable
 fun ReminderOnboardingNotificationsStep(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onNext: () -> Unit,
     preferences: ReminderPreferences,
     state: ReminderPreferencesState,
