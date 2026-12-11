@@ -24,9 +24,10 @@ import kotlinx.coroutines.flow.map
 class DataStoreKeyValueStorage(
     private val dataStore: DataStore<Preferences>,
     private val reportFailures: Boolean = false,
+    private val budget: PreferenceBudget = PreferenceBudget(),
 ) : KeyValueStorage {
     internal fun reportingFailures(): KeyValueStorage =
-        if (reportFailures) this else DataStoreKeyValueStorage(dataStore, reportFailures = true)
+        if (reportFailures) this else DataStoreKeyValueStorage(dataStore, reportFailures = true, budget = budget)
 
     override suspend fun getStringsOrThrow(keys: Set<String>): Map<String, String?> {
         val snapshot = dataStore.data.first()
@@ -38,6 +39,7 @@ class DataStoreKeyValueStorage(
             values.forEach { (key, value) ->
                 if (value == null) snapshot.remove(stringPreferencesKey(key)) else snapshot[stringPreferencesKey(key)] = value
             }
+            budget.check(snapshot, values)
         }
     }
 
@@ -52,6 +54,7 @@ class DataStoreKeyValueStorage(
                     if (value == null) snapshot.remove(stringPreferencesKey(key)) else snapshot[stringPreferencesKey(key)] = value
                 }
                 matched = true
+                budget.check(snapshot, values)
             }
         }
         return matched
@@ -68,7 +71,10 @@ class DataStoreKeyValueStorage(
         key: String,
         value: String,
     ) {
-        dataStore.edit { it[stringPreferencesKey(key)] = value }
+        dataStore.edit {
+            it[stringPreferencesKey(key)] = value
+            budget.check(it, mapOf(key to value))
+        }
     }
 
     override suspend fun getString(key: String): String? {
@@ -88,7 +94,7 @@ class DataStoreKeyValueStorage(
     override suspend fun putString(
         key: String,
         value: String,
-    ) = write("put string for key: $key") { it[stringPreferencesKey(key)] = value }
+    ) = write("put string for key: $key", mapOf(key to value)) { it[stringPreferencesKey(key)] = value }
 
     override suspend fun getBoolean(
         key: String,
@@ -204,10 +210,14 @@ class DataStoreKeyValueStorage(
     /** Applies [change] and rethrows a failed save so a caller never treats unsaved data as stored. */
     private suspend fun write(
         description: String,
+        writtenStrings: Map<String, String?> = emptyMap(),
         change: (MutablePreferences) -> Unit,
     ) {
         try {
-            dataStore.edit { change(it) }
+            dataStore.edit {
+                change(it)
+                budget.check(it, writtenStrings)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
