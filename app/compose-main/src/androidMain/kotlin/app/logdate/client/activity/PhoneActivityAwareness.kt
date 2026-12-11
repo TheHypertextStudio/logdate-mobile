@@ -14,6 +14,7 @@ import app.logdate.client.domain.activity.ActivityKind
 import app.logdate.client.domain.activity.ActivityTracker
 import app.logdate.client.domain.activity.ActivityTransition
 import app.logdate.client.domain.activity.PhoneActivityRegistration
+import app.logdate.client.location.tracking.launchBoundedWork
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.location.ActivityRecognition
@@ -207,17 +208,8 @@ class PhoneActivityTransitionReceiver : BroadcastReceiver() {
         val tracker = koin.get<ActivityTracker>()
         val registration = koin.get<PhoneActivityRegistration>()
         val scope = koin.get<CoroutineScope>()
-        val pending = goAsync()
-        scope.launch {
-            try {
-                if (registration.canReceiveTransitions()) transitions.forEach { tracker.accept(it) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Napier.w("Could not check or apply the phone activity transition", e)
-            } finally {
-                pending.finish()
-            }
+        launchBoundedWork(scope, "apply the phone activity transition") {
+            if (registration.canReceiveTransitions()) transitions.forEach { tracker.accept(it) }
         }
     }
 }

@@ -13,11 +13,9 @@ import app.logdate.shared.model.LocationAltitude
 import com.google.android.gms.location.LocationAvailability
 import com.google.android.gms.location.LocationResult
 import io.github.aakira.napier.Napier
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import org.koin.core.Koin
 import org.koin.core.context.GlobalContext
 import org.koin.core.qualifier.named
@@ -61,18 +59,9 @@ class OptimizedBackgroundLocationReceiver : BroadcastReceiver() {
             return
         }
         val ioDispatcher = koin.get<CoroutineDispatcher>(named("io-dispatcher"))
-        val pendingResult = goAsync()
-        CoroutineScope(SupervisorJob() + ioDispatcher).launch {
-            try {
-                locationResult.locations.forEach { androidLocation ->
-                    logPassiveLocation(koin, androidLocation)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Napier.w("Failed to process passive background location update", e)
-            } finally {
-                pendingResult.finish()
+        launchBoundedWork(CoroutineScope(SupervisorJob() + ioDispatcher), "save a passive background location") {
+            locationResult.locations.forEach { androidLocation ->
+                logPassiveLocation(koin, androidLocation)
             }
         }
     }
