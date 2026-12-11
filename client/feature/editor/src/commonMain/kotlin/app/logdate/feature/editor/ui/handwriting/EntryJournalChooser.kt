@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.logdate.shared.model.Journal
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.entry_page_choose_journal
@@ -64,7 +65,7 @@ internal fun EntryJournalChooser(
             shapes = ButtonDefaults.shapes(),
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             contentPadding = PaddingValues(start = 16.dp, end = 10.dp),
-            modifier = Modifier.heightIn(min = ButtonDefaults.MinHeight).widthIn(max = 240.dp).testTag("entry_journal_chooser"),
+            modifier = Modifier.heightIn(min = ButtonDefaults.MinHeight).testTag("entry_journal_chooser"),
         ) {
             Text(
                 if (journalSelected) journal?.title.orEmpty() else stringResource(Res.string.entry_page_choose_journal),
@@ -72,6 +73,13 @@ internal fun EntryJournalChooser(
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                // A long name steps its type down before anything is cut off.
+                autoSize =
+                    TextAutoSize.StepBased(
+                        minFontSize = ChooserMinFontSize,
+                        maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
+                        stepSize = 0.5.sp,
+                    ),
             )
             Spacer(Modifier.width(4.dp))
             Icon(Icons.Outlined.ExpandMore, null, Modifier.size(20.dp).rotate(chevronTurn))
@@ -95,3 +103,6 @@ internal fun EntryJournalChooser(
         }
     }
 }
+
+/** The smallest the chooser's label gets before a very long name is shortened. */
+private val ChooserMinFontSize = 11.sp
