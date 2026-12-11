@@ -101,6 +101,7 @@ class MarkOnTodayTest {
     private fun setNewWatchApp(enabled: Boolean) =
         runBlocking {
             koin.get<FeatureFlagStore>().setEnabled(FeatureFlag.WATCH_EXPERIENCE_V2, enabled)
+            if (enabled) skipWatchFirstRun()
         }
 
     /** Whether [nodes] appear within [timeoutMs]; before the activity has composed there is no hierarchy to search yet. */

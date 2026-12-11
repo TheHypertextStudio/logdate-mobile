@@ -80,6 +80,7 @@ class MarkMomentReceiverTest {
 
     private suspend fun setNewWatchApp(enabled: Boolean) {
         koin.get<FeatureFlagStore>().setEnabled(FeatureFlag.WATCH_EXPERIENCE_V2, enabled)
+        if (enabled) skipWatchFirstRun()
     }
 
     private companion object {

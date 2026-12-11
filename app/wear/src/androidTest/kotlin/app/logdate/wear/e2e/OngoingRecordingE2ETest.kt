@@ -152,6 +152,7 @@ class OngoingRecordingE2ETest {
     /** Sets the flag and waits until the app's switch, which the notification reads, has seen it. */
     private suspend fun setNewWatchApp(enabled: Boolean) {
         KoinJavaComponent.getKoin().get<FeatureFlagStore>().setEnabled(FeatureFlag.WATCH_EXPERIENCE_V2, enabled)
+        if (enabled) skipWatchFirstRun()
         val app = context as LogDateWearApplication
         withTimeout(TIMEOUT_MS) { app.newWatchApp.state.first { it == enabled } }
     }
