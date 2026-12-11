@@ -297,6 +297,27 @@ class MediaDeviceSelectionUiStateTest {
     }
 
     @Test
+    fun `a phone's bottom and back microphones show as one built-in microphone`() {
+        val builtIn = "Built-in microphone"
+        val selection =
+            MediaDeviceSelectionResolver.resolveAudioInput(
+                devices =
+                    listOf(
+                        output("bottom", builtIn, groupId = "built-in-microphone", qualityRank = 0, category = MediaDeviceCategory.BUILT_IN)
+                            .copy(kind = MediaDeviceKind.AUDIO_INPUT),
+                        output("back", builtIn, groupId = "built-in-microphone", qualityRank = 0, category = MediaDeviceCategory.BUILT_IN)
+                            .copy(kind = MediaDeviceKind.AUDIO_INPUT),
+                        output("usb", "USB microphone", groupId = "usb", qualityRank = 0).copy(kind = MediaDeviceKind.AUDIO_INPUT),
+                    ),
+                preferredDeviceId = "back",
+            )
+
+        assertEquals(listOf(builtIn.toUiText(), "USB microphone".toUiText()), selection.devices.map { it.label })
+        assertEquals("bottom", selection.selectedDeviceId)
+        assertNull(selection.routeControlMessage)
+    }
+
+    @Test
     fun `output selection is controllable once real devices exist`() {
         val selection =
             MediaDeviceSelectionResolver.resolveAudioOutput(

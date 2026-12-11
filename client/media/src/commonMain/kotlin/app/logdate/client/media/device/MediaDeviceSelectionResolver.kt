@@ -11,14 +11,14 @@ internal object MediaDeviceSelectionResolver {
         devices: List<MediaDeviceUiState>,
         preferredDeviceId: String?,
     ): MediaDeviceSelectionUiState {
-        val availableDevices = devices.ifEmpty { listOf(DefaultMediaDevices.systemMicrophone) }
+        val availableDevices = collapseToPhysicalDevices(devices).ifEmpty { listOf(DefaultMediaDevices.systemMicrophone) }
         val selectedId =
             preferredDeviceId
-                ?.takeIf { preferred -> availableDevices.any { it.id == preferred } }
+                ?.let { preferred -> resolveWithinGroup(preferred, devices, availableDevices) }
                 ?: availableDevices.first().id
         val routeControlMessage =
             when {
-                preferredDeviceId != null && preferredDeviceId != selectedId -> {
+                preferredDeviceId != null && resolveWithinGroup(preferredDeviceId, devices, availableDevices) == null -> {
                     unavailableRouteMessage(MediaDeviceKind.AUDIO_INPUT, availableDevices.first().label)
                 }
 
