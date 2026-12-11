@@ -23,3 +23,21 @@ internal fun deleteLocalAudio(
     if (file.parentFile?.canonicalFile != recordings) return false
     return file.delete()
 }
+
+/**
+ * Deletes a recording's own audio file to make room, once the phone holds it.
+ *
+ * Like [deleteLocalAudio], only a file directly inside the watch's recordings directory is touched.
+ *
+ * @return the bytes freed, 0 when no such file was there, or null when the file could not be deleted.
+ */
+internal fun releaseRecordingAudio(
+    mediaRef: String,
+    mediaFiles: MediaFileResolver,
+): Long? {
+    val file = mediaFiles.filePath(mediaRef)?.let(::File) ?: return 0
+    val recordings = File(mediaFiles.directory(MediaCollection.Recordings)).canonicalFile
+    if (file.parentFile?.canonicalFile != recordings || !file.isFile) return 0
+    val size = file.length()
+    return if (file.delete()) size else null
+}
