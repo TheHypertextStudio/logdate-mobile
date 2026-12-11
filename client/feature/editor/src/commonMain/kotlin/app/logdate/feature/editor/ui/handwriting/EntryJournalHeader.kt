@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -54,6 +55,7 @@ import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.close
 import logdate.client.feature.editor.generated.resources.entry_page_drafts_count
 import logdate.client.feature.editor.generated.resources.entry_page_entry
+import logdate.client.feature.editor.generated.resources.entry_page_float
 import logdate.client.feature.editor.generated.resources.entry_page_options
 import logdate.client.feature.editor.generated.resources.entry_page_save
 import logdate.client.feature.editor.generated.resources.save_entry
@@ -74,6 +76,7 @@ internal fun EntryJournalHeader(
     onShowDrafts: (() -> Unit)?,
     draftCount: Int,
     modifier: Modifier = Modifier,
+    onFloat: (() -> Unit)? = null,
 ) {
     var optionsOpen by remember { mutableStateOf(false) }
     val largeText = LocalDensity.current.fontScale >= 1.5f
@@ -164,6 +167,18 @@ internal fun EntryJournalHeader(
                                         onShowDrafts()
                                     },
                                 )
+                                @StaticBranch(StaticBranchReason.OptionalSlot)
+                                if (onFloat != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(Res.string.entry_page_float)) },
+                                        leadingIcon = { Icon(Icons.Outlined.PictureInPictureAlt, null) },
+                                        modifier = Modifier.testTag("entry_float"),
+                                        onClick = {
+                                            optionsOpen = false
+                                            onFloat()
+                                        },
+                                    )
+                                }
                             }
                         }
                     }

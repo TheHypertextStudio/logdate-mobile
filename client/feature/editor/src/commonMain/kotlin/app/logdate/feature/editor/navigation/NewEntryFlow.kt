@@ -32,6 +32,7 @@ import app.logdate.feature.editor.ui.LocalSharedTransitionScope as EditorLocalSh
  * @property launchMode What the entry opens ready to capture.
  * @property promptPhotoUri A photo to start the entry with.
  * @property initialText Text to start the entry with.
+ * @property draftId An entry already in progress to continue, such as one moved into a floating window.
  */
 @Serializable
 data class NewEntryRequest(
@@ -42,6 +43,7 @@ data class NewEntryRequest(
     val promptPhotoUri: String? = null,
     val initialText: String? = null,
     val markId: String? = null,
+    val draftId: String? = null,
 )
 
 /**
@@ -109,6 +111,7 @@ private fun NewEntryScreen(
         promptPhotoUri = request.promptPhotoUri,
         initialTextContent = request.initialText,
         markId = request.markId?.let(Uuid::parse),
+        draftId = request.draftId?.let(Uuid::parse),
         modifier = modifier,
     )
 }
