@@ -72,7 +72,6 @@ import logdate.client.ui.generated.resources.media_device_status_detected
 import logdate.client.ui.generated.resources.media_device_status_external
 import logdate.client.ui.generated.resources.media_device_status_in_use
 import logdate.client.ui.generated.resources.media_device_status_unavailable
-import logdate.client.ui.generated.resources.media_device_switch_hint
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -245,18 +244,6 @@ fun MediaDeviceSelectorSheet(
                             role = Role.RadioButton,
                             onClick = { onDeviceSelected(device.id) },
                         ),
-            )
-        }
-
-        val hasSelectableDevice =
-            selection.isSelectionControllable &&
-                selection.devices.any { it.isAvailable && it.id != selection.selectedDeviceId }
-        Presence(visible = hasSelectableDevice) {
-            Text(
-                text = stringResource(Res.string.media_device_switch_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
             )
         }
 

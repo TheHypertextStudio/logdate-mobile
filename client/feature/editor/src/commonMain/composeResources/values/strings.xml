@@ -175,9 +175,6 @@
     name="would_you_like_to_save_your_changes_as_a_draft"
   >Would you like to save your changes as a draft?</string>
     <string
-    name="editor_audio_post_grant_description"
-  >You can record audio notes after granting permission</string>
-    <string
     name="editor_unsaved_changes_description"
   >You have unsaved changes that will be lost if you exit now.</string>
     <string name="editor_cd_location_chip">Current location</string>

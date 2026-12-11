@@ -82,7 +82,6 @@ class MediaDeviceSelectorE2ETest {
             .performClick()
 
         assertEquals("usb-camera", selectedDeviceId)
-        composeRule.onNodeWithText("Tap a device to switch.").assertIsDisplayed()
     }
 
     @Test
