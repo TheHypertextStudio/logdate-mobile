@@ -407,7 +407,6 @@ class LoadedDraftRevealTest {
                                     saveInProgress = false,
                                     onShowDrafts = null,
                                     draftCount = 0,
-                                    floating = true,
                                 )
                             } else {
                                 Box(Modifier.fillMaxWidth().height(headerHeight).testTag("test_header"))

@@ -253,7 +253,6 @@ internal fun EntryPageChrome(
                                 journalSelected = true,
                                 onJournalSelection = {},
                                 onCaptureMode = onCapture,
-                                floating = true,
                                 entryBlocks = editor.blocks,
                             )
                         }

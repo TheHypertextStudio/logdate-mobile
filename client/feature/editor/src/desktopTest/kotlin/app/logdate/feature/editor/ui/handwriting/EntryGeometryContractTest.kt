@@ -41,7 +41,7 @@ class EntryGeometryContractTest {
             var mode: StoryCaptureMode? = null
             setContent {
                 MaterialTheme {
-                    EntryFocusPrototypeHeader(null, false, false, {}, {}, null, false, {}, { mode = it }, floating = true)
+                    EntryFocusPrototypeHeader(null, false, false, {}, {}, null, false, {}, { mode = it })
                 }
             }
             onNodeWithTag("entry_mode_overview").performTouchInput { swipeLeft() }
@@ -159,7 +159,6 @@ class EntryGeometryContractTest {
                                 {},
                                 {},
                                 onShowDrafts = {},
-                                floating = true,
                             )
                         }
                     }
