@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
             val startupState by startup.state.collectAsState()
             val resolvedExperience by experience.collectAsState()
             if (startupState !is WearStartupState.Ready || resolvedExperience == null) {
-                WearStartupScreen(startupState, startup::start)
+                WearStartupScreen()
             } else {
                 MainActivityContent(
                     experience = resolvedExperience,

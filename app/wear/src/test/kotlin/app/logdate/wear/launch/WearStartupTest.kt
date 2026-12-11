@@ -97,7 +97,7 @@ class WearStartupTest {
         }
 
     @Test
-    fun failedRemovalKeepsCapturesAndObserversClosedUntilExplicitRetry() =
+    fun failedRemovalStaysLoadingAndRetriesByItself() =
         runTest {
             var attempts = 0
             var recordingRecovery = false
@@ -112,19 +112,54 @@ class WearStartupTest {
                     },
                     { recordingRecovery = true },
                     { observing = true },
+                    firstRetryDelay = 1.seconds,
                 )
             startup.start()
             runCurrent()
-            assertIs<WearStartupState.Failed>(startup.state.value)
-            assertFalse(startup.awaitReady())
+            assertIs<WearStartupState.Loading>(startup.state.value)
             assertFalse(recordingRecovery)
             assertFalse(observing)
-            startup.start()
+            advanceTimeBy(1_001)
             runCurrent()
             assertTrue(startup.awaitReady())
             assertEquals(2, attempts)
             assertTrue(recordingRecovery)
             assertTrue(observing)
+        }
+
+    @Test
+    fun retriesKeepGoingWithGrowingBackoffUntilStorageOpens() =
+        runTest {
+            var opens = 0
+            val startup =
+                WearStartup(
+                    backgroundScope,
+                    {
+                        opens++
+                        check(opens > 4)
+                    },
+                    {},
+                    {},
+                    {},
+                    firstRetryDelay = 1.seconds,
+                    maxRetryDelay = 2.seconds,
+                )
+            startup.start()
+            runCurrent()
+            // Waits 1 s, then 2 s, then 2 s (capped) between attempts.
+            advanceTimeBy(1_001)
+            runCurrent()
+            assertEquals(2, opens)
+            advanceTimeBy(2_001)
+            runCurrent()
+            assertEquals(3, opens)
+            advanceTimeBy(2_001)
+            runCurrent()
+            assertEquals(4, opens)
+            assertIs<WearStartupState.Loading>(startup.state.value)
+            advanceTimeBy(2_001)
+            runCurrent()
+            assertIs<WearStartupState.Ready>(startup.state.value)
         }
 
     @Test
@@ -148,7 +183,7 @@ class WearStartupTest {
         }
 
     @Test
-    fun foregroundReturnRetriesFailedLocalStorageWithoutStartingRemoteWork() =
+    fun foregroundReturnRetriesAtOnceWithoutWaitingOutTheBackoff() =
         runTest {
             var opens = 0
             var observers = 0
@@ -156,10 +191,10 @@ class WearStartupTest {
                 WearStartup(backgroundScope, {
                     opens++
                     check(opens > 1)
-                }, {}, {}, { observers++ })
+                }, {}, {}, { observers++ }, firstRetryDelay = 30.seconds)
             startup.start()
             runCurrent()
-            assertIs<WearStartupState.Failed>(startup.state.value)
+            assertIs<WearStartupState.Loading>(startup.state.value)
             assertEquals(0, observers)
             // MainActivity.onStart uses this same idempotent entry point after unlock/foreground return.
             startup.start()
@@ -194,7 +229,7 @@ class WearStartupTest {
         }
 
     @Test
-    fun stalledStorageTransitionsToFailedAfterTimeoutAndAllowsRetry() =
+    fun stalledStorageIsAbandonedAfterTheAttemptTimeoutAndRetried() =
         runTest {
             var opens = 0
             val startup =
@@ -207,7 +242,8 @@ class WearStartupTest {
                     restoreRemoval = {},
                     recoverRecording = {},
                     startObservers = {},
-                    startupTimeout = 5.seconds,
+                    attemptTimeout = 5.seconds,
+                    firstRetryDelay = 1.seconds,
                 )
 
             startup.start()
@@ -216,16 +252,16 @@ class WearStartupTest {
 
             advanceTimeBy(5_001)
             runCurrent()
-            assertIs<WearStartupState.Failed>(startup.state.value)
+            assertIs<WearStartupState.Loading>(startup.state.value)
 
-            startup.start()
+            advanceTimeBy(1_001)
             runCurrent()
             assertIs<WearStartupState.Ready>(startup.state.value)
             assertEquals(2, opens)
         }
 
     @Test
-    fun stalledRemovalTransitionsToFailedAfterTimeout() =
+    fun stalledRemovalNeverLeavesLoading() =
         runTest {
             val startup =
                 WearStartup(
@@ -234,12 +270,12 @@ class WearStartupTest {
                     restoreRemoval = { awaitCancellation() },
                     recoverRecording = {},
                     startObservers = {},
-                    startupTimeout = 5.seconds,
+                    attemptTimeout = 5.seconds,
                 )
 
             startup.start()
-            advanceTimeBy(5_001)
+            advanceTimeBy(60_000)
             runCurrent()
-            assertIs<WearStartupState.Failed>(startup.state.value)
+            assertIs<WearStartupState.Loading>(startup.state.value)
         }
 }
