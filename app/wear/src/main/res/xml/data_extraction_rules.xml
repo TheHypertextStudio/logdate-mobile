@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Keep the watch's existing default backup scope explicit. -->
+<!--
+   The watch keeps its default backup scope, minus secure storage. That file's keyset is
+   wrapped by an Android Keystore key that stays on this watch, so a restored copy can't be
+   opened on another one and every read of it would fail. A restored watch links again instead.
+-->
 <data-extraction-rules>
-    <cloud-backup />
-    <device-transfer />
+    <cloud-backup>
+        <exclude domain="sharedpref" path="logdate_secure_storage.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="logdate_secure_storage.xml" />
+    </device-transfer>
 </data-extraction-rules>
