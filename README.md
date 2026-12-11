@@ -42,47 +42,38 @@ their code through Compose Multiplatform, and the server is a Ktor application.
 | `tests/`, `test-fixtures/`                               | End-to-end acceptance scripts, load tests, and shared fixtures.                                                                                                                                                        |
 | `build-logic/`, `gradle/`, `config/`, `kotlin-js-store/` | Gradle convention plugins, the version catalog, lint and screenshot configuration, and the Kotlin/Wasm dependency lockfile.                                                                                            |
 | `libs/`, `artwork/`                                      | Prebuilt speech recognition libraries used by the Android and desktop builds, and the app icon sources.                                                                                                                |
-| `infra/`, `scripts/`                                     | Terraform for the Google Cloud deployment, signing evidence, and the scripts behind `./run`.                                                                                                                           |
+| `infra/`, `scripts/`                                     | Terraform for the Google Cloud deployment and developer scripts.                                                                                                                                                       |
 | `docs/`                                                  | Documentation, indexed in [`docs/README.md`](docs/README.md).                                                                                                                                                          |
 | `samples/`                                               | A sample consumer of the published AT Protocol libraries.                                                                                                                                                              |
 
 ## Build and run
 
-Every task goes through `./run`; `./run help` lists them all. The toolchain is a JDK (17 or newer)
-to start the Gradle wrapper, Android Studio with the Android SDK, and Docker for the server's
-database. Xcode is needed only for iOS.
+LogDate runs on the shared Studio pipeline from
+[TheHypertextStudio/release-engineering](https://github.com/TheHypertextStudio/release-engineering).
+`studio.yaml` declares the product's components, and `./run` is the standard launcher that every Studio
+product carries byte for byte. The pipeline pins the toolchain: Temurin JDK 21, Gradle, the Android
+Gradle Plugin, Kotlin and ktlint. Android Studio with the Android SDK, Docker for the server's database,
+and Xcode for iOS are still needed locally.
 
 ```bash
-./run setup          # tools, git hooks, local.properties, Firebase configs, test dependencies
-./run setup --check  # report what is missing without changing anything
+./run setup    # install the pinned toolchain and start the declared test services
+./run doctor   # report missing tools and versions
+./run check    # ktlint with the shared configuration, then ./gradlew check
+./run build    # the release bundle the pipeline builds
 ```
 
-Setup is safe to repeat. Its Firebase step downloads LogDate's Firebase configuration, which needs
-access to the maintainers' Google Cloud project. Without that access, the step reports that it is
-waiting on you, and you can carry on: the Android build writes a placeholder
-`app/android-main/google-services.json` by itself, so debug builds compile and run with no
-Firebase access. Crash reporting does nothing with the placeholder. The deployment environments
-(`./run setup staging` and `./run setup production`) are for maintainers.
+The Android build writes a placeholder `app/android-main/google-services.json` by itself, so debug
+builds compile and run with no Firebase access. Crash reporting does nothing with the placeholder.
 
 ```bash
-./run start          # PostgreSQL in Docker
-./run server         # the Ktor server on http://localhost:8765
-./run desktop        # the desktop app
-
-adb devices                                  # find an emulator serial such as emulator-5554
-ANDROID_SERIAL=emulator-5554 ./run android   # install and open the debug build
+./gradlew :server:run                          # the Ktor server on http://localhost:8765
+./gradlew :client:feature:timeline:test        # tests for one module
+./gradlew :app:android-main:installDebug       # install on the emulator ANDROID_SERIAL names
 ```
 
-Install on an emulator only. `./run android` installs on whichever device `adb` selects, so set
-`ANDROID_SERIAL` to an emulator. The server starts without cloud credentials: in development it
-generates a throwaway signing secret and uses the local database that `./run start` provides, with
-the connection settings from `docs/environment/.env.example`.
-
-```bash
-./gradlew :client:feature:timeline:test   # tests for one module
-./run test:server                         # server tests
-./run lint:check                          # ktlint
-```
+Install on an emulator only, and set `ANDROID_SERIAL` to it. The server starts without cloud
+credentials: in development it generates a throwaway signing secret and uses the local database
+that `scripts/dev-start.sh` starts in Docker, with the connection settings from `docs/environment/.env.example`.
 
 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) covers the toolchain, configuration, Gradle Managed
 Devices for Android tests, and the full command list. [`docs/reference/project-setup.md`](docs/reference/project-setup.md)

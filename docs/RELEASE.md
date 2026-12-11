@@ -5,10 +5,13 @@ section names the candidate and production path, and links the detailed referenc
 follow. Every release starts from `main`: a change ships only after its pull request is merged and
 CI passes.
 
-The Play and App Store publishing paths stay off until a maintainer enables each one with a
-repository variable, so `main` stays shippable before signing keys and store access exist. `./run setup production` creates the
-secrets, environments, and variables these paths need; [Release secrets](runbook/release-secrets.md)
-and [Staging and production configuration](runbook/staging-production-configuration.md) are the
+LogDate now releases through the shared Studio pipeline (see [Continuous integration](ci.md)). A
+push to `main` builds one candidate, delivers the Android bundle to the Play internal track and the
+server image to its staging revision, and promoting a reviewed candidate with `./run release promote`
+publishes it to production. The table below still describes the retired per-repository paths for
+iOS, Wear OS and the AT Protocol libraries, which have no shared equivalent yet.
+[Release secrets](runbook/release-secrets.md) and
+[Staging and production configuration](runbook/staging-production-configuration.md) are the
 operating contracts.
 
 ## Release paths
