@@ -346,6 +346,40 @@ class CloudAccountOnboardingViewModelTest {
             assertTrue(viewModel.uiState.value.errorMessage != null, "nothing says the server could not be used")
         }
 
+    @Test
+    fun `opening sign-in while LogDate Cloud is down shows no error until the person signs in`() =
+        runTest {
+            val passkeys = FakePasskeyAccountRepository()
+            val discovery = FakeServerDiscoveryClient(unreachable = setOf(DefaultLogDateConfigRepository.DEFAULT_BACKEND_URL))
+            val viewModel = buildViewModel(isEmailVerificationAvailable = false, passkeyRepo = passkeys, discovery = discovery)
+            viewModel.setInitialStep(OnboardingStep.SignIn)
+            advanceUntilIdle()
+
+            assertEquals(null, viewModel.uiState.value.errorMessage, "an error greeted the person before they did anything")
+
+            viewModel.signInWithPasskey("alex")
+            advanceUntilIdle()
+
+            assertTrue(passkeys.signInAttempts.isEmpty(), "the passkey was asked for although the server did not answer")
+            assertTrue(viewModel.uiState.value.errorMessage != null, "nothing says the server could not be used")
+        }
+
+    @Test
+    fun `signing in checks LogDate Cloud again and continues once it answers`() =
+        runTest {
+            val passkeys = FakePasskeyAccountRepository()
+            val discovery = FakeServerDiscoveryClient(unreachable = setOf(DefaultLogDateConfigRepository.DEFAULT_BACKEND_URL))
+            val viewModel = buildViewModel(isEmailVerificationAvailable = false, passkeyRepo = passkeys, discovery = discovery)
+            viewModel.setInitialStep(OnboardingStep.SignIn)
+            advanceUntilIdle()
+
+            discovery.unreachable = emptySet()
+            viewModel.signInWithPasskey("alex")
+            advanceUntilIdle()
+
+            assertEquals(listOf<String?>("alex"), passkeys.signInAttempts)
+        }
+
     private fun buildViewModel(
         isEmailVerificationAvailable: Boolean,
         verifyOutcome: EmailVerificationOutcome = EmailVerificationOutcome.Failed("not_invoked"),
@@ -659,7 +693,7 @@ class CloudAccountOnboardingViewModelTest {
     }
 
     private class FakeServerDiscoveryClient(
-        private val unreachable: Set<String> = emptySet(),
+        var unreachable: Set<String> = emptySet(),
     ) : ServerDiscoveryClient {
         val asked = mutableListOf<String>()
 

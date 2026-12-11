@@ -139,7 +139,6 @@ fun OnboardingLocationContent(
             description = stringResource(Res.string.onboarding_location_card_description),
             icon = { Icon(Icons.Rounded.LocationOn, contentDescription = null) },
         )
-        PrivacyNote(body = stringResource(Res.string.onboarding_location_privacy))
     }
 }
 

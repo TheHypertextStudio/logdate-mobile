@@ -197,10 +197,12 @@ fun StepScaffold(
     containerColor: Color = MaterialTheme.colorScheme.background,
     contentMaxWidth: Dp = StepScaffoldDefaults.ContentMaxWidth,
     foldableLayoutInfo: FoldableLayoutInfo = rememberFoldableLayoutInfo(),
+    words: StepWordsScale = StepWordsScale.Standard,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val slots =
         StepSlots(
+            words = words,
             title = title,
             onBack = onBack,
             actions = actions,
@@ -268,6 +270,7 @@ private val BookStartPaneSides = WindowInsetsSides.Vertical + WindowInsetsSides.
 private val BookEndPaneSides = WindowInsetsSides.Vertical + WindowInsetsSides.End
 
 internal class StepSlots(
+    val words: StepWordsScale,
     val title: String,
     val onBack: (() -> Unit)?,
     val actions: @Composable ColumnScope.() -> Unit,
@@ -282,6 +285,13 @@ internal class StepSlots(
     val contentMaxWidth: Dp,
     val content: (@Composable ColumnScope.() -> Unit)?,
 )
+
+/**
+ * How large a step's title and supporting text are. [Standard] fits every step's words on a phone
+ * without wrapping. [Prominent] is one type size up for both, for a step whose words are short
+ * and stand over a picture, such as the opening.
+ */
+enum class StepWordsScale { Standard, Prominent }
 
 @Composable
 private fun StandardStep(slots: StepSlots) {

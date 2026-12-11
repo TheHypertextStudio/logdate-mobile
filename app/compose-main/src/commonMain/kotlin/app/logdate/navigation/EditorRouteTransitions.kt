@@ -4,7 +4,9 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -72,11 +74,34 @@ private val editorRouteTransitions =
 internal val editorRouteTransitionMetadata: Map<String, Any> =
     editorRouteTransitions.toMetadata()
 
+/**
+ * Onboarding steps pass with a shared-axis fade-through: the step that leaves is gone before the
+ * next one appears, so two steps are never drawn over each other. Both shift a little along the
+ * direction of travel. Predictive back runs the same transition backwards with the gesture.
+ */
+private fun onboardingAxis(forward: Boolean): ContentTransform {
+    val direction = if (forward) 1 else -1
+    return (
+        slideInHorizontally(tween(AXIS_MILLIS, easing = transitionEasing)) { (it * AXIS_SHIFT).toInt() * direction } +
+            fadeIn(tween(AXIS_MILLIS - AXIS_OUT_MILLIS, delayMillis = AXIS_OUT_MILLIS, easing = LinearOutSlowInEasing))
+    ) togetherWith (
+        slideOutHorizontally(tween(AXIS_MILLIS, easing = transitionEasing)) { -(it * AXIS_SHIFT).toInt() * direction } +
+            fadeOut(tween(AXIS_OUT_MILLIS, easing = FastOutLinearInEasing))
+    )
+}
+
+// Material's shared-axis timing: the old step fades out over the first 90 ms of 300, then the new one fades in.
+private const val AXIS_MILLIS = 300
+private const val AXIS_OUT_MILLIS = 90
+
+// How far the steps shift, as a share of the screen's width.
+private const val AXIS_SHIFT = 0.08f
+
 internal val onboardingRouteTransitionMetadata: Map<String, Any> =
     RouteTransitions(
-        forward = { forwardSlideFade() },
-        pop = { popSlideFade() },
-        predictivePop = { _ -> popSlideFade() },
+        forward = { onboardingAxis(forward = true) },
+        pop = { onboardingAxis(forward = false) },
+        predictivePop = { _ -> onboardingAxis(forward = false) },
     ).toMetadata()
 
 internal val homeRouteTransitionMetadata: Map<String, Any> =

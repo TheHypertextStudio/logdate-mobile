@@ -46,10 +46,8 @@ import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.at
 import logdate.client.feature.core.generated.resources.bluesky_continue
-import logdate.client.feature.core.generated.resources.cloud_sign_in_own_server
 import logdate.client.feature.core.generated.resources.continue_with_google
 import logdate.client.feature.core.generated.resources.privacy_policy
-import logdate.client.feature.core.generated.resources.server_domain_sign_in_hint
 import logdate.client.feature.core.generated.resources.server_sign_in_hint
 import logdate.client.feature.core.generated.resources.server_sign_in_title
 import logdate.client.feature.core.generated.resources.sign_in_help_action
@@ -131,12 +129,7 @@ fun CloudAccountSignInContent(
             title = stringResource(Res.string.server_sign_in_title),
             onBack = onBack,
             modifier = modifier,
-            supportingText =
-                if (namesItsServer) {
-                    stringResource(Res.string.server_sign_in_hint)
-                } else {
-                    stringResource(Res.string.server_domain_sign_in_hint, serverDisplayName)
-                },
+            supportingText = stringResource(Res.string.server_sign_in_hint),
             hero = { StepHeroIcon(Icons.Rounded.Cloud, mark = StepMark(MaterialShapes.Puffy)) },
             headerAlignment = Alignment.CenterHorizontally,
             actions = {
@@ -199,7 +192,6 @@ fun CloudAccountSignInContent(
                 placeholder = { Text(stringResource(Res.string.your_username_2)) },
                 prefix = { Text(stringResource(Res.string.at)) },
                 suffix = if (namesItsServer) null else ({ Text("@$serverHandleDomain") }),
-                supportingText = { Text(stringResource(Res.string.cloud_sign_in_own_server)) },
                 keyboardOptions =
                     KeyboardOptions(
                         keyboardType = KeyboardType.Text,

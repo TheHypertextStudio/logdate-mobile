@@ -1,14 +1,15 @@
 package app.logdate.ui.motion
 
 import androidx.compose.animation.core.animateOffsetAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
 import app.logdate.client.sensor.GyroOffset
@@ -30,22 +31,58 @@ val LocalGyroSensorProvider = staticCompositionLocalOf<GyroSensorProvider?> { nu
  */
 @Composable
 fun rememberDeviceParallax(enabled: Boolean = true): State<Offset> {
+    val target = rememberDeviceTurn(enabled)
+    return animateOffsetAsState(target.value, MaterialTheme.motionScheme.slowEffectsSpec(), label = "Device parallax")
+}
+
+/**
+ * The device's turn as two layers that answer it at different speeds: [near] keeps up with the
+ * hand and overshoots a little, [far] trails behind it and settles slowly.
+ *
+ * Moving every layer by one offset, only further for nearer ones, makes a scene slide as one
+ * sheet. Blending the two by depth gives each layer its own timing as well as its own distance,
+ * so the layers part as the device turns and come back together as it stops.
+ */
+@Stable
+class DeviceParallaxLayers internal constructor(
+    private val nearState: State<Offset>,
+    private val farState: State<Offset>,
+) {
+    val near: Offset get() = nearState.value
+    val far: Offset get() = farState.value
+
+    /** The offset for a layer at [depth], from the furthest (0) to the nearest (1). Read while drawing. */
+    fun at(depth: Float): Offset = far + (near - far) * depth.coerceIn(0f, 1f)
+}
+
+/** [DeviceParallaxLayers] for a scene, with the same off switches as [rememberDeviceParallax]. */
+@Composable
+fun rememberDeviceParallaxLayers(enabled: Boolean = true): DeviceParallaxLayers {
+    val target = rememberDeviceTurn(enabled)
+    val near = animateOffsetAsState(target.value, spring(dampingRatio = 0.62f, stiffness = 260f), label = "Near parallax")
+    val far = animateOffsetAsState(target.value, spring(dampingRatio = 1f, stiffness = 28f), label = "Far parallax")
+    return remember(near, far) { DeviceParallaxLayers(near, far) }
+}
+
+/** How the device has been turned, before any layer smooths it. */
+@Composable
+private fun rememberDeviceTurn(enabled: Boolean): State<Offset> {
     val reducedMotion by rememberSystemReduceMotion()
     val sensor = LocalGyroSensorProvider.current.takeIf { enabled && !reducedMotion }
-    var target by remember { mutableStateOf(Offset.Zero) }
+    val target = remember { mutableStateOf(Offset.Zero) }
     LaunchedEffect(sensor) {
         if (sensor == null) {
-            target = Offset.Zero
+            target.value = Offset.Zero
             return@LaunchedEffect
         }
         var last = TimeSource.Monotonic.markNow()
         sensor.currentValue.collect { rate ->
             val now = TimeSource.Monotonic.markNow()
-            target = nextParallax(target, rate, seconds = (now - last).inWholeMicroseconds / 1_000_000f)
+            target.value = nextParallax(target.value, rate, seconds = (now - last).inWholeMicroseconds / 1_000_000f)
             last = now
         }
     }
-    return animateOffsetAsState(target, MaterialTheme.motionScheme.slowEffectsSpec(), label = "Device parallax")
+    return target
 }
 
 /**

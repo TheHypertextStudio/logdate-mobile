@@ -2,6 +2,7 @@
 
 package app.logdate.feature.onboarding.ui.opening
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,10 +19,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -140,7 +143,7 @@ internal fun PieceFace(
             is StampContent -> StampFace(today, content.tone)
             is PrintContent -> PrintFace(content, content.time?.clockTime())
             is NoteContent -> NoteFace(content, content.time?.clockTime(), pill = shown.height <= PILL_TALLEST)
-            is VoiceContent -> VoiceFace(content)
+            is VoiceContent -> VoiceFace(content, shown.id)
             is SketchContent -> SketchFace(content)
         }
     }
@@ -239,7 +242,14 @@ private fun Picture(
     modifier: Modifier = Modifier,
 ) {
     val source = photo.source()
-    val image = imageResource(source.drawable)
+    val photos = LocalScenePhotos.current
+    val image =
+        photos[source.drawable] ?: if (photos.preloading) {
+            // Still off the table: the deal waits for this photo.
+            return
+        } else {
+            imageResource(source.drawable)
+        }
     Canvas(modifier) {
         val quarter = source.quarter
         val regionWidth = if (quarter == null) image.width else image.width / 2
@@ -263,6 +273,9 @@ private class PhotoSource(
     val drawable: DrawableResource,
     val quarter: Pair<Int, Int>? = null,
 )
+
+/** Every image the scene's photos are cropped from. */
+internal fun sceneDrawables(): List<DrawableResource> = ScenePhoto.entries.map { it.source().drawable }.distinct()
 
 private fun ScenePhoto.source(): PhotoSource =
     when (this) {
@@ -344,10 +357,21 @@ private fun NoteFace(
 
 /** A voice note: a play button, the sound, its length, and under them what was said where that is known. */
 @Composable
-private fun VoiceFace(content: VoiceContent) {
+private fun VoiceFace(
+    content: VoiceContent,
+    id: String,
+) {
     val ink = content.tone.ink()
     val accent = if (content.tone == PieceTone.Paper) MaterialTheme.colorScheme.primary else ink
     val onAccent = content.tone.paper()
+    val voice = LocalSceneVoice.current
+    val isPlaying = voice?.playing == id
+    // The play arrow turns into a pause sign while the note plays, and the sound fills in as it goes.
+    val pauseShown by animateFloatAsState(
+        if (isPlaying) 1f else 0f,
+        MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "Voice note playing",
+    )
     Column(
         Modifier.fillMaxSize().padding(start = 9.dp, end = 16.dp),
         verticalArrangement = PresenceArrangement.spacedBy(4.dp, Alignment.CenterVertically),
@@ -355,13 +379,16 @@ private fun VoiceFace(content: VoiceContent) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Canvas(Modifier.size(28.dp)) {
                 drawCircle(accent)
-                drawPath(playArrow(center, 5.dp.toPx()), onAccent)
+                drawPath(playArrow(center, 5.dp.toPx()), onAccent.copy(alpha = 1f - pauseShown))
+                pauseBars(center, 5.dp.toPx()).forEach { bar -> drawRect(onAccent.copy(alpha = pauseShown), bar.topLeft, bar.size) }
             }
             Canvas(Modifier.weight(1f).height(22.dp)) {
+                val heard = if (isPlaying) voice.progress else 0f
                 SOUND.forEachIndexed { index, level ->
                     val x = index * size.width / (SOUND.size - 1)
+                    val played = x <= heard * size.width && isPlaying
                     drawLine(
-                        accent.copy(alpha = 0.7f),
+                        accent.copy(alpha = if (played) 1f else 0.7f - 0.3f * pauseShown),
                         Offset(x, center.y - level * 8.dp.toPx()),
                         Offset(x, center.y + level * 8.dp.toPx()),
                         2.dp.toPx(),
@@ -451,6 +478,18 @@ private fun SketchFace(content: SketchContent) {
             }
         }
     }
+}
+
+private fun pauseBars(
+    centre: Offset,
+    reach: Float,
+): List<Rect> {
+    val width = reach * 0.6f
+    val gap = reach * 0.45f
+    return listOf(
+        Rect(centre.x - gap - width, centre.y - reach, centre.x - gap, centre.y + reach),
+        Rect(centre.x + gap, centre.y - reach, centre.x + gap + width, centre.y + reach),
+    )
 }
 
 private fun playArrow(

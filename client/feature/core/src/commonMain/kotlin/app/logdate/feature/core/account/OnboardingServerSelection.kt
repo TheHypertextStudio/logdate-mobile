@@ -69,12 +69,21 @@ internal class OnboardingServerSelection(
         return uiState.value.serverSelectionState.validationState is ServerValidationState.Success
     }
 
-    /** Checks and saves the chosen server, then moves the flow to [nextStep] if it can be used. */
-    suspend fun confirm(nextStep: OnboardingStep) {
+    /**
+     * Checks and saves the chosen server, then moves the flow to [nextStep] if it can be used.
+     *
+     * A [quiet] check runs before the person has done anything, as a step opens. A server that
+     * cannot be reached then is remembered in [ServerValidationState] without an error on screen;
+     * the check runs again, and says what failed, when the person acts.
+     */
+    suspend fun confirm(
+        nextStep: OnboardingStep,
+        quiet: Boolean = false,
+    ) {
         val selection = uiState.value.serverSelectionState
         when (selection.selectedPreset) {
             ServerPreset.PRODUCTION -> {
-                save(nextStep, ServerPreset.PRODUCTION) { coordinator.saveLogDateCloudSelection() }
+                save(nextStep, ServerPreset.PRODUCTION, quiet) { coordinator.saveLogDateCloudSelection() }
             }
 
             ServerPreset.CUSTOM -> {
@@ -88,7 +97,7 @@ internal class OnboardingServerSelection(
                 }
 
                 update(validationState = ServerValidationState.Validating, errorMessage = null)
-                save(nextStep, ServerPreset.CUSTOM) { coordinator.validateAndSaveCustomServer(customServerUrl) }
+                save(nextStep, ServerPreset.CUSTOM, quiet) { coordinator.validateAndSaveCustomServer(customServerUrl) }
             }
         }
     }
@@ -96,6 +105,7 @@ internal class OnboardingServerSelection(
     private suspend fun save(
         nextStep: OnboardingStep,
         preset: ServerPreset,
+        quiet: Boolean = false,
         save: suspend () -> Result<ServerConfigurationCoordinator.SaveResult>,
     ) {
         save()
@@ -113,7 +123,10 @@ internal class OnboardingServerSelection(
             }.onFailure { error ->
                 Napier.w("Server validation failed", error)
                 val message = serverSelectionFailureMessage(error, preset)
-                update(validationState = ServerValidationState.Error(message), errorMessage = message)
+                update(
+                    validationState = ServerValidationState.Error(message),
+                    errorMessage = if (quiet) uiState.value.errorMessage else message,
+                )
             }
     }
 

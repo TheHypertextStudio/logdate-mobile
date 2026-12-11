@@ -3,6 +3,7 @@
 package app.logdate.feature.onboarding.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,10 @@ fun ReminderOnboardingNotificationsStep(
                 saving = false
             }
         }
+    }
+    // Once the permission dialog closes, move on with that answer instead of waiting for another tap.
+    LaunchedEffect(permission.permissionRequested) {
+        if (permission.permissionRequested) choose(true)
     }
     OnboardingNotificationsContent(
         onBack = onBack,

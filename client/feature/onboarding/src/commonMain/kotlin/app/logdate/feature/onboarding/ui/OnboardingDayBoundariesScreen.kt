@@ -6,6 +6,7 @@
 
 package app.logdate.feature.onboarding.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -37,12 +38,15 @@ import app.logdate.client.domain.dayboundary.HealthConnectMissingRequirement
 import app.logdate.client.domain.dayboundary.HealthConnectStatus
 import app.logdate.client.domain.dayboundary.reduceHealthConnectGateState
 import app.logdate.client.permissions.rememberHealthConnectPermissionState
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.step.StepHeroIcon
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffold
 import app.logdate.ui.step.StepSecondaryButton
 import app.logdate.ui.theme.LogDateTheme
+import app.logdate.ui.theme.Spacing
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.launch
 import logdate.client.feature.onboarding.generated.resources.*
@@ -257,61 +261,76 @@ fun OnboardingDayBoundariesContent(
             OnboardingActionError(errorMessage)
         },
     ) {
-        OverviewItem(
-            title = stringResource(Res.string.onboarding_day_boundaries_card_title),
-            description = stringResource(Res.string.onboarding_day_boundaries_card_description),
-            icon = { Icon(Icons.Rounded.WbTwilight, contentDescription = null) },
-        )
-        OnboardingNote(
-            icon = status.icon,
-            title = stringResource(status.title),
-            body = stringResource(status.description),
-        )
-        PrivacyNote(body = stringResource(Res.string.onboarding_day_boundaries_privacy))
+        Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
+            OverviewItem(
+                title = stringResource(Res.string.onboarding_day_boundaries_card_title),
+                description = stringResource(Res.string.onboarding_day_boundaries_card_description),
+                icon = { Icon(Icons.Rounded.WbTwilight, contentDescription = null) },
+            )
+            // Asking for access needs no note: the button says it. The other states tell you something new.
+            Presence(value = status.note, label = "Sleep access status") { note ->
+                OnboardingNote(
+                    icon = note.icon,
+                    title = stringResource(note.title),
+                    body = stringResource(note.description),
+                )
+            }
+        }
     }
 }
 
 private class DayBoundariesStatus(
+    val note: DayBoundariesNote?,
+    val actionLabel: StringResource,
+)
+
+private data class DayBoundariesNote(
     val icon: ImageVector,
     val title: StringResource,
     val description: StringResource,
-    val actionLabel: StringResource,
 )
 
 private fun dayBoundariesStatus(gateState: HealthConnectGateState): DayBoundariesStatus =
     when {
         gateState.kind == HealthConnectGateKind.READY -> {
             DayBoundariesStatus(
-                icon = Icons.Rounded.CheckCircle,
-                title = Res.string.onboarding_day_boundaries_status_connected_title,
-                description = Res.string.onboarding_day_boundaries_status_connected_description,
+                note =
+                    DayBoundariesNote(
+                        Icons.Rounded.CheckCircle,
+                        Res.string.onboarding_day_boundaries_status_connected_title,
+                        Res.string.onboarding_day_boundaries_status_connected_description,
+                    ),
                 actionLabel = Res.string.onboarding_day_boundaries_enable,
             )
         }
 
         gateState.missingRequirement == HealthConnectMissingRequirement.PERMISSION -> {
             DayBoundariesStatus(
-                icon = Icons.Rounded.VpnKey,
-                title = Res.string.onboarding_day_boundaries_status_permissions_title,
-                description = Res.string.onboarding_day_boundaries_status_permissions_description,
+                note = null,
                 actionLabel = Res.string.onboarding_day_boundaries_grant_access,
             )
         }
 
         gateState.missingRequirement == HealthConnectMissingRequirement.SETUP -> {
             DayBoundariesStatus(
-                icon = Icons.Rounded.Download,
-                title = Res.string.onboarding_day_boundaries_status_setup_required_title,
-                description = Res.string.onboarding_day_boundaries_status_setup_required_description,
+                note =
+                    DayBoundariesNote(
+                        Icons.Rounded.Download,
+                        Res.string.onboarding_day_boundaries_status_setup_required_title,
+                        Res.string.onboarding_day_boundaries_status_setup_required_description,
+                    ),
                 actionLabel = Res.string.onboarding_day_boundaries_set_up_health_connect,
             )
         }
 
         else -> {
             DayBoundariesStatus(
-                icon = Icons.Rounded.Sync,
-                title = Res.string.onboarding_day_boundaries_status_checking_title,
-                description = Res.string.onboarding_day_boundaries_status_checking_description,
+                note =
+                    DayBoundariesNote(
+                        Icons.Rounded.Sync,
+                        Res.string.onboarding_day_boundaries_status_checking_title,
+                        Res.string.onboarding_day_boundaries_status_checking_description,
+                    ),
                 actionLabel = Res.string.onboarding_day_boundaries_status_checking_title,
             )
         }

@@ -12,6 +12,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,42 +73,32 @@ fun OnboardingNotificationsScreen(
             var errorMessage by remember { mutableStateOf<String?>(null) }
             val hasDecision = permissionState.hasPermission || permissionState.permissionRequested
 
+            fun finish() {
+                if (isSaving) return
+                coroutineScope.launch {
+                    isSaving = true
+                    errorMessage = null
+                    viewModel
+                        .markNotificationsHandled()
+                        .onSuccess {
+                            isSaving = false
+                            onNext()
+                        }.onFailure {
+                            errorMessage = getString(Res.string.onboarding_error_save_notifications)
+                            isSaving = false
+                        }
+                }
+            }
+
+            // Once the permission dialog closes, move on with that answer instead of waiting for another tap.
+            LaunchedEffect(permissionState.permissionRequested) {
+                if (permissionState.permissionRequested) finish()
+            }
+
             OnboardingNotificationsContent(
                 onBack = onBack,
-                onPrimaryAction = {
-                    if (hasDecision) {
-                        coroutineScope.launch {
-                            isSaving = true
-                            errorMessage = null
-                            viewModel
-                                .markNotificationsHandled()
-                                .onSuccess {
-                                    isSaving = false
-                                    onNext()
-                                }.onFailure {
-                                    errorMessage = getString(Res.string.onboarding_error_save_notifications)
-                                    isSaving = false
-                                }
-                        }
-                    } else {
-                        permissionState.requestPermission()
-                    }
-                },
-                onSkip = {
-                    coroutineScope.launch {
-                        isSaving = true
-                        errorMessage = null
-                        viewModel
-                            .markNotificationsHandled()
-                            .onSuccess {
-                                isSaving = false
-                                onNext()
-                            }.onFailure {
-                                errorMessage = getString(Res.string.onboarding_error_save_notifications)
-                                isSaving = false
-                            }
-                    }
-                },
+                onPrimaryAction = { if (hasDecision) finish() else permissionState.requestPermission() },
+                onSkip = { finish() },
                 recommendationsEnabled = recommendationsEnabled,
                 hasDecision = hasDecision,
                 isSaving = isSaving || permissionState.isRequestInFlight || !reminderState.ready,
@@ -128,21 +119,40 @@ fun OnboardingNotificationsContent(
     errorMessage: String? = null,
     remindersEnabled: Boolean? = null,
 ) {
+    val now = stringResource(Res.string.onboarding_notifications_preview_time)
+    val dayAgo = stringResource(Res.string.onboarding_notifications_preview_time_day)
+    val twoDaysAgo = stringResource(Res.string.onboarding_notifications_preview_time_two_days)
     val bodyText: String
-    val previewTitle: String
-    val previewBody: String
+    val previews: List<PreviewNotification>
     if (remindersEnabled != null) {
         bodyText = stringResource(Res.string.onboarding_reminders_body)
-        previewTitle = stringResource(Res.string.onboarding_reminders_preview_title)
-        previewBody = stringResource(Res.string.onboarding_reminders_preview_body)
+        val title = stringResource(Res.string.onboarding_reminders_preview_title)
+        val body = stringResource(Res.string.onboarding_reminders_preview_body)
+        previews =
+            listOf(
+                PreviewNotification(title, body, now),
+                PreviewNotification(title, body, dayAgo),
+                PreviewNotification(title, body, twoDaysAgo),
+            )
     } else if (recommendationsEnabled) {
         bodyText = stringResource(Res.string.onboarding_notifications_body_with_recommendations)
-        previewTitle = stringResource(Res.string.onboarding_notifications_preview_prompt_title)
-        previewBody = stringResource(Res.string.onboarding_notifications_preview_prompt_body)
+        val title = stringResource(Res.string.onboarding_notifications_preview_prompt_title)
+        previews =
+            listOf(
+                PreviewNotification(title, stringResource(Res.string.onboarding_notifications_preview_prompt_body), now),
+                PreviewNotification(title, stringResource(Res.string.onboarding_notifications_preview_prompt_body_day), dayAgo),
+                PreviewNotification(title, stringResource(Res.string.onboarding_notifications_preview_prompt_body_two_days), twoDaysAgo),
+            )
     } else {
         bodyText = stringResource(Res.string.onboarding_notifications_body_without_recommendations)
-        previewTitle = stringResource(Res.string.onboarding_notifications_preview_update_title)
-        previewBody = stringResource(Res.string.onboarding_notifications_preview_update_body)
+        previews =
+            listOf(
+                PreviewNotification(
+                    stringResource(Res.string.onboarding_notifications_preview_update_title),
+                    stringResource(Res.string.onboarding_notifications_preview_update_body),
+                    now,
+                ),
+            )
     }
     val primaryActionLabel =
         if (remindersEnabled == false || (remindersEnabled == true && !hasDecision)) {
@@ -192,7 +202,7 @@ fun OnboardingNotificationsContent(
             OnboardingActionError(errorMessage)
         },
     ) {
-        NotificationPreview(title = previewTitle, body = previewBody)
+        NotificationStack(previews)
     }
 }
 

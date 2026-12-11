@@ -465,9 +465,13 @@ fun EntryProviderScope<NavKey>.onboardingEntries(
     firstLaunchEntry<SignIn>(metadata = metadata) {
         val cloudAccountViewModel = koinViewModel<CloudAccountOnboardingViewModel>()
 
-        LaunchedEffect(Unit) {
+        // Set before the first frame, so sign-in opens as itself instead of showing the account
+        // welcome step for a frame and animating from it. Once per visit, not again after the
+        // activity is recreated.
+        rememberSaveable {
             cloudAccountViewModel.resetFlow()
             cloudAccountViewModel.setInitialStep(CloudAccountEntryStep.SignIn)
+            true
         }
 
         CloudAccountOnboardingScreen(
@@ -481,7 +485,6 @@ fun EntryProviderScope<NavKey>.onboardingEntries(
     firstLaunchEntry<OnboardingComplete>(metadata = metadata) {
         OnboardingCompletionScreen(
             onFinish = onOnboardingComplete,
-            finishImmediately = true,
             onRequirementsIncomplete = { step ->
                 onGoToItem(routeForStep(step))
             },
