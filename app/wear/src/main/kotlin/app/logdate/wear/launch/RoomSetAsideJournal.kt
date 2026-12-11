@@ -135,7 +135,11 @@ internal class RoomSetAsideJournal(
 
     private suspend fun transcript(id: Uuid): TranscriptDocument? =
         extraOrNull("transcript") {
-            database.transcriptionDao().getTranscriptionByNoteId(id)?.documentJson?.let { json.decodeFromString<TranscriptDocument>(it) }
+            database
+                .transcriptionDao()
+                .getTranscriptionByNoteId(id)
+                ?.documentJson
+                ?.let { json.decodeFromString<TranscriptDocument>(it) }
         }
 
     private companion object {

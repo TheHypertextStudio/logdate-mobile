@@ -241,6 +241,7 @@ class RecorderViewModel(
         val failed = mutableState.value as? RecorderState.Failed ?: return
         when (failed.failure) {
             RecorderFailure.MICROPHONE_DENIED -> permissionRequestChannel.trySend(WatchPermission.MICROPHONE)
+            RecorderFailure.MICROPHONE_BUSY -> beginStart(GestureDecision.LOCK)
             else -> mutableState.value = RecorderState.Ready
         }
     }
@@ -350,7 +351,13 @@ class RecorderViewModel(
 
     private fun failStart() {
         decision = GestureDecision.NONE
-        fail(recorder.lastStartFailure.toFailure())
+        val failure = recorder.lastStartFailure.toFailure()
+        if (failure == null) {
+            // Nothing the person can act on: the app wasn't in front, the watch is being removed, or a start was already running.
+            mutableState.value = RecorderState.Ready
+            return
+        }
+        fail(failure)
     }
 
     private fun offerNotifications() {
@@ -382,8 +389,8 @@ class RecorderViewModel(
             withContext(NonCancellable) {
                 val path = recorder.stop()
                 if (path == null) {
-                    Napier.e("Recording ended without a file")
-                    fail(RecorderFailure.RECORDING_LOST)
+                    // The recorder hands back every recording that captured audio, so none was captured.
+                    onTooShort()
                     return@withContext
                 }
                 save(path, recorder.elapsed.value)
@@ -542,11 +549,12 @@ class RecorderViewModel(
         mutableState.update { current -> if (current is RecorderState.Live) transform(current) else current }
     }
 
-    private fun RecordingStartFailure?.toFailure(): RecorderFailure =
+    private fun RecordingStartFailure?.toFailure(): RecorderFailure? =
         when (this) {
             RecordingStartFailure.MICROPHONE_PERMISSION_DENIED -> RecorderFailure.MICROPHONE_DENIED
             RecordingStartFailure.NOT_ENOUGH_STORAGE -> RecorderFailure.NOT_ENOUGH_STORAGE
-            RecordingStartFailure.RECORDER_UNAVAILABLE, null -> RecorderFailure.RECORDER_UNAVAILABLE
+            RecordingStartFailure.MICROPHONE_BUSY -> RecorderFailure.MICROPHONE_BUSY
+            RecordingStartFailure.NOT_IN_FRONT, RecordingStartFailure.NO_ANSWER, RecordingStartFailure.WATCH_REMOVED, null -> null
         }
 
     companion object {

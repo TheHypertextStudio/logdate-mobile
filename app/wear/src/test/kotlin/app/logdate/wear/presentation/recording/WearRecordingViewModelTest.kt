@@ -207,7 +207,7 @@ class WearRecordingViewModelTest {
                 mapOf(
                     RecordingStartFailure.MICROPHONE_PERMISSION_DENIED to RecordingError.MICROPHONE_PERMISSION_DENIED,
                     RecordingStartFailure.NOT_ENOUGH_STORAGE to RecordingError.NOT_ENOUGH_STORAGE,
-                    RecordingStartFailure.RECORDER_UNAVAILABLE to RecordingError.RECORDER_UNAVAILABLE,
+                    RecordingStartFailure.MICROPHONE_BUSY to RecordingError.MICROPHONE_BUSY,
                 )
             for ((failure, expected) in reasons) {
                 recorder.startResult = false
@@ -222,10 +222,29 @@ class WearRecordingViewModelTest {
         }
 
     @Test
+    fun `a start refused while the app is not in front, unanswered, or during removal shows nothing`() =
+        runTest {
+            listOf(
+                RecordingStartFailure.NOT_IN_FRONT,
+                RecordingStartFailure.NO_ANSWER,
+                RecordingStartFailure.WATCH_REMOVED,
+            ).forEach { failure ->
+                recorder.startResult = false
+                recorder.lastStartFailure = failure
+                val viewModel = createViewModel()
+
+                press(viewModel)
+
+                assertEquals(RecordingPhase.READY, viewModel.uiState.value.phase, "$failure")
+                assertNull(viewModel.uiState.value.error, "$failure")
+            }
+        }
+
+    @Test
     fun `pressing after an error tries again`() =
         runTest {
             recorder.startResult = false
-            recorder.lastStartFailure = RecordingStartFailure.RECORDER_UNAVAILABLE
+            recorder.lastStartFailure = RecordingStartFailure.MICROPHONE_BUSY
             val viewModel = createViewModel()
             press(viewModel)
             recorder.startResult = true
@@ -455,7 +474,7 @@ class WearRecordingViewModelTest {
         }
 
     @Test
-    fun `a recording that produced no file is reported as lost and creates no note`() =
+    fun `a recording that captured no audio is too short to save and creates no note`() =
         runTest {
             recorder.stopPath = null
             val viewModel = createViewModel()
@@ -463,19 +482,21 @@ class WearRecordingViewModelTest {
 
             press(viewModel)
 
-            assertEquals(RecordingPhase.ERROR, viewModel.uiState.value.phase)
-            assertEquals(RecordingError.RECORDING_LOST, viewModel.uiState.value.error)
+            assertEquals(RecordingPhase.TOO_SHORT, viewModel.uiState.value.phase)
+            assertNull(viewModel.uiState.value.error)
             coVerify(exactly = 0) { notesRepository.create(any<JournalNote>()) }
         }
 
     @Test
-    fun `pressing after a lost recording starts a new one`() =
+    fun `pressing after a recording with no audio starts a new one`() =
         runTest {
             recorder.stopPath = null
             val viewModel = createViewModel()
             tapToStart(viewModel)
             press(viewModel)
             recorder.stopPath = "/fake/audio.m4a"
+            advanceTimeBy(WearRecordingViewModel.TOO_SHORT_DISPLAY_MS + 1)
+            runCurrent()
 
             press(viewModel)
 

@@ -306,7 +306,7 @@ class RecorderViewModelTest {
     fun `a refused start under a scroll shows nothing`() =
         runTest {
             recorder.startResult = false
-            recorder.lastStartFailure = RecordingStartFailure.RECORDER_UNAVAILABLE
+            recorder.lastStartFailure = RecordingStartFailure.MICROPHONE_BUSY
             val viewModel = createViewModel()
             viewModel.onPressed()
             runCurrent()
@@ -519,14 +519,56 @@ class RecorderViewModelTest {
     private class SQLiteFullException : RuntimeException("database or disk is full")
 
     @Test
-    fun `a recording that produced no file is reported as lost`() =
+    fun `a recording that captured no audio is too short to save`() =
         runTest {
             recorder.stopPath = null
             val viewModel = createViewModel()
 
             recordAndStop(viewModel)
 
-            assertEquals(RecorderState.Failed(RecorderFailure.RECORDING_LOST), viewModel.state.value)
+            assertEquals(RecorderState.TooShort, viewModel.state.value)
+            coVerify(exactly = 0) { notesRepository.create(any<JournalNote>()) }
+        }
+
+    @Test
+    fun `a busy microphone says so and Try again records`() =
+        runTest {
+            recorder.startResult = false
+            recorder.lastStartFailure = RecordingStartFailure.MICROPHONE_BUSY
+            val viewModel = createViewModel()
+            viewModel.onPressed()
+            runCurrent()
+            viewModel.onCommitted()
+            assertEquals(RecorderState.Failed(RecorderFailure.MICROPHONE_BUSY), viewModel.state.value)
+
+            recorder.startResult = true
+            recorder.lastStartFailure = null
+            viewModel.retry()
+            runCurrent()
+
+            assertIs<RecorderState.Live>(viewModel.state.value)
+        }
+
+    @Test
+    fun `a start refused while the app is not in front, unanswered, or during removal shows nothing`() =
+        runTest {
+            listOf(
+                RecordingStartFailure.NOT_IN_FRONT,
+                RecordingStartFailure.NO_ANSWER,
+                RecordingStartFailure.WATCH_REMOVED,
+            ).forEach { failure ->
+                recorder.startResult = false
+                recorder.lastStartFailure = failure
+                haptics.played.clear()
+                val viewModel = createViewModel()
+                viewModel.onPressed()
+                runCurrent()
+
+                viewModel.onCommitted()
+
+                assertEquals(RecorderState.Ready, viewModel.state.value, "$failure")
+                assertTrue(haptics.played.isEmpty(), "$failure")
+            }
         }
 
     @Test

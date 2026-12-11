@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.SdCardAlert
 import androidx.compose.material.icons.rounded.Timer
@@ -166,21 +165,16 @@ private fun runFailureAction(
             actions.dismiss()
         }
 
-        RecorderFailure.MICROPHONE_DENIED -> {
+        RecorderFailure.MICROPHONE_DENIED, RecorderFailure.MICROPHONE_BUSY -> {
             actions.retry()
-        }
-
-        RecorderFailure.RECORDER_UNAVAILABLE, RecorderFailure.RECORDING_LOST -> {
-            actions.dismiss()
         }
     }
 }
 
 private fun RecorderFailure.icon(): ImageVector =
     when (this) {
-        RecorderFailure.MICROPHONE_DENIED, RecorderFailure.MICROPHONE_BLOCKED -> Icons.Rounded.MicOff
+        RecorderFailure.MICROPHONE_DENIED, RecorderFailure.MICROPHONE_BLOCKED, RecorderFailure.MICROPHONE_BUSY -> Icons.Rounded.MicOff
         RecorderFailure.NOT_ENOUGH_STORAGE -> Icons.Rounded.SdCardAlert
-        RecorderFailure.RECORDER_UNAVAILABLE, RecorderFailure.RECORDING_LOST -> Icons.Rounded.GraphicEq
     }
 
 @Composable
@@ -210,8 +204,7 @@ private fun RecorderFailure.messageRes(): Int =
         RecorderFailure.MICROPHONE_DENIED -> R.string.wear_today_recorder_failed_microphone
         RecorderFailure.MICROPHONE_BLOCKED -> R.string.wear_today_recorder_failed_microphone_off
         RecorderFailure.NOT_ENOUGH_STORAGE -> R.string.wear_today_recorder_failed_storage
-        RecorderFailure.RECORDER_UNAVAILABLE -> R.string.wear_today_recorder_failed_start
-        RecorderFailure.RECORDING_LOST -> R.string.wear_today_recorder_failed_lost
+        RecorderFailure.MICROPHONE_BUSY -> R.string.wear_today_recorder_failed_microphone_busy
     }
 
 private fun RecorderFailure.actionRes(): Int =
@@ -219,7 +212,7 @@ private fun RecorderFailure.actionRes(): Int =
         RecorderFailure.MICROPHONE_DENIED -> R.string.wear_today_recorder_allow
         RecorderFailure.MICROPHONE_BLOCKED -> R.string.wear_today_recorder_open_settings
         RecorderFailure.NOT_ENOUGH_STORAGE -> R.string.wear_today_recorder_open_storage
-        RecorderFailure.RECORDER_UNAVAILABLE, RecorderFailure.RECORDING_LOST -> R.string.wear_today_recorder_ok
+        RecorderFailure.MICROPHONE_BUSY -> R.string.wear_today_recorder_try_again
     }
 
 @Composable

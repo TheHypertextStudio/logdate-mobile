@@ -103,6 +103,7 @@ val wearAudioModule =
                     },
                 canCapture = { !get<app.logdate.wear.sync.v2.removal.WatchRemovalLock>().removed() },
                 makeRoom = { get<app.logdate.wear.sync.v2.delivery.DeliveredAudioRelease>().releaseQuietly() },
+                remuxer = AdtsToM4aRemuxer,
             )
         }
         single<WearRecorder> { get<WearAudioRecordingManager>() }

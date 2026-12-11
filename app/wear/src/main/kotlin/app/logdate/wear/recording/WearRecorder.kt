@@ -6,8 +6,21 @@ import kotlin.time.Duration
 /** Why a recording could not start, so the screen can say what to do about it. */
 enum class RecordingStartFailure {
     MICROPHONE_PERMISSION_DENIED,
+
+    /** Too little room, or the recording's file couldn't be written. */
     NOT_ENOUGH_STORAGE,
-    RECORDER_UNAVAILABLE,
+
+    /** The platform gave the microphone to something else, such as a call. */
+    MICROPHONE_BUSY,
+
+    /** The platform refused the recording service because the app wasn't in front; nobody is looking. */
+    NOT_IN_FRONT,
+
+    /** The recording service accepted the start but never answered; it was shut down. */
+    NO_ANSWER,
+
+    /** The watch is being removed, so nothing new may be saved. */
+    WATCH_REMOVED,
 }
 
 /**

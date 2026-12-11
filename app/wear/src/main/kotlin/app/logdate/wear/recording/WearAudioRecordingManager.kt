@@ -1,10 +1,12 @@
 package app.logdate.wear.recording
 
 import app.logdate.client.media.audio.AudioRecordingTarget
+import app.logdate.client.media.audio.AudioRemuxer
 import app.logdate.client.media.audio.AudioStorage
 import app.logdate.client.media.audio.CrashSafeRecording
 import app.logdate.client.media.audio.RecordingServiceController
 import app.logdate.client.media.audio.RecordingServiceState
+import app.logdate.client.media.audio.RecordingStartProblem
 import app.logdate.client.media.device.AudioRouteRepository
 import app.logdate.wear.data.storage.StorageSpaceChecker
 import io.github.aakira.napier.Napier
@@ -52,6 +54,7 @@ class WearAudioRecordingManager(
     private val startTimeout: Duration = DEFAULT_START_TIMEOUT,
     private val canCapture: suspend () -> Boolean = { true },
     private val makeRoom: suspend () -> Unit = {},
+    private val remuxer: AudioRemuxer = AudioRemuxer { _, _ -> false },
 ) : WearRecorder {
     companion object {
         /** Longest recording. About 29 MB of AAC, under the phone's 31 MiB upload ceiling. */
@@ -108,7 +111,7 @@ class WearAudioRecordingManager(
         }
 
     private suspend fun startSessionLocked(): Boolean {
-        if (!canCapture()) return failStart(RecordingStartFailure.RECORDER_UNAVAILABLE)
+        if (!canCapture()) return failStart(RecordingStartFailure.WATCH_REMOVED)
         if (recordingStateFlow.value) {
             Napier.w("Attempted to start recording while already recording")
             return false
@@ -126,8 +129,9 @@ class WearAudioRecordingManager(
             try {
                 audioStorage.createRecordingTarget()
             } catch (e: Exception) {
+                // Its folder is in the app's own storage, which only a full or failing disk refuses.
                 Napier.e("Could not create a recording target", e)
-                return failStart(RecordingStartFailure.RECORDER_UNAVAILABLE)
+                return failStart(RecordingStartFailure.NOT_ENOUGH_STORAGE)
             }
 
         recordingTarget = target
@@ -135,11 +139,12 @@ class WearAudioRecordingManager(
         resetLiveState()
 
         val started = serviceController.start(target.path, audioRouteRepository.inputDevices.value.selectedDeviceId)
-        if (!started || awaitServiceStarted() == null) {
+        val failure = if (started) awaitServiceStarted() else RecordingStartFailure.NOT_IN_FRONT
+        if (failure != null) {
             serviceController.shutdown()
             deleteQuietly(target.path)
             recordingTarget = null
-            return failStart(RecordingStartFailure.RECORDER_UNAVAILABLE)
+            return failStart(failure)
         }
         recordingStateFlow.value = true
         observeService()
@@ -152,31 +157,26 @@ class WearAudioRecordingManager(
     }
 
     /**
-     * Waits for the service to report the recorder is running. Returns null when the service
-     * reports an error or never confirms within [startTimeout], which covers a foreground start
-     * the platform refused and a recorder that failed to prepare.
+     * Waits for the service to report the recorder is running, and returns why it isn't, or null once
+     * it is. A service that never answers within [startTimeout] is [RecordingStartFailure.NO_ANSWER].
      */
-    private suspend fun awaitServiceStarted(): RecordingServiceState? {
+    private suspend fun awaitServiceStarted(): RecordingStartFailure? {
         val state =
             withTimeoutOrNull(startTimeout) {
                 serviceController.serviceState
                     .filterNotNull()
                     .first { it.isRecording || it.failureMessage != null }
             }
-        return when {
-            state == null -> {
-                Napier.e("Recording service did not confirm a start within $startTimeout")
-                null
-            }
-
-            !state.isRecording -> {
-                Napier.e("Recording service failed to start: ${state.failureMessage}")
-                null
-            }
-
-            else -> {
-                state
-            }
+        if (state == null) {
+            Napier.e("Recording service did not confirm a start within $startTimeout")
+            return RecordingStartFailure.NO_ANSWER
+        }
+        if (state.isRecording) return null
+        Napier.e("Recording service failed to start: ${state.failureMessage}")
+        return when (state.startProblem) {
+            RecordingStartProblem.NOT_ALLOWED -> RecordingStartFailure.NOT_IN_FRONT
+            RecordingStartProblem.CANT_WRITE -> RecordingStartFailure.NOT_ENOUGH_STORAGE
+            RecordingStartProblem.MICROPHONE_BUSY, null -> RecordingStartFailure.MICROPHONE_BUSY
         }
     }
 
@@ -230,19 +230,27 @@ class WearAudioRecordingManager(
 
     private fun stopSessionLocked(): String? {
         if (!recordingStateFlow.value && externallyRecordedPath == null) {
-            Napier.w("Attempted to stop recording while not recording")
-            return null
+            // A service that went away mid-session leaves its target behind with whatever it wrote.
+            val orphan = recordingTarget?.path
+            if (orphan == null) {
+                Napier.w("Attempted to stop recording while not recording")
+                return null
+            }
+            serviceController.shutdown()
+            recordingTarget = null
+            return salvage(orphan)
         }
+        val target = recordingTarget?.path
         serviceStateJob?.cancel()
         serviceStateJob = null
         routeSyncJob?.cancel()
         routeSyncJob = null
 
         return try {
-            finalizeServiceRecording()
+            finalizeServiceRecording() ?: target?.let(::salvage)
         } catch (e: Exception) {
             Napier.e("Error finalizing the recording", e)
-            null
+            target?.let(::salvage)
         } finally {
             serviceController.shutdown()
             recordingStateFlow.value = false
@@ -302,6 +310,24 @@ class WearAudioRecordingManager(
                 Napier.e("Error stopping recording from a background request", e)
             }
         }
+    }
+
+    /**
+     * The recording a stop that failed still left at [path]: the m4a itself, or the raw audio wrapped
+     * into one. Null only when no audio was captured, which the screens treat as too short to save. Raw
+     * audio that can't be wrapped stays for startup recovery.
+     */
+    private fun salvage(path: String): String? {
+        val final = File(path)
+        if (final.isFile && final.length() > 0L) return path
+        val raw = CrashSafeRecording.inFlightFile(final)
+        if (!raw.isFile || raw.length() == 0L) {
+            deleteQuietly(path)
+            return null
+        }
+        if (remuxer.remuxToM4a(raw, final)) return path
+        Napier.e("The recording ${final.name} has no audio that can be wrapped; its raw file stays for startup recovery")
+        return null
     }
 
     private fun resetLiveState() {
