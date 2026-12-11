@@ -130,6 +130,12 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
+      - name: Install the Android Emulator
+        # Phone system images pull the emulator in as a dependency; the Wear OS image does not, and
+        # without it the managed device's setup fails with "Cannot query the value of this property".
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator
       - name: Record flows on the managed watch
         run: >-
           ./gradlew :app:wear:wearSmallRoundApi34DebugAndroidTest
