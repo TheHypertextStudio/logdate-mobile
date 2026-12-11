@@ -7,6 +7,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
@@ -23,6 +23,8 @@ import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
+import app.logdate.ui.theme.mediaScrim
+import app.logdate.ui.theme.onMediaScrim
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.delete_image
 import logdate.client.feature.editor.generated.resources.more_options
@@ -43,7 +45,11 @@ internal fun PhotoActionsMenu(
         FilledIconButton(
             onClick = { expanded = true },
             modifier = Modifier.testTag("photo_actions"),
-            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color.Black.copy(alpha = 0.6f), contentColor = Color.White),
+            colors =
+                IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.mediaScrim,
+                    contentColor = MaterialTheme.colorScheme.onMediaScrim,
+                ),
         ) {
             Icon(PlatformIcons.more(), stringResource(Res.string.more_options))
         }

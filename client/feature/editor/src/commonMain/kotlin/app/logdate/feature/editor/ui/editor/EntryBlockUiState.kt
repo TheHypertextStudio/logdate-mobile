@@ -101,6 +101,8 @@ data class CameraBlockUiState(
     val initialCaptureMode: CaptureMode = CaptureMode.PHOTO,
     /** Where the media was captured, as saved with the note: coordinates and, when known, the person's place. */
     val noteLocation: NoteLocation? = null,
+    /** How a captured photo is shown: framed like a print, or edge to edge with its caption over it. */
+    val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
 ) : MediaBlockUiState {
     override fun hasContent(): Boolean = uri != null
 
@@ -188,3 +190,20 @@ data class AudioBlockUiState(
     /** True only when the recording is finalized and ready to be persisted as a journal note. */
     fun isPersistable(): Boolean = captureState is AudioCaptureState.Ready
 }
+
+/** How a photo block is shown, chosen or taken; null for anything that isn't a photo. */
+internal val EntryBlockUiState.photoPresentation: PhotoPresentation?
+    get() =
+        when (this) {
+            is ImageBlockUiState -> presentation
+            is CameraBlockUiState -> presentation.takeIf { mediaType == CapturedMediaType.PHOTO }
+            else -> null
+        }
+
+/** This block shown in [presentation], when it is a photo. */
+internal fun EntryBlockUiState.withPhotoPresentation(presentation: PhotoPresentation): EntryBlockUiState =
+    when (this) {
+        is ImageBlockUiState -> copy(presentation = presentation)
+        is CameraBlockUiState -> copy(presentation = presentation)
+        else -> this
+    }

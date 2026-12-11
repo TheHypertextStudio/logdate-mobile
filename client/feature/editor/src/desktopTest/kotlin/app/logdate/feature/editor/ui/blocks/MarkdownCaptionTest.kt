@@ -44,7 +44,7 @@ class MarkdownCaptionTest {
     @Test
     fun `photo editing caption preserves editable source and applies parsed emphasis`() =
         captionEditor { caption, update ->
-            PhotoEditingControls(ImageBlockUiState(caption = caption)) { update(it.caption) }
+            PhotoEditingControls(ImageBlockUiState(caption = caption), { update(it.caption) })
         }
 
     @Test

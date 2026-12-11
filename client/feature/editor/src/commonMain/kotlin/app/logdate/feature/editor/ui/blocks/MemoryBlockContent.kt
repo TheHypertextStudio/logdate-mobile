@@ -38,6 +38,7 @@ import app.logdate.feature.editor.ui.editor.MediaBlockUiState
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.editor.VideoBlockUiState
 import app.logdate.feature.editor.ui.editor.delegate.PendingAudioResolver
+import app.logdate.feature.editor.ui.editor.photoPresentation
 import app.logdate.feature.editor.ui.handwriting.HandwritingCanvas
 import app.logdate.feature.editor.ui.image.ImageBlockPreview
 import app.logdate.feature.editor.ui.image.ImagePickerContent
@@ -52,6 +53,8 @@ import app.logdate.ui.common.MarkdownText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.theme.onMediaPaper
+import app.logdate.ui.theme.onMediaScrim
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.add_a_caption
 import logdate.client.feature.editor.generated.resources.ink_preview_description
@@ -152,7 +155,11 @@ internal fun MemoryBlockContent(
             value =
                 (block as? MediaBlockUiState)?.takeIf {
                     (it !is ImageBlockUiState || it.uri == null || it.presentation == PhotoPresentation.Framed) &&
-                        (it !is CameraBlockUiState || it.mediaType == CapturedMediaType.VIDEO)
+                        (
+                            it !is CameraBlockUiState ||
+                                it.mediaType == CapturedMediaType.VIDEO ||
+                                it.presentation == PhotoPresentation.Framed
+                        )
                 },
         ) { media ->
             MemoryCaptionField(media, onSelect, onUpdate, editRequest)
@@ -214,15 +221,17 @@ private fun MemoryCamera(
         if (capture.mediaType == CapturedMediaType.VIDEO && capture.uri != null) {
             EntryVideo(capture.uri)
         } else {
+            val framed = capture.presentation == PhotoPresentation.Framed
+            val inset by animateDpAsState(if (framed) 12.dp else 0.dp, label = "cameraFrameInset")
             Box(Modifier.fillMaxWidth()) {
                 ImageBlockPreview(
-                    ImageBlockUiState(id = capture.id, uri = capture.uri, caption = capture.caption),
-                    modifier = Modifier.fillMaxWidth(),
+                    ImageBlockUiState(id = capture.id, uri = capture.uri, caption = capture.caption, presentation = capture.presentation),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = inset),
                     wrapToImage = true,
                     onAspectRatioLoaded = { onPhotoAspectRatioLoaded(capture.id, it) },
                 )
                 Presence(
-                    visible = capture.caption.isNotBlank() || isSelected || editRequest > 0,
+                    visible = !framed && (capture.caption.isNotBlank() || isSelected || editRequest > 0),
                     modifier = Modifier.align(Alignment.BottomStart),
                     axis = PresenceAxis.None,
                 ) {
@@ -256,11 +265,9 @@ internal fun MemoryCaptionField(
     LaunchedEffect(editRequest) { if (editRequest > 0) focusRequester.requestFocus() }
     val color =
         if (overlay) {
-            Color.White
-        } else if (block is ImageBlockUiState &&
-            block.presentation == PhotoPresentation.Framed
-        ) {
-            Color.Black
+            MaterialTheme.colorScheme.onMediaScrim
+        } else if (block.photoPresentation == PhotoPresentation.Framed) {
+            MaterialTheme.colorScheme.onMediaPaper
         } else {
             MaterialTheme.colorScheme.onSurface
         }

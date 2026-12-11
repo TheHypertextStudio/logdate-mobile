@@ -338,6 +338,16 @@ Background work that rewrites an ever-growing file freezes the app: sync diagnos
 - Register each store that persists a collection in `config/persistence/bounded-stores.txt` with
   its bound. `scripts/check_persistence_budgets.py` fails CI on unregistered or stale entries.
 
+## Visual media contract
+
+Every photo and video has exactly two modes, and no others: **Framed** (a print: paper borders the
+picture and the caption sits on the paper under it) and **Edge to edge** (the picture fills the frame
+and the caption is laid over its bottom edge on a shade). Never put an edge-to-edge caption below the
+media, and never invent a third layout such as a card with a caption row. Draw editor media through
+`MediaFrame` (`client/feature/editor/.../ui/common/MediaFrame.kt`), whose `MediaFrameTest` checks
+both modes, and take its colors from the theme's `mediaPaper`, `onMediaPaper`, `mediaScrim` and
+`onMediaScrim` tokens.
+
 ## Settings UI contract
 
 Before changing settings UI, read [Settings UI composition](docs/reference/standards/settings-ui.md)

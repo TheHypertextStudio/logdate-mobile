@@ -47,6 +47,8 @@ import app.logdate.feature.editor.ui.editor.HandwritingBlockUiState
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.editor.VideoBlockUiState
+import app.logdate.feature.editor.ui.editor.photoPresentation
+import app.logdate.feature.editor.ui.editor.withPhotoPresentation
 import app.logdate.feature.editor.ui.editorFocusPadding
 import app.logdate.feature.editor.ui.handwriting.handwritingSharedElement
 import app.logdate.feature.editor.ui.layout.EditorBlockCornerRadius
@@ -60,6 +62,10 @@ import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
+import app.logdate.ui.theme.mediaPaper
+import app.logdate.ui.theme.mediaScrim
+import app.logdate.ui.theme.onMediaPaper
+import app.logdate.ui.theme.onMediaScrim
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.entry_page_focus_block
 import logdate.client.feature.editor.generated.resources.ink_add
@@ -98,12 +104,12 @@ internal fun MemoryBlockSurface(
     LaunchedEffect(recordingActive) {
         if (recordingActive) menuOpen = false
     }
-    val framed = block is ImageBlockUiState && block.presentation == PhotoPresentation.Framed && !expanded
+    val framed = block.photoPresentation == PhotoPresentation.Framed && !expanded
     val progress = if (LocalBlockFocusId.current == block.id) LocalBlockFocusProgress.current ?: focusTransitionProgress else 0f
     val sharedPaper = customPresentation && block is HandwritingBlockUiState && !retainedSurface
     val surfaceColor by animateColorAsState(
         if (framed) {
-            Color.White
+            MaterialTheme.colorScheme.mediaPaper
         } else if (isSelected && !expanded) {
             MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
@@ -131,7 +137,7 @@ internal fun MemoryBlockSurface(
             } else {
                 surfaceColor
             },
-        contentColor = if (framed) Color.Black else MaterialTheme.colorScheme.onSurface,
+        contentColor = if (framed) MaterialTheme.colorScheme.onMediaPaper else MaterialTheme.colorScheme.onSurface,
     ) {
         Box {
             val contentInsets =
@@ -163,7 +169,7 @@ internal fun MemoryBlockSurface(
                             }
                         }
 
-                        is ImageBlockUiState -> {
+                        is ImageBlockUiState, is CameraBlockUiState -> {
                             Modifier.padding(top = photoTopInset)
                         }
 
@@ -213,6 +219,7 @@ internal fun MemoryBlockSurface(
                     }
                     Box {
                         val overMedia = block is ImageBlockUiState || block is VideoBlockUiState || block is CameraBlockUiState
+                        val colorScheme = MaterialTheme.colorScheme
                         IconButton(
                             onClick = {
                                 if (!showFocusAction) onSelect()
@@ -221,8 +228,8 @@ internal fun MemoryBlockSurface(
                             modifier = Modifier.testTag("block_menu_${block.id}"),
                             colors =
                                 IconButtonDefaults.iconButtonColors(
-                                    containerColor = if (overMedia) Color.Black.copy(alpha = 0.45f) else Color.Transparent,
-                                    contentColor = if (overMedia) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    containerColor = if (overMedia) colorScheme.mediaScrim else Color.Transparent,
+                                    contentColor = if (overMedia) colorScheme.onMediaScrim else colorScheme.onSurfaceVariant,
                                 ),
                         ) {
                             Icon(PlatformIcons.more(), stringResource(Res.string.more_options))
@@ -232,7 +239,8 @@ internal fun MemoryBlockSurface(
                                 menuOpen = false
                                 onEdit()
                             })
-                            if (block is ImageBlockUiState) {
+                            val photoPresentation = block.photoPresentation
+                            if (photoPresentation != null) {
                                 PhotoPresentation.entries.forEach { presentation ->
                                     DropdownMenuItem(
                                         text = {
@@ -249,12 +257,12 @@ internal fun MemoryBlockSurface(
                                             )
                                         },
                                         trailingIcon = {
-                                            Presence(visible = block.presentation == presentation, axis = PresenceAxis.None) {
+                                            Presence(visible = photoPresentation == presentation, axis = PresenceAxis.None) {
                                                 Icon(PlatformIcons.check(), null)
                                             }
                                         },
                                         onClick = {
-                                            onUpdate(block.copy(presentation = presentation))
+                                            onUpdate(block.withPhotoPresentation(presentation))
                                             menuOpen = false
                                         },
                                     )

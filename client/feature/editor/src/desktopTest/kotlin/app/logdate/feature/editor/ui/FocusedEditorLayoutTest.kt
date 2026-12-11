@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
+import app.logdate.feature.editor.ui.common.MediaFrameDefaults
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.image.ImageBlockEditor
@@ -53,12 +54,12 @@ class FocusedEditorLayoutTest {
         }
 
     @Test
-    fun `photo caption has its own space in a short wide editor`() =
+    fun `framed caption has its own space in a short wide editor`() =
         runDesktopComposeUiTest(width = 1280, height = 320) {
             setContent {
                 MaterialTheme {
                     ImageBlockEditor(
-                        ImageBlockUiState(uri = "sample", caption = "Our campsite"),
+                        ImageBlockUiState(uri = "sample", caption = "Our campsite", presentation = PhotoPresentation.Framed),
                         onBlockUpdated = {},
                         onDeleteRequested = {},
                         previewImagePainter = ColorPainter(Color.Green),
@@ -67,7 +68,7 @@ class FocusedEditorLayoutTest {
             }
             val photo = onNodeWithContentDescription("Our campsite").getBoundsInRoot()
             val caption = onNodeWithText("Our campsite").getBoundsInRoot()
-            assertTrue(caption.left >= photo.right || caption.top >= photo.bottom, "Caption overlays the photo")
+            assertTrue(caption.top >= photo.bottom, "A framed caption sits under the photo")
             assertTrue(caption.bottom <= 320.dp, "Caption is behind the keyboard")
         }
 
@@ -163,7 +164,7 @@ class FocusedEditorLayoutTest {
         }
 
     @Test
-    fun `expanded photo and caption stay together on wide screens`() =
+    fun `edge to edge caption lies over the bottom of the photo on wide screens`() =
         runDesktopComposeUiTest(width = 1280, height = 800) {
             setContent {
                 MaterialTheme {
@@ -179,8 +180,9 @@ class FocusedEditorLayoutTest {
             val caption = onNodeWithText("Our campsite").getBoundsInRoot()
             assertTrue((photo.right - photo.left) <= 640.dp)
             assertTrue((caption.right - caption.left) <= (photo.right - photo.left))
-            assertTrue(caption.top >= photo.bottom && caption.top - photo.bottom <= 24.dp)
-            assertTrue(caption.left >= photo.left && caption.left - photo.left <= 16.dp)
+            assertTrue(caption.top >= photo.top && caption.bottom <= photo.bottom, "caption $caption must lie on the photo $photo")
+            assertTrue(photo.bottom - caption.bottom <= 32.dp, "caption $caption must sit at the bottom of the photo $photo")
+            assertTrue(caption.left >= photo.left && caption.left - photo.left <= 24.dp)
         }
 
     @Test
@@ -196,12 +198,12 @@ class FocusedEditorLayoutTest {
                     )
                 }
             }
-            val surface = onNodeWithTag("photo_surface").getBoundsInRoot()
+            val surface = onNodeWithTag(MediaFrameDefaults.FRAMED_TAG).getBoundsInRoot()
             val photo = onNodeWithContentDescription("Our campsite").getBoundsInRoot()
             val caption = onNodeWithText("Our campsite").getBoundsInRoot()
             assertTrue(caption.top >= photo.bottom)
             assertTrue(caption.bottom <= surface.bottom)
             assertTrue(caption.left >= surface.left && caption.right <= surface.right)
-            assertTrue(surface.bottom - caption.bottom <= 16.dp)
+            assertTrue(surface.bottom - caption.bottom <= 72.dp)
         }
 }

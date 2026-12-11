@@ -381,6 +381,7 @@ internal fun getEditorDraftFingerprint(state: EditorState): String =
                         appendFingerprintField(block.caption)
                         appendFingerprintField(block.mediaType)
                         appendFingerprintField(block.durationMs)
+                        appendFingerprintField(block.presentation)
                     }
                 }
             }

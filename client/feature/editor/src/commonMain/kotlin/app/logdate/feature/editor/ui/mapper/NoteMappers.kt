@@ -140,6 +140,7 @@ fun EntryBlockUiState.toJournalNote(): JournalNote? {
                         lastUpdated = now,
                         mediaRef = mediaRef,
                         caption = caption,
+                        presentation = presentation,
                         timeZoneId = timeZoneId,
                         location = noteLocation,
                     )
