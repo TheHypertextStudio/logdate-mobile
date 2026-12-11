@@ -73,7 +73,7 @@ class WearBootstrapGraphTest {
                 val startup = WearStartup(backgroundScope, {}, { restoreWearRemoval(graph.koin) }, {}, {})
                 startup.start()
                 runCurrent()
-                assertIs<WearStartupState.Failed>(startup.state.value)
+                assertIs<WearStartupState.Loading>(startup.state.value)
                 assertEquals(1, removalDependencies)
             } finally {
                 graph.close()
@@ -118,7 +118,7 @@ class WearBootstrapGraphTest {
                 val startup = WearStartup(backgroundScope, {}, { restoreWearRemoval(graph.koin) }, {}, { observing = true })
                 startup.start()
                 runCurrent()
-                assertIs<WearStartupState.Failed>(startup.state.value)
+                assertIs<WearStartupState.Loading>(startup.state.value)
                 assertEquals(false, observing)
             } finally {
                 graph.close()
@@ -149,7 +149,7 @@ class WearBootstrapGraphTest {
                     val startup = WearStartup(backgroundScope, {}, { restoreWearRemoval(graph.koin) }, {}, {})
                     startup.start()
                     runCurrent()
-                    assertIs<WearStartupState.Failed>(startup.state.value)
+                    assertIs<WearStartupState.Loading>(startup.state.value)
                     assertEquals(1, attempts)
                 } finally {
                     graph.close()

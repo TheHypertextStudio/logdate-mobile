@@ -6,10 +6,18 @@ import app.logdate.wear.LogDateWearApplication
 internal fun Context.isWearStartupReady(): Boolean =
     (applicationContext as? LogDateWearApplication)?.startup?.state?.value is WearStartupState.Ready
 
-internal suspend fun Context.awaitWearStartup(): Boolean = (applicationContext as? LogDateWearApplication)?.startup?.awaitReady() ?: false
+/**
+ * Waits for startup, for at most [BACKGROUND_STARTUP_WAIT_MS]. Startup keeps retrying on its own, so
+ * background work that can't wait that long returns and asks to run again later.
+ */
+internal suspend fun Context.awaitWearStartup(): Boolean = awaitWearStartupWithin(BACKGROUND_STARTUP_WAIT_MS)
 
-internal suspend fun Context.awaitWearStartupWithin(timeoutMs: Long): Boolean =
-    kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { awaitWearStartup() } == true
+internal suspend fun Context.awaitWearStartupWithin(timeoutMs: Long): Boolean {
+    val startup = (applicationContext as? LogDateWearApplication)?.startup ?: return false
+    return kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { startup.awaitReady() } == true
+}
+
+private const val BACKGROUND_STARTUP_WAIT_MS = 30_000L
 
 /** Bounds remote-command readiness so a timed-out handoff cannot start playback much later. */
 internal suspend fun Context.resolveWearServiceKoin(readinessTimeoutMs: Long = 1_000L): org.koin.core.Koin? {
