@@ -47,6 +47,16 @@ interface KeyValueStorage {
         values: Map<String, String?>,
     ): Boolean = throw UnsupportedOperationException("Atomic conditional string updates are unavailable")
 
+    /**
+     * Every entry whose key starts with one of [prefixes], any value type written as text. Used to
+     * move records out of this storage; implementations that cannot enumerate keys must refuse.
+     */
+    suspend fun entriesWithPrefixesOrThrow(prefixes: Set<String>): Map<String, String> =
+        throw UnsupportedOperationException("Key enumeration is unavailable")
+
+    /** Removes [keys] of any value type in one save, or throws and removes none. */
+    suspend fun removeAllOrThrow(keys: Set<String>): Unit = throw UnsupportedOperationException("Batch removal is unavailable")
+
     /** Read a safety decision without converting storage failure into a default. */
     suspend fun getBooleanOrThrow(
         key: String,

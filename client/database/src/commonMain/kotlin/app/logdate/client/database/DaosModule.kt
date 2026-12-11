@@ -49,4 +49,5 @@ val daosModule: Module =
         single { get<LogDateDatabase>().personLinkDao() }
         single { get<LogDateDatabase>().personResolutionDecisionDao() }
         single { get<LogDateDatabase>().placeResolutionCacheDao() }
+        single { get<LogDateDatabase>().syncRecordDao() }
     }

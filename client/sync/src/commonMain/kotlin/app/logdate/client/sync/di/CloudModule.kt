@@ -106,6 +106,7 @@ private fun Scope.historyDeviceId(): () -> String? {
  */
 val spaceSyncModule =
     module {
+        includes(syncRecordStorageModule)
         single<SpaceKind<*>>(named("journalSpaceKind")) {
             journalSpaceKind(
                 journals = get<JournalRepository>() as SyncableJournalRepository,
@@ -169,7 +170,7 @@ val spaceSyncModule =
             val config = get<LogDateConfigRepository>()
             HttpSpaceMigrationApi(get<io.ktor.client.HttpClient>()) { config.apiBaseUrl.first() }
         }
-        single<SpaceMigrationCheckpoints> { KeyValueSpaceMigrationCheckpoints(get()) }
+        single<SpaceMigrationCheckpoints> { KeyValueSpaceMigrationCheckpoints(get(SyncRecords)) }
         single {
             val flags = get<FeatureFlagStore>()
             val config = get<LogDateConfigRepository>()
@@ -318,7 +319,7 @@ val cloudModule =
         single { SpaceMediaDataSource(get(), get(), spaceLocation(get(), get<SpaceSyncDependencies>().accountDid), intents = get()) }
         single {
             val sessions = get<SessionStorage>()
-            app.logdate.client.sync.metadata.MediaUploadIntentStore(get()) {
+            app.logdate.client.sync.metadata.MediaUploadIntentStore(get(SyncRecords)) {
                 val bound = sessions.getOriginBoundSession()
                 app.logdate.client.sync.metadata
                     .UploadScope(bound?.session?.accountId.orEmpty(), bound?.origin.orEmpty())
