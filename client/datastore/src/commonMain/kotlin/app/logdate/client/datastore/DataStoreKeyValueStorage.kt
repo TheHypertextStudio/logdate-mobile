@@ -60,6 +60,25 @@ class DataStoreKeyValueStorage(
         return matched
     }
 
+    override suspend fun entriesWithPrefixesOrThrow(prefixes: Set<String>): Map<String, String> =
+        dataStore.data
+            .first()
+            .asMap()
+            .entries
+            .filter { (key, _) -> prefixes.any { key.name.startsWith(it) } }
+            .associate { (key, value) -> key.name to value.toString() }
+
+    override suspend fun removeAllOrThrow(keys: Set<String>) {
+        if (keys.isEmpty()) return
+        dataStore.edit { preferences ->
+            preferences
+                .asMap()
+                .keys
+                .filter { it.name in keys }
+                .forEach { preferences.remove(it) }
+        }
+    }
+
     override suspend fun getStringOrThrow(key: String): String? = dataStore.data.first()[stringPreferencesKey(key)]
 
     override suspend fun getBooleanOrThrow(

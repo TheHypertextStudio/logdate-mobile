@@ -64,9 +64,15 @@ internal object NativeArchive3SourceCensus {
             }
         }
 
-    // Source columns were reviewed against the exported Room 63 schema before claiming complete scope.
+    // Source columns were reviewed against the exported Room 64 schema before claiming complete scope.
     // NativeArchive3SourceCensusTest fails when a newer schema is exported, so each schema change is reviewed here.
-    internal const val REVIEWED_ROOM_IDENTITY = "5440244b79ef6d001d1c3d76890d98ee"
+    internal const val REVIEWED_ROOM_IDENTITY = "57374db83e7f35a0a3d6719dbd61109c"
+    private const val SYNC_RECORDS_IMPORT_MARKER = "sync_records_imported_from_preferences_v1"
+    private val ignorablePreference =
+        Regex(
+            "sync_(first_enqueue_done_|inflight_|last_error_|legacy_audit_v1_|local_backfill_v[12]_|media_ref_|resume_build_v1_|retry_|route_v1_|association_backfill_v1_).*",
+        )
+    private val ignorableSyncRecord = Regex("sync_(inflight_|media_ref_|retry_).*")
     private val represented =
         setOf(
             "journals",
@@ -102,6 +108,8 @@ internal object NativeArchive3SourceCensus {
             // Rebuilt from each transcript document, which travels on its note.
             "transcription_segments",
             "place_resolution_cache",
+            // Sync bookkeeping; rows the transfer cannot leave behind are checked by unsupportedSyncRecords.
+            "sync_records",
         )
 
     fun unsupportedPopulatedTables(rows: Map<String, Long>): Set<String> =
@@ -127,6 +135,7 @@ internal object NativeArchive3SourceCensus {
             }
         }
         val unsupported = unsupportedPopulatedTables(rows).toMutableSet()
+        if ((rows["sync_records"] ?: 0) > 0 && hasUnsupportedSyncRecords(database)) unsupported += "sync_records"
         unsupported += deletedSourceRows(database)
         unsupported += unrepresentedNoteFields(database)
         unsupported += unrepresentedLocationFields(database)
@@ -295,6 +304,19 @@ internal object NativeArchive3SourceCensus {
                 """.trimIndent(),
             ).use { it.moveToFirst() }
 
+    /**
+     * Sync records moved here from preferences in Room 64. The same keys stay ignorable as when
+     * [unsupportedPreferences] saw them; any other record still blocks a complete transfer.
+     */
+    fun isIgnorableSyncRecord(key: String): Boolean = key == SYNC_RECORDS_IMPORT_MARKER || key.matches(ignorableSyncRecord)
+
+    private fun hasUnsupportedSyncRecords(database: SupportSQLiteDatabase): Boolean =
+        database.query("SELECT record_key FROM sync_records").use { keys ->
+            var found = false
+            while (!found && keys.moveToNext()) found = !isIgnorableSyncRecord(keys.getString(0))
+            found
+        }
+
     fun reviewedRoomIdentity(identity: String?): Boolean = identity == REVIEWED_ROOM_IDENTITY
 
     fun legacyJournalLinksCovered(database: SupportSQLiteDatabase): Boolean =
@@ -330,11 +352,7 @@ internal object NativeArchive3SourceCensus {
             name !in profilePreferences &&
                 name !in operational &&
                 !name.startsWith("editor_drafts") &&
-                !name.matches(
-                    Regex(
-                        "sync_(first_enqueue_done_|inflight_|last_error_|legacy_audit_v1_|local_backfill_v[12]_|media_ref_|resume_build_v1_|retry_|route_v1_|association_backfill_v1_).*",
-                    ),
-                )
+                !name.matches(ignorablePreference)
         }
     }
 }

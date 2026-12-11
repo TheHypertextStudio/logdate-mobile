@@ -479,7 +479,8 @@ class NativeArchive3SourceCensusTest {
 
     @Test
     fun `unreviewed source schema cannot claim a complete archive`() {
-        assertEquals(true, NativeArchive3SourceCensus.reviewedRoomIdentity("5440244b79ef6d001d1c3d76890d98ee"))
+        assertEquals(true, NativeArchive3SourceCensus.reviewedRoomIdentity("57374db83e7f35a0a3d6719dbd61109c"))
+        assertEquals(false, NativeArchive3SourceCensus.reviewedRoomIdentity("5440244b79ef6d001d1c3d76890d98ee"))
         assertEquals(false, NativeArchive3SourceCensus.reviewedRoomIdentity("d8b23ded9a1a82c49e39b8df9ef25e35"))
         assertEquals(false, NativeArchive3SourceCensus.reviewedRoomIdentity("a future schema"))
     }
@@ -498,6 +499,23 @@ class NativeArchive3SourceCensusTest {
                 .getValue("identityHash")
                 .jsonPrimitive.content
         assertEquals(identity, NativeArchive3SourceCensus.REVIEWED_ROOM_IDENTITY, "Review ${newest.name} in NativeArchive3SourceCensus")
+    }
+
+    @Test
+    fun `sync records block transfer exactly as they did in preferences`() {
+        assertEquals(emptySet(), NativeArchive3SourceCensus.unsupportedPopulatedTables(mapOf("journals" to 1L, "sync_records" to 40L)))
+        listOf(
+            "sync_media_ref_v2_5:owner18:https://a.example:photo",
+            "sync_retry_NOTE_n1",
+            "sync_inflight_NOTE_n1",
+            "sync_records_imported_from_preferences_v1",
+        ).forEach { assertTrue(NativeArchive3SourceCensus.isIgnorableSyncRecord(it), it) }
+        listOf(
+            "media_upload_intent_v1_scope:content:hash",
+            "media_receipt_required_v1_photo",
+            "space_migration_v1_5:owner:1:x",
+            "space_migration_media_v1_5:owner:1:x:photo",
+        ).forEach { assertFalse(NativeArchive3SourceCensus.isIgnorableSyncRecord(it), it) }
     }
 
     @Test

@@ -61,6 +61,17 @@ internal class InMemoryKeyValueStorage : KeyValueStorage {
         values.remove(key)
     }
 
+    /** Makes [removeAllOrThrow] fail, as a save that never reaches disk would. */
+    var failBatchRemoval = false
+
+    override suspend fun entriesWithPrefixesOrThrow(prefixes: Set<String>): Map<String, String> =
+        values.filterKeys { key -> prefixes.any { key.startsWith(it) } }
+
+    override suspend fun removeAllOrThrow(keys: Set<String>) {
+        check(!failBatchRemoval) { "Batch removal failed" }
+        values -= keys
+    }
+
     override suspend fun contains(key: String): Boolean = values.containsKey(key)
 
     override suspend fun clear() {

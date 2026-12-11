@@ -331,7 +331,9 @@ Background work that rewrites an ever-growing file freezes the app: sync diagnos
 - Bound every persisted history, log, queue, or cache by count and by bytes, and trim the oldest.
 - Encode a bounded store once per change; never re-encode it in a loop to find a size that fits.
 - Keep records that scale with the library (one per entry, photo, place, or upload) in Room, not in
-  the shared preferences DataStore. DataStore copies and rewrites the whole file on every edit, and
+  the shared preferences DataStore. Small per-item sync values can use `SyncRecordStorage` (the
+  `SyncRecords` Koin qualifier); add their key prefix to its `LEGACY_PREFIXES` if older builds wrote
+  them to preferences. DataStore copies and rewrites the whole file on every edit, and
   `PreferenceBudget` logs a `StorageBudget` warning past 1,000 keys or a 64 KiB value.
 - Register each store that persists a collection in `config/persistence/bounded-stores.txt` with
   its bound. `scripts/check_persistence_budgets.py` fails CI on unregistered or stale entries.

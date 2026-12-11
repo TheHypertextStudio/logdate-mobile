@@ -82,6 +82,7 @@ class ExportCoverageTest {
             "media_images" to bookkeeping("Legacy media table; nothing reads it."),
             "sync_cursors" to bookkeeping("Sync progress markers."),
             "pending_uploads" to bookkeeping("Sync upload queue."),
+            "sync_records" to bookkeeping("Where media was uploaded, upload intents, retry timing and journal-move checkpoints."),
             "sync_download_inbox" to bookkeeping("Encrypted remote work awaiting application; not local journal content."),
             "sync_download_checkpoints" to bookkeeping("Account-scoped download cursors and replay progress."),
             "peer_delivery" to bookkeeping("Where each record stands between the phone and the watch."),

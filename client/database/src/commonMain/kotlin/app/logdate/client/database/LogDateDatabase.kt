@@ -58,6 +58,7 @@ import app.logdate.client.database.dao.sync.DownloadInboxDao
 import app.logdate.client.database.dao.sync.PeerDeliveryDao
 import app.logdate.client.database.dao.sync.SpaceRecordStateDao
 import app.logdate.client.database.dao.sync.SyncMetadataDao
+import app.logdate.client.database.dao.sync.SyncRecordDao
 import app.logdate.client.database.entities.AudioNoteEntity
 import app.logdate.client.database.entities.AudioTagEntity
 import app.logdate.client.database.entities.EventEntity
@@ -107,6 +108,7 @@ import app.logdate.client.database.entities.sync.PeerDeliveryEntity
 import app.logdate.client.database.entities.sync.PendingUploadEntity
 import app.logdate.client.database.entities.sync.SpaceRecordStateEntity
 import app.logdate.client.database.entities.sync.SyncCursorEntity
+import app.logdate.client.database.entities.sync.SyncRecordEntity
 import app.logdate.client.database.migrations.MIGRATION_10_11
 import app.logdate.client.database.migrations.MIGRATION_11_12
 import app.logdate.client.database.migrations.MIGRATION_12_13
@@ -165,6 +167,7 @@ import app.logdate.client.database.migrations.MIGRATION_5_6
 import app.logdate.client.database.migrations.MIGRATION_60_61
 import app.logdate.client.database.migrations.MIGRATION_61_62
 import app.logdate.client.database.migrations.MIGRATION_62_63
+import app.logdate.client.database.migrations.MIGRATION_63_64
 import app.logdate.client.database.migrations.MIGRATION_6_7
 import app.logdate.client.database.migrations.MIGRATION_7_8
 import app.logdate.client.database.migrations.MIGRATION_8_9
@@ -241,6 +244,7 @@ import kotlinx.coroutines.CoroutineDispatcher
         // Moments marked on the watch
         MarkedMomentEntity::class,
         PlaceResolutionCacheEntity::class,
+        SyncRecordEntity::class,
     ],
     version = DATABASE_VERSION,
     exportSchema = true,
@@ -342,13 +346,15 @@ abstract class LogDateDatabase : RoomDatabase() {
     abstract fun personResolutionDecisionDao(): PersonResolutionDecisionDao
 
     abstract fun placeResolutionCacheDao(): PlaceResolutionCacheDao
+
+    abstract fun syncRecordDao(): SyncRecordDao
 }
 
 /**
  * The name of the [LogDateDatabase] file.
  */
 internal const val DATABASE_NAME = "logdate"
-internal const val DATABASE_VERSION = 63
+internal const val DATABASE_VERSION = 64
 
 internal expect val roomDatabaseDispatcher: CoroutineDispatcher
 
@@ -468,4 +474,5 @@ private val DATABASE_MIGRATIONS =
         MIGRATION_60_61,
         MIGRATION_61_62,
         MIGRATION_62_63,
+        MIGRATION_63_64,
     )

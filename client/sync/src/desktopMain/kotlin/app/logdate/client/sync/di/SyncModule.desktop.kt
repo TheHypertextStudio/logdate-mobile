@@ -38,7 +38,7 @@ import org.koin.dsl.module
  */
 actual val syncModule: Module =
     module {
-        includes(diagnosticsModule)
+        includes(diagnosticsModule, syncRecordStorageModule)
         single<IdentityRecoveryNeededStore> { KeyValueIdentityRecoveryNeededStore(get()) }
         single<UnreadableCloudRecordStore> { KeyValueUnreadableCloudRecordStore(get()) }
         single { RecoverIdentityUseCase(get(), get(), get(), get(), get(), get(), get(), get()) }
@@ -46,12 +46,12 @@ actual val syncModule: Module =
         single<SyncConflictStore> { KeyValueSyncConflictStore(get()) }
         single<MediaSyncRefStore> {
             val configRepository = get<LogDateConfigRepository>()
-            KeyValueMediaSyncRefStore(get(), currentOrigin = {
+            KeyValueMediaSyncRefStore(get(SyncRecords), currentOrigin = {
                 configRepository.getCurrentBackendUrl()
             }, currentOwnerId = { get<app.logdate.client.datastore.SessionStorage>().getSession()?.accountId.orEmpty() })
         }
         single<SyncDeadLetterStore> { KeyValueSyncDeadLetterStore(get()) }
-        single<SyncRetryScheduleStore> { KeyValueSyncRetryScheduleStore(get()) }
+        single<SyncRetryScheduleStore> { KeyValueSyncRetryScheduleStore(get(SyncRecords)) }
         single<SyncTransactionManager> {
             RoomSyncTransactionManager(get<LogDateDatabase>())
         }
