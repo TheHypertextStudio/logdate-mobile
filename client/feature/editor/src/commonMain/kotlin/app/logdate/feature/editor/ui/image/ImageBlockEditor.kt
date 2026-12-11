@@ -1,13 +1,10 @@
 package app.logdate.feature.editor.ui.image
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,12 +13,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.common.DeleteMediaButton
-import app.logdate.feature.editor.ui.common.MediaOverlayCaptionArea
+import app.logdate.feature.editor.ui.common.MediaFrame
+import app.logdate.feature.editor.ui.common.OverlayCaptionField
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.MarkdownText
@@ -71,58 +68,51 @@ fun ImageBlockEditor(
                 if (editing) {
                     PhotoEditorLayout(
                         aspectRatio = aspectRatio,
-                        framed = image.presentation == PhotoPresentation.Framed,
+                        presentation = image.presentation,
                         modifier = modifier,
                         preview = {
-                            Box(Modifier.fillMaxSize()) {
-                                ImageBlockPreview(
-                                    image,
-                                    previewImagePainter,
-                                    ContentScale.Fit,
-                                    Modifier.fillMaxSize(),
-                                    onAspectRatioLoaded = { photoRatio = it },
-                                )
-                                PhotoActionsMenu(image, onBlockUpdated, onDeleteRequested, Modifier.align(Alignment.TopEnd))
-                            }
+                            ImageBlockPreview(
+                                image,
+                                previewImagePainter,
+                                ContentScale.Fit,
+                                Modifier.fillMaxSize(),
+                                onAspectRatioLoaded = { photoRatio = it },
+                            )
+                            PhotoActionsMenu(image, onBlockUpdated, onDeleteRequested, Modifier.align(Alignment.TopEnd))
                         },
-                        editor = { PhotoEditingControls(image, onBlockUpdated) },
+                        editor = { color -> PhotoEditingControls(image, onBlockUpdated, captionColor = color) },
                     )
                 } else {
                     Box(modifier = modifier.fillMaxWidth()) {
-                        ContentSwap(targetState = image, contentKey = { it.presentation == PhotoPresentation.Framed }) { shown ->
-                            if (shown.presentation == PhotoPresentation.Framed) {
-                                Column(Modifier.fillMaxWidth().background(Color.White).padding(12.dp)) {
-                                    ImageBlockPreview(
-                                        shown,
-                                        previewImagePainter,
-                                        ContentScale.Fit,
-                                        Modifier.fillMaxWidth(),
-                                        wrapToImage = true,
-                                    )
-                                    Presence(value = shown.caption.takeIf { it.isNotBlank() }) { caption ->
-                                        MarkdownText(
-                                            caption,
-                                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.Black),
-                                            modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
-                                        )
+                        MediaFrame(
+                            presentation = image.presentation,
+                            aspectRatio = aspectRatio,
+                            captionSpace = 0.dp,
+                            modifier = Modifier.fillMaxWidth(),
+                            caption = { color ->
+                                ContentSwap(targetState = image.presentation) { mode ->
+                                    when (mode) {
+                                        // A print shows its caption only once there is one.
+                                        PhotoPresentation.Framed -> {
+                                            Presence(value = image.caption.takeIf { it.isNotBlank() }) { caption ->
+                                                MarkdownText(caption, textStyle = MaterialTheme.typography.bodyLarge.copy(color = color))
+                                            }
+                                        }
+
+                                        PhotoPresentation.EdgeToEdge -> {
+                                            OverlayCaptionField(image.caption, { onBlockUpdated(image.copy(caption = it)) }, color = color)
+                                        }
                                     }
                                 }
-                            } else {
-                                Box(Modifier.fillMaxWidth()) {
-                                    ImageBlockPreview(
-                                        shown,
-                                        previewImagePainter,
-                                        ContentScale.Fit,
-                                        Modifier.fillMaxWidth(),
-                                        wrapToImage = true,
-                                    )
-                                    MediaOverlayCaptionArea(
-                                        caption = shown.caption,
-                                        onCaptionChanged = { onBlockUpdated(shown.copy(caption = it)) },
-                                        modifier = Modifier.align(Alignment.BottomStart),
-                                    )
-                                }
-                            }
+                            },
+                        ) {
+                            ImageBlockPreview(
+                                image,
+                                previewImagePainter,
+                                ContentScale.Fit,
+                                Modifier.fillMaxSize(),
+                                onAspectRatioLoaded = { photoRatio = it },
+                            )
                         }
                         DeleteMediaButton(
                             onClick = onDeleteRequested,

@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.feature.editor.ui.text.rememberInlineMarkdownVisualTransformation
-import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.editor.generated.resources.Res
@@ -33,9 +32,9 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PhotoEditingControls(
     block: ImageBlockUiState,
     onBlockUpdated: (ImageBlockUiState) -> Unit,
+    captionColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     val colors = MaterialTheme.colorScheme
-    val captionColor = if (block.presentation == PhotoPresentation.Framed) Color.Black else colors.onSurface
     val captionStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 26.sp)
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()),

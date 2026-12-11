@@ -23,6 +23,8 @@ import app.logdate.feature.editor.ui.text.rememberInlineMarkdownVisualTransforma
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
+import app.logdate.ui.theme.mediaScrim
+import app.logdate.ui.theme.onMediaScrim
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.add_a_caption
 import logdate.client.ui.generated.resources.common_delete
@@ -59,6 +61,7 @@ fun OverlayCaptionField(
     caption: String,
     onCaptionChanged: (String) -> Unit,
     modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onMediaScrim,
 ) {
     // Value-based on purpose: the caption belongs to the editor's block state and returns through
     // the update callback, so a TextFieldState here would need two-way syncing that can drop
@@ -69,13 +72,13 @@ fun OverlayCaptionField(
         value = caption,
         visualTransformation = rememberInlineMarkdownVisualTransformation(),
         onValueChange = onCaptionChanged,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
-        cursorBrush = SolidColor(Color.White),
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = color),
+        cursorBrush = SolidColor(color),
         decorationBox = { inner ->
             Presence(visible = caption.isEmpty(), axis = PresenceAxis.None) {
                 Text(
                     stringResource(Res.string.add_a_caption),
-                    color = Color.White.copy(alpha = 0.5f),
+                    color = color.copy(alpha = 0.6f),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
@@ -103,7 +106,7 @@ fun MediaOverlayCaptionArea(
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)),
+                        colors = listOf(Color.Transparent, MaterialTheme.colorScheme.mediaScrim),
                     ),
                 ).padding(horizontal = 16.dp, vertical = 12.dp),
     ) {

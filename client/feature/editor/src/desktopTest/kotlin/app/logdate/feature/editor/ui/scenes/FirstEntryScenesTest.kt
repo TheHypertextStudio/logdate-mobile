@@ -13,6 +13,7 @@ import app.logdate.feature.editor.ui.editor.BlockType
 import app.logdate.feature.editor.ui.editor.CameraBlockUiState
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.feature.editor.ui.handwriting.samplePhotoUri
+import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -48,13 +49,20 @@ class FirstEntryScenesTest(
 
                 name.contains("gallery") -> {
                     val image = vm.createNewBlock(BlockType.IMAGE) as ImageBlockUiState
-                    vm.updateBlock(image.copy(uri = samplePhotoUri()))
+                    vm.updateBlock(image.copy(uri = samplePhotoUri(), caption = sceneCaption(), presentation = scenePresentation()))
                     vm.setExpandedBlockId(image.id)
                 }
 
                 name.contains("photo") -> {
                     val camera = vm.createNewBlock(BlockType.CAMERA) as CameraBlockUiState
-                    vm.updateBlock(camera.copy(uri = samplePhotoUri()))
+                    vm.updateBlock(camera.copy(uri = samplePhotoUri(), presentation = scenePresentation()))
+                    waitForIdle()
+                    vm.updateBlock(
+                        (
+                            vm.editorState.value.blocks
+                                .first { it.id == camera.id } as CameraBlockUiState
+                        ).copy(caption = sceneCaption()),
+                    )
                     vm.setExpandedBlockId(camera.id)
                 }
             }
@@ -74,6 +82,10 @@ class FirstEntryScenesTest(
             scope.cancel()
         }
 
+    private fun scenePresentation() = if (name.contains("framed")) PhotoPresentation.Framed else PhotoPresentation.EdgeToEdge
+
+    private fun sceneCaption() = if (name.contains("captioned") || name.contains("framed")) "Saturday at the lake" else ""
+
     companion object {
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
@@ -87,6 +99,14 @@ class FirstEntryScenesTest(
                 arrayOf("phone-dark-opened", 412, 915),
                 arrayOf("tablet-opened", 1280, 800),
                 arrayOf("tablet-photo", 1280, 800),
+                arrayOf("phone-photo-captioned", 412, 915),
+                arrayOf("phone-photo-framed", 412, 915),
+                arrayOf("phone-dark-photo-framed", 412, 915),
+                arrayOf("phone-gallery-framed", 412, 915),
+                arrayOf("tablet-photo-captioned", 1280, 800),
+                arrayOf("tablet-photo-framed", 1280, 800),
+                arrayOf("phone-photo-framed-back", 412, 915),
+                arrayOf("phone-photo-captioned-back", 412, 915),
             )
     }
 }

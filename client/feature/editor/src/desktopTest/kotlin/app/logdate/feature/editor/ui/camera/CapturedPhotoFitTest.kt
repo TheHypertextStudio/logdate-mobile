@@ -82,8 +82,10 @@ class CapturedPhotoFitTest(
                 }
                 // Wait for the real Coil decode, while preserving a strict rendering assertion.
                 waitUntil(timeoutMillis = 10_000) {
-                    val center = onNodeWithContentDescription("Captured photo").fetchSemanticsNode().boundsInRoot.center
-                    val color = onRoot().captureToImage().toPixelMap()[center.x.toInt(), center.y.toInt()]
+                    // Sampled above the edge-to-edge caption, which shades the lower half of the picture.
+                    val bounds = onNodeWithContentDescription("Captured photo").fetchSemanticsNode().boundsInRoot
+                    val sample = bounds.topCenter.copy(y = bounds.top + bounds.height * 0.06f)
+                    val color = onRoot().captureToImage().toPixelMap()[sample.x.toInt(), sample.y.toInt()]
                     abs(color.red - 136f / 255) < 0.02f && abs(color.green - 136f / 255) < 0.02f && abs(color.blue - 136f / 255) < 0.02f
                 }
                 for (size in listOf(400 to 760, 600 to 600, 760 to 400, 320 to 260)) {

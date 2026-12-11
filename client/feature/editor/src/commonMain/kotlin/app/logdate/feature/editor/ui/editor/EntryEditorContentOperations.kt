@@ -215,6 +215,7 @@ private fun EntryEditorViewModel.applyCameraChanges(
         mediaType = changed(existing.mediaType, updated.mediaType, base.mediaType),
         durationMs = changed(existing.durationMs, updated.durationMs, base.durationMs),
         noteLocation = changed(existing.noteLocation, updated.noteLocation, base.noteLocation),
+        presentation = changed(existing.presentation, updated.presentation, base.presentation),
     )
 
 internal fun EntryEditorViewModel.applyBlockChanges(
