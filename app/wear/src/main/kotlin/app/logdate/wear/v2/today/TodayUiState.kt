@@ -34,12 +34,10 @@ sealed interface TodayUiState {
 sealed interface PhoneCard {
     data object None : PhoneCard
 
-    /** The paired Android phone lacks LogDate; the card opens its Play listing on [nodeId]. */
-    data class GetApp(
-        val nodeId: String,
-    ) : PhoneCard
+    /** Storage is almost full on a watch that isn't linked; the card offers to link it for more space. */
+    data object MoreSpace : PhoneCard
 
-    /** LogDate is on the phone, but this watch still needs account setup. */
+    /** LogDate is on the phone, but this watch's link broke and the phone must set it up again. */
     data class SetUp(
         val nodeId: String,
     ) : PhoneCard

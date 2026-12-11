@@ -108,7 +108,7 @@ class TodayActivityTest {
                                 activity = activity,
                             ),
                         handoff = HandoffState.IDLE,
-                        onGetPhoneApp = {},
+                        onMoreSpace = {},
                         onSetUpPhone = {},
                         onHandoffDismissed = {},
                         onUseActivity = onUse,

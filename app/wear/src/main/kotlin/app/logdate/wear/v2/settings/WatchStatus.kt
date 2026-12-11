@@ -33,13 +33,16 @@ sealed interface WatchStatus {
  * A needed device link is reported first, since nothing else clears it. The phone path reports its
  * failures as items set aside and the cloud engine as its last error, so a last error is a failed
  * backup, whether or not the phone is in reach.
+ *
+ * A watch that isn't [linked] keeps its moments: they wait for nothing, so it reports no wait.
  */
 fun watchStatusOf(
     sync: SyncStatus,
     phone: ReachablePhone?,
+    linked: Boolean = true,
 ): WatchStatus {
     if (sync.pausedReason == SyncPausedReason.NEEDS_DEVICE_LINK) return WatchStatus.NeedsDeviceLink
-    if (sync.pendingUploads == 0) return WatchStatus.Healthy
+    if (sync.pendingUploads == 0 || !linked) return WatchStatus.Healthy
     if (sync.lastError != null && !sync.isSyncing) return WatchStatus.BackupFailing(sync.pendingUploads)
     if (phone == null) return WatchStatus.WaitingForPhone(sync.pendingUploads)
     if (sync.hasErrors && !sync.isSyncing) return WatchStatus.SendFailing(sync.pendingUploads)

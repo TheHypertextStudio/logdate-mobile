@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ object WatchSettingsTags {
     const val PLACES = "settings_places"
     const val REMINDERS = "settings_reminders"
     const val MORE_ON_PHONE = "settings_more_on_phone"
+    const val MORE_SPACE = "settings_more_space"
 }
 
 /** What the settings section lets the person do. */
@@ -49,6 +51,7 @@ data class WatchSettingsActions(
     val onReminders: (Boolean) -> Unit = {},
     val onRetrySync: () -> Unit = {},
     val onOpenPhoneSettings: () -> Unit = {},
+    val onMoreSpace: () -> Unit = {},
 )
 
 /** The settings at the end of the moment list: the status card when something is wrong, then the settings. */
@@ -88,6 +91,9 @@ fun TransformingLazyColumnScope.watchSettingsItems(
     }
     item { PlacesSwitch(state.places, actions.onPlaces, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) }
     item { RemindersSwitch(state.reminders, actions.onReminders, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) }
+    if (state.moreSpace) {
+        item { MoreSpaceButton(actions.onMoreSpace, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) }
+    }
     if (state.phoneSettingsNodeId != null) {
         item {
             MoreOnPhoneButton(
@@ -308,6 +314,24 @@ private fun RemindersSwitch(
             )
         },
         label = { Text(stringResource(R.string.wear_settings_reminders)) },
+    )
+}
+
+/** A quiet way to link this watch, which gives its moments more space. Shown only while it isn't linked. */
+@Composable
+private fun MoreSpaceButton(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    transformation: SurfaceTransformation,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().testTag(WatchSettingsTags.MORE_SPACE),
+        colors = ButtonDefaults.filledTonalButtonColors(),
+        transformation = transformation,
+        icon = { Icon(imageVector = Icons.Filled.PhoneAndroid, contentDescription = null) },
+        secondaryLabel = { Text(stringResource(R.string.wear_settings_more_space_body), maxLines = 3) },
+        label = { Text(stringResource(R.string.wear_settings_more_space)) },
     )
 }
 

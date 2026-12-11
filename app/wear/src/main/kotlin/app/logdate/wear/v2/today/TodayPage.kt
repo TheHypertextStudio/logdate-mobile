@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.SdCardAlert
 import androidx.compose.material.icons.filled.ViewTimeline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -34,6 +35,7 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.ButtonGroup
 import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.FilledTonalButton
@@ -95,7 +97,7 @@ object TodayTags {
     const val CAMPFIRE = "today_campfire"
     const val SUMMARY = "today_summary"
     const val LATEST = "today_latest"
-    const val GET_PHONE_APP = "today_get_phone_app"
+    const val MORE_SPACE = "today_more_space"
     const val SET_UP_PHONE = "today_set_up_phone"
     const val MARK = "today_mark"
     const val ADD = "today_add"
@@ -120,7 +122,8 @@ data class TodayControls(
 
 /**
  * Home: the date in the time text, the campfire, the day's summary line, the latest
- * moment and, when phone setup is unfinished, a card that opens the next step on the phone.
+ * moment and, when the watch's link broke, a card that opens setup on the phone, or, when an unlinked
+ * watch is almost out of space, a card that offers to link it.
  * Record sits at the end as the edge button, with Mark and + above it; while the person is moving,
  * a Record button also leads the list, so voice capture comes first. While the recorder has
  * something to show, it takes the summary's place: the live recording with Pause, Stop and
@@ -130,7 +133,7 @@ data class TodayControls(
 fun TodayPage(
     state: TodayUiState,
     handoff: HandoffState,
-    onGetPhoneApp: () -> Unit,
+    onMoreSpace: () -> Unit,
     onSetUpPhone: () -> Unit,
     onHandoffDismissed: () -> Unit,
     modifier: Modifier = Modifier,
@@ -156,7 +159,7 @@ fun TodayPage(
             state = state,
             handoff = handoff,
             controls = controls,
-            onGetPhoneApp = onGetPhoneApp,
+            onMoreSpace = onMoreSpace,
             onSetUpPhone = onSetUpPhone,
             onUseActivity = onUseActivity,
             onDismissActivity = onDismissActivity,
@@ -217,7 +220,7 @@ private fun TodayList(
     state: TodayUiState,
     handoff: HandoffState,
     controls: TodayControls,
-    onGetPhoneApp: () -> Unit,
+    onMoreSpace: () -> Unit,
     onSetUpPhone: () -> Unit,
     onUseActivity: () -> Unit,
     onDismissActivity: () -> Unit,
@@ -257,11 +260,10 @@ private fun TodayList(
                 item { CenteredText(summaryText(state.summary, state.feeling), Modifier.testTag(TodayTags.SUMMARY)) }
                 state.summary.latestMoment?.let { latest -> item { LatestMoment(latest, state.timeZone) } }
                 activityItems(state.activity, onUseActivity, onDismissActivity, spec)
-                if (state.phoneCard is PhoneCard.GetApp) {
+                if (state.phoneCard is PhoneCard.MoreSpace) {
                     item {
-                        GetPhoneAppCard(
-                            handoff = handoff,
-                            onClick = onGetPhoneApp,
+                        MoreSpaceCard(
+                            onClick = onMoreSpace,
                             modifier = Modifier.transformedHeight(this, spec),
                             transformation = SurfaceTransformation(spec),
                         )
@@ -421,19 +423,21 @@ private fun TransformingLazyColumnScope.activityItems(
     }
 }
 
+/** Storage is almost full on an unlinked watch: linking gives its moments more space. */
 @Composable
-private fun GetPhoneAppCard(
-    handoff: HandoffState,
+private fun MoreSpaceCard(
     onClick: () -> Unit,
     modifier: Modifier,
     transformation: SurfaceTransformation,
 ) {
-    PhoneHandoffButton(
-        label = R.string.wear_today_get_phone_app_title,
-        handoff = handoff,
+    Button(
         onClick = onClick,
-        modifier = modifier.testTag(TodayTags.GET_PHONE_APP),
+        modifier = modifier.fillMaxWidth().testTag(TodayTags.MORE_SPACE),
+        colors = ButtonDefaults.filledTonalButtonColors(),
         transformation = transformation,
+        icon = { Icon(imageVector = Icons.Filled.SdCardAlert, contentDescription = null) },
+        label = { Text(stringResource(R.string.wear_today_storage_almost_full)) },
+        secondaryLabel = { Text(stringResource(R.string.wear_today_storage_almost_full_body), maxLines = 3) },
     )
 }
 

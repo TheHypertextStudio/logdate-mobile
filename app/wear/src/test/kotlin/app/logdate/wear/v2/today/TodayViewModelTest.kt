@@ -31,6 +31,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -201,22 +202,33 @@ class TodayViewModelTest {
         }
 
     @Test
-    fun `an Android phone without LogDate is offered the app`() =
+    fun `an Android phone without LogDate gets no card on Today`() =
         runTest {
             every { phoneLinks.observe() } returns flowOf(PhoneLink.AppMissing(nodeId = "phone-1"))
 
             viewModel().uiState.test {
-                assertEquals(PhoneCard.GetApp(nodeId = "phone-1"), (expectMostRecentItem() as TodayUiState.Ready).phoneCard)
+                assertEquals(PhoneCard.None, (expectMostRecentItem() as TodayUiState.Ready).phoneCard)
             }
         }
 
     @Test
-    fun `an unlinked watch offers setup on its connected phone`() =
+    fun `an unlinked watch with LogDate on its phone gets no card on Today`() =
         runTest {
             every { phoneLinks.observe() } returns flowOf(PhoneLink.Connected(nodeId = "phone-1", phoneName = "Pixel 9"))
 
             viewModel().uiState.test {
-                assertEquals(PhoneCard.SetUp(nodeId = "phone-1"), (expectMostRecentItem() as TodayUiState.Ready).phoneCard)
+                assertEquals(PhoneCard.None, (expectMostRecentItem() as TodayUiState.Ready).phoneCard)
+            }
+        }
+
+    @Test
+    fun `a watch paired without an account does not ask for setup`() =
+        runTest {
+            every { phoneLinks.observe() } returns flowOf(PhoneLink.Connected(nodeId = "phone-1", phoneName = "Pixel 9"))
+            every { watchLinks.observe() } returns flowOf(WatchLinkRecord(mode = LinkMode.PAIR, phoneNode = "phone-1", linkedAt = 1L))
+
+            viewModel().uiState.test {
+                assertEquals(PhoneCard.None, (expectMostRecentItem() as TodayUiState.Ready).phoneCard)
             }
         }
 
@@ -224,8 +236,7 @@ class TodayViewModelTest {
     fun `a linked watch does not ask for setup again`() =
         runTest {
             every { phoneLinks.observe() } returns flowOf(PhoneLink.Connected(nodeId = "phone-1", phoneName = "Pixel 9"))
-            every { watchLinks.observe() } returns
-                flowOf(WatchLinkRecord(mode = LinkMode.CLOUD, phoneNode = "phone-1", linkedAt = 1L, accountId = "account-1"))
+            every { watchLinks.observe() } returns flowOf(cloudLink())
 
             viewModel().uiState.test {
                 assertEquals(PhoneCard.None, (expectMostRecentItem() as TodayUiState.Ready).phoneCard)
@@ -236,8 +247,7 @@ class TodayViewModelTest {
     fun `a linked watch whose sync needs a device link asks for setup again`() =
         runTest {
             every { phoneLinks.observe() } returns flowOf(PhoneLink.Connected(nodeId = "phone-1", phoneName = "Pixel 9"))
-            every { watchLinks.observe() } returns
-                flowOf(WatchLinkRecord(mode = LinkMode.CLOUD, phoneNode = "phone-1", linkedAt = 1L, accountId = "account-1"))
+            every { watchLinks.observe() } returns flowOf(cloudLink())
 
             viewModel().uiState.test {
                 assertEquals(PhoneCard.None, (expectMostRecentItem() as TodayUiState.Ready).phoneCard)
@@ -247,16 +257,51 @@ class TodayViewModelTest {
         }
 
     @Test
-    fun `setup card leaves Today when phone linking finishes`() =
+    fun `setup card leaves Today when the broken link is repaired`() =
         runTest {
-            val link = MutableStateFlow<WatchLinkRecord?>(null)
+            val link = MutableStateFlow<WatchLinkRecord?>(cloudLink().copy(stale = true))
             every { phoneLinks.observe() } returns flowOf(PhoneLink.Connected(nodeId = "phone-1", phoneName = "Pixel 9"))
             every { watchLinks.observe() } returns link
 
             viewModel().uiState.test {
                 assertEquals(PhoneCard.SetUp("phone-1"), (expectMostRecentItem() as TodayUiState.Ready).phoneCard)
-                link.value = WatchLinkRecord(mode = LinkMode.CLOUD, phoneNode = "phone-1", linkedAt = 1L, accountId = "account-1")
+                link.value = cloudLink()
                 assertEquals(PhoneCard.None, (awaitItem() as TodayUiState.Ready).phoneCard)
+            }
+        }
+
+    @Test
+    fun `a watch linked to another phone asks for setup on the one in reach`() =
+        runTest {
+            every { phoneLinks.observe() } returns flowOf(PhoneLink.Connected(nodeId = "phone-2", phoneName = "Pixel 10"))
+            every { watchLinks.observe() } returns flowOf(cloudLink())
+
+            viewModel().uiState.test {
+                assertEquals(PhoneCard.SetUp("phone-2"), (expectMostRecentItem() as TodayUiState.Ready).phoneCard)
+            }
+        }
+
+    @Test
+    fun `an unlinked watch almost out of space offers more space`() =
+        runTest {
+            val almostFull = MutableStateFlow(false)
+
+            viewModel(storageAlmostFull = almostFull).uiState.test {
+                assertEquals(PhoneCard.None, (expectMostRecentItem() as TodayUiState.Ready).phoneCard)
+                almostFull.value = true
+                assertEquals(PhoneCard.MoreSpace, (awaitItem() as TodayUiState.Ready).phoneCard)
+                almostFull.value = false
+                assertEquals(PhoneCard.None, (awaitItem() as TodayUiState.Ready).phoneCard)
+            }
+        }
+
+    @Test
+    fun `a linked watch almost out of space gets no card`() =
+        runTest {
+            every { watchLinks.observe() } returns flowOf(WatchLinkRecord(mode = LinkMode.PAIR, phoneNode = "phone-1", linkedAt = 1L))
+
+            viewModel(storageAlmostFull = flowOf(true)).uiState.test {
+                assertEquals(PhoneCard.None, (expectMostRecentItem() as TodayUiState.Ready).phoneCard)
             }
         }
 
@@ -264,6 +309,7 @@ class TodayViewModelTest {
     fun `setup opens the Watch settings on the connected phone`() =
         runTest {
             every { phoneLinks.observe() } returns flowOf(PhoneLink.Connected(nodeId = "phone-1", phoneName = "Pixel 9"))
+            every { watchLinks.observe() } returns flowOf(cloudLink().copy(stale = true))
             coEvery { phoneHandoff.open("studio.hypertext.logdate://settings/watch", "phone-1") } returns HandoffResult.SENT
             val viewModel = viewModel()
 
@@ -277,31 +323,16 @@ class TodayViewModelTest {
         }
 
     @Test
-    fun `getting the app opens its listing on that phone`() =
-        runTest {
-            every { phoneLinks.observe() } returns flowOf(PhoneLink.AppMissing(nodeId = "phone-1"))
-            coEvery { phoneHandoff.openAppListing("phone-1") } returns HandoffResult.SENT
-            val viewModel = viewModel()
-
-            viewModel.uiState.test {
-                expectMostRecentItem()
-                viewModel.getPhoneApp()
-
-                assertEquals(HandoffState.SENT, viewModel.handoff.value)
-                coVerify(exactly = 1) { phoneHandoff.openAppListing("phone-1") }
-            }
-        }
-
-    @Test
     fun `a refused handoff is reported until dismissed`() =
         runTest {
-            every { phoneLinks.observe() } returns flowOf(PhoneLink.AppMissing(nodeId = "phone-1"))
-            coEvery { phoneHandoff.openAppListing("phone-1") } returns HandoffResult.FAILED
+            every { phoneLinks.observe() } returns flowOf(PhoneLink.Connected(nodeId = "phone-1", phoneName = "Pixel 9"))
+            every { watchLinks.observe() } returns flowOf(cloudLink().copy(stale = true))
+            coEvery { phoneHandoff.open(any(), "phone-1") } returns HandoffResult.FAILED
             val viewModel = viewModel()
 
             viewModel.uiState.test {
                 expectMostRecentItem()
-                viewModel.getPhoneApp()
+                viewModel.setUpPhone()
                 assertEquals(HandoffState.FAILED, viewModel.handoff.value)
 
                 viewModel.dismissHandoff()
@@ -319,17 +350,22 @@ class TodayViewModelTest {
             }
         }
 
-    private fun viewModel(activity: ActivityPresenter? = null) =
-        TodayViewModel(
-            dayClock = dayClock,
-            notesRepository = notesRepository,
-            observeCampfire = observeCampfire,
-            phoneLinks = phoneLinks,
-            watchLinks = watchLinks,
-            phoneHandoff = phoneHandoff,
-            syncStatus = syncStatus,
-            activity = activity,
-        )
+    private fun cloudLink() = WatchLinkRecord(mode = LinkMode.CLOUD, phoneNode = "phone-1", linkedAt = 1L, accountId = "account-1")
+
+    private fun viewModel(
+        activity: ActivityPresenter? = null,
+        storageAlmostFull: Flow<Boolean> = flowOf(false),
+    ) = TodayViewModel(
+        dayClock = dayClock,
+        notesRepository = notesRepository,
+        observeCampfire = observeCampfire,
+        phoneLinks = phoneLinks,
+        watchLinks = watchLinks,
+        phoneHandoff = phoneHandoff,
+        syncStatus = syncStatus,
+        activity = activity,
+        storageAlmostFull = storageAlmostFull,
+    )
 
     private fun notesFor(
         day: TodayWindow,

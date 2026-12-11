@@ -95,6 +95,13 @@ class WatchSettingsScreenshots {
     fun S10_SettingsNeedsLinkPhoneAway() {
         SettingsScene(WatchSettingsUiState(status = WatchStatus.NeedsDeviceLink))
     }
+
+    @PreviewTest
+    @WearScreenshotPreviewMatrix
+    @Composable
+    fun S11_SettingsMoreSpace() {
+        SettingsScene(WatchSettingsUiState(moreSpace = true), anchorItem = 5)
+    }
 }
 
 @Composable

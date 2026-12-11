@@ -40,6 +40,7 @@ import app.logdate.ui.platform.isSystemHapticFeedbackOff
 import app.logdate.wear.LogDateWearApplication
 import app.logdate.wear.capture.QuickNoteWriter
 import app.logdate.wear.capture.WatchCapturePreferences
+import app.logdate.wear.data.storage.StorageSpaceChecker
 import app.logdate.wear.health.HeartRateSampler
 import app.logdate.wear.health.MeasureClientHeartRateReadings
 import app.logdate.wear.health.MeasuredHeartRateSampler
@@ -68,8 +69,10 @@ import app.logdate.wear.reminders.WearPresenceResponder
 import app.logdate.wear.reminders.WearPresenceSampler
 import app.logdate.wear.reminders.WorkManagerEveningReminderWork
 import app.logdate.wear.reminders.WorkoutWatcher
+import app.logdate.wear.storage.WatchStorage
 import app.logdate.wear.sync.deleteLocalAudio
 import app.logdate.wear.sync.v2.delivery.WatchDeliveryPeer
+import app.logdate.wear.sync.v2.link.peerLinkState
 import app.logdate.wear.sync.v2.window.WindowMembershipStore
 import app.logdate.wear.sync.v2.window.WindowProtocol
 import app.logdate.wear.v2.archive.ArchiveViewModel
@@ -262,6 +265,7 @@ val wearV2Module =
                 phoneHandoff = get(),
                 syncStatus = get<SyncManager>().syncStatusFlow,
                 activity = get(),
+                storageAlmostFull = WatchStorage.almostFull(get<StorageSpaceChecker>()::getAvailableStorageSpace),
             )
         }
         single {
@@ -281,13 +285,14 @@ val wearV2Module =
         }
         viewModel { FlowViewModel(dayClock = get(), notesRepository = get()) }
         single<FirstRunStore> { SharedPreferencesFirstRunStore(get<Context>()) }
-        viewModel {
+        viewModel { params ->
             val handoff = get<PhoneHandoff>()
             FirstRunViewModel(
                 phone = get<PhoneLinkRepository>().observe(),
                 link = get<app.logdate.wear.sync.v2.link.WatchLinkStore>().observe(),
                 openAppListing = { nodeId -> handoff.openAppListing(nodeId) },
                 store = get(),
+                beginWithPhone = params.getOrNull<Boolean>() ?: false,
             )
         }
         viewModel {
@@ -414,6 +419,7 @@ val wearV2Module =
                         app.logdate.wear.v2.settings
                             .watchConnectionDetails(phone, peers.current())
                     },
+                linkState = links.observe().map { it.peerLinkState() },
             )
         }
         single<WatchReminderPreferences> {
