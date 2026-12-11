@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,12 +101,7 @@ private fun TimelineDayCard(
     day: WearTimelineDayUiState,
     onClick: () -> Unit,
 ) {
-    val entryCountText =
-        if (day.entryCount == 1) {
-            stringResource(R.string.wear_timeline_entry_count_one, day.entryCount)
-        } else {
-            stringResource(R.string.wear_timeline_entry_count_other, day.entryCount)
-        }
+    val entryCountText = pluralStringResource(R.plurals.wear_timeline_entry_count, day.entryCount, day.entryCount)
 
     Card(
         onClick = onClick,

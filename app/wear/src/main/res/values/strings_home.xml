@@ -11,8 +11,8 @@
         <item quantity="other">%1$d&#160;places</item>
     </plurals>
     <string name="wear_today_voice">%1$s&#160;voice</string>
-    <string name="wear_today_storage_almost_full">Storage almost full</string>
-    <string name="wear_today_storage_almost_full_body">Link to your phone for more space</string>
+    <string name="wear_today_storage_almost_full">Watch storage almost full</string>
+    <string name="wear_today_storage_almost_full_body">Link your phone for more space</string>
     <string name="wear_today_activity_title">Record a moment</string>
     <plurals name="wear_today_activity_moving_body">
         <item quantity="one">From the last minute</item>
