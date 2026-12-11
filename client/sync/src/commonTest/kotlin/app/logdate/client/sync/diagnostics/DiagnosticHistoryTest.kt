@@ -191,4 +191,38 @@ class DiagnosticHistoryTest {
 
             assertEquals(2, history.report().events.size)
         }
+
+    @Test
+    fun `history keeps only as many events as a report holds`() =
+        runTest {
+            val storage = Storage()
+            val history = DiagnosticHistory(storage, { 1L }, maxEvents = 5)
+            repeat(12) { history.append(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.FAILED, attemptCount = it)) }
+            val report = DiagnosticHistory(storage, { 2L }, maxEvents = 5).report()
+            assertEquals((7 until 12).toList(), report.events.map { it.attemptCount })
+            assertEquals(7, report.droppedEvents)
+        }
+
+    @Test
+    fun `a history larger than the limit is trimmed to its newest events instead of lost`() =
+        runTest {
+            val storage = Storage()
+            val large = DiagnosticHistory(storage, { 1L }, maxBytes = 64 * 1024, maxEvents = 10_000)
+            repeat(200) { large.append(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.FAILED, attemptCount = it)) }
+            assertTrue(storage.data!!.encodeToByteArray().size > 1024)
+
+            val report = DiagnosticHistory(storage, { 2L }, maxBytes = 1024).report()
+
+            assertTrue(report.events.isNotEmpty(), "An oversized history must keep its newest events")
+            assertEquals(199, report.events.last().attemptCount)
+            assertTrue(report.droppedEvents > 0)
+            assertTrue(storage.data!!.encodeToByteArray().size <= 1024)
+        }
+
+    @Test
+    fun `utf8 size matches the encoded byte count`() {
+        listOf("", "plain", "caf\u00e9", "\u65e5\u8a18", "memory \uD83D\uDCF8 kept").forEach { value ->
+            assertEquals(value.encodeToByteArray().size, utf8Size(value), value)
+        }
+    }
 }

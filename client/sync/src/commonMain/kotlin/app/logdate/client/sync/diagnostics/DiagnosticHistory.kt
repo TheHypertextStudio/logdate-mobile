@@ -33,13 +33,22 @@ private data class StoredHistory(
     val dropped: Int = 0,
 )
 
+/**
+ * Keeps the recent sync diagnostics that a report can include, and nothing more.
+ *
+ * Every event rewrites the whole history, so the history stays small: no more events than a report
+ * holds and twice a report's size in bytes. A larger history only cost memory and garbage
+ * collection on every sync event, and could run the app out of memory.
+ */
 class DiagnosticHistory(
     private val storage: DiagnosticStorage,
     private val nowMillis: () -> Long,
-    private val maxBytes: Int = 10 * 1024 * 1024,
+    private val maxBytes: Int = 2 * DiagnosticReportCodec.MAX_REPORT_BYTES,
+    private val maxEvents: Int = DiagnosticReportCodec.MAX_EVENTS,
 ) {
     init {
         require(maxBytes >= 128)
+        require(maxEvents >= 1)
     }
 
     private val mutex = Mutex()
@@ -99,9 +108,7 @@ class DiagnosticHistory(
                                 )
                         ).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                 )
-            while (runCatching { DiagnosticReportCodec.encode(report) }.isFailure && report.events.isNotEmpty()) {
-                report = report.copy(events = report.events.drop(1), droppedEvents = increment(report.droppedEvents))
-            }
+            if (runCatching { DiagnosticReportCodec.encode(report) }.isFailure) report = largestEncodableTail(report)
             report
         }
 
@@ -138,7 +145,8 @@ class DiagnosticHistory(
         history?.let { return it }
         return try {
             val raw = storage.read()
-            require(raw == null || raw.encodeToByteArray().size <= maxBytes)
+            // Histories written before the smaller limit can be larger; they are trimmed below.
+            require(raw == null || raw.length <= MAX_READ_CHARS)
             (raw?.let { json.decodeFromString<StoredHistory>(it) } ?: StoredHistory()).also { stored ->
                 require(stored.dropped >= 0)
                 stored.events.forEach { DiagnosticReportCodec.validateEvent(it.event) }
@@ -156,34 +164,60 @@ class DiagnosticHistory(
                 }
             val recovered = stored.copy(events = retained + interrupted)
             history = recovered
-            if (retained.size != stored.events.size || interrupted.isNotEmpty()) persistSafely(recovered)
+            val oversized = recovered.events.size > maxEvents || utf8Size(json.encodeToString(recovered)) > maxBytes
+            if (retained.size != stored.events.size || interrupted.isNotEmpty() || oversized) persistSafely(recovered)
             requireNotNull(history)
         }
     }
 
-    private fun bounded(value: StoredHistory): StoredHistory {
-        val retained = value.copy(events = value.events.filter { it.capturedAt >= nowMillis() - RETENTION_MS })
-        if (json.encodeToString(retained).encodeToByteArray().size <= maxBytes) return retained
-        var low = 0
+    /** The newest events that fit the limits, encoded once for the write that follows. */
+    private fun bounded(value: StoredHistory): Pair<StoredHistory, String> {
+        val unexpired = value.copy(events = value.events.filter { it.capturedAt >= nowMillis() - RETENTION_MS })
+        val retained = unexpired.trimmed((unexpired.events.size - maxEvents).coerceAtLeast(0))
+        val encoded = json.encodeToString(retained)
+        if (utf8Size(encoded) <= maxBytes || retained.events.isEmpty()) return retained to encoded
+        var low = 1
         var high = retained.events.size
-
-        fun trimmed(count: Int) =
-            retained.copy(
-                events = retained.events.drop(count),
-                dropped = (retained.dropped.toLong() + count).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-            )
         while (low < high) {
             val middle = (low + high) / 2
-            if (json.encodeToString(trimmed(middle)).encodeToByteArray().size > maxBytes) low = middle + 1 else high = middle
+            if (utf8Size(json.encodeToString(retained.trimmed(middle))) > maxBytes) low = middle + 1 else high = middle
         }
-        return trimmed(low)
+        val limited = retained.trimmed(low)
+        return limited to json.encodeToString(limited)
+    }
+
+    private fun StoredHistory.trimmed(count: Int): StoredHistory =
+        if (count <= 0) {
+            this
+        } else {
+            copy(
+                events = events.drop(count),
+                dropped = (dropped.toLong() + count).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+            )
+        }
+
+    /** Drops the fewest oldest events that let [report] encode within the report limits. */
+    private fun largestEncodableTail(report: SyncDiagnosticReport): SyncDiagnosticReport {
+        fun dropping(count: Int) =
+            report.copy(
+                events = report.events.drop(count),
+                droppedEvents = (report.droppedEvents.toLong() + count).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+            )
+        if (report.events.isEmpty()) return report
+        var low = 1
+        var high = report.events.size
+        while (low < high) {
+            val middle = (low + high) / 2
+            if (runCatching { DiagnosticReportCodec.encode(dropping(middle)) }.isFailure) low = middle + 1 else high = middle
+        }
+        return dropping(low)
     }
 
     private suspend fun persistSafely(value: StoredHistory) {
-        val limited = bounded(value)
+        val (limited, encoded) = bounded(value)
         history = limited
         try {
-            storage.write(json.encodeToString(limited))
+            storage.write(encoded)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -206,5 +240,27 @@ class DiagnosticHistory(
 
     private companion object {
         const val RETENTION_MS = 7 * 24 * 60 * 60 * 1000L
+
+        /** The most an older, larger history can hold; reading it once lets it be trimmed instead of lost. */
+        const val MAX_READ_CHARS = 10 * 1024 * 1024
     }
+}
+
+/** The UTF-8 size of [value], without copying it into a byte array. */
+internal fun utf8Size(value: String): Int {
+    var size = 0
+    var index = 0
+    while (index < value.length) {
+        val char = value[index]
+        val pair = char.isHighSurrogate() && index + 1 < value.length && value[index + 1].isLowSurrogate()
+        size +=
+            when {
+                char.code < 0x80 -> 1
+                char.code < 0x800 -> 2
+                pair -> 4
+                else -> 3
+            }
+        index += if (pair) 2 else 1
+    }
+    return size
 }
