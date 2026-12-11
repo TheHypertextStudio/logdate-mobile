@@ -24,6 +24,8 @@
     <string name="wear_settings_places">Places</string>
     <string name="wear_settings_places_body">Save where you are with each moment</string>
     <string name="wear_settings_more_on_phone">More on your phone</string>
+    <string name="wear_settings_more_space">More space</string>
+    <string name="wear_settings_more_space_body">Link to your phone to keep more moments</string>
     <string name="wear_settings_reminders">Reminders</string>
     <string name="wear_settings_reminders_off">A nudge to record, at most once a day</string>
     <string name="wear_settings_reminders_workouts">After workouts and in the evening</string>

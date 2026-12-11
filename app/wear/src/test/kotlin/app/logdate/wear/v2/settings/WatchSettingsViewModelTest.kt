@@ -13,6 +13,7 @@ import app.logdate.client.sync.SyncResult
 import app.logdate.client.sync.SyncStatus
 import app.logdate.client.sync.datalayer.v2.WearFeatures
 import app.logdate.client.sync.datalayer.v2.WearProtocolGate
+import app.logdate.client.sync.peer.state.PeerLinkState
 import app.logdate.wear.reminders.EveningReminderScheduler
 import app.logdate.wear.reminders.FakeActivityRegistration
 import app.logdate.wear.reminders.FakeEveningWork
@@ -44,6 +45,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -53,6 +55,7 @@ class WatchSettingsViewModelTest {
         MutableStateFlow(SyncStatus(isEnabled = true, lastSyncTime = null, pendingUploads = 0, isSyncing = false, hasErrors = false))
     private val syncManager = mockk<SyncManager>(relaxed = true) { every { syncStatusFlow } returns syncStatus }
     private val phone = MutableStateFlow<ReachablePhone?>(ReachablePhone("Pixel"))
+    private val linkState = MutableStateFlow(PeerLinkState.LINKED)
     private val haptics = FakeHapticsStore()
     private val locationSettings = MutableStateFlow(LocationTrackingSettings())
     private val locationRepository = mockk<LocationTrackingSettingsRepository>(relaxed = true)
@@ -96,6 +99,27 @@ class WatchSettingsViewModelTest {
 
                 assertEquals(WatchStatus.WaitingForPhone(3), expectMostRecentItem().status)
             }
+        }
+
+    @Test
+    fun `an unlinked watch offers more space and never says it waits for the phone`() =
+        runTest {
+            linkState.value = PeerLinkState.UNLINKED
+            viewModel().uiState.test {
+                phone.value = null
+                syncStatus.value = syncStatus.value.copy(pendingUploads = 3)
+
+                val state = expectMostRecentItem()
+                assertEquals(WatchStatus.Healthy, state.status)
+                assertTrue(state.moreSpace)
+            }
+        }
+
+    @Test
+    fun `a linked watch has no more space row`() =
+        runTest {
+            linkState.value = PeerLinkState.PAIRED
+            viewModel().uiState.test { assertFalse(expectMostRecentItem().moreSpace) }
         }
 
     @Test
@@ -319,6 +343,7 @@ class WatchSettingsViewModelTest {
             phoneHandoff = phoneHandoff,
             reminders = watchReminders,
             reminderPermissions = reminderPermissions,
+            linkState = linkState,
         )
 
     private class FakeHapticsStore : HapticsPreferenceStore {

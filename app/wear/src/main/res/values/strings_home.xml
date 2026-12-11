@@ -13,7 +13,8 @@
     <string name="wear_today_voice">%1$s&#160;voice</string>
     <string name="wear_today_summary_separator">"&#160;· "</string>
     <string name="wear_today_failed">Couldn’t load today’s moments</string>
-    <string name="wear_today_get_phone_app_title">Get LogDate on phone</string>
+    <string name="wear_today_storage_almost_full">Storage almost full</string>
+    <string name="wear_today_storage_almost_full_body">Link to your phone for more space</string>
     <string name="wear_today_activity_title">Record a moment</string>
     <plurals name="wear_today_activity_moving_body">
         <item quantity="one">From the last minute</item>

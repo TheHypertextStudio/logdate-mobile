@@ -31,14 +31,19 @@ import kotlin.time.Duration.Companion.seconds
  * Looking for the phone ends within [LOOKUP_DEADLINE], in a step that says what to do. Linking ends
  * within [LINK_DEADLINE]. Bluetooth off and a missing LogDate move on by themselves once the phone
  * reports the change; a pending install gives up after [INSTALL_DEADLINE] and asks again.
+ *
+ * With [beginWithPhone] it skips Welcome and starts looking at once: that is how an unlinked watch links
+ * later, from More space in Settings or the storage card on Today.
  */
 class FirstRunViewModel(
     phone: Flow<PhoneLink>,
     private val link: Flow<WatchLinkRecord?>,
     private val openAppListing: suspend (nodeId: String) -> HandoffResult,
     private val store: FirstRunStore,
+    beginWithPhone: Boolean = false,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow<FirstRunState>(FirstRunState.Welcome)
+    private val mutableState =
+        MutableStateFlow(if (beginWithPhone) FirstRunState.Phone(PhoneStep.Looking) else FirstRunState.Welcome)
     val state: StateFlow<FirstRunState> = mutableState.asStateFlow()
 
     private val latestPhone: StateFlow<PhoneLink?> = phone.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -46,6 +51,10 @@ class FirstRunViewModel(
 
     /** True while the Play listing is being opened, so a second tap doesn't open it again. */
     private var opening = false
+
+    init {
+        if (beginWithPhone) look()
+    }
 
     /** Leaves Welcome and looks for the phone. */
     fun start() {

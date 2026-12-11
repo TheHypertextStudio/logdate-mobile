@@ -8,6 +8,7 @@ import app.logdate.client.permissions.PermissionType
 import app.logdate.client.sync.SyncManager
 import app.logdate.client.sync.datalayer.v2.WearFeatures
 import app.logdate.client.sync.datalayer.v2.WearProtocolGate
+import app.logdate.client.sync.peer.state.PeerLinkState
 import app.logdate.wear.reminders.ReminderPermissions
 import app.logdate.wear.reminders.WatchReminders
 import app.logdate.wear.sync.PhoneReachability
@@ -25,7 +26,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -34,6 +37,7 @@ import kotlinx.coroutines.launch
  *
  * @property places Captures save the place: the setting is on and location access is granted.
  * @property phoneSettingsNodeId The phone "More on your phone" opens, or null while it cannot.
+ * @property moreSpace The watch isn't linked, so linking it would give more space.
  */
 data class WatchSettingsUiState(
     val status: WatchStatus = WatchStatus.Healthy,
@@ -44,6 +48,7 @@ data class WatchSettingsUiState(
     val retrying: Boolean = false,
     val reminders: RemindersSetting = RemindersSetting(),
     val connection: WatchConnectionDetails = WatchConnectionDetails(),
+    val moreSpace: Boolean = false,
 )
 
 /** The reminders switch, and whether workout monitoring actually registered. */
@@ -69,13 +74,18 @@ class WatchSettingsViewModel(
     private val reminders: WatchReminders,
     private val reminderPermissions: ReminderPermissions,
     connectionDetails: Flow<WatchConnectionDetails> = flowOf(WatchConnectionDetails()),
+    linkState: Flow<PeerLinkState> = flowOf(PeerLinkState.LINKED),
 ) : ViewModel() {
     private val locationGranted = MutableStateFlow(permissionManager.isPermissionGranted(PermissionType.LOCATION))
     private val notificationsGranted = MutableStateFlow(reminderPermissions.notificationsGranted())
     private val handoff = MutableStateFlow(HandoffState.IDLE)
     private val retrying = MutableStateFlow(false)
 
-    private val status = combine(syncManager.syncStatusFlow, phoneReachability.observe(), ::watchStatusOf)
+    private val unlinked = linkState.map { it == PeerLinkState.UNLINKED }.distinctUntilChanged()
+    private val status =
+        combine(syncManager.syncStatusFlow, phoneReachability.observe(), unlinked) { sync, phone, isUnlinked ->
+            watchStatusOf(sync, phone, linked = !isUnlinked)
+        }
     private val connectionStatus =
         combine(status, connectionDetails, syncManager.syncStatusFlow) { status, details, sync ->
             status to details.copy(pending = sync.pendingUploads, lastSync = sync.lastSyncTime)
@@ -97,17 +107,18 @@ class WatchSettingsViewModel(
             haptics.preference,
             places,
             phoneSettingsNode,
-            combine(handoff, retrying, remindersSetting, ::Triple),
-        ) { syncStatus, hapticsChoice, placesOn, node, (handoffState, isRetrying, remindersState) ->
+            combine(handoff, retrying, remindersSetting, unlinked, ::Extras),
+        ) { syncStatus, hapticsChoice, placesOn, node, extras ->
             WatchSettingsUiState(
                 status = syncStatus.first,
                 connection = syncStatus.second,
                 haptics = hapticsChoice,
                 places = placesOn,
                 phoneSettingsNodeId = node,
-                handoff = handoffState,
-                retrying = isRetrying,
-                reminders = remindersState,
+                handoff = extras.handoff,
+                retrying = extras.retrying,
+                reminders = extras.reminders,
+                moreSpace = extras.unlinked,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), WatchSettingsUiState())
 
@@ -203,6 +214,13 @@ class WatchSettingsViewModel(
     fun dismissHandoff() {
         handoff.value = HandoffState.IDLE
     }
+
+    private data class Extras(
+        val handoff: HandoffState,
+        val retrying: Boolean,
+        val reminders: RemindersSetting,
+        val unlinked: Boolean,
+    )
 
     /** Evening reminders need notifications; workouts additionally need activity access. */
     private fun canRemind(): Boolean = reminderPermissions.notificationsGranted()

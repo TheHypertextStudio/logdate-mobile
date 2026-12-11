@@ -145,7 +145,7 @@ fun WearAppV2(
                                 }
                                 entry<WearRoute.Flow> { FlowEntry(navigate = open) }
                                 entry<WearRoute.Memories> { MemoriesEntry(navigate = open) }
-                                entry<WearRoute.Settings> { SettingsEntry() }
+                                entry<WearRoute.Settings> { SettingsEntry(onMoreSpace = { open(WearRoute.Link) }) }
                                 entry<WearRoute.Moment> { route -> MomentEntry(route.id, onClose = { close(route) }) }
                                 entry<WearRoute.Archive> { ArchiveEntry(navigate = open) }
                                 entry<WearRoute.CaptureSheet> {
@@ -161,6 +161,7 @@ fun WearAppV2(
                                         backStack.add(WearRoute.Home)
                                     })
                                 }
+                                entry<WearRoute.Link> { FirstRunEntry(beginWithPhone = true, onDone = { close(WearRoute.Link) }) }
                             },
                     )
                 }
@@ -209,19 +210,22 @@ private fun HomeEntry(
                 onOpenMoments = { navigate(WearRoute.Flow) },
             )
         }
-    TodayEntry(controls)
+    TodayEntry(controls, onMoreSpace = { navigate(WearRoute.Link) })
     MarkConfirmation(feedback = markFeedback, onDismiss = marker::dismissFeedback)
 }
 
 @Composable
-private fun TodayEntry(controls: TodayControls) {
+private fun TodayEntry(
+    controls: TodayControls,
+    onMoreSpace: () -> Unit,
+) {
     val viewModel = koinViewModel<TodayViewModel>()
     val state by viewModel.uiState.collectAsState()
     val handoff by viewModel.handoff.collectAsState()
     TodayPage(
         state = state,
         handoff = handoff,
-        onGetPhoneApp = viewModel::getPhoneApp,
+        onMoreSpace = onMoreSpace,
         onSetUpPhone = viewModel::setUpPhone,
         onHandoffDismissed = viewModel::dismissHandoff,
         controls = controls,
@@ -262,11 +266,11 @@ private fun MemoriesEntry(navigate: (WearRoute) -> Unit) {
 }
 
 @Composable
-private fun SettingsEntry() {
+private fun SettingsEntry(onMoreSpace: () -> Unit) {
     val viewModel = koinViewModel<WatchSettingsViewModel>()
     val state by viewModel.uiState.collectAsState()
     val actions = rememberWatchSettingsActions(viewModel)
-    WatchSettingsScreen(state = state, actions = actions)
+    WatchSettingsScreen(state = state, actions = actions.copy(onMoreSpace = onMoreSpace))
     PhoneSettingsHandoffDialog(state.handoff, viewModel::dismissHandoff)
 }
 
@@ -442,10 +446,16 @@ private fun PhoneCameraEntry(onDone: () -> Unit) {
     WearRemoteCameraScreen(viewModel = viewModel, onNavigateBack = {})
 }
 
-/** The first run. It ends by handing over to Today, and it hands over at once when the person ends it. */
+/**
+ * The first run. It ends by handing over to Today, and it hands over at once when the person ends it.
+ * With [beginWithPhone] it is only the phone step, for linking later.
+ */
 @Composable
-private fun FirstRunEntry(onDone: () -> Unit) {
-    val viewModel = koinViewModel<FirstRunViewModel>()
+private fun FirstRunEntry(
+    beginWithPhone: Boolean = false,
+    onDone: () -> Unit,
+) {
+    val viewModel = koinViewModel<FirstRunViewModel>(parameters = { parametersOf(beginWithPhone) })
     val state by viewModel.state.collectAsState()
     LaunchedEffect(state) {
         if (state == FirstRunState.Finished) onDone()

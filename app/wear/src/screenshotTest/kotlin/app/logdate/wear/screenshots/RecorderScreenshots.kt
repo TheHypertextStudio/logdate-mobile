@@ -149,7 +149,7 @@ private fun RecorderScene(state: RecorderState) {
             TodayPage(
                 state = today,
                 handoff = HandoffState.IDLE,
-                onGetPhoneApp = {},
+                onMoreSpace = {},
                 onSetUpPhone = {},
                 onHandoffDismissed = {},
                 controls = TodayControls(recorder = TodayRecorder(state, PreviewRecorder, PreviewRecorder), onMark = {}, onAdd = {}),

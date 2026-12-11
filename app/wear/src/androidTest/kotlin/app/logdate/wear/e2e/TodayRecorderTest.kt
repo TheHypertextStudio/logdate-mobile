@@ -180,7 +180,7 @@ class TodayRecorderTest {
                         TodayPage(
                             state = state,
                             handoff = HandoffState.IDLE,
-                            onGetPhoneApp = {},
+                            onMoreSpace = {},
                             onSetUpPhone = {},
                             onHandoffDismissed = {},
                             controls = TodayControls(recorder = TodayRecorder(recorder.state, recorder, recorder)),

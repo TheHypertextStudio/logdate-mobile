@@ -43,4 +43,8 @@ sealed interface WearRoute : NavKey {
     /** The first run: Welcome, then the phone. Shown once, before Today. */
     @Serializable
     data object FirstRun : WearRoute
+
+    /** The first run's phone step on its own, to link an unlinked watch for more space. */
+    @Serializable
+    data object Link : WearRoute
 }

@@ -39,10 +39,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Today on the watch: the day's moments, places and voice time, the campfire, and an offer to get
- * LogDate on a paired Android phone that lacks it or still needs watch setup. Setup is offered again
- * when the watch's sync waits for its phone to link it. The day moves at midnight and when the time
- * zone changes.
+ * Today on the watch: the day's moments, places and voice time, and the campfire. Today stays about the
+ * day: it speaks about the phone only when the watch's link broke, and offers a link only when an
+ * unlinked watch is almost out of space. The day moves at midnight and when the time zone changes.
  */
 class TodayViewModel(
     dayClock: DayClock,
@@ -53,6 +52,7 @@ class TodayViewModel(
     private val phoneHandoff: PhoneHandoff,
     syncStatus: Flow<SyncStatus>,
     private val activity: ActivityPresenter? = null,
+    storageAlmostFull: Flow<Boolean> = flowOf(false),
 ) : ViewModel() {
     private val mutableHandoff = MutableStateFlow(HandoffState.IDLE)
 
@@ -64,9 +64,13 @@ class TodayViewModel(
             observeCampfire(),
             phoneLinks.observe(),
             watchLinks.observe(),
-            syncStatus.map { it.pausedReason == SyncPausedReason.NEEDS_DEVICE_LINK }.distinctUntilChanged(),
-        ) { day, campfire, phone, link, needsLink ->
-            readyState(day, campfire, phone, link, needsLink)
+            combine(
+                syncStatus.map { it.pausedReason == SyncPausedReason.NEEDS_DEVICE_LINK }.distinctUntilChanged(),
+                storageAlmostFull.onStart { emit(false) }.distinctUntilChanged(),
+                ::Pair,
+            ),
+        ) { day, campfire, phone, link, (needsLink, almostFull) ->
+            readyState(day, campfire, phoneCardOf(phone, link, needsLink, almostFull))
         }.combine((activity?.state ?: flowOf()).onStart { emit(ActivityUiState()) }) { state, doing ->
             if (state is TodayUiState.Ready) state.copy(activity = doing) else state
         }.catch { error ->
@@ -74,21 +78,7 @@ class TodayViewModel(
             emit(TodayUiState.Failed)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), TodayUiState.Loading)
 
-    /** Opens LogDate's Play listing on the phone Today offered it for. */
-    fun getPhoneApp() {
-        val card = (uiState.value as? TodayUiState.Ready)?.phoneCard as? PhoneCard.GetApp ?: return
-        if (mutableHandoff.value == HandoffState.SENDING) return
-        mutableHandoff.value = HandoffState.SENDING
-        viewModelScope.launch {
-            mutableHandoff.value =
-                when (phoneHandoff.openAppListing(card.nodeId)) {
-                    HandoffResult.SENT -> HandoffState.SENT
-                    HandoffResult.FAILED -> HandoffState.FAILED
-                }
-        }
-    }
-
-    /** Opens the Watch setup destination on the paired phone while this watch is not linked. */
+    /** Opens the Watch setup destination on the paired phone while this watch's link is broken. */
     fun setUpPhone() {
         val card = (uiState.value as? TodayUiState.Ready)?.phoneCard as? PhoneCard.SetUp ?: return
         if (mutableHandoff.value == HandoffState.SENDING) return
@@ -137,9 +127,7 @@ class TodayViewModel(
     private fun readyState(
         day: Day,
         campfire: CampfireState?,
-        phone: PhoneLink,
-        link: WatchLinkRecord?,
-        needsLink: Boolean,
+        phoneCard: PhoneCard,
     ): TodayUiState {
         val summary = TodaySummaryCalculator.calculate(day.notes) { tag -> Feeling.fromTag(tag) != null }
         return TodayUiState.Ready(
@@ -148,28 +136,31 @@ class TodayViewModel(
             summary = summary,
             feeling = summary.feelingTag?.let(Feeling::fromTag),
             campfire = campfire?.toPresentation(),
-            phoneCard =
-                when (phone) {
-                    is PhoneLink.AppMissing -> {
-                        PhoneCard.GetApp(phone.nodeId)
-                    }
-
-                    is PhoneLink.Connected -> {
-                        if (link?.phoneNode == phone.nodeId && link.peerLinkState() == PeerLinkState.LINKED && !needsLink) {
-                            PhoneCard.None
-                        } else {
-                            PhoneCard.SetUp(phone.nodeId)
-                        }
-                    }
-
-                    else -> {
-                        PhoneCard.None
-                    }
-                },
+            phoneCard = phoneCard,
         )
     }
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
     }
+}
+
+/**
+ * The one card Today may show about the phone. A broken link, with its phone in reach, asks for setup on
+ * the phone. An unlinked watch that is almost out of space offers to link. Otherwise there is none: an
+ * unlinked watch keeps its moments, and nothing about that needs a card.
+ */
+internal fun phoneCardOf(
+    phone: PhoneLink,
+    link: WatchLinkRecord?,
+    needsLink: Boolean,
+    almostFull: Boolean,
+): PhoneCard {
+    val state = link.peerLinkState()
+    if (phone is PhoneLink.Connected) {
+        val broken = needsLink || state == PeerLinkState.NEEDS_RELINK || (link != null && link.phoneNode != phone.nodeId)
+        if (broken) return PhoneCard.SetUp(phone.nodeId)
+    }
+    if (almostFull && state == PeerLinkState.UNLINKED) return PhoneCard.MoreSpace
+    return PhoneCard.None
 }

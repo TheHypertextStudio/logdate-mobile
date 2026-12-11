@@ -21,7 +21,7 @@
     <string name="wear_first_run_linked_returning_body">Your LogDate account is on this watch.</string>
 
     <string name="wear_first_run_get_app_title">Get LogDate on your phone</string>
-    <string name="wear_first_run_get_app_body">Install LogDate on your phone. This watch connects when it is ready.</string>
+    <string name="wear_first_run_get_app_body">Moments stay on this watch. Get LogDate on your phone for more space.</string>
     <string name="wear_first_run_get_app_button">Open on phone</string>
 
     <string name="wear_first_run_installing_title">Installing on your phone</string>
@@ -42,5 +42,5 @@
     <string name="wear_first_run_link_failed_body">Open LogDate on your phone, then try again.</string>
 
     <string name="wear_first_run_unsupported_title">Phone not supported</string>
-    <string name="wear_first_run_unsupported_body">Link this watch to an Android phone with LogDate to sync moments. Recording still works here.</string>
+    <string name="wear_first_run_unsupported_body">Moments stay on this watch. Recording works without a phone.</string>
 </resources>

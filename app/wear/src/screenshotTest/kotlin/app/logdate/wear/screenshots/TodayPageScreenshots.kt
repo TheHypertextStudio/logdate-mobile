@@ -72,15 +72,8 @@ class TodayPageScreenshots {
     @PreviewTest
     @WearScreenshotPreviewMatrix
     @Composable
-    fun S06_TodayGetPhoneApp() {
-        TodayScene(ready(summary = TodaySummary.Empty, phoneCard = PhoneCard.GetApp(nodeId = "phone")))
-    }
-
-    @PreviewTest
-    @WearScreenshotPreviewMatrix
-    @Composable
-    fun S07_TodayGetPhoneAppFailed() {
-        TodayScene(ready(summary = TodaySummary.Empty, phoneCard = PhoneCard.GetApp(nodeId = "phone")), handoff = HandoffState.FAILED)
+    fun S06_TodayStorageAlmostFull() {
+        TodayScene(ready(summary = TodaySummary.Empty, phoneCard = PhoneCard.MoreSpace))
     }
 
     @PreviewTest
@@ -207,7 +200,7 @@ private fun TodayScene(
             TodayPage(
                 state = state,
                 handoff = handoff,
-                onGetPhoneApp = {},
+                onMoreSpace = {},
                 onSetUpPhone = {},
                 onHandoffDismissed = {},
                 controls = controls,

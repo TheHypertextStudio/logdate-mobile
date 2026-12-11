@@ -80,6 +80,26 @@ class FirstRunViewModelTest {
         }
 
     @Test
+    fun `linking later skips Welcome and starts looking at once`() =
+        runTest(dispatcher) {
+            val link = MutableStateFlow<WatchLinkRecord?>(null)
+            val vm =
+                FirstRunViewModel(
+                    phone = MutableStateFlow(PhoneLink.Connected("n1", "Pixel")),
+                    link = link,
+                    openAppListing = { HandoffResult.SENT },
+                    store = FakeStore(),
+                    beginWithPhone = true,
+                )
+            assertTrue(vm.state.value is FirstRunState.Phone)
+            runCurrent()
+            assertEquals(FirstRunState.Phone(PhoneStep.Linking), vm.state.value)
+            link.value = pairRecord("n1")
+            advanceUntilIdle()
+            assertEquals(FirstRunState.Phone(PhoneStep.Linked(returning = false)), vm.state.value)
+        }
+
+    @Test
     fun `a link that never arrives ends in link failed`() =
         runTest(dispatcher) {
             val vm =
