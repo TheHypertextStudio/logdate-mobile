@@ -63,6 +63,9 @@ data class EntryEditorRoute(
 /**
  * Registers the editor entry. The hosting graph supplies callbacks for back / save so the
  * editor module never has to know about the surrounding back stack shape.
+ *
+ * Surfaces that host only a new entry, such as onboarding's first entry, use [NewEntryFlow]
+ * from their own route instead of pushing this one.
  */
 fun EntryProviderScope<NavKey>.editorEntry(
     onNavigateBack: () -> Unit,

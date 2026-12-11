@@ -1,0 +1,84 @@
+package app.logdate.feature.editor.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import app.logdate.feature.editor.ui.NoteEditorScreen
+import app.logdate.feature.editor.ui.editor.EntryEditorViewModel
+import app.logdate.shared.model.location.VisitMemoryContext
+import kotlinx.serialization.Serializable
+import org.koin.compose.viewmodel.koinViewModel
+import kotlin.uuid.Uuid
+
+/**
+ * What a new entry starts with. Any surface can host the new-entry flow with one of these:
+ * the main app's editor route, onboarding's first entry, or a dedicated capture window.
+ *
+ * Strings rather than `Uuid`s so hosts can keep a request in saved navigation state.
+ *
+ * @property firstEntry The person's first entry, during onboarding. It opens ready to write, with
+ *   every other way to start in the dock beneath, and resumes the newest saved draft if they left one.
+ * @property launchMode What the entry opens ready to capture.
+ * @property promptPhotoUri A photo to start the entry with.
+ * @property initialText Text to start the entry with.
+ */
+@Serializable
+data class NewEntryRequest(
+    val journalIds: List<String> = emptyList(),
+    val firstEntry: Boolean = false,
+    val visitContext: VisitMemoryContext? = null,
+    val launchMode: EditorLaunchMode = EditorLaunchMode.Default,
+    val promptPhotoUri: String? = null,
+    val initialText: String? = null,
+    val markId: String? = null,
+)
+
+/**
+ * The whole new-entry experience, with no knowledge of the surface around it.
+ *
+ * The host owns where the person goes next. [onBack] runs when they leave without saving: from
+ * the close button, or from Back on an entry they have not started. [onSaved] runs once the entry
+ * is saved. The flow takes its colors and type from the host's `MaterialTheme`, so a host can wrap
+ * it in its own theme.
+ *
+ * Call it inside a `ViewModelStoreOwner` scoped to one visit, such as a navigation entry, so a new
+ * visit starts a new entry.
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+fun NewEntryFlow(
+    request: NewEntryRequest,
+    onBack: () -> Unit,
+    onSaved: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: EntryEditorViewModel = koinViewModel(),
+) {
+    NoteEditorScreen(
+        viewModel = viewModel,
+        onNavigateBack = onBack,
+        onEntrySaved = onSaved,
+        firstEntry = request.firstEntry,
+        journalIds = request.journalIds.map(Uuid::parse),
+        visitContext = request.visitContext,
+        launchMode = request.launchMode,
+        promptPhotoUri = request.promptPhotoUri,
+        initialTextContent = request.initialText,
+        markId = request.markId?.let(Uuid::parse),
+        modifier = modifier,
+    )
+}
+
+/** The new-entry part of an editor route, or null when the route reopens an entry or a draft. */
+fun EntryEditorRoute.newEntryRequest(): NewEntryRequest? =
+    if (entryId != null || draftId != null) {
+        null
+    } else {
+        NewEntryRequest(
+            journalIds = journalIds,
+            firstEntry = firstEntry,
+            visitContext = visitContext,
+            launchMode = launchMode,
+            promptPhotoUri = promptPhotoUri,
+            initialText = initialText,
+            markId = markId,
+        )
+    }
