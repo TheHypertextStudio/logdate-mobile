@@ -86,13 +86,65 @@ class QuickNoteWriterTest {
             coVerify(exactly = 0) { notesRepository.create(any<JournalNote>()) }
         }
 
-    private fun writer(activity: CaptureActivitySource = CaptureActivitySource.None) =
-        QuickNoteWriter(
-            notesRepository = notesRepository,
-            locationCaptureCoordinator = locationCaptureCoordinator,
-            clock = FixedClock(now),
-            captureActivity = activity,
-        )
+    @Test
+    fun `a place or activity that can't be read never stops a save`() =
+        runTest {
+            coEvery { locationCaptureCoordinator.captureForJournalEntry() } throws IllegalStateException("settings unreadable")
+
+            val saved = writer(activity = { error("activity store unreadable") }).saveFeeling(Feeling.GOOD)
+
+            assertEquals(QuickSave.SAVED, saved)
+            assertEquals(null, created.captured.location)
+            assertEquals(null, created.captured.capturedDuring)
+        }
+
+    @Test
+    fun `a note made while the watch is being removed is refused, not failed`() =
+        runTest {
+            val removing =
+                object : WatchCaptureWriteGuard {
+                    override suspend fun <T> write(block: suspend () -> T): T = throw WatchRemovedException()
+                }
+
+            assertEquals(QuickSave.REFUSED, writer(guard = removing).saveText("Coffee"))
+            coVerify(exactly = 0) { notesRepository.create(any<JournalNote>()) }
+        }
+
+    @Test
+    fun `a full watch is reported as full`() =
+        runTest {
+            coEvery { notesRepository.create(any<JournalNote>()) } throws RuntimeException("Wrapped", SQLiteFullException())
+
+            assertEquals(QuickSave.STORAGE_FULL, writer().saveText("Coffee"))
+        }
+
+    @Test
+    fun `any other write failure is a storage failure`() =
+        runTest {
+            coEvery { notesRepository.create(any<JournalNote>()) } throws IllegalStateException("disk I/O error")
+
+            assertEquals(QuickSave.STORAGE_FAILED, writer().saveText("Coffee"))
+        }
+
+    @Test
+    fun `blank text reports nothing to save`() =
+        runTest {
+            assertEquals(QuickSave.NOTHING, writer().saveText("   "))
+        }
+
+    private fun writer(
+        activity: CaptureActivitySource = CaptureActivitySource.None,
+        guard: WatchCaptureWriteGuard = WatchCaptureWriteGuard.Unrestricted,
+    ) = QuickNoteWriter(
+        notesRepository = notesRepository,
+        locationCaptureCoordinator = locationCaptureCoordinator,
+        clock = FixedClock(now),
+        captureGuard = guard,
+        captureActivity = activity,
+    )
+
+    /** Same simple name as Android's, which is how the watch recognises a full disk. */
+    private class SQLiteFullException : RuntimeException("database or disk is full")
 
     private class FixedClock(
         private val instant: Instant,

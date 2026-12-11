@@ -12,6 +12,7 @@
     <string name="wear_capture_phone_camera">Phone camera</string>
     <string name="wear_capture_saved">Saved</string>
     <string name="wear_capture_failed">Couldn’t save</string>
+    <string name="wear_capture_storage_full">Storage full</string>
 
     <!-- The phone camera remote -->
     <string name="wear_camera_open">Open camera</string>

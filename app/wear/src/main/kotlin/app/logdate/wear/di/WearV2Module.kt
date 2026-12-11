@@ -220,7 +220,12 @@ val wearV2Module =
         viewModel { MarkViewModel(markMoment = get(), haptics = get(), permissions = get(), applicationScope = get()) }
         viewModel {
             val notes = get<QuickNoteWriter>()
-            CaptureSheetViewModel(textSaver = notes, feelingSaver = notes, phoneReachability = get(), haptics = get())
+            CaptureSheetViewModel(
+                textSaver = notes::saveText,
+                feelingSaver = notes::saveFeeling,
+                phoneReachability = get(),
+                haptics = get(),
+            )
         }
         factory {
             AudioMomentSaver(

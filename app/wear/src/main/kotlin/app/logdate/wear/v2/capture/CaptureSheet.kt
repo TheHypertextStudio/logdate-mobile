@@ -201,6 +201,12 @@ fun CaptureConfirmation(
         onDismissRequest = onFailedDismissed,
         curvedText = { confirmationDialogCurvedText(failed, style) },
     )
+    val full = stringResource(R.string.wear_capture_storage_full)
+    FailureConfirmationDialog(
+        visible = result == CaptureResult.STORAGE_FULL,
+        onDismissRequest = onFailedDismissed,
+        curvedText = { confirmationDialogCurvedText(full, style) },
+    )
 }
 
 /**
@@ -221,6 +227,11 @@ fun CaptureConfirmationContent(result: CaptureResult) {
             CaptureResult.FAILED -> {
                 val failed = stringResource(R.string.wear_capture_failed)
                 FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(failed, style) })
+            }
+
+            CaptureResult.STORAGE_FULL -> {
+                val full = stringResource(R.string.wear_capture_storage_full)
+                FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(full, style) })
             }
 
             CaptureResult.NONE -> {}

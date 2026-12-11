@@ -10,6 +10,8 @@ import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.wear.capture.Feeling
+import app.logdate.wear.capture.WatchCaptureWriteGuard
+import app.logdate.wear.capture.WatchRemovedException
 import app.logdate.wear.health.NoteHealthAnnotator
 import app.logdate.wear.location.WearLocationCaptureCoordinator
 import app.logdate.wear.recording.AudioMomentSaver
@@ -57,6 +59,7 @@ import kotlin.uuid.Uuid
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecorderViewModelTest {
+    private val goneFiles = mutableSetOf<String>()
     private val testDispatcher = StandardTestDispatcher()
     private val recorder = FakeWearRecorder()
     private val notesRepository = mockk<JournalNotesRepository>(relaxed = true)
@@ -445,15 +448,9 @@ class RecorderViewModelTest {
         }
 
     @Test
-    fun `a save that keeps failing frees Record and keeps saving in the background`() =
+    fun `a save whose storage keeps failing frees Record and is left for startup recovery`() =
         runTest {
-            var failures = QUICK_ATTEMPTS + 2
-            val created = mutableListOf<JournalNote>()
-            coEvery { notesRepository.create(any<JournalNote>()) } answers {
-                if (failures-- > 0) throw IllegalStateException("database closed")
-                created += firstArg<JournalNote>()
-                Uuid.random()
-            }
+            coEvery { notesRepository.create(any<JournalNote>()) } throws IllegalStateException("disk I/O error")
             val viewModel = createViewModel()
             recordAndStop(viewModel)
 
@@ -461,12 +458,65 @@ class RecorderViewModelTest {
             runCurrent()
             assertEquals(RecorderState.Ready, viewModel.state.value)
             assertTrue(viewModel.state.value.canStartRecording)
-            assertTrue(created.isEmpty())
+            // No loop on an unknown failure: the raw file marks it unsaved and the next open saves it.
+            advanceTimeBy(10 * 60_000)
+            runCurrent()
+            coVerify(exactly = QUICK_ATTEMPTS) { notesRepository.create(any<JournalNote>()) }
+        }
 
+    @Test
+    fun `a full watch says so at once and saves the recording by itself once there is room`() =
+        runTest {
+            var full = true
+            val created = mutableListOf<JournalNote>()
+            coEvery { notesRepository.create(any<JournalNote>()) } answers {
+                if (full) throw IllegalStateException("insert failed", SQLiteFullException())
+                created += firstArg<JournalNote>()
+                Uuid.random()
+            }
+            val viewModel = createViewModel()
+            recordAndStop(viewModel)
+
+            assertEquals(RecorderState.Failed(RecorderFailure.NOT_ENOUGH_STORAGE), viewModel.state.value)
+            coVerify(exactly = 1) { notesRepository.create(any<JournalNote>()) }
+
+            full = false
             advanceTimeBy(60_000)
             runCurrent()
             assertEquals(FakeWearRecorder.DEFAULT_PATH, (created.single() as JournalNote.Audio).mediaRef)
         }
+
+    @Test
+    fun `waiting for room ends when the recording's file is gone`() =
+        runTest {
+            coEvery { notesRepository.create(any<JournalNote>()) } throws IllegalStateException("insert failed", SQLiteFullException())
+            val viewModel = createViewModel()
+            recordAndStop(viewModel)
+            goneFiles += FakeWearRecorder.DEFAULT_PATH
+
+            advanceTimeBy(10 * 60_000)
+            runCurrent()
+            coVerify(exactly = 1) { notesRepository.create(any<JournalNote>()) }
+        }
+
+    @Test
+    fun `a recording made while the watch is being removed is dropped without an error or a retry`() =
+        runTest {
+            val removing =
+                object : WatchCaptureWriteGuard {
+                    override suspend fun <T> write(block: suspend () -> T): T = throw WatchRemovedException()
+                }
+            val viewModel = createViewModel(guard = removing)
+            recordAndStop(viewModel)
+
+            advanceTimeBy(10 * 60_000)
+            runCurrent()
+            assertEquals(RecorderState.Ready, viewModel.state.value)
+            coVerify(exactly = 0) { notesRepository.create(any<JournalNote>()) }
+        }
+
+    /** Same simple name as Android's, which is how the watch recognises a full disk. */
+    private class SQLiteFullException : RuntimeException("database or disk is full")
 
     @Test
     fun `a recording that produced no file is reported as lost`() =
@@ -654,7 +704,10 @@ class RecorderViewModelTest {
         }
 
     /** Created through a [ViewModelProvider] so clearing [viewModelStore] runs the real `onCleared`. */
-    private fun createViewModel(mediaFiles: MediaFileResolver? = null): RecorderViewModel {
+    private fun createViewModel(
+        mediaFiles: MediaFileResolver? = null,
+        guard: WatchCaptureWriteGuard = WatchCaptureWriteGuard.Unrestricted,
+    ): RecorderViewModel {
         val viewModel =
             RecorderViewModel(
                 recorder = recorder,
@@ -665,6 +718,7 @@ class RecorderViewModelTest {
                         noteHealthAnnotator = mockk<NoteHealthAnnotator>(relaxed = true),
                         locationCaptureCoordinator = locationCaptureCoordinator,
                         deleteFile = { deletedFiles += it },
+                        captureGuard = guard,
                     ),
                 notesRepository = notesRepository,
                 removalNotifier = { noteId -> removedNotes += noteId },
@@ -677,6 +731,7 @@ class RecorderViewModelTest {
                 applicationScope = applicationScope,
                 deleteFile = { deletedFiles += it },
                 mediaFiles = mediaFiles,
+                fileExists = { path -> path !in goneFiles },
             )
         val factory =
             object : ViewModelProvider.Factory {
