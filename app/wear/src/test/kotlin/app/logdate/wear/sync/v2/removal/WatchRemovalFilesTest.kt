@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 
 class WatchRemovalFilesTest {
     @Test
-    fun `erases legacy media and recovery phrase alongside current watch files`() {
+    fun `erases legacy media, recovery phrase and set-aside journals alongside current watch files`() {
         val root = Files.createTempDirectory("watch-removal-files").toFile()
         try {
             val files = root.resolve("files").apply { mkdirs() }
@@ -37,10 +37,18 @@ class WatchRemovalFilesTest {
                     writeText("database key")
                 }
 
-            clearWatchFiles(files, cache)
+            val noBackup = root.resolve("no_backup").apply { mkdirs() }
+            val setAside =
+                noBackup.resolve("journal-set-aside/1700000000000/logdate").apply {
+                    parentFile?.mkdirs()
+                    writeText("private")
+                }
+
+            clearWatchFiles(files, cache, noBackup)
 
             retained.forEach { assertFalse(it.exists(), "Still retained: ${it.path}") }
             assertFalse(cached.exists())
+            assertFalse(setAside.exists(), "A set-aside journal is erased with the watch")
             assertTrue(databaseRecovery.exists())
         } finally {
             root.deleteRecursively()

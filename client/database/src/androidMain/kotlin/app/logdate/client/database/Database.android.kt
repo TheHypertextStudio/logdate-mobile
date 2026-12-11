@@ -538,12 +538,18 @@ class RetainedDatabaseCopy internal constructor(
     }
 }
 
-/** A late key is accepted only when it opens and validates the actual preserved SQLCipher database. */
+/**
+ * A late key is accepted only when it opens and validates the actual preserved SQLCipher database.
+ *
+ * With [requireIntact] false, a copy that opens with a key but fails SQLite's integrity check is still
+ * returned, so readable rows can be salvaged from a damaged journal. The originals are never changed.
+ */
 fun openRetainedDatabaseCopy(
     context: Context,
     sourceFiles: Map<String, File>,
     passphrases: List<ByteArray>,
     scratchRoot: File,
+    requireIntact: Boolean = true,
 ): RetainedDatabaseCopy? {
     val allowed = setOf(DATABASE_NAME, "$DATABASE_NAME-wal", "$DATABASE_NAME-shm", "$DATABASE_NAME-journal")
     require(sourceFiles.keys.all { it in allowed } && DATABASE_NAME in sourceFiles)
@@ -583,7 +589,7 @@ fun openRetainedDatabaseCopy(
                     null,
                     hook,
                 )
-            validated.use(::requireRetainedDatabaseIntegrity)
+            if (requireIntact) validated.use(::requireRetainedDatabaseIntegrity) else validated.close()
             opened = getRoomDatabase(getDatabaseBuilder(context, candidate.copyOf(), copy), driver = null)
             opened.openHelper.writableDatabase
             accepted = true
