@@ -21,7 +21,7 @@ import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
-/** Every recorder state on Today, on the graphite theme screenshots can render. */
+/** Every recorder state on Today, on the baseline Material theme screenshots can render. */
 class RecorderScreenshots {
     @PreviewTest
     @WearAllSizesPreview
@@ -112,13 +112,6 @@ class RecorderScreenshots {
     @Composable
     fun R13_RecorderUnavailable() {
         RecorderScene(RecorderState.Failed(RecorderFailure.RECORDER_UNAVAILABLE))
-    }
-
-    @PreviewTest
-    @WearAllSizesPreview
-    @Composable
-    fun R14_SaveFailed() {
-        RecorderScene(RecorderState.Failed(RecorderFailure.SAVE_FAILED))
     }
 
     @PreviewTest

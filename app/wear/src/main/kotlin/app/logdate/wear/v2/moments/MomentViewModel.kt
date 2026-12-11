@@ -10,10 +10,13 @@ import app.logdate.wear.v2.playback.CrownScrubber
 import app.logdate.wear.v2.playback.MomentPlayer
 import app.logdate.wear.v2.playback.PlaybackState
 import app.logdate.wear.v2.playback.noteId
+import app.logdate.wear.v2.retry.retryDelay
+import app.logdate.wear.v2.retry.retrying
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +30,7 @@ import kotlin.uuid.Uuid
 
 /**
  * One moment: its note, how it plays, and deleting it. [noteId] is null for a link whose ID could
- * not be read, which shows the moment as missing.
+ * not be read, which shows the moment as missing. A read error is retried; it never shows as missing.
  *
  * Deleting a moment that has audio on the watch also removes that audio through [discardAudio], and
  * tells the phone through [removalNotifier]: the sync outbox drops a removal that meets a create the
@@ -114,7 +117,7 @@ class MomentViewModel(
 
     private suspend fun deleteNote(note: JournalNote) {
         player.stopIfPlaying(note.uid)
-        if (!remove(note)) {
+        if (!retrying("delete moment ${note.uid}") { remove(note) }) {
             haptics.actionRejected()
             deleteFailed.value = true
             return
@@ -128,18 +131,20 @@ class MomentViewModel(
 
     private fun foundNote(): JournalNote? = (load.value as? NoteLoad.Found)?.note
 
+    /** Reads the moment, trying again after a read error: only a moment that is really gone shows as missing. */
     private suspend fun loadNote(): NoteLoad {
         val id = noteId ?: return NoteLoad.Missing
-        val note =
+        var attempt = 0L
+        while (true) {
             try {
-                notesRepository.getNoteById(id)
+                return notesRepository.getNoteById(id)?.let(NoteLoad::Found) ?: NoteLoad.Missing
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Napier.e("Couldn't read moment $id on the watch", e)
-                null
+                Napier.e("Couldn't read moment $id on the watch; trying again", e)
+                delay(retryDelay(attempt++))
             }
-        return note?.let(NoteLoad::Found) ?: NoteLoad.Missing
+        }
     }
 
     private suspend fun remove(note: JournalNote): Boolean =

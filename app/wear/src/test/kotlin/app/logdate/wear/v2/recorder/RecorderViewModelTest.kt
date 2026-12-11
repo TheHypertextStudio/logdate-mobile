@@ -20,6 +20,8 @@ import app.logdate.wear.v2.permissions.PermissionPromptStore
 import app.logdate.wear.v2.permissions.PermissionPrompts
 import app.logdate.wear.v2.permissions.PermissionResult
 import app.logdate.wear.v2.permissions.WatchPermission
+import app.logdate.wear.v2.retry.QUICK_ATTEMPTS
+import app.logdate.wear.v2.retry.retryDelay
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -420,7 +422,7 @@ class RecorderViewModelTest {
         }
 
     @Test
-    fun `a save that fails is tried again on the same file`() =
+    fun `a save that fails is retried by itself on the same file while Saving shows`() =
         runTest {
             var failures = 1
             val created = mutableListOf<JournalNote>()
@@ -431,15 +433,38 @@ class RecorderViewModelTest {
             }
             val viewModel = createViewModel()
             recordAndStop(viewModel)
-            assertEquals(RecorderState.Failed(RecorderFailure.SAVE_FAILED), viewModel.state.value)
-            assertFalse(viewModel.state.value.canStartRecording)
+            assertEquals(RecorderState.Saving, viewModel.state.value)
 
-            viewModel.retry()
+            advanceTimeBy(retryDelay(0).inWholeMilliseconds + 1)
             runCurrent()
 
             assertIs<RecorderState.Saved>(viewModel.state.value)
             assertEquals(1, recorder.starts)
             assertEquals(1, recorder.stops)
+            assertEquals(FakeWearRecorder.DEFAULT_PATH, (created.single() as JournalNote.Audio).mediaRef)
+        }
+
+    @Test
+    fun `a save that keeps failing frees Record and keeps saving in the background`() =
+        runTest {
+            var failures = QUICK_ATTEMPTS + 2
+            val created = mutableListOf<JournalNote>()
+            coEvery { notesRepository.create(any<JournalNote>()) } answers {
+                if (failures-- > 0) throw IllegalStateException("database closed")
+                created += firstArg<JournalNote>()
+                Uuid.random()
+            }
+            val viewModel = createViewModel()
+            recordAndStop(viewModel)
+
+            advanceTimeBy(10_000)
+            runCurrent()
+            assertEquals(RecorderState.Ready, viewModel.state.value)
+            assertTrue(viewModel.state.value.canStartRecording)
+            assertTrue(created.isEmpty())
+
+            advanceTimeBy(60_000)
+            runCurrent()
             assertEquals(FakeWearRecorder.DEFAULT_PATH, (created.single() as JournalNote.Audio).mediaRef)
         }
 
@@ -611,7 +636,7 @@ class RecorderViewModelTest {
         }
 
     @Test
-    fun `a failed save is tried once more when the activity finishes`() =
+    fun `a failed save keeps retrying after the activity finishes`() =
         runTest {
             var failures = 1
             coEvery { notesRepository.create(any<JournalNote>()) } answers {
@@ -622,6 +647,7 @@ class RecorderViewModelTest {
             recordAndStop(viewModel)
 
             viewModelStore.clear()
+            advanceTimeBy(retryDelay(0).inWholeMilliseconds + 1)
             runCurrent()
 
             coVerify(exactly = 2) { notesRepository.create(any<JournalNote>()) }

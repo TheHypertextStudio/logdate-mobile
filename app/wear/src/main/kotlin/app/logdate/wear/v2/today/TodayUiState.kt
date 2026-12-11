@@ -25,9 +25,6 @@ sealed interface TodayUiState {
         val phoneCard: PhoneCard,
         val activity: ActivityUiState = ActivityUiState(),
     ) : TodayUiState
-
-    /** Today's notes could not be read. */
-    data object Failed : TodayUiState
 }
 
 /** The card Today shows about the phone. */

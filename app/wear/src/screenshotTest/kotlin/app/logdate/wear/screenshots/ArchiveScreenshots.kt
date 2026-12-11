@@ -18,7 +18,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlin.time.Instant
 
-/** Every state of the Archive, on the graphite theme. */
+/** Every state of the Archive, on the baseline Material theme. */
 class ArchiveScreenshots {
     @PreviewTest
     @WearScreenshotPreviewMatrix
@@ -34,14 +34,6 @@ class ArchiveScreenshots {
     @Composable
     fun S02_ArchiveEmpty() {
         ArchiveScene(ArchiveUiState.Ready(archiveZone, emptyList()))
-    }
-
-    @PreviewTest
-    @WearScreenshotPreviewMatrix
-    @WearLargeFontPreview
-    @Composable
-    fun S03_ArchiveFailed() {
-        ArchiveScene(ArchiveUiState.Failed)
     }
 
     @PreviewTest

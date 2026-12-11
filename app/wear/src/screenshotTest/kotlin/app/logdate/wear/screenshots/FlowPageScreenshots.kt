@@ -18,7 +18,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlin.time.Instant
 
-/** Every state of Home's moment list, on the graphite theme. */
+/** Every state of Home's moment list, on the baseline Material theme. */
 class FlowPageScreenshots {
     @PreviewTest
     @WearScreenshotPreviewMatrix
@@ -39,13 +39,6 @@ class FlowPageScreenshots {
     @Composable
     fun S03_FlowMoments() {
         FlowScene(FlowUiState.Ready(timeZone = flowZone, moments = recentMoments), actions = allFlowActions)
-    }
-
-    @PreviewTest
-    @WearScreenshotPreviewMatrix
-    @Composable
-    fun S04_FlowFailed() {
-        FlowScene(FlowUiState.Failed)
     }
 
     @PreviewTest

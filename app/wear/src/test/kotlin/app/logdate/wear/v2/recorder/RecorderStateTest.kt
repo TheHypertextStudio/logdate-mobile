@@ -22,7 +22,6 @@ class RecorderStateTest {
             RecorderState.Arming,
             RecorderState.Live(LiveMode.LOCKED),
             RecorderState.Saving,
-            RecorderState.Failed(RecorderFailure.SAVE_FAILED),
         ).forEach { state -> assertFalse(state.canStartRecording, "$state") }
     }
 }

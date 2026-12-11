@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.SdCardAlert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ViewTimeline
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -90,14 +89,11 @@ import app.logdate.wear.v2.recorder.recordButton
 import app.logdate.wear.v2.recorder.recorderItems
 import app.logdate.wear.v2.recorder.replacesSummary
 import app.logdate.wear.v2.recorder.showsRecordButton
-import app.logdate.wear.v2.theme.WearShapes
-import app.logdate.wear.v2.ui.MarkTone
-import app.logdate.wear.v2.ui.StatusMessage
-import java.time.format.DateTimeFormatter
-import kotlin.time.Duration
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaLocalDate
+import java.time.format.DateTimeFormatter
+import kotlin.time.Duration
 
 object TodayTags {
     const val PAGE = "today_page"
@@ -256,17 +252,6 @@ private fun TodayList(
         }
         when (state) {
             TodayUiState.Loading -> {}
-
-            TodayUiState.Failed -> {
-                item {
-                    StatusMessage(
-                        text = stringResource(R.string.wear_today_failed),
-                        icon = Icons.Rounded.CloudOff,
-                        shape = WearShapes.Clover,
-                        tone = MarkTone.Error,
-                    )
-                }
-            }
 
             is TodayUiState.Ready -> {
                 voiceFirst?.let { ready ->

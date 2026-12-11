@@ -11,7 +11,6 @@
         <item quantity="other">%1$d&#160;places</item>
     </plurals>
     <string name="wear_today_voice">%1$s&#160;voice</string>
-    <string name="wear_today_failed">Couldn’t load today’s moments</string>
     <string name="wear_today_storage_almost_full">Storage almost full</string>
     <string name="wear_today_storage_almost_full_body">Link to your phone for more space</string>
     <string name="wear_today_activity_title">Record a moment</string>
@@ -43,7 +42,6 @@
     <!-- The moment list, in the new watch app -->
     <string name="wear_flow_title">Last 7 days</string>
     <string name="wear_flow_empty">No moments in the last 7 days</string>
-    <string name="wear_flow_failed">Couldn’t load your recent moments</string>
     <string name="wear_flow_memories">Memories</string>
     <string name="wear_flow_settings">Settings</string>
     <string name="wear_moment_handwriting">Handwritten note</string>

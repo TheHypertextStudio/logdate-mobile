@@ -90,12 +90,17 @@ class FlowViewModelTest {
         }
 
     @Test
-    fun `a failure reading notes shows the failed state`() =
+    fun `a read error stays loading and retries until the notes load`() =
         runTest {
-            every { notesRepository.observeNotesInRange(any(), any()) } returns flow { throw IOException("database closed") }
+            var failing = true
+            every { notesRepository.observeNotesInRange(any(), any()) } answers {
+                if (failing) flow { throw IOException("database closed") } else flowOf(emptyList())
+            }
 
             FlowViewModel(dayClock, notesRepository).uiState.test {
-                assertEquals(FlowUiState.Failed, expectMostRecentItem())
+                assertEquals(FlowUiState.Loading, awaitItem())
+                failing = false
+                assertEquals(FlowUiState.Ready(timeZone = zone, moments = emptyList()), awaitItem())
             }
         }
 

@@ -16,6 +16,7 @@ import app.logdate.wear.v2.playback.PlaybackFailure
 import app.logdate.wear.v2.playback.PlaybackSpeed
 import app.logdate.wear.v2.playback.PlaybackState
 import app.logdate.wear.v2.playback.voiceNote
+import app.logdate.wear.v2.retry.retryDelay
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -25,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -89,11 +91,18 @@ class MomentViewModelTest {
         }
 
     @Test
-    fun `a moment that cannot be read is missing`() =
+    fun `a read error is retried until the moment loads, never shown as missing`() =
         runTest(UnconfinedTestDispatcher()) {
-            coEvery { notesRepository.getNoteById(note.uid) } throws IllegalStateException("database closed")
+            var failures = 2
+            coEvery { notesRepository.getNoteById(note.uid) } answers {
+                if (failures-- > 0) throw IllegalStateException("database closed")
+                note
+            }
 
-            viewModel(player()).uiState.test { assertEquals(MomentUiState.Missing, expectMostRecentItem()) }
+            viewModel(player()).uiState.test {
+                assertEquals(MomentUiState.Loading, awaitItem())
+                assertEquals(note, (awaitItem() as MomentUiState.Ready).note)
+            }
         }
 
     @Test
@@ -265,13 +274,31 @@ class MomentViewModelTest {
         }
 
     @Test
-    fun `a failed delete stays open and says so`() =
+    fun `a delete that fails once is retried by itself and closes the moment`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var failures = 1
+            coEvery { notesRepository.remove(any()) } answers {
+                if (failures-- > 0) throw IllegalStateException("database closed")
+            }
+            val viewModel = viewModel(player())
+
+            viewModel.uiState.test {
+                viewModel.delete()
+                advanceTimeBy(retryDelay(0).inWholeMilliseconds + 1)
+                cancelAndIgnoreRemainingEvents()
+            }
+            assertTrue(viewModel.deleted.value)
+        }
+
+    @Test
+    fun `a delete that keeps failing stays open and says so`() =
         runTest(UnconfinedTestDispatcher()) {
             coEvery { notesRepository.remove(any()) } throws IllegalStateException("database closed")
             val viewModel = viewModel(player())
 
             viewModel.uiState.test {
                 viewModel.delete()
+                advanceTimeBy(10_000)
 
                 assertTrue((expectMostRecentItem() as MomentUiState.Ready).deleteFailed)
             }
@@ -282,15 +309,17 @@ class MomentViewModelTest {
         }
 
     @Test
-    fun `deleting again after a failure tries again`() =
+    fun `deleting again while a delete retries starts nothing more`() =
         runTest(UnconfinedTestDispatcher()) {
             coEvery { notesRepository.remove(any()) } throws IllegalStateException("database closed") andThen Unit
             val viewModel = viewModel(player())
 
             viewModel.delete()
             viewModel.delete()
+            advanceTimeBy(retryDelay(0).inWholeMilliseconds + 1)
 
             assertTrue(viewModel.deleted.value)
+            coVerify(exactly = 2) { notesRepository.remove(any()) }
             assertEquals(listOf(note.uid), phoneTold)
         }
 

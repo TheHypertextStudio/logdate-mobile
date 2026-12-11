@@ -62,21 +62,14 @@ enum class RecorderFailure {
     NOT_ENOUGH_STORAGE,
     RECORDER_UNAVAILABLE,
 
-    /** The recording finished but could not be stored. Its file is intact and trying again saves it. */
-    SAVE_FAILED,
-
     /** The recorder produced no file, so there is nothing to save. */
     RECORDING_LOST,
 }
 
-/**
- * Whether a touch on Record starts a recording, rather than doing what the button shows. While a
- * failed save waits, Record tries the save again instead of starting over.
- */
+/** Whether a touch on Record starts a recording, rather than doing what the button shows. */
 val RecorderState.canStartRecording: Boolean
     get() =
         when (this) {
-            RecorderState.Ready, RecorderState.TooShort, is RecorderState.Saved -> true
-            is RecorderState.Failed -> failure != RecorderFailure.SAVE_FAILED
+            RecorderState.Ready, RecorderState.TooShort, is RecorderState.Saved, is RecorderState.Failed -> true
             RecorderState.Arming, is RecorderState.Live, RecorderState.Saving -> false
         }

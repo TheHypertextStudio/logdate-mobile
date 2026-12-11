@@ -139,15 +139,14 @@ class TodayRecorderTest {
     }
 
     @Test
-    fun a_failed_save_is_tried_again_from_its_message_and_from_Record() {
-        recorder.state = RecorderState.Failed(RecorderFailure.SAVE_FAILED)
+    fun a_refused_microphone_is_asked_for_again_from_its_message() {
+        recorder.state = RecorderState.Failed(RecorderFailure.MICROPHONE_DENIED)
         show()
 
         composeRule.onNodeWithTag(RecorderTags.FAILURE_ACTION).performClick()
-        composeRule.onNodeWithTag(TodayTags.RECORD).performClick()
         composeRule.waitForIdle()
 
-        assertEquals(2, recorder.retries)
+        assertEquals(1, recorder.retries)
     }
 
     @Test
