@@ -31,11 +31,8 @@ internal object PhoneBenchmarkConfig {
     private const val KEYBOARD_HIDE_WAIT_MS = 3_000L
     private const val KEYBOARD_CLOSE_ATTEMPTS = 2
     private const val EDITOR_WRITE_TOOL = "Write"
-    private const val EDITOR_CLOSE = "Close"
-    private const val EDITOR_RETURN_TO_ENTRY = "Return to entry"
     private const val EDITOR_READY_TIMEOUT_MS = 45_000L
     private const val EDITOR_STABLE_MS = 1_500L
-    private const val EDITOR_SETTLE_ATTEMPTS = 3
     private const val APP_NAME = "LogDate"
     private const val SYSTEM_DIALOG_TIMEOUT_MS = 5_000L
     private const val ADDITIONAL_OUTPUT_ARGUMENT = "additionalTestOutputDir"
@@ -91,22 +88,23 @@ internal object PhoneBenchmarkConfig {
     }
 
     /**
-     * Brings the editor to the entry itself, where one Back leaves for Home. A new entry can open
-     * straight into writing, with or without the keyboard, depending on how quickly its preferred
-     * mode arrives, and each of those states takes another Back.
+     * Waits until the new entry is ready and the keyboard is down. The entry is untouched, so one
+     * Back leaves it from writing or from the entry alike; the back arrow leaves too, so this never
+     * taps it.
      */
     private fun MacrobenchmarkScope.settleEditorOnEntry() {
         check(device.wait(Until.hasObject(By.desc(EDITOR_WRITE_TOOL).enabled(true)), EDITOR_READY_TIMEOUT_MS)) {
             val evidence = saveScreenEvidence(device, "editor-not-ready")
             "The editor's capture tools never became ready; screen saved as $evidence"
         }
-        repeat(EDITOR_SETTLE_ATTEMPTS) {
-            closeKeyboard()
-            device.findObject(By.desc(EDITOR_RETURN_TO_ENTRY))?.click()
-            val onEntry = device.wait(Until.hasObject(By.desc(EDITOR_CLOSE)), DEFAULT_WAIT_TIMEOUT_MS)
-            if (onEntry && !device.wait(Until.hasObject(By.desc(EDITOR_RETURN_TO_ENTRY)), EDITOR_STABLE_MS)) return
+        closeKeyboard()
+        check(!device.wait(Until.hasObject(By.text(HOME_SEARCH_HINT)), EDITOR_STABLE_MS)) {
+            val evidence = saveScreenEvidence(device, "editor-left-while-settling")
+            "Back meant for the keyboard left the editor; screen saved as $evidence"
         }
-        error("The editor never settled on the entry; screen saved as ${saveScreenEvidence(device, "editor-not-on-entry")}")
+        check(device.hasObject(By.desc(EDITOR_WRITE_TOOL))) {
+            "The editor never settled on the entry; screen saved as ${saveScreenEvidence(device, "editor-not-on-entry")}"
+        }
     }
 
     /** Waits for Home's search bar after a launch, answering emulator dialogs that cover it. */
@@ -135,7 +133,7 @@ internal object PhoneBenchmarkConfig {
 
     /**
      * Presses Back once and waits for Home's search bar. [startEditorFromNotification] has already
-     * left writing and closed the keyboard, so this Back is the one that leaves the editor.
+     * closed the keyboard, and Back leaves an untouched entry in one press.
      */
     fun MacrobenchmarkScope.leaveEditorForHome() {
         dismissEmulatorSystemDialog(device)
