@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.wear.v2.library.LibraryWindow
-import app.logdate.wear.v2.retry.retryingForever
+import app.logdate.wear.v2.retry.journalRead
 import app.logdate.wear.v2.today.DayClock
 import app.logdate.wear.v2.today.TodayWindow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -67,7 +67,7 @@ class ArchiveViewModel(
                         starredMoments = favorites,
                     )
                 }
-            }.retryingForever("load earlier moments")
+            }.journalRead("load earlier moments")
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ArchiveUiState.Loading)
 
     private companion object {
