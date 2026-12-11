@@ -21,9 +21,13 @@ import app.logdate.client.sync.peer.link.SecureStoragePairKeyVault
 import app.logdate.client.sync.peer.link.WatchLinkExchange
 import app.logdate.shared.model.ServerProtocolFeature
 import app.logdate.wear.data.storage.StorageSpaceChecker
+import app.logdate.wear.sync.releaseRecordingAudio
 import app.logdate.wear.sync.v2.WatchOwnState
 import app.logdate.wear.sync.v2.delivery.CloudRelease
+import app.logdate.wear.sync.v2.delivery.DeliveredAudioRelease
+import app.logdate.wear.sync.v2.delivery.DeliveredRecordings
 import app.logdate.wear.sync.v2.delivery.LinkedDataLayerTransportV2
+import app.logdate.wear.sync.v2.delivery.SharedPreferencesDeliveredRecordings
 import app.logdate.wear.sync.v2.delivery.WatchCaptureDelivery
 import app.logdate.wear.sync.v2.delivery.WatchCaptureProtocol
 import app.logdate.wear.sync.v2.delivery.WatchDeliveryPeer
@@ -134,6 +138,23 @@ val wearSyncV2Module =
                 released = get(),
                 cloud = CloudRelease { koin.get<DefaultSyncManager>(WatchCloud).uploadPendingChanges() },
                 mediaFilePath = get<MediaFileResolver>()::filePath,
+                delivered = get(),
+                releaseSpace = { get<DeliveredAudioRelease>().releaseQuietly() },
+            )
+        }
+        single<DeliveredRecordings> {
+            SharedPreferencesDeliveredRecordings(
+                get<Context>().getSharedPreferences(SharedPreferencesDeliveredRecordings.PREFERENCES_NAME, Context.MODE_PRIVATE),
+            )
+        }
+        single {
+            val mediaFiles = get<MediaFileResolver>()
+            DeliveredAudioRelease(
+                delivered = get(),
+                notes = get(),
+                outbox = get(),
+                freeBytes = get<StorageSpaceChecker>()::getAvailableStorageSpace,
+                deleteAudio = { mediaRef -> releaseRecordingAudio(mediaRef, mediaFiles) },
             )
         }
         single {

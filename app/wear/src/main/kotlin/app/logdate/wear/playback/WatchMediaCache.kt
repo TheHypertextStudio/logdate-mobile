@@ -1,5 +1,6 @@
 package app.logdate.wear.playback
 
+import app.logdate.wear.storage.WatchStorage
 import app.logdate.wear.sync.SyncedAudioCache
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -108,6 +109,6 @@ class SyncedAudioWatchMediaCache(
     override fun evict(noteId: Uuid): Boolean = cache.delete(noteId)
 
     companion object {
-        const val DEFAULT_RESERVE_BYTES = 200L * 1024 * 1024
+        const val DEFAULT_RESERVE_BYTES = WatchStorage.RESERVED_BYTES
     }
 }

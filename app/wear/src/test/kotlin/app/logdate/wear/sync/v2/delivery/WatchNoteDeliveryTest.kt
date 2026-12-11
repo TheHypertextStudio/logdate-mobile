@@ -110,6 +110,33 @@ class WatchNoteDeliveryTest {
             clock,
         )
 
+    private val held = MemoryDeliveredRecordings()
+    private var releases = 0
+    private val recordingDelivery =
+        WatchNoteDelivery(
+            active = { enabled },
+            peers = peers,
+            outbox = outbox,
+            notes = notes,
+            ledger = ledger,
+            transportFor = { transport },
+            conditions = { _, _ -> route },
+            receipts = receipts,
+            released = released,
+            cloud = CloudRelease { cloudResult },
+            digester = AudioFileDigester { digest(it) },
+            clock = clock,
+            delivered = held,
+            releaseSpace = { releases++ },
+        )
+    private val recording =
+        JournalNote.Audio(
+            mediaRef = "/watch/recordings/capture.m4a",
+            uid = note.uid,
+            creationTimestamp = Instant.fromEpochMilliseconds(1),
+            lastUpdated = Instant.fromEpochMilliseconds(5),
+        )
+
     init {
         coEvery { peers.current() } answers { currentPeer }
         coEvery { peers.isCurrent(any()) } answers { firstArg<PeerDeliveryContext>() == currentPeer }
@@ -414,6 +441,45 @@ class WatchNoteDeliveryTest {
                 assertEquals(listOf(original), queue)
                 assertTrue(transport.deleted.isEmpty())
             }
+        }
+
+    @Test
+    fun `a recording the phone backed up may later leave the watch`() =
+        runTest {
+            stored = recording
+            response = proof(ReceiptState.BACKED_UP)
+            recordingDelivery.deliverIfActive()
+            assertEquals(setOf(note.uid), held.all())
+            assertEquals(1, releases)
+        }
+
+    @Test
+    fun `a recording on a phone without an account may later leave the watch`() =
+        runTest {
+            pairOnly()
+            stored = recording
+            response = proof(ReceiptState.ON_PHONE, CloudPresence.NO_ACCOUNT)
+            recordingDelivery.deliverIfActive()
+            assertEquals(setOf(note.uid), held.all())
+        }
+
+    @Test
+    fun `a recording keeps its audio until the phone confirms it`() =
+        runTest {
+            stored = recording
+            recordingDelivery.deliverIfActive()
+            assertTrue(held.all().isEmpty())
+            assertEquals(1, transport.files.size)
+            assertEquals(1, releases)
+        }
+
+    @Test
+    fun `a settled text capture has no audio to release`() =
+        runTest {
+            response = proof(ReceiptState.BACKED_UP)
+            recordingDelivery.deliverIfActive()
+            assertTrue(queue.isEmpty())
+            assertTrue(held.all().isEmpty())
         }
 
     private fun pairOnly() {

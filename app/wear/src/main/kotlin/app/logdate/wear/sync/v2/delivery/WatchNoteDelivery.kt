@@ -53,6 +53,9 @@ fun interface CloudRelease {
     suspend fun upload(): SyncResult
 }
 
+/** Receipts that mean the phone has the recording, so its audio may later leave the watch. */
+private val PHONE_HOLDS = setOf(DeliveryState.ON_PHONE, DeliveryState.BACKED_UP)
+
 /** Capture delivery under the manager's run lock. Removal integration precedes enabling this runner. */
 class WatchNoteDelivery(
     private val active: suspend () -> Boolean,
@@ -68,6 +71,8 @@ class WatchNoteDelivery(
     private val digester: AudioFileDigester = FileAudioDigester(),
     private val clock: Clock = Clock.System,
     private val mediaFilePath: (String) -> String? = { it },
+    private val delivered: DeliveredRecordings? = null,
+    private val releaseSpace: suspend () -> Unit = {},
 ) : WatchNotesV2 {
     private data class Capture(
         val pending: PendingUpload,
@@ -138,6 +143,7 @@ class WatchNoteDelivery(
         if (isCurrent(peer)) cleanup.prune(peer, transport)
         val finishedAt = clock.now()
         if (isCurrent(peer)) outbox.updateLastSyncTime(EntityType.NOTE, finishedAt)
+        releaseSpace()
         return SyncResult(success = errors.isEmpty(), uploadedItems = settled, errors = errors, lastSyncTime = finishedAt)
     }
 
@@ -243,6 +249,9 @@ class WatchNoteDelivery(
             )
         ) {
             return Step()
+        }
+        if (!capture.removed && capture.note is JournalNote.Audio && entry.state in PHONE_HOLDS) {
+            delivered?.markDelivered(capture.id)
         }
         if (isCurrent(peer) &&
             transport.deleteOwn(WearPaths.watchRecord(RecordKind.NOTE, capture.id, peer, capture.identity.operationId))
