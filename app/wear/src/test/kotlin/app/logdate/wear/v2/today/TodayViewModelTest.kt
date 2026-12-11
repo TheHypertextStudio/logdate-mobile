@@ -352,17 +352,29 @@ class TodayViewModelTest {
         }
 
     @Test
-    fun `a read error stays loading and retries until today loads`() =
+    fun `a storage failure under today keeps it loading, shows no error and starts no retry loop`() =
         runTest {
-            var failing = true
+            var reads = 0
             every { notesRepository.observeNotesInRange(any(), any()) } answers {
-                if (failing) flow { throw IOException("database closed") } else flowOf(emptyList())
+                reads++
+                flow { throw IOException("disk I/O error") }
             }
 
             viewModel().uiState.test {
                 assertEquals(TodayUiState.Loading, awaitItem())
-                failing = false
-                assertTrue(awaitItem() is TodayUiState.Ready)
+                expectNoEvents()
+            }
+            assertEquals(1, reads)
+        }
+
+    @Test
+    fun `a phone, link, sync or activity lookup that fails never holds up today`() =
+        runTest {
+            every { phoneLinks.observe() } returns flow { throw IllegalStateException("Play services unavailable") }
+            every { watchLinks.observe() } returns flow { throw IllegalStateException("secure storage unreadable") }
+
+            viewModel().uiState.test {
+                assertTrue(expectMostRecentItem() is TodayUiState.Ready)
             }
         }
 

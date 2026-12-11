@@ -91,18 +91,15 @@ class MomentViewModelTest {
         }
 
     @Test
-    fun `a read error is retried until the moment loads, never shown as missing`() =
+    fun `a storage failure keeps the moment loading, never missing, and reads once`() =
         runTest(UnconfinedTestDispatcher()) {
-            var failures = 2
-            coEvery { notesRepository.getNoteById(note.uid) } answers {
-                if (failures-- > 0) throw IllegalStateException("database closed")
-                note
-            }
+            coEvery { notesRepository.getNoteById(note.uid) } throws IllegalStateException("disk I/O error")
 
             viewModel(player()).uiState.test {
                 assertEquals(MomentUiState.Loading, awaitItem())
-                assertEquals(note, (awaitItem() as MomentUiState.Ready).note)
+                expectNoEvents()
             }
+            coVerify(exactly = 1) { notesRepository.getNoteById(note.uid) }
         }
 
     @Test

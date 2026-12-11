@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.wear.v2.library.LibraryWindow
-import app.logdate.wear.v2.retry.retryingForever
+import app.logdate.wear.v2.retry.journalRead
 import app.logdate.wear.v2.today.DayClock
 import app.logdate.wear.v2.today.TodayWindow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -57,7 +57,7 @@ class FlowViewModel(
                         earlierCount = earlier.count { it.creationTimestamp < recentStart && LibraryWindow.isLibraryMoment(it) },
                     )
                 }
-            }.retryingForever("load the last 7 days")
+            }.journalRead("load the last 7 days")
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), FlowUiState.Loading)
 
     private companion object {

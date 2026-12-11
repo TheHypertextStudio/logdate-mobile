@@ -2,9 +2,8 @@ package app.logdate.wear.v2.retry
 
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.catch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -17,46 +16,34 @@ internal fun retryDelay(attempt: Long): Duration {
 }
 
 /**
- * Keeps a watch screen's read going. A failure is logged and the read starts again after a growing
- * wait, so the screen stays on what it last showed (or its loading state) instead of an error the
- * person can't do anything about.
+ * A watch screen's journal read. The journal opened and passed its check before any screen could
+ * show, so a failure here means the watch's storage failed underneath it. That is logged and the
+ * screen keeps what it last showed; the read starts again the next time the screen is opened. There
+ * is no loop that retries an unknown error.
  */
-internal fun <T> Flow<T>.retryingForever(what: String): Flow<T> =
-    retryWhen { cause, attempt ->
-        if (cause is CancellationException) return@retryWhen false
-        Napier.e("Couldn't $what on the watch; trying again", cause)
-        delay(retryDelay(attempt))
-        true
+internal fun <T> Flow<T>.journalRead(what: String): Flow<T> =
+    catch { cause ->
+        if (cause is CancellationException) throw cause
+        Napier.e("Couldn't $what on the watch: its storage failed after the journal opened", cause)
     }
 
 /**
- * Runs [block] until it returns true, trying [attempts] times with a growing wait between tries.
- * True once it worked.
+ * Something a screen shows beside the journal (the phone link, sync status, the day's activity).
+ * It can never hold up the journal: if it can't be read, the screen uses [fallback] for it.
  */
-internal suspend fun retrying(
+internal fun <T> Flow<T>.orElse(
+    fallback: T,
     what: String,
-    attempts: Int = QUICK_ATTEMPTS,
-    block: suspend () -> Boolean,
-): Boolean {
-    repeat(attempts) { attempt ->
-        val done =
-            try {
-                block()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Napier.e("Couldn't $what on the watch (try ${attempt + 1} of $attempts)", error)
-                false
-            }
-        if (done) return true
-        if (attempt < attempts - 1) delay(retryDelay(attempt.toLong()))
+): Flow<T> =
+    catch { cause ->
+        if (cause is CancellationException) throw cause
+        Napier.w("Couldn't read the $what on the watch; showing the screen without it", cause)
+        emit(fallback)
     }
-    return false
-}
 
 internal val FIRST_RETRY_DELAY: Duration = 500.milliseconds
 internal val MAX_RETRY_DELAY: Duration = 30.seconds
 private const val MAX_DOUBLINGS = 6L
 
-/** Tries a save or delete gets while the person waits: about 7.5 s in all. */
+/** Tries of a save or delete after a storage failure while the person waits: about 7.5 s in all. */
 internal const val QUICK_ATTEMPTS = 5

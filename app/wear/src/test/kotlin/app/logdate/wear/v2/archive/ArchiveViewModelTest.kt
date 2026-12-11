@@ -110,17 +110,13 @@ class ArchiveViewModelTest {
         }
 
     @Test
-    fun `a read error stays loading and retries until the notes load`() =
+    fun `a storage failure keeps earlier moments loading, shows no error and starts no retry loop`() =
         runTest {
-            var failing = true
-            every { notesRepository.observeNotesInRange(any(), any()) } answers {
-                if (failing) flow { throw IOException("database closed") } else flowOf(emptyList())
-            }
+            every { notesRepository.observeNotesInRange(any(), any()) } returns flow { throw IOException("disk I/O error") }
 
             ArchiveViewModel(dayClock, notesRepository).uiState.test {
                 assertEquals(ArchiveUiState.Loading, awaitItem())
-                failing = false
-                assertTrue(awaitItem() is ArchiveUiState.Ready)
+                expectNoEvents()
             }
         }
 
