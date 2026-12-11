@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.rounded.HideSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +59,7 @@ import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.IconToggleButton
+import androidx.wear.compose.material3.IconToggleButtonDefaults
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.OutlinedButton
@@ -82,6 +84,10 @@ import app.logdate.wear.v2.playback.PlaybackSpeed
 import app.logdate.wear.v2.playback.PlaybackState
 import app.logdate.wear.v2.playback.captionAt
 import app.logdate.wear.v2.playback.fullTranscript
+import app.logdate.wear.v2.theme.WearShapes
+import app.logdate.wear.v2.ui.LoadingMark
+import app.logdate.wear.v2.ui.MarkTone
+import app.logdate.wear.v2.ui.StatusMessage
 import java.text.NumberFormat
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -102,7 +108,7 @@ fun MomentScreen(
             when (shown) {
                 MomentUiState.Loading -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.testTag(MomentTags.LOADING))
+                        LoadingMark(tone = MarkTone.Primary, size = LOADING_MARK_SIZE, modifier = Modifier.testTag(MomentTags.LOADING))
                     }
                 }
 
@@ -354,11 +360,14 @@ private fun PlayerControls(
             onClick = actions.onPlayPause,
             enabled = (!noOutput || actions.onPlayOn == null) && state.playback !is PlaybackState.Preparing,
             modifier = Modifier.size(IconButtonDefaults.SmallButtonSize).testTag(MomentTags.PLAY_PAUSE),
+            shapes = IconButtonDefaults.animatedShapes(),
         ) {
-            Icon(
-                imageVector = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                contentDescription = stringResource(if (playing) R.string.wear_moment_pause else R.string.wear_moment_play),
-            )
+            ContentSwap(targetState = playing, contentAlignment = Alignment.Center) { shownPlaying ->
+                Icon(
+                    imageVector = if (shownPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = stringResource(if (shownPlaying) R.string.wear_moment_pause else R.string.wear_moment_play),
+                )
+            }
         }
         Presence(value = actions.onPlayOn?.takeIf { noOutput }, axis = PresenceAxis.Horizontal) { onPlayOn ->
             AudioOutputButton(onPlayOn)
@@ -368,6 +377,7 @@ private fun PlayerControls(
                 checked = state.skipSilence,
                 onCheckedChange = actions.onSkipSilenceChange,
                 modifier = Modifier.size(IconButtonDefaults.SmallButtonSize).testTag(MomentTags.SKIP_SILENCE),
+                shapes = IconToggleButtonDefaults.animatedShapes(),
             ) {
                 Icon(imageVector = Icons.Filled.FastForward, contentDescription = stringResource(R.string.wear_moment_skip_silence))
             }
@@ -482,10 +492,11 @@ private fun speedLabel(speed: PlaybackSpeed): String {
 private fun MissingMoment(timeSource: TimeSource) {
     ScreenScaffold(timeText = { TimeText(timeSource = timeSource) }) { _ ->
         Box(modifier = Modifier.fillMaxSize().padding(horizontal = MESSAGE_PADDING), contentAlignment = Alignment.Center) {
-            Text(
+            StatusMessage(
                 text = stringResource(R.string.wear_moment_missing),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
+                icon = Icons.Rounded.HideSource,
+                shape = WearShapes.Cookie4,
+                tone = MarkTone.Quiet,
                 modifier = Modifier.testTag(MomentTags.MISSING),
             )
         }
@@ -612,4 +623,5 @@ private const val CAPTION_LINES = 2
 private const val FAILURE_LINES = 3
 private val CONTROL_SPACING = 6.dp
 private val PLACE_ICON_SIZE = 16.dp
+private val LOADING_MARK_SIZE = 56.dp
 private val MESSAGE_PADDING = 24.dp

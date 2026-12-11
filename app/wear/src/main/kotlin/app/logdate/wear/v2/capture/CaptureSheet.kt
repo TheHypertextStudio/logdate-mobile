@@ -1,20 +1,30 @@
 package app.logdate.wear.v2.capture
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Mood
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonColors
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.ConfirmationDialogDefaults
 import androidx.wear.compose.material3.FailureConfirmationDialog
 import androidx.wear.compose.material3.FailureConfirmationDialogContent
 import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SuccessConfirmationDialog
 import androidx.wear.compose.material3.SuccessConfirmationDialogContent
@@ -64,8 +74,28 @@ fun CaptureSheet(
                     Text(stringResource(R.string.wear_capture_title))
                 }
             }
-            item { CaptureButton(stringResource(R.string.wear_capture_write), CaptureSheetTags.WRITE, enabled, onWrite, spec) }
-            item { CaptureButton(stringResource(R.string.wear_capture_mood), CaptureSheetTags.MOOD, enabled, onToggleFeelings, spec) }
+            item {
+                CaptureButton(
+                    stringResource(R.string.wear_capture_write),
+                    CaptureSheetTags.WRITE,
+                    enabled,
+                    onWrite,
+                    spec,
+                    icon = Icons.Rounded.EditNote,
+                    tone = CaptureTone.Primary,
+                )
+            }
+            item {
+                CaptureButton(
+                    stringResource(R.string.wear_capture_mood),
+                    CaptureSheetTags.MOOD,
+                    enabled,
+                    onToggleFeelings,
+                    spec,
+                    icon = Icons.Rounded.Mood,
+                    tone = CaptureTone.Secondary,
+                )
+            }
             if (state.choosingFeeling) {
                 items(count = Feeling.entries.size) { index ->
                     val feeling = Feeling.entries[index]
@@ -81,6 +111,8 @@ fun CaptureSheet(
                         enabled = enabled,
                         onClick = onPhoneCamera,
                         spec = spec,
+                        icon = Icons.Rounded.PhotoCamera,
+                        tone = CaptureTone.Tertiary,
                     )
                 }
             }
@@ -91,6 +123,43 @@ fun CaptureSheet(
 /** After the header, Write and Mood. */
 private const val FIRST_FEELING_ITEM_INDEX = 3
 
+/** Each way to capture has its own color role, so the sheet reads at a glance. Feelings stay quiet. */
+private enum class CaptureTone { Primary, Secondary, Tertiary, Quiet }
+
+@Composable
+private fun CaptureTone.colors(): ButtonColors {
+    val scheme = MaterialTheme.colorScheme
+    return when (this) {
+        CaptureTone.Primary -> {
+            ButtonDefaults.buttonColors(
+                containerColor = scheme.primaryContainer,
+                contentColor = scheme.onPrimaryContainer,
+                iconColor = scheme.onPrimaryContainer,
+            )
+        }
+
+        CaptureTone.Secondary -> {
+            ButtonDefaults.buttonColors(
+                containerColor = scheme.secondaryContainer,
+                contentColor = scheme.onSecondaryContainer,
+                iconColor = scheme.onSecondaryContainer,
+            )
+        }
+
+        CaptureTone.Tertiary -> {
+            ButtonDefaults.buttonColors(
+                containerColor = scheme.tertiaryContainer,
+                contentColor = scheme.onTertiaryContainer,
+                iconColor = scheme.onTertiaryContainer,
+            )
+        }
+
+        CaptureTone.Quiet -> {
+            ButtonDefaults.filledTonalButtonColors()
+        }
+    }
+}
+
 @Composable
 private fun TransformingLazyColumnItemScope.CaptureButton(
     text: String,
@@ -98,15 +167,18 @@ private fun TransformingLazyColumnItemScope.CaptureButton(
     enabled: Boolean,
     onClick: () -> Unit,
     spec: TransformationSpec,
+    icon: ImageVector? = null,
+    tone: CaptureTone = CaptureTone.Quiet,
 ) {
-    FilledTonalButton(
+    Button(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().transformedHeight(this, spec).testTag(tag),
         enabled = enabled,
+        colors = tone.colors(),
         transformation = SurfaceTransformation(spec),
-    ) {
-        Text(text = text)
-    }
+        icon = icon?.let { vector -> { Icon(vector, contentDescription = null) } },
+        label = { Text(text = text) },
+    )
 }
 
 /** "Saved", which returns to Today when it goes, or "Couldn’t save", which leaves the sheet open. */

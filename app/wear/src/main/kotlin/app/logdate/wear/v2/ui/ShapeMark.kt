@@ -115,7 +115,10 @@ fun LoadingMark(
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val settled = rememberSettled()
-    val (container, onContainer) = tone.colors()
+    val (targetContainer, targetContent) = tone.colors()
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+    val container by animateColorAsState(targetContainer, effects, label = "loadingContainer")
+    val onContainer by animateColorAsState(targetContent, effects, label = "loadingContent")
     val shapes = WearShapes.LoadingCycle
     val transition = rememberInfiniteTransition(label = "loadingMark")
     val cycle by

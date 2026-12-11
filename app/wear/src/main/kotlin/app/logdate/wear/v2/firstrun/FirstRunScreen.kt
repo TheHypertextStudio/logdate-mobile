@@ -2,6 +2,7 @@ package app.logdate.wear.v2.firstrun
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.RoundedPolygon
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.Icon
@@ -42,6 +44,10 @@ import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.wear.R
+import app.logdate.wear.v2.theme.WearShapes
+import app.logdate.wear.v2.ui.LoadingMark
+import app.logdate.wear.v2.ui.MarkTone
+import app.logdate.wear.v2.ui.ShapeMark
 
 object FirstRunTags {
     const val SCREEN = "first_run_screen"
@@ -91,16 +97,11 @@ fun FirstRunScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().testTag(FirstRunTags.TITLE),
             )
-            ContentSwap(
-                targetState = step.picture,
+            Box(
                 modifier = Modifier.fillMaxWidth().height(picture.slot),
                 contentAlignment = Alignment.Center,
-            ) { shown ->
-                Icon(
-                    imageVector = shown,
-                    contentDescription = null,
-                    modifier = Modifier.size(picture.icon).testTag(FirstRunTags.PICTURE),
-                )
+            ) {
+                StepMark(state.look(), step.picture, picture)
             }
             Button(
                 onClick = { step.onPrimary?.invoke(actions) },
@@ -129,14 +130,16 @@ fun FirstRunScreen(
     }
 }
 
-/** The picture's slot and icon. A small watch gets a smaller picture so Start stays on the first screen. */
+/** The picture's slot, its mark and icon. A small watch gets a smaller picture so Start stays on the first screen. */
 internal data class PictureSize(
     val slot: Dp,
     val icon: Dp,
-)
+) {
+    val mark: Dp get() = slot
+}
 
 internal fun pictureSize(screenHeightDp: Int): PictureSize =
-    if (screenHeightDp < LARGE_WATCH_HEIGHT_DP) PictureSize(slot = 40.dp, icon = 36.dp) else PictureSize(slot = 64.dp, icon = 56.dp)
+    if (screenHeightDp < LARGE_WATCH_HEIGHT_DP) PictureSize(slot = 40.dp, icon = 22.dp) else PictureSize(slot = 64.dp, icon = 32.dp)
 
 private const val LARGE_WATCH_HEIGHT_DP = 210
 
@@ -149,6 +152,58 @@ private class FrameCopy(
     val onPrimary: ((FirstRunActions) -> Unit)?,
     val canLeave: Boolean,
 )
+
+/**
+ * How a step's picture looks. Each step has its own [shape] and [tone], so steps are told apart at a
+ * glance; a step that waits on the phone ([waiting]) shows a mark that keeps changing shape instead.
+ */
+private class StepLook(
+    val shape: RoundedPolygon,
+    val tone: MarkTone,
+    val waiting: Boolean = false,
+)
+
+private fun FirstRunState.look(): StepLook =
+    when (this) {
+        FirstRunState.Welcome, FirstRunState.Finished -> StepLook(WearShapes.Cookie9, MarkTone.Primary)
+        is FirstRunState.Phone -> step.look()
+    }
+
+private fun PhoneStep.look(): StepLook =
+    when (this) {
+        PhoneStep.Looking -> StepLook(WearShapes.Cookie9, MarkTone.Secondary, waiting = true)
+        PhoneStep.Linking -> StepLook(WearShapes.Cookie9, MarkTone.Primary, waiting = true)
+        PhoneStep.Installing -> StepLook(WearShapes.Cookie9, MarkTone.Tertiary, waiting = true)
+        is PhoneStep.Linked -> StepLook(WearShapes.Burst, MarkTone.Tertiary)
+        is PhoneStep.GetApp -> StepLook(WearShapes.Flower, MarkTone.Secondary)
+        is PhoneStep.GetAppFailed -> StepLook(WearShapes.Clover, MarkTone.Error)
+        PhoneStep.BluetoothOff -> StepLook(WearShapes.Scallop, MarkTone.Quiet)
+        PhoneStep.NotFound -> StepLook(WearShapes.Cookie4, MarkTone.Quiet)
+        PhoneStep.LinkFailed -> StepLook(WearShapes.Gem, MarkTone.Error)
+        PhoneStep.Unsupported -> StepLook(WearShapes.Cookie6, MarkTone.Quiet)
+    }
+
+/** The step's picture: its icon in the step's shape, morphing from the last step's shape. */
+@Composable
+private fun StepMark(
+    look: StepLook,
+    picture: ImageVector,
+    size: PictureSize,
+) {
+    val icon: @Composable BoxScope.() -> Unit = {
+        ContentSwap(targetState = picture, contentAlignment = Alignment.Center) { shown ->
+            Icon(imageVector = shown, contentDescription = null, modifier = Modifier.size(size.icon))
+        }
+    }
+    val tag = Modifier.testTag(FirstRunTags.PICTURE)
+    ContentSwap(targetState = look.waiting, contentAlignment = Alignment.Center) { waiting ->
+        if (waiting) {
+            LoadingMark(tone = look.tone, size = size.mark, modifier = tag, content = icon)
+        } else {
+            ShapeMark(shape = look.shape, tone = look.tone, size = size.mark, modifier = tag, content = icon)
+        }
+    }
+}
 
 private fun FirstRunState.frame(): FrameCopy =
     when (this) {
