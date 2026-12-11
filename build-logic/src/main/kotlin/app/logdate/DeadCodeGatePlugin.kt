@@ -25,8 +25,7 @@ import java.util.concurrent.Callable
  *
  * When the root project applies the Dependency Analysis plugin, which must load beside the Android
  * and Kotlin Gradle plugins, every module applies it too, so `buildHealth` reports each module's
- * unused and misdeclared dependencies. detekt and SearchDeadCode are the gate's other layers; the
- * Lint section of docs/DEVELOPMENT.md runs them all.
+ * unused and misdeclared dependencies.
  */
 class DeadCodeGatePlugin : Plugin<Project> {
     override fun apply(project: Project) {
@@ -68,9 +67,7 @@ private fun failOnUnusedLocals(project: Project) {
  * Two of the extra checkers stay off because generated code trips them and its generators can't be
  * told otherwise: Room's KSP output, Compose resource accessors and the lexicon models (which spell
  * out `public` for explicit-API consumers) carry redundant `public` modifiers and `var` properties
- * that are never reassigned. detekt's `RedundantVisibilityModifier` rule checks the sources LogDate
- * writes instead. Its `VarCouldBeVal` rule is on too, but it needs type resolution, so it only runs
- * once the type-resolution detekt tasks do (see config/detekt/detekt.yml).
+ * that are never reassigned.
  *
  * The metadata compilations of shared native source sets (`compileIosMainKotlinMetadata` and the
  * like) only report warnings. Compose Multiplatform's own metadata depends on both its internal

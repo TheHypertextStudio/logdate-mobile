@@ -34,7 +34,6 @@
       "Bash(git add docs/*)",
       "Bash(git add scripts/*)",
       "Bash(git add tests/*)",
-      "Bash(git add .githooks/*)",
       "Bash(git add .claude/*)",
       "Bash(git add .gitignore*)",
       "Bash(git add .editorconfig*)",

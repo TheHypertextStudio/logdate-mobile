@@ -107,8 +107,7 @@ ok "APKs built"
 
 # ---------------------------------------------------------------------------
 # 2. Derive the apk-key-hash origin from the APK that was just built, rather
-#    than pinning it. A hand-copied fingerprint is exactly what
-#    scripts/android-signer-evidence.sh exists to stop going stale.
+#    than pinning it, because a hand-copied fingerprint goes stale.
 # ---------------------------------------------------------------------------
 APKSIGNER="$(find "${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools" -mindepth 2 -maxdepth 2 -name apksigner 2>/dev/null | sort -V | tail -1)"
 [[ -x "$APKSIGNER" ]] || { fail "apksigner not found; install Android build-tools"; exit 1; }

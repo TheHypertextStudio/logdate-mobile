@@ -378,20 +378,6 @@ class JournalMergeSmokeTest(unittest.TestCase):
         self.assertEqual(ACCOUNT, recovered["accountId"])
         self.assertEqual([], self.server.calls)
 
-    def test_rollout_requires_candidate_and_public_merge_proofs_around_promotion(self):
-        workflow = (ROOT / ".github/workflows/deploy-server-cloud-run.yml").read_text()
-        self.assertIn("python3 scripts/journal-merge-smoke.py", workflow)
-        candidate = workflow.index("python3 scripts/journal-merge-smoke.py")
-        promotion = workflow.index("- name: Promote candidate")
-        public = workflow.index("python3 scripts/journal-merge-smoke.py", promotion)
-        cleanup = workflow.index("--phase verify-and-cleanup", promotion)
-        self.assertLess(candidate, promotion)
-        self.assertLess(promotion, public)
-        self.assertLess(public, cleanup)
-        self.assertIn('--private-service-token-file "$INVOKER_TOKEN_FILE"', workflow[candidate:promotion])
-        self.assertIn('--phase recover', workflow[candidate:promotion])
-        self.assertIn('test "$journal_merge_status" -eq 0', workflow[cleanup:])
-
 
 if __name__ == "__main__":
     unittest.main()

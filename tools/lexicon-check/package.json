@@ -8,6 +8,5 @@
     "@atproto/lex-json": "0.1.7",
     "@atproto/lexicon": "0.7.14",
     "@atproto/syntax": "0.7.6"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

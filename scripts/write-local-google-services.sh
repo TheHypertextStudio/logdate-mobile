@@ -7,8 +7,8 @@
 # from build.gradle.kts rather than hand-maintained -- an applicationId change
 # would otherwise break every local build until someone edited the file by hand.
 #
-# The real configuration is delivered from repository secrets by
-# scripts/sync-firebase-configs.sh; this file is gitignored and never shipped.
+# The real configuration comes from repository secrets; this file is gitignored
+# and never shipped.
 set -euo pipefail
 
 readonly REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

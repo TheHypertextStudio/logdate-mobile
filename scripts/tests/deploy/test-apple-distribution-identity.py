@@ -40,24 +40,6 @@ class AppleDistributionIdentityTests(unittest.TestCase):
         self.assertEqual(re.findall(r'bundleID = "([^"]+)"', gradle), [APP_ID])
         self.assertEqual(re.findall(r'binaryOption\("bundleId", "([^"]+)"\)', gradle), [APP_ID + ".compose"])
 
-    def test_submission_defaults_and_profile_rendering_match_the_app(self):
-        workflow = (ROOT / ".github/workflows/publish-ios-app-store.yml").read_text()
-        self.assertEqual(re.findall(r"Set :provisioningProfiles:(\S+) ", workflow), [APP_ID, APP_ID])
-        self.assertEqual(re.findall(r"IOS_BUNDLE_ID: (\S+)", workflow), [APP_ID])
-        submission = (ROOT / "scripts/submit-ios-for-review.py").read_text()
-        self.assertIn(f'env("IOS_BUNDLE_ID", default="{APP_ID}")', submission)
-
-    def test_ci_provides_the_registered_firebase_identity(self):
-        materializer = (ROOT / ".github/actions/setup-firebase-configs/action.yml").read_text()
-        self.assertIn("LOGDATE_FIREBASE_IOS_APP_ID: ${{ inputs.ios-firebase-app-id }}", materializer)
-        for name in ["publish-ios-app-store.yml", "screenshot-test.yml"]:
-            with self.subTest(workflow=name):
-                workflow = (ROOT / ".github/workflows" / name).read_text()
-                self.assertEqual(
-                    workflow.count("ios-google-service-info-plist-base64:"),
-                    workflow.count("ios-firebase-app-id: ${{ vars.LOGDATE_FIREBASE_IOS_APP_ID }}"),
-                )
-
 
 if __name__ == "__main__":
     unittest.main()

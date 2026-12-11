@@ -1,0 +1,32 @@
+schema: 1
+product: logdate
+repository: TheHypertextStudio/logdate-mobile
+owner_repository: TheHypertextStudio/logdate-mobile
+components:
+  - id: android
+    kind: gradle
+    path: .
+    distribution: play
+    application_id: studio.hypertext.logdate
+    services: [postgres, redis]
+  - id: server
+    kind: cloud-run
+    path: .
+    distribution: cloud-run
+    health_url: https://cloud.logdate.app/health
+    build:
+      dockerfile: Dockerfile
+    deploy:
+      environments:
+        staging:
+          project: logdate-dev
+          region: us-central1
+          service: logdate-server-staging
+          health_url: https://cloud-staging.logdate.app/health
+        production:
+          project: logdate
+          region: us-central1
+          service: logdate-server
+          health_url: https://cloud.logdate.app/health
+release:
+  required_checks: [android, server]

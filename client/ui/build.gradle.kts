@@ -45,7 +45,7 @@ val checkPrivateModalContract =
         }
     }
 
-tasks.matching { it.name == "check" || it.name == "ktlintCheck" }.configureEach {
+tasks.matching { it.name == "check" }.configureEach {
     dependsOn(checkPrivateModalContract)
 }
 

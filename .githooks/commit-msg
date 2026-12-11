@@ -1,4 +1,0 @@
-#!/bin/sh
-# Hypertext Studio managed Git hook v1
-if [ -x .hypertext/git-product/commit-msg ]; then .hypertext/git-product/commit-msg "$1" || exit; fi
-exec hypertext verify --repo "$PWD" --git-message "$1"

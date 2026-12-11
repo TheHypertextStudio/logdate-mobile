@@ -142,12 +142,8 @@ screenshot = '0.0.1-alpha16'
 buildConfigPlugin = '6.1.2'
 googleServicesPlugin = '4.6.0'
 crashlyticsPlugin = '3.0.8'
-gradlePlayPublisher = '4.1.2'
 benManesVersions = '0.67.0'
 dependencyAnalysis = '3.19.2'
-ktlint = '14.2.0'
-ktlintEngine = '1.8.0'
-detekt = '2.0.0-alpha.6'
 jacoco = '0.8.12'
 
 [libraries]
@@ -415,14 +411,11 @@ ktor = { id = 'io.ktor.plugin', version.ref = 'ktor' }
 androidx-benchmark = { id = 'androidx.benchmark', version.ref = 'androidxBenchmark' }
 androidx-baselineprofile = { id = 'androidx.baselineprofile', version.ref = 'androidxBenchmark' }
 kover = { id = 'org.jetbrains.kotlinx.kover', version.ref = 'kover' }
-ktlint = { id = 'org.jlleitschuh.gradle.ktlint', version.ref = 'ktlint' }
-detekt = { id = 'dev.detekt', version.ref = 'detekt' }
 
 # Tooling & Publishing
 dokka = { id = 'org.jetbrains.dokka', version.ref = 'dokkaGradlePlugin' }
 googleServices = { id = 'com.google.gms.google-services', version.ref = 'googleServicesPlugin' }
 crashlytics = { id = 'com.google.firebase.crashlytics', version.ref = 'crashlyticsPlugin' }
-gradlePlayPublisher = { id = 'com.github.triplet.play', version.ref = 'gradlePlayPublisher' }
 buildConfig = { id = 'com.github.gmazzo.buildconfig', version.ref = 'buildConfigPlugin' }
 benManesVersions = { id = 'io.github.ben-manes.versions', version.ref = 'benManesVersions' }
 dependencyAnalysis = { id = 'com.autonomousapps.dependency-analysis', version.ref = 'dependencyAnalysis' }

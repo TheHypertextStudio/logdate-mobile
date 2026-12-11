@@ -71,16 +71,6 @@ repo_slug() {
   printf '%s' "$url"
 }
 
-# environment_value ENV KEY — a value from scripts/setup/environments/<ENV>.conf;
-# fails when the key is unset.
-environment_value() {
-  (
-    # shellcheck source=/dev/null
-    source "$LOGDATE_REPO_ROOT/scripts/setup/environments/$1.conf" || exit 1
-    printf '%s' "${!2:?$2 is not set in scripts/setup/environments/$1.conf}"
-  )
-}
-
 sha256_file() {
   shasum -a 256 "$1" | cut -d' ' -f1
 }

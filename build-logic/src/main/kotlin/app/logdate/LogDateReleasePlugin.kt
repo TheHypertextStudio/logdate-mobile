@@ -141,22 +141,11 @@ open class LogDateReleaseExtension(
 
     /**
      * From `LOGDATE_VERSION_CODE`, then the `logdate.versionCode` property, then 1 so a plain debug
-     * build needs no setup. Publishing lets Play assign the real code.
+     * build needs no setup. The Studio candidate build injects the real code.
      */
     val versionCode: Int = envOrProperty("LOGDATE_VERSION_CODE", "logdate.versionCode")?.toIntOrNull() ?: 1
 
     val versionName: String = envOrProperty("LOGDATE_VERSION_NAME", "logdate.versionName") ?: "0.1.0"
-
-    /** The Play track to publish to: `internal` unless `LOGDATE_PLAY_TRACK` or `logdate.play.track` says otherwise. */
-    val playTrack: String = envOrProperty("LOGDATE_PLAY_TRACK", "logdate.play.track") ?: "internal"
-
-    /**
-     * The same track on the Wear OS form factor, with its registered form-factor prefix.
-     *
-     * Read by app/wear/build.gradle.kts, which SearchDeadCode does not parse.
-     */
-    @Suppress("unused")
-    val wearPlayTrack: String get() = WearPlayTrack.forTrack(playTrack)
 
     /** The upload key, when this machine has all of it; see [ReleaseSigningResolver] for the sources. */
     val signing: ReleaseSigning? by lazy {
@@ -173,17 +162,6 @@ open class LogDateReleaseExtension(
             .gradleProperty("logdate.allowDebugReleaseSigning")
             .orNull
             ?.toBoolean() == true
-
-    /**
-     * Whether this build publishes to Play. Play then assigns the version code, which means asking Play
-     * during the build, so plain builds skip that and need no Play credentials.
-     *
-     * Read by the app/android-main and app/wear build scripts, which SearchDeadCode does not parse.
-     */
-    @Suppress("unused")
-    val playPublishRequested: Boolean =
-        project.gradle.startParameter.taskNames
-            .any { it.contains("publish", ignoreCase = true) || it.contains("promote", ignoreCase = true) }
 
     private fun envOrProperty(
         variable: String,

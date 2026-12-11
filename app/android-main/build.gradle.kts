@@ -9,7 +9,6 @@ import java.util.zip.ZipFile
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.gradlePlayPublisher)
     alias(libs.plugins.googleServices)
     alias(libs.plugins.crashlytics)
     alias(libs.plugins.screenshot)
@@ -311,25 +310,6 @@ tasks.configureEach {
     }
 }
 
-play {
-    track.set(release.playTrack)
-    defaultToAppBundles.set(true)
-    // Keyless: CI signs in with Workload Identity Federation as the Play service
-    // account. A service-account JSON in ANDROID_PUBLISHER_CREDENTIALS still wins.
-    useApplicationDefaultCredentials.set(System.getenv("ANDROID_PUBLISHER_CREDENTIALS").isNullOrBlank())
-    // Uploads get Play's highest versionCode + 1, so codes never collide or go
-    // backwards whatever happens to git history. AUTO queries Play during every
-    // release build, so it is limited to publishing; plain builds keep their
-    // local versionCode and need no Play credentials.
-    resolutionStrategy.set(
-        if (release.playPublishRequested) {
-            com.github.triplet.gradle.androidpublisher.ResolutionStrategy.AUTO
-        } else {
-            com.github.triplet.gradle.androidpublisher.ResolutionStrategy.FAIL
-        },
-    )
-}
-
 fun registerSpeechBundleVerification(variantName: String) =
     tasks.register("verifySpeechRecognition${variantName.replaceFirstChar(Char::uppercase)}Bundle") {
         val bundleTaskName = "bundle${variantName.replaceFirstChar(Char::uppercase)}"
@@ -389,8 +369,9 @@ fun registerSpeechBundleVerification(variantName: String) =
 val verifySpeechRecognitionDebugBundle = registerSpeechBundleVerification("debug")
 val verifySpeechRecognitionReleaseBundle = registerSpeechBundleVerification("release")
 
-tasks.matching { it.name == "publishReleaseBundle" }.configureEach {
-    dependsOn(verifySpeechRecognitionReleaseBundle)
+// Every release bundle is a candidate for Play, so the speech engine check follows each one.
+tasks.matching { it.name == "bundleRelease" }.configureEach {
+    finalizedBy(verifySpeechRecognitionReleaseBundle)
 }
 
 dependencies {

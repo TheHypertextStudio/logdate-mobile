@@ -1,14 +1,7 @@
 @file:Suppress("UnstableApiUsage")
 
-import dev.detekt.gradle.Detekt
-import dev.detekt.gradle.DetektCreateBaselineTask
-import dev.detekt.gradle.extensions.DetektExtension
-import org.jetbrains.kotlin.gradle.dsl.ExplicitApiMode
-import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin
 import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootExtension
-import org.jlleitschuh.gradle.ktlint.KtlintExtension
-import org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask
 
 plugins {
     id("app.logdate.home-workspace")
@@ -30,10 +23,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform) apply false
     alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.kotlinx.serialization) apply false
-    alias(libs.plugins.gradlePlayPublisher) apply false
     alias(libs.plugins.dokka)
-    alias(libs.plugins.ktlint) apply false
-    alias(libs.plugins.detekt) apply false
     alias(libs.plugins.kover) apply false
     alias(libs.plugins.benManesVersions)
     // Loaded here, beside the Android and Kotlin Gradle plugins it inspects; the dead-code gate
@@ -61,106 +51,16 @@ subprojects {
 // build-logic is an included build, so a root `./gradlew test` never reaches its tests. They cover
 // release signing resolution, which decides what the Play publish uploads with, so the root `test`
 // task runs them too.
-tasks.register("verifyKtlintCoversKotlinSources") {
-    group = "verification"
-    description = "Fails if a module has Kotlin sources that none of its ktlint tasks reads."
-    notCompatibleWithConfigurationCache("Inspects the ktlint tasks of every project.")
-    doLast {
-        val uncovered =
-            subprojects.filter { module ->
-                val hasKotlinSources = module.fileTree("src") { include("**/*.kt") }.files.isNotEmpty()
-                if (!hasKotlinSources) return@filter false
-                val ktlintTasks = module.tasks.withType<BaseKtLintCheckTask>()
-                val sourceSetTasks =
-                    ktlintTasks.any {
-                        it.name.startsWith("runKtlintCheckOver") && !it.name.endsWith("OverKotlinScripts")
-                    }
-                val scriptTaskReadsKotlin =
-                    ktlintTasks.any { task ->
-                        task.name.endsWith("OverKotlinScripts") && task.source.files.any { it.extension == "kt" }
-                    }
-                !sourceSetTasks && !scriptTaskReadsKotlin
-            }
-        if (uncovered.isNotEmpty()) {
-            throw GradleException(
-                "ktlintCheck does not lint the Kotlin sources of: " + uncovered.joinToString { it.path },
-            )
-        }
-    }
-}
-
 tasks.register("test") {
     group = "verification"
     description = "Runs the build-logic tests, which the subprojects' test tasks do not reach."
     dependsOn(gradle.includedBuild("build-logic").task(":test"))
 }
 
-val ktlintEngineVersion = libs.versions.ktlintEngine.get()
-
 subprojects {
-    apply {
-        plugin("org.jlleitschuh.gradle.ktlint")
-    }
-
     if (hasMainSources()) {
         apply(plugin = "org.jetbrains.dokka")
     }
-
-    configure<KtlintExtension> {
-        version.set(ktlintEngineVersion)
-        filter {
-            exclude { it.file.path.contains("/build/") }
-        }
-    }
-
-    // Modules on AGP's built-in Kotlin never apply a Kotlin plugin, so the ktlint plugin finds no Kotlin
-    // source sets and registers only the Kotlin-script tasks. Point those tasks at the module's
-    // Kotlin sources too, so `ktlintCheck` and `ktlintFormat` cover them.
-    afterEvaluate {
-        val coversKotlinSources =
-            tasks.names.any {
-                it.startsWith("runKtlintCheckOver") && it != "runKtlintCheckOverKotlinScripts"
-            }
-        if (coversKotlinSources) return@afterEvaluate
-        tasks.withType<BaseKtLintCheckTask>().configureEach {
-            if (name.endsWith("OverKotlinScripts")) {
-                source(fileTree("src") { include("**/*.kt") })
-            }
-        }
-    }
-
-    // Size limits and the dead-code gate's unused-declaration rules (see config/detekt/detekt.yml).
-    // Only the plain `detekt` task runs; type-resolution tasks are disabled in gradle.properties.
-    apply { plugin("dev.detekt") }
-    configure<DetektExtension> {
-        buildUponDefaultConfig.set(true)
-        config.setFrom(rootProject.file("config/detekt/detekt.yml"))
-        // Main source sets only: every `src/<name>Test*/` and `src/test/` tree is skipped.
-        source.setFrom(
-            fileTree("src") {
-                include("**/*.kt")
-                exclude("test/**", "*Test*/**")
-            },
-        )
-        // Only modules with pre-existing findings carry a baseline; a missing file is not an error.
-        baseline.set(file("detekt-baseline.xml").takeIf { it.exists() })
-        parallel.set(false)
-    }
-    tasks.withType<DetektCreateBaselineTask>().configureEach {
-        baseline.set(file("detekt-baseline.xml"))
-    }
-    // The plain task doesn't read the Kotlin extension, so pass the module's explicit API mode on:
-    // without it RedundantVisibilityModifier flags the `public` modifiers explicit API requires.
-    val detektExplicitApiArgs =
-        provider {
-            when (extensions.findByType<KotlinProjectExtension>()?.explicitApi) {
-                ExplicitApiMode.Strict -> listOf("-Xexplicit-api=strict")
-                ExplicitApiMode.Warning -> listOf("-Xexplicit-api=warning")
-                else -> emptyList()
-            }
-        }
-    tasks.withType<Detekt>().configureEach { freeCompilerArgs.addAll(detektExplicitApiArgs) }
-    tasks.withType<DetektCreateBaselineTask>().configureEach { freeCompilerArgs.addAll(detektExplicitApiArgs) }
 
     // The Compose preview renderer reads library R classes from the screenshot test compile
     // classpath beside the app's runtime R.jar. When the two classpaths resolve a library to

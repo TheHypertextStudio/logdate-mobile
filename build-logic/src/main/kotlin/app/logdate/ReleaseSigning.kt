@@ -47,8 +47,8 @@ object ReleaseSigningPolicy {
     }
 
     /**
-     * The env file `scripts/create-signing-keystore.sh` writes next to the keystore it creates:
-     * `$LOGDATE_SIGNING_DIR/production-upload.env`, by default under `~/.logdate-signing`.
+     * The env file kept next to the upload keystore: `$LOGDATE_SIGNING_DIR/production-upload.env`, by
+     * default under `~/.logdate-signing`.
      */
     fun envFilePath(
         signingDirectory: String?,
@@ -62,8 +62,8 @@ object ReleaseSigningPolicy {
  *  1. Environment variables, which CI sets: `LOGDATE_RELEASE_STORE_FILE`, `LOGDATE_RELEASE_STORE_PASSWORD`,
  *     `LOGDATE_RELEASE_KEY_ALIAS`, `LOGDATE_RELEASE_KEY_PASSWORD`
  *  2. Gradle properties named `logdate.release.storeFile`, `logdate.release.storePassword` and so on
- *  3. The env file `scripts/create-signing-keystore.sh` writes next to the keystore it creates, which
- *     a machine that has already run that script needs nothing more for
+ *  3. The env file kept next to the upload keystore, so a machine that holds the keystore needs nothing
+ *     more
  *
  * A value found in an earlier source wins for that value. The result is null unless all four resolve
  * to something non-blank, so a half-configured machine never signs with a partial key.
@@ -105,8 +105,7 @@ object ReleaseSigningResolver {
     }
 
     /**
-     * Reads `KEY=value` lines, ignoring blanks and `#` comments and stripping matching quotes, the
-     * format `scripts/create-signing-keystore.sh` writes.
+     * Reads `KEY=value` lines, ignoring blanks and `#` comments and stripping matching quotes.
      */
     fun parseEnvFile(lines: List<String>): Map<String, String> =
         lines

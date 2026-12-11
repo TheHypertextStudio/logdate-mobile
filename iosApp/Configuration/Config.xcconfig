@@ -1,8 +1,6 @@
-// Version.xcconfig is generated on every release run by
-// scripts/resolve-ios-app-version.sh; it sets MARKETING_VERSION and
-// CURRENT_PROJECT_VERSION deterministically from the SHA + ios-v* tag.
-// The `?` suffix makes the include optional so local Xcode opens
-// cleanly before the version script has been run.
+// The iOS release build writes Version.xcconfig to set MARKETING_VERSION and
+// CURRENT_PROJECT_VERSION. The `?` suffix makes the include optional, so
+// local Xcode opens cleanly without it.
 #include? "Version.xcconfig"
 
 TEAM_ID = T95VDD3A4W

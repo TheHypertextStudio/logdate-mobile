@@ -20,6 +20,6 @@ class SettingsUiPlugin : Plugin<Project> {
                     },
                 )
             }
-        project.tasks.matching { it.name == "check" || it.name == "ktlintCheck" }.configureEach { dependsOn(check) }
+        project.tasks.matching { it.name == "check" }.configureEach { dependsOn(check) }
     }
 }

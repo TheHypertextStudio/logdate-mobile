@@ -1,5 +1,0 @@
-#!/bin/sh
-# Hypertext Studio managed Git hook v1
-if [ -x .hypertext/git-product/pre-commit ]; then .hypertext/git-product/pre-commit || exit; fi
-hypertext verify --repo "$PWD" --git-precommit || exit
-exec ./run format --staged
