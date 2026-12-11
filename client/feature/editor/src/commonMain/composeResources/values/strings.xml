@@ -261,6 +261,7 @@
     name="camera_capture_unavailable_on_this_platform"
   >Camera capture is unavailable on this platform.</string>
     <string name="write_something_placeholder">Write something…</string>
+    <string name="camera_hold_for_video">Hold for video</string>
     <string name="editor_media_select_an_image_title">Select an Image</string>
     <string name="editor_media_select_a_video_title">Select a Video</string>
     <string name="switch_to_photo">Switch to photo</string>

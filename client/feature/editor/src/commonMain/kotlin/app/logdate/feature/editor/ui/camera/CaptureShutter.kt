@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +68,7 @@ import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.rectangle
 import kotlinx.coroutines.CancellationException
 import logdate.client.feature.editor.generated.resources.Res
+import logdate.client.feature.editor.generated.resources.camera_hold_for_video
 import logdate.client.feature.editor.generated.resources.camera_recording_locked
 import logdate.client.feature.editor.generated.resources.camera_start_recording
 import logdate.client.feature.editor.generated.resources.stop_recording
@@ -120,6 +122,8 @@ internal fun CaptureShutter(
             }
         }
     var pressed by remember { mutableStateOf(false) }
+    // Video hides behind a hold, so the shutter says so until the person first presses it.
+    var shutterUsed by rememberSaveable { mutableStateOf(false) }
     var holding by remember { mutableStateOf(false) }
     var locked by remember { mutableStateOf(false) }
     var lockPull by remember { mutableFloatStateOf(0f) }
@@ -207,6 +211,15 @@ internal fun CaptureShutter(
         }
 
         AnimatedVisibility(
+            visible = enabled && !shutterUsed && !recordingNow,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.Center).offset(y = -(ShutterSize / 2 + 28.dp)),
+        ) {
+            ShutterHint(stringResource(Res.string.camera_hold_for_video))
+        }
+
+        AnimatedVisibility(
             visible = zoomFactor > 1.01f,
             enter = fadeIn(),
             exit = fadeOut(),
@@ -247,6 +260,7 @@ internal fun CaptureShutter(
                             val down = awaitFirstDown(requireUnconsumed = false)
                             down.consume()
                             pressed = true
+                            shutterUsed = true
                             gestureBaseZoom = currentBaseZoom
                             dispatch(tracker.press())
                             val origin = down.position
@@ -448,6 +462,26 @@ internal fun ZoomReadout(
             text = formatZoom(zoom),
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun ShutterHint(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
     }
 }
