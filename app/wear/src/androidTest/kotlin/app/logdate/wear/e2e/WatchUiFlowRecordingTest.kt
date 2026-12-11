@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -60,16 +61,16 @@ class WatchUiFlowRecordingTest {
                 ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                     waitFor(hasTestTag(FirstRunTags.PRIMARY))
                     hold(3_500)
-                    composeRule.onNodeWithTag(FirstRunTags.PRIMARY).performClick()
+                    composeRule.onNodeWithTag(FirstRunTags.PRIMARY).performScrollTo().performClick()
                     waitFor(hasText(notFound) or hasText(bluetoothOff))
                     hold(3_500)
                     if (exists(hasText(notFound))) {
-                        composeRule.onNodeWithTag(FirstRunTags.PRIMARY).performClick()
+                        composeRule.onNodeWithTag(FirstRunTags.PRIMARY).performScrollTo().performClick()
                         hold(1_200)
                         waitFor(hasText(notFound))
                         hold(2_500)
                     }
-                    composeRule.onNodeWithTag(FirstRunTags.SECONDARY).performClick()
+                    composeRule.onNodeWithTag(FirstRunTags.SECONDARY).performScrollTo().performClick()
                     waitFor(hasTestTag(TodayTags.PAGE))
                     hold(3_000)
                     scenario.onActivity { it.finish() }
