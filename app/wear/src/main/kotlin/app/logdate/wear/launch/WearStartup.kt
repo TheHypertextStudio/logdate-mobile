@@ -27,7 +27,7 @@ internal sealed interface WearStartupState {
 
     data object Ready : WearStartupState
 
-    /** The watch has no room to open the journal. Startup checks again when the person comes back. */
+    /** The watch has no room to open the journal, even after its reserve was released. Startup checks again when the person comes back. */
     data object StorageFull : WearStartupState
 
     /** A newer version of the app wrote the journal. Startup checks again when the person comes back. */
@@ -39,8 +39,12 @@ internal sealed interface WearStartupState {
  * then recovers recordings and starts observers in the background.
  *
  * A failed open is sorted by [faultOf], and each [JournalFault] has one way out:
- * - [JournalFault.STORAGE_FULL] and [JournalFault.NEEDS_UPDATE] show a state with the fix, and
- *   [start] (the person coming back) checks again.
+ * - [JournalFault.STORAGE_FULL] first runs [freeSpace], which releases the space the app holds back
+ *   for this ([StorageReserve]), and tries again at once. Each call that returns true freed space
+ *   that nothing puts back before startup is ready, so this ends. Only when nothing was left to free
+ *   does it show [WearStartupState.StorageFull].
+ * - [JournalFault.STORAGE_FULL] with nothing to free and [JournalFault.NEEDS_UPDATE] show a state with
+ *   the fix, and [start] (the person coming back) checks again.
  * - [JournalFault.BUSY] is tried [BUSY_ATTEMPTS] times, then treated as unreadable.
  * - [JournalFault.UNREADABLE] sets the file aside with [setAsideJournal] (nothing is deleted) and
  *   opens a new journal at once.
@@ -57,6 +61,7 @@ internal class WearStartup(
     private val recoverRecording: suspend () -> Unit,
     private val startObservers: suspend () -> Unit,
     private val setAsideJournal: suspend () -> Boolean = { false },
+    private val freeSpace: suspend () -> Boolean = { false },
     private val faultOf: (Throwable) -> JournalFault = ::journalFaultOf,
     private val attemptTimeout: Duration = DEFAULT_ATTEMPT_TIMEOUT,
     private val firstRetryDelay: Duration = FIRST_RETRY_DELAY,
@@ -96,18 +101,18 @@ internal class WearStartup(
                     }
 
                     is Outcome.OpenFailed -> {
-                        when (outcome.fault) {
-                            JournalFault.STORAGE_FULL -> Next.Ask(WearStartupState.StorageFull)
-                            JournalFault.NEEDS_UPDATE -> Next.Ask(WearStartupState.NeedsUpdate)
-                            JournalFault.BUSY -> if (++busy < BUSY_ATTEMPTS) Next.Wait else Next.SetAside
-                            JournalFault.UNREADABLE -> Next.SetAside
-                        }
+                        if (outcome.fault == JournalFault.BUSY) busy++
+                        nextAfter(outcome.fault, busy)
                     }
                 }
             when (next) {
                 is Next.Ask -> {
                     mutableState.value = next.state
                     retryNow.receive()
+                }
+
+                Next.Retry -> {
+                    mutableState.value = WearStartupState.Loading
                 }
 
                 Next.SetAside -> {
@@ -141,6 +146,18 @@ internal class WearStartup(
             }
         }
     }
+
+    /** The one way out of [fault]; [busy] counts the busy failures so far. */
+    private suspend fun nextAfter(
+        fault: JournalFault,
+        busy: Int,
+    ): Next =
+        when (fault) {
+            JournalFault.STORAGE_FULL -> if (freeSpace()) Next.Retry else Next.Ask(WearStartupState.StorageFull)
+            JournalFault.NEEDS_UPDATE -> Next.Ask(WearStartupState.NeedsUpdate)
+            JournalFault.BUSY -> if (busy < BUSY_ATTEMPTS) Next.Wait else Next.SetAside
+            JournalFault.UNREADABLE -> Next.SetAside
+        }
 
     /** One attempt at opening the journal and finishing a removal. */
     private suspend fun attempt(number: Int): Outcome {
@@ -185,6 +202,8 @@ internal class WearStartup(
 
     private sealed interface Next {
         data object Wait : Next
+
+        data object Retry : Next
 
         data object SetAside : Next
 
