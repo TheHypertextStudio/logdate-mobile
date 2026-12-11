@@ -136,6 +136,19 @@ jobs:
           LOGDATE_PLAY_TRACK: ${{ env.PLAY_TRACK }}
           LOGDATE_VERSION_NAME: ${{ steps.version.outputs.version_name }}
 
+      # Crash reports from Play name a version code; this keeps the matching R8 mapping long enough to
+      # read obfuscated frames (see .github/prod-health.json). The Wear OS bundle is the next code up.
+      - name: Keep the R8 mappings for crash reports
+        if: always() && steps.internal.outputs.version_code != ''
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-play-mapping-${{ steps.internal.outputs.version_code }}
+          path: |
+            app/android-main/build/outputs/mapping/release/mapping.txt
+            app/wear/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: warn
+          retention-days: 90
+
       - name: Upload release bundle
         if: always()
         uses: actions/upload-artifact@v7.0.2

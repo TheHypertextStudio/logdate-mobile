@@ -1,0 +1,74 @@
+name: Production health watch
+run-name: Production health watch (${{ github.event_name }})
+
+# Turns Google Play's crash, ANR and vitals signals into prod-health issues that agents triage.
+# The contract lives in product-standards docs/production-health.md; scripts/prod-health is vendored
+# from its tools/prod-health unchanged. A pull request that changes the watch runs it as a dry run,
+# which reads every source and writes no issues.
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/prod-health.json
+      - .github/workflows/prod-health.yml
+      - scripts/prod-health/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prod-health-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  route:
+    uses: ./.github/workflows/studio-route.yml
+    permissions:
+      actions: read
+      contents: read
+
+  watch:
+    name: Watch Play crashes, ANRs and vitals
+    needs: [route]
+    # A fork's pull request gets no credentials, so it has nothing to read.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-latest' }}
+    # Scheduled and manual runs use the same environment as Play publishing, which the identity
+    # federation admits. A pull request's dry run has none, so its token step is expected to fail.
+    environment: ${{ github.event_name != 'pull_request' && 'production' || '' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/prod-health.json
+            scripts/prod-health
+
+      # A failure here is reported by the watch as its own issue instead of stopping the run.
+      - name: Get a read-only Play reporting token
+        id: auth
+        continue-on-error: true
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.LOGDATE_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/playdeveloperreporting
+
+      - name: Sync prod-health issues
+        env:
+          PLAY_REPORTING_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          args=(--config .github/prod-health.json)
+          if [[ "$EVENT" == pull_request ]]; then args+=(--dry-run); fi
+          python3 -B scripts/prod-health/watch.py "${args[@]}"
