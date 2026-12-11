@@ -85,7 +85,6 @@ fun S03_CloudAccountSignIn() {
             onPrivacyPolicy = {},
             onTermsOfService = {},
             onBack = {},
-            serverDisplayName = "LogDate Cloud",
             serverHandleDomain = "logdate.app",
         )
     }
@@ -104,7 +103,6 @@ fun S04_CloudAccountSignInFilled() {
             onPrivacyPolicy = {},
             onTermsOfService = {},
             onBack = {},
-            serverDisplayName = "LogDate Cloud",
             serverHandleDomain = "logdate.app",
             isSigningIn = false,
         )
@@ -124,7 +122,6 @@ fun S05_CloudAccountSignInLoading() {
             onPrivacyPolicy = {},
             onTermsOfService = {},
             onBack = {},
-            serverDisplayName = "LogDate Cloud",
             serverHandleDomain = "logdate.app",
             isSigningIn = true,
         )

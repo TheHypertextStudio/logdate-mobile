@@ -99,7 +99,6 @@ internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
                 onPrivacyPolicy = {},
                 onTermsOfService = {},
                 onBack = {},
-                serverDisplayName = "LogDate Cloud",
                 serverHandleDomain = "logdate.app",
             )
         },
@@ -154,7 +153,6 @@ internal val catalogOnboardingExtendedScenes: List<SharedScreenshotSceneSpec> =
                 onPrivacyPolicy = {},
                 onTermsOfService = {},
                 onBack = {},
-                serverDisplayName = "LogDate Cloud",
                 serverHandleDomain = "logdate.app",
             )
         },

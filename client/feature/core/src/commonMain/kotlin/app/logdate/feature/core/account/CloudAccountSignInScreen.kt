@@ -67,7 +67,6 @@ fun CloudAccountSignInScreen(
     onPrivacyPolicy: (() -> Unit)?,
     onTermsOfService: (() -> Unit)?,
     onBack: () -> Unit,
-    serverDisplayName: String,
     serverHandleDomain: String,
     isSigningIn: Boolean = false,
     errorMessage: String? = null,
@@ -89,7 +88,6 @@ fun CloudAccountSignInScreen(
         onPrivacyPolicy = onPrivacyPolicy,
         onTermsOfService = onTermsOfService,
         onBack = onBack,
-        serverDisplayName = serverDisplayName,
         serverHandleDomain = serverHandleDomain,
         isSigningIn = isSigningIn,
         errorMessage = errorMessage,
@@ -114,7 +112,6 @@ fun CloudAccountSignInContent(
     onPrivacyPolicy: (() -> Unit)?,
     onTermsOfService: (() -> Unit)?,
     onBack: () -> Unit,
-    serverDisplayName: String,
     serverHandleDomain: String,
     isSigningIn: Boolean = false,
     errorMessage: String? = null,
@@ -253,7 +250,6 @@ private fun CloudAccountSignInScreenPreview() {
                 onPrivacyPolicy = {},
                 onTermsOfService = {},
                 onBack = {},
-                serverDisplayName = "LogDate Cloud",
                 serverHandleDomain = "logdate.app",
             )
         }

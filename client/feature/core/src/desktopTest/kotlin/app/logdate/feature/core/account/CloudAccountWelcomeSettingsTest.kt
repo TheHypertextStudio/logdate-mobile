@@ -240,7 +240,6 @@ class CloudAccountWelcomeSettingsTest {
                         onPrivacyPolicy = null,
                         onTermsOfService = null,
                         onBack = {},
-                        serverDisplayName = "LogDate Cloud",
                         serverHandleDomain = "logdate.app",
                     )
                 }
