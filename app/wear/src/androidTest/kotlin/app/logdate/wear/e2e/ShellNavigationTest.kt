@@ -115,6 +115,17 @@ class ShellNavigationTest {
     }
 
     @Test
+    fun settings_open_straight_from_today() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        waitFor { composeRule.onAllNodesWithTag(TodayTags.SUMMARY) }
+
+        composeRule.onNodeWithTag(TodayTags.PAGE).performScrollToNode(hasTestTag(TodayTags.SETTINGS))
+        composeRule.onNodeWithTag(TodayTags.SETTINGS).performClick()
+        waitFor { composeRule.onAllNodesWithTag(WatchSettingsScreenTags.LIST) }
+        composeRule.onNodeWithTag(WatchSettingsScreenTags.LIST).assertIsDisplayed()
+    }
+
+    @Test
     fun a_moment_link_opens_that_moment() {
         val now = Clock.System.now()
         val note = JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "A moment opened from a link")

@@ -208,6 +208,7 @@ private fun HomeEntry(
                 onMark = marker::mark,
                 onAdd = onAdd,
                 onOpenMoments = { navigate(WearRoute.Flow) },
+                onOpenSettings = { navigate(WearRoute.Settings) },
             )
         }
     TodayEntry(controls, onMoreSpace = { navigate(WearRoute.Link) })
