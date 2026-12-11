@@ -56,7 +56,13 @@ internal object FocusedBlockChromePolicy {
     ): Dp =
         when {
             block is TextBlockUiState || block is AudioBlockUiState -> chromeHeight
+
             block.isChoosingMedia() -> chromeHeight
+
+            // A photo or clip that has been taken or chosen sits below the header, so the header's
+            // back arrow never lands on the picture.
+            block.isCapturedMedia() -> chromeHeight
+
             else -> 0.dp
         }
 
@@ -102,6 +108,12 @@ internal object FocusedBlockChromePolicy {
  */
 internal fun EntryBlockUiState.isChoosingMedia(): Boolean =
     (this is ImageBlockUiState && uri == null) || (this is VideoBlockUiState && uri == null)
+
+/** A photo or video that exists, as opposed to a picker or the live viewfinder. */
+internal fun EntryBlockUiState.isCapturedMedia(): Boolean =
+    (this is ImageBlockUiState && uri != null) ||
+        (this is VideoBlockUiState && uri != null) ||
+        (this is CameraBlockUiState && uri != null)
 
 /** Apply after painting the owning surface; shared by writing and recording's inner layout. */
 @Composable

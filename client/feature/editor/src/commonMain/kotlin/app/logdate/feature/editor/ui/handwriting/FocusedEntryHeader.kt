@@ -54,8 +54,8 @@ import logdate.client.feature.editor.generated.resources.save_entry
 import org.jetbrains.compose.resources.stringResource
 
 /** Header buttons draw a small container inside the full 48dp touch target, as Material 3 does. */
-internal val HeaderButtonSize = 32.dp
-internal val HeaderIconSize = 20.dp
+internal val HeaderButtonSize = 40.dp
+internal val HeaderIconSize = 24.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
