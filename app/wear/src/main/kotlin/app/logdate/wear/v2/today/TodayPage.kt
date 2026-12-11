@@ -2,6 +2,7 @@ package app.logdate.wear.v2.today
 
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,8 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.SdCardAlert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ViewTimeline
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -87,11 +90,14 @@ import app.logdate.wear.v2.recorder.recordButton
 import app.logdate.wear.v2.recorder.recorderItems
 import app.logdate.wear.v2.recorder.replacesSummary
 import app.logdate.wear.v2.recorder.showsRecordButton
+import app.logdate.wear.v2.theme.WearShapes
+import app.logdate.wear.v2.ui.MarkTone
+import app.logdate.wear.v2.ui.StatusMessage
+import java.time.format.DateTimeFormatter
+import kotlin.time.Duration
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaLocalDate
-import java.time.format.DateTimeFormatter
-import kotlin.time.Duration
 
 object TodayTags {
     const val PAGE = "today_page"
@@ -252,7 +258,14 @@ private fun TodayList(
             TodayUiState.Loading -> {}
 
             TodayUiState.Failed -> {
-                item { CenteredText(stringResource(R.string.wear_today_failed)) }
+                item {
+                    StatusMessage(
+                        text = stringResource(R.string.wear_today_failed),
+                        icon = Icons.Rounded.CloudOff,
+                        shape = WearShapes.Clover,
+                        tone = MarkTone.Error,
+                    )
+                }
             }
 
             is TodayUiState.Ready -> {
@@ -260,8 +273,10 @@ private fun TodayList(
                     item { VoiceFirstButton(ready, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) }
                 }
                 state.campfire?.let { campfire -> item { TodayCampfire(campfire) } }
-                item { CenteredText(summaryText(state.summary, state.feeling), Modifier.testTag(TodayTags.SUMMARY)) }
-                state.summary.latestMoment?.let { latest -> item { LatestMoment(latest, state.timeZone) } }
+                item { DaySummary(state.summary, state.feeling, Modifier.testTag(TodayTags.SUMMARY)) }
+                state.summary.latestMoment?.let { latest ->
+                    item { LatestMoment(latest, state.timeZone, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) }
+                }
                 activityItems(state.activity, onUseActivity, onDismissActivity, spec)
                 if (state.phoneCard is PhoneCard.MoreSpace) {
                     item {
@@ -345,48 +360,6 @@ private fun PaddingValues.belowTimeText(): PaddingValues {
         end = calculateEndPadding(direction),
         bottom = calculateBottomPadding(),
     )
-}
-
-@Composable
-private fun CenteredText(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = text,
-        modifier = modifier.fillMaxWidth(),
-        style = MaterialTheme.typography.bodyMedium,
-        textAlign = TextAlign.Center,
-    )
-}
-
-@Composable
-private fun TodayCampfire(campfire: CampfirePresentation) {
-    Campfire(
-        phase = campfire.phase,
-        size = campfire.size,
-        modifier = Modifier.size(campfireSize).testTag(TodayTags.CAMPFIRE),
-        waitingForToday = campfire.isWaitingForToday,
-        contentDescription = campfireShortDescription(campfire),
-    )
-}
-
-@Composable
-private fun LatestMoment(
-    note: JournalNote,
-    timeZone: TimeZone,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth().testTag(TodayTags.LATEST),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = momentClockTime(note.creationTimestamp, timeZone),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        MomentGlance(note)
-    }
 }
 
 /**
@@ -505,18 +478,33 @@ private fun PhoneHandoffButton(
 private fun TodayButtonGroup(controls: TodayControls) {
     val addLabel = stringResource(R.string.wear_today_add)
     val markLabel = stringResource(R.string.wear_today_mark)
+    val markInteraction = remember { MutableInteractionSource() }
+    val addInteraction = remember { MutableInteractionSource() }
     ButtonGroup(modifier = Modifier.fillMaxWidth()) {
-        Presence(value = controls.onMark, modifier = Modifier.weight(1f), axis = PresenceAxis.Horizontal) { onMark ->
-            FilledTonalButton(onClick = onMark, modifier = Modifier.fillMaxWidth().testTag(TodayTags.MARK)) {
+        Presence(
+            value = controls.onMark,
+            modifier = Modifier.weight(1f).animateWidth(markInteraction),
+            axis = PresenceAxis.Horizontal,
+        ) { onMark ->
+            FilledTonalButton(
+                onClick = onMark,
+                modifier = Modifier.fillMaxWidth().testTag(TodayTags.MARK),
+                interactionSource = markInteraction,
+            ) {
                 CenteredContent { Icon(imageVector = LogDateGlyph.MARK.vector(), contentDescription = markLabel) }
             }
         }
-        Presence(value = controls.onAdd, modifier = Modifier.weight(1f), axis = PresenceAxis.Horizontal) { onAdd ->
-            FilledTonalButton(
+        Presence(
+            value = controls.onAdd,
+            modifier = Modifier.weight(1f).animateWidth(addInteraction),
+            axis = PresenceAxis.Horizontal,
+        ) { onAdd ->
+            Button(
                 onClick = onAdd,
-                modifier = Modifier.fillMaxWidth().testTag(TodayTags.ADD).semantics { contentDescription = addLabel },
+                modifier = Modifier.fillMaxWidth().testTag(TodayTags.ADD),
+                interactionSource = addInteraction,
             ) {
-                CenteredContent { Text(stringResource(R.string.wear_today_add_symbol)) }
+                CenteredContent { Icon(imageVector = Icons.Rounded.Add, contentDescription = addLabel) }
             }
         }
     }
@@ -525,34 +513,6 @@ private fun TodayButtonGroup(controls: TodayControls) {
 @Composable
 private fun RowScope.CenteredContent(content: @Composable () -> Unit) {
     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { content() }
-}
-
-@Composable
-private fun summaryText(
-    summary: TodaySummary,
-    feeling: Feeling?,
-): String {
-    val line = summaryLine(summary)
-    return if (feeling == null) line else "${feeling.emoji} $line"
-}
-
-@Composable
-private fun summaryLine(summary: TodaySummary): String {
-    if (summary.momentCount == 0) return stringResource(R.string.wear_today_no_moments)
-    val moments = pluralStringResource(R.plurals.wear_today_moments, summary.momentCount, summary.momentCount)
-    val places =
-        if (summary.placeCount > 0) {
-            pluralStringResource(R.plurals.wear_today_places, summary.placeCount, summary.placeCount)
-        } else {
-            null
-        }
-    val voice =
-        if (summary.voiceDuration > Duration.ZERO) {
-            stringResource(R.string.wear_today_voice, formatClockDuration(summary.voiceDuration))
-        } else {
-            null
-        }
-    return listOfNotNull(moments, places, voice).joinToString(stringResource(R.string.wear_today_summary_separator))
 }
 
 /** [date] as a short weekday, month and day in the user's locale, such as "Sat, Oct 3". */
@@ -566,5 +526,4 @@ private fun todayDateText(date: LocalDate): String {
 }
 
 private const val DATE_SKELETON = "EEEMMMd"
-private val campfireSize = 48.dp
 private val TIME_TEXT_CLEARANCE = 28.dp

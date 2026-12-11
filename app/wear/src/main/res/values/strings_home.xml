@@ -2,16 +2,15 @@
 <resources>
     <!-- Today, in the new watch app -->
     <string name="wear_today_no_moments">No moments today</string>
-    <plurals name="wear_today_moments">
-        <item quantity="one">%1$d&#160;moment</item>
-        <item quantity="other">%1$d&#160;moments</item>
+    <plurals name="wear_today_moments_label">
+        <item quantity="one">moment today</item>
+        <item quantity="other">moments today</item>
     </plurals>
     <plurals name="wear_today_places">
         <item quantity="one">%1$d&#160;place</item>
         <item quantity="other">%1$d&#160;places</item>
     </plurals>
     <string name="wear_today_voice">%1$s&#160;voice</string>
-    <string name="wear_today_summary_separator">"&#160;· "</string>
     <string name="wear_today_failed">Couldn’t load today’s moments</string>
     <string name="wear_today_storage_almost_full">Storage almost full</string>
     <string name="wear_today_storage_almost_full_body">Link to your phone for more space</string>
@@ -33,7 +32,6 @@
     <string name="wear_today_record">Record</string>
     <string name="wear_today_mark">Mark</string>
     <string name="wear_today_add">Add</string>
-    <string name="wear_today_add_symbol" translatable="false">+</string>
     <string name="wear_today_browse_moments">Moments</string>
 
     <!-- Moments, in the new watch app -->
