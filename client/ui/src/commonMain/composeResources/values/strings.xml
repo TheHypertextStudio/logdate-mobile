@@ -61,7 +61,6 @@
     <string name="media_device_camera">Camera</string>
     <string name="media_device_microphone">Microphone</string>
     <string name="media_device_audio_output">Audio output</string>
-    <string name="media_device_switch_hint">Tap a device to switch.</string>
     <string name="media_device_status_unavailable">Unavailable</string>
     <string name="media_device_status_in_use">In use</string>
     <string name="media_device_status_detected">Detected by LogDate</string>

@@ -34,7 +34,6 @@ import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.allow_microphone_access
 import logdate.client.feature.editor.generated.resources.editor_audio_permission_request_description
 import logdate.client.feature.editor.generated.resources.editor_audio_permission_settings_rationale
-import logdate.client.feature.editor.generated.resources.editor_audio_post_grant_description
 import logdate.client.feature.editor.generated.resources.open_app_settings
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -145,21 +144,10 @@ actual fun AudioPermissionWrapper(content: @Composable () -> Unit) {
                                 Text(stringResource(Res.string.open_app_settings))
                             }
                         } else {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Button(
-                                    onClick = { requestPermissions() },
-                                ) {
-                                    Text(stringResource(Res.string.allow_microphone_access))
-                                }
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                Text(
-                                    text = stringResource(Res.string.editor_audio_post_grant_description),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    textAlign = TextAlign.Center,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                                )
+                            Button(
+                                onClick = { requestPermissions() },
+                            ) {
+                                Text(stringResource(Res.string.allow_microphone_access))
                             }
                         }
                     }
