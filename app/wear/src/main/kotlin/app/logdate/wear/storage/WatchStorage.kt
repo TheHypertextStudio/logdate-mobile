@@ -25,7 +25,8 @@ object WatchStorage {
     ): Flow<Boolean> =
         flow {
             while (true) {
-                emit(freeBytes() < ALMOST_FULL_BYTES)
+                // The storage checker reads 0 when free space can't be read; that isn't a full watch.
+                emit(freeBytes() in 1 until ALMOST_FULL_BYTES)
                 delay(every)
             }
         }.distinctUntilChanged()

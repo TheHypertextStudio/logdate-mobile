@@ -109,7 +109,9 @@ import app.logdate.wear.v2.playback.AndroidMomentPlaybackEngine
 import app.logdate.wear.v2.playback.MomentPlaybackEngine
 import app.logdate.wear.v2.playback.MomentPlayer
 import app.logdate.wear.v2.playback.PlaybackPreferencesStore
+import app.logdate.wear.v2.playback.PlayingRecording
 import app.logdate.wear.v2.playback.SharedPreferencesPlaybackPreferencesStore
+import app.logdate.wear.v2.playback.noteId
 import app.logdate.wear.v2.playon.OutputPicker
 import app.logdate.wear.v2.playon.SystemOutputPicker
 import app.logdate.wear.v2.recorder.RecorderViewModel
@@ -133,6 +135,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import org.koin.core.module.dsl.viewModel
@@ -363,14 +366,17 @@ val wearV2Module =
         }
         single<MomentPlaybackEngine> { AndroidMomentPlaybackEngine(manager = get(), scope = get()) }
         // One player for every screen, on the main thread the media controller needs.
+        single { PlayingRecording() }
         single {
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+            val playing = get<PlayingRecording>()
             MomentPlayer(
-                scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+                scope = scope,
                 engine = get(),
                 outputs = get(),
                 resolver = get(),
                 preferences = get(),
-            )
+            ).also { player -> scope.launch { player.state.collect { playing.update(it.noteId) } } }
         }
         viewModel { params ->
             val mediaCache = get<WatchMediaCache>()

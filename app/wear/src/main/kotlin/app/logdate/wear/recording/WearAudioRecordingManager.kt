@@ -51,6 +51,7 @@ class WearAudioRecordingManager(
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val startTimeout: Duration = DEFAULT_START_TIMEOUT,
     private val canCapture: suspend () -> Boolean = { true },
+    private val makeRoom: suspend () -> Unit = {},
 ) : WearRecorder {
     companion object {
         /** Longest recording. About 29 MB of AAC, under the phone's 31 MiB upload ceiling. */
@@ -115,7 +116,11 @@ class WearAudioRecordingManager(
         lastStartFailure = null
         if (!microphonePermission.isGranted()) return failStart(RecordingStartFailure.MICROPHONE_PERMISSION_DENIED)
         if (storageChecker.getAvailableStorageSpace() < REQUIRED_STORAGE_BYTES) {
-            return failStart(RecordingStartFailure.NOT_ENOUGH_STORAGE)
+            // Audio the phone already holds can leave first; the recording fails only if that isn't enough.
+            makeRoom()
+            if (storageChecker.getAvailableStorageSpace() < REQUIRED_STORAGE_BYTES) {
+                return failStart(RecordingStartFailure.NOT_ENOUGH_STORAGE)
+            }
         }
         val target =
             try {

@@ -23,6 +23,7 @@ import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -54,16 +55,19 @@ class WearAudioRecordingManagerTest {
             MutableStateFlow(MediaDeviceSelectionUiState(MediaDeviceKind.AUDIO_INPUT, emptyList(), selectedDeviceId = null))
     }
 
-    private fun TestScope.manager(startTimeout: Duration = 5.seconds) =
-        WearAudioRecordingManager(
-            storageChecker = storageChecker,
-            audioStorage = audioStorage,
-            audioRouteRepository = audioRouteRepository,
-            serviceController = controller,
-            microphonePermission = { microphoneGranted },
-            workDispatcher = StandardTestDispatcher(testScheduler),
-            startTimeout = startTimeout,
-        )
+    private fun TestScope.manager(
+        startTimeout: Duration = 5.seconds,
+        makeRoom: suspend () -> Unit = {},
+    ) = WearAudioRecordingManager(
+        storageChecker = storageChecker,
+        audioStorage = audioStorage,
+        audioRouteRepository = audioRouteRepository,
+        serviceController = controller,
+        microphonePermission = { microphoneGranted },
+        workDispatcher = StandardTestDispatcher(testScheduler),
+        startTimeout = startTimeout,
+        makeRoom = makeRoom,
+    )
 
     private fun confirmRecorderStarts() {
         controller.onStart = { controller.emit(RecordingServiceState(isRecording = true)) }
@@ -147,6 +151,24 @@ class WearAudioRecordingManagerTest {
             assertFalse(manager.start())
 
             assertEquals(RecordingStartFailure.NOT_ENOUGH_STORAGE, manager.lastStartFailure)
+        }
+
+    @Test
+    fun `start makes room from delivered audio before refusing for storage`() =
+        runTest {
+            var free = WearAudioRecordingManager.REQUIRED_STORAGE_BYTES - 1
+            coEvery { storageChecker.getAvailableStorageSpace() } answers { free }
+            var asked = 0
+            val manager =
+                manager(makeRoom = {
+                    asked++
+                    free = WearAudioRecordingManager.REQUIRED_STORAGE_BYTES
+                })
+
+            manager.start()
+
+            assertEquals(1, asked)
+            assertNotEquals(RecordingStartFailure.NOT_ENOUGH_STORAGE, manager.lastStartFailure)
         }
 
     @Test

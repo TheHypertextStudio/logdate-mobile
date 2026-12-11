@@ -21,6 +21,7 @@ class WindowPhoneAudioResolverTest {
     private var enabled = true
     private var managed = false
     private var owned = false
+    private var released = false
     private var legacyCalls = 0
     private var prepares = 0
     private var failure: Exception? = null
@@ -40,7 +41,16 @@ class WindowPhoneAudioResolverTest {
                 failure?.let { throw it }
                 "logdate-watch-media://stream"
             },
+            { released },
         )
+
+    @Test fun `a recording whose audio left to make room is fetched back by its ID`() =
+        runTest {
+            managed = true
+            released = true
+            assertEquals("local.m4a", resolver.resolvePlayableUri(note).getOrThrow())
+            assertEquals(0, prepares)
+        }
 
     @Test fun `flag off retains legacy behavior`() =
         runTest {
