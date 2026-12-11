@@ -280,7 +280,9 @@ internal fun EntryPageChrome(
                 }
             }
             EntryCreationDock(
-                mode = captureModeForBlock(block) ?: defaultCapture,
+                // With nothing open no mode is current, so every word reads as a way to start.
+                mode = captureModeForBlock(block),
+                fallbackMode = defaultCapture,
                 onMode = onCapture,
                 onAddMemory = { onAddMemory?.invoke() ?: onCapture(defaultCapture) },
                 modeEligible = showModes && !cameraBusy && routeReady && overview.browsingProgress == 0f,
