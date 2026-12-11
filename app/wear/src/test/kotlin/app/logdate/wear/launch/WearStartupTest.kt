@@ -4,6 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -309,6 +310,57 @@ class WearStartupTest {
             runCurrent()
             assertIs<WearStartupState.Ready>(startup.state.value)
             assertEquals(0, setAsides)
+        }
+
+    @Test
+    fun aFullWatchReleasesItsReserveAndOpensWithoutAskingThePerson() =
+        runTest {
+            var free = 0L
+            var frees = 0
+            val states = mutableListOf<WearStartupState>()
+            val startup =
+                WearStartup(
+                    backgroundScope,
+                    openStorage = { if (free < 32_768) throw FakeSQLiteFullException() },
+                    restoreRemoval = {},
+                    recoverRecording = {},
+                    startObservers = {},
+                    freeSpace = {
+                        frees++
+                        free += 4L * 1024 * 1024
+                        true
+                    },
+                )
+            backgroundScope.launch { startup.state.collect { states += it } }
+            startup.start()
+            runCurrent()
+            assertIs<WearStartupState.Ready>(startup.state.value)
+            assertEquals(1, frees)
+            assertTrue(states.none { it is WearStartupState.StorageFull })
+        }
+
+    @Test
+    fun aFullWatchWithNothingLeftToFreeShowsStorageFullOnce() =
+        runTest {
+            var frees = 0
+            var reserve = true
+            val startup =
+                WearStartup(
+                    backgroundScope,
+                    openStorage = { throw FakeSQLiteFullException() },
+                    restoreRemoval = {},
+                    recoverRecording = {},
+                    startObservers = {},
+                    freeSpace = {
+                        frees++
+                        reserve.also { reserve = false }
+                    },
+                )
+            startup.start()
+            runCurrent()
+            assertIs<WearStartupState.StorageFull>(startup.state.value)
+            // One release that freed space, one that found nothing: no loop.
+            assertEquals(2, frees)
         }
 
     @Test

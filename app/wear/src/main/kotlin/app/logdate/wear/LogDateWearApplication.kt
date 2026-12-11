@@ -24,6 +24,7 @@ import app.logdate.wear.di.wearV2Module
 import app.logdate.wear.launch.FeatureSwitch
 import app.logdate.wear.launch.JournalSetAside
 import app.logdate.wear.launch.SetAsideJournalRecovery
+import app.logdate.wear.launch.StorageReserve
 import app.logdate.wear.launch.WearStartup
 import app.logdate.wear.launch.WearStartupObservers
 import app.logdate.wear.launch.WearStartupState
@@ -78,6 +79,7 @@ class LogDateWearApplication :
     private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var launchedAtMs = 0L
     private val observers = WearStartupObservers()
+    private val storageReserve by lazy { StorageReserve(File(noBackupFilesDir, STORAGE_RESERVE_FILE)) }
     internal val startup =
         WearStartup(
             scope = startupScope,
@@ -97,6 +99,7 @@ class LogDateWearApplication :
                 // Set-aside moments go back first, so a recording one of them holds is never saved twice.
                 recoverSetAsideJournals()
                 recoverInterruptedRecordings(launchedAtMs)
+                storageReserve.refill()
             },
             startObservers = { startReadyObservers() },
             setAsideJournal = {
@@ -106,6 +109,11 @@ class LogDateWearApplication :
                     setAsideRoot = File(noBackupFilesDir, SET_ASIDE_FOLDER),
                     keyBackups = listOf(keyBackup, File("${keyBackup.path}.part")),
                 ).setAside()
+            },
+            freeSpace = {
+                // Scratch copies of set-aside journals are rebuilt on demand; the reserve exists for this.
+                File(noBackupFilesDir, "$SET_ASIDE_FOLDER-scratch").deleteRecursively()
+                storageReserve.release()
             },
         )
 
@@ -328,3 +336,4 @@ class LogDateWearApplication :
 
 /** Where journals that couldn't be opened are kept, under the app's no-backup folder. */
 private const val SET_ASIDE_FOLDER = "journal-set-aside"
+private const val STORAGE_RESERVE_FILE = "storage-reserve"
