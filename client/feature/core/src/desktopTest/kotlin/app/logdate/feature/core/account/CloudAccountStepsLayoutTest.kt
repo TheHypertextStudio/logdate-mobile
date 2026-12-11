@@ -95,7 +95,6 @@ class CloudAccountStepsLayoutTest {
                         onPrivacyPolicy = {},
                         onTermsOfService = {},
                         onBack = {},
-                        serverDisplayName = "LogDate Cloud",
                         serverHandleDomain = "logdate.app",
                     )
                 },
