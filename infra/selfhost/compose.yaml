@@ -6,8 +6,17 @@
 
 name: logdate
 
+# Docker's default json-file driver keeps every line a container ever logged, so a server that runs
+# for months fills the disk. Each service keeps at most 5 files of 10 MB.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '5'
+
 services:
   postgres:
+    logging: *logging
     image: postgres:16-alpine
     restart: unless-stopped
     # secrets.env carries POSTGRES_PASSWORD, the same value as the server's DATABASE_PASSWORD.
@@ -27,13 +36,16 @@ services:
   # The server image runs as the distroless nonroot user (65532), and Docker creates a new named
   # volume owned by root, so this hands the media directory to that user before the server starts.
   blob-permissions:
+    logging: *logging
     image: busybox:1.37
-    command: ['sh', '-c', 'mkdir -p /var/lib/logdate/blobs && chown -R 65532:65532 /var/lib/logdate']
+    command:
+      ['sh', '-c', 'mkdir -p /var/lib/logdate/blobs && chown -R 65532:65532 /var/lib/logdate']
     volumes:
       - blob-data:/var/lib/logdate
     networks: [internal]
 
   server:
+    logging: *logging
     build:
       context: ../..
       dockerfile: Dockerfile
@@ -59,6 +71,7 @@ services:
     networks: [internal]
 
   caddy:
+    logging: *logging
     image: caddy:2.10-alpine
     profiles: [caddy]
     restart: unless-stopped
@@ -76,6 +89,7 @@ services:
     networks: [internal]
 
   cloudflared:
+    logging: *logging
     image: cloudflare/cloudflared:2025.11.1
     profiles: [tunnel]
     restart: unless-stopped
