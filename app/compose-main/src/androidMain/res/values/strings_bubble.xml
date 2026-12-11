@@ -4,4 +4,8 @@
     <string name="recorder_bubble_title">Voice recorder</string>
     <!-- Text of the bubble's notification, shown where the bubble cannot float. -->
     <string name="recorder_bubble_message">Recording a voice entry</string>
+    <!-- Name of the floating new entry, its launcher shortcut, and the conversation Android files it under. -->
+    <string name="new_entry_bubble_title">Floating entry</string>
+    <!-- Text of the floating entry's notification, shown where the bubble cannot float. -->
+    <string name="new_entry_bubble_message">New entry</string>
 </resources>

@@ -13,6 +13,7 @@ import app.logdate.client.ambient.AMBIENT_PROMPT_TARGET_MEMORY_RECALL
 import app.logdate.client.ambient.EXTRA_AMBIENT_PROMPT_DRAFT_ID
 import app.logdate.client.ambient.EXTRA_AMBIENT_PROMPT_RECALL_DATE
 import app.logdate.client.ambient.EXTRA_AMBIENT_PROMPT_TARGET
+import app.logdate.client.bubble.NewEntryBubbleNotifier
 import app.logdate.client.bubble.RecordingBubbleNotifier
 import app.logdate.client.feature.widgets.R
 import app.logdate.client.feature.widgets.shortcuts.DynamicShortcutDescriptor
@@ -225,7 +226,7 @@ class AndroidDynamicShortcutApplier(
         const val SHARING_RANK_BASE = 100
 
         /** Dynamic shortcuts owned by a running surface rather than by this refresh. */
-        private val LIVE_SURFACE_SHORTCUT_IDS = setOf(RecordingBubbleNotifier.SHORTCUT_ID)
+        private val LIVE_SURFACE_SHORTCUT_IDS = setOf(RecordingBubbleNotifier.SHORTCUT_ID, NewEntryBubbleNotifier.SHORTCUT_ID)
 
         /**
          * Conversation category required for the system to surface a dynamic shortcut as a
