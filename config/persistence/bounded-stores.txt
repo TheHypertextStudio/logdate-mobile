@@ -1,0 +1,37 @@
+# Every source file that encodes a collection and writes it to storage, with the bound that keeps it
+# small. scripts/check_persistence_budgets.py fails CI when a new one is missing from this list.
+#
+# Each write of these stores re-encodes and rewrites the whole collection, so its cost grows with its
+# size on every change. State the entry cap and, where entries vary in size, the byte cap. A store that
+# grows with the user's library (one entry per note, photo or recording) belongs in Room instead.
+# Mark a store that has no bound yet as UNBOUNDED with the work that will bound it.
+#
+# Format: <path> | <bound>
+
+app/compose-main/src/androidMain/kotlin/app/logdate/client/sync/FileWatchAudioStore.kt | One metadata file per incoming watch recording; staged files expire after 1 hour, stashed metadata after 7 days.
+app/compose-main/src/androidMain/kotlin/app/logdate/client/sync/v2/link/PhoneWatchLinkStore.kt | One record per paired watch node.
+app/compose-main/src/androidMain/kotlin/app/logdate/client/watch/WatchAssociationBindings.kt | One binding per paired watch node.
+app/wear/src/main/kotlin/app/logdate/wear/sync/WearAudioDeliveryStore.kt | One record per watch recording; completed ones shrink to an about 100-byte receipt that is kept so a legacy acknowledgement cannot clear a later edit. Grows by one small receipt per recording.
+client/data/src/commonMain/kotlin/app/logdate/client/data/account/RestoreCredentialLifecycle.kt | One ticket per server origin.
+client/data/src/commonMain/kotlin/app/logdate/client/data/journals/DraftCustodyStore.kt | The user's open drafts; expired drafts are cleaned up at startup.
+client/data/src/commonMain/kotlin/app/logdate/client/data/journals/DraftDeletionOwnerAdoption.kt | One receipt per account adoption request.
+client/data/src/commonMain/kotlin/app/logdate/client/data/search/DataStoreRecentSearchesRepository.kt | At most MAX_RECENT_SEARCHES (20) queries.
+client/data/src/desktopMain/kotlin/app/logdate/client/data/notes/drafts/DesktopLocalEntryDraftStore.kt | The user's open drafts on desktop.
+client/device/src/commonMain/kotlin/app/logdate/client/device/identity/data/CloudDeviceRepository.kt | The account's devices and pending renames, per signed-in session.
+client/device/src/desktopMain/kotlin/app/logdate/client/device/storage/DesktopSecureStorage.kt | A fixed set of secret keys.
+client/device/src/iosMain/kotlin/app/logdate/client/device/storage/IosSecureStorage.kt | A fixed set of secret keys.
+client/domain/src/commonMain/kotlin/app/logdate/client/domain/activity/SuggestionOutcomes.kt | Outcomes from the last 30 days.
+client/domain/src/commonMain/kotlin/app/logdate/client/domain/export/ZipArchiveWriter.kt | Streams an export archive to a file; not a store.
+client/domain/src/commonMain/kotlin/app/logdate/client/domain/recommendation/AmbientPromptHistoryRepository.kt | Prompts shown within HISTORY_RETENTION, at most 2 a day.
+client/domain/src/commonMain/kotlin/app/logdate/client/domain/recommendation/PlaceFamiliarityRepository.kt | One record of about 100 bytes per distinct place visited; grows only when the user visits a new place.
+client/domain/src/commonMain/kotlin/app/logdate/client/domain/watch/StampedPreferenceStore.kt | One entry per preference shared with the watch.
+client/feature/android-widgets/src/androidMain/kotlin/app/logdate/client/feature/widgets/AndroidWidgetRestoreStores.kt | At most MAX_BYTES (1 MiB).
+client/media/src/androidMain/kotlin/app/logdate/client/media/audio/transcription/AndroidTranscriptionWorkQueue.kt | WorkManager input data for one note; not a store.
+client/sync/src/commonMain/kotlin/app/logdate/client/sync/conflict/SyncConflictStore.kt | Open sync conflicts until the user resolves them; holds the conflicting note versions. UNBOUNDED in principle; conflicts are rare and each one asks the user to resolve it.
+client/sync/src/commonMain/kotlin/app/logdate/client/sync/diagnostics/DiagnosticHistory.kt | The newest DiagnosticReportCodec.MAX_EVENTS (512) events and at most 512 KB, within 7 days.
+client/sync/src/commonMain/kotlin/app/logdate/client/sync/diagnostics/DiagnosticReporting.kt | Only with consent: at most MAX_PENDING (20) reports of 64 events, MAX_STORE_BYTES, within 7 days.
+client/sync/src/commonMain/kotlin/app/logdate/client/sync/location/LocationHistoryStager.kt | One import cursor per account, device and history kind.
+client/sync/src/commonMain/kotlin/app/logdate/client/sync/metadata/MediaSyncRefStore.kt | UNBOUNDED: one key per synced photo, video or recording, kept in the shared preferences file. Moving to Room.
+client/sync/src/commonMain/kotlin/app/logdate/client/sync/metadata/MediaUploadIntentStore.kt | UNBOUNDED: two keys per uploaded media item, never removed, kept in the shared preferences file. Moving to Room.
+client/sync/src/commonMain/kotlin/app/logdate/client/sync/metadata/SyncDeadLetterStore.kt | Sync operations that failed permanently, until retried or dismissed. Bounded by the user's pending changes.
+client/sync/src/commonMain/kotlin/app/logdate/client/sync/space/migration/SpaceMigrationCheckpoints.kt | One checkpoint per account, plus one key per migrated media item (UNBOUNDED, never removed; moving to Room with the media sync records).

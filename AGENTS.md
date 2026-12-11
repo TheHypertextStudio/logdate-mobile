@@ -323,6 +323,19 @@ plain branches because their window animates itself. `@StaticBranch(reason)` is 
 change on screen, and `config/compose/static-branch-budget.txt` caps it. Read
 [Compose visibility](docs/reference/standards/compose-visibility.md) before adding UI state.
 
+## Persistent state budgets
+
+Background work that rewrites an ever-growing file freezes the app: sync diagnostics once grew to
+10 MB and were re-encoded on every event until Android killed LogDate for running out of memory.
+
+- Bound every persisted history, log, queue, or cache by count and by bytes, and trim the oldest.
+- Encode a bounded store once per change; never re-encode it in a loop to find a size that fits.
+- Keep records that scale with the library (one per entry, photo, place, or upload) in Room, not in
+  the shared preferences DataStore. DataStore copies and rewrites the whole file on every edit, and
+  `PreferenceBudget` logs a `StorageBudget` warning past 1,000 keys or a 64 KiB value.
+- Register each store that persists a collection in `config/persistence/bounded-stores.txt` with
+  its bound. `scripts/check_persistence_budgets.py` fails CI on unregistered or stale entries.
+
 ## Settings UI contract
 
 Before changing settings UI, read [Settings UI composition](docs/reference/standards/settings-ui.md)

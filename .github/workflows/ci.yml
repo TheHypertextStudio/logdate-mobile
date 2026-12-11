@@ -344,6 +344,9 @@ jobs:
       - name: Check that UI never appears, disappears, or swaps on one frame
         run: ./gradlew checkComposeVisibilityContract
 
+      - name: Check that every persisted collection states its bound
+        run: python3 -B scripts/check_persistence_budgets.py
+
       - name: Check hardcoded Compose literals
         run: ./scripts/check_hardcoded_compose_literals.sh
 
