@@ -24,9 +24,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.CompactButton
@@ -59,9 +61,9 @@ data class FirstRunActions(
 )
 
 /**
- * One first-run step on a fixed frame: the title sits at the top, the picture takes the space
- * between it and the copy, and the buttons keep their slots at the bottom. Only the picture, the
- * copy and the primary label change from step to step.
+ * One first-run step on a fixed frame: the title, the picture and the primary action fill the first
+ * screen on every watch size, and the explanation and Not now follow below it. Only the picture,
+ * the copy and the primary label change from step to step.
  */
 @Composable
 fun FirstRunScreen(
@@ -70,6 +72,7 @@ fun FirstRunScreen(
     timeText: @Composable () -> Unit = { TimeText() },
 ) {
     val step = state.frame()
+    val picture = pictureSize(LocalConfiguration.current.screenHeightDp)
     ScreenScaffold(timeText = timeText) { contentPadding ->
         Column(
             modifier =
@@ -90,21 +93,15 @@ fun FirstRunScreen(
             )
             ContentSwap(
                 targetState = step.picture,
-                modifier = Modifier.fillMaxWidth().height(64.dp),
+                modifier = Modifier.fillMaxWidth().height(picture.slot),
                 contentAlignment = Alignment.Center,
-            ) { picture ->
+            ) { shown ->
                 Icon(
-                    imageVector = picture,
+                    imageVector = shown,
                     contentDescription = null,
-                    modifier = Modifier.size(56.dp).testTag(FirstRunTags.PICTURE),
+                    modifier = Modifier.size(picture.icon).testTag(FirstRunTags.PICTURE),
                 )
             }
-            Text(
-                text = stringResource(step.body),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().testTag(FirstRunTags.BODY),
-            )
             Button(
                 onClick = { step.onPrimary?.invoke(actions) },
                 enabled = step.onPrimary != null,
@@ -112,6 +109,12 @@ fun FirstRunScreen(
             ) {
                 Text(stringResource(step.primaryLabel))
             }
+            Text(
+                text = stringResource(step.body),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().testTag(FirstRunTags.BODY),
+            )
             Box(modifier = Modifier.fillMaxWidth().height(40.dp), contentAlignment = Alignment.Center) {
                 Presence(visible = step.canLeave, axis = PresenceAxis.None) {
                     CompactButton(
@@ -125,6 +128,17 @@ fun FirstRunScreen(
         }
     }
 }
+
+/** The picture's slot and icon. A small watch gets a smaller picture so Start stays on the first screen. */
+internal data class PictureSize(
+    val slot: Dp,
+    val icon: Dp,
+)
+
+internal fun pictureSize(screenHeightDp: Int): PictureSize =
+    if (screenHeightDp < LARGE_WATCH_HEIGHT_DP) PictureSize(slot = 40.dp, icon = 36.dp) else PictureSize(slot = 64.dp, icon = 56.dp)
+
+private const val LARGE_WATCH_HEIGHT_DP = 210
 
 /** The copy, picture and primary action of one step. A null [onPrimary] shows a status that can't be pressed. */
 private class FrameCopy(
