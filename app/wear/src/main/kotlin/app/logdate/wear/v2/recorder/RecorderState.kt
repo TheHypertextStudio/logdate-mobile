@@ -60,10 +60,9 @@ enum class RecorderFailure {
     /** The microphone permission was refused for good; only Settings can grant it. */
     MICROPHONE_BLOCKED,
     NOT_ENOUGH_STORAGE,
-    RECORDER_UNAVAILABLE,
 
-    /** The recorder produced no file, so there is nothing to save. */
-    RECORDING_LOST,
+    /** Something else, such as a call, has the microphone; trying again works once it lets go. */
+    MICROPHONE_BUSY,
 }
 
 /** Whether a touch on Record starts a recording, rather than doing what the button shows. */

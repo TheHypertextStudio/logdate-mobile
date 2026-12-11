@@ -50,13 +50,12 @@ enum class RecordingPhase {
 enum class RecordingError {
     MICROPHONE_PERMISSION_DENIED,
     NOT_ENOUGH_STORAGE,
-    RECORDER_UNAVAILABLE,
+
+    /** Something else, such as a call, has the microphone. */
+    MICROPHONE_BUSY,
 
     /** The recording finished but could not be stored. Its file is intact and pressing again saves it. */
     SAVE_FAILED,
-
-    /** The recorder produced no usable file, so there is nothing to save. */
-    RECORDING_LOST,
 }
 
 data class RecordingUiState(
@@ -272,7 +271,13 @@ class WearRecordingViewModel(
         _uiState.update { RecordingUiState(phase = RecordingPhase.STARTING, showGestureHint = it.showGestureHint) }
         viewModelScope.launch {
             if (!recorder.start()) {
-                _uiState.update { it.copy(phase = RecordingPhase.ERROR, error = recorder.lastStartFailure.toError()) }
+                val error = recorder.lastStartFailure.toError()
+                if (error == null) {
+                    // A start refused while the app wasn't in front, or during removal, has nothing to show.
+                    _uiState.update { RecordingUiState(showGestureHint = it.showGestureHint) }
+                    return@launch
+                }
+                _uiState.update { it.copy(phase = RecordingPhase.ERROR, error = error) }
                 haptics.rejection()
                 return@launch
             }
@@ -308,8 +313,8 @@ class WearRecordingViewModel(
                 haptics.stopRecording()
                 val path = recorder.stop()
                 if (path == null) {
-                    Napier.e("Recording ended without a file")
-                    _uiState.update { it.copy(phase = RecordingPhase.ERROR, error = RecordingError.RECORDING_LOST) }
+                    // The recorder hands back every recording that captured audio, so none was captured.
+                    showTooShort()
                     return@withContext
                 }
                 saveRecording(path)
@@ -440,10 +445,11 @@ class WearRecordingViewModel(
 
     private fun now(): Long = clock.now().toEpochMilliseconds()
 
-    private fun RecordingStartFailure?.toError(): RecordingError =
+    private fun RecordingStartFailure?.toError(): RecordingError? =
         when (this) {
             RecordingStartFailure.MICROPHONE_PERMISSION_DENIED -> RecordingError.MICROPHONE_PERMISSION_DENIED
             RecordingStartFailure.NOT_ENOUGH_STORAGE -> RecordingError.NOT_ENOUGH_STORAGE
-            RecordingStartFailure.RECORDER_UNAVAILABLE, null -> RecordingError.RECORDER_UNAVAILABLE
+            RecordingStartFailure.MICROPHONE_BUSY -> RecordingError.MICROPHONE_BUSY
+            RecordingStartFailure.NOT_IN_FRONT, RecordingStartFailure.NO_ANSWER, RecordingStartFailure.WATCH_REMOVED, null -> null
         }
 }

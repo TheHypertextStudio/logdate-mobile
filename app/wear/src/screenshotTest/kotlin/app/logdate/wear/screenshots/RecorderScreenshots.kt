@@ -110,15 +110,8 @@ class RecorderScreenshots {
     @PreviewTest
     @WearAllSizesPreview
     @Composable
-    fun R13_RecorderUnavailable() {
-        RecorderScene(RecorderState.Failed(RecorderFailure.RECORDER_UNAVAILABLE))
-    }
-
-    @PreviewTest
-    @WearAllSizesPreview
-    @Composable
-    fun R15_RecordingLost() {
-        RecorderScene(RecorderState.Failed(RecorderFailure.RECORDING_LOST))
+    fun R13_MicrophoneBusy() {
+        RecorderScene(RecorderState.Failed(RecorderFailure.MICROPHONE_BUSY))
     }
 }
 

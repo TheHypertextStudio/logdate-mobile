@@ -241,6 +241,7 @@ class AudioRecordingService : Service() {
                 pausedByInterruption = false,
                 recordedFilePath = null,
                 failureMessage = null,
+                startProblem = null,
                 quietSaveTriggered = false,
             )
         }
@@ -260,7 +261,11 @@ class AudioRecordingService : Service() {
         } catch (e: Exception) {
             Napier.e("Error starting foreground service", e)
             mutableRecordingState.update {
-                it.copy(isRecording = false, failureMessage = "Recording is not allowed right now: ${e.message}")
+                it.copy(
+                    isRecording = false,
+                    failureMessage = "Recording is not allowed right now: ${e.message}",
+                    startProblem = RecordingStartProblem.NOT_ALLOWED,
+                )
             }
             stopSelf()
             return
@@ -357,7 +362,12 @@ class AudioRecordingService : Service() {
             var recordingFile: File? = null
             try {
                 mutableRecordingState.update { it.copy(routedInputDeviceId = null, inputRoutingError = null) }
-                val file = resolveOutputFile(outputPath)
+                val file =
+                    try {
+                        resolveOutputFile(outputPath)
+                    } catch (error: Exception) {
+                        throw java.io.IOException("The recording's folder couldn't be created", error)
+                    }
                 outputFile = file
                 recordingFile = recordingFileFor(file)
                 recorder = createRecorder(requireNotNull(recordingFile), inputDeviceId)
@@ -388,7 +398,11 @@ class AudioRecordingService : Service() {
                 recordingFile?.delete()
                 mediaRecorder = null
                 mutableRecordingState.update {
-                    it.copy(isRecording = false, failureMessage = "Failed to start recording: ${e.message}")
+                    it.copy(
+                        isRecording = false,
+                        failureMessage = "Failed to start recording: ${e.message}",
+                        startProblem = recordingStartProblemOf(e),
+                    )
                 }
             }
         }
@@ -500,5 +514,27 @@ data class RecordingServiceState(
     val recordedFilePath: String? = null,
     /** What went wrong when the recorder failed, for logs. The person sees the editor's own message. */
     val failureMessage: String? = null,
+    /** Why the last start failed, so a client can handle each reason on its own; null after a start. */
+    val startProblem: RecordingStartProblem? = null,
     val quietSaveTriggered: Boolean = false,
 )
+
+/** Why the recording service couldn't start recording. */
+enum class RecordingStartProblem {
+    /** The platform refused the foreground service, which happens only while the app isn't in front. */
+    NOT_ALLOWED,
+
+    /** The recorder couldn't create or open its file. */
+    CANT_WRITE,
+
+    /** The platform refused the microphone to a configured recorder, as during a call. */
+    MICROPHONE_BUSY,
+}
+
+/** A file error means the output couldn't be written; any other failure of a configured recorder is the microphone. */
+internal fun recordingStartProblemOf(error: Throwable): RecordingStartProblem =
+    if (generateSequence(error) { it.cause }.take(8).any { it is java.io.IOException }) {
+        RecordingStartProblem.CANT_WRITE
+    } else {
+        RecordingStartProblem.MICROPHONE_BUSY
+    }

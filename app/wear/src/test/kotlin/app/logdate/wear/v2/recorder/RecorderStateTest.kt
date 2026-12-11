@@ -15,7 +15,7 @@ class RecorderStateTest {
             RecorderState.Ready,
             saved,
             RecorderState.TooShort,
-            RecorderState.Failed(RecorderFailure.RECORDING_LOST),
+            RecorderState.Failed(RecorderFailure.MICROPHONE_BUSY),
             RecorderState.Failed(RecorderFailure.MICROPHONE_DENIED),
         ).forEach { state -> assertTrue(state.canStartRecording, "$state") }
         listOf(

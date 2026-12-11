@@ -128,7 +128,11 @@ class SetAsideJournalRecoveryTest {
     fun aJournalNoKeyOpensIsMarkedAndKeptButNeverReadAgain() =
         runTest {
             val folder = folder("1")
-            val recovery = recovery(open = { opens++; null })
+            val recovery =
+                recovery(open = {
+                    opens++
+                    null
+                })
 
             recovery.recoverAll()
             recovery.recoverAll()
@@ -144,7 +148,10 @@ class SetAsideJournalRecoveryTest {
             val folder = File(root, "1").apply { mkdirs() }
             File(folder, "passphrase_backup").writeText("key")
 
-            recovery(open = { opens++; null }).recoverAll()
+            recovery(open = {
+                opens++
+                null
+            }).recoverAll()
 
             assertEquals(0, opens)
             assertTrue(File(folder, SetAsideJournalRecovery.UNREADABLE).exists())
