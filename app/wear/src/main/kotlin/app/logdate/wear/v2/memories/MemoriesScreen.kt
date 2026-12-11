@@ -1,6 +1,8 @@
 package app.logdate.wear.v2.memories
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -21,6 +23,9 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.wear.R
+import app.logdate.wear.v2.theme.WearShapes
+import app.logdate.wear.v2.ui.MarkTone
+import app.logdate.wear.v2.ui.StatusMessage
 
 object MemoriesTags {
     const val LIST = "memories_list"
@@ -44,11 +49,12 @@ fun MemoriesScreen(
             }
             if ((cards.onThisDay == null && cards.rewind == null) || onOpenMoment == null) {
                 item {
-                    Text(
+                    StatusMessage(
                         text = stringResource(R.string.wear_memory_empty),
+                        icon = Icons.Rounded.AutoAwesome,
+                        shape = WearShapes.Flower,
+                        tone = MarkTone.Tertiary,
                         modifier = Modifier.fillMaxWidth(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center,
                     )
                 }
             } else {
