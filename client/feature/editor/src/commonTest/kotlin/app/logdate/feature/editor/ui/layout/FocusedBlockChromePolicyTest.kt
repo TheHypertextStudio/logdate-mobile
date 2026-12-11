@@ -54,17 +54,16 @@ class FocusedBlockChromePolicyTest {
     }
 
     @Test
-    fun `chosen photos and videos do not reserve chrome space`() {
+    fun `taken or chosen photos and videos sit below the header`() {
         val image = ImageBlockUiState(uri = "logdate-media://images/walk.jpg")
         val video = VideoBlockUiState(uri = "logdate-media://videos/walk.mp4")
-        assertEquals(
-            FocusedBlockChromeClearance(0.dp, 0.dp),
-            FocusedBlockChromePolicy.clearanceFor(image, chromeHeight, dockReserve),
-        )
-        assertEquals(
-            FocusedBlockChromeClearance(0.dp, 0.dp),
-            FocusedBlockChromePolicy.clearanceFor(video, chromeHeight, dockReserve),
-        )
+        val shot = CameraBlockUiState(uri = "logdate-media://images/shot.jpg")
+        listOf(image, video, shot).forEach { block ->
+            assertEquals(
+                FocusedBlockChromeClearance(chromeHeight, 0.dp),
+                FocusedBlockChromePolicy.clearanceFor(block, chromeHeight, dockReserve),
+            )
+        }
     }
 
     @Test

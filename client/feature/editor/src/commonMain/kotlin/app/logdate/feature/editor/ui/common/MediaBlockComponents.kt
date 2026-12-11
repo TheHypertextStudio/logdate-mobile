@@ -1,13 +1,16 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package app.logdate.feature.editor.ui.common
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,20 +36,19 @@ fun DeleteMediaButton(
     contentDescription: String = stringResource(UiRes.string.common_delete),
     modifier: Modifier = Modifier,
 ) {
-    IconButton(
+    FilledTonalIconButton(
         onClick = onClick,
-        modifier =
-            modifier
-                .padding(8.dp)
-                .background(
-                    color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.7f),
-                    shape = CircleShape,
-                ),
+        shapes = IconButtonDefaults.shapes(),
+        colors =
+            IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        modifier = modifier.padding(12.dp),
     ) {
         Icon(
             painter = PlatformIcons.delete(),
             contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.inverseOnSurface,
         )
     }
 }
