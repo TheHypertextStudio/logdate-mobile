@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.layout.LocalEntryChromeHeight
 import app.logdate.shared.model.Journal
@@ -52,6 +53,7 @@ import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.close
+import logdate.client.feature.editor.generated.resources.entry_page_choose_journal
 import logdate.client.feature.editor.generated.resources.entry_page_drafts_count
 import logdate.client.feature.editor.generated.resources.entry_page_entry
 import logdate.client.feature.editor.generated.resources.entry_page_options
@@ -80,8 +82,22 @@ internal fun EntryJournalHeader(
     val entryTitle = stringResource(Res.string.entry_page_entry)
     val saveDescription = stringResource(Res.string.save_entry)
     val savingDescription = stringResource(Res.string.saving)
+    val chooserLabel = if (journalSelected) journal?.title.orEmpty() else stringResource(Res.string.entry_page_choose_journal)
+    val labelMeasurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelLarge
+    val density = LocalDensity.current
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val narrow = maxWidth < 360.dp
+        // Save becomes a check button whenever the word would leave the journal's name too little room.
+        val labelWidth =
+            with(density) {
+                labelMeasurer
+                    .measure(chooserLabel, labelStyle, maxLines = 1)
+                    .size.width
+                    .toDp()
+            }
+        val optionsWidth = if (onShowDrafts != null) HeaderActionSize + Spacing.sm else 0.dp
+        val fixed = Spacing.lg * 2 + CloseTargetWidth + Spacing.sm * 2 + optionsWidth + ChooserChromeWidth
+        val narrow = maxWidth < 360.dp || maxWidth - fixed - labelWidth < SaveWordWidth
         EntryHeaderSlots(
             Modifier
                 .fillMaxWidth()
@@ -173,7 +189,18 @@ internal fun EntryJournalHeader(
     }
 }
 
-/** Equal measured side reservations center the chooser on the safe header, even with more trailing actions. */
+private val HeaderActionSize = 40.dp
+
+/** Close keeps a full 48dp touch target at the header's start. */
+private val CloseTargetWidth = 48.dp
+
+/** The journal chooser's padding and chevron around its label. */
+private val ChooserChromeWidth = 50.dp
+
+/** The Save button with its word rather than a check. */
+private val SaveWordWidth = 64.dp
+
+/** Centers the chooser on the header when it fits there, and otherwise gives it all the room between the actions. */
 @Composable
 private fun EntryHeaderSlots(
     modifier: Modifier,
@@ -189,11 +216,16 @@ private fun EntryHeaderSlots(
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val leading = measurables[0].measure(loose)
         val trailing = measurables[2].measure(loose)
-        val side = maxOf(leading.width, trailing.width) + Spacing.sm.roundToPx()
-        val middle = measurables[1].measure(loose.copy(maxWidth = (constraints.maxWidth - 2 * side).coerceAtLeast(0)))
+        val gap = Spacing.sm.roundToPx()
+        // The center gets all the room between the two sides, so a journal name shows in full whenever it can.
+        val start = leading.width + gap
+        val end = constraints.maxWidth - trailing.width - gap
+        val middle = measurables[1].measure(loose.copy(maxWidth = (end - start).coerceAtLeast(0)))
+        // Centered on the screen when it fits there; otherwise it shifts toward the narrower side.
+        val middleX = ((constraints.maxWidth - middle.width) / 2).coerceIn(start, (end - middle.width).coerceAtLeast(start))
         layout(constraints.maxWidth, constraints.maxHeight) {
             leading.placeRelative(0, (constraints.maxHeight - leading.height) / 2)
-            middle.placeRelative((constraints.maxWidth - middle.width) / 2, (constraints.maxHeight - middle.height) / 2)
+            middle.placeRelative(middleX, (constraints.maxHeight - middle.height) / 2)
             trailing.placeRelative(constraints.maxWidth - trailing.width, (constraints.maxHeight - trailing.height) / 2)
         }
     }
