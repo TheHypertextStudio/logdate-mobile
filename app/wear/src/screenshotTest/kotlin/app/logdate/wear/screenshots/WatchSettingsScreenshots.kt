@@ -15,7 +15,7 @@ import app.logdate.wear.v2.settings.watchSettingsItems
 import app.logdate.wear.v2.theme.LogDateWearTheme
 import com.android.tools.screenshot.PreviewTest
 
-/** Every state of the settings section, on the graphite theme. */
+/** Every state of the settings section, on the baseline Material theme. */
 class WatchSettingsScreenshots {
     @PreviewTest
     @WearScreenshotPreviewMatrix

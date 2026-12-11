@@ -414,10 +414,9 @@ at.
 ## Color and haptics
 
 Both devices use the system's dynamic color where it exists. On a watch that means Wear OS 6 and
-newer, so most watches show the fallback: a neutral graphite scheme in which orange appears only
-in the campfire's flame, which the campfire draws itself. The phone's fallback is the same family
-([`Color.kt`](../../client/theme/src/commonMain/kotlin/app/logdate/ui/theme/Color.kt)). Keeping
-every role neutral makes the one warm element on screen mean something.
+newer, where the colors follow the watch face. Older watches get Material 3's baseline Wear color
+scheme. The watch app picks no colors of its own: every surface, chip and shape uses a color role
+from the scheme, so the app always matches whatever the watch shows.
 
 Haptics are reserved for changes of state: recording started, locked, paused, resumed, saved, a
 mark made, a limit approaching, an action rejected. The watch plays the same vocabulary of events

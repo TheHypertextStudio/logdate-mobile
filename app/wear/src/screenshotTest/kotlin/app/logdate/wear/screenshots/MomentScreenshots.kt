@@ -25,7 +25,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlin.uuid.Uuid
 
-/** Every state of a moment's screen, on the graphite theme. */
+/** Every state of a moment's screen, on the baseline Material theme. */
 class MomentScreenshots {
     @PreviewTest
     @WearScreenshotPreviewMatrix
