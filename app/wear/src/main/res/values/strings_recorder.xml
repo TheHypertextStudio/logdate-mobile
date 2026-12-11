@@ -3,7 +3,6 @@
     <!-- The recorder on Today, in the new watch app -->
     <string name="wear_today_recorder_start">Start recording</string>
     <string name="wear_today_recorder_stop">Stop recording</string>
-    <string name="wear_today_recorder_save_again">Save the recording again</string>
     <string name="wear_today_recorder_recording">Recording</string>
     <string name="wear_today_recorder_saving">Saving…</string>
     <string name="wear_today_recorder_release_to_save">Release to save</string>
@@ -23,12 +22,10 @@
     <string name="wear_today_recorder_failed_microphone_off">The microphone is off for LogDate</string>
     <string name="wear_today_recorder_failed_storage">The watch is out of storage</string>
     <string name="wear_today_recorder_failed_start">Couldn’t start recording</string>
-    <string name="wear_today_recorder_failed_save">Couldn’t save the recording</string>
     <string name="wear_today_recorder_failed_lost">The recording had no audio</string>
     <string name="wear_today_recorder_allow">Allow</string>
     <string name="wear_today_recorder_open_settings">Open Settings</string>
     <string name="wear_today_recorder_open_storage">Storage</string>
-    <string name="wear_today_recorder_try_again">Try again</string>
     <string name="wear_today_recorder_ok">OK</string>
 
     <!-- The recording's Ongoing Activity on the watch face -->

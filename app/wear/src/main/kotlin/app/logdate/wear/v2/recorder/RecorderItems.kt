@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.SdCardAlert
@@ -167,7 +166,7 @@ private fun runFailureAction(
             actions.dismiss()
         }
 
-        RecorderFailure.MICROPHONE_DENIED, RecorderFailure.SAVE_FAILED -> {
+        RecorderFailure.MICROPHONE_DENIED -> {
             actions.retry()
         }
 
@@ -182,7 +181,6 @@ private fun RecorderFailure.icon(): ImageVector =
         RecorderFailure.MICROPHONE_DENIED, RecorderFailure.MICROPHONE_BLOCKED -> Icons.Rounded.MicOff
         RecorderFailure.NOT_ENOUGH_STORAGE -> Icons.Rounded.SdCardAlert
         RecorderFailure.RECORDER_UNAVAILABLE, RecorderFailure.RECORDING_LOST -> Icons.Rounded.GraphicEq
-        RecorderFailure.SAVE_FAILED -> Icons.Rounded.ErrorOutline
     }
 
 @Composable
@@ -213,7 +211,6 @@ private fun RecorderFailure.messageRes(): Int =
         RecorderFailure.MICROPHONE_BLOCKED -> R.string.wear_today_recorder_failed_microphone_off
         RecorderFailure.NOT_ENOUGH_STORAGE -> R.string.wear_today_recorder_failed_storage
         RecorderFailure.RECORDER_UNAVAILABLE -> R.string.wear_today_recorder_failed_start
-        RecorderFailure.SAVE_FAILED -> R.string.wear_today_recorder_failed_save
         RecorderFailure.RECORDING_LOST -> R.string.wear_today_recorder_failed_lost
     }
 
@@ -222,7 +219,6 @@ private fun RecorderFailure.actionRes(): Int =
         RecorderFailure.MICROPHONE_DENIED -> R.string.wear_today_recorder_allow
         RecorderFailure.MICROPHONE_BLOCKED -> R.string.wear_today_recorder_open_settings
         RecorderFailure.NOT_ENOUGH_STORAGE -> R.string.wear_today_recorder_open_storage
-        RecorderFailure.SAVE_FAILED -> R.string.wear_today_recorder_try_again
         RecorderFailure.RECORDER_UNAVAILABLE, RecorderFailure.RECORDING_LOST -> R.string.wear_today_recorder_ok
     }
 

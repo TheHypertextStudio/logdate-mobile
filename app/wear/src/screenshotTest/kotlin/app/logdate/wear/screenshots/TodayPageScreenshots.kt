@@ -32,7 +32,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** Every Today state, on the graphite theme screenshots can render. */
+/** Every Today state, on the baseline Material theme screenshots can render. */
 class TodayPageScreenshots {
     @PreviewTest
     @WearScreenshotPreviewMatrix
@@ -74,13 +74,6 @@ class TodayPageScreenshots {
     @Composable
     fun S06_TodayStorageAlmostFull() {
         TodayScene(ready(summary = TodaySummary.Empty, phoneCard = PhoneCard.MoreSpace))
-    }
-
-    @PreviewTest
-    @WearScreenshotPreviewMatrix
-    @Composable
-    fun S08_TodayFailed() {
-        TodayScene(TodayUiState.Failed)
     }
 
     @PreviewTest

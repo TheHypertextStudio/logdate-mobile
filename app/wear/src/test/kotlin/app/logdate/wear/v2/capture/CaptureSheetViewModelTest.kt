@@ -4,12 +4,14 @@ import app.cash.turbine.test
 import app.logdate.wear.capture.Feeling
 import app.logdate.wear.sync.ReachablePhone
 import app.logdate.wear.v2.haptics.RecordedHaptics
+import app.logdate.wear.v2.retry.retryDelay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -94,12 +96,29 @@ class CaptureSheetViewModelTest {
         }
 
     @Test
-    fun `a save that fails says so and the message can be dismissed`() =
+    fun `a save that fails once is retried by itself and confirmed`() =
         runTest {
             saves = false
             val viewModel = watched(viewModel())
 
             viewModel.saveText("Coffee with Sam")
+            runCurrent()
+            assertTrue(viewModel.uiState.value.saving)
+            saves = true
+            advanceTimeBy(retryDelay(0).inWholeMilliseconds + 1)
+            runCurrent()
+            assertEquals(CaptureResult.SAVED, viewModel.uiState.value.result)
+            assertEquals(listOf("Coffee with Sam"), savedTexts)
+        }
+
+    @Test
+    fun `a save that keeps failing says so and the message can be dismissed`() =
+        runTest {
+            saves = false
+            val viewModel = watched(viewModel())
+
+            viewModel.saveText("Coffee with Sam")
+            advanceTimeBy(10_000)
             runCurrent()
             assertEquals(CaptureResult.FAILED, viewModel.uiState.value.result)
             assertEquals(listOf("actionRejected"), haptics.played)

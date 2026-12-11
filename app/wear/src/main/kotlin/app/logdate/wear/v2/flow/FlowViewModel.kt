@@ -5,13 +5,12 @@ import androidx.lifecycle.viewModelScope
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.wear.v2.library.LibraryWindow
+import app.logdate.wear.v2.retry.retryingForever
 import app.logdate.wear.v2.today.DayClock
 import app.logdate.wear.v2.today.TodayWindow
-import io.github.aakira.napier.Napier
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -31,8 +30,6 @@ sealed interface FlowUiState {
         val moments: List<JournalNote>,
         val earlierCount: Int = 0,
     ) : FlowUiState
-
-    data object Failed : FlowUiState
 }
 
 /** Home's second page: the library window's last 7 days, following the day as it moves. */
@@ -60,10 +57,8 @@ class FlowViewModel(
                         earlierCount = earlier.count { it.creationTimestamp < recentStart && LibraryWindow.isLibraryMoment(it) },
                     )
                 }
-            }.catch { error ->
-                Napier.e("Couldn't load the last 7 days on the watch", error)
-                emit(FlowUiState.Failed)
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), FlowUiState.Loading)
+            }.retryingForever("load the last 7 days")
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), FlowUiState.Loading)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

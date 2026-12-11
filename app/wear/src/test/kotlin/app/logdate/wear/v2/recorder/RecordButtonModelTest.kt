@@ -54,14 +54,6 @@ class RecordButtonModelTest {
     }
 
     @Test
-    fun `after a failed save Record saves the same recording again`() {
-        val model = RecorderState.Failed(RecorderFailure.SAVE_FAILED).recordButton()
-
-        assertEquals(RecordButtonAction.RETRY_SAVE, model.action)
-        assertFalse(model.armed)
-    }
-
-    @Test
     fun `Record is armed exactly when a touch can start a recording`() {
         val states =
             listOf(

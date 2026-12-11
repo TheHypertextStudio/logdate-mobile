@@ -7,6 +7,7 @@ import app.logdate.wear.capture.Feeling
 import app.logdate.wear.capture.FeelingSaver
 import app.logdate.wear.capture.TextNoteSaver
 import app.logdate.wear.sync.PhoneReachability
+import app.logdate.wear.v2.retry.retrying
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,7 +76,7 @@ class CaptureSheetViewModel(
         if (mutableState.value.saving) return
         mutableState.update { state -> state.copy(saving = true, result = CaptureResult.NONE) }
         viewModelScope.launch {
-            val saved = block()
+            val saved = retrying("save a moment from the + sheet") { block() }
             if (saved) haptics.saveSucceeded() else haptics.actionRejected()
             mutableState.update { state ->
                 state.copy(saving = false, choosingFeeling = false, result = if (saved) CaptureResult.SAVED else CaptureResult.FAILED)

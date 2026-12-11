@@ -58,7 +58,6 @@ fun ArchiveScreen(
             }
             when (state) {
                 ArchiveUiState.Loading -> Unit
-                ArchiveUiState.Failed -> item { ArchiveMessage(stringResource(R.string.wear_archive_failed)) }
                 is ArchiveUiState.Ready -> dayItems(state, spec, playback, onOpenMoment, onPlayPause)
             }
         }

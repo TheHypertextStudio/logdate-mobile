@@ -53,6 +53,7 @@ import org.junit.Test
 import java.io.IOException
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -351,12 +352,17 @@ class TodayViewModelTest {
         }
 
     @Test
-    fun `a failure reading notes shows the failed state`() =
+    fun `a read error stays loading and retries until today loads`() =
         runTest {
-            every { notesRepository.observeNotesInRange(any(), any()) } returns flow { throw IOException("database closed") }
+            var failing = true
+            every { notesRepository.observeNotesInRange(any(), any()) } answers {
+                if (failing) flow { throw IOException("database closed") } else flowOf(emptyList())
+            }
 
             viewModel().uiState.test {
-                assertEquals(TodayUiState.Failed, expectMostRecentItem())
+                assertEquals(TodayUiState.Loading, awaitItem())
+                failing = false
+                assertTrue(awaitItem() is TodayUiState.Ready)
             }
         }
 
