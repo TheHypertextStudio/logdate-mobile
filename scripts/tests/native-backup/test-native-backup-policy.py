@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[3]
 RULES = ROOT / "app/android-main/src/main/res/xml"
+WEAR_RULES = ROOT / "app/wear/src/main/res/xml"
 
 
 def matches(rule, domain, path):
@@ -16,9 +17,9 @@ def matches(rule, domain, path):
     )
 
 
-def included(domain, path, *, modern, transfer, encrypted=True):
+def included(domain, path, *, modern, transfer, encrypted=True, rules=RULES):
     document = ET.parse(
-        RULES / ("data_extraction_rules.xml" if modern else "backup_rules.xml")
+        rules / ("data_extraction_rules.xml" if modern else "backup_rules.xml")
     ).getroot()
     section = (
         document.find("device-transfer" if transfer else "cloud-backup")
@@ -234,6 +235,26 @@ class NativeBackupPolicyTest(unittest.TestCase):
                         self.assertFalse(
                             included("file", path, modern=modern, transfer=transfer)
                         )
+
+
+
+class WearBackupPolicyTest(unittest.TestCase):
+    """The watch app targets API 34+, so only its data extraction rules apply."""
+
+    def test_watch_secure_storage_never_leaves_its_keystore(self):
+        # The keyset inside this file is wrapped by a Keystore key that never moves, so a
+        # restored copy can't be opened and every read of it fails on the new watch.
+        for transfer in (False, True):
+            with self.subTest(transfer=transfer):
+                self.assertFalse(
+                    included(
+                        "sharedpref",
+                        "logdate_secure_storage.xml",
+                        modern=True,
+                        transfer=transfer,
+                        rules=WEAR_RULES,
+                    )
+                )
 
 
 if __name__ == "__main__":

@@ -59,6 +59,7 @@ import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -72,7 +73,13 @@ import org.koin.core.context.GlobalContext
 
 /** Applies peer changes through sync repositories and resumes a retained watch removal. */
 class WearDataLayerListenerService : WearableListenerService() {
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // A failed event must not take the watch app down: storage that can't open yet throws on
+    // every read, and the phone's next document or LogDate's next start delivers the state again.
+    private val serviceScope =
+        CoroutineScope(
+            SupervisorJob() + Dispatchers.IO +
+                CoroutineExceptionHandler { _, error -> Napier.e("Dropped a Data Layer event after an error", error) },
+        )
     private val noteDataMapper = NoteDataMapper()
     private val journalDataMapper = JournalDataMapper()
     private val associationDataMapper = AssociationDataMapper()
