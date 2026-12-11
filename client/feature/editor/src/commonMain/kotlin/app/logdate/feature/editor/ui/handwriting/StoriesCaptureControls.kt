@@ -58,6 +58,7 @@ internal fun EntryFocusPrototypeHeader(
     availableJournals: List<Journal> = listOfNotNull(journal),
     onSelectJournal: ((Journal) -> Unit)? = null,
     onShowDrafts: (() -> Unit)? = null,
+    onFloat: (() -> Unit)? = null,
     draftCount: Int = 0,
     autoSaveStatus: app.logdate.feature.editor.ui.editor.AutoSaveStatus = app.logdate.feature.editor.ui.editor.AutoSaveStatus.IDLE,
     entryBlocks: List<EntryBlockUiState> = emptyList(),
@@ -95,6 +96,7 @@ internal fun EntryFocusPrototypeHeader(
             saveInProgress,
             onShowDrafts,
             draftCount,
+            onFloat = onFloat,
             modifier = if (recording || canvasOnly) Modifier else Modifier.captureModeSwipes(null, onCaptureMode),
         )
     }

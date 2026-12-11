@@ -1060,13 +1060,14 @@ class OsSurfaceScreenshotsTest {
         // On phones the bubble opens by itself. On tablets it lands collapsed, as a floating bubble or
         // in the Bubble Bar; tap it open, again if a slow emulator dropped the first tap.
         repeat(BUBBLE_OPEN_ATTEMPTS) {
-            if (OsSurfaceCapture.device.wait(Until.findObject(By.desc("Open LogDate")), 5_000L) != null) return@repeat
+            if (OsSurfaceCapture.device.wait(Until.findObject(By.text("Finish")), 5_000L) != null) return@repeat
             val bubble =
                 OsSurfaceCapture.device.findObject(By.res("com.android.systemui", "bubble_view"))
-                    ?: OsSurfaceCapture.waitForText("Voice recorder")
+                    ?: OsSurfaceCapture.waitForText("New entry")
             bubble.click()
         }
-        OsSurfaceCapture.waitForText("Open LogDate")
+        // The whole entry floats, with its recording still running.
+        OsSurfaceCapture.waitForText("Finish")
         // The first bubble shows Android's one-time "Control bubbles anytime" tip; dismiss it.
         OsSurfaceCapture.device.wait(Until.findObject(By.text("Got it")), 3_000L)?.click()
         Thread.sleep(2_000L)
