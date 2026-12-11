@@ -26,10 +26,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Instant
 
@@ -145,6 +147,18 @@ class OnboardingViewModel(
                         connection != WatchConnectionState.BluetoothOff,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, baseProgressSnapshot.value)
+
+    /**
+     * The progress snapshot once its inputs have loaded.
+     *
+     * Health Connect's status is the last input to resolve, so a snapshot past
+     * [HealthConnectStatus.CHECKING] has also read the identity and every setting. If the status
+     * never resolves, the current snapshot is used after [PROGRESS_SETTLE_TIMEOUT_MILLIS].
+     */
+    suspend fun settledProgressSnapshot(): OnboardingProgressSnapshot =
+        withTimeoutOrNull(PROGRESS_SETTLE_TIMEOUT_MILLIS) {
+            progressSnapshot.first { it.healthConnectStatus != HealthConnectStatus.CHECKING }
+        } ?: progressSnapshot.value
 
     suspend fun markWatchHandled(): Result<Unit> =
         try {
@@ -276,3 +290,5 @@ class OnboardingViewModel(
         val locationTrackingEnabled: Boolean,
     )
 }
+
+private const val PROGRESS_SETTLE_TIMEOUT_MILLIS = 2_000L

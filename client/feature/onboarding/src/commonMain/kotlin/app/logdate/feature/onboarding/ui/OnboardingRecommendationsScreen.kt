@@ -44,7 +44,7 @@ const val ONBOARDING_RECOMMENDATIONS_TURN_OFF_TAG = "onboarding_recommendations_
 
 @Composable
 fun OnboardingRecommendationsScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onNext: (Boolean) -> Unit,
     viewModel: OnboardingViewModel = koinViewModel(),
 ) {
@@ -105,7 +105,7 @@ fun OnboardingRecommendationsScreen(
 
 @Composable
 fun OnboardingRecommendationsContent(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onKeepOn: () -> Unit,
     onTurnOff: () -> Unit,
     isSaving: Boolean = false,

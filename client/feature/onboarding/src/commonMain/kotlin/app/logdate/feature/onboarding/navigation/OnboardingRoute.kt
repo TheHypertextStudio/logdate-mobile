@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -22,6 +23,7 @@ import app.logdate.feature.core.account.CloudAccountOnboardingScreen
 import app.logdate.feature.core.account.CloudAccountOnboardingViewModel
 import app.logdate.feature.onboarding.flow.OnboardingEntryMode
 import app.logdate.feature.onboarding.flow.OnboardingStep
+import app.logdate.feature.onboarding.flow.firstStepAfterFirstEntry
 import app.logdate.feature.onboarding.flow.nextOnboardingStepAfter
 import app.logdate.feature.onboarding.ui.CloudAccountSetupScreen
 import app.logdate.feature.onboarding.ui.FirstEntryImportOfferScreen
@@ -63,6 +65,9 @@ import app.logdate.feature.core.account.OnboardingStep as CloudAccountEntryStep
  *   finishes onboarding
  * @param onGoToItem advance to a specific onboarding sub-route (typically backed by
  *   `backStack.add(route)`)
+ * @param onReplaceItem replace the current onboarding entry with another, so Back skips it
+ * @param canNavigateBack whether an entry that is opening now has an entry below it to go back
+ *   to. The steps after the first entry start a new stack, so their first step has no Back.
  */
 @Suppress("ktlint:standard:function-naming")
 fun EntryProviderScope<NavKey>.onboardingEntries(
@@ -71,9 +76,16 @@ fun EntryProviderScope<NavKey>.onboardingEntries(
     onOnboardingComplete: () -> Unit,
     onCreateFirstEntry: () -> Unit,
     onGoToItem: (route: OnboardingBaseRoute) -> Unit,
+    onReplaceItem: (route: OnboardingBaseRoute) -> Unit = onGoToItem,
+    canNavigateBack: () -> Boolean = { true },
     metadata: Map<String, Any> = emptyMap(),
     onContinueWithBluesky: (() -> Unit)? = null,
 ) {
+    // Read once as each entry opens: the answer changes for an entry underneath as soon as the
+    // next step is pushed, and its Back button must not appear while it leaves.
+    val stepBack: @Composable () -> (() -> Unit)? = {
+        remember { if (canNavigateBack()) onNavigateBack else null }
+    }
     firstLaunchEntry<OnboardingRoute>(metadata = metadata) {
         // Marker entry — bounce immediately to the real start screen so legacy callers that
         // navigate to `OnboardingRoute` end up on `OnboardingStart`.
@@ -176,6 +188,12 @@ fun EntryProviderScope<NavKey>.onboardingEntries(
             onRefreshMemories = viewModel::refreshMemories,
         )
     }
+    firstLaunchEntry<AfterFirstEntry>(metadata = metadata) {
+        val flowViewModel = koinViewModel<OnboardingViewModel>()
+        LaunchedEffect(Unit) {
+            onReplaceItem(routeForStep(firstStepAfterFirstEntry(flowViewModel.settledProgressSnapshot())))
+        }
+    }
     firstLaunchEntry<FirstEntryImportOffer>(metadata = metadata) {
         OnboardingInsets {
             FirstEntryImportOfferScreen(
@@ -198,7 +216,7 @@ fun EntryProviderScope<NavKey>.onboardingEntries(
 
         CloudAccountSetupScreen(
             onContinueWithBluesky = onContinueWithBluesky,
-            onBack = onNavigateBack,
+            onBack = stepBack(),
             onContinue = {
                 onGoToItem(
                     routeForStep(
@@ -294,7 +312,7 @@ fun EntryProviderScope<NavKey>.onboardingEntries(
         val entryMode by flowViewModel.activeEntryMode.collectAsState()
 
         OnboardingBirthdayScreen(
-            onBack = onNavigateBack,
+            onBack = stepBack(),
             persistBirthday = flowViewModel::persistBirthday,
             onNext = {
                 onGoToItem(
@@ -343,7 +361,7 @@ fun EntryProviderScope<NavKey>.onboardingEntries(
 
         OnboardingRecommendationsScreen(
             viewModel = viewModel,
-            onBack = onNavigateBack,
+            onBack = stepBack(),
             onNext = { recommendationsEnabled ->
                 if (
                     healthConnectStatus == HealthConnectStatus.CHECKING
@@ -373,7 +391,7 @@ fun EntryProviderScope<NavKey>.onboardingEntries(
         val entryMode by flowViewModel.activeEntryMode.collectAsState()
 
         OnboardingDayBoundariesScreen(
-            onBack = onNavigateBack,
+            onBack = stepBack(),
             onNext = { dayBoundariesEnabled ->
                 onGoToItem(
                     routeForStep(
@@ -397,7 +415,7 @@ fun EntryProviderScope<NavKey>.onboardingEntries(
         val entryMode by flowViewModel.activeEntryMode.collectAsState()
 
         OnboardingLocationScreen(
-            onBack = onNavigateBack,
+            onBack = stepBack(),
             onNext = { locationEnabled ->
                 onGoToItem(
                     routeForStep(
@@ -421,7 +439,7 @@ fun EntryProviderScope<NavKey>.onboardingEntries(
         val entryMode by flowViewModel.activeEntryMode.collectAsState()
 
         OnboardingNotificationsScreen(
-            onBack = onNavigateBack,
+            onBack = stepBack(),
             onNext = {
                 onGoToItem(
                     routeForStep(
@@ -439,7 +457,7 @@ fun EntryProviderScope<NavKey>.onboardingEntries(
         val flowViewModel = koinViewModel<OnboardingViewModel>()
         val entryMode by flowViewModel.activeEntryMode.collectAsState()
         OnboardingWatchStep(
-            onBack = onNavigateBack,
+            onBack = stepBack(),
             onNext = { onGoToItem(routeForStep(terminalStepFor(entryMode))) },
             viewModel = flowViewModel,
         )

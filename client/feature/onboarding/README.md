@@ -8,7 +8,7 @@ Provides a comprehensive onboarding experience for new users, guiding them throu
 
 ## First launch
 
-A new person sees three things, in this order, and nothing else stands between them and Home.
+A new person sees these, in this order.
 
 1. **The opening** (`OnboardingOpeningScreen.kt`). A few days of someone's life lie across the
    whole screen: photos, notes, a voice note, a drawing, and today's date on today's pile. They
@@ -21,10 +21,14 @@ A new person sees three things, in this order, and nothing else stands between t
    record, or choose a photo. A first memory is not started as text for the person, because the
    opening has just shown that a memory can be written, spoken or pictured. The editor has no
    wording or controls of its own for first launch.
-3. **Home.** Saving that entry is what finishes onboarding. The app records that onboarding is
-   complete and opens Home with the entry on it. If that record cannot be saved, the completion
-   screen opens instead, says so and offers a retry, because opening Home with onboarding
-   unfinished would send the next launch back to the start.
+3. **Device setup.** Saving that entry continues into the steps that set up how the app behaves
+   on this device: suggestions, day boundaries (where Health Connect exists), places,
+   notifications, and the watch when one is paired. `firstStepAfterFirstEntry` picks the first
+   one this device hasn't handled; the saved entry's editor is replaced, so these start a new
+   stack and the first of them has no Back.
+4. **Home.** The completion step records that onboarding is complete and opens Home with the
+   entry on it. If that record cannot be saved, it says so and offers a retry, because opening
+   Home with onboarding unfinished would send the next launch back to the start.
 
 Someone who already has an account chooses "I already have an account" on the opening and goes
 through sign-in and `WelcomeBackScreen.kt` to Home.

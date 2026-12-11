@@ -62,7 +62,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun OnboardingWatchStep(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onNext: () -> Unit,
     viewModel: OnboardingViewModel = koinViewModel(),
 ) {
@@ -175,7 +175,7 @@ internal fun OnboardingWatchStepContent(
     state: WatchSetupState?,
     busy: Boolean,
     saveFailed: Boolean,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onPrimary: () -> Unit,
     onSkip: () -> Unit,
     saving: Boolean = false,

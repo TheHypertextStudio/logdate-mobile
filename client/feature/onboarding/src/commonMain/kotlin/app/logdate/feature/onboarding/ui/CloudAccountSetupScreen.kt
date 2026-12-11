@@ -48,7 +48,7 @@ const val CLOUD_ACCOUNT_SETUP_SKIP_ACTION_TAG = "onboarding_account_skip_action"
 
 @Composable
 fun CloudAccountSetupScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onContinue: () -> Unit,
     onSkip: () -> Unit,
     onContinueWithBluesky: (() -> Unit)? = null,
@@ -93,7 +93,7 @@ fun CloudAccountSetupScreen(
 
 @Composable
 fun CloudAccountSetupContent(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onContinue: () -> Unit,
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
