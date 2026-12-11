@@ -2,6 +2,7 @@ import importlib.util
 import pathlib
 import re
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location("changes", ROOT / "scripts/ci/ci-changes.py")
@@ -44,11 +45,17 @@ class DecideTest(unittest.TestCase):
             changes.decide("pull_request", [".github/workflows/native-restore-acceptance.yml"])["harness"]
         )
 
-    def test_the_merge_queue_runs_restore_acceptance_for_product_changes(self):
+    def test_the_merge_queue_leaves_restore_acceptance_to_main_while_it_is_out_of_the_queue(self):
+        self.assertFalse(changes.RESTORE_GATES_QUEUE)
         self.assertEqual(
             changes.decide("merge_group", [PRODUCT_FILE]),
-            {"code": True, "heavy": True, "restore": True, "harness": False},
+            {"code": True, "heavy": True, "restore": False, "harness": False},
         )
+
+    def test_the_merge_queue_runs_restore_acceptance_for_product_changes_once_it_returns(self):
+        with mock.patch.object(changes, "RESTORE_GATES_QUEUE", True):
+            self.assertTrue(changes.decide("merge_group", [PRODUCT_FILE])["restore"])
+            self.assertEqual(changes.decide("merge_group", None)["restore"], changes.RESTORE_GATES_QUEUE)
 
     def test_main_runs_restore_acceptance_for_product_changes(self):
         self.assertTrue(changes.decide("push", ["server/src/main/kotlin/Routes.kt"])["restore"])
@@ -63,7 +70,7 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(
             changes.decide("push", None), {"code": True, "heavy": True, "restore": True, "harness": True}
         )
-        self.assertTrue(changes.decide("merge_group", None)["restore"])
+        self.assertEqual(changes.decide("merge_group", None)["restore"], changes.RESTORE_GATES_QUEUE)
 
     def test_a_docs_only_pull_request_skips_everything(self):
         self.assertEqual(

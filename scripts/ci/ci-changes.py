@@ -3,7 +3,8 @@
 
 The pull request gate always runs unless a pull request changes nothing but Markdown and docs/.
 The heavy tier (the shrunk release build and native restore acceptance) runs once per change, in the
-merge queue, and again on main so every main commit has a full result. CI never runs restore
+merge queue, and again on main so every main commit has a full result, except that restore acceptance
+skips the queue while RESTORE_GATES_QUEUE is False. CI never runs restore
 acceptance on a pull request: the restore workflow runs it itself for a ready (not draft) pull request
 that edits the acceptance harness, so its author can iterate without holding up the gate.
 
@@ -124,6 +125,12 @@ RESTORE_PRODUCT = [
     "build.gradle.kts",
 ]
 
+# Restore acceptance is out of the merge queue (2026-12-11), per "A flaky slow lane leaves the queue,
+# not CI". It failed 8 of its last 9 runs on main (2026-12-08 to 2026-12-11), in a different scenario
+# almost every time, so it would have failed every queue entry whatever the entry changed. It still
+# runs on every main push. Set this back to True once restore acceptance passes 10 main runs in a row.
+RESTORE_GATES_QUEUE = False
+
 DOCS_ONLY = re.compile(r"\.md$|^docs/")
 # The compare API lists at most 300 files; a longer list may be missing a path that matters.
 COMPARE_FILE_LIMIT = 300
@@ -164,7 +171,8 @@ def decide(event, files):
         code = False
     heavy = event != "pull_request"
     harness = files is None or matches(files, HARNESS)
-    restore = heavy and (files is None or matches(files, HARNESS + PRODUCT))
+    in_queue = event != "merge_group" or RESTORE_GATES_QUEUE
+    restore = heavy and in_queue and (files is None or matches(files, HARNESS + PRODUCT))
     return {"code": code, "heavy": heavy, "restore": code and restore, "harness": code and harness}
 
 
