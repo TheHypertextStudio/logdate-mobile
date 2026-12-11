@@ -202,6 +202,10 @@ fun EntryEditorContent(
         when {
             state.isSaving || state.shouldExit -> {}
 
+            state.leavesUntouchedOnBack() -> {
+                onNavigateBack()
+            }
+
             focusNow is EditorFocus.Camera || focusNow is EditorFocus.Drawing || state.expandedBlockId != null -> {
                 viewModel.dismissExpandedBlockOrClearSingleEmpty()
             }
@@ -230,13 +234,12 @@ fun EntryEditorContent(
         audioCaptureStartGate.runCancellingStarts(scope) { goBack(viewModel.editorState.value) }
     }
 
+    val leavesOnBack = editorState.leavesUntouchedOnBack()
     val exitBackModifier =
         rememberEntryEditorExitBack(
             enabled =
-                !activeCamera &&
-                    !activeHandwriting &&
-                    editorState.expandedBlockId == null &&
-                    !page.earlierExpanded,
+                !page.earlierExpanded &&
+                    (leavesOnBack || (!activeCamera && !activeHandwriting && editorState.expandedBlockId == null)),
             onCommit = handleEditorBack,
         )
 
@@ -342,6 +345,10 @@ fun EntryEditorContent(
             keyboard,
             dismiss = focusDismissCallback(focusedBlock?.id, renderedInputTokens, viewModel::dismissOwnedEditorFocus),
         )
+    // An untouched new entry has nothing to return to, so its back arrow leaves.
+    val returnOrLeave: () -> Unit = {
+        if (viewModel.editorState.value.leavesUntouchedOnBack()) handleEditorBack() else returnToEntry()
+    }
     val chooseCapture: (StoryCaptureMode) -> Unit = { mode ->
         viewModel.chooseCreationType(focusedBlock?.id, mode.blockType())
     }
@@ -364,7 +371,7 @@ fun EntryEditorContent(
                     editor = editorState,
                     overview = page,
                     defaultMode = defaultStartMode,
-                    onReturn = { returnToEntry() },
+                    onReturn = returnOrLeave,
                     onExit = handleEditorBack,
                     onCapture = chooseCapture,
                     onAddMemory = { viewModel.beginBlockCreation(defaultStartMode.blockType()) },
@@ -392,7 +399,7 @@ fun EntryEditorContent(
                             editorState.expandedBlockId != null,
                             autoSaveState.status,
                             onBack = handleEditorBack,
-                            onReturnToEntry = { returnToEntry() },
+                            onReturnToEntry = returnOrLeave,
                             onShowDrafts = { showDraftsDialog = true },
                             onSave = {
                                 viewModel.saveEntry(viewModel.editorState.value)
@@ -437,6 +444,7 @@ fun EntryEditorContent(
                             shouldReturnToPickerOnBack = shouldReturnToPickerOnBack,
                             onDismissExpanded = { returnToEntry() },
                             onDismissFocusedInput = returnToEntry,
+                            focusBackEnabled = !leavesOnBack,
                             onBlockFocusTransitionProgress = { handwritingProgress = it },
                             onBlockFocusTargetChanged = { expanded -> handwritingTarget = expanded && activeHandwriting },
                             onAudioResolverReady = bindAudioResolver,

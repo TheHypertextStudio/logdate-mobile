@@ -108,6 +108,21 @@ class EditorState(
     }
 
     /**
+     * Returns true when Back should leave a new entry the person has not started, in one press,
+     * rather than first closing its empty writing, camera or recorder. The host decides where
+     * leaving goes; the editor keeps no handler of its own so the host's predictive back plays.
+     */
+    fun leavesUntouchedOnBack(): Boolean =
+        entryEditBase == null &&
+            draftState !is DraftState.Active &&
+            audioCaptureStartReservations.isEmpty() &&
+            !isSaving &&
+            !shouldExit &&
+            !isRecordingAudio &&
+            canExitWithoutSaving &&
+            (blocks.isEmpty() || shouldReturnToPickerOnBack())
+
+    /**
      * Returns true when the currently expanded block opts into immersive editor chrome.
      */
     fun isImmersiveBlockActive(): Boolean = blocks.firstOrNull { it.id == expandedBlockId }?.wantsImmersiveLayout == true

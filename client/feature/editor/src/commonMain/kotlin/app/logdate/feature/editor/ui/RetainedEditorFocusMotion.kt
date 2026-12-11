@@ -145,6 +145,7 @@ internal fun rememberRetainedEditorFocusMotion(
     onCancel: () -> Unit,
     inputGeneration: Uuid? = null,
     settleArrivingFocus: () -> Boolean = { false },
+    backEnabled: Boolean = true,
 ): RetainedEditorFocusMotion {
     val scope = rememberCoroutineScope()
     val currentFocus by rememberUpdatedState(focusedId)
@@ -164,7 +165,7 @@ internal fun rememberRetainedEditorFocusMotion(
     ids.forEach(motion::ensure)
     LaunchedEffect(focusedId, inputGeneration, ids, reduceMotion) { motion.retarget(ids) }
     PlatformPredictiveBackHandler(
-        enabled = focusedId != null,
+        enabled = backEnabled && focusedId != null,
         onProgress = motion::seekBack,
         onBack = motion::commitBack,
         onCancel = motion::cancelBack,
