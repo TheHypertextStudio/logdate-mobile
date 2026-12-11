@@ -123,11 +123,16 @@ def sync(
         if (
             finding.sample_loader
             and not finding.sample
-            and (not issue or version_changed)
+            and (
+                not issue
+                or version_changed
+                or "### Redacted sample" not in (issue.get("body") or "")
+            )
         ):
             try:
                 finding.sample = finding.sample_loader()
-            except SourceError:
+            except SourceError as error:
+                github.actions.append(f"no sample ({error}): {finding.title}")
                 finding.sample = []
         if not finding.sample and issue:
             body = issue.get("body") or ""

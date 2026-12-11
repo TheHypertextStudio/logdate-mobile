@@ -7,12 +7,13 @@ from typing import List
 
 from .model import MAX_SAMPLE_LINES
 
-_JAVA_FRAME = re.compile(r"^\s*at [\w$.<>/\-]+\([\w$.<>:\- ]*\)\s*$")
+# Logcat writes "at a.B.c(B.kt:1)"; Play's reportText writes "at a.B.c (B.kt:1)".
+_JAVA_FRAME = re.compile(r"^\s*at [\w$.<>/\-]+ ?\([\w$.<>:\- ]*\)\s*$")
 _JAVA_EXCEPTION = re.compile(
-    r"^\s*(Caused by: |Suppressed: )?([A-Za-z_$][\w$]*\.)+[A-Za-z_$][\w$]*(Exception|Error|Throwable)\b"
+    r"^\s*(Caused by:? |Suppressed:? |Exception )?([A-Za-z_$][\w$]*\.)+[A-Za-z_$][\w$]*(Exception|Error|Throwable)\b"
 )
-_NATIVE_FRAME = re.compile(r"^\s*(native: )?#\d+ pc [0-9a-f]+\s+\S+")
-_THREAD_HEADER = re.compile(r'^"([^"]*)"( daemon)? prio=\d+ tid=\d+ \w+')
+_NATIVE_FRAME = re.compile(r"^\s*(native: )?#\d+ +pc (0x)?[0-9a-f]+\s+\S+")
+_THREAD_HEADER = re.compile(r'^"([^"]*)"( daemon)?( prio=\d+)? tid=\d+ \w+')
 _MONITOR = re.compile(
     r"^\s*- (waiting on|waiting to lock|locked|parking to wait for|sleeping on) <0x[0-9a-f]+>"
 )
