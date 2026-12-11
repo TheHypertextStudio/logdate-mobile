@@ -449,7 +449,7 @@ class WatchNoteDeliveryTest {
             stored = recording
             response = proof(ReceiptState.BACKED_UP)
             recordingDelivery.deliverIfActive()
-            assertEquals(setOf(note.uid), held.all())
+            assertEquals(mapOf(note.uid to peer.ledgerScope), held.all())
             assertEquals(1, releases)
         }
 
@@ -460,7 +460,7 @@ class WatchNoteDeliveryTest {
             stored = recording
             response = proof(ReceiptState.ON_PHONE, CloudPresence.NO_ACCOUNT)
             recordingDelivery.deliverIfActive()
-            assertEquals(setOf(note.uid), held.all())
+            assertEquals(mapOf(note.uid to peer.ledgerScope), held.all())
         }
 
     @Test

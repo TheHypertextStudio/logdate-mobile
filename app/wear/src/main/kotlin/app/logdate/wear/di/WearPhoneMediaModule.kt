@@ -19,6 +19,7 @@ import app.logdate.client.sync.peer.state.PeerStateStore
 import app.logdate.wear.playback.PhoneSyncedAudioResolver
 import app.logdate.wear.playback.WearSyncedAudioResolver
 import app.logdate.wear.playback.WindowPhoneAudioResolver
+import app.logdate.wear.sync.v2.delivery.DeliveredRecordings
 import app.logdate.wear.sync.v2.delivery.LinkedDataLayerTransportV2
 import app.logdate.wear.sync.v2.delivery.WatchDeliveryPeer
 import app.logdate.wear.sync.v2.media.GoogleMediaRangeSource
@@ -117,6 +118,7 @@ val wearPhoneMediaModule =
             val members = get<WindowMembershipStore>()
             val files = get<MediaFileResolver>()
             val media = get<WatchPhoneMedia>()
+            val released = get<DeliveredRecordings>()
             WindowPhoneAudioResolver(
                 legacy = get<PhoneSyncedAudioResolver>(),
                 enabled = { flags.isEnabled(FeatureFlag.WATCH_EXPERIENCE_V2) },
@@ -126,6 +128,7 @@ val wearPhoneMediaModule =
                         ?: false
                 },
                 prepare = { note -> withContext(Dispatchers.IO) { media.prepare(note) } },
+                releasedRecording = { note -> released.isReleased(note.uid) },
             )
         }
     }

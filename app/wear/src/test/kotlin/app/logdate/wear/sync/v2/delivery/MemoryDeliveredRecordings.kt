@@ -3,17 +3,29 @@ package app.logdate.wear.sync.v2.delivery
 import kotlin.uuid.Uuid
 
 class MemoryDeliveredRecordings(
-    vararg initial: Uuid,
+    initial: Map<Uuid, String> = emptyMap(),
 ) : DeliveredRecordings {
-    private val ids = initial.toMutableSet()
+    private val links = initial.toMutableMap()
+    val released = mutableSetOf<Uuid>()
 
-    override fun markDelivered(noteId: Uuid) {
-        ids += noteId
+    override fun markDelivered(
+        noteId: Uuid,
+        linkScope: String,
+    ) {
+        if (noteId !in released) links[noteId] = linkScope
     }
 
-    override fun all(): Set<Uuid> = ids.toSet()
+    override fun all(): Map<Uuid, String> = links.toMap()
+
+    override fun markReleased(noteId: Uuid) {
+        links -= noteId
+        released += noteId
+    }
+
+    override fun isReleased(noteId: Uuid): Boolean = noteId in released
 
     override fun forget(noteId: Uuid) {
-        ids -= noteId
+        links -= noteId
+        released -= noteId
     }
 }

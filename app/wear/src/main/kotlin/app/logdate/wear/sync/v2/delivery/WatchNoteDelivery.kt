@@ -251,7 +251,7 @@ class WatchNoteDelivery(
             return Step()
         }
         if (!capture.removed && capture.note is JournalNote.Audio && entry.state in PHONE_HOLDS) {
-            delivered?.markDelivered(capture.id)
+            delivered?.markDelivered(capture.id, peer.ledgerScope)
         }
         if (isCurrent(peer) &&
             transport.deleteOwn(WearPaths.watchRecord(RecordKind.NOTE, capture.id, peer, capture.identity.operationId))

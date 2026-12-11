@@ -42,6 +42,7 @@ import app.logdate.wear.sync.v2.link.WatchLinkStore
 import app.logdate.wear.sync.v2.localNodeIdOrNull
 import app.logdate.wear.sync.v2.media.GoogleMediaRangeSource
 import app.logdate.wear.sync.v2.watchCounts
+import app.logdate.wear.v2.playback.PlayingRecording
 import com.google.android.gms.wearable.Wearable
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
@@ -149,11 +150,14 @@ val wearSyncV2Module =
         }
         single {
             val mediaFiles = get<MediaFileResolver>()
+            val playing = get<PlayingRecording>()
             DeliveredAudioRelease(
                 delivered = get(),
                 notes = get(),
                 outbox = get(),
                 freeBytes = get<StorageSpaceChecker>()::getAvailableStorageSpace,
+                currentLink = { get<WatchDeliveryPeer>().current()?.ledgerScope },
+                inUse = { id -> playing.id.value == id },
                 deleteAudio = { mediaRef -> releaseRecordingAudio(mediaRef, mediaFiles) },
             )
         }
