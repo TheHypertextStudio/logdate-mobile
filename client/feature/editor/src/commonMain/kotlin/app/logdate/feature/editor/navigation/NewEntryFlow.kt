@@ -1,13 +1,25 @@
 package app.logdate.feature.editor.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import app.logdate.feature.editor.ui.NoteEditorScreen
 import app.logdate.feature.editor.ui.editor.EntryEditorViewModel
 import app.logdate.shared.model.location.VisitMemoryContext
+import app.logdate.ui.LocalNavAnimatedVisibilityScope
+import app.logdate.ui.LocalSharedTransitionScope
+import app.logdate.ui.creation.EntryCreationShape
+import app.logdate.ui.creation.LocalEntryCreationOpening
+import app.logdate.ui.creation.LocalEntryCreationProgress
+import app.logdate.ui.creation.entryCreationBounds
+import app.logdate.ui.creation.rememberEntryCreationVisibilityProgress
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.uuid.Uuid
+import app.logdate.feature.editor.ui.LocalAnimatedVisibilityScope as EditorLocalAnimatedVisibilityScope
+import app.logdate.feature.editor.ui.LocalSharedTransitionScope as EditorLocalSharedTransitionScope
 
 /**
  * What a new entry starts with. Any surface can host the new-entry flow with one of these:
@@ -42,6 +54,10 @@ data class NewEntryRequest(
  *
  * Call it inside a `ViewModelStoreOwner` scoped to one visit, such as a navigation entry, so a new
  * visit starts a new entry.
+ *
+ * @param creationSourceId the create button the entry grows out of, marked on the host's side with
+ *   `Modifier.entryCreationBounds`. Null opens it without that transform.
+ * @param creationSourceShape that button's shape, which the entry starts from.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -50,7 +66,37 @@ fun NewEntryFlow(
     onBack: () -> Unit,
     onSaved: () -> Unit,
     modifier: Modifier = Modifier,
+    creationSourceId: String? = null,
+    creationSourceShape: EntryCreationShape = EntryCreationShape.Large,
     viewModel: EntryEditorViewModel = koinViewModel(),
+) {
+    val creationProgress = if (creationSourceId == null) 1f else rememberEntryCreationVisibilityProgress()
+    val currentCreationProgress = rememberUpdatedState(creationProgress)
+    val opening = remember { { currentCreationProgress.value < 1f } }
+    CompositionLocalProvider(
+        LocalEntryCreationProgress provides creationProgress,
+        LocalEntryCreationOpening provides opening,
+        EditorLocalSharedTransitionScope provides LocalSharedTransitionScope.current,
+        EditorLocalAnimatedVisibilityScope provides LocalNavAnimatedVisibilityScope.current,
+    ) {
+        NewEntryScreen(
+            request = request,
+            onBack = onBack,
+            onSaved = onSaved,
+            viewModel = viewModel,
+            modifier = modifier.entryCreationBounds(creationSourceId, destination = true, sourceShape = creationSourceShape),
+        )
+    }
+}
+
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun NewEntryScreen(
+    request: NewEntryRequest,
+    onBack: () -> Unit,
+    onSaved: () -> Unit,
+    viewModel: EntryEditorViewModel,
+    modifier: Modifier,
 ) {
     NoteEditorScreen(
         viewModel = viewModel,
