@@ -1,6 +1,6 @@
 package app.logdate.feature.core.account.navigation
 
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.logdate.feature.core.account.BlueskySignInScreen
@@ -37,10 +37,12 @@ fun EntryProviderScope<NavKey>.cloudAccountSetupEntry(
     }
     taggedEntry<CloudAccountSetupRoute>(metadata = metadata) { route ->
         val viewModel: CloudAccountOnboardingViewModel = koinViewModel()
-        LaunchedEffect(route.startOnSignIn) {
-            if (route.startOnSignIn) {
-                viewModel.setInitialStep(OnboardingStep.SignIn)
-            }
+        // Set before the first frame, so the flow opens on sign-in instead of showing its
+        // welcome step for a frame and then animating away from it. Once per visit, not again
+        // after the activity is recreated.
+        rememberSaveable(route.startOnSignIn) {
+            if (route.startOnSignIn) viewModel.setInitialStep(OnboardingStep.SignIn)
+            true
         }
         CloudAccountOnboardingScreen(
             viewModel = viewModel,

@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.FilledTextField
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 
@@ -92,12 +93,15 @@ fun StepPrimaryButton(
         contentPadding = ButtonDefaults.contentPaddingFor(height),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = text,
-                style = ButtonDefaults.textStyleFor(height),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.alpha(textAlpha),
-            )
+            // A step that changes what its button does fades the words across instead of swapping them.
+            ContentSwap(targetState = text, contentAlignment = Alignment.Center, label = "StepPrimaryButtonLabel") { label ->
+                Text(
+                    text = label,
+                    style = ButtonDefaults.textStyleFor(height),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.alpha(textAlpha),
+                )
+            }
             Presence(visible = busy, axis = PresenceAxis.None) {
                 LoadingIndicator(
                     modifier = Modifier.size(BusyIndicatorSize),
@@ -134,11 +138,13 @@ fun StepSecondaryButton(
                 ButtonDefaults.textButtonColors()
             },
     ) {
-        Text(
-            text = text,
-            style = if (quiet) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
-        )
+        ContentSwap(targetState = text, contentAlignment = Alignment.Center, label = "StepSecondaryButtonLabel") { label ->
+            Text(
+                text = label,
+                style = if (quiet) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

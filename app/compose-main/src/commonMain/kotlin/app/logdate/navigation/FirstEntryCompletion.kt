@@ -17,6 +17,12 @@ internal fun MutableList<NavKey>.completeFirstEntry(saved: EntryEditorRoute) {
     completeEditorVisit(saved, AfterFirstEntry)
 }
 
+/** The same hand-off from [OnboardingFirstEntryRoute], the first entry in the opening's colors. */
+internal fun MutableList<NavKey>.completeFirstEntry() {
+    clear()
+    add(AfterFirstEntry)
+}
+
 /** Replaces the top entry with [route], so Back skips the entry it replaced. */
 internal fun MutableList<NavKey>.replaceTop(route: NavKey) {
     if (isEmpty()) {

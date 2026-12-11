@@ -177,26 +177,20 @@
   >Suggestions are generated entirely on your device.</string>
 
     <!-- Day boundaries screen -->
-    <string name="onboarding_day_boundaries_title">Keep late nights on the right day</string>
+    <string name="onboarding_day_boundaries_title">Late nights count as today</string>
     <string
     name="onboarding_day_boundaries_body"
-  >When you&apos;re up past midnight, LogDate can use your sleep data from Health Connect so an entry still lands on the day you meant.</string>
+  >Your day ends when you go to sleep, using your sleep from Health Connect.</string>
     <string
     name="onboarding_day_boundaries_card_title"
-  >Your day ends when you actually sleep</string>
+  >Up past midnight</string>
     <string
     name="onboarding_day_boundaries_card_description"
-  >A 1 AM journal entry can still count as &quot;today&quot; if you haven&apos;t gone to bed yet.</string>
+  >Something you add at 1 AM stays on today if you haven&apos;t gone to bed.</string>
     <string name="onboarding_day_boundaries_status_connected_title">Sleep access is ready</string>
     <string
     name="onboarding_day_boundaries_status_connected_description"
-  >LogDate can use Health Connect to place late-night entries on the day you were still living.</string>
-    <string
-    name="onboarding_day_boundaries_status_permissions_title"
-  >Use sleep data for better journaling boundaries</string>
-    <string
-    name="onboarding_day_boundaries_status_permissions_description"
-  >Grant access to sleep sessions so LogDate can tell when one journaling day actually ends and the next begins.</string>
+  >Late-night entries will stay on the day before.</string>
     <string
     name="onboarding_day_boundaries_status_setup_required_title"
   >Install or update Health Connect first</string>
@@ -207,9 +201,6 @@
     <string
     name="onboarding_day_boundaries_status_checking_description"
   >Seeing whether sleep-based day boundaries are available on this device.</string>
-    <string
-    name="onboarding_day_boundaries_privacy"
-  >Sleep data is only used to place your entries on the right day. LogDate isn&apos;t trying to track or coach your sleep.</string>
     <string name="onboarding_day_boundaries_enable">Use sleep for day boundaries</string>
     <string name="onboarding_day_boundaries_grant_access">Grant sleep access</string>
     <string
@@ -221,16 +212,13 @@
     <string name="onboarding_location_title">Your places, your timeline</string>
     <string
     name="onboarding_location_body"
-  >LogDate can remember the places that matter to you \u2014 the coffee shop where you had that great conversation, the park where you watched the sunset. Build a timeline of everywhere you&apos;ve been.</string>
-    <string name="onboarding_location_card_title">Location Timeline</string>
+  >Remember where each memory happened.</string>
+    <string name="onboarding_location_card_title">Your places</string>
     <string
     name="onboarding_location_card_description"
   >See everywhere you&apos;ve been and the memories you made there, all stored privately on your device.</string>
     <string name="onboarding_location_enable">Enable location</string>
     <string name="onboarding_location_not_now">Not now</string>
-    <string
-    name="onboarding_location_privacy"
-  >Your location data is stored locally on your device and is never shared without your explicit consent.</string>
 
     <!-- Start screen -->
     <string name="onboarding_start_tagline">A place for the moments you choose to keep.</string>
@@ -263,7 +251,8 @@
     <string name="onboarding_completion_fire_lit">Your fire is lit</string>
     <string
     name="onboarding_completion_fire_encouragement"
-  >Each day you add an entry, the fire grows. Miss a day and it burns down to embers. Miss two and it goes out.</string>
+  >It grows each day you add something. Miss two days and it goes out.</string>
+    <string name="onboarding_completion_start">Start</string>
     <string name="onboarding_completion_happy_logging">Happy logging!</string>
 
     <!-- Error messages -->
@@ -296,18 +285,22 @@
     <string name="onboarding_notifications_title">Journal notifications</string>
     <string
     name="onboarding_notifications_body_with_recommendations"
-  >Get daily journal prompts with LogDate. Every day, you&apos;ll get a reminder to log something in your journal.</string>
+  >A short prompt each day to add something.</string>
     <string
     name="onboarding_notifications_body_without_recommendations"
-  >Get progress updates when exporting or restoring your data, so you always know when your memories are ready.</string>
-    <string name="onboarding_notifications_enable">Enable</string>
-    <string name="onboarding_notifications_not_now">Continue without notifications</string>
+  >Know when an export or restore is done.</string>
+    <string name="onboarding_notifications_enable">Turn on notifications</string>
+    <string name="onboarding_notifications_not_now">Not now</string>
     <string name="onboarding_notifications_preview_app">LogDate</string>
     <string name="onboarding_notifications_preview_time">now</string>
+    <string name="onboarding_notifications_preview_time_day">1d</string>
+    <string name="onboarding_notifications_preview_time_two_days">2d</string>
     <string name="onboarding_notifications_preview_prompt_title">Time to write</string>
     <string
     name="onboarding_notifications_preview_prompt_body"
   >What made today different from yesterday?</string>
+    <string name="onboarding_notifications_preview_prompt_body_day">Who did you spend time with today?</string>
+    <string name="onboarding_notifications_preview_prompt_body_two_days">What do you want to remember about today?</string>
     <string name="onboarding_notifications_preview_update_title">Your export is ready</string>
     <string
     name="onboarding_notifications_preview_update_body"

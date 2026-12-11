@@ -3,8 +3,7 @@
     <!-- Server selection -->
     <string name="server_address">Server Address</string>
     <string name="server_sign_in_title">Sign in</string>
-    <string name="server_domain_sign_in_hint">Use your %1$s passkey.</string>
-    <string name="server_sign_in_hint">Use your passkey.</string>
+    <string name="server_sign_in_hint">Enter your username.</string>
     <string name="logdate_cloud">LogDate Cloud</string>
     <string name="keep_using_logdate_cloud">Keep using LogDate Cloud</string>
 
@@ -53,7 +52,6 @@
     <string name="cloud_hosting_learn_more">How this works</string>
     <string name="cloud_hosting_use_logdate">Use LogDate Cloud</string>
     <string name="cloud_hosting_use_own">Use this server</string>
-    <string name="cloud_sign_in_own_server">Own server? Type alex@journal.example.com</string>
     <string name="custom_server_info_title">Hosting it yourself</string>
     <string name="custom_server_info_intro_title">What this is</string>
     <string

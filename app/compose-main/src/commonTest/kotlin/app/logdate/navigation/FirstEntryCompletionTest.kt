@@ -19,6 +19,13 @@ class FirstEntryCompletionTest {
     }
 
     @Test
+    fun `saving the themed first entry continues onboarding without the opening below it`() {
+        val backStack = mutableListOf<NavKey>(OnboardingStart, OnboardingFirstEntryRoute)
+        backStack.completeFirstEntry()
+        assertEquals(listOf<NavKey>(AfterFirstEntry), backStack)
+    }
+
+    @Test
     fun `the hand-off is replaced by the next step so Back never returns to it`() {
         val backStack = mutableListOf<NavKey>(AfterFirstEntry)
         backStack.replaceTop(AccountCreation)

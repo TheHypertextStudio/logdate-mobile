@@ -85,7 +85,7 @@ class CloudAccountStepsLayoutTest {
                 step(
                     "sign-in",
                     action = { onNode(hasText("Sign in with passkey") and hasClickAction()) },
-                    oneLine = listOf("Use your LogDate Cloud passkey.", "Own server? Type alex@journal.example.com"),
+                    oneLine = listOf("Enter your username."),
                 ) {
                     CloudAccountSignInContent(
                         username = "",

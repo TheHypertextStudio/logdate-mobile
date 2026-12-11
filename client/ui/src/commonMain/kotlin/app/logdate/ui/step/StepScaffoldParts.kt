@@ -274,7 +274,11 @@ private fun StepHeader(slots: StepSlots) {
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = slots.headerAlignment) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineLarge.copy(lineBreak = LineBreak.Heading),
+                    style =
+                        when (slots.words) {
+                            StepWordsScale.Standard -> MaterialTheme.typography.headlineLarge
+                            StepWordsScale.Prominent -> MaterialTheme.typography.displaySmall
+                        }.copy(lineBreak = LineBreak.Heading),
                     textAlign = textAlign,
                     modifier = Modifier.fillMaxWidth().testTag(STEP_TITLE_TAG),
                 )
@@ -284,7 +288,11 @@ private fun StepHeader(slots: StepSlots) {
                         Spacer(modifier = Modifier.height(Spacing.md))
                         Text(
                             text = text,
-                            style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph),
+                            style =
+                                when (slots.words) {
+                                    StepWordsScale.Standard -> MaterialTheme.typography.bodyLarge
+                                    StepWordsScale.Prominent -> MaterialTheme.typography.titleLarge
+                                }.copy(lineBreak = LineBreak.Paragraph),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = textAlign,
                             modifier = Modifier.fillMaxWidth(),

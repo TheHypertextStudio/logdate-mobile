@@ -219,24 +219,18 @@ private fun CompletionStreakContent(onContinue: () -> Unit) {
         onBack = null,
         supportingText = encouragement,
         illustration = {
-            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Campfire(
                     phase = CampfirePhase.BURNING,
                     size = CampfireSize.SPARK,
                     contentDescription = title,
-                    modifier = Modifier.size(128.dp),
-                )
-                Spacer(modifier = Modifier.height(Spacing.xl))
-                Text(
-                    text = stringResource(Res.string.one_more_thing),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(160.dp),
                 )
             }
         },
         actions = {
             StepPrimaryButton(
-                text = stringResource(Res.string.action_onboarding_continue),
+                text = stringResource(Res.string.onboarding_completion_start),
                 onClick = onContinue,
                 modifier = Modifier.testTag(ONBOARDING_COMPLETION_CONTINUE_TAG),
             )

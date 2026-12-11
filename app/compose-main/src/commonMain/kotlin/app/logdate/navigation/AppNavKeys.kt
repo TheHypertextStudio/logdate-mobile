@@ -211,6 +211,7 @@ val appNavSavedStateConfiguration: SavedStateConfiguration =
 
                     // Editor
                     subclass(EntryEditorRoute::class, EntryEditorRoute.serializer())
+                    subclass(OnboardingFirstEntryRoute::class, OnboardingFirstEntryRoute.serializer())
 
                     // Journals
                     subclass(JournalsOverviewRoute::class, JournalsOverviewRoute.serializer())

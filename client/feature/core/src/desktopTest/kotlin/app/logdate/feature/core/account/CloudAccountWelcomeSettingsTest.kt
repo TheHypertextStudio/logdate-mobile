@@ -227,7 +227,7 @@ class CloudAccountWelcomeSettingsTest {
         }
 
     @Test
-    fun `signing in takes a full name and stops naming LogDate Cloud once it has one`() =
+    fun `signing in takes a full name and drops the LogDate handle once it has one`() =
         runDesktopComposeUiTest(width = 411, height = 900) {
             var username by mutableStateOf("")
             setContent {
@@ -245,8 +245,9 @@ class CloudAccountWelcomeSettingsTest {
                     )
                 }
             }
-            // There is no server to pick. The field says how to name an account elsewhere.
-            onNodeWithText("Own server? Type alex@journal.example.com").assertIsDisplayed()
+            // There is no server to pick, and no line under the field about one.
+            onNodeWithText("Enter your username.").assertIsDisplayed()
+            assertTrue(onAllNodesWithText("Own server", substring = true).fetchSemanticsNodes().isEmpty())
             username = "alex"
             waitForIdle()
             onNodeWithText("@logdate.app").assertIsDisplayed()
@@ -254,8 +255,7 @@ class CloudAccountWelcomeSettingsTest {
             waitForIdle()
             saveScreenshot("cloud-sign-in-full-name", onRoot().captureToImage())
             assertTrue(onAllNodesWithText("@logdate.app").fetchSemanticsNodes().isEmpty())
-            assertTrue(onAllNodesWithText("Use your LogDate Cloud passkey.").fetchSemanticsNodes().isEmpty())
-            onNodeWithText("Use your passkey.").assertIsDisplayed()
+            onNodeWithText("Enter your username.").assertIsDisplayed()
         }
 
     @Test

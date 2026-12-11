@@ -26,6 +26,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -121,7 +122,7 @@ internal fun OnboardingNote(
     }
 }
 
-/** How a step treats the data it asks for. Every step that asks for data uses the same note. */
+/** How setup treats your data. Only the first setup step shows it, so later steps don't repeat it. */
 @Composable
 internal fun PrivacyNote(body: String) {
     OnboardingNote(
@@ -131,6 +132,41 @@ internal fun PrivacyNote(body: String) {
     )
 }
 
+/** One notification in a [NotificationStack]: what it says and when it arrived. */
+internal data class PreviewNotification(
+    val title: String,
+    val body: String,
+    val time: String,
+)
+
+/**
+ * The notifications this step turns on, newest first, as they would pile up over a few days. Older
+ * ones sit further back, so the stack reads as time passing rather than as a list.
+ */
+@Composable
+internal fun NotificationStack(notifications: List<PreviewNotification>) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        notifications.forEachIndexed { age, notification ->
+            NotificationPreview(
+                title = notification.title,
+                body = notification.body,
+                time = notification.time,
+                modifier =
+                    Modifier.graphicsLayer {
+                        val back = 1f - STACK_RECEDES * age
+                        scaleX = back
+                        scaleY = back
+                        alpha = 1f - STACK_FADES * age
+                    },
+            )
+        }
+    }
+}
+
+// Each older notification is this much smaller and this much fainter than the one above it.
+private const val STACK_RECEDES = 0.05f
+private const val STACK_FADES = 0.3f
+
 /**
  * A mock of the notification this step turns on, so the user sees exactly what they're agreeing to
  * rather than a description of it.
@@ -139,10 +175,12 @@ internal fun PrivacyNote(body: String) {
 internal fun NotificationPreview(
     title: String,
     body: String,
+    time: String,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.extraLarge)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
@@ -167,8 +205,7 @@ internal fun NotificationPreview(
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text =
-                    stringResource(Res.string.onboarding_notifications_preview_app) + " · " +
-                        stringResource(Res.string.onboarding_notifications_preview_time),
+                    stringResource(Res.string.onboarding_notifications_preview_app) + " · " + time,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

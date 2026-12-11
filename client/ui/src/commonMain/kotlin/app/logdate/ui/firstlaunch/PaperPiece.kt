@@ -93,6 +93,10 @@ fun BoxScope.PaperPiece(
  * @param lift How far the piece sits above the table, from 0 to 1 and a little over while it is held.
  * @param modifier Applied to the piece before it is placed: its alignment and drawing order.
  * @param gesture Applied to the piece where it lies, so a touch lands on the piece as it is drawn.
+ * @param hold Applied after [gesture], for what happens to a piece in the hand: it grows and swings
+ *   around the point the finger holds, which [gesture] measures in the piece's own coordinates.
+ * @param shadowShift How far, in dp, turning the device has carried the piece. Its shadow leans
+ *   the other way, more for a piece that sits higher.
  */
 @Composable
 fun PaperPiece(
@@ -104,6 +108,8 @@ fun PaperPiece(
     lift: () -> Float,
     modifier: Modifier = Modifier,
     gesture: Modifier = Modifier,
+    hold: GraphicsLayerScope.() -> Unit = {},
+    shadowShift: () -> Offset = { Offset.Zero },
     content: @Composable BoxScope.() -> Unit,
 ) {
     val shade = paperShade()
@@ -113,11 +119,13 @@ fun PaperPiece(
                 .size(width, height)
                 .graphicsLayer(place)
                 .then(gesture)
+                .graphicsLayer(hold)
                 .dropShadow(shape) {
                     val height = lift()
+                    val shift = shadowShift()
                     radius = (10f + 22f * height).dp.toPx()
                     this.color = shade
-                    offset = Offset(0f, (4f + 12f * height).dp.toPx())
+                    offset = Offset((-shift.x * 0.5f * height).dp.toPx(), (4f + 12f * height - shift.y * 0.5f * height).dp.toPx())
                     alpha = 0.14f
                 }.dropShadow(shape) {
                     radius = 2.dp.toPx()

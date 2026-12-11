@@ -80,7 +80,7 @@ class ReminderOnboardingContentTest {
                 )
             }
             onNodeWithText("Journal notifications").assertExists()
-            onNodeWithText("Enable").assertIsEnabled()
+            onNodeWithText("Turn on notifications").assertIsEnabled()
             onNodeWithText("Turn on reminders").assertDoesNotExist()
         }
 }

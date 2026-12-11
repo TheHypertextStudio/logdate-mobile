@@ -174,7 +174,7 @@ class CloudAccountOnboardingViewModel(
         entryStep = step
         _uiState.value = _uiState.value.copy(currentStep = resolveStep(step))
         if (step != OnboardingStep.Welcome) {
-            prepareServerSelection(step)
+            prepareServerSelection(step, quiet = true)
         }
     }
 
@@ -405,7 +405,7 @@ class CloudAccountOnboardingViewModel(
     }
 
     fun goToSignIn() {
-        prepareServerSelection(OnboardingStep.SignIn)
+        prepareServerSelection(OnboardingStep.SignIn, quiet = true)
     }
 
     fun signInWithPasskey(username: String) {
@@ -444,6 +444,15 @@ class CloudAccountOnboardingViewModel(
             if (name.server != null && !serverSelection.useServerNamedBy(name)) {
                 _uiState.value = _uiState.value.copy(isSigningIn = false)
                 return@launch
+            }
+            // The check made as the step opened stays quiet. If it failed, run it again now that the
+            // person has asked to sign in, and say what failed this time.
+            if (name.server == null && quietCheckFailed()) {
+                serverSelection.confirm(_uiState.value.currentStep)
+                if (quietCheckFailed()) {
+                    _uiState.value = _uiState.value.copy(isSigningIn = false)
+                    return@launch
+                }
             }
             val usernameParam = username.takeIf { it.isNotBlank() }
             val result = authenticateWithPasskeyUseCase(usernameParam, adoptLocalData)
@@ -584,7 +593,12 @@ class CloudAccountOnboardingViewModel(
             )
     }
 
-    private fun prepareServerSelection(nextStep: OnboardingStep): Job = viewModelScope.launch { serverSelection.confirm(nextStep) }
+    private fun prepareServerSelection(
+        nextStep: OnboardingStep,
+        quiet: Boolean = false,
+    ): Job = viewModelScope.launch { serverSelection.confirm(nextStep, quiet) }
+
+    private fun quietCheckFailed(): Boolean = _uiState.value.serverSelectionState.validationState is ServerValidationState.Error
 
     private fun validateInputs(): Boolean {
         val currentState = _uiState.value

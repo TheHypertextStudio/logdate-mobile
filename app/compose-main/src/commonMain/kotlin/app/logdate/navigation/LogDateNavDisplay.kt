@@ -470,6 +470,11 @@ fun LogDateNavDisplay(
                                         },
                                         metadata = onboardingRouteTransitionMetadata,
                                     )
+                                    onboardingFirstEntry(
+                                        onBack = { backStack.removeLastOrNull() },
+                                        onSaved = { backStack.completeFirstEntry() },
+                                        metadata = onboardingRouteTransitionMetadata,
+                                    )
                                     onboardingEntries(
                                         onContinueWithBluesky = { backStack.add(BlueskySignInRoute()) },
                                         onNavigateBack = { backStack.removeLastOrNull() },
@@ -483,7 +488,7 @@ fun LogDateNavDisplay(
                                             backStack.add(HomeRoute)
                                         },
                                         metadata = onboardingRouteTransitionMetadata,
-                                        onCreateFirstEntry = { backStack.add(EntryEditorRoute(firstEntry = true)) },
+                                        onCreateFirstEntry = { backStack.add(OnboardingFirstEntryRoute) },
                                         onGoToItem = { route -> backStack.add(route) },
                                         onReplaceItem = { route -> backStack.replaceTop(route) },
                                         canNavigateBack = { backStack.size > 1 },

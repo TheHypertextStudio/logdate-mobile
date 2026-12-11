@@ -164,6 +164,18 @@ class NavBootstrapActionTest {
     }
 
     @Test
+    fun `the first entry in the opening's colors survives recreation during first launch`() {
+        assertEquals(
+            NavBootstrapAction.None,
+            resolveNavBootstrapAction(
+                backStack = listOf(OnboardingStart, OnboardingFirstEntryRoute),
+                isOnboarded = false,
+                requiresUnlock = false,
+            ),
+        )
+    }
+
+    @Test
     fun `a locked app keeps the back stack it will return to after unlocking`() {
         assertEquals(
             NavBootstrapAction.None,
