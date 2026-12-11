@@ -67,9 +67,10 @@ data class FirstRunActions(
 fun FirstRunScreen(
     state: FirstRunState,
     actions: FirstRunActions,
+    timeText: @Composable () -> Unit = { TimeText() },
 ) {
     val step = state.frame()
-    ScreenScaffold(timeText = { TimeText() }) { contentPadding ->
+    ScreenScaffold(timeText = timeText) { contentPadding ->
         Column(
             modifier =
                 Modifier
