@@ -79,6 +79,7 @@ fun MainEditorContent(
     overviewContent: (@Composable (BlocksUiState) -> Unit)? = null,
     floatingChrome: Boolean = false,
     onDismissFocusedInput: (() -> Boolean)? = null,
+    focusBackEnabled: Boolean = true,
 ) {
     var lastContent by remember { mutableStateOf(uiState) }
     SideEffect { if (uiState.blocks.isNotEmpty()) lastContent = uiState }
@@ -163,6 +164,7 @@ fun MainEditorContent(
                 onBackCancel,
                 inputGeneration = LocalEditorInputTokens.current[(displayState as? EditorDisplay.Expanded)?.block?.id],
                 settleArrivingFocus = LocalEntryCreationOpening.current,
+                backEnabled = focusBackEnabled,
             )
         } else {
             null
