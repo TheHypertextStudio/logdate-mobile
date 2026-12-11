@@ -2,6 +2,7 @@ package app.logdate.di
 
 import android.app.Application
 import app.logdate.client.bubble.FlagRecordingBubbleSwitch
+import app.logdate.client.bubble.NewEntryBubbleNotifier
 import app.logdate.client.bubble.RecordingBubbleNotifier
 import app.logdate.client.calendar.AndroidCalendarImportLauncher
 import app.logdate.client.calendar.CalendarImportScheduler
@@ -107,6 +108,7 @@ actual val appModule: Module =
         single<LiveUpdatesSwitch> { FlagLiveUpdatesSwitch(get(), get()) }
         single<RecordingBubbleSwitch> { FlagRecordingBubbleSwitch(get(), get()) }
         single { RecordingBubbleNotifier(androidContext(), get()) }
+        single { NewEntryBubbleNotifier(androidContext(), get()) }
         single<DraftRefresher> { SyncDraftRefresher(get()) }
         factory {
             val drafts = get<EntryDraftRepository>()

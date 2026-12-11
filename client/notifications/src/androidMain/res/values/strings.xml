@@ -10,10 +10,10 @@
     <string
     name="notification_channel_audio_recording_description"
   >Shows recording controls while you capture audio.</string>
-    <string name="notification_channel_floating_recorder_name">Floating recorder</string>
+    <string name="notification_channel_floating_recorder_name">Floating entries</string>
     <string
     name="notification_channel_floating_recorder_description"
-  >Shows a running voice recording as a bubble over other apps.</string>
+  >Shows a new entry or a running voice recording as a bubble over other apps.</string>
     <string name="notification_channel_audio_playback_name">Audio playback</string>
     <string
     name="notification_channel_audio_playback_description"

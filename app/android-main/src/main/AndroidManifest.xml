@@ -515,6 +515,35 @@
     />
 
         <!--
+            Floating new entry: its own entry point, separate from MainActivity, hosting every entry
+            mode. FloatNewEntryActivity posts the bubble from the "Floating entry" launcher shortcut
+            and closes. Both are enabled by PlatformComponentToggler while RECORDING_BUBBLE is on.
+        -->
+        <activity
+      android:name="app.logdate.client.bubble.NewEntryBubbleActivity"
+      android:allowEmbedded="true"
+      android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|keyboard|keyboardHidden|navigation"
+      android:documentLaunchMode="always"
+      android:enabled="false"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:label="@string/new_entry_bubble_title"
+      android:resizeableActivity="true"
+      android:theme="@style/Theme.LogDate"
+      android:windowSoftInputMode="adjustResize"
+    />
+        <activity
+      android:name="app.logdate.client.bubble.FloatNewEntryActivity"
+      android:enabled="false"
+      android:excludeFromRecents="true"
+      android:exported="true"
+      android:label="@string/new_entry_bubble_title"
+      android:noHistory="true"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.Translucent.NoTitleBar"
+    />
+
+        <!--
             Assistant actions (Android 16+). The AppFunctions compiler generates this service and its
             schema asset; it is declared disabled and enabled while APP_FUNCTIONS is on.
             See docs/reference/android/os-integration/app-functions.md.

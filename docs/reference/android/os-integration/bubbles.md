@@ -36,6 +36,9 @@ LogDate uses both kinds:
   - Pause or Resume, and Finish, which saves the recording to its entry.
 
   A Float action in the editor's voice block is planned.
+- **Floating a new entry:** the "Floating entry" launcher shortcut floats a new entry as a bubble.
+  It is a whole new entry in a small window: write, record, take a photo or video, and switch with
+  the dock. Saving or leaving it closes the bubble.
 
 Captured on Android 17 emulators (`./run screenshots:os`):
 
@@ -95,7 +98,20 @@ follows the flag.
 
 Where the person has not allowed bubbles, Android shows the same notification in the shade as a
 conversation, with the system's bubble button. The bubble's notification uses its own channel,
-"Floating recorder", which allows bubbles.
+"Floating entries", which allows bubbles.
+
+### The floating entry
+
+The floating entry has its own entry point, `NewEntryBubbleActivity`, separate from `MainActivity`
+and the multi-window `EditorActivity`. It hosts `NewEntryFlow` with the mode the bubble intent names
+(`EXTRA_BUBBLE_LAUNCH_MODE`, else the person's usual one) and closes the bubble on Back or save.
+
+`NewEntryBubbleNotifier` keeps a long-lived "Floating entry" shortcut published while
+`RECORDING_BUBBLE` is on; that shortcut is both the launcher action and the conversation the bubble
+belongs to. The shortcut opens `FloatNewEntryActivity`, an invisible trampoline that posts the
+bubble notification and finishes, because only the app can post a bubble. Both notifications share
+the "Floating entries" channel. A running recording cannot move into a floating entry: the
+recording belongs to the editor that started it, so the recorder bubble stays the way to float one.
 
 ### Spike result
 
@@ -107,8 +123,8 @@ for LogDate first (`cmd notification set_bubbles`), as a person would in setting
 ## Flag and rollout
 
 - App Bubble readiness: no flag.
-- Recording bubble: `RECORDING_BUBBLE`, on by default. `RecordingBubbleActivity` and
-  `FloatRecorderReceiver` are declared disabled and enabled by `PlatformComponentToggler` while the
+- Recording bubble and floating entry: `RECORDING_BUBBLE`, on by default. `RecordingBubbleActivity`,
+  `FloatRecorderReceiver`, `NewEntryBubbleActivity` and `FloatNewEntryActivity` are declared disabled and enabled by `PlatformComponentToggler` while the
   flag is on. Turning it off in Settings > Advanced > Developer tools > Feature previews removes the
   Float action from the recording notification.
 
@@ -133,6 +149,8 @@ So a screen LogDate opens as a bubble can lay itself out for a bubble with certa
 
 - `RecorderBubbleStatesTest` (editor, common) covers mapping the recorder's streams: neutral
   starting values, the waveform window, and following pause and transcript changes.
+- `NewEntryBubbleNotifierTest` (app, host test) covers the floating entry's bubble intent, mode,
+  shortcut and dismissal.
 - `PlatformComponentTogglerTest` covers enabling the bubble components with the flag.
 - On an API 37 emulator, long-press the LogDate icon and choose Bubble.
 

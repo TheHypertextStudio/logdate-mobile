@@ -87,6 +87,8 @@ class PlatformComponentToggler(
                 FeatureFlag.RECORDING_BUBBLE to
                     listOf(
                         "app.logdate.client.bubble.RecordingBubbleActivity",
+                        "app.logdate.client.bubble.NewEntryBubbleActivity",
+                        "app.logdate.client.bubble.FloatNewEntryActivity",
                         FLOAT_RECORDER_RECEIVER_CLASS,
                     ),
             )
