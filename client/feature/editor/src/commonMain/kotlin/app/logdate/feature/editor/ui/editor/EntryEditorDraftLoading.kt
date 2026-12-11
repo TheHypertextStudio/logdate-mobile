@@ -113,11 +113,8 @@ internal fun EntryEditorViewModel.dismissExpandedBlockOrClearSingleEmptyImpl(own
 }
 
 /**
- * Leaves a first entry on the empty editor, which offers every way to start one, and swaps in the
- * newest saved draft when one turns up and nothing has been added in the meantime.
- *
- * A first entry is not started in the person's preferred way, because they have not chosen one
- * yet: the empty editor is where they find out that a memory can be written, spoken or pictured.
+ * Swaps the newest saved draft into a first entry when one turns up and nothing has been added in
+ * the meantime, so leaving onboarding mid-entry and coming back resumes it.
  */
 internal fun EntryEditorViewModel.resumeFirstEntryDraftImpl() {
     viewModelScope.launch {

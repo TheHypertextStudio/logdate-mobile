@@ -112,16 +112,28 @@ class PreferredEntryLaunchTest {
             )
         }
 
-    @Test fun `a first entry opens on the empty editor that offers every way to start`() =
+    @Test fun `a first entry opens ready to write, then yields to the draft it was left as`() =
         testScope.runTest {
-            val drafts = FakeEntryDraftRepository().apply { draftListGate = CompletableDeferred() }
+            val gate = CompletableDeferred<Unit>()
+            val drafts = FakeEntryDraftRepository().apply { draftListGate = gate }
+            val saved = drafts.createDraft(listOf(textNote("Coffee on the porch")))
             val vm = createViewModel(drafts)
             vm.resumeFirstEntryDraft()
+            vm.initializePreferredEntryMode(EntryStartMode.TEXT)
             advanceUntilIdle()
-            val state = vm.editorState.value
-            assertTrue(state.blocks.isEmpty(), "a first entry was started for the person: ${state.blocks}")
-            assertFalse(state.isLoading)
-            assertTrue(state.isLoadingDrafts)
+            val opened = vm.editorState.value
+            val writing = opened.blocks.single() as TextBlockUiState
+            assertEquals(writing.id, opened.expandedBlockId, "the first entry did not open its writing")
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(DraftState.Active(saved), vm.editorState.value.draftState)
+            assertEquals(
+                "Coffee on the porch",
+                (
+                    vm.editorState.value.blocks
+                        .single() as TextBlockUiState
+                ).content,
+            )
         }
 
     @Test fun `a first entry opens the draft it was left as`() =

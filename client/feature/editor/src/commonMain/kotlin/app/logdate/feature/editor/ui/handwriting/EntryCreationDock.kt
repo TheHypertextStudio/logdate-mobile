@@ -84,7 +84,7 @@ internal data class CreationDockProgress(
 /** One persistent creation surface, outside the input viewport; it never edits an existing memory. */
 @Composable
 internal fun EntryCreationDock(
-    mode: StoryCaptureMode,
+    mode: StoryCaptureMode?,
     onMode: (StoryCaptureMode) -> Unit,
     onAddMemory: () -> Unit,
     modeEligible: Boolean,
@@ -95,6 +95,7 @@ internal fun EntryCreationDock(
     chromeHeight: Dp,
     modifier: Modifier = Modifier,
     wordRowProgress: Float = 0f,
+    fallbackMode: StoryCaptureMode = StoryCaptureMode.Write,
 ) {
     val progress = visibilityProgress.coerceIn(0f, 1f)
     val tonal = ButtonDefaults.filledTonalButtonColors()
@@ -141,7 +142,7 @@ internal fun EntryCreationDock(
                 }
                 Presence(visible = wordRowProgress > 0f, modifier = Modifier.align(Alignment.Center), axis = PresenceAxis.None) {
                     StoriesCaptureWordRow(
-                        mode = mode,
+                        mode = mode ?: fallbackMode,
                         onMode = onMode,
                         enabled = modeEligible && modeProgress >= 0.99f && wordRowProgress >= 0.99f,
                         modifier = Modifier.graphicsLayer { alpha = wordRowProgress },

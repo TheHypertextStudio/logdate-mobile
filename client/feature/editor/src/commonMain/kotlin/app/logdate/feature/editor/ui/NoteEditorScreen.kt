@@ -180,8 +180,10 @@ fun NoteEditorScreen(
         if (entryId != null || resolvedDraftId != null) return@LaunchedEffect
         if (promptPhotoUri != null) {
             viewModel.initializePhotoPrompt(promptPhotoUri, record = launchMode == EditorLaunchMode.Voice)
-        } else if (!firstEntry &&
-            initialTextContent.isNullOrBlank() &&
+        } else if (firstEntry && launchMode == EditorLaunchMode.Default) {
+            // A first entry opens ready to write; the dock beneath it offers every other way to start.
+            viewModel.initializePreferredEntryMode(EntryStartMode.TEXT)
+        } else if (initialTextContent.isNullOrBlank() &&
             attachments.isEmpty() &&
             markId == null &&
             (launchMode == EditorLaunchMode.Default || launchMode == EditorLaunchMode.Text)
