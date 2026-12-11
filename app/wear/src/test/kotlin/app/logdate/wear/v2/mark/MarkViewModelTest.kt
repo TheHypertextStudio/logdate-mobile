@@ -1,6 +1,7 @@
 package app.logdate.wear.v2.mark
 
 import app.logdate.client.sync.metadata.SyncMetadataService
+import app.logdate.wear.capture.WatchRemovedException
 import app.logdate.wear.health.HeartRateSampler
 import app.logdate.wear.v2.haptics.RecordedHaptics
 import app.logdate.wear.v2.permissions.PermissionPromptStore
@@ -15,6 +16,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -106,16 +108,60 @@ class MarkViewModelTest {
         }
 
     @Test
-    fun `a mark that cannot be saved says so`() =
+    fun `a mark whose storage keeps failing says so after its retries`() =
         runTest {
-            marks.failure = IllegalStateException("database closed")
+            marks.failure = IllegalStateException("disk I/O error")
+            val viewModel = viewModel()
+
+            viewModel.mark()
+            runCurrent()
+            assertEquals(MarkFeedback.NONE, viewModel.feedback.value)
+            advanceUntilIdle()
+
+            assertEquals(MarkFeedback.FAILED, viewModel.feedback.value)
+            assertEquals(listOf("actionRejected"), haptics.played)
+            assertEquals(0, marks.rows.size)
+        }
+
+    @Test
+    fun `a mark that fails once is saved on the retry with the same id`() =
+        runTest {
+            marks.failure = IllegalStateException("database is locked")
+            val viewModel = viewModel()
+
+            viewModel.mark()
+            runCurrent()
+            marks.failure = null
+            advanceUntilIdle()
+
+            assertEquals(MarkFeedback.MARKED, viewModel.feedback.value)
+            assertEquals(1, marks.rows.size)
+        }
+
+    @Test
+    fun `a full watch says storage is full at once`() =
+        runTest {
+            marks.failure = IllegalStateException("database or disk is full (code 13 SQLITE_FULL)")
             val viewModel = viewModel()
 
             viewModel.mark()
             runCurrent()
 
-            assertEquals(MarkFeedback.FAILED, viewModel.feedback.value)
+            assertEquals(MarkFeedback.STORAGE_FULL, viewModel.feedback.value)
             assertEquals(listOf("actionRejected"), haptics.played)
+        }
+
+    @Test
+    fun `a watch being removed shows nothing`() =
+        runTest {
+            marks.failure = WatchRemovedException()
+            val viewModel = viewModel()
+
+            viewModel.mark()
+            advanceUntilIdle()
+
+            assertEquals(MarkFeedback.NONE, viewModel.feedback.value)
+            assertEquals(emptyList(), haptics.played)
         }
 
     @Test
