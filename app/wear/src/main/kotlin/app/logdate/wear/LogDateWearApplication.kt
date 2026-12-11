@@ -3,6 +3,7 @@ package app.logdate.wear
 import android.app.Application
 import app.logdate.client.data.notes.StoredMediaReferenceMigrationLauncher
 import app.logdate.client.database.LogDateDatabase
+import app.logdate.client.database.encryption.DatabasePassphraseProvider
 import app.logdate.client.database.journalDatabaseFile
 import app.logdate.client.datastore.LogDateConfigDataSource
 import app.logdate.client.datastore.featureflags.FeatureFlag
@@ -11,6 +12,8 @@ import app.logdate.client.device.restore.retainedJournalPassphraseFile
 import app.logdate.client.media.audio.RecordingNotificationDecorator
 import app.logdate.client.notifications.LogDateNotificationChannelKey
 import app.logdate.client.notifications.LogDateNotificationRegistrar
+import app.logdate.client.repository.journals.JournalNotesRepository
+import app.logdate.client.repository.journals.SyncableJournalNotesRepository
 import app.logdate.wear.di.wearAudioModule
 import app.logdate.wear.di.wearCloudSyncModule
 import app.logdate.wear.di.wearDataModule
@@ -20,9 +23,11 @@ import app.logdate.wear.di.wearSyncV2Module
 import app.logdate.wear.di.wearV2Module
 import app.logdate.wear.launch.FeatureSwitch
 import app.logdate.wear.launch.JournalSetAside
+import app.logdate.wear.launch.SetAsideJournalRecovery
 import app.logdate.wear.launch.WearStartup
 import app.logdate.wear.launch.WearStartupObservers
 import app.logdate.wear.launch.WearStartupState
+import app.logdate.wear.launch.openSetAsideJournal
 import app.logdate.wear.launch.restoreWearRemoval
 import app.logdate.wear.recording.OngoingRecordingDecorator
 import app.logdate.wear.recording.WearRecordingRecovery
@@ -34,6 +39,7 @@ import app.logdate.wear.sync.WearDeadLetterMigration
 import app.logdate.wear.sync.v2.WatchStateMirror
 import app.logdate.wear.sync.v2.link.WatchLinkCoordinator
 import app.logdate.wear.sync.v2.media.WatchMediaPrefetchScheduler
+import app.logdate.wear.sync.v2.removal.WatchRemovalLock
 import app.logdate.wear.sync.v2.window.WindowReconciler
 import app.logdate.wear.v2.firstrun.FirstRunStore
 import app.logdate.wear.v2.phone.SharedPhoneLink
@@ -87,13 +93,17 @@ class LogDateWearApplication :
                         .getKoin(),
                 )
             },
-            recoverRecording = { recoverInterruptedRecordings(launchedAtMs) },
+            recoverRecording = {
+                // Set-aside moments go back first, so a recording one of them holds is never saved twice.
+                recoverSetAsideJournals()
+                recoverInterruptedRecordings(launchedAtMs)
+            },
             startObservers = { startReadyObservers() },
             setAsideJournal = {
                 val keyBackup = retainedJournalPassphraseFile(this)
                 JournalSetAside(
                     databaseFile = journalDatabaseFile(this),
-                    setAsideRoot = File(noBackupFilesDir, "journal-set-aside"),
+                    setAsideRoot = File(noBackupFilesDir, SET_ASIDE_FOLDER),
                     keyBackups = listOf(keyBackup, File("${keyBackup.path}.part")),
                 ).setAside()
             },
@@ -202,6 +212,39 @@ class LogDateWearApplication :
         applyReminderBridging(this)
     }
 
+    /** Puts the moments of journals that were set aside at an earlier launch back into the journal. */
+    private suspend fun recoverSetAsideJournals() {
+        val setAside = File(noBackupFilesDir, SET_ASIDE_FOLDER)
+        if (!setAside.isDirectory) return
+        try {
+            val koin =
+                org.koin.java.KoinJavaComponent
+                    .getKoin()
+            val scratch = File(noBackupFilesDir, "$SET_ASIDE_FOLDER-scratch")
+            scratch.deleteRecursively()
+            val restored =
+                SetAsideJournalRecovery(
+                    setAsideRoot = setAside,
+                    open = { folder ->
+                        val keys = koin.get<DatabasePassphraseProvider>().getPassphraseCandidates()
+                        try {
+                            openSetAsideJournal(this, folder, keys, scratch)
+                        } finally {
+                            keys.forEach { it.fill(0) }
+                        }
+                    },
+                    notes = koin.get<JournalNotesRepository>() as SyncableJournalNotesRepository,
+                    outbox = koin.get(),
+                    captureGuard = koin.get<WatchRemovalLock>(),
+                ).recoverAll()
+            if (restored > 0) Napier.i("Restored $restored moment(s) from set-aside journals")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Napier.e("Restoring set-aside journals failed; their files stay for the next launch", error)
+        }
+    }
+
     /**
      * Saves recordings a killed process left behind. Only files written before this launch are
      * touched, so a recording started right away is never mistaken for one of them.
@@ -282,3 +325,6 @@ class LogDateWearApplication :
         koin.get<SurfaceCoordinator>().start(koin.get<CoroutineScope>())
     }
 }
+
+/** Where journals that couldn't be opened are kept, under the app's no-backup folder. */
+private const val SET_ASIDE_FOLDER = "journal-set-aside"

@@ -84,7 +84,7 @@ class WatchDataWiper(
                     sessions.clearSession()
                     caches.clear()
                     database.clearAllLogDateTables()
-                    clearWatchFiles(context.filesDir, context.cacheDir)
+                    clearWatchFiles(context.filesDir, context.cacheDir, context.noBackupFilesDir)
                     preferences.edit { values ->
                         val rolloutKey = booleanPreferencesKey(FeatureFlag.WATCH_EXPERIENCE_V2.key)
                         val rollout = values[rolloutKey]
