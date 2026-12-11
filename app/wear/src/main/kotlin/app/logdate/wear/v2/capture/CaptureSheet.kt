@@ -245,7 +245,7 @@ fun CaptureConfirmationContent(result: CaptureResult) {
 
 /** The storage mark on "Watch storage is full", in place of the default connection-failure animation. */
 @Composable
-private fun StorageFullIcon() {
+internal fun StorageFullIcon() {
     Icon(
         imageVector = Icons.Rounded.SdStorage,
         contentDescription = null,

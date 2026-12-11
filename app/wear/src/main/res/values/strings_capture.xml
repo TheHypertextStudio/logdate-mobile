@@ -2,7 +2,7 @@
 <resources>
     <!-- Mark the moment, in the new watch app. Both are drawn along the screen edge, so each is a few words at most. -->
     <string name="wear_mark_saved">Moment marked</string>
-    <string name="wear_mark_failed">Couldn’t mark</string>
+    <string name="wear_mark_failed">Moment not saved</string>
 
     <!-- The + sheet, in the new watch app -->
     <string name="wear_capture_title">Add</string>
