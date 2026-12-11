@@ -541,7 +541,34 @@ jobs:
             -format '{{range $err := .}}::error file={{$err.Filepath}},line={{$err.Line}},col={{$err.Column}},title=actionlint {{$err.Kind}}::{{$err.Message}}\n{{end}}'
 
       - name: Test the shared CI scripts
-        run: python3 -B -m unittest scripts/ci/tests/test_studio_route.py scripts/ci/tests/test_warnings_gate.py scripts/ci/tests/test_macrobenchmark_summary.py scripts/ci/tests/test_ci_changes.py
+        run: python3 -B -m unittest scripts/ci/tests/test_studio_route.py scripts/ci/tests/test_warnings_gate.py scripts/ci/tests/test_macrobenchmark_summary.py scripts/ci/tests/test_ci_changes.py scripts/ci/tests/test_restore_main_alert.py
+
+  # Restore acceptance is out of the merge queue while it fails on main (ci-changes.py,
+  # RESTORE_GATES_QUEUE), so a main failure keeps one issue open instead of passing unnoticed. Not a
+  # gating job: `required` doesn't need it.
+  restore-alert:
+    name: Report restore acceptance on main
+    needs: [route, restore]
+    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.restore.result == 'success' || needs.restore.result == 'failure') }}
+    runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out the report script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+
+      - name: Open, update or close the restore issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.restore.result }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 -B scripts/ci/restore-main-alert.py
 
   # The one check branch rules require (logdate-web docs/ci.md, "Hands-off merging"). It fails
   # unless every job it needs succeeded, so a skipped check never counts as a pass, and adding a job
