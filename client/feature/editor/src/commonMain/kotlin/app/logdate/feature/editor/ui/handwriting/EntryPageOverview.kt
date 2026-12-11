@@ -171,6 +171,7 @@ internal fun EntryPageOverview(
     val armed = kotlin.math.abs(pull) >= threshold
     val currentUiState by rememberUpdatedState(uiState)
     val currentDefault by rememberUpdatedState(defaultMode)
+    val currentNotes by rememberUpdatedState(notes)
     val haptics = rememberLogDateHaptics()
     LaunchedEffect(armed) { if (armed) haptics.detentTick() }
 
@@ -180,6 +181,13 @@ internal fun EntryPageOverview(
         currentUiState.onCreateBlock(type, id)
         currentUiState.onBlockFocused(id)
     }
+
+    // The page only stretches toward something it can show: earlier entries above, a new memory below.
+    fun limitPull(value: Float): Float =
+        value.coerceIn(
+            if (currentUiState.allowBlockCreation) -threshold * 1.4f else 0f,
+            if (currentNotes.isNotEmpty()) threshold * 1.4f else 0f,
+        )
 
     fun releasePull(): Boolean {
         val released = pull
@@ -195,7 +203,7 @@ internal fun EntryPageOverview(
             var remaining = delta
             if (pull != 0f) {
                 val previous = pull
-                val next = (pull + remaining * 0.6f).coerceIn(-threshold * 1.4f, threshold * 1.4f)
+                val next = limitPull(pull + remaining * 0.6f)
                 pull = if (previous > 0f) next.coerceAtLeast(0f) else next.coerceAtMost(0f)
                 remaining -= (pull - previous) / 0.6f
             }
@@ -203,7 +211,7 @@ internal fun EntryPageOverview(
             if (consumed != 0f) state.focusedAnchor = null
             remaining += consumed
             if ((!scroll.canScrollBackward && remaining > 0f) || (!scroll.canScrollForward && remaining < 0f)) {
-                pull = (pull + remaining * 0.6f).coerceIn(-threshold * 1.4f, threshold * 1.4f)
+                pull = limitPull(pull + remaining * 0.6f)
             }
         }
         state.releaseCaptureDrag = { releasePull() }
@@ -224,7 +232,7 @@ internal fun EntryPageOverview(
                         return Offset.Zero
                     }
                     if (pull * available.y >= 0f) {
-                        pull = (pull + available.y * 0.6f).coerceIn(-threshold * 1.4f, threshold * 1.4f)
+                        pull = limitPull(pull + available.y * 0.6f)
                         return available
                     }
                     val old = pull
@@ -245,7 +253,7 @@ internal fun EntryPageOverview(
                     }
                     if (consumed.y != 0f) state.focusedAnchor = null
                     if ((!scroll.canScrollBackward && available.y > 0f) || (!scroll.canScrollForward && available.y < 0f)) {
-                        pull = (pull + available.y * 0.6f).coerceIn(-threshold * 1.4f, threshold * 1.4f)
+                        pull = limitPull(pull + available.y * 0.6f)
                         return Offset(0f, available.y)
                     }
                     return Offset.Zero
