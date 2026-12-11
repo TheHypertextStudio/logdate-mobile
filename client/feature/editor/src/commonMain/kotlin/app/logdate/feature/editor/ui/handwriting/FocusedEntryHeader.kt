@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.LocalEditorInputFocusBookmarks
-import app.logdate.feature.editor.ui.blocks.memoryBlockLabel
 import app.logdate.feature.editor.ui.editor.AudioBlockUiState
 import app.logdate.feature.editor.ui.editor.AutoSaveStatus
 import app.logdate.feature.editor.ui.editor.EntryBlockUiState
@@ -105,14 +104,6 @@ internal fun FocusedEntryHeader(
             }
         }
         Column(Modifier.weight(1f)) {
-            Presence(visible = block !is TextBlockUiState) {
-                Text(
-                    memoryBlockLabel(block),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
             Presence(value = statusLabel) { label ->
                 Text(
                     stringResource(label),
