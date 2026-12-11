@@ -1,10 +1,12 @@
 package app.logdate.wear.v2.capture
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Mood
 import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -200,13 +202,13 @@ fun CaptureConfirmation(
         visible = result == CaptureResult.FAILED,
         onDismissRequest = onFailedDismissed,
         curvedText = { confirmationDialogCurvedText(failed, style) },
-    )
+    ) { ConfirmationDialogDefaults.GenericFailureIcon() }
     val full = stringResource(R.string.wear_capture_storage_full)
     FailureConfirmationDialog(
         visible = result == CaptureResult.STORAGE_FULL,
         onDismissRequest = onFailedDismissed,
         curvedText = { confirmationDialogCurvedText(full, style) },
-    )
+    ) { StorageFullIcon() }
 }
 
 /**
@@ -226,15 +228,27 @@ fun CaptureConfirmationContent(result: CaptureResult) {
 
             CaptureResult.FAILED -> {
                 val failed = stringResource(R.string.wear_capture_failed)
-                FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(failed, style) })
+                FailureConfirmationDialogContent(
+                    curvedText = { confirmationDialogCurvedText(failed, style) },
+                ) { ConfirmationDialogDefaults.GenericFailureIcon() }
             }
 
             CaptureResult.STORAGE_FULL -> {
                 val full = stringResource(R.string.wear_capture_storage_full)
-                FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(full, style) })
+                FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(full, style) }) { StorageFullIcon() }
             }
 
             CaptureResult.NONE -> {}
         }
     }
+}
+
+/** The storage mark on "Watch storage is full", in place of the default connection-failure animation. */
+@Composable
+private fun StorageFullIcon() {
+    Icon(
+        imageVector = Icons.Rounded.SdStorage,
+        contentDescription = null,
+        modifier = Modifier.size(ConfirmationDialogDefaults.IconSize),
+    )
 }

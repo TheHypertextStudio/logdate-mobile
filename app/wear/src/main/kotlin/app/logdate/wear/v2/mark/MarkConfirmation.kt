@@ -37,7 +37,7 @@ fun MarkConfirmation(
         visible = feedback == MarkFeedback.FAILED,
         onDismissRequest = onDismiss,
         curvedText = { confirmationDialogCurvedText(failed, style) },
-    )
+    ) { ConfirmationDialogDefaults.GenericFailureIcon() }
 }
 
 /**
@@ -58,7 +58,9 @@ fun MarkConfirmationContent(feedback: MarkFeedback) {
 
             MarkFeedback.FAILED -> {
                 val failed = stringResource(R.string.wear_mark_failed)
-                FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(failed, style) })
+                FailureConfirmationDialogContent(
+                    curvedText = { confirmationDialogCurvedText(failed, style) },
+                ) { ConfirmationDialogDefaults.GenericFailureIcon() }
             }
 
             MarkFeedback.NONE -> {}
