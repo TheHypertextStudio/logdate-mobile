@@ -112,6 +112,7 @@ class RecordLaunchTest {
     private fun setNewWatchApp(enabled: Boolean) =
         runBlocking {
             KoinJavaComponent.getKoin().get<FeatureFlagStore>().setEnabled(FeatureFlag.WATCH_EXPERIENCE_V2, enabled)
+            if (enabled) skipWatchFirstRun()
         }
 
     private fun waitFor(nodes: () -> SemanticsNodeInteractionCollection) {

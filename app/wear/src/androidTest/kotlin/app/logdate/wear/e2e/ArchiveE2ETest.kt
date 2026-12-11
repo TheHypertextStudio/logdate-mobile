@@ -85,6 +85,7 @@ class ArchiveE2ETest {
     private fun setNewWatchApp(enabled: Boolean) =
         runBlocking {
             koin.get<FeatureFlagStore>().setEnabled(FeatureFlag.WATCH_EXPERIENCE_V2, enabled)
+            if (enabled) skipWatchFirstRun()
         }
 
     private fun waitFor(nodes: () -> SemanticsNodeInteractionCollection) {

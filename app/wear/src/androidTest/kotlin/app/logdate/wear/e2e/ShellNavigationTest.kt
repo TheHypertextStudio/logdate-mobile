@@ -143,6 +143,7 @@ class ShellNavigationTest {
     private fun setNewWatchApp(enabled: Boolean) =
         runBlocking {
             KoinJavaComponent.getKoin().get<FeatureFlagStore>().setEnabled(FeatureFlag.WATCH_EXPERIENCE_V2, enabled)
+            if (enabled) skipWatchFirstRun()
         }
 
     /** Waits for [nodes]; a timeout reports what the screen showed instead, so a failure says where the app was. */

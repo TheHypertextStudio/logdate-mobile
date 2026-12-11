@@ -46,6 +46,10 @@ extensions.configure<ApplicationExtension> {
         versionCode = release.versionCode
         versionName = release.versionName
         testInstrumentationRunner = "app.logdate.wear.e2e.WearEmulatorTestRunner"
+        // Runs one test class, e.g. -Plogdate.androidTestClass=app.logdate.wear.e2e.WatchUiFlowRecordingTest.
+        providers.gradleProperty("logdate.androidTestClass").orNull?.let { testClass ->
+            testInstrumentationRunnerArguments["class"] = testClass
+        }
     }
 
     buildTypes {
