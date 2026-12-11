@@ -148,12 +148,17 @@ class TodayPageScreenshots {
     }
 }
 
-private const val LAST_ITEM_INDEX = 3
+private const val LAST_ITEM_INDEX = 4
 private val zone = TimeZone.currentSystemDefault()
 private val saturday = LocalDate(2026, 10, 3)
 private val burning = CampfirePresentation(phase = CampfirePhase.BURNING, loggedToday = true, runDays = 4, size = CampfireSize.SMALL)
 private val allControls =
-    TodayControls(recorder = TodayRecorder(RecorderState.Ready, PreviewRecorder, PreviewRecorder), onMark = {}, onAdd = {})
+    TodayControls(
+        recorder = TodayRecorder(RecorderState.Ready, PreviewRecorder, PreviewRecorder),
+        onMark = {},
+        onAdd = {},
+        onOpenSettings = {},
+    )
 
 private fun at(
     hour: Int,

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.SdCardAlert
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ViewTimeline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -103,6 +104,7 @@ object TodayTags {
     const val ADD = "today_add"
     const val RECORD = "today_record"
     const val MOMENTS = "today_moments"
+    const val SETTINGS = "today_settings"
     const val ACTIVITY_SUGGESTION = "today_activity_suggestion"
     const val MORNING_START = "today_morning_start"
     const val ACTIVITY_DISMISS = "today_activity_dismiss"
@@ -118,6 +120,7 @@ data class TodayControls(
     val onMark: (() -> Unit)? = null,
     val onAdd: (() -> Unit)? = null,
     val onOpenMoments: (() -> Unit)? = null,
+    val onOpenSettings: (() -> Unit)? = null,
 )
 
 /**
@@ -293,6 +296,19 @@ private fun TodayList(
             }
         }
         if (controls.onMark != null || controls.onAdd != null) item { TodayButtonGroup(controls) }
+        controls.onOpenSettings?.let { open ->
+            item {
+                CompactButton(
+                    onClick = open,
+                    modifier = Modifier.transformedHeight(this, spec).testTag(TodayTags.SETTINGS),
+                    transformation = SurfaceTransformation(spec),
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                ) {
+                    Text(stringResource(R.string.wear_settings_title))
+                }
+            }
+        }
     }
 }
 
