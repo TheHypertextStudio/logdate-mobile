@@ -32,6 +32,8 @@ import app.logdate.wear.sync.v2.WatchStateMirror
 import app.logdate.wear.sync.v2.link.WatchLinkCoordinator
 import app.logdate.wear.sync.v2.media.WatchMediaPrefetchScheduler
 import app.logdate.wear.sync.v2.window.WindowReconciler
+import app.logdate.wear.v2.firstrun.FirstRunStore
+import app.logdate.wear.v2.phone.SharedPhoneLink
 import app.logdate.wear.v2.surfaces.SurfaceCoordinator
 import io.github.aakira.napier.DebugAntilog
 import io.github.aakira.napier.Napier
@@ -129,12 +131,28 @@ class LogDateWearApplication :
         }
 
         startup.start()
+        prewarmPhoneLookup()
         startupScope.launch {
             nativeRestoreDeliveryCompletions().drop(1).collect { startup.start() }
         }
         startupScope.launch {
             startup.state.first { it is WearStartupState.Ready }
             startSurfaces()
+        }
+    }
+
+    /**
+     * Starts looking for the phone while the app opens, on a watch whose first run hasn't finished, so
+     * the first run's phone step doesn't wait for a lookup of its own. It needs no storage.
+     */
+    private fun prewarmPhoneLookup() {
+        try {
+            val koin =
+                org.koin.java.KoinJavaComponent
+                    .getKoin()
+            if (!koin.get<FirstRunStore>().isComplete()) koin.get<SharedPhoneLink>().prewarm()
+        } catch (error: Exception) {
+            Napier.w("Couldn't start looking for the phone early; the first run looks when it opens", error)
         }
     }
 
