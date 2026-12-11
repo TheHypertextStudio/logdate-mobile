@@ -32,6 +32,7 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ListSubHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -82,6 +83,11 @@ fun TransformingLazyColumnScope.watchSettingsItems(
     item {
         ListHeader(modifier = Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
             Text(stringResource(R.string.wear_settings_title))
+        }
+    }
+    item {
+        ListSubHeader(modifier = Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+            Text(stringResource(R.string.wear_settings_haptics))
         }
     }
     item {
@@ -348,11 +354,7 @@ private fun RemindersSwitch(
         secondaryLabel = {
             Text(
                 stringResource(
-                    when {
-                        !setting.enabled -> R.string.wear_settings_reminders_off
-                        setting.afterWorkouts -> R.string.wear_settings_reminders_workouts
-                        else -> R.string.wear_settings_reminders_evening
-                    },
+                    if (setting.afterWorkouts) R.string.wear_settings_reminders_workouts else R.string.wear_settings_reminders_evening,
                 ),
                 maxLines = 4,
             )

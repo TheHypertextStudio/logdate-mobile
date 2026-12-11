@@ -18,13 +18,13 @@
     <!-- The feeling chosen after a recording: its emoji, then its name. -->
     <string name="wear_today_recorder_feeling_chosen">%1$s %2$s</string>
     <string name="wear_today_recorder_too_short">Too short to save</string>
-    <string name="wear_today_recorder_failed_microphone">Mic access needed</string>
-    <string name="wear_today_recorder_failed_microphone_off">Mic is off</string>
-    <string name="wear_today_recorder_failed_storage">Storage full</string>
-    <string name="wear_today_recorder_failed_microphone_busy">Mic in use</string>
+    <string name="wear_today_recorder_failed_microphone">Microphone access needed</string>
+    <string name="wear_today_recorder_failed_microphone_off">Microphone is off</string>
+    <string name="wear_today_recorder_failed_storage">Watch storage is full</string>
+    <string name="wear_today_recorder_failed_microphone_busy">Microphone in use</string>
     <string name="wear_today_recorder_allow">Allow</string>
     <string name="wear_today_recorder_open_settings">Open Settings</string>
-    <string name="wear_today_recorder_open_storage">Storage</string>
+    <string name="wear_today_recorder_open_storage">Free up space</string>
     <string name="wear_today_recorder_try_again">Try again</string>
 
     <!-- The recording's Ongoing Activity on the watch face -->
