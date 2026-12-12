@@ -16,6 +16,7 @@ import app.logdate.shared.model.Rewind
 import app.logdate.shared.model.RewindContent
 import app.logdate.shared.model.RewindGenerationRequest
 import app.logdate.shared.model.RewindMetadata
+import app.logdate.shared.model.RewindSocialPreset
 import app.logdate.shared.model.YearNarrative
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.firstOrNull
@@ -167,6 +168,7 @@ class GenerateAnnualRewindUseCase(
                     title = resolveText(Res.string.rewind_title_annual.toUiText(year)),
                     content = content,
                     metadata = metadata,
+                    socialPreset = RewindSocialPreset.ANNUAL_EDITION,
                 )
 
             rewindRepository.saveRewind(rewind)

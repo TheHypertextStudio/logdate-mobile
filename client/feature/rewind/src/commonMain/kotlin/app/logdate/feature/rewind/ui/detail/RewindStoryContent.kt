@@ -30,11 +30,14 @@ import app.logdate.feature.rewind.ui.BigStatisticRewindPanelUiState
 import app.logdate.feature.rewind.ui.HighlightedQuoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.ImageRewindPanelUiState
 import app.logdate.feature.rewind.ui.LocationMapRewindPanelUiState
+import app.logdate.feature.rewind.ui.MediaGroupRewindPanelUiState
 import app.logdate.feature.rewind.ui.NarrativeContextRewindPanelUiState
+import app.logdate.feature.rewind.ui.PeriodBreakdownRewindPanelUiState
 import app.logdate.feature.rewind.ui.ReflectionPromptRewindPanelUiState
 import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.feature.rewind.ui.SubtitledRewindPanelUiState
 import app.logdate.feature.rewind.ui.TextNoteRewindPanelUiState
+import app.logdate.feature.rewind.ui.TopListRewindPanelUiState
 import app.logdate.feature.rewind.ui.TransitionRewindPanelUiState
 import app.logdate.feature.rewind.ui.WeatherChipUiState
 import app.logdate.ui.motion.ContentSwap
@@ -134,6 +137,34 @@ fun RewindStoryContent(
                 NarrativeContextPanel(
                     contextText = shown.contextText,
                     backgroundImageUri = shown.backgroundImageUri,
+                    modifier = modifier,
+                    dateRangeLabel = shown.dateRangeLabel,
+                    excerpts = shown.excerpts,
+                    tally = shown.tally,
+                )
+            }
+
+            is PeriodBreakdownRewindPanelUiState -> {
+                PeriodBreakdownPanel(
+                    heading = shown.heading,
+                    subtitle = shown.subtitle,
+                    buckets = shown.buckets,
+                    modifier = modifier,
+                )
+            }
+
+            is MediaGroupRewindPanelUiState -> {
+                MediaGroupPanel(
+                    caption = shown.caption,
+                    items = shown.items,
+                    modifier = modifier,
+                )
+            }
+
+            is TopListRewindPanelUiState -> {
+                TopListPanel(
+                    kind = shown.kind,
+                    items = shown.items,
                     modifier = modifier,
                 )
             }

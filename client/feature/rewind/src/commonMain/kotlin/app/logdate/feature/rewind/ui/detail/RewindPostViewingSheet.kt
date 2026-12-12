@@ -4,6 +4,7 @@ package app.logdate.feature.rewind.ui.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,11 +13,16 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -26,6 +32,8 @@ import logdate.client.feature.rewind.generated.resources.post_viewing_done
 import logdate.client.feature.rewind.generated.resources.post_viewing_share
 import logdate.client.feature.rewind.generated.resources.post_viewing_title
 import logdate.client.feature.rewind.generated.resources.post_viewing_watch_again
+import logdate.client.feature.rewind.generated.resources.rewind_closing_note_hint
+import logdate.client.feature.rewind.generated.resources.rewind_closing_note_save
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -50,7 +58,10 @@ fun RewindPostViewingSheet(
     onWatchAgain: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    initialClosingNote: String = "",
+    onSaveClosingNote: ((String) -> Unit)? = null,
 ) {
+    var noteDraft by rememberSaveable(initialClosingNote) { mutableStateOf(initialClosingNote) }
     val sheetState =
         rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
@@ -75,6 +86,24 @@ fun RewindPostViewingSheet(
                 text = stringResource(Res.string.post_viewing_title),
                 style = MaterialTheme.typography.titleLarge,
             )
+            if (onSaveClosingNote != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    OutlinedTextField(
+                        value = noteDraft,
+                        onValueChange = { noteDraft = it.take(84) },
+                        placeholder = { Text(stringResource(Res.string.rewind_closing_note_hint)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { onSaveClosingNote(noteDraft) }) {
+                        Text(stringResource(Res.string.rewind_closing_note_save))
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(8.dp))
             Button(
                 onClick = onShare,

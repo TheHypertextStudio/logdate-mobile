@@ -61,7 +61,38 @@ data class Rewind(
      * How many times the user has opened this rewind.
      */
     val viewCount: Int = 0,
+    /**
+     * Source item identifiers explicitly hidden from this rewind by the user.
+     *
+     * Hiding leaves the original journal entry untouched while keeping exclusions
+     * intact across refreshes and reopenings.
+     */
+    val hiddenSourceIds: Set<Uuid> = emptySet(),
+    /**
+     * Optional closing reflection saved onto the rewind's end keepsake card.
+     */
+    val closingNote: String? = null,
+    /**
+     * Optional presentation/social framing preset layered on top of standard rewind primitives.
+     */
+    val socialPreset: RewindSocialPreset = RewindSocialPreset.STANDARD,
 )
+
+/**
+ * Contrast surface for a rewind panel so chrome ink and progress indicators remain legible.
+ */
+enum class RewindSurfaceTone {
+    DARKROOM,
+    PAPER,
+}
+
+/**
+ * Presentation preset for keepsakes and sharing without altering core rewind semantics.
+ */
+enum class RewindSocialPreset {
+    STANDARD,
+    ANNUAL_EDITION,
+}
 
 /**
  * Intelligence metadata for a Rewind.

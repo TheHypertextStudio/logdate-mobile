@@ -3,9 +3,19 @@
 package app.logdate.feature.rewind.ui.detail
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,43 +26,29 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.logdate.shared.model.DatedExcerpt
 import app.logdate.ui.motion.ContentSwap
 import coil3.compose.AsyncImage
 
 /**
- * A narrative context panel that sets the scene in a rewind story.
- *
- * This panel establishes the overall narrative or introduces thematic segments,
- * providing context and meaning to the moments that follow. It uses elegant
- * typography and optional background imagery to create an immersive storytelling
- * experience.
- *
- * ## Visual Design:
- * - **Typography**: Large, bold text for narrative impact
- * - **Background**: Optional image with localized text contrast
- * - **Styling**: Subtle container with semi-transparent background
- * - **Alignment**: Centered for visual focus
- *
- * ## Usage Examples:
- * - Opening: "You finally made it to the California coast"
- * - Scene setting: "This week was rough - work deadlines converged"
- * - Resolution: "Sometimes the best trips are the ones you've dreamed about"
- *
- * @param contextText The narrative text that sets the scene
- * @param backgroundImageUri Optional background image URI for visual context
- * @param modifier Modifier for customizing the panel container
+ * Renders a narrative beat panel. When structured metadata ([dateRangeLabel], [excerpts], or
+ * [tally]) is attached, displays an editorial darkroom spread with concrete dated excerpts;
+ * otherwise falls back to centered narrative copy.
  */
 @Composable
 fun NarrativeContextPanel(
     contextText: String,
     backgroundImageUri: String?,
     modifier: Modifier = Modifier,
+    dateRangeLabel: String? = null,
+    excerpts: List<DatedExcerpt> = emptyList(),
+    tally: List<String> = emptyList(),
 ) {
+    val hasRichContent = !dateRangeLabel.isNullOrBlank() || excerpts.isNotEmpty() || tally.isNotEmpty()
     Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().background(Color(0xFF1C1118)),
         contentAlignment = Alignment.Center,
     ) {
-        // Background
         ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { imageUri ->
             if (imageUri != null) {
                 AsyncImage(
@@ -60,28 +56,109 @@ fun NarrativeContextPanel(
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
+                    alpha = if (hasRichContent) 0.28f else 1f,
                 )
-            } else {
+            } else if (!hasRichContent) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary))
             }
         }
 
-        // Content container with subtle backdrop
-        Box(
-            modifier =
-                Modifier
-                    .padding(horizontal = 32.dp)
-                    .background(if (backgroundImageUri != null) Color.Black.copy(alpha = 0.6f) else Color.Transparent)
-                    .padding(32.dp),
-        ) {
-            Text(
-                text = contextText,
-                style = MaterialTheme.typography.headlineLarge,
-                color = if (backgroundImageUri == null) MaterialTheme.colorScheme.onPrimary else Color.White,
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.Bold,
-                lineHeight = MaterialTheme.typography.headlineLarge.lineHeight * 1.3f,
-            )
+        if (hasRichContent) {
+            Column(
+                verticalArrangement = Arrangement.Center,
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp, vertical = 72.dp),
+            ) {
+                Column(modifier = Modifier.widthIn(max = 780.dp).align(Alignment.CenterHorizontally).fillMaxWidth()) {
+                    if (!dateRangeLabel.isNullOrBlank()) {
+                        Text(
+                            text = dateRangeLabel.uppercase(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color(0xFFF1C4A3),
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    val lines = contextText.lines().filter { it.isNotBlank() }
+                    val heading = lines.firstOrNull().orEmpty()
+                    val body = lines.drop(1).joinToString("\n")
+                    Text(
+                        text = heading,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = Color(0xFFFFF3E6),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (body.isNotBlank()) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = body,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color(0xCCFFF3E6),
+                        )
+                    }
+                    if (excerpts.isNotEmpty()) {
+                        Spacer(Modifier.height(22.dp))
+                        HorizontalDivider(color = Color(0x28FFF3E6))
+                        excerpts.forEach { excerpt ->
+                            Column(modifier = Modifier.padding(vertical = 14.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text(
+                                        text = excerpt.dateLabel,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Color(0xFFF1C4A3),
+                                    )
+                                    val meta = listOfNotNull(excerpt.timeLabel, excerpt.placeLabel).joinToString(", ")
+                                    if (meta.isNotBlank()) {
+                                        Text(
+                                            text = meta,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = Color(0x99FFF3E6),
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = "\u201C${excerpt.text}\u201D",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = Color(0xE6FFF3E6),
+                                )
+                            }
+                            HorizontalDivider(color = Color(0x28FFF3E6))
+                        }
+                    }
+                    if (tally.isNotEmpty()) {
+                        Spacer(Modifier.height(18.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                            tally.forEach { stat ->
+                                Text(
+                                    text = stat,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = Color(0xFFF1C4A3),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Box(
+                modifier =
+                    Modifier
+                        .padding(horizontal = 32.dp)
+                        .background(if (backgroundImageUri != null) Color.Black.copy(alpha = 0.6f) else Color.Transparent)
+                        .padding(32.dp),
+            ) {
+                Text(
+                    text = contextText,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = if (backgroundImageUri == null) MaterialTheme.colorScheme.onPrimary else Color.White,
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = MaterialTheme.typography.headlineLarge.lineHeight * 1.3f,
+                )
+            }
         }
     }
 }
