@@ -91,7 +91,6 @@ class OnboardingOpeningLayoutTest {
                         onPrivacyPolicy = {},
                         onTermsOfService = {},
                         onBack = {},
-                        serverDisplayName = "LogDate Cloud",
                         serverHandleDomain = "logdate.app",
                     )
                 }

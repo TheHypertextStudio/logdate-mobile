@@ -22,6 +22,7 @@ internal fun EntryEditorTopBar(
     onSave: () -> Unit,
     onCaptureMode: (StoryCaptureMode) -> Unit,
     onJournalSelection: (List<Uuid>) -> Unit,
+    onFloat: (() -> Unit)? = null,
 ) {
     val recording = state.editorFocus() is EditorFocus.Recording
     val enabled = !state.isSaving && !state.shouldExit && state.audioCaptureStartReservations.isEmpty()
@@ -42,6 +43,7 @@ internal fun EntryEditorTopBar(
         availableJournals = state.availableJournals,
         onSelectJournal = { onJournalSelection(listOf(it.id)) },
         onShowDrafts = onShowDrafts,
+        onFloat = onFloat,
         draftCount = state.availableDrafts.size,
         autoSaveStatus = autoSaveStatus,
         entryBlocks = state.blocks,

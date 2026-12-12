@@ -179,7 +179,6 @@ fun A100_CloudAccountSignInBookPosture() {
                 onPrivacyPolicy = {},
                 onTermsOfService = {},
                 onBack = {},
-                serverDisplayName = "LogDate Cloud",
                 serverHandleDomain = "logdate.app",
                 errorMessage = "Invalid username or password.",
             )
@@ -201,7 +200,6 @@ fun A101_CloudAccountSignInTabletopPosture() {
                 onPrivacyPolicy = {},
                 onTermsOfService = {},
                 onBack = {},
-                serverDisplayName = "LogDate Cloud",
                 serverHandleDomain = "logdate.app",
                 onSignInWithGoogle = {},
                 isSigningIn = true,

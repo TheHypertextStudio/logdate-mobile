@@ -4,9 +4,12 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutManager
-import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.feature.editor.navigation.EditorLaunchMode
-import io.mockk.mockk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -15,7 +18,11 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [33])
 class NewEntryBubbleNotifierTest {
@@ -23,56 +30,75 @@ class NewEntryBubbleNotifierTest {
     private val notifier =
         NewEntryBubbleNotifier(
             context,
-            mockk<FeatureFlagStore>(relaxed = true),
-            look = NewEntryBubbleLook("Floating entry", "New entry", android.R.drawable.ic_input_add, android.R.drawable.ic_input_add),
+            look =
+                NewEntryBubbleLook(
+                    "New entry",
+                    "Your entry in progress",
+                    android.R.drawable.ic_input_add,
+                    android.R.drawable.ic_input_add,
+                ),
             registerChannel = {},
         )
     private val notifications = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    private val draft = Uuid.parse("6f1c1f5e-0c1a-4c2b-9a51-7d7a3a0b5e11")
 
     @Test
-    fun `floating an entry posts a bubble that opens the new-entry window in the chosen mode`() {
-        assertEquals(true, notifier.float(EditorLaunchMode.Camera))
+    fun `floating an entry posts a bubble that continues that draft in the entry window`() {
+        assertTrue(notifier.float(draft, EditorLaunchMode.Camera))
 
-        val posted = shadowOf(notifications).getNotification(NewEntryBubbleNotifier.NOTIFICATION_ID)
-        assertNotNull(posted, "No floating entry notification was posted")
+        val posted = assertNotNull(shadowOf(notifications).getNotification(NewEntryBubbleNotifier.NOTIFICATION_ID))
         val bubble = assertNotNull(posted.bubbleMetadata, "The notification has no bubble")
         val opened = shadowOf(bubble.intent).savedIntent
         assertEquals(NewEntryBubbleActivity::class.java.name, opened.component?.className)
-        assertEquals(EditorLaunchMode.Camera, launchModeFrom(opened))
+        assertEquals(draft, draftIdFrom(opened))
+        // A draft continues as it was; the mode is only for an empty entry.
+        assertEquals(EditorLaunchMode.Default, launchModeFrom(opened))
         assertEquals(NewEntryBubbleNotifier.SHORTCUT_ID, posted.shortcutId)
     }
 
     @Test
-    fun `floating an entry publishes the shortcut the bubble belongs to`() {
-        notifier.float()
+    fun `an empty entry floats in the chosen mode`() {
+        notifier.float(draftId = null, launchMode = EditorLaunchMode.Camera)
 
-        val shortcut =
-            context
-                .getSystemService(ShortcutManager::class.java)
-                .dynamicShortcuts
-                .single { it.id == NewEntryBubbleNotifier.SHORTCUT_ID }
-        assertEquals(FloatNewEntryActivity::class.java.name, shortcut.intent?.component?.className)
+        val posted = assertNotNull(shadowOf(notifications).getNotification(NewEntryBubbleNotifier.NOTIFICATION_ID))
+        val opened = shadowOf(posted.bubbleMetadata!!.intent).savedIntent
+        assertNull(draftIdFrom(opened))
+        assertEquals(EditorLaunchMode.Camera, launchModeFrom(opened))
     }
 
     @Test
-    fun `leaving the floating entry removes the bubble`() {
-        notifier.float()
+    fun `the editor showing a floated draft is told to leave`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val told = async { notifier.floated.first() }
+            notifier.float(draft)
+            assertEquals(draft, told.await())
+        }
+
+    @Test
+    fun `closing the bubble removes it and its shortcut, so nothing is left in the launcher`() {
+        notifier.float(draft)
         notifier.dismiss()
 
-        assertEquals(null, shadowOf(notifications).getNotification(NewEntryBubbleNotifier.NOTIFICATION_ID))
+        assertNull(shadowOf(notifications).getNotification(NewEntryBubbleNotifier.NOTIFICATION_ID))
+        val shortcuts = context.getSystemService(ShortcutManager::class.java).dynamicShortcuts
+        assertTrue(shortcuts.none { it.id == NewEntryBubbleNotifier.SHORTCUT_ID })
     }
 
     @Test
-    fun `floating reports failure while notifications are off so the entry opens as a window`() {
+    fun `with notifications off the entry opens as a regular window instead`() {
         shadowOf(notifications).setNotificationsEnabled(false)
 
-        assertEquals(false, notifier.float())
-        assertEquals(null, shadowOf(notifications).getNotification(NewEntryBubbleNotifier.NOTIFICATION_ID))
+        assertTrue(notifier.float(draft))
+        assertNull(shadowOf(notifications).getNotification(NewEntryBubbleNotifier.NOTIFICATION_ID))
+        val started = assertNotNull(shadowOf(context).nextStartedActivity)
+        assertEquals(NewEntryBubbleActivity::class.java.name, started.component?.className)
+        assertEquals(draft, draftIdFrom(started))
     }
 
     @Test
-    fun `an intent without a known mode opens the usual way`() {
+    fun `an intent without a known mode or draft opens the usual way`() {
         assertEquals(EditorLaunchMode.Default, launchModeFrom(null))
         assertEquals(EditorLaunchMode.Default, launchModeFrom(Intent().putExtra(EXTRA_BUBBLE_LAUNCH_MODE, "Hologram")))
+        assertNull(draftIdFrom(Intent().putExtra(EXTRA_BUBBLE_DRAFT_ID, "not-a-draft")))
     }
 }
