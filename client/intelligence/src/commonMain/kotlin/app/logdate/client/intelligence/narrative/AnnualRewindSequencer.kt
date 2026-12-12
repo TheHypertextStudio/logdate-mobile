@@ -1,31 +1,31 @@
 package app.logdate.client.intelligence.narrative
 
+import app.logdate.shared.model.DatedExcerpt
+import app.logdate.shared.model.MediaGroupItem
 import app.logdate.shared.model.NarrativeOrigin
+import app.logdate.shared.model.PeriodBucket
 import app.logdate.shared.model.Rewind
 import app.logdate.shared.model.RewindContent
+import app.logdate.shared.model.TopListItem
+import app.logdate.shared.model.TopListKind
 import app.logdate.shared.model.YearNarrative
 import io.github.aakira.napier.Napier
+import kotlinx.datetime.Month
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * Builds the panel list for an annual "Year in Review" rewind.
- *
- * This is NOT a chronological replay of weekly highlights. Each panel is a different
- * ANGLE on the year as a whole — big stats, the year in one sentence, top themes,
- * the people who showed up most, how the emotional arc evolved, the defining moments.
- * Think Spotify Wrapped: "your top artists, your listening personality, your audio
- * aura", except each card is a facet of the user's actual life.
- *
- * The weekly rewinds are input only for cherry-picking a handful of representative
- * images and quotes — they're evidence, not the structure. The structure comes from
- * the [YearNarrative] the LLM produced.
+ * Composes an annual Rewind using the exact same [RewindContent] building blocks as any other
+ * Rewind period, selecting monthly buckets and chapter beats instead of creating an isolated engine.
  */
 class AnnualRewindSequencer {
     fun sequence(
         narrative: YearNarrative,
         weeklyRewinds: List<Rewind>,
         year: Int,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
     ): List<RewindContent> {
         Napier.d(
             "Sequencing annual rewind for $year (${narrative.origin}): " +
@@ -36,31 +36,43 @@ class AnnualRewindSequencer {
         val earliest = weeklyRewinds.firstOrNull()?.startDate ?: Instant.DISTANT_PAST
         val isLocal = narrative.origin == NarrativeOrigin.LOCAL_HEURISTIC
 
-        // 1. Year title — the overall narrative in one sweep. LLM-origin only; for
-        // local-origin Rewinds the prose is templated and feels canned, so we lead
-        // with the themes card instead.
+        val totalsTally = buildTotalsTally(weeklyRewinds)
+
         if (!isLocal) {
             panels.add(
                 RewindContent.NarrativeContext(
                     timestamp = earliest,
                     sourceId = Uuid.random(),
                     contextText = narrative.overallNarrative,
+                    dateRangeLabel = "$year",
+                    tally = totalsTally,
                 ),
             )
-        }
-
-        // 2. Year themes — what the year was ABOUT.
-        if (narrative.yearThemes.isNotEmpty()) {
+        } else if (narrative.yearThemes.isNotEmpty()) {
             panels.add(
                 RewindContent.NarrativeContext(
                     timestamp = earliest,
                     sourceId = Uuid.random(),
-                    contextText = narrative.yearThemes.joinToString(" · "),
+                    contextText = narrative.yearThemes.joinToString(", "),
+                    dateRangeLabel = "$year",
+                    tally = totalsTally,
                 ),
             )
         }
 
-        // 3. Emotional arc — how the year FELT, start to finish.
+        val monthlyBuckets = buildMonthlyBuckets(weeklyRewinds, timeZone)
+        if (monthlyBuckets.size >= 2) {
+            panels.add(
+                RewindContent.PeriodBreakdown(
+                    timestamp = earliest,
+                    sourceId = Uuid.random(),
+                    heading = "$year, month by month",
+                    subtitle = "Select any month to inspect what happened and read a line from that week.",
+                    buckets = monthlyBuckets,
+                ),
+            )
+        }
+
         if (narrative.emotionalArc.isNotBlank()) {
             panels.add(
                 RewindContent.Transition(
@@ -71,39 +83,35 @@ class AnnualRewindSequencer {
             )
         }
 
-        // 4. Chapter headlines — each chapter as a single defining-moment panel, not
-        // a replay of the chapter's weeks. The name and summary carry the weight.
-        narrative.chapters.forEach { chapter ->
+        narrative.chapters.take(MAX_CHAPTER_PANELS).forEach { chapter ->
             panels.add(
                 RewindContent.NarrativeContext(
-                    timestamp = Instant.DISTANT_PAST,
+                    timestamp = chapterTimestamp(chapter.keyWeekIndices, weeklyRewinds),
                     sourceId = Uuid.random(),
                     contextText = "${chapter.name}\n${chapter.summary}",
                     backgroundImage = pickChapterImage(chapter.keyWeekIndices, weeklyRewinds),
+                    dateRangeLabel = chapter.monthRange.takeIf { it.isNotBlank() },
+                    excerpts = pickChapterExcerpts(chapter.keyWeekIndices, weeklyRewinds, timeZone),
                 ),
             )
         }
 
-        // 5. People who defined the year.
-        val topPeople =
-            weeklyRewinds
-                .flatMap { it.metadata?.peopleHighlighted ?: emptyList() }
-                .groupBy { it }
-                .entries
-                .sortedByDescending { it.value.size }
-                .take(5)
-                .map { it.key }
+        buildPhotoDiptych(weeklyRewinds, timeZone, now)?.let { panels.add(it) }
+
+        buildFeaturedAudio(weeklyRewinds)?.let { panels.add(it) }
+
+        val topPeople = buildTopPeopleItems(weeklyRewinds)
         if (topPeople.isNotEmpty()) {
             panels.add(
-                RewindContent.NarrativeContext(
+                RewindContent.TopList(
                     timestamp = now,
                     sourceId = Uuid.random(),
-                    contextText = topPeople.joinToString(", "),
+                    kind = TopListKind.PEOPLE,
+                    items = topPeople,
                 ),
             )
         }
 
-        // 6. Best quote of the year — the single sharpest line across all weeks.
         val bestQuote =
             weeklyRewinds
                 .flatMap { it.metadata?.highlightedQuotes ?: emptyList() }
@@ -112,27 +120,25 @@ class AnnualRewindSequencer {
             panels.add(
                 RewindContent.TextNote(
                     timestamp = now,
-                    sourceId = Uuid.random(),
+                    sourceId = runCatching { Uuid.parse(bestQuote.sourceEntryId) }.getOrElse { Uuid.random() },
                     content = "\u201C${bestQuote.text}\u201D",
                 ),
             )
         }
 
-        // 7. Closing — the narrative's last sentence as a bookend. LLM-origin only:
-        // the local narrative's overallNarrative is one templated sentence and would
-        // repeat itself here.
         if (!isLocal) {
-            val closingSentences =
+            val closingSentence =
                 narrative.overallNarrative
                     .split(". ")
-                    .takeLast(1)
-                    .joinToString(". ")
-            if (closingSentences.isNotBlank() && closingSentences != narrative.overallNarrative) {
+                    .lastOrNull()
+                    ?.trim()
+                    .orEmpty()
+            if (closingSentence.isNotBlank() && closingSentence != narrative.overallNarrative.trim()) {
                 panels.add(
                     RewindContent.NarrativeContext(
                         timestamp = now,
                         sourceId = Uuid.random(),
-                        contextText = closingSentences,
+                        contextText = closingSentence,
                     ),
                 )
             }
@@ -142,11 +148,171 @@ class AnnualRewindSequencer {
         return panels
     }
 
-    /**
-     * Picks a single representative image from the chapter's key weeks to use as a
-     * background. Returns null when no image is available — the panel renders with a
-     * solid accent background instead.
-     */
+    private fun buildTotalsTally(weeklyRewinds: List<Rewind>): List<String> {
+        val entries = weeklyRewinds.sumOf { w -> w.content.count { it is RewindContent.TextNote } }
+        val photos = weeklyRewinds.sumOf { w -> w.content.count { it is RewindContent.Image || it is RewindContent.Video } }
+        val voice = weeklyRewinds.sumOf { w -> w.content.count { it is RewindContent.AudioNote } }
+        return buildList {
+            if (entries > 0) add("$entries entries")
+            if (photos > 0) add("$photos photos")
+            if (voice > 0) add("$voice voice memos")
+        }
+    }
+
+    private fun buildMonthlyBuckets(
+        weeklyRewinds: List<Rewind>,
+        timeZone: TimeZone,
+    ): List<PeriodBucket> {
+        val grouped =
+            weeklyRewinds.groupBy { rewind ->
+                rewind.startDate.toLocalDateTime(timeZone).month
+            }
+        return Month.entries.mapNotNull { month ->
+            val weeks = grouped[month] ?: return@mapNotNull null
+            val allContent = weeks.flatMap { it.content }
+            val textNotes = allContent.filterIsInstance<RewindContent.TextNote>()
+            val mediaCount = allContent.count { it is RewindContent.Image || it is RewindContent.Video }
+            val voiceCount = allContent.count { it is RewindContent.AudioNote }
+            val firstQuote =
+                weeks.firstNotNullOfOrNull {
+                    it.metadata
+                        ?.highlightedQuotes
+                        ?.firstOrNull()
+                        ?.text
+                }
+            val leadWeek = weeks.maxByOrNull { it.content.size } ?: weeks.first()
+            val summary =
+                weeks
+                    .flatMap { it.content.filterIsInstance<RewindContent.NarrativeContext>() }
+                    .firstOrNull { it.contextText.isNotBlank() }
+                    ?.contextText
+                    ?: leadWeek.title
+            PeriodBucket(
+                shortLabel = monthShortName(month),
+                label = monthDisplayName(month),
+                title = leadWeek.title,
+                summary =
+                    summary
+                        .lines()
+                        .lastOrNull()
+                        ?.take(220)
+                        .orEmpty(),
+                quote = firstQuote,
+                entryCount = textNotes.size.coerceAtLeast(weeks.size),
+                photoCount = mediaCount,
+                audioCount = voiceCount,
+                colorSeed = month.ordinal,
+            )
+        }
+    }
+
+    private fun chapterTimestamp(
+        keyWeekIndices: List<Int>,
+        weeklyRewinds: List<Rewind>,
+    ): Instant =
+        keyWeekIndices
+            .asSequence()
+            .mapNotNull { weeklyRewinds.getOrNull(it)?.startDate }
+            .firstOrNull()
+            ?: Instant.DISTANT_PAST
+
+    private fun pickChapterExcerpts(
+        keyWeekIndices: List<Int>,
+        weeklyRewinds: List<Rewind>,
+        timeZone: TimeZone,
+    ): List<DatedExcerpt> {
+        val weeks = keyWeekIndices.mapNotNull { weeklyRewinds.getOrNull(it) }
+        val textExcerpts =
+            weeks
+                .flatMap { week ->
+                    val location = week.metadata?.locationSummary?.primaryLocation
+                    week.content.filterIsInstance<RewindContent.TextNote>().map { note ->
+                        val local = note.timestamp.toLocalDateTime(timeZone)
+                        DatedExcerpt(
+                            dateLabel = "${monthDisplayName(local.month).uppercase()} ${local.day}",
+                            placeLabel = location,
+                            text = note.content.trim().take(200),
+                        )
+                    }
+                }.filter { it.text.isNotBlank() }
+                .take(2)
+        if (textExcerpts.isNotEmpty()) return textExcerpts
+
+        return weeks
+            .mapNotNull { week ->
+                val quote = week.metadata?.highlightedQuotes?.firstOrNull() ?: return@mapNotNull null
+                val local = week.startDate.toLocalDateTime(timeZone)
+                DatedExcerpt(
+                    dateLabel = "${monthDisplayName(local.month).uppercase()} ${local.day}",
+                    placeLabel = week.metadata?.locationSummary?.primaryLocation,
+                    text = quote.text,
+                )
+            }.take(2)
+    }
+
+    private fun buildPhotoDiptych(
+        weeklyRewinds: List<Rewind>,
+        timeZone: TimeZone,
+        timestamp: Instant,
+    ): RewindContent.MediaGroup? {
+        val distinctWeekPhotos =
+            weeklyRewinds.mapNotNull { week ->
+                val img =
+                    week.content.filterIsInstance<RewindContent.Image>().maxByOrNull { it.significanceScore ?: 0f }
+                        ?: return@mapNotNull null
+                val local = img.timestamp.toLocalDateTime(timeZone)
+                MediaGroupItem(
+                    sourceId = img.sourceId,
+                    uri = img.uri,
+                    dateLabel = "${monthDisplayName(local.month)} ${local.day}",
+                    placeLabel = week.metadata?.locationSummary?.primaryLocation,
+                    title = week.title,
+                    quote =
+                        img.caption ?: week.metadata
+                            ?.highlightedQuotes
+                            ?.firstOrNull()
+                            ?.text,
+                )
+            }
+        if (distinctWeekPhotos.size < 2) return null
+        val pair = listOf(distinctWeekPhotos.first(), distinctWeekPhotos.last())
+        return RewindContent.MediaGroup(
+            timestamp = timestamp,
+            sourceId = Uuid.random(),
+            items = pair,
+        )
+    }
+
+    private fun buildFeaturedAudio(weeklyRewinds: List<Rewind>): RewindContent.AudioNote? =
+        weeklyRewinds
+            .asSequence()
+            .flatMap { it.content.asSequence() }
+            .filterIsInstance<RewindContent.AudioNote>()
+            .sortedByDescending { if (!it.transcriptionText.isNullOrBlank()) 1 else 0 }
+            .firstOrNull()
+
+    private fun buildTopPeopleItems(weeklyRewinds: List<Rewind>): List<TopListItem> {
+        val appearancesByPerson = linkedMapOf<String, MutableList<Rewind>>()
+        weeklyRewinds.forEach { week ->
+            week.metadata?.peopleHighlighted?.forEach { person ->
+                appearancesByPerson.getOrPut(person) { mutableListOf() }.add(week)
+            }
+        }
+        return appearancesByPerson.entries
+            .sortedByDescending { it.value.size }
+            .take(5)
+            .map { (name, weeks) ->
+                val sampleWeek = weeks.firstOrNull()
+                val place = sampleWeek?.metadata?.locationSummary?.primaryLocation
+                TopListItem(
+                    label = name,
+                    subtitle = "${weeks.size} ${if (weeks.size == 1) "week" else "weeks"}",
+                    count = weeks.size,
+                    detail = sampleWeek?.title?.let { title -> if (place != null) "$title ($place)" else title },
+                )
+            }
+    }
+
     private fun pickChapterImage(
         keyWeekIndices: List<Int>,
         weeklyRewinds: List<Rewind>,
@@ -158,4 +324,26 @@ class AnnualRewindSequencer {
             .filterIsInstance<RewindContent.Image>()
             .firstOrNull()
             ?.uri
+
+    private fun monthDisplayName(month: Month): String =
+        when (month) {
+            Month.JANUARY -> "January"
+            Month.FEBRUARY -> "February"
+            Month.MARCH -> "March"
+            Month.APRIL -> "April"
+            Month.MAY -> "May"
+            Month.JUNE -> "June"
+            Month.JULY -> "July"
+            Month.AUGUST -> "August"
+            Month.SEPTEMBER -> "September"
+            Month.OCTOBER -> "October"
+            Month.NOVEMBER -> "November"
+            Month.DECEMBER -> "December"
+        }
+
+    private fun monthShortName(month: Month): String = monthDisplayName(month).take(1)
+
+    private companion object {
+        private const val MAX_CHAPTER_PANELS = 4
+    }
 }

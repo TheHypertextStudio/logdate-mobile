@@ -8,11 +8,14 @@ import app.logdate.feature.rewind.ui.HighlightedQuoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.ImageNoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.ImageRewindPanelUiState
 import app.logdate.feature.rewind.ui.LocationMapRewindPanelUiState
+import app.logdate.feature.rewind.ui.MediaGroupRewindPanelUiState
 import app.logdate.feature.rewind.ui.NarrativeContextRewindPanelUiState
+import app.logdate.feature.rewind.ui.PeriodBreakdownRewindPanelUiState
 import app.logdate.feature.rewind.ui.ReflectionPromptRewindPanelUiState
 import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.feature.rewind.ui.SubtitledRewindPanelUiState
 import app.logdate.feature.rewind.ui.TextNoteRewindPanelUiState
+import app.logdate.feature.rewind.ui.TopListRewindPanelUiState
 import app.logdate.feature.rewind.ui.TransitionRewindPanelUiState
 
 /**
@@ -194,5 +197,32 @@ suspend fun RewindPanelUiState.toShareContent(): RewindShareContent? =
                 visual = RewindShareVisual.ExistingMedia(uri),
                 dateFormatted = date,
             )
+        }
+
+        is PeriodBreakdownRewindPanelUiState -> {
+            val lead = buckets.maxByOrNull { it.entryCount + it.photoCount }
+            val text =
+                if (lead != null) {
+                    "$heading — ${lead.label}: ${lead.summary}"
+                } else {
+                    heading
+                }
+            RewindShareContent(text = text, visual = RewindShareVisual.Quote(text = text, accentSeed = sourceId.hashCode()))
+        }
+
+        is MediaGroupRewindPanelUiState -> {
+            val lead = items.firstOrNull()
+            RewindShareContent(
+                text = caption ?: lead?.quote ?: lead?.placeLabel ?: "",
+                visual = lead?.let { RewindShareVisual.ExistingMedia(it.uri) } ?: RewindShareVisual.None,
+                dateFormatted = lead?.dateLabel,
+            )
+        }
+
+        is TopListRewindPanelUiState -> {
+            val text = items.joinToString("\n") { item -> listOfNotNull(item.label, item.subtitle, item.detail).joinToString(" — ") }
+            text.takeIf { it.isNotBlank() }?.let {
+                RewindShareContent(text = it, visual = RewindShareVisual.Quote(text = it, accentSeed = sourceId.hashCode()))
+            }
         }
     }

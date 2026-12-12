@@ -3,6 +3,7 @@
 package app.logdate.feature.rewind.ui.detail
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -37,6 +38,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -44,6 +50,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.ReflectionPromptRewindPanelUiState
 import app.logdate.feature.rewind.ui.RewindPanelUiState
+import app.logdate.shared.model.RewindSurfaceTone
 import app.logdate.ui.platform.PlatformPredictiveBackHandler
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.workspace.LocalWorkspacePlaybackInsets
@@ -113,6 +120,11 @@ fun RewindStoryView(
     externalPause: Boolean = false,
     autoAdvanceDelayMs: Long = 5000L,
     accentColor: Color = Color.White,
+    requestedPanelIndex: Int? = null,
+    requestedPanelNonce: Int = 0,
+    onCurrentIndexChange: ((Int) -> Unit)? = null,
+    onOpenChapters: (() -> Unit)? = null,
+    onInspectPanel: ((panel: RewindPanelUiState) -> Unit)? = null,
     onComplete: (() -> Unit)? = null,
     onSharePanel: ((panel: RewindPanelUiState) -> Unit)? = null,
     onShareRewindStats: (() -> Unit)? = null,
@@ -128,14 +140,41 @@ fun RewindStoryView(
 
     var currentPanelIndex by androidx.compose.runtime.saveable
         .rememberSaveable { mutableIntStateOf(0) }
+    val safePanelIndex = currentPanelIndex.coerceIn(0, panels.lastIndex)
+    if (safePanelIndex != currentPanelIndex) {
+        currentPanelIndex = safePanelIndex
+    }
     var isPaused by remember { mutableStateOf(false) }
     var actionMenuOpen by remember { mutableStateOf(false) }
+    var isChromeIdle by remember { mutableStateOf(false) }
+    var interactionTick by remember { mutableIntStateOf(0) }
     // Tracks navigation direction for animation: true = forward, false = backward
     var navigatingForward by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     var chromeHeight by remember { mutableStateOf(0.dp) }
     val reduceMotion by rememberSystemReduceMotion()
+
+    LaunchedEffect(safePanelIndex) {
+        onCurrentIndexChange?.invoke(safePanelIndex)
+    }
+
+    LaunchedEffect(requestedPanelNonce) {
+        val target = requestedPanelIndex
+        if (requestedPanelNonce > 0 && target != null && target in panels.indices) {
+            navigatingForward = target >= currentPanelIndex
+            currentPanelIndex = target
+            interactionTick++
+        }
+    }
+
+    LaunchedEffect(interactionTick, isPaused, actionMenuOpen, externalPause) {
+        isChromeIdle = false
+        if (!isPaused && !actionMenuOpen && !externalPause) {
+            delay(2800)
+            isChromeIdle = true
+        }
+    }
 
     // Predictive back drives this screen's dismissal: [dismissProgress] tracks the live
     // gesture (0f = fully open, 1f = fully dismissed) and only the story panel itself
@@ -274,7 +313,7 @@ fun RewindStoryView(
     @Composable
     fun StoryPanel(modifier: Modifier = Modifier) {
         AnimatedContent(
-            targetState = currentPanelIndex,
+            targetState = safePanelIndex,
             transitionSpec = {
                 if (reduceMotion) {
                     fadeIn(tween(150)).togetherWith(fadeOut(tween(150)))
@@ -301,7 +340,7 @@ fun RewindStoryView(
                         alpha = 1f - eased * DISMISS_CARD_MAX_FADE
                     },
         ) { panelIndex ->
-            content(panels[panelIndex])
+            panels.getOrNull(panelIndex)?.let { content(it) }
         }
     }
 
@@ -315,6 +354,7 @@ fun RewindStoryView(
                 modifier.pointerInput(Unit) {
                     detectTapGestures(
                         onPress = {
+                            interactionTick++
                             isPaused = true
                             try {
                                 awaitRelease()
@@ -323,6 +363,7 @@ fun RewindStoryView(
                             }
                         },
                         onTap = { offset ->
+                            interactionTick++
                             if (offset.x < size.width / 2) {
                                 goToPreviousPanel()
                             } else {
@@ -335,6 +376,16 @@ fun RewindStoryView(
         )
     }
 
+    val stageBackgroundColor by animateColorAsState(
+        targetValue =
+            if (panels[safePanelIndex].surfaceTone == RewindSurfaceTone.PAPER) {
+                Color(0xFFFFF3E6)
+            } else {
+                Color(0xFF1C1118)
+            },
+        animationSpec = tween(durationMillis = if (reduceMotion) 120 else 420),
+    )
+
     Box(
         modifier =
             modifier
@@ -342,7 +393,55 @@ fun RewindStoryView(
                 .graphicsLayer {
                     // Keep the scene backing fixed while its content carries dismiss motion.
                     alpha = 1f - easeDismiss(dismissProgress.value)
-                }.background(Color.Black)
+                }.background(stageBackgroundColor)
+                .onPreviewKeyEvent { keyEvent ->
+                    if (keyEvent.type != KeyEventType.KeyDown || externalPause) {
+                        false
+                    } else {
+                        interactionTick++
+                        when (keyEvent.key) {
+                            Key.DirectionRight -> {
+                                goToNextPanel()
+                                true
+                            }
+
+                            Key.DirectionLeft -> {
+                                goToPreviousPanel()
+                                true
+                            }
+
+                            Key.Spacebar -> {
+                                isPaused = !isPaused
+                                true
+                            }
+
+                            Key.G -> {
+                                onOpenChapters?.invoke()
+                                onOpenChapters != null
+                            }
+
+                            Key.Enter -> {
+                                val panel = panels[safePanelIndex]
+                                if (onInspectPanel != null && panel.inspectableSourceId != null) {
+                                    isPaused = true
+                                    onInspectPanel(panel)
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+
+                            Key.Escape -> {
+                                onExit()
+                                true
+                            }
+
+                            else -> {
+                                false
+                            }
+                        }
+                    }
+                }
                 // Swipe gesture with accumulated drag distance
                 .pointerInput(Unit) {
                     var accumulatedDrag = 0f
@@ -396,14 +495,23 @@ fun RewindStoryView(
             },
             controls = {
                 RewindStoryChrome(
-                    activePanel = panels[currentPanelIndex],
+                    activePanel = panels[safePanelIndex],
                     totalPanels = panels.size,
-                    currentPanelIndex = currentPanelIndex,
+                    currentPanelIndex = safePanelIndex,
                     currentPanelProgress = autoAdvanceProgress,
                     accentColor = accentColor,
-                    onPause = { isPaused = true },
+                    onPause = {
+                        interactionTick++
+                        isPaused = true
+                    },
                     onExit = onExit,
-                    onMenuPauseChange = { actionMenuOpen = it },
+                    onMenuPauseChange = {
+                        interactionTick++
+                        actionMenuOpen = it
+                    },
+                    isIdle = isChromeIdle,
+                    onOpenChapters = onOpenChapters,
+                    onInspectPanel = onInspectPanel,
                     onSharePanel = onSharePanel,
                     onShareRewindStats = onShareRewindStats,
                     onReplyToPrompt = onReplyToPrompt,

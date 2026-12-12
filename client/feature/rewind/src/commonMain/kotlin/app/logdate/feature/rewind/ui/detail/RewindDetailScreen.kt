@@ -3,26 +3,32 @@
 package app.logdate.feature.rewind.ui.detail
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.domain.rewind.RewindParams
@@ -49,6 +55,8 @@ import logdate.client.feature.rewind.generated.resources.delete_rewind_dialog_ti
 import logdate.client.feature.rewind.generated.resources.rewind_detail_close
 import logdate.client.feature.rewind.generated.resources.rewind_detail_load_failed
 import logdate.client.feature.rewind.generated.resources.rewind_detail_not_found
+import logdate.client.feature.rewind.generated.resources.rewind_hidden_snackbar
+import logdate.client.feature.rewind.generated.resources.rewind_undo
 import logdate.client.feature.rewind.generated.resources.share_rewind_chooser_title
 import logdate.client.feature.rewind.generated.resources.share_rewind_panel_caption
 import logdate.client.feature.rewind.generated.resources.share_rewind_panel_text_template
@@ -113,6 +121,7 @@ fun RewindDetailScreen(
     val deletePromptVisible by viewModel.deletePromptVisible.collectAsStateWithLifecycle()
     val isFirstView by viewModel.isFirstView.collectAsStateWithLifecycle()
     val audioPlaybackState by viewModel.audioPlaybackState.collectAsStateWithLifecycle()
+    val lastHiddenSourceId by viewModel.lastHiddenSourceId.collectAsStateWithLifecycle()
 
     val onSharePanel: (RewindPanelUiState) -> Unit = { panel ->
         coroutineScope.launch {
@@ -169,9 +178,15 @@ fun RewindDetailScreen(
         audioPlaybackState = audioPlaybackState,
         onToggleAudioPlayback = viewModel::toggleAudioPlayback,
         onRetry = viewModel::retry,
+        onHideSource = viewModel::hideContent,
+        undoHideVisible = lastHiddenSourceId != null,
+        onUndoHide = viewModel::undoLastHide,
+        initialClosingNote = currentRewind?.closingNote.orEmpty(),
+        onSaveClosingNote = viewModel::saveClosingNote,
     )
 
-    (replySheetState as? ReflectionReplySheetState.Open)?.let { openSheet ->
+    val openSheet = replySheetState as? ReflectionReplySheetState.Open
+    if (openSheet != null) {
         ReflectionPromptReplySheet(
             state = openSheet,
             onSave = viewModel::onReplySubmitted,
@@ -240,9 +255,19 @@ fun RewindDetailScreenContent(
     audioPlaybackState: AudioPanelPlaybackUiState = AudioPanelPlaybackUiState(),
     onToggleAudioPlayback: (Uuid, String) -> Unit = { _, _ -> },
     onRetry: () -> Unit = {},
+    onHideSource: ((Uuid) -> Unit)? = null,
+    undoHideVisible: Boolean = false,
+    onUndoHide: (() -> Unit)? = null,
+    initialClosingNote: String = "",
+    onSaveClosingNote: ((String) -> Unit)? = null,
 ) {
     var showPostViewingSheet by rememberSaveable { mutableStateOf(false) }
     var restartKey by rememberSaveable { mutableStateOf(0) }
+    var chaptersOpen by rememberSaveable { mutableStateOf(false) }
+    var inspectedPanel by remember { mutableStateOf<RewindPanelUiState?>(null) }
+    var currentIndex by rememberSaveable { mutableIntStateOf(0) }
+    var jumpTargetIndex by remember { mutableStateOf<Int?>(null) }
+    var jumpNonce by remember { mutableIntStateOf(0) }
 
     ContentSwap(targetState = uiState, contentKey = { it::class }) { currentState ->
         when (currentState) {
@@ -251,28 +276,80 @@ fun RewindDetailScreenContent(
             }
 
             is RewindDetailUiState.Success -> {
-                RewindStoryView(
-                    panels = currentState.panels,
-                    onExit = onExitRewind,
-                    modifier = modifier.fillMaxSize(),
-                    isFirstView = isFirstView,
-                    onFirstViewConsumed = onFirstViewConsumed,
-                    restartKey = restartKey,
-                    externalPause = externalPause || showPostViewingSheet,
-                    accentColor = accentColor,
-                    onComplete = { showPostViewingSheet = true },
-                    onSharePanel = onSharePanel,
-                    onShareRewindStats = onShareRewindStats,
-                    onReplyToPrompt = onReplyToPrompt,
-                    onDeleteRewind = onDeleteRewind,
-                    content = { panel ->
-                        RewindStoryContent(
-                            panel = panel,
-                            audioPlaybackState = audioPlaybackState,
-                            onToggleAudioPlayback = onToggleAudioPlayback,
+                Box(modifier = modifier.fillMaxSize()) {
+                    RewindStoryView(
+                        panels = currentState.panels,
+                        onExit = onExitRewind,
+                        modifier = Modifier.fillMaxSize(),
+                        isFirstView = isFirstView,
+                        onFirstViewConsumed = onFirstViewConsumed,
+                        restartKey = restartKey,
+                        externalPause = externalPause || showPostViewingSheet || chaptersOpen || inspectedPanel != null,
+                        accentColor = accentColor,
+                        requestedPanelIndex = jumpTargetIndex,
+                        requestedPanelNonce = jumpNonce,
+                        onCurrentIndexChange = { currentIndex = it },
+                        onOpenChapters = { chaptersOpen = true },
+                        onInspectPanel = if (onHideSource != null) { panel -> inspectedPanel = panel } else null,
+                        onComplete = { showPostViewingSheet = true },
+                        onSharePanel = onSharePanel,
+                        onShareRewindStats = onShareRewindStats,
+                        onReplyToPrompt = onReplyToPrompt,
+                        onDeleteRewind = onDeleteRewind,
+                        content = { panel ->
+                            RewindStoryContent(
+                                panel = panel,
+                                audioPlaybackState = audioPlaybackState,
+                                onToggleAudioPlayback = onToggleAudioPlayback,
+                            )
+                        },
+                    )
+                    if (chaptersOpen) {
+                        RewindChaptersOverlay(
+                            panels = currentState.panels,
+                            currentIndex = currentIndex,
+                            onSelectPanel = { target ->
+                                jumpTargetIndex = target
+                                jumpNonce++
+                                chaptersOpen = false
+                            },
+                            onDismiss = { chaptersOpen = false },
                         )
-                    },
-                )
+                    }
+                    if (undoHideVisible && onUndoHide != null) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color(0xFF2B1A24),
+                            shadowElevation = 8.dp,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(Res.string.rewind_hidden_snackbar),
+                                    color = Color(0xFFFFF3E6),
+                                )
+                                TextButton(onClick = onUndoHide) {
+                                    Text(
+                                        text = stringResource(Res.string.rewind_undo),
+                                        color = Color(0xFFF1C4A3),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                val activeInspect = inspectedPanel
+                if (activeInspect != null && onHideSource != null) {
+                    RewindMemoryInspectSheet(
+                        panel = activeInspect,
+                        onHideSource = onHideSource,
+                        onDismiss = { inspectedPanel = null },
+                    )
+                }
             }
 
             is RewindDetailUiState.Error -> {
@@ -308,6 +385,8 @@ fun RewindDetailScreenContent(
                 showPostViewingSheet = false
                 onExitRewind()
             },
+            initialClosingNote = initialClosingNote,
+            onSaveClosingNote = onSaveClosingNote,
         )
     }
 }

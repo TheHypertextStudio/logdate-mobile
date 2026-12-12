@@ -1,0 +1,370 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.logdate.feature.rewind.ui.detail
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.logdate.shared.model.MediaGroupItem
+import app.logdate.shared.model.PeriodBucket
+import app.logdate.shared.model.TopListItem
+import app.logdate.shared.model.TopListKind
+import coil3.compose.AsyncImage
+
+private val PaperBackground = Color(0xFFFFF3E6)
+private val StationeryPrint = Color(0xFFF9F1E5)
+private val PlumInk = Color(0xFF49303F)
+private val MutedPlumInk = Color(0xFF765667)
+private val TerracottaAccent = Color(0xFFA85F4E)
+private val DarkroomBackground = Color(0xFF1C1118)
+private val CreamInk = Color(0xFFFFF3E6)
+
+private val SpectrumPalette =
+    listOf(
+        Color(0xFF4F6375),
+        Color(0xFF5C6E7E),
+        Color(0xFF6F7D6E),
+        Color(0xFF8B926E),
+        Color(0xFFA89166),
+        Color(0xFFC28E64),
+        Color(0xFFD77C4E),
+        Color(0xFFDF8A5A),
+        Color(0xFFB55D47),
+        Color(0xFF8C4A43),
+        Color(0xFF604656),
+        Color(0xFF443548),
+    )
+
+/**
+ * Interactive warm-paper panel comparing ordered sub-periods (months of a year or days of a week).
+ */
+@Composable
+internal fun PeriodBreakdownPanel(
+    heading: String,
+    subtitle: String?,
+    buckets: List<PeriodBucket>,
+    modifier: Modifier = Modifier,
+) {
+    if (buckets.isEmpty()) return
+    var selectedIndex by rememberSaveable(heading) { mutableIntStateOf(0) }
+    val safeIndex = selectedIndex.coerceIn(0, buckets.lastIndex)
+    val selected = buckets[safeIndex]
+    val maxVolume = buckets.maxOf { (it.entryCount + it.photoCount).coerceAtLeast(1) }.toFloat()
+
+    Column(
+        verticalArrangement = Arrangement.Center,
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(PaperBackground)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 72.dp),
+    ) {
+        Column(modifier = Modifier.widthIn(max = 820.dp).align(Alignment.CenterHorizontally)) {
+            Text(
+                text = heading,
+                style = MaterialTheme.typography.headlineLarge,
+                color = PlumInk,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MutedPlumInk,
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier.fillMaxWidth().height(152.dp),
+            ) {
+                buckets.forEachIndexed { index, bucket ->
+                    val isSelected = index == safeIndex
+                    val fraction = ((bucket.entryCount + bucket.photoCount).coerceAtLeast(1) / maxVolume).coerceIn(0.28f, 1f)
+                    val color = SpectrumPalette[bucket.colorSeed.mod(SpectrumPalette.size)]
+                    Box(
+                        contentAlignment = Alignment.BottomCenter,
+                        modifier =
+                            Modifier
+                                .weight(if (isSelected) 2.1f else 1f)
+                                .fillMaxHeight(fraction)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(color.copy(alpha = if (isSelected) 1f else 0.78f))
+                                .clickable { selectedIndex = index }
+                                .padding(bottom = 8.dp),
+                    ) {
+                        Text(
+                            text = bucket.shortLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = CreamInk,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+            HorizontalDivider(color = PlumInk.copy(alpha = 0.16f))
+            Spacer(Modifier.height(16.dp))
+            Column(modifier = Modifier.animateContentSize()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = selected.label,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = PlumInk,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (selected.title.isNotBlank()) {
+                        Text(
+                            text = selected.title,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = TerracottaAccent,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    if (selected.entryCount > 0) {
+                        Text("${selected.entryCount} entries", style = MaterialTheme.typography.labelMedium, color = MutedPlumInk)
+                    }
+                    if (selected.photoCount > 0) {
+                        Text("${selected.photoCount} photos", style = MaterialTheme.typography.labelMedium, color = MutedPlumInk)
+                    }
+                    if (selected.audioCount > 0) {
+                        Text("${selected.audioCount} voice memos", style = MaterialTheme.typography.labelMedium, color = MutedPlumInk)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = selected.summary,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = PlumInk.copy(alpha = 0.9f),
+                )
+                selected.quote?.takeIf { it.isNotBlank() }?.let { quote ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "\u201C$quote\u201D",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontStyle = FontStyle.Italic,
+                        color = MutedPlumInk,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Paired photographic print cards rendered edge-to-edge on darkroom surfaces.
+ */
+@Composable
+internal fun MediaGroupPanel(
+    caption: String?,
+    items: List<MediaGroupItem>,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(DarkroomBackground)
+                .padding(horizontal = 24.dp, vertical = 72.dp),
+    ) {
+        val wide = maxWidth >= 600.dp
+        Column(
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        ) {
+            if (wide) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth(),
+                ) {
+                    items.forEach { item ->
+                        PrintCard(item = item, modifier = Modifier.weight(1f))
+                    }
+                }
+            } else {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                ) {
+                    items.forEach { item ->
+                        PrintCard(item = item, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+            if (!caption.isNullOrBlank()) {
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    text = caption,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = CreamInk.copy(alpha = 0.86f),
+                    modifier = Modifier.widthIn(max = 680.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrintCard(
+    item: MediaGroupItem,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(3.dp),
+        color = StationeryPrint,
+        shadowElevation = 8.dp,
+        modifier = modifier,
+    ) {
+        Column(modifier = Modifier.padding(10.dp)) {
+            AsyncImage(
+                model = item.uri,
+                contentDescription = item.placeLabel ?: item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(2.dp)),
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = item.placeLabel ?: item.title.orEmpty(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = PlumInk,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = item.dateLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MutedPlumInk,
+                )
+            }
+            item.quote?.takeIf { it.isNotBlank() }?.let { quote ->
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = quote,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PlumInk.copy(alpha = 0.86f),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Clean hairline-divided ranked list on warm paper (`#FFF3E6`).
+ */
+@Composable
+internal fun TopListPanel(
+    kind: TopListKind,
+    items: List<TopListItem>,
+    modifier: Modifier = Modifier,
+) {
+    val heading =
+        when (kind) {
+            TopListKind.PEOPLE -> "The people who showed up"
+            TopListKind.PLACES -> "Places you returned to"
+            TopListKind.QUOTES -> "Lines worth keeping"
+        }
+    Column(
+        verticalArrangement = Arrangement.Center,
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(PaperBackground)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 72.dp),
+    ) {
+        Column(modifier = Modifier.widthIn(max = 720.dp).align(Alignment.CenterHorizontally).fillMaxWidth()) {
+            Text(
+                text = heading,
+                style = MaterialTheme.typography.headlineLarge,
+                color = PlumInk,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(20.dp))
+            HorizontalDivider(color = PlumInk.copy(alpha = 0.14f))
+            items.forEach { item ->
+                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = item.label,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = PlumInk,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        val countLabel = item.subtitle ?: item.count?.toString()
+                        if (!countLabel.isNullOrBlank()) {
+                            Text(
+                                text = countLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TerracottaAccent,
+                                modifier = Modifier.alpha(0.95f),
+                            )
+                        }
+                    }
+                    item.detail?.takeIf { it.isNotBlank() }?.let { detail ->
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = detail,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MutedPlumInk,
+                        )
+                    }
+                }
+                HorizontalDivider(color = PlumInk.copy(alpha = 0.14f))
+            }
+        }
+    }
+}

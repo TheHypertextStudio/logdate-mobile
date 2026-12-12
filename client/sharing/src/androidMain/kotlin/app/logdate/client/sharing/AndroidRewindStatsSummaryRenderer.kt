@@ -2,10 +2,13 @@ package app.logdate.client.sharing
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
+import android.net.Uri
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -52,6 +55,9 @@ class AndroidRewindStatsSummaryRenderer(
     }
 
     private fun drawCard(summary: RewindStatsSummary): Bitmap {
+        if (summary.photoUris.isNotEmpty() || summary.annualEdition || !summary.closingNote.isNullOrBlank()) {
+            return drawContactSheetCard(summary)
+        }
         val hue = accentHue(summary.accentSeed)
         val backgroundColor = ColorUtils.HSLToColor(floatArrayOf(hue, BG_SATURATION, BG_LIGHTNESS))
         val textColor = textColorOn(backgroundColor)
@@ -97,6 +103,134 @@ class AndroidRewindStatsSummaryRenderer(
         }
 
         return bitmap
+    }
+
+    private fun drawContactSheetCard(summary: RewindStatsSummary): Bitmap {
+        val bitmap = createBitmap(CARD_WIDTH, CARD_HEIGHT)
+        val canvas = Canvas(bitmap).apply { drawColor(SHEET_CREAM) }
+        if (summary.annualEdition) drawYearSpine(canvas)
+
+        val left = if (summary.annualEdition) SHEET_ANNUAL_LEFT else HORIZONTAL_PADDING
+        val width = (CARD_WIDTH - left - HORIZONTAL_PADDING).toInt()
+        var cursor = drawSheetHeader(canvas, summary, left, width)
+        cursor = drawPhotoGrid(canvas, summary.photoUris.take(SHEET_MAX_PHOTOS), left, cursor, width)
+        summary.closingNote?.takeIf { it.isNotBlank() }?.let { note ->
+            drawClosingNote(canvas, note, left, cursor, width)
+        }
+        val footerPaint =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = SHEET_MUTED
+                textSize = 24f
+                typeface = SECONDARY_TYPEFACE
+            }
+        canvas.drawText("logdate.app", left, CARD_HEIGHT - 96f, footerPaint)
+        return bitmap
+    }
+
+    private fun drawYearSpine(canvas: Canvas) {
+        val bandHeight = CARD_HEIGHT / SPINE_COLORS.size.toFloat()
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        SPINE_COLORS.forEachIndexed { index, hex ->
+            paint.color = Color.parseColor(hex)
+            canvas.drawRect(0f, index * bandHeight, 64f, (index + 1) * bandHeight + 1f, paint)
+        }
+    }
+
+    private fun drawSheetHeader(
+        canvas: Canvas,
+        summary: RewindStatsSummary,
+        left: Float,
+        width: Int,
+    ): Float {
+        val subtitle = buildLayout(summary.subtitle, SHEET_ACCENT, 28f, width, SECONDARY_TYPEFACE, 1)
+        val title = buildLayout(summary.title, SHEET_INK, 62f, width, Typeface.create(Typeface.SERIF, Typeface.BOLD), 2)
+        var cursor = 116f
+        canvas.drawAt(left, cursor) { subtitle.draw(this) }
+        cursor += subtitle.height + 16f
+        canvas.drawAt(left, cursor) { title.draw(this) }
+        cursor += title.height + 24f
+        if (summary.counters.isNotEmpty()) {
+            val line = summary.counters.joinToString("    ") { "${it.count} ${it.label}" }
+            val counters = buildLayout(line, SHEET_MUTED, 26f, width, SECONDARY_TYPEFACE, 2)
+            canvas.drawAt(left, cursor) { counters.draw(this) }
+            cursor += counters.height + 42f
+        }
+        return cursor
+    }
+
+    private fun drawPhotoGrid(
+        canvas: Canvas,
+        uris: List<String>,
+        left: Float,
+        top: Float,
+        width: Int,
+    ): Float {
+        if (uris.isEmpty()) return top
+        val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SHEET_PRINT }
+        val missingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SHEET_MISSING }
+        val gap = 36f
+        val cardW = (width - gap) / 2
+        val cardH = 310f
+        uris.forEachIndexed { index, uri ->
+            val px = left + (index % 2) * (cardW + gap)
+            val py = top + (index / 2) * (cardH + 34f)
+            canvas.drawRect(px, py, px + cardW, py + cardH, framePaint)
+            val dest = Rect((px + 14f).toInt(), (py + 14f).toInt(), (px + cardW - 14f).toInt(), (py + cardH - 40f).toInt())
+            val decoded = decodeBitmap(uri)
+            if (decoded != null) {
+                drawCenterCropped(canvas, decoded, dest)
+                decoded.recycle()
+            } else {
+                canvas.drawRect(dest, missingPaint)
+            }
+        }
+        val rows = (uris.size + 1) / 2
+        return top + rows * (cardH + 34f) + 32f
+    }
+
+    private fun drawClosingNote(
+        canvas: Canvas,
+        note: String,
+        left: Float,
+        top: Float,
+        width: Int,
+    ) {
+        val quote =
+            buildLayout("\u201C$note\u201D", SHEET_INK, 34f, width, Typeface.create(Typeface.SERIF, Typeface.ITALIC), 3)
+        canvas.drawAt(left, top.coerceAtMost(CARD_HEIGHT - 220f)) { quote.draw(this) }
+    }
+
+    private fun decodeBitmap(uriString: String): Bitmap? =
+        runCatching {
+            val uri = Uri.parse(uriString)
+            if (uri.scheme == null || uri.scheme == "file") {
+                val path = uri.path ?: uriString
+                BitmapFactory.decodeFile(path)
+            } else {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream)
+                }
+            }
+        }.getOrNull()
+
+    private fun drawCenterCropped(
+        canvas: Canvas,
+        bitmap: Bitmap,
+        dest: Rect,
+    ) {
+        val targetRatio = dest.width().toFloat() / dest.height().coerceAtLeast(1)
+        val srcRatio = bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1)
+        val src =
+            if (srcRatio > targetRatio) {
+                val sw = (bitmap.height * targetRatio).toInt()
+                val left = ((bitmap.width - sw) / 2).coerceAtLeast(0)
+                Rect(left, 0, left + sw, bitmap.height)
+            } else {
+                val sh = (bitmap.width / targetRatio).toInt()
+                val top = ((bitmap.height - sh) / 2).coerceAtLeast(0)
+                Rect(0, top, bitmap.width, top + sh)
+            }
+        canvas.drawBitmap(bitmap, src, dest, null)
     }
 
     private fun drawCounters(
@@ -240,7 +374,10 @@ class AndroidRewindStatsSummaryRenderer(
                     summary.subtitle.hashCode() xor
                     countersKey.hashCode() xor
                     highlightsKey.hashCode() xor
-                    summary.accentSeed
+                    summary.accentSeed xor
+                    summary.photoUris.hashCode() xor
+                    summary.closingNote.hashCode() xor
+                    summary.annualEdition.hashCode()
             ).toString().replace('-', '_')
         return context.cacheDir.resolve("$CACHE_PREFIX$key.${ShareAssetFormats.ASSET_FILE_EXT}")
     }
@@ -268,6 +405,30 @@ class AndroidRewindStatsSummaryRenderer(
     }
 
     private companion object {
+        private const val SHEET_MAX_PHOTOS = 6
+        private const val SHEET_ANNUAL_LEFT = 120f
+        private val SHEET_CREAM = Color.parseColor("#FFF3E6")
+        private val SHEET_INK = Color.parseColor("#49303F")
+        private val SHEET_MUTED = Color.parseColor("#765667")
+        private val SHEET_ACCENT = Color.parseColor("#A85F4E")
+        private val SHEET_PRINT = Color.parseColor("#F9F1E5")
+        private val SHEET_MISSING = Color.parseColor("#E6D8C8")
+        private val SPINE_COLORS =
+            listOf(
+                "#4F6375",
+                "#5C6E7E",
+                "#6F7D6E",
+                "#8B926E",
+                "#A89166",
+                "#C28E64",
+                "#D77C4E",
+                "#DF8A5A",
+                "#B55D47",
+                "#8C4A43",
+                "#604656",
+                "#443548",
+            )
+
         private const val CARD_WIDTH = 1080
         private const val CARD_HEIGHT = 1920
 
