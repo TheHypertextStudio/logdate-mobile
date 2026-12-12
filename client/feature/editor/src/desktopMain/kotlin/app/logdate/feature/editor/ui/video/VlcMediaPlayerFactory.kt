@@ -3,6 +3,7 @@ package app.logdate.feature.editor.ui.video
 import io.github.aakira.napier.Napier
 import uk.co.caprica.vlcj.factory.MediaPlayerFactory
 import uk.co.caprica.vlcj.player.embedded.EmbeddedMediaPlayer
+import java.awt.GraphicsEnvironment
 
 /**
  * Single shared factory for the Desktop video player. Creating a
@@ -20,11 +21,13 @@ internal object VlcMediaPlayerFactory {
      * Returns true when libVLC is available on the host. Some environments
      * (notably CI runners without libVLC installed) will throw on factory
      * construction — the caller treats that as "fall back to the external
-     * system player" rather than crashing.
+     * system player" rather than crashing. A headless JVM has no display for the video surface,
+     * and the embedded player would wait forever on the AWT thread, so it never uses libVLC.
      */
-    fun isAvailable(): Boolean = ensureFactory() != null
+    fun isAvailable(): Boolean = !GraphicsEnvironment.isHeadless() && ensureFactory() != null
 
-    fun newEmbeddedPlayer(): EmbeddedMediaPlayer? = ensureFactory()?.mediaPlayers()?.newEmbeddedMediaPlayer()
+    fun newEmbeddedPlayer(): EmbeddedMediaPlayer? =
+        if (GraphicsEnvironment.isHeadless()) null else ensureFactory()?.mediaPlayers()?.newEmbeddedMediaPlayer()
 
     @Synchronized
     private fun ensureFactory(): MediaPlayerFactory? {
