@@ -21,6 +21,7 @@ on:
       - Inspect Server Sync
       - Inventory Secret Manager Versions
       - Native Android restore acceptance
+      - Production health watch
       - Publish ATProto Library
       - Publish iOS
       - Screenshot Tests
