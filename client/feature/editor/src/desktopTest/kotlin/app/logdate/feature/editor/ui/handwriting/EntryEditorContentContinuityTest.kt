@@ -33,7 +33,10 @@ class EntryEditorContentContinuityTest {
             val input = onNodeWithTag(LOGDATE_EDITOR_TEXT_INPUT_TAG, useUnmergedTree = true).fetchSemanticsNode().id
             onNodeWithTag("memory_block_${block.id}").performSemanticsAction(SemanticsActions.OnClick) { it() }
             pull.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ProgressBarRangeInfo))
-            assertEquals(input, onNodeWithTag(LOGDATE_EDITOR_TEXT_INPUT_TAG, useUnmergedTree = true).fetchSemanticsNode().id)
+            assertEquals(
+                input,
+                onNodeWithTag(LOGDATE_EDITOR_TEXT_INPUT_TAG, useUnmergedTree = true).fetchSemanticsNode().id,
+            )
             onNodeWithContentDescription("Return to entry").performSemanticsAction(SemanticsActions.OnClick) { it() }
             pull.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
         }
@@ -43,7 +46,10 @@ class EntryEditorContentContinuityTest {
         runDesktopComposeUiTest(width = 360, height = 800) {
             val block = TextBlockUiState(content = "One retained memory")
             val attachments = mutableListOf<Boolean>()
-            val observe: (kotlin.uuid.Uuid, Boolean) -> Unit = { id, attached -> if (id == block.id) attachments += attached }
+            val observe: (
+                kotlin.uuid.Uuid,
+                Boolean,
+            ) -> Unit = { id, attached -> if (id == block.id) attachments += attached }
             setContent {
                 CompositionLocalProvider(LocalEditorOwnerAttachmentObserver provides observe) {
                     EntryPageStudy(initialBlocks = listOf(block))
@@ -51,17 +57,22 @@ class EntryEditorContentContinuityTest {
             }
             waitForIdle()
             val original = onNodeWithTag(LOGDATE_EDITOR_TEXT_INPUT_TAG, useUnmergedTree = true).fetchSemanticsNode().id
-            val originalSurface = onNodeWithTag("memory_block_${block.id}", useUnmergedTree = true).fetchSemanticsNode().id
+            val originalSurface =
+                onNodeWithTag("memory_block_${block.id}", useUnmergedTree = true).fetchSemanticsNode().id
             assertEquals(listOf(true), attachments)
             mainClock.autoAdvance = false
 
             fun assertFrames(count: Int) {
                 repeat(count) {
                     mainClock.advanceTimeBy(16)
-                    val fields = onAllNodesWithTag(LOGDATE_EDITOR_TEXT_INPUT_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+                    val fields =
+                        onAllNodesWithTag(LOGDATE_EDITOR_TEXT_INPUT_TAG, useUnmergedTree = true).fetchSemanticsNodes()
                     assertEquals(1, fields.size, "Outgoing and incoming surfaces must share one editable owner")
                     assertEquals(original, fields.single().id, "A focus change must retain the text input node")
-                    assertTrue(attachments.none { !it }, "A live input must remain attached throughout focus and interrupted return")
+                    assertTrue(
+                        attachments.none { !it },
+                        "A live input must remain attached throughout focus and interrupted return",
+                    )
                     assertEquals(
                         originalSurface,
                         onNodeWithTag("memory_block_${block.id}", useUnmergedTree = true).fetchSemanticsNode().id,
@@ -73,7 +84,8 @@ class EntryEditorContentContinuityTest {
             onNodeWithTag("memory_block_${block.id}").performSemanticsAction(SemanticsActions.OnClick) { it() }
             assertFrames(8)
             onNodeWithTag("memory_block_${block.id}", useUnmergedTree = true).assertIsEnabled()
-            onNodeWithTag(LOGDATE_EDITOR_TEXT_INPUT_TAG, useUnmergedTree = true).performTextInputSelection(TextRange(4, 12))
+            onNodeWithTag(LOGDATE_EDITOR_TEXT_INPUT_TAG, useUnmergedTree = true)
+                .performTextInputSelection(TextRange(4, 12))
             assertFrames(1)
             onNodeWithTag(LOGDATE_EDITOR_TEXT_INPUT_TAG, useUnmergedTree = true).assert(
                 SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(4, 12)),

@@ -241,7 +241,8 @@ private fun hasMediaLibraryPermission(
     }
 
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        hasPermission(Manifest.permission.READ_MEDIA_IMAGES) || (includeVideos && hasPermission(Manifest.permission.READ_MEDIA_VIDEO))
+        hasPermission(Manifest.permission.READ_MEDIA_IMAGES) ||
+            (includeVideos && hasPermission(Manifest.permission.READ_MEDIA_VIDEO))
     } else {
         hasPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
     }

@@ -33,7 +33,13 @@ class ForegroundRestoreContinuityTest {
             var attempts = 0
             fixture.create = {
                 attempts++
-                if (attempts == 1) Result.failure(IllegalStateException("temporary outage")) else Result.success("credential")
+                if (attempts ==
+                    1
+                ) {
+                    Result.failure(IllegalStateException("temporary outage"))
+                } else {
+                    Result.success("credential")
+                }
             }
             val repository = fixture.repository()
             runCurrent()
@@ -178,7 +184,9 @@ class ForegroundRestoreContinuityTest {
         var create: suspend () -> Result<String> = { Result.success("credential") }
         val api =
             object : PasskeyApiClientContract by delegate {
-                override suspend fun completeRestoreSignIn(request: CompleteAuthenticationRequest): Result<CompleteAuthenticationData> {
+                override suspend fun completeRestoreSignIn(
+                    request: CompleteAuthenticationRequest,
+                ): Result<CompleteAuthenticationData> {
                     completeCalls++
                     return delegate.completeRestoreSignIn(request)
                 }

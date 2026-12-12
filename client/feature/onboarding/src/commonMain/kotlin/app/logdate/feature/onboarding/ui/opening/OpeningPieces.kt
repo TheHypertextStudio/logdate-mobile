@@ -67,8 +67,10 @@ internal object OpeningCatalog {
     const val HEART = "sketch-heart"
 
     val todayStamp = OpeningPiece("stamp-today", 104f, 116f, StampContent(PieceTone.Peach))
-    val todayPhoto = OpeningPiece("print-cafe", 176f, 198f, PrintContent(ScenePhoto.Cafe, PrintFrame.Instant, LocalTime(16, 42)))
-    val todayNote = OpeningPiece("note-coffee", 190f, 84f, NoteContent(SceneText.Coffee, PieceTone.Paper, LocalTime(16, 44)))
+    val todayPhoto =
+        OpeningPiece("print-cafe", 176f, 198f, PrintContent(ScenePhoto.Cafe, PrintFrame.Instant, LocalTime(16, 42)))
+    val todayNote =
+        OpeningPiece("note-coffee", 190f, 84f, NoteContent(SceneText.Coffee, PieceTone.Paper, LocalTime(16, 44)))
     val todayVoice = OpeningPiece("voice-short", 168f, 46f, VoiceContent("0:12", PieceTone.Paper))
 
     /** Today's pieces, the ones every screen shows: the date, then what was added under it, in order. */
@@ -83,7 +85,12 @@ internal object OpeningCatalog {
             OpeningPiece("note-nana", 126f, 118f, NoteContent(SceneText.Nana, PieceTone.Peach)),
             OpeningPiece("print-cake", 196f, 152f, PrintContent(ScenePhoto.Cake, PrintFrame.Border)),
             OpeningPiece("print-pug", 204f, 160f, PrintContent(ScenePhoto.Pug, PrintFrame.Border)),
-            OpeningPiece("print-concert", 168f, 190f, PrintContent(ScenePhoto.Concert, PrintFrame.Instant, LocalTime(22, 10))),
+            OpeningPiece(
+                "print-concert",
+                168f,
+                190f,
+                PrintContent(ScenePhoto.Concert, PrintFrame.Instant, LocalTime(22, 10)),
+            ),
             OpeningPiece("voice-wish", 206f, 78f, VoiceContent("0:31", PieceTone.Blush, SceneText.Wish)),
             OpeningPiece("print-beach", 210f, 132f, PrintContent(ScenePhoto.Beach, PrintFrame.Bare)),
             OpeningPiece("print-hike", 190f, 150f, PrintContent(ScenePhoto.Hike, PrintFrame.Border)),
@@ -93,7 +100,12 @@ internal object OpeningCatalog {
             OpeningPiece("sketch-sun", 124f, 108f, SketchContent(SceneSketch.Sun, PieceTone.Paper)),
             OpeningPiece("clip-dusk", 150f, 196f, PrintContent(ScenePhoto.Dusk, PrintFrame.Bare, clip = "0:08")),
             OpeningPiece("print-pizza", 142f, 196f, PrintContent(ScenePhoto.Pizza, PrintFrame.Border)),
-            OpeningPiece("print-couch", 150f, 170f, PrintContent(ScenePhoto.Couch, PrintFrame.Instant, LocalTime(21, 5))),
+            OpeningPiece(
+                "print-couch",
+                150f,
+                170f,
+                PrintContent(ScenePhoto.Couch, PrintFrame.Instant, LocalTime(21, 5)),
+            ),
             OpeningPiece("print-rain", 132f, 176f, PrintContent(ScenePhoto.Rain, PrintFrame.Bare)),
             // Asked for by name, to lie against today's pile.
             OpeningPiece(HEART, 112f, 112f, SketchContent(SceneSketch.Heart, PieceTone.Blush)),

@@ -134,7 +134,10 @@ internal object OAuthDocs {
             """,
         )
         response {
-            ok("The protected-resource document.", ProtectedResourceMetadata(resource = ISSUER, authorization_servers = listOf(ISSUER)))
+            ok(
+                "The protected-resource document.",
+                ProtectedResourceMetadata(resource = ISSUER, authorization_servers = listOf(ISSUER)),
+            )
         }
     }
 
@@ -217,10 +220,19 @@ internal object OAuthDocs {
                     "The request is stored. Send the person to `/oauth/authorize?request_uri=<request_uri>` within `expires_in` seconds."
                 header<String>("DPoP-Nonce") { this.description = "The nonce to put in your next DPoP proof." }
                 body<PushedAuthorizationBody> {
-                    example("Example") { value = PushedAuthorizationBody(requestUri = REQUEST_URI, expiresInSeconds = 300) }
+                    example("Example") {
+                        value = PushedAuthorizationBody(requestUri = REQUEST_URI, expiresInSeconds = 300)
+                    }
                 }
             }
-            oauthError(HttpStatusCode.BadRequest, invalidRequest, invalidClient, invalidDpop, useDpopNonce, headers = dpopNonceHeader)
+            oauthError(
+                HttpStatusCode.BadRequest,
+                invalidRequest,
+                invalidClient,
+                invalidDpop,
+                useDpopNonce,
+                headers = dpopNonceHeader,
+            )
             oauthError(HttpStatusCode.TooManyRequests, tooManyAuthorizationRequests, headers = retryAfter)
             oauthError(HttpStatusCode.InternalServerError, serverError)
             oauthError(HttpStatusCode.NotImplemented, notConfigured)
@@ -304,7 +316,9 @@ internal object OAuthDocs {
                 description = "`application/x-www-form-urlencoded`."
                 required = true
                 mediaTypes(ContentType.Application.FormUrlEncoded)
-                example("Approve") { value = OAuthAuthorizationDecisionForm(requestUri = REQUEST_URI, decision = "approve") }
+                example("Approve") {
+                    value = OAuthAuthorizationDecisionForm(requestUri = REQUEST_URI, decision = "approve")
+                }
             }
         }
         response {
@@ -512,7 +526,12 @@ internal object OAuthDocs {
                         )
                 }
                 example("Refresh token") {
-                    value = OAuthTokenForm(grantType = "refresh_token", clientId = CLIENT_ID, refreshToken = "rt-9a8b7c6d5e4f")
+                    value =
+                        OAuthTokenForm(
+                            grantType = "refresh_token",
+                            clientId = CLIENT_ID,
+                            refreshToken = "rt-9a8b7c6d5e4f",
+                        )
                 }
             }
         }
@@ -583,7 +602,14 @@ internal object OAuthDocs {
                 description = "The refresh token is revoked. The body is empty."
                 header<String>("DPoP-Nonce") { this.description = "The nonce to put in your next DPoP proof." }
             }
-            oauthError(HttpStatusCode.BadRequest, invalidRequest, invalidClient, invalidDpop, useDpopNonce, headers = dpopNonceHeader)
+            oauthError(
+                HttpStatusCode.BadRequest,
+                invalidRequest,
+                invalidClient,
+                invalidDpop,
+                useDpopNonce,
+                headers = dpopNonceHeader,
+            )
             oauthError(HttpStatusCode.InternalServerError, serverError)
             oauthError(HttpStatusCode.NotImplemented, notConfigured)
         }

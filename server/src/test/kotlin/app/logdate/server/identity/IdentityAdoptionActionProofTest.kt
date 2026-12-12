@@ -56,7 +56,8 @@ class IdentityAdoptionActionProofTest {
             assertFalse(IdentityAdoptionActionProof.verify(other, challenge, signed.first, signed.second))
         }
         assertFalse(
-            IdentityAdoptionActionProof.verify(operation, challenge, signed.first.copy(origin = "https://other.example"), signed.second),
+            IdentityAdoptionActionProof
+                .verify(operation, challenge, signed.first.copy(origin = "https://other.example"), signed.second),
         )
     }
 
@@ -64,7 +65,8 @@ class IdentityAdoptionActionProofTest {
     fun confirmationSignaturesCannotAuthorizeAnAction() {
         val pair = EcKeySupport.generateKeyPair(EcCurve.P256)
         val key = key(pair.public as ECPublicKey)
-        val confirmation = assertNotNull(IdentityAdoptionDeviceProof.message(operation, challenge.id, challenge.nonce, key))
+        val confirmation =
+            assertNotNull(IdentityAdoptionDeviceProof.message(operation, challenge.id, challenge.nonce, key))
         val signature = encode(EcKeySupport.signSha256(pair.private, EcCurve.P256, confirmation))
         assertFalse(IdentityAdoptionActionProof.verify(operation, challenge, key, signature))
         val payload = assertNotNull(IdentityAdoptionActionProof.message(operation, challenge, key))
@@ -89,8 +91,13 @@ class IdentityAdoptionActionProofTest {
         )) {
             assertNull(IdentityAdoptionActionProof.message(operation, other, key))
         }
-        assertNull(IdentityAdoptionActionProof.message(operation, challenge.copy(action = IdentityAdoptionAction.COMMIT), key))
-        assertNull(IdentityAdoptionActionProof.message(operation.copy(phase = IdentityAdoptionPhase.COMMITTED), challenge, key))
+        assertNull(
+            IdentityAdoptionActionProof.message(operation, challenge.copy(action = IdentityAdoptionAction.COMMIT), key),
+        )
+        assertNull(
+            IdentityAdoptionActionProof
+                .message(operation.copy(phase = IdentityAdoptionPhase.COMMITTED), challenge, key),
+        )
         val held = operation.copy(phase = IdentityAdoptionPhase.FENCED)
         for (action in listOf(
             IdentityAdoptionAction.RENEW,
@@ -114,9 +121,16 @@ class IdentityAdoptionActionProofTest {
         assertNotNull(IdentityAdoptionActionProof.message(operation, read, key))
         val verified = operation.copy(phase = IdentityAdoptionPhase.VERIFIED)
         assertNotNull(IdentityAdoptionActionProof.message(verified, read, key))
-        assertNotNull(IdentityAdoptionActionProof.message(verified, challenge.copy(action = IdentityAdoptionAction.COMMIT), key))
-        assertNotNull(IdentityAdoptionActionProof.message(verified, challenge.copy(action = IdentityAdoptionAction.CANCEL), key))
-        assertNull(IdentityAdoptionActionProof.message(verified, challenge.copy(action = IdentityAdoptionAction.STAGE_RECORDS), key))
+        assertNotNull(
+            IdentityAdoptionActionProof.message(verified, challenge.copy(action = IdentityAdoptionAction.COMMIT), key),
+        )
+        assertNotNull(
+            IdentityAdoptionActionProof.message(verified, challenge.copy(action = IdentityAdoptionAction.CANCEL), key),
+        )
+        assertNull(
+            IdentityAdoptionActionProof
+                .message(verified, challenge.copy(action = IdentityAdoptionAction.STAGE_RECORDS), key),
+        )
     }
 
     @Test
@@ -150,13 +164,17 @@ class IdentityAdoptionActionProofTest {
             val bytes = value.toByteArray().takeLast(32).toByteArray()
             return ByteArray(32 - bytes.size) + bytes
         }
-        return IdentityAdoptionDeviceKey("https://cloud.example", encode(byteArrayOf(4) + fixed(point.w.affineX) + fixed(point.w.affineY)))
+        return IdentityAdoptionDeviceKey(
+            "https://cloud.example",
+            encode(byteArrayOf(4) + fixed(point.w.affineX) + fixed(point.w.affineY)),
+        )
     }
 
     private fun encode(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 
     companion object {
-        private val challenge = IdentityAdoptionActionChallenge(Uuid.random(), "a".repeat(43), IdentityAdoptionAction.HOLD, "a".repeat(64))
+        private val challenge =
+            IdentityAdoptionActionChallenge(Uuid.random(), "a".repeat(43), IdentityAdoptionAction.HOLD, "a".repeat(64))
         private val operation =
             IdentityAdoptionOperation(
                 "00000000-0000-0000-0000-000000000001",

@@ -48,7 +48,12 @@ class RestoreCredentialRenewalRetryTest {
     @Test
     fun `a changed installation does not consume its pending credential`() =
         runTest {
-            retryRestoreCredentialRenewal({ true }, { false }, { error("unexpected attempt") }, { error("unexpected wait") })
+            retryRestoreCredentialRenewal(
+                { true },
+                { false },
+                { error("unexpected attempt") },
+                { error("unexpected wait") },
+            )
         }
 
     @Test
@@ -86,7 +91,10 @@ class RestoreCredentialRenewalRetryTest {
                 attempts++
                 if (attempts < 10) error("offline")
             }, { waits += it })
-            assertEquals(listOf(30_000L, 60_000L, 120_000L, 240_000L, 480_000L, 900_000L, 900_000L, 900_000L, 900_000L), waits)
+            assertEquals(
+                listOf(30_000L, 60_000L, 120_000L, 240_000L, 480_000L, 900_000L, 900_000L, 900_000L, 900_000L),
+                waits,
+            )
         }
 
     @Test

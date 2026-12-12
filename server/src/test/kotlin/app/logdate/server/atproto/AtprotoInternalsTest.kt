@@ -50,8 +50,12 @@ class AtprotoInternalsTest {
                 put("content", "hello")
             }
 
-        val first = fromRecord.invoke(instance, "at://did:web:alice.logdate.app/studio.hypertext.logdate.content/entry-1", value) as String
-        val second = fromRecord.invoke(instance, "at://did:web:alice.logdate.app/studio.hypertext.logdate.content/entry-1", value) as String
+        val first =
+            fromRecord
+                .invoke(instance, "at://did:web:alice.logdate.app/studio.hypertext.logdate.content/entry-1", value) as String
+        val second =
+            fromRecord
+                .invoke(instance, "at://did:web:alice.logdate.app/studio.hypertext.logdate.content/entry-1", value) as String
 
         assertTrue(first.startsWith("b"))
         assertEquals(first, second)

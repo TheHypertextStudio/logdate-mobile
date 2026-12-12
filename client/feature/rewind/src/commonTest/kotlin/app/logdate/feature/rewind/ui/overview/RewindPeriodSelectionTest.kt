@@ -56,7 +56,9 @@ class RewindPeriodSelectionTest {
                     },
                     {
                         currentQueries++
-                        flowOf(if (currentQueries == 1) RewindQueryResult.Failed else RewindQueryResult.Success(rewind()))
+                        flowOf(
+                            if (currentQueries == 1) RewindQueryResult.Failed else RewindQueryResult.Success(rewind()),
+                        )
                     },
                 ).collect { results += it.second }
             }

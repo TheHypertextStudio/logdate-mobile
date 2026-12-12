@@ -52,13 +52,15 @@ class NativeJournalDatabaseFenceTest {
     fun `plain transaction excludes snapshot until end`() = transactionBoundary { beginTransaction() }
 
     @Test
-    fun `nonexclusive transaction excludes snapshot until end`() = transactionBoundary { beginTransactionNonExclusive() }
+    fun `nonexclusive transaction excludes snapshot until end`() =
+        transactionBoundary { beginTransactionNonExclusive() }
 
     @Test
     fun `read only transaction excludes snapshot until end`() = transactionBoundary { beginTransactionReadOnly() }
 
     @Test
-    fun `listener transaction excludes snapshot until end`() = transactionBoundary { beginTransactionWithListener(mockk()) }
+    fun `listener transaction excludes snapshot until end`() =
+        transactionBoundary { beginTransactionWithListener(mockk()) }
 
     @Test
     fun `nonexclusive listener transaction excludes snapshot until end`() =
@@ -359,7 +361,8 @@ class NativeJournalDatabaseFenceTest {
         private val rawHelper = mockk<SupportSQLiteOpenHelper>(relaxed = true)
         private val rawFactory = mockk<SupportSQLiteOpenHelper.Factory>()
         private val probes = mutableListOf<Probe>()
-        private val executor = Executors.newCachedThreadPool { task -> Thread(task, "native-sql-fence-test").apply { isDaemon = true } }
+        private val executor =
+            Executors.newCachedThreadPool { task -> Thread(task, "native-sql-fence-test").apply { isDaemon = true } }
         val helper: SupportSQLiteOpenHelper
         val database: SupportSQLiteDatabase get() = helper.writableDatabase
 

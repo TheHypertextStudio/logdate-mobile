@@ -80,7 +80,10 @@ class MoveServerViewModelTest {
             viewModel.setAddress(serverA)
             viewModel.checkServer()
 
-            assertEquals(ChooseProblem.SameAsCurrent, assertIs<MoveServerUiState.ChooseServer>(viewModel.state.value).problem)
+            assertEquals(
+                ChooseProblem.SameAsCurrent,
+                assertIs<MoveServerUiState.ChooseServer>(viewModel.state.value).problem,
+            )
         }
 
     @Test
@@ -117,14 +120,20 @@ class MoveServerViewModelTest {
     @Test
     fun `a taken username asks for another`() =
         runTest {
-            val move = FakeMove(createResult = Result.failure(PasskeyApiException(PasskeyApiErrorCodes.USERNAME_TAKEN, "Taken")))
+            val move =
+                FakeMove(
+                    createResult = Result.failure(PasskeyApiException(PasskeyApiErrorCodes.USERNAME_TAKEN, "Taken")),
+                )
             val viewModel = viewModel(move = move)
             reachReview(viewModel)
             viewModel.continueToAccount()
 
             viewModel.createAccount("alice")
 
-            assertEquals(AccountProblem.USERNAME_TAKEN, assertIs<MoveServerUiState.CreateAccount>(viewModel.state.value).problem)
+            assertEquals(
+                AccountProblem.USERNAME_TAKEN,
+                assertIs<MoveServerUiState.CreateAccount>(viewModel.state.value).problem,
+            )
         }
 
     @Test
@@ -132,7 +141,9 @@ class MoveServerViewModelTest {
         runTest {
             val move =
                 FakeMove(
-                    createResult = Result.failure(PasskeyApiException(PasskeyApiErrorCodes.CANONICAL_OWNER_ID_TAKEN, "Exists")),
+                    createResult =
+                        Result
+                            .failure(PasskeyApiException(PasskeyApiErrorCodes.CANONICAL_OWNER_ID_TAKEN, "Exists")),
                 )
             val viewModel = viewModel(move = move)
             reachReview(viewModel)
@@ -147,7 +158,8 @@ class MoveServerViewModelTest {
     @Test
     fun `cancelling the passkey prompt stays put without an error`() =
         runTest {
-            val move = FakeMove(createResult = Result.failure(PasskeyException("Cancelled", PasskeyErrorCodes.USER_CANCELLED)))
+            val move =
+                FakeMove(createResult = Result.failure(PasskeyException("Cancelled", PasskeyErrorCodes.USER_CANCELLED)))
             val viewModel = viewModel(move = move)
             reachReview(viewModel)
             viewModel.continueToAccount()
@@ -161,7 +173,8 @@ class MoveServerViewModelTest {
     @Test
     fun `a failed switch returns to the review and says so`() =
         runTest {
-            val move = FakeMove(hasWorkingSignIn = true, commitResult = Result.failure(IllegalStateException("Timed out")))
+            val move =
+                FakeMove(hasWorkingSignIn = true, commitResult = Result.failure(IllegalStateException("Timed out")))
             val viewModel = viewModel(move = move)
             reachReview(viewModel)
 
@@ -215,7 +228,10 @@ class MoveServerViewModelTest {
 
             move.progress.value = MoveProgress(remaining = 0, failed = 3, isSyncing = false, syncedSinceSwitch = true)
 
-            assertEquals(Cleanup.Blocked(CleanupBlock.UPLOADS_FAILED), assertIs<MoveServerUiState.Finished>(viewModel.state.value).cleanup)
+            assertEquals(
+                Cleanup.Blocked(CleanupBlock.UPLOADS_FAILED),
+                assertIs<MoveServerUiState.Finished>(viewModel.state.value).cleanup,
+            )
         }
 
     @Test
@@ -288,7 +304,8 @@ class MoveServerViewModelTest {
         var sourceDeletions = 0
         var finished = 0
         val resumed = mutableListOf<ServerMoveRecord>()
-        val progress = MutableStateFlow(MoveProgress(remaining = 0, failed = 0, isSyncing = true, syncedSinceSwitch = false))
+        val progress =
+            MutableStateFlow(MoveProgress(remaining = 0, failed = 0, isSyncing = true, syncedSinceSwitch = false))
 
         private val account =
             object : ServerScopedAccount {
@@ -329,7 +346,10 @@ class MoveServerViewModelTest {
             account: ServerScopedAccount,
             survey: MoveSurvey,
         ): Result<ServerMoveRecord> =
-            commitResult ?: Result.success(record(ServerMoveRecord.Phase.UPLOADING).copy(remoteOnlyMedia = survey.remoteOnlyMedia))
+            commitResult
+                ?: Result.success(
+                    record(ServerMoveRecord.Phase.UPLOADING).copy(remoteOnlyMedia = survey.remoteOnlyMedia),
+                )
 
         override suspend fun resume(record: ServerMoveRecord): Result<ServerMoveRecord> {
             resumed += record

@@ -33,14 +33,17 @@ class WatchCaptureRemovalsTest {
     private val ledger = PeerDeliveryLedger(dao)
     private val outbox = mockk<SyncMetadataService>()
     private val book = PhoneReceiptBook(notes, outbox, FakeSessions(null), ledger, peers)
-    private val receipts = WatchReceiptNotifier(book, ledger, WatchPeerMessageSender { _, _, _ -> true }, { true }, peers)
+    private val receipts =
+        WatchReceiptNotifier(book, ledger, WatchPeerMessageSender { _, _, _ -> true }, { true }, peers)
     private val id = Uuid.random()
-    private var stored: JournalNote? = JournalNote.Text(id, Instant.fromEpochMilliseconds(1), Instant.fromEpochMilliseconds(5), "watch")
+    private var stored: JournalNote? =
+        JournalNote.Text(id, Instant.fromEpochMilliseconds(1), Instant.fromEpochMilliseconds(5), "watch")
     private val transactions =
         object : SyncTransactionManager {
             override suspend fun <T> withTransaction(block: suspend () -> T): T = block()
         }
-    private val removals = WatchCaptureRemovals(notes, transactions, dao, peers, receipts, mockk(relaxed = true), outbox)
+    private val removals =
+        WatchCaptureRemovals(notes, transactions, dao, peers, receipts, mockk(relaxed = true), outbox)
     private val envelope =
         RecordEnvelope(
             kind = RecordKind.NOTE,
@@ -66,7 +69,10 @@ class WatchCaptureRemovalsTest {
             removals.remove(peer, envelope)
             assertNull(stored)
             assertTrue(removals.isRemoved(peer, id))
-            assertTrue(WatchCaptureRemovals(notes, transactions, dao, peers, receipts, mockk(relaxed = true), outbox).isRemoved(peer, id))
+            assertTrue(
+                WatchCaptureRemovals(notes, transactions, dao, peers, receipts, mockk(relaxed = true), outbox)
+                    .isRemoved(peer, id),
+            )
         }
 
     @Test

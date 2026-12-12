@@ -139,7 +139,9 @@ internal fun JournalInsightsCard(
 
             val dateRange =
                 insights.oldestEntry?.let { oldest ->
-                    insights.newestEntry?.let { newest -> "${oldest.toReadableDateShort()} — ${newest.toReadableDateShort()}" }
+                    insights.newestEntry?.let { newest ->
+                        "${oldest.toReadableDateShort()} — ${newest.toReadableDateShort()}"
+                    }
                 }
             Presence(value = dateRange) { range ->
                 Text(

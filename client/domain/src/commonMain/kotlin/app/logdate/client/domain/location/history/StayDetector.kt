@@ -96,11 +96,14 @@ internal class StayDetector(
     ): Boolean {
         if (envelope != null) {
             val envelopeRadius = minOf(envelope.radiusMeters, parameters.maximumSavedPlaceRadiusMeters)
-            val distFromPlace = geographicDistance(envelope.latitude, envelope.longitude, sample.latitude, sample.longitude)
+            val distFromPlace =
+                geographicDistance(envelope.latitude, envelope.longitude, sample.latitude, sample.longitude)
             if (distFromPlace <= envelopeRadius) return true
         }
         val excessAccuracy =
-            sample.accuracyMeters?.let { maxOf(0.0, it.toDouble() - 15.0).coerceAtMost(parameters.accuracyAllowanceMeters) }
+            sample.accuracyMeters?.let {
+                maxOf(0.0, it.toDouble() - 15.0).coerceAtMost(parameters.accuracyAllowanceMeters)
+            }
                 ?: parameters.accuracyAllowanceMeters
         return center.distanceTo(sample) <= radius + excessAccuracy
     }
@@ -158,7 +161,9 @@ internal class StayDetector(
                 anchors += index
                 anchorAccuracies.add(points[index].accuracyMeters)
                 center.add(points[index])
-                if (settled == null && points[index].timestamp - points[start].timestamp >= parameters.minimumQuickStay) {
+                if (settled == null &&
+                    points[index].timestamp - points[start].timestamp >= parameters.minimumQuickStay
+                ) {
                     settled = center.value
                 }
                 index++
@@ -190,7 +195,11 @@ internal class StayDetector(
         while (index < points.size) {
             val sample = points[index]
             if (index > firstAway && fits(sample)) return index
-            if (sample.timestamp - leftAt > parameters.excursionTolerance || sample.activity in RIDING_MODES) return null
+            if (sample.timestamp - leftAt > parameters.excursionTolerance ||
+                sample.activity in RIDING_MODES
+            ) {
+                return null
+            }
             if (center.distanceTo(sample) > maxNeighborhoodMeters && ++farAway > 1) return null
             index++
         }
@@ -225,7 +234,11 @@ internal class StayDetector(
     ): Boolean {
         val duration = points[stay.anchors.last()].timestamp - points[stay.anchors.first()].timestamp
         if (stay.anchors.size >= 2 && duration >= parameters.minimumStay) return true
-        if (duration < parameters.minimumQuickStay || stay.anchors.size < parameters.quickStayMinimumSamples) return false
+        if (duration < parameters.minimumQuickStay ||
+            stay.anchors.size < parameters.quickStayMinimumSamples
+        ) {
+            return false
+        }
         val accuracies = stay.anchors.mapNotNull { points[it].accuracyMeters }.sorted()
         val medianAcc = accuracies.getOrNull(accuracies.size / 2) ?: return false
         if (medianAcc > parameters.quickStayMaxAccuracyMeters || riding(points, stay)) return false

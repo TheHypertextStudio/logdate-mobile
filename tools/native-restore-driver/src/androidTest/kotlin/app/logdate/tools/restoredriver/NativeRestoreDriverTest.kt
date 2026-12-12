@@ -65,7 +65,9 @@ class NativeRestoreDriverTest {
         try {
             val deadline = SystemClock.elapsedRealtime() + lifetime
             while (!completion.exists()) {
-                check(SystemClock.elapsedRealtime() < deadline) { "The host did not complete native restore acceptance" }
+                check(SystemClock.elapsedRealtime() < deadline) {
+                    "The host did not complete native restore acceptance"
+                }
                 Thread.sleep(200)
             }
             val result = JSONObject(completion.readText())
@@ -124,6 +126,8 @@ internal fun requireAttestedApks() {
     }
     val appSignatures = packages.getPackageInfo(app, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo
     val probeSignatures = packages.getPackageInfo("$app.test", PackageManager.GET_SIGNING_CERTIFICATES).signingInfo
-    assertTrue(checkNotNull(appSignatures).apkContentsSigners.contentEquals(checkNotNull(probeSignatures).apkContentsSigners))
+    assertTrue(
+        checkNotNull(appSignatures).apkContentsSigners.contentEquals(checkNotNull(probeSignatures).apkContentsSigners),
+    )
     assertTrue(packages.queryInstrumentation(app, 0).any { it.packageName == "$app.test" && it.targetPackage == app })
 }

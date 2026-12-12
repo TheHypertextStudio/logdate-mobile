@@ -33,7 +33,11 @@ class PlaceVisitRecordMapperTest {
     fun `an instant visit and a visit across years round-trip`() {
         listOf(
             visit.copy(end = visit.start),
-            visit.copy(start = Instant.parse("2025-12-31T23:59:59.999999999Z"), end = Instant.parse("2026-01-01T00:00:00.000000001Z")),
+            visit
+                .copy(
+                    start = Instant.parse("2025-12-31T23:59:59.999999999Z"),
+                    end = Instant.parse("2026-01-01T00:00:00.000000001Z"),
+                ),
         ).forEach { assertEquals(it, mapper.roundTrip(it)) }
     }
 
@@ -48,7 +52,8 @@ class PlaceVisitRecordMapperTest {
 
     @Test
     fun `a visit with its own location and a creation time round-trips`() {
-        val located = visit.copy(latitude = -33.8688, longitude = 151.2093, createdAt = Instant.parse("2026-10-19T12:00:00.500Z"))
+        val located =
+            visit.copy(latitude = -33.8688, longitude = 151.2093, createdAt = Instant.parse("2026-10-19T12:00:00.500Z"))
 
         assertEquals(located, mapper.roundTrip(located))
         val geo = mapper.toRecord(located).getValue("location").jsonObject
@@ -58,7 +63,9 @@ class PlaceVisitRecordMapperTest {
 
     @Test
     fun `visits the record can't hold are refused`() {
-        assertFailsWith<SpaceRecordMappingException> { mapper.toRecord(visit.copy(end = Instant.parse("2026-10-19T09:00:00Z"))) }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.toRecord(visit.copy(end = Instant.parse("2026-10-19T09:00:00Z")))
+        }
         assertFailsWith<SpaceRecordMappingException> { mapper.toRecord(visit.copy(placeId = "a place/with a slash")) }
         assertFailsWith<SpaceRecordMappingException> { mapper.rkeyOf(visit.copy(id = "")) }
     }
@@ -72,7 +79,9 @@ class PlaceVisitRecordMapperTest {
                 put("longitude", "2.5")
                 put("altitude", "9")
             }
-        assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(visit.id, JsonObject(record + ("location" to geo))) }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.fromRecord(visit.id, JsonObject(record + ("location" to geo)))
+        }
         assertFailsWith<SpaceRecordMappingException> {
             mapper.fromRecord(
                 visit.id,
@@ -86,6 +95,8 @@ class PlaceVisitRecordMapperTest {
                 put("collection", "app.logdate.journal.entry")
                 put("rkey", visit.placeId)
             }
-        assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(visit.id, JsonObject(record + ("place" to wrongRef))) }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.fromRecord(visit.id, JsonObject(record + ("place" to wrongRef)))
+        }
     }
 }

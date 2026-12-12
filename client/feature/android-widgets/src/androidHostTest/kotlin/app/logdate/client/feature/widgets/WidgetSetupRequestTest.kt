@@ -13,7 +13,8 @@ class WidgetSetupRequestTest {
         val requests =
             listOf(
                 WidgetSetupRequest.pinned(7, Uuid.parse("00000000-0000-0000-0000-000000000123")),
-                WidgetSetupRequest.memories(8, RecallMode.REDISCOVER, setOf(WidgetContentType.TEXT, WidgetContentType.AUDIO)),
+                WidgetSetupRequest
+                    .memories(8, RecallMode.REDISCOVER, setOf(WidgetContentType.TEXT, WidgetContentType.AUDIO)),
                 WidgetSetupRequest.photoPrompt(9, PhotoWidgetShape.CIRCLE),
             )
         for (request in requests) {
@@ -33,9 +34,17 @@ class WidgetSetupRequestTest {
         val requests =
             listOf(
                 WidgetSetupRequest.pinned(0, Uuid.parse("00000000-0000-0000-0000-000000000123")),
-                WidgetSetupRequest(7, WidgetSetupTarget.PINNED_MEMORY, WidgetSettingValues(strings = mapOf("chosenNoteId" to "invalid"))),
+                WidgetSetupRequest(
+                    7,
+                    WidgetSetupTarget.PINNED_MEMORY,
+                    WidgetSettingValues(strings = mapOf("chosenNoteId" to "invalid")),
+                ),
                 WidgetSetupRequest.memories(7, RecallMode.ON_THIS_DAY, emptySet()),
-                WidgetSetupRequest(7, WidgetSetupTarget.PHOTO_PROMPT, WidgetSettingValues(strings = mapOf("photoShape" to "unknown"))),
+                WidgetSetupRequest(
+                    7,
+                    WidgetSetupTarget.PHOTO_PROMPT,
+                    WidgetSettingValues(strings = mapOf("photoShape" to "unknown")),
+                ),
                 WidgetSetupRequest.photoPrompt(7, PhotoWidgetShape.SOFT).copy(version = 99),
                 WidgetSetupRequest.photoPrompt(7, PhotoWidgetShape.SOFT).copy(refreshEventId = "../invalid"),
             )

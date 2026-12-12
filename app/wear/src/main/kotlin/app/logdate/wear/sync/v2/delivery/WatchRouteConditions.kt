@@ -44,7 +44,8 @@ class WatchRouteConditions(
             phoneCloud = if (usable) cloud else CloudPresence.UNKNOWN,
             linked = linked,
             serverReady =
-                linked && serverReady(descriptor) && (requiredFeature == null || descriptor?.hasProtocolFeature(requiredFeature) == true),
+                linked && serverReady(descriptor) &&
+                    (requiredFeature == null || descriptor?.hasProtocolFeature(requiredFeature) == true),
             network = network,
             charging = charging,
         )

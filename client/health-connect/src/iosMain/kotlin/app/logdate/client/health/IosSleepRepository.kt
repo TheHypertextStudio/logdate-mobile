@@ -181,8 +181,9 @@ class IosSleepRepository(
         val sourceName = first.sourceRevision.source.name
         val stages =
             this
-                .filter { it.value == HKCategoryValueSleepAnalysisAsleep || it.value > HKCategoryValueSleepAnalysisAsleep }
-                .map { sample ->
+                .filter {
+                    it.value == HKCategoryValueSleepAnalysisAsleep || it.value > HKCategoryValueSleepAnalysisAsleep
+                }.map { sample ->
                     SleepStage(
                         type = sample.value.toStageType(),
                         startTime = sample.startDate.toInstant(),

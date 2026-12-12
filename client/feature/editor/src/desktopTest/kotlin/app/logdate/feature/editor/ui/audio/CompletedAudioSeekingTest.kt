@@ -61,14 +61,18 @@ class CompletedAudioSeekingTest {
                 end: Int,
             ): Int =
                 (start until end).sumOf { x ->
-                    (pixels.height / 3 until pixels.height * 2 / 3).count { y -> pixels[x, y].toArgb() == Color.Red.toArgb() }
+                    (pixels.height / 3 until pixels.height * 2 / 3).count { y ->
+                        pixels[x, y].toArgb() == Color.Red.toArgb()
+                    }
                 }
             assertTrue(
                 playedPixels(pixels.width * 4 / 5, pixels.width - 12) > playedPixels(12, pixels.width / 5),
                 "The played quarter must be on the same side as the RTL seek thumb",
             )
             waveform.performTouchInput { click(center.copy(x = center.x * 1.6f)) }
-            runOnIdle { assertTrue(progress.value in 0.15f..0.25f, "A tap on the right must seek near the recording start") }
+            runOnIdle {
+                assertTrue(progress.value in 0.15f..0.25f, "A tap on the right must seek near the recording start")
+            }
         }
 
     @Test

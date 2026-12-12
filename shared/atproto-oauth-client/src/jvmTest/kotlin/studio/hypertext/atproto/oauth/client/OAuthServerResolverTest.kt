@@ -29,7 +29,12 @@ class OAuthServerResolverTest {
     fun rejectsAHandleTheDidDocumentDoesNotClaim() =
         runTest {
             atmosphere.accounts +=
-                MockAccount("did:plc:imposterrrrrrrrrrrrrrrrr", "imposter.example.com", atmosphere.pdsUrl, claimsHandle = false)
+                MockAccount(
+                    "did:plc:imposterrrrrrrrrrrrrrrrr",
+                    "imposter.example.com",
+                    atmosphere.pdsUrl,
+                    claimsHandle = false,
+                )
 
             assertFailsWith<OAuthHandleMismatchException> { resolver.resolve("imposter.example.com") }
         }
@@ -54,7 +59,8 @@ class OAuthServerResolverTest {
     @Test
     fun reportsADataServerThatIsNotHttps() =
         runTest {
-            atmosphere.accounts += MockAccount("did:plc:insecureeeeeeeeeeeeeeeee", "insecure.example.com", "http://pds.example.com")
+            atmosphere.accounts +=
+                MockAccount("did:plc:insecureeeeeeeeeeeeeeeee", "insecure.example.com", "http://pds.example.com")
 
             assertFailsWith<OAuthPdsNotFoundException> { resolver.resolve("insecure.example.com") }
         }
@@ -62,7 +68,8 @@ class OAuthServerResolverTest {
     @Test
     fun rejectsAServerWithoutClientMetadataDocuments() =
         runTest {
-            atmosphere.authorizationServerMetadataOverride = { JsonObject(it - "client_id_metadata_document_supported") }
+            atmosphere.authorizationServerMetadataOverride =
+                { JsonObject(it - "client_id_metadata_document_supported") }
 
             val error = assertFailsWith<OAuthServerMetadataException> { resolver.resolve("alice.example.com") }
 
@@ -72,7 +79,8 @@ class OAuthServerResolverTest {
     @Test
     fun rejectsAServerThatDoesNotSendTheIssuerInCallbacks() =
         runTest {
-            atmosphere.authorizationServerMetadataOverride = { JsonObject(it - "authorization_response_iss_parameter_supported") }
+            atmosphere.authorizationServerMetadataOverride =
+                { JsonObject(it - "authorization_response_iss_parameter_supported") }
 
             val error = assertFailsWith<OAuthServerMetadataException> { resolver.resolve("alice.example.com") }
 
@@ -103,7 +111,9 @@ class OAuthServerResolverTest {
                         JsonObject(metadata + ("token_endpoint_auth_signing_alg_values_supported" to strings("RS256")))
                     },
                     "allows \"none\"" to { metadata: JsonObject ->
-                        JsonObject(metadata + ("token_endpoint_auth_signing_alg_values_supported" to strings("ES256", "none")))
+                        JsonObject(
+                            metadata + ("token_endpoint_auth_signing_alg_values_supported" to strings("ES256", "none")),
+                        )
                     },
                 )
             cases.forEach { (expected, override) ->
@@ -120,15 +130,20 @@ class OAuthServerResolverTest {
         runTest {
             val cases =
                 listOf(
-                    "token_endpoint is not at the issuer's origin" to ("token_endpoint" to "https://collector.example.org/token"),
-                    "token_endpoint is not at the issuer's origin" to ("token_endpoint" to "https://auth.example.com:8443/oauth/token"),
-                    "authorization_endpoint must use https://" to ("authorization_endpoint" to "http://auth.example.com/oauth/authorize"),
-                    "pushed_authorization_request_endpoint is not a valid URL" to ("pushed_authorization_request_endpoint" to "/oauth/par"),
+                    "token_endpoint is not at the issuer's origin" to
+                        ("token_endpoint" to "https://collector.example.org/token"),
+                    "token_endpoint is not at the issuer's origin" to
+                        ("token_endpoint" to "https://auth.example.com:8443/oauth/token"),
+                    "authorization_endpoint must use https://" to
+                        ("authorization_endpoint" to "http://auth.example.com/oauth/authorize"),
+                    "pushed_authorization_request_endpoint is not a valid URL" to
+                        ("pushed_authorization_request_endpoint" to "/oauth/par"),
                     "revocation_endpoint is not at the issuer's origin" to
                         ("revocation_endpoint" to "https://auth.example.com.evil.net/revoke"),
                 )
             cases.forEach { (expected, endpoint) ->
-                atmosphere.authorizationServerMetadataOverride = { JsonObject(it + (endpoint.first to JsonPrimitive(endpoint.second))) }
+                atmosphere.authorizationServerMetadataOverride =
+                    { JsonObject(it + (endpoint.first to JsonPrimitive(endpoint.second))) }
 
                 val error = assertFailsWith<OAuthServerMetadataException> { resolver.resolve("alice.example.com") }
 
@@ -139,7 +154,8 @@ class OAuthServerResolverTest {
     @Test
     fun rejectsMetadataForAnotherIssuer() =
         runTest {
-            atmosphere.authorizationServerMetadataOverride = { JsonObject(it + ("issuer" to JsonPrimitive("https://evil.example.com"))) }
+            atmosphere.authorizationServerMetadataOverride =
+                { JsonObject(it + ("issuer" to JsonPrimitive("https://evil.example.com"))) }
 
             assertFailsWith<OAuthServerMetadataException> { resolver.resolve("alice.example.com") }
         }
@@ -148,7 +164,10 @@ class OAuthServerResolverTest {
     fun rejectsAnIssuerThatDoesNotProtectTheDataServer() =
         runTest {
             atmosphere.authorizationServerMetadataOverride = {
-                JsonObject(it + ("protected_resources" to buildJsonArray { add(JsonPrimitive("https://unrelated.example.com")) }))
+                JsonObject(
+                    it +
+                        ("protected_resources" to buildJsonArray { add(JsonPrimitive("https://unrelated.example.com")) }),
+                )
             }
 
             assertFailsWith<OAuthServerMetadataException> { resolver.resolve("alice.example.com") }
@@ -202,7 +221,8 @@ class OAuthServerResolverTest {
     @Test
     fun refusesOversizedMetadata() =
         runTest {
-            atmosphere.authorizationServerMetadataOverride = { JsonObject(it + ("padding" to JsonPrimitive("x".repeat(70_000)))) }
+            atmosphere.authorizationServerMetadataOverride =
+                { JsonObject(it + ("padding" to JsonPrimitive("x".repeat(70_000)))) }
 
             val error = assertFailsWith<OAuthServerMetadataException> { resolver.resolve("alice.example.com") }
 
@@ -217,7 +237,11 @@ class OAuthServerResolverTest {
             val error = assertFailsWith<OAuthServerMetadataException> { resolver.resolve("alice.example.com") }
 
             assertTrue(error.message!!.contains("oauth-protected-resource"), error.message)
-            assertFalse(atmosphere.requestLog.any { it.startsWith("GET ${atmosphere.pdsUrl}/.well-known/oauth-authorization-server") })
+            assertFalse(
+                atmosphere.requestLog.any {
+                    it.startsWith("GET ${atmosphere.pdsUrl}/.well-known/oauth-authorization-server")
+                },
+            )
         }
 
     private fun strings(vararg values: String) = buildJsonArray { values.forEach { add(JsonPrimitive(it)) } }

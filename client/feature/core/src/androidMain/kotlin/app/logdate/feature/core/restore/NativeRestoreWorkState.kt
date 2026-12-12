@@ -28,7 +28,13 @@ class NativeRestoreWorkState(
         if (owner == null && origin == null) return Validation.CURRENT
         if (!sessions.hasValidSession()) return Validation.WAITING_FOR_SESSION
         val current = sessions.getOriginBoundSession() ?: return Validation.WAITING_FOR_SESSION
-        return if (current.session.accountId == owner && current.origin == origin) Validation.CURRENT else Validation.STALE
+        return if (current.session.accountId == owner &&
+            current.origin == origin
+        ) {
+            Validation.CURRENT
+        } else {
+            Validation.STALE
+        }
     }
 
     suspend fun isCurrent(): Boolean = validation() == Validation.CURRENT

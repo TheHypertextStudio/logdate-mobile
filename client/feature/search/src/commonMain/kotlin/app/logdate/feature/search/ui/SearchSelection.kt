@@ -96,7 +96,14 @@ fun decodeSearchSelection(text: String): SearchSelection? {
             "d" -> {
                 SearchSelection.Day(
                     date = LocalDate.parse(parts[1]),
-                    highlight = if (parts[2].isEmpty() && parts[3].isEmpty()) null else keyOf(parts[2], parts[3]) ?: return null,
+                    highlight =
+                        if (parts[2].isEmpty() &&
+                            parts[3].isEmpty()
+                        ) {
+                            null
+                        } else {
+                            keyOf(parts[2], parts[3]) ?: return null
+                        },
                 )
             }
 

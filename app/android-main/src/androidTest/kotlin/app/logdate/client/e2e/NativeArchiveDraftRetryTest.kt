@@ -41,7 +41,13 @@ class NativeArchiveDraftRetryTest {
             val restore = koin.get<RestoreUserDataUseCase>()
             val id = Uuid.random()
             val now = Clock.System.now()
-            val incoming = ExportDraft(id = id.toString(), content = "Archived draft", createdAt = now - 2.days, updatedAt = now - 1.days)
+            val incoming =
+                ExportDraft(
+                    id = id.toString(),
+                    content = "Archived draft",
+                    createdAt = now - 2.days,
+                    updatedAt = now - 1.days,
+                )
             val archive =
                 RestoreBundle(
                     metadataJson =
@@ -66,7 +72,10 @@ class NativeArchiveDraftRetryTest {
                 val edited =
                     EditorDraft(
                         id = id,
-                        blocks = listOf(SerializableTextBlock(Uuid.random(), now, content = "Edited on the replacement phone")),
+                        blocks =
+                            listOf(
+                                SerializableTextBlock(Uuid.random(), now, content = "Edited on the replacement phone"),
+                            ),
                         createdAt = incoming.createdAt,
                         lastModifiedAt = now,
                     )

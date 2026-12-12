@@ -38,7 +38,10 @@ class SyncReviewInventoryTest {
 
     @Test
     fun `exact replay duplicates do not inflate the visible count or list`() {
-        assertEquals(SyncReviewInventory(listOf(edit), 1), syncReviewInventory(listOf(edit, edit, metadata, metadata), scope))
+        assertEquals(
+            SyncReviewInventory(listOf(edit), 1),
+            syncReviewInventory(listOf(edit, edit, metadata, metadata), scope),
+        )
     }
 
     @Test

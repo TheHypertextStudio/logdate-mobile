@@ -17,7 +17,8 @@ interface CurationConfigProvider {
          *  is wired in. */
         val Default: CurationConfigProvider =
             object : CurationConfigProvider {
-                override suspend fun get(): CurationConfig = CurationConfig.forStrictness(CurationConfig.Strictness.STANDARD)
+                override suspend fun get(): CurationConfig =
+                    CurationConfig.forStrictness(CurationConfig.Strictness.STANDARD)
             }
     }
 }

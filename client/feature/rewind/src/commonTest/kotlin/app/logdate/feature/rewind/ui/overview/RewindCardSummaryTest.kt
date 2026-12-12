@@ -24,10 +24,18 @@ class RewindCardSummaryTest {
                 title = "A week of walks",
                 content =
                     listOf(
-                        RewindContent.Image(timestamp = at, sourceId = Uuid.random(), uri = "small.jpg", significanceScore = 0.2f),
-                        RewindContent.Image(timestamp = at, sourceId = Uuid.random(), uri = "best.jpg", significanceScore = 0.9f),
+                        RewindContent
+                            .Image(
+                                timestamp = at,
+                                sourceId = Uuid.random(),
+                                uri = "small.jpg",
+                                significanceScore = 0.2f,
+                            ),
+                        RewindContent
+                            .Image(timestamp = at, sourceId = Uuid.random(), uri = "best.jpg", significanceScore = 0.9f),
                         RewindContent.TextNote(timestamp = at, sourceId = Uuid.random(), content = "Lake"),
-                        RewindContent.AudioNote(timestamp = at, sourceId = Uuid.random(), uri = "walk.m4a", durationMs = 1_000),
+                        RewindContent
+                            .AudioNote(timestamp = at, sourceId = Uuid.random(), uri = "walk.m4a", durationMs = 1_000),
                     ),
             )
 

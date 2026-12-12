@@ -115,8 +115,10 @@ class CloudBillingApiClientTest {
     fun `a server with billing switched off reads as having none`() =
         runTest {
             val switchedOff =
-                client(HttpStatusCode.NotFound, """{"code":"BILLING_UNAVAILABLE","message":"This server has no billing."}""")
-                    .subscription("t")
+                client(
+                    HttpStatusCode.NotFound,
+                    """{"code":"BILLING_UNAVAILABLE","message":"This server has no billing."}""",
+                ).subscription("t")
                     .exceptionOrNull()
             val olderServer = client(HttpStatusCode.NotFound, "").subscription("t").exceptionOrNull()
 
@@ -127,7 +129,8 @@ class CloudBillingApiClientTest {
     @Test
     fun `a failure with no readable body is unknown and not mistaken for a refusal`() =
         runTest {
-            val failure = client(HttpStatusCode.InternalServerError, "<html>oops</html>").paymentDetails("t").exceptionOrNull()
+            val failure =
+                client(HttpStatusCode.InternalServerError, "<html>oops</html>").paymentDetails("t").exceptionOrNull()
 
             assertEquals(CloudBillingException.UNKNOWN, assertIs<CloudBillingException>(failure).code)
         }

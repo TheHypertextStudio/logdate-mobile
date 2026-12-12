@@ -38,7 +38,8 @@ class AttachPhotoToMarkUseCaseTest {
             coEvery { importer.importAndClaim("mark/$id", "gallery", any()) } coAnswers {
                 thirdArg<suspend (String) -> Boolean>()("managed")
             }
-            coEvery { notes.create(any()) } answers { firstArg<app.logdate.client.repository.journals.JournalNote>().uid }
+            coEvery { notes.create(any()) } answers
+                { firstArg<app.logdate.client.repository.journals.JournalNote>().uid }
             coEvery { marks.fill(id, "", any(), any()) } returns true
             assertTrue(AttachPhotoToMarkUseCase(marks, notes, importer, transaction)(id, "gallery"))
             coVerify {
@@ -64,7 +65,8 @@ class AttachPhotoToMarkUseCaseTest {
     fun `caption remains visible as a timeline note after mark becomes filled`() =
         runTest {
             coEvery { marks.getMark(id) } returns mark
-            coEvery { notes.create(any()) } answers { firstArg<app.logdate.client.repository.journals.JournalNote>().uid }
+            coEvery { notes.create(any()) } answers
+                { firstArg<app.logdate.client.repository.journals.JournalNote>().uid }
             coEvery { marks.fill(id, "Good morning", any(), any()) } returns true
             assertTrue(SaveMarkCaptionUseCase(marks, notes, transaction)(id, "  Good morning  "))
             coVerify {

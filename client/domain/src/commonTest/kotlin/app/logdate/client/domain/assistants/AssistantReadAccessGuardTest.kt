@@ -95,7 +95,9 @@ class AssistantReadAccessGuardTest {
                     fixture.snapshot.copy(grant = fixture.grant.copy(revokedAt = fixture.now)),
                     fixture.snapshot.copy(grant = fixture.grant.copy(revision = 2)),
                     fixture.snapshot.copy(
-                        grant = fixture.grant.copy(contentScope = fixture.grant.contentScope.copy(journalIds = emptySet())),
+                        grant =
+                            fixture.grant
+                                .copy(contentScope = fixture.grant.contentScope.copy(journalIds = emptySet())),
                     ),
                     fixture.snapshot.copy(grant = null),
                 )

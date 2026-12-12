@@ -56,7 +56,8 @@ internal class ClientMediaStreamDecryptor(
         source: Source,
         sink: Sink,
     ): Long {
-        val prefix = Buffer().also { source.peek().readAtMostTo(it, CLIENT_MEDIA_PREFIX_BYTES.size.toLong()) }.readByteArray()
+        val prefix =
+            Buffer().also { source.peek().readAtMostTo(it, CLIENT_MEDIA_PREFIX_BYTES.size.toLong()) }.readByteArray()
         if (mediaKey != null && prefix.hasChunkedMediaPrefix()) return decryptChunkedMediaStream(mediaKey, source, sink)
         if (!prefix.startsWith("LDCE".encodeToByteArray())) {
             var copied = 0L

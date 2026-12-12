@@ -75,10 +75,22 @@ internal class NativeAccountRecoveryInbox(
             if (current != null && current.request != request) return@synchronized false
             val receipt = runCatching { read(targetFile(request)) }.getOrNull()
             if (receipt != null && receipt.request != request) return@synchronized false
-            if (receipt?.target != null && committedTarget != null && receipt.target != committedTarget) return@synchronized false
+            if (receipt?.target != null && committedTarget != null &&
+                receipt.target != committedTarget
+            ) {
+                return@synchronized false
+            }
             val confirmedTarget = current?.target ?: committedTarget
-            if (current?.target != null && committedTarget != null && current.target != committedTarget) return@synchronized false
-            if (receipt?.target != null && confirmedTarget != null && receipt.target != confirmedTarget) return@synchronized false
+            if (current?.target != null && committedTarget != null &&
+                current.target != committedTarget
+            ) {
+                return@synchronized false
+            }
+            if (receipt?.target != null && confirmedTarget != null &&
+                receipt.target != confirmedTarget
+            ) {
+                return@synchronized false
+            }
             if (receipt == null && confirmedTarget == null) return@synchronized false
             val restored = Record(request, receipt?.target ?: confirmedTarget)
             if (receipt == null) {
@@ -158,7 +170,13 @@ internal class NativeAccountRecoveryInbox(
             output.write(Json.encodeToString(record).encodeToByteArray())
             output.fd.sync()
         }
-        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        Files
+            .move(
+                temporary.toPath(),
+                file.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
         check(read(file) == record)
     }
 

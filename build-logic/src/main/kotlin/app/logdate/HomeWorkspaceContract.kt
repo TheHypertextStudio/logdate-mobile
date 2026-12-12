@@ -45,7 +45,8 @@ object HomeWorkspaceContract {
                     .mapNotNull { directive ->
                         directive.aliasName?.let { it to directive.importedFqName!!.shortName().asString() }
                     }.toMap()
-            val functions = PsiTreeUtil.findChildrenOfType(file, KtNamedFunction::class.java).filter { it.name in roots }
+            val functions =
+                PsiTreeUtil.findChildrenOfType(file, KtNamedFunction::class.java).filter { it.name in roots }
             val missing = roots.filter { root -> functions.none { it.name == root } }.map { "$it|missing-root|1" }
             return missing +
                 functions.flatMap { function ->
@@ -53,7 +54,8 @@ object HomeWorkspaceContract {
                     scopes
                         .flatMap { scope ->
                             PsiTreeUtil.findChildrenOfType(scope, KtCallExpression::class.java).mapNotNull { call ->
-                                val name = call.calleeExpression?.text?.substringAfterLast('.') ?: return@mapNotNull null
+                                val name =
+                                    call.calleeExpression?.text?.substringAfterLast('.') ?: return@mapNotNull null
                                 val resolved = aliases[name] ?: name
                                 val rule =
                                     when {
@@ -84,12 +86,19 @@ object HomeWorkspaceContract {
 
                                         else -> null
                                     }
-                                rule?.let { "${function.name}|$it|${source.take(call.textOffset).count { char -> char == '\n' } + 1}" }
+                                rule?.let {
+                                    "${function.name}|$it|${source.take(call.textOffset).count { char ->
+                                        char == '\n'
+                                    } + 1}"
+                                }
                             } +
-                                PsiTreeUtil.findChildrenOfType(scope, KtNameReferenceExpression::class.java).mapNotNull { reference ->
+                                PsiTreeUtil.findChildrenOfType(scope, KtNameReferenceExpression::class.java).mapNotNull {
+                                    reference ->
                                     val name = aliases[reference.getReferencedName()] ?: reference.getReferencedName()
                                     if (name in setOf("LocalWindowInfo", "LocalConfiguration")) {
-                                        "${function.name}|global-layout|${source.take(reference.textOffset).count { it == '\n' } + 1}"
+                                        "${function.name}|global-layout|${source.take(reference.textOffset).count {
+                                            it == '\n'
+                                        } + 1}"
                                     } else {
                                         null
                                     }
@@ -108,7 +117,8 @@ object HomeWorkspaceContract {
         var parent = call.parent
         while (parent != null && parent != scope) {
             if (parent is KtCallExpression &&
-                parent.calleeExpression?.text in setOf("item", "items", "itemsIndexed", "IconButton", "PanelHeader", "PanelGroup")
+                parent.calleeExpression?.text in
+                setOf("item", "items", "itemsIndexed", "IconButton", "PanelHeader", "PanelGroup")
             ) {
                 return true
             }

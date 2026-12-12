@@ -53,7 +53,8 @@ class SearchAppBarState(
 }
 
 @Composable
-fun rememberSearchAppBarState(initialQuery: String = ""): SearchAppBarState = remember(initialQuery) { SearchAppBarState(initialQuery) }
+fun rememberSearchAppBarState(initialQuery: String = ""): SearchAppBarState =
+    remember(initialQuery) { SearchAppBarState(initialQuery) }
 
 /**
  * A search bar that can be expanded to show a search field.

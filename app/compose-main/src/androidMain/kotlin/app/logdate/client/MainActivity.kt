@@ -338,7 +338,8 @@ class MainActivity : FragmentActivity() {
         val generation = ++accountReturnGeneration
         val target = resolveMainActivityNavKey(intent)
         if (target !is BlueskySignInRoute || target.attemptId == null) {
-            val recordingReturn = intent?.action == Intent.ACTION_MAIN || intent?.getBooleanExtra(EXTRA_SHOW_RECORDING, false) == true
+            val recordingReturn =
+                intent?.action == Intent.ACTION_MAIN || intent?.getBooleanExtra(EXTRA_SHOW_RECORDING, false) == true
             val destination =
                 when {
                     coldStart -> target ?: activeRecordingDestination()
@@ -366,7 +367,11 @@ class MainActivity : FragmentActivity() {
     private fun showRecordingWindowIfAsked(intent: Intent?): Boolean {
         val recordingTap = intent?.getStringExtra(EXTRA_NAV_SOURCE) == NAV_SOURCE_AUDIO_RECORDING
         val launcherReturn = intent?.action == Intent.ACTION_MAIN && activeRecordingDestination() != null
-        if (intent?.getBooleanExtra(EXTRA_SHOW_RECORDING, false) != true && !recordingTap && !launcherReturn) return false
+        if (intent?.getBooleanExtra(EXTRA_SHOW_RECORDING, false) != true && !recordingTap &&
+            !launcherReturn
+        ) {
+            return false
+        }
         return recordingWindows.bringRecordingWindowForward(this)
     }
 

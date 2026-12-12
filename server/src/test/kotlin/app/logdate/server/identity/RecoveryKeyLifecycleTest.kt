@@ -44,7 +44,10 @@ class RecoveryKeyLifecycleTest {
             val update = stored.last()
             assertEquals(2, stored.size)
             assertEquals(PlcEncoding.operationCid(genesis), update.prev)
-            assertEquals(listOf(fixture.recoveryDidKey, "did:key:${registered.account.signingKeyPublic}"), update.rotationKeys)
+            assertEquals(
+                listOf(fixture.recoveryDidKey, "did:key:${registered.account.signingKeyPublic}"),
+                update.rotationKeys,
+            )
             assertEquals(
                 PlcEncoding.operationCid(update),
                 fixture.operationRepository
@@ -132,7 +135,8 @@ class RecoveryKeyLifecycleTest {
             val fixture = Fixture()
             val account = fixture.newAccount()
 
-            val refused = assertFailsWith<IdentityLifecycleConflictException> { fixture.identity.prepareRecovery(account) }
+            val refused =
+                assertFailsWith<IdentityLifecycleConflictException> { fixture.identity.prepareRecovery(account) }
 
             assertEquals(AtprotoIdentityService.RECOVERY_KEY_NOT_SET, refused.code)
         }
@@ -165,7 +169,12 @@ class RecoveryKeyLifecycleTest {
             val account = fixture.registeredAccount()
             val first = fixture.identity.prepareRecovery(account)
             val second = fixture.identity.prepareRecovery(account)
-            fixture.identity.completeRecovery(account, first.preparedKey, fixture.signWithRecoveryKey(first.signingPayloadBase64Url))
+            fixture.identity
+                .completeRecovery(
+                    account,
+                    first.preparedKey,
+                    fixture.signWithRecoveryKey(first.signingPayloadBase64Url),
+                )
 
             val refused =
                 assertFailsWith<IdentityLifecycleConflictException> {
@@ -190,7 +199,12 @@ class RecoveryKeyLifecycleTest {
 
             val crossAccount =
                 assertFailsWith<IdentityLifecycleValidationException> {
-                    fixture.identity.completeRecovery(alice, bobs.preparedKey, fixture.signWithRecoveryKey(bobs.signingPayloadBase64Url))
+                    fixture.identity
+                        .completeRecovery(
+                            alice,
+                            bobs.preparedKey,
+                            fixture.signWithRecoveryKey(bobs.signingPayloadBase64Url),
+                        )
                 }
             val altered =
                 assertFailsWith<IdentityLifecycleValidationException> {
@@ -236,7 +250,10 @@ class RecoveryKeyLifecycleTest {
 
             fixture.identity.registerPlcRecoveryKey(account, fixture.recoveryDidKey)
 
-            assertEquals(PlcEncoding.operationCid(fixture.operations(account).first()), fixture.operations(account).last().prev)
+            assertEquals(
+                PlcEncoding.operationCid(fixture.operations(account).first()),
+                fixture.operations(account).last().prev,
+            )
         }
 
     private inner class Fixture(
@@ -310,7 +327,8 @@ class RecoveryKeyLifecycleTest {
         return characters.concatToString()
     }
 
-    private fun decodeBase64Url(value: String): ByteArray = Base64.UrlSafe.decode(value + "=".repeat((4 - value.length % 4) % 4))
+    private fun decodeBase64Url(value: String): ByteArray =
+        Base64.UrlSafe.decode(value + "=".repeat((4 - value.length % 4) % 4))
 
     private companion object {
         private const val TAMPERED_INDEX = 20

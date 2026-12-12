@@ -198,7 +198,8 @@ private fun createFailingGetExportCountsUseCase(): GetExportCountsUseCase {
                 journalId: Uuid,
             ) = throw RuntimeException("Database error")
 
-            override suspend fun getAllJournalNoteLinks(): List<Pair<Uuid, Uuid>> = throw RuntimeException("Database error")
+            override suspend fun getAllJournalNoteLinks(): List<Pair<Uuid, Uuid>> =
+                throw RuntimeException("Database error")
         }
     return GetExportCountsUseCase(journalRepo, failingNotesRepo)
 }

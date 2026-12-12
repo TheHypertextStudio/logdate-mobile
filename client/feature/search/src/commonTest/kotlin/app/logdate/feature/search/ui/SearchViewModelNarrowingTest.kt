@@ -147,7 +147,10 @@ class SearchViewModelNarrowingTest {
             advanceUntilIdle()
 
             val narrowing = viewModel.narrowing.value
-            assertEquals(mapOf(SearchContentType.TEXT_NOTE to 3, SearchContentType.JOURNAL to 1), narrowing.counts.byType)
+            assertEquals(
+                mapOf(SearchContentType.TEXT_NOTE to 3, SearchContentType.JOURNAL to 1),
+                narrowing.counts.byType,
+            )
             assertEquals(mapOf(sam to 2), narrowing.counts.byPerson)
             assertEquals(mapOf(lake to 3, home to 1), narrowing.counts.byPlace)
             assertEquals(mapOf(MonthBucket(2025, 7) to 1), narrowing.counts.byMonth)
@@ -175,7 +178,8 @@ class SearchViewModelNarrowingTest {
     @Test
     fun `a blank query has no counts`() =
         runTest(dispatcher) {
-            val viewModel = viewModel(repository = RecordingRepository(facets = SearchFacets(byPlace = mapOf(lake to 3))))
+            val viewModel =
+                viewModel(repository = RecordingRepository(facets = SearchFacets(byPlace = mapOf(lake to 3))))
             observe(viewModel)
 
             advanceTimeBy(150)
@@ -204,7 +208,8 @@ class SearchViewModelNarrowingTest {
     private class Labels(
         private val labels: SearchFacetLabels,
     ) : SearchResultDetailsRepository {
-        override suspend fun describe(results: List<SearchResult>): Map<SearchResultKey, SearchResultDetail> = emptyMap()
+        override suspend fun describe(results: List<SearchResult>): Map<SearchResultKey, SearchResultDetail> =
+            emptyMap()
 
         override suspend fun labelFacets(
             personIds: Collection<Uuid>,

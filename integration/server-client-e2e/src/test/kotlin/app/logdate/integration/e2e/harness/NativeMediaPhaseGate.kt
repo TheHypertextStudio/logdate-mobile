@@ -13,7 +13,13 @@ internal class NativeMediaPhaseGate(
 ) {
     suspend fun beforeRequest(path: String) {
         if (path.startsWith("/api/v1/media/") && Files.isRegularFile(control.resolve("media-gate-arm"))) {
-            Files.writeString(control.resolve("media-request-paths.log"), path + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND)
+            Files
+                .writeString(
+                    control.resolve("media-request-paths.log"),
+                    path + "\n",
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.APPEND,
+                )
         }
         if (path != "/api/v1/drafts/changes") return
         for (prefix in listOf("media", "media-upload")) {

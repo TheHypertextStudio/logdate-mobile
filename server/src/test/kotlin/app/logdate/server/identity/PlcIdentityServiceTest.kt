@@ -84,7 +84,10 @@ class PlcIdentityServiceTest {
             assertEquals(listOf(recoveryDidKey, provisioned.publicKeyDidKey), provisioned.operation.rotationKeys)
             assertEquals(AtprotoDid.require(provisioned.did), service.documentFor(provisioned).id)
             assertEquals(1, operationRepository.listByDid(provisioned.did).size)
-            assertEquals(PlcEncoding.operationCid(provisioned.operation), operationRepository.listByDid(provisioned.did).first().cid)
+            assertEquals(
+                PlcEncoding.operationCid(provisioned.operation),
+                operationRepository.listByDid(provisioned.did).first().cid,
+            )
         }
 
     @Test
@@ -145,7 +148,10 @@ class PlcIdentityServiceTest {
         kotlinx.coroutines.test.runTest {
             val accountRepository = InMemoryAccountRepository()
             val plcIdentityService =
-                PlcIdentityService(SigningKeyService(InMemorySigningKeyRepository(), "test-kek"), AtprotoIdentityConfig())
+                PlcIdentityService(
+                    SigningKeyService(InMemorySigningKeyRepository(), "test-kek"),
+                    AtprotoIdentityConfig(),
+                )
             val service =
                 AtprotoIdentityService(
                     accountRepository = accountRepository,

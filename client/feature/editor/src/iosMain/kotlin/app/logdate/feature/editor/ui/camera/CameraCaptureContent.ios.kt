@@ -197,7 +197,10 @@ actual fun CameraCaptureContent(
                     ) {
                         Icon(
                             imageVector = if (isVideo) Icons.Default.CameraAlt else Icons.Default.Videocam,
-                            contentDescription = stringResource(if (isVideo) Res.string.switch_to_photo else Res.string.switch_to_video),
+                            contentDescription =
+                                stringResource(
+                                    if (isVideo) Res.string.switch_to_photo else Res.string.switch_to_video,
+                                ),
                             tint = Color.White,
                         )
                     }

@@ -22,8 +22,10 @@ import kotlin.time.Instant
 @RunWith(AndroidJUnit4::class)
 class OnThisDayComplicationTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val note = JournalNote.Text(creationTimestamp = NOON, lastUpdated = NOON, content = "Breakfast by the window")
-    private val day = OnThisDay(date = LocalDate(2024, 10, 10), yearsAgo = 2, leadMoment = note, momentCount = 1, summary = "")
+    private val note =
+        JournalNote.Text(creationTimestamp = NOON, lastUpdated = NOON, content = "Breakfast by the window")
+    private val day =
+        OnThisDay(date = LocalDate(2024, 10, 10), yearsAgo = 2, leadMoment = note, momentCount = 1, summary = "")
 
     @Test
     fun the_slot_shows_how_long_ago_and_opens_the_moment() {
@@ -42,7 +44,8 @@ class OnThisDayComplicationTest {
         val info =
             context.packageManager.getServiceInfo(
                 ComponentName(context, OnThisDayComplicationService::class.java),
-                PackageManager.ComponentInfoFlags.of((PackageManager.GET_META_DATA or PackageManager.MATCH_DISABLED_COMPONENTS).toLong()),
+                PackageManager.ComponentInfoFlags
+                    .of((PackageManager.GET_META_DATA or PackageManager.MATCH_DISABLED_COMPONENTS).toLong()),
             )
 
         assertEquals(false, info.enabled)

@@ -90,7 +90,10 @@ internal suspend fun io.ktor.server.application.ApplicationCall.requireAuthentic
 
         authHeader.startsWith("DPoP ") -> {
             if (oauthAccessTokenService == null || oauthDpopVerifier == null || oauthNonceService == null) {
-                respond(HttpStatusCode.NotImplemented, PdsErrorResponse("Unsupported", "OAuth DPoP auth is not configured"))
+                respond(
+                    HttpStatusCode.NotImplemented,
+                    PdsErrorResponse("Unsupported", "OAuth DPoP auth is not configured"),
+                )
                 return null
             }
             requireOAuthPrincipal(
@@ -158,7 +161,10 @@ private suspend fun io.ktor.server.application.ApplicationCall.requireOAuthPrinc
             Napier.e("Could not check a DPoP proof", error)
             respond(
                 HttpStatusCode.ServiceUnavailable,
-                PdsErrorResponse("TemporarilyUnavailable", "The server could not check this request. Try again shortly."),
+                PdsErrorResponse(
+                    "TemporarilyUnavailable",
+                    "The server could not check this request. Try again shortly.",
+                ),
             )
             return null
         }
@@ -178,7 +184,10 @@ private suspend fun io.ktor.server.application.ApplicationCall.requireOAuthPrinc
             ?.takeIf(Account::isActive)
             ?.let { identityService.ensureIdentity(it) }
             ?: return respondAuthRequired("Account not found for DPoP access token", dpopError = "invalid_token")
-    return XrpcPrincipal(account, OAuthGrant(clientId = accessClaims.clientId, scopes = OAuthScopes.parse(accessClaims.scope)))
+    return XrpcPrincipal(
+        account,
+        OAuthGrant(clientId = accessClaims.clientId, scopes = OAuthScopes.parse(accessClaims.scope)),
+    )
 }
 
 /** Checks a LogDate app token or an AT Protocol session token; neither carries an OAuth grant. */
@@ -251,7 +260,10 @@ internal suspend fun ApplicationCall.allowOAuthRepositoryUse(grant: OAuthGrant):
     if (grant.canUseRepository) return true
     respond(
         HttpStatusCode.Forbidden,
-        PdsErrorResponse("InsufficientScope", "This app was only granted the atproto scope, which does not include the repository"),
+        PdsErrorResponse(
+            "InsufficientScope",
+            "This app was only granted the atproto scope, which does not include the repository",
+        ),
     )
     return false
 }
@@ -268,7 +280,10 @@ internal suspend fun ApplicationCall.allowOAuthWrite(
     val grant = principal.oauth ?: return true
     if (!allowOAuthRepositoryUse(grant)) return false
     if (OAuthScopes.isOpenToApps(collection, openCollections)) return true
-    respond(HttpStatusCode.Forbidden, PdsErrorResponse("Forbidden", "Apps signed in through OAuth cannot write to this collection"))
+    respond(
+        HttpStatusCode.Forbidden,
+        PdsErrorResponse("Forbidden", "Apps signed in through OAuth cannot write to this collection"),
+    )
     return false
 }
 
@@ -283,7 +298,10 @@ internal suspend fun ApplicationCall.respondUploadsClosedToOAuthApps() {
 }
 
 internal suspend fun ApplicationCall.respondClosedToOAuthApps() {
-    respond(HttpStatusCode.Forbidden, PdsErrorResponse("Forbidden", "This method is not available to apps signed in through OAuth"))
+    respond(
+        HttpStatusCode.Forbidden,
+        PdsErrorResponse("Forbidden", "This method is not available to apps signed in through OAuth"),
+    )
 }
 
 internal suspend fun ApplicationCall.respondRecordNotFound() {
@@ -404,7 +422,10 @@ internal suspend fun io.ktor.server.application.ApplicationCall.respondForSessio
         else -> {
             // The cause can carry database or library text, so it stays in the server log.
             Napier.e(IdentityNotices.SESSION_REQUEST_FAILED, error)
-            respond(HttpStatusCode.InternalServerError, PdsErrorResponse("InternalServerError", "Session request failed"))
+            respond(
+                HttpStatusCode.InternalServerError,
+                PdsErrorResponse("InternalServerError", "Session request failed"),
+            )
         }
     }
 }
@@ -417,7 +438,10 @@ internal suspend fun io.ktor.server.application.ApplicationCall.respondForSyncEr
         }
 
         else -> {
-            respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", message.ifBlank { "Invalid sync request" }))
+            respond(
+                HttpStatusCode.BadRequest,
+                PdsErrorResponse("InvalidRequest", message.ifBlank { "Invalid sync request" }),
+            )
         }
     }
 }

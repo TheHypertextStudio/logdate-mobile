@@ -22,7 +22,8 @@ class RoomHistoryRecordStore(
         origin: String,
         startMillis: Long,
         endMillis: Long,
-    ): Flow<List<HistoryRecord>> = dao.observeRange(ownerId, origin, startMillis, endMillis).map { rows -> rows.map { it.toRecord() } }
+    ): Flow<List<HistoryRecord>> =
+        dao.observeRange(ownerId, origin, startMillis, endMillis).map { rows -> rows.map { it.toRecord() } }
 
     override suspend fun records(
         ownerId: String,
@@ -48,7 +49,8 @@ class RoomHistoryRecordStore(
         deviceId: String,
         startMillis: Long,
         endMillis: Long,
-    ): List<HistoryRecord> = dao.recordsBetween(ownerId, origin, recordType, deviceId, startMillis, endMillis).map { it.toRecord() }
+    ): List<HistoryRecord> =
+        dao.recordsBetween(ownerId, origin, recordType, deviceId, startMillis, endMillis).map { it.toRecord() }
 
     override suspend fun put(
         ownerId: String,
@@ -90,7 +92,8 @@ class RoomHistoryRecordStore(
         deviceId: String,
         startMillis: Long,
         endMillis: Long,
-    ): List<HistoryRecord> = dao.activitiesBetween(ownerId, origin, deviceId, startMillis, endMillis).map { it.toRecord() }
+    ): List<HistoryRecord> =
+        dao.activitiesBetween(ownerId, origin, deviceId, startMillis, endMillis).map { it.toRecord() }
 
     override suspend fun latestActivityBefore(
         ownerId: String,

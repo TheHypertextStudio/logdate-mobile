@@ -82,7 +82,10 @@ private fun Route.registerXrpcCreateAccount(context: XrpcRouteContext) {
         post("/com.atproto.server.createAccount", { hidden = true }) {
             call.respond(
                 HttpStatusCode.BadRequest,
-                PdsErrorResponse("InvalidRequest", "Accounts cannot be created with a password. Create your account in the LogDate app."),
+                PdsErrorResponse(
+                    "InvalidRequest",
+                    "Accounts cannot be created with a password. Create your account in the LogDate app.",
+                ),
             )
         }
     }
@@ -100,8 +103,14 @@ private fun Route.registerXrpcCreateSession(context: XrpcRouteContext) {
                 return@post
             }
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-            if (!passwordRateLimiter.allow(call.request.origin.remoteHost, RateLimitPolicy(maxRequests = 12, windowSeconds = 60))) {
-                call.respond(HttpStatusCode.TooManyRequests, PdsErrorResponse("RateLimitExceeded", "Too many sign-in attempts."))
+            if (!passwordRateLimiter
+                    .allow(call.request.origin.remoteHost, RateLimitPolicy(maxRequests = 12, windowSeconds = 60))
+            ) {
+                call
+                    .respond(
+                        HttpStatusCode.TooManyRequests,
+                        PdsErrorResponse("RateLimitExceeded", "Too many sign-in attempts."),
+                    )
                 return@post
             }
             val input =

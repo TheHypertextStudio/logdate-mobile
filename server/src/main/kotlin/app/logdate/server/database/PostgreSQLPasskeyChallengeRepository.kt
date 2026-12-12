@@ -94,5 +94,6 @@ class PostgreSQLPasskeyChallengeRepository : PasskeyChallengeRepository {
         }
     }
 
-    private fun Instant.databasePrecision(): Instant = Instant.fromEpochSeconds(epochSeconds, nanosecondsOfSecond / 1_000 * 1_000)
+    private fun Instant.databasePrecision(): Instant =
+        Instant.fromEpochSeconds(epochSeconds, nanosecondsOfSecond / 1_000 * 1_000)
 }

@@ -57,13 +57,16 @@ class OAuthAccessTokenServiceTest {
         val config = OAuthConfig(issuer = "https://logdate.app", resource = "https://pds.logdate.app")
         val keyService = OAuthKeyService()
         val service = OAuthAccessTokenService(config = config, keyService = keyService, clock = clock)
-        val issued = service.issueAccessToken("did:plc:alice123", "https://viewer.example.com/client.json", "atproto", "thumbprint")
+        val issued =
+            service
+                .issueAccessToken("did:plc:alice123", "https://viewer.example.com/client.json", "atproto", "thumbprint")
 
         assertNull(service.validateAccessToken("bad"))
         assertNull(service.validateAccessToken(tamperJwtPayload(issued.token)))
 
         val differentKeyService = OAuthKeyService()
-        val mismatchedKidService = OAuthAccessTokenService(config = config, keyService = differentKeyService, clock = clock)
+        val mismatchedKidService =
+            OAuthAccessTokenService(config = config, keyService = differentKeyService, clock = clock)
         assertNull(mismatchedKidService.validateAccessToken(issued.token))
 
         val wrongAudienceService =
@@ -101,7 +104,13 @@ class OAuthAccessTokenServiceTest {
         val encodedConfirmation = Json.encodeToString(confirmationSerializer, confirmation)
         val decodedConfirmation = Json.decodeFromString(confirmationSerializer, encodedConfirmation)
         val issued = IssuedOAuthAccessToken("token", 3600, "did:plc:alice123")
-        val validated = ValidatedOAuthAccessToken("did:plc:alice123", "https://viewer.example.com/client.json", "atproto", "thumbprint")
+        val validated =
+            ValidatedOAuthAccessToken(
+                "did:plc:alice123",
+                "https://viewer.example.com/client.json",
+                "atproto",
+                "thumbprint",
+            )
         val token = OAuthTokenResponse("access", "DPoP", 3600, "refresh", "did:plc:alice123", "atproto")
 
         assertEquals("thumbprint", invokeGetter(confirmation, "getJkt"))

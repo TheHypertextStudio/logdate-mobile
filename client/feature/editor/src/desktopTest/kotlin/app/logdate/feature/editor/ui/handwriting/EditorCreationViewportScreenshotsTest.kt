@@ -57,7 +57,9 @@ class EditorCreationViewportScreenshotsTest(
             fun capture(state: String) {
                 onRoot().captureToImage().asSkiaBitmap().use { bitmap ->
                     Image.makeFromBitmap(bitmap).use { image ->
-                        checkNotNull(image.encodeToData()).use { data -> File(output, "$name-$state.png").writeBytes(data.bytes) }
+                        checkNotNull(image.encodeToData()).use { data ->
+                            File(output, "$name-$state.png").writeBytes(data.bytes)
+                        }
                     }
                 }
             }
@@ -77,7 +79,9 @@ class EditorCreationViewportScreenshotsTest(
             File(
                 output,
                 "$name.txt",
-            ).writeText("Headless Compose layout fixture: ${width}x$height px at density1; book=$book; synthetic data.\n")
+            ).writeText(
+                "Headless Compose layout fixture: ${width}x$height px at density1; book=$book; synthetic data.\n",
+            )
         }
 
     companion object {

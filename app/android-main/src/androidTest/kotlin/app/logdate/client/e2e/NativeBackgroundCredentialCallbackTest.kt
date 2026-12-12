@@ -163,7 +163,11 @@ class NativeBackgroundCredentialCallbackTest {
     fun modernFullRestoreCallbackCopiesFileAndCompletesRecoveryWhenAvailable() {
         InstrumentationRegistry.getArguments().getString("nativeRestoreRequiredSdkFull")?.let { required ->
             assertTrue(Build.VERSION.SDK_INT >= 36, "This acceptance run requires a modern restore platform")
-            assertEquals(required.toInt(), Build.VERSION.SDK_INT_FULL, "The callback must execute on the requested minor SDK")
+            assertEquals(
+                required.toInt(),
+                Build.VERSION.SDK_INT_FULL,
+                "The callback must execute on the requested minor SDK",
+            )
         }
         assertTrue(context.cacheDir.isDirectory, "The callback's isolated cache directory must exist")
         assertTrue(context.cacheDir.canWrite(), "The callback's isolated cache directory must be writable")
@@ -404,7 +408,10 @@ class NativeBackgroundCredentialCallbackTest {
         assertEquals(listOf<Byte>(2, 3), context.getDatabasePath("logdate").readBytes().toList())
         withPreferences { preferences ->
             assertEquals(owner, preferences.data.first()[stringPreferencesKey("identity.canonical_owner_id")])
-            assertEquals(false, NativeRestorePolicy(DataStoreKeyValueStorage(preferences)).canRestore("https://restore.example"))
+            assertEquals(
+                false,
+                NativeRestorePolicy(DataStoreKeyValueStorage(preferences)).canRestore("https://restore.example"),
+            )
         }
     }
 
@@ -427,7 +434,10 @@ class NativeBackgroundCredentialCallbackTest {
                     .LogdatePreferencesDataSource(live)
                     .userData
             assertEquals("NONE", cached.first().securityLevel.name)
-            assertTrue(!File(context.filesDir, "logdate.preferences_pb").exists(), "Default observation must not occupy the destination")
+            assertTrue(
+                !File(context.filesDir, "logdate.preferences_pb").exists(),
+                "Default observation must not occupy the destination",
+            )
             val agent = object : NativeBackupAgent() {}.also { it.initialize(context) }
             deliverPreferences(agent, incomingPreferences("BIOMETRIC"))
             agent.onRestoreFinished()

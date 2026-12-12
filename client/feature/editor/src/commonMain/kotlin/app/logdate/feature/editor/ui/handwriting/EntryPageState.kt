@@ -23,7 +23,10 @@ internal val EntryPageStateSaver =
         restore = { values ->
             EntryPageOverviewState(values[0] as Boolean, values[1] as Int, values[2] as Int).apply {
                 val id = values[3] as String
-                if (id.isNotEmpty()) focusedAnchor = EntryPageScrollAnchor(Uuid.parse(id), values[4] as Float, values[5] as Int)
+                if (id.isNotEmpty()) {
+                    focusedAnchor =
+                        EntryPageScrollAnchor(Uuid.parse(id), values[4] as Float, values[5] as Int)
+                }
             }
         },
     )

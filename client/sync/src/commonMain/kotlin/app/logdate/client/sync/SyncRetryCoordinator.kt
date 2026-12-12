@@ -55,7 +55,10 @@ internal class SyncRetryCoordinator(
     ) -> Unit,
     private val diagnosticSource: () -> DiagnosticSource? = { null },
     private val diagnostics: (SyncDiagnosticEvent, DiagnosticSource?) -> Unit = { _, _ -> },
-    private val preserveDeletedEdit: suspend (EntityType, String) -> Unit = { _, _ -> error("Recovery storage unavailable") },
+    private val preserveDeletedEdit: suspend (
+        EntityType,
+        String,
+    ) -> Unit = { _, _ -> error("Recovery storage unavailable") },
 ) {
     /**
      * Reconsiders transient failures when connectivity returns. A new build also reconsiders
@@ -74,7 +77,11 @@ internal class SyncRetryCoordinator(
                 if (!syncMetadataService.isCurrentOperation(entityType, pending)) continue
                 if (afterUpgrade) {
                     retryScheduleStore.clear(entityType, pending.retryKey())
-                    if (retained?.effectiveReason() == SyncDeadLetterReason.APP_CLOSED) deadLetterStore.remove(retained.id)
+                    if (retained?.effectiveReason() ==
+                        SyncDeadLetterReason.APP_CLOSED
+                    ) {
+                        deadLetterStore.remove(retained.id)
+                    }
                     clearFailureKind(entityType, pending.retryKey())
                     continue
                 }
@@ -89,7 +96,8 @@ internal class SyncRetryCoordinator(
         entityType: EntityType,
         entityId: String,
     ): Boolean {
-        val pending = syncMetadataService.getPendingUploads(entityType).firstOrNull { it.entityId == entityId } ?: return true
+        val pending =
+            syncMetadataService.getPendingUploads(entityType).firstOrNull { it.entityId == entityId } ?: return true
         return shouldAttempt(entityType, pending)
     }
 
@@ -372,7 +380,14 @@ internal class SyncRetryCoordinator(
         clearFailureKind(entityType, pending.retryKey())
         if (settled) {
             val reason = if (outcome == DiagnosticOutcome.CONFLICT) DiagnosticReason.CONFLICT else DiagnosticReason.NONE
-            val action = if (outcome == DiagnosticOutcome.CONFLICT) DiagnosticAction.REVIEW_CONFLICT else DiagnosticAction.NONE
+            val action =
+                if (outcome ==
+                    DiagnosticOutcome.CONFLICT
+                ) {
+                    DiagnosticAction.REVIEW_CONFLICT
+                } else {
+                    DiagnosticAction.NONE
+                }
             if (attempt != null) {
                 safelyReport(
                     SyncDiagnosticEvent(
@@ -397,7 +412,8 @@ internal class SyncRetryCoordinator(
         syncedAt: Instant,
         version: Long,
     ) {
-        val pending = syncMetadataService.getPendingUploads(entityType).firstOrNull { it.entityId == entityId } ?: return
+        val pending =
+            syncMetadataService.getPendingUploads(entityType).firstOrNull { it.entityId == entityId } ?: return
         markUploadSettled(entityType, pending, syncedAt, version)
     }
 
@@ -415,7 +431,12 @@ internal class SyncRetryCoordinator(
         entityType: EntityType,
         pending: PendingUpload,
     ): SyncError {
-        handleRetryFailure(entityType, pending, IllegalStateException("Local upload record is unavailable"), permanent = true)
+        handleRetryFailure(
+            entityType,
+            pending,
+            IllegalStateException("Local upload record is unavailable"),
+            permanent = true,
+        )
         return SyncError(SyncErrorType.UNKNOWN_ERROR, "Local upload record is unavailable", retryable = false)
     }
 
@@ -442,7 +463,11 @@ internal class SyncRetryCoordinator(
         if (error is CloudApiException && error.errorCode == "DELETION_CONFLICT") {
             preserveDeletedEdit(entityType, pending.entityId)
             markUploadSettled(entityType, pending, Clock.System.now(), localVersion, DiagnosticOutcome.CONFLICT)
-            return SyncError(SyncErrorType.CONFLICT_ERROR, "An edit to a deleted item was saved for review", retryable = false)
+            return SyncError(
+                SyncErrorType.CONFLICT_ERROR,
+                "An edit to a deleted item was saved for review",
+                retryable = false,
+            )
         }
         recordConflict(
             entityType,

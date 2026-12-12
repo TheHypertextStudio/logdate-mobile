@@ -7,18 +7,29 @@ import kotlin.test.assertNull
 class ClaimedHandleTest {
     @Test
     fun firstValidHandleWinsAndNonHandleUrisAreIgnored() {
-        val document = document("https://profile.example.com", "at://not/a/handle", "at://ALICE.example.com", "at://other.example.com")
+        val document =
+            document(
+                "https://profile.example.com",
+                "at://not/a/handle",
+                "at://ALICE.example.com",
+                "at://other.example.com",
+            )
         assertEquals("alice.example.com", document.claimedHandle()?.normalized)
     }
 
     @Test
     fun reservedButSyntacticallyValidHandleDoesNotFallThroughToAnotherAlias() {
-        assertEquals("stale.invalid", document("at://stale.invalid", "at://alice.example.com").claimedHandle()?.normalized)
+        assertEquals(
+            "stale.invalid",
+            document("at://stale.invalid", "at://alice.example.com").claimedHandle()?.normalized,
+        )
     }
 
     @Test
     fun noValidHandleProducesNoClaim() {
-        assertNull(document("https://profile.example.com", "at://invalid/path", "at://alice.example.com/").claimedHandle())
+        assertNull(
+            document("https://profile.example.com", "at://invalid/path", "at://alice.example.com/").claimedHandle(),
+        )
     }
 
     private fun document(vararg aliases: String) =

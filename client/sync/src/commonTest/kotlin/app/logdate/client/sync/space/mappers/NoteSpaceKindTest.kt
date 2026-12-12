@@ -33,9 +33,11 @@ import kotlin.uuid.Uuid
 class NoteSpaceKindTest {
     private val created = Instant.parse("2026-10-01T09:00:00Z")
 
-    private fun device(home: FakeDataHome) = SpaceDevice(home, noteKindOf = { noteSpaceKind(it, LastWriteWinsResolver()) })
+    private fun device(home: FakeDataHome) =
+        SpaceDevice(home, noteKindOf = { noteSpaceKind(it, LastWriteWinsResolver()) })
 
-    private val location = NoteLocation(coordinates = NoteCoordinates(latitude = -33.86882, longitude = 151.209295, accuracy = 4.75f))
+    private val location =
+        NoteLocation(coordinates = NoteCoordinates(latitude = -33.86882, longitude = 151.209295, accuracy = 4.75f))
 
     private fun transcribedRecording(id: Uuid = Uuid.random()) =
         JournalNote.Audio(
@@ -52,7 +54,10 @@ class NoteSpaceKindTest {
                     revision = 3,
                     status = TranscriptDocumentStatus.FINAL,
                     language = "en-AU",
-                    segments = listOf(TranscriptSegment("s1", "Good morning", 0, 900, confidence = 0.9f, isFinal = true)),
+                    segments =
+                        listOf(
+                            TranscriptSegment("s1", "Good morning", 0, 900, confidence = 0.9f, isFinal = true),
+                        ),
                     soundTags = listOf(TranscriptSoundTag("birdsong", startMs = 1_000, durationMs = 2_000)),
                     createdAt = created,
                     updatedAt = created + 1.hours,
@@ -85,7 +90,13 @@ class NoteSpaceKindTest {
             val phone = device(home)
             val tablet = device(home)
             val text =
-                JournalNote.Text(creationTimestamp = created, lastUpdated = created, content = "By the river", location = location)
+                JournalNote
+                    .Text(
+                        creationTimestamp = created,
+                        lastUpdated = created,
+                        content = "By the river",
+                        location = location,
+                    )
             val bare = transcribedRecording().copy(transcript = null)
             phone.saveNote(text)
             phone.saveNote(bare)
@@ -120,7 +131,9 @@ class NoteSpaceKindTest {
     @Test
     fun `same original remote caption update preserves local working text across reference metadata changes`() =
         rawTextAfterRemoteUpdate(
-            mediaRef = { note -> SpaceMediaReference.parse(note.mediaRef)!!.copy(alt = "Updated alternative").format() },
+            mediaRef = { note ->
+                SpaceMediaReference.parse(note.mediaRef)!!.copy(alt = "Updated alternative").format()
+            },
             durationMs = 4_000,
             expectedText = "  Original working text.\nKeep spacing.  ",
         )
@@ -128,7 +141,9 @@ class NoteSpaceKindTest {
     @Test
     fun `a hydrated original preserves local working text using its scoped remote mapping`() =
         rawTextAfterRemoteUpdate(
-            mediaRef = { note -> SpaceMediaReference.parse(note.mediaRef)!!.copy(alt = "Updated alternative").format() },
+            mediaRef = { note ->
+                SpaceMediaReference.parse(note.mediaRef)!!.copy(alt = "Updated alternative").format()
+            },
             durationMs = 4_000,
             expectedText = "  Original working text.\nKeep spacing.  ",
             hydrated = true,
@@ -136,7 +151,11 @@ class NoteSpaceKindTest {
 
     @Test
     fun `a different original does not inherit local working text`() =
-        rawTextAfterRemoteUpdate(mediaRef = { uploadedRef(it.uid, "dd", "audio/mp4") }, durationMs = 4_000, expectedText = "")
+        rawTextAfterRemoteUpdate(
+            mediaRef = { uploadedRef(it.uid, "dd", "audio/mp4") },
+            durationMs = 4_000,
+            expectedText = "",
+        )
 
     @Test
     fun `same original duration correction preserves local working text`() =
@@ -175,7 +194,8 @@ class NoteSpaceKindTest {
             )
         }
         tablet.notes.removeById(note.uid)
-        tablet.notes.create(local.copy(mediaRef = localReference, transcription = "  Original working text.\nKeep spacing.  "))
+        tablet.notes
+            .create(local.copy(mediaRef = localReference, transcription = "  Original working text.\nKeep spacing.  "))
         phone.saveNote(
             note.copy(
                 caption = "Edited on another device",

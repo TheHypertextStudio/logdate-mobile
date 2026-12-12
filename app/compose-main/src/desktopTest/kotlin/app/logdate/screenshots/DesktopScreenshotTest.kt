@@ -73,7 +73,9 @@ class DesktopScreenshotTest {
                 }
             }
         if (mismatches.isEmpty()) return
-        fail("${mismatches.size} Desktop screenshots differ from their baselines.\n\n${mismatches.joinToString("\n\n")}")
+        fail(
+            "${mismatches.size} Desktop screenshots differ from their baselines.\n\n${mismatches.joinToString("\n\n")}",
+        )
     }
 
     /** Scene-id prefixes whose rendering still drifts run-to-run even with the strict-stability
@@ -218,7 +220,11 @@ private fun assertMatchesBaseline(
         // accepts instead of rewriting it with this machine's text. A filtered update records exactly
         // what it rendered.
         val existing = if (referenceFile.exists()) ImageIO.read(referenceFile) else null
-        if (desktopScreenshotSceneFilter == null && existing != null && compareImages(existing, rendered) == null) return
+        if (desktopScreenshotSceneFilter == null && existing != null &&
+            compareImages(existing, rendered) == null
+        ) {
+            return
+        }
         referenceFile.parentFile.mkdirs()
         ImageIO.write(rendered, "png", referenceFile)
         referenceHostFile.writeText("$thisRenderHost\n")

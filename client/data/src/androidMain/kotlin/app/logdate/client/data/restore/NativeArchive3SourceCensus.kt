@@ -148,22 +148,39 @@ internal object NativeArchive3SourceCensus {
     }
 
     fun deletedSourceRows(database: SupportSQLiteDatabase): Set<String> =
-        setOf("text_notes", "image_notes", "audio_notes", "video_notes", "journal_content_links").filterTo(mutableSetOf()) { table ->
-            database.query("SELECT 1 FROM $table WHERE deletedAt IS NOT NULL LIMIT 1").use { it.moveToFirst() }
-        }
+        setOf("text_notes", "image_notes", "audio_notes", "video_notes", "journal_content_links")
+            .filterTo(mutableSetOf()) { table ->
+                database.query("SELECT 1 FROM $table WHERE deletedAt IS NOT NULL LIMIT 1").use { it.moveToFirst() }
+            }
 
     fun unrepresentedNoteFields(database: SupportSQLiteDatabase): Set<String> =
         buildSet {
             for (table in listOf("text_notes", "image_notes", "audio_notes", "video_notes")) {
-                if (hasUnexpectedValue(database, table, "captured_on", CaptureDevice.entries.map(CaptureDevice::wireName))) {
+                if (hasUnexpectedValue(
+                        database,
+                        table,
+                        "captured_on",
+                        CaptureDevice.entries.map(CaptureDevice::wireName),
+                    )
+                ) {
                     add("noteCaptureDevice")
                 }
-                if (hasUnexpectedValue(database, table, "captured_during", CaptureActivity.entries.map(CaptureActivity::wireName))) {
+                if (hasUnexpectedValue(
+                        database,
+                        table,
+                        "captured_during",
+                        CaptureActivity.entries.map(CaptureActivity::wireName),
+                    )
+                ) {
                     add("noteCaptureActivity")
                 }
             }
             // Archive 3.2 carries handwriting; any other format has no archive note type.
-            if (hasUnexpectedValue(database, "text_notes", "content_format", listOf("text", "handwriting"), false)) add("noteContentFormat")
+            if (hasUnexpectedValue(database, "text_notes", "content_format", listOf("text", "handwriting"), false)) {
+                add(
+                    "noteContentFormat",
+                )
+            }
             if (
                 hasUnexpectedValue(
                     database,
@@ -175,7 +192,14 @@ internal object NativeArchive3SourceCensus {
             ) {
                 add("imagePresentation")
             }
-            if (hasUnexpectedValue(database, "video_notes", "presentation", PhotoPresentation.entries.map { it.name }, false)) {
+            if (hasUnexpectedValue(
+                    database,
+                    "video_notes",
+                    "presentation",
+                    PhotoPresentation.entries.map { it.name },
+                    false,
+                )
+            ) {
                 add("videoPresentation")
             }
         }
@@ -210,7 +234,10 @@ internal object NativeArchive3SourceCensus {
                             put("longitude", JsonPrimitive(cursor.getDouble(3)))
                             for (index in listOf(4, 5, 6)) {
                                 if (!cursor.isNull(index)) {
-                                    put(listOf("altitude", "accuracy", "radius")[index - 4], JsonPrimitive(cursor.getDouble(index)))
+                                    put(
+                                        listOf("altitude", "accuracy", "radius")[index - 4],
+                                        JsonPrimitive(cursor.getDouble(index)),
+                                    )
                                 }
                             }
                             put("units", JsonPrimitive(cursor.getString(7)))
@@ -234,10 +261,24 @@ internal object NativeArchive3SourceCensus {
 
     fun unrepresentedLocationFields(database: SupportSQLiteDatabase): Set<String> =
         buildSet {
-            if (hasUnexpectedValue(database, "location_logs", "capture_pipeline", LocationCapturePipeline.entries.map { it.name }, false)) {
+            if (hasUnexpectedValue(
+                    database,
+                    "location_logs",
+                    "capture_pipeline",
+                    LocationCapturePipeline.entries.map { it.name },
+                    false,
+                )
+            ) {
                 add("locationCapturePipeline")
             }
-            if (hasUnexpectedValue(database, "location_logs", "capture_source", LocationCaptureSource.entries.map { it.name }, false)) {
+            if (hasUnexpectedValue(
+                    database,
+                    "location_logs",
+                    "capture_source",
+                    LocationCaptureSource.entries.map { it.name },
+                    false,
+                )
+            ) {
                 add("locationCaptureSource")
             }
             // Archive 3.2 carries provider and the reading accuracies. ingestion_seq only orders local uploads.
@@ -311,7 +352,8 @@ internal object NativeArchive3SourceCensus {
      * Sync records moved here from preferences in Room 64. The same keys stay ignorable as when
      * [unsupportedPreferences] saw them; any other record still blocks a complete transfer.
      */
-    fun isIgnorableSyncRecord(key: String): Boolean = key == SYNC_RECORDS_IMPORT_MARKER || key.matches(ignorableSyncRecord)
+    fun isIgnorableSyncRecord(key: String): Boolean =
+        key == SYNC_RECORDS_IMPORT_MARKER || key.matches(ignorableSyncRecord)
 
     private fun hasUnsupportedSyncRecords(database: SupportSQLiteDatabase): Boolean =
         database.query("SELECT record_key FROM sync_records").use { keys ->

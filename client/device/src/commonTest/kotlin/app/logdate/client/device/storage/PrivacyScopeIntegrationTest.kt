@@ -53,11 +53,17 @@ class PrivacyScopeIntegrationTest {
             val release = kotlinx.coroutines.CompletableDeferred<Unit>()
             val install =
                 async {
-                    vault.installNativeRestoreSessionIfCurrent(guard, UserSession("native", "refresh", "owner"), epoch, epoch.value.value) {
-                        entered.complete(Unit)
-                        release.await()
-                        true
-                    }
+                    vault
+                        .installNativeRestoreSessionIfCurrent(
+                            guard,
+                            UserSession("native", "refresh", "owner"),
+                            epoch,
+                            epoch.value.value,
+                        ) {
+                            entered.complete(Unit)
+                            release.await()
+                            true
+                        }
                 }
             entered.await()
             val change = async { config.updateApiVersion("v2") }
@@ -164,6 +170,9 @@ class PrivacyScopeIntegrationTest {
             runCatching { sessions.saveSession(second) }
             val restored = SecureSessionStorage(backing, config, backgroundScope)
             restored.hasValidSession()
-            assertTrue(restored.getSession() in listOf(null, first, second), "Credentials and owner must be one atomic record")
+            assertTrue(
+                restored.getSession() in listOf(null, first, second),
+                "Credentials and owner must be one atomic record",
+            )
         }
 }

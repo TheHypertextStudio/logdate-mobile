@@ -57,7 +57,9 @@ internal fun rememberScenePhotos(load: Boolean): ScenePhotos {
             try {
                 val decoded =
                     withContext(Dispatchers.Default) {
-                        sceneDrawables().associateWith { getDrawableResourceBytes(environment, it).decodeToImageBitmap() }
+                        sceneDrawables().associateWith {
+                            getDrawableResourceBytes(environment, it).decodeToImageBitmap()
+                        }
                     }
                 ScenePhotos(decoded, ready = true, preloading = true)
             } catch (cancelled: CancellationException) {

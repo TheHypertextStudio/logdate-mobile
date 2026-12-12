@@ -58,7 +58,8 @@ class CloudBillingServiceTest {
         }
     }
 
-    private suspend fun refusalOf(block: suspend () -> Unit): BillingRefusal = assertFailsWith<BillingRefused> { block() }.refusal
+    private suspend fun refusalOf(block: suspend () -> Unit): BillingRefusal =
+        assertFailsWith<BillingRefused> { block() }.refusal
 
     @Test
     fun `before launch Plus can be bought and the base plan cannot`() =
@@ -93,7 +94,10 @@ class CloudBillingServiceTest {
                 val billing = Billing(database, withStripe = false)
                 joinBeta(database, accountId)
 
-                assertEquals(BillingRefusal.NotOnSale, refusalOf { billing.service.startCheckout(accountId, plusMonthly) })
+                assertEquals(
+                    BillingRefusal.NotOnSale,
+                    refusalOf { billing.service.startCheckout(accountId, plusMonthly) },
+                )
                 val subscription = billing.service.subscription(accountId)
                 assertEquals("cloud", subscription.planId)
                 assertTrue(subscription.includedWithBeta)
@@ -118,7 +122,10 @@ class CloudBillingServiceTest {
                 assertNull(subscription.renewsAtEpochSeconds)
                 assertEquals(50 * GIB, subscription.storageIncludedBytes)
 
-                assertEquals(BillingRefusal.IncludedWithBeta, refusalOf { billing.service.startCheckout(accountId, baseMonthly) })
+                assertEquals(
+                    BillingRefusal.IncludedWithBeta,
+                    refusalOf { billing.service.startCheckout(accountId, baseMonthly) },
+                )
                 assertTrue(billing.stripe.checkouts.isEmpty())
             }
         }
@@ -137,10 +144,16 @@ class CloudBillingServiceTest {
                 assertEquals(accountId, checkout.accountId)
                 assertEquals("https://cloud.logdate.test/api/v1/billing/return?result=done", checkout.successUrl)
                 assertEquals("https://cloud.logdate.test/api/v1/billing/return?result=cancelled", checkout.cancelUrl)
-                assertNull(billing.service.refresh(accountId).planId, "an abandoned checkout leaves the account with no plan")
+                assertNull(
+                    billing.service.refresh(accountId).planId,
+                    "an abandoned checkout leaves the account with no plan",
+                )
 
                 billing.stripe.pay(status = "incomplete")
-                assertNull(billing.service.refresh(accountId).planId, "a first payment that has not succeeded grants nothing")
+                assertNull(
+                    billing.service.refresh(accountId).planId,
+                    "a first payment that has not succeeded grants nothing",
+                )
             }
         }
 
@@ -198,7 +211,10 @@ class CloudBillingServiceTest {
                 val billing = Billing(database)
                 billing.buy(accountId, baseMonthly)
 
-                assertEquals(BillingRefusal.AlreadySubscribed, refusalOf { billing.service.startCheckout(accountId, plusMonthly) })
+                assertEquals(
+                    BillingRefusal.AlreadySubscribed,
+                    refusalOf { billing.service.startCheckout(accountId, plusMonthly) },
+                )
                 assertEquals(1, billing.stripe.checkouts.size)
             }
         }
@@ -419,7 +435,10 @@ class CloudBillingServiceTest {
                 val page = billing.service.paymentDetails(accountId)
 
                 assertTrue(page.url.startsWith("https://billing.stripe.test/cus_"))
-                assertEquals(listOf("https://cloud.logdate.test/api/v1/billing/return"), billing.stripe.portalReturnUrls)
+                assertEquals(
+                    listOf("https://cloud.logdate.test/api/v1/billing/return"),
+                    billing.stripe.portalReturnUrls,
+                )
             }
         }
 
@@ -431,7 +450,10 @@ class CloudBillingServiceTest {
                 joinBeta(database, accountId)
 
                 assertEquals(BillingRefusal.NoSubscription, refusalOf { billing.service.cancel(accountId) })
-                assertEquals(BillingRefusal.NoSubscription, refusalOf { billing.service.changePlan(accountId, plusMonthly) })
+                assertEquals(
+                    BillingRefusal.NoSubscription,
+                    refusalOf { billing.service.changePlan(accountId, plusMonthly) },
+                )
                 assertEquals(BillingRefusal.NoSubscription, refusalOf { billing.service.paymentDetails(accountId) })
             }
         }

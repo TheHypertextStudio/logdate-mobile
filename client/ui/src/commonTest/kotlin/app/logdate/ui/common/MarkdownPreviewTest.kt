@@ -193,7 +193,8 @@ class MarkdownPreviewTest {
         assertEquals(buildMarkdownPreview(document, styles), buildMarkdownPreview(document, styles, compact = true))
     }
 
-    private fun AnnotatedString.paragraphTexts(): List<String> = paragraphStyles.map { text.substring(it.start, it.end) }
+    private fun AnnotatedString.paragraphTexts(): List<String> =
+        paragraphStyles.map { text.substring(it.start, it.end) }
 
     private fun AnnotatedString.hasStyle(
         expected: SpanStyle,

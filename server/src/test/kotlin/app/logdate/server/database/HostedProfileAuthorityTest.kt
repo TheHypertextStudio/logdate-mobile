@@ -57,7 +57,10 @@ class HostedProfileAuthorityTest {
             assertNull(accounts.findByDid("did:web:forged.example.com"))
             assertNull(accounts.findByHandle("forged.example.com"))
             // Conditional authority writes remain usable after ordinary save stops writing identity fields.
-            val updated = assertNotNull(accounts.updateIdentityIfUnchanged(stored, stored.copy(signingKeyPublic = "zConditional")))
+            val updated =
+                assertNotNull(
+                    accounts.updateIdentityIfUnchanged(stored, stored.copy(signingKeyPublic = "zConditional")),
+                )
             assertEquals("zConditional", updated.signingKeyPublic)
             assertEquals("Renamed", updated.displayName)
         }

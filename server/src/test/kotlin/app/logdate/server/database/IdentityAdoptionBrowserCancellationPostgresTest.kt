@@ -80,7 +80,9 @@ class IdentityAdoptionBrowserCancellationPostgresTest {
 
     @Test fun aWrongVerifierCannotWriteCancellationOrConsumeTheRealProof() =
         fixture {
-            assertIs<IdentityAdoptionOutcome.Refused>(cancellations.cancel(binding, attempt, "z".repeat(64), f.clock.now()))
+            assertIs<IdentityAdoptionOutcome.Refused>(
+                cancellations.cancel(binding, attempt, "z".repeat(64), f.clock.now()),
+            )
             assertTrue(attempts.complete(attempt, target))
             accepted(proposals.exchange(binding, attempt, verifier))
         }
@@ -95,7 +97,8 @@ class IdentityAdoptionBrowserCancellationPostgresTest {
     @Test fun anotherAccountCannotCancelThePendingBrowserFlow() =
         fixture {
             val other = createTestAccount(Uuid.random().toJavaUUID(), "did:plc:bbbbbbbbbbbbbbbbbbbbbbbb")
-            val wrongAccount = cancellations.cancel(binding.copy(accountId = other.id), attempt, verifier, f.clock.now())
+            val wrongAccount =
+                cancellations.cancel(binding.copy(accountId = other.id), attempt, verifier, f.clock.now())
             assertIs<IdentityAdoptionOutcome.Refused>(wrongAccount)
             accepted(begin(verified()))
         }
@@ -153,7 +156,10 @@ class IdentityAdoptionBrowserCancellationPostgresTest {
             val setup = Setup(this)
             setup.start()
             setup.block()
-            assertEquals(operation.binding.sourceDid, PostgreSQLAccountRepository().findById(operation.binding.accountId)?.did)
+            assertEquals(
+                operation.binding.sourceDid,
+                PostgreSQLAccountRepository().findById(operation.binding.accountId)?.did,
+            )
         }
 
     private class Setup(
@@ -167,7 +173,8 @@ class IdentityAdoptionBrowserCancellationPostgresTest {
                 "device-a",
                 Uuid.random(),
             )
-        val attempts = PostgreSQLBlueskySignInAttemptStore(f.source, AtRestKeyCipher("synthetic-browser-cancel-secret"), f.clock)
+        val attempts =
+            PostgreSQLBlueskySignInAttemptStore(f.source, AtRestKeyCipher("synthetic-browser-cancel-secret"), f.clock)
         val cancellations = PostgreSQLIdentityAdoptionBrowserCancellation(f.source)
         val proposals = IdentityAdoptionProposals(attempts, f.operations, f.clock)
         val target = AtprotoDid.require("did:web:target.example")
@@ -205,7 +212,13 @@ class IdentityAdoptionBrowserCancellationPostgresTest {
 
         suspend fun begin(proof: VerifiedIdentityAdoptionOAuth) =
             f.operations.beginForProposal(
-                IdentityAdoptionBinding(binding.accountId, binding.sourceDid, proof.did.toString(), binding.deviceId, binding.sourceEpoch),
+                IdentityAdoptionBinding(
+                    binding.accountId,
+                    binding.sourceDid,
+                    proof.did.toString(),
+                    binding.deviceId,
+                    binding.sourceEpoch,
+                ),
                 binding.proposalId,
                 f.clock.now(),
                 proof.expiresAt,

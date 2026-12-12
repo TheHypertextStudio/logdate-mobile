@@ -58,7 +58,9 @@ class MarkMomentUseCaseTest {
     @Test
     fun `a mark saved long after it was made does not take the activity under way`() =
         runTest {
-            val mark = useCase(activity = { CaptureActivity.IN_VEHICLE }).mark(clock.start - 10.minutes, "UTC", kotlin.uuid.Uuid.random())
+            val mark =
+                useCase(activity = { CaptureActivity.IN_VEHICLE })
+                    .mark(clock.start - 10.minutes, "UTC", kotlin.uuid.Uuid.random())
 
             assertEquals(null, mark.capturedDuring)
         }
@@ -73,7 +75,9 @@ class MarkMomentUseCaseTest {
             assertEquals("Europe/Paris", mark.timeZoneId)
             assertEquals("watch-1", mark.originDeviceId)
             assertEquals(MarkedMomentState.OPEN, mark.state)
-            coVerify { syncMetadataService.enqueuePending(mark.id.toString(), EntityType.MOMENT, PendingOperation.CREATE) }
+            coVerify {
+                syncMetadataService.enqueuePending(mark.id.toString(), EntityType.MOMENT, PendingOperation.CREATE)
+            }
         }
 
     @Test
@@ -93,7 +97,9 @@ class MarkMomentUseCaseTest {
             assertEquals(72, enriched.heartRateBpm)
             assertEquals(clock.start + 5.seconds, enriched.lastUpdated)
             assertEquals(enriched, marks.rows[mark.id])
-            coVerify { syncMetadataService.enqueuePending(mark.id.toString(), EntityType.MOMENT, PendingOperation.UPDATE) }
+            coVerify {
+                syncMetadataService.enqueuePending(mark.id.toString(), EntityType.MOMENT, PendingOperation.UPDATE)
+            }
         }
 
     @Test
@@ -162,7 +168,8 @@ class MarkMomentUseCaseTest {
             bpm = 72
             val useCase = useCase()
             val capture = useCase.mark()
-            val resolved = capture.copy(state = MarkedMomentState.FILLED, caption = "Resolved on phone", syncVersion = 7)
+            val resolved =
+                capture.copy(state = MarkedMomentState.FILLED, caption = "Resolved on phone", syncVersion = 7)
             marks.upsert(resolved)
             clock.advance(5.seconds)
             val enriched = useCase.enrich(capture)

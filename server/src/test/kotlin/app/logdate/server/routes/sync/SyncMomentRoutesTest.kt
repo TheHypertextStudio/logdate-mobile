@@ -58,11 +58,19 @@ class SyncMomentRoutesTest {
             assertEquals(1, read.getValue("schema").jsonPrimitive.int)
             val current = read.getValue("serverVersion").jsonPrimitive.long
 
-            assertSyncErrorCode(client.patchMoment(auth, "moment-1", knownVersion = firstVersion), HttpStatusCode.Conflict, "CONFLICT")
+            assertSyncErrorCode(
+                client.patchMoment(auth, "moment-1", knownVersion = firstVersion),
+                HttpStatusCode.Conflict,
+                "CONFLICT",
+            )
             assertEquals(HttpStatusCode.OK, client.patchMoment(auth, "moment-1", knownVersion = current).status)
             val patched = client.getAs(auth, "/api/v1/moments/moment-1").jsonBody()
             assertEquals("LDSE2:edited", patched.getValue("payload").jsonPrimitive.content)
-            assertSyncErrorCode(client.patchMoment(auth, "never-written", knownVersion = null), HttpStatusCode.NotFound, "NOT_FOUND")
+            assertSyncErrorCode(
+                client.patchMoment(auth, "never-written", knownVersion = null),
+                HttpStatusCode.NotFound,
+                "NOT_FOUND",
+            )
 
             assertEquals(HttpStatusCode.NoContent, client.deleteAs(auth, "/api/v1/moments/moment-1").status)
             assertEquals(HttpStatusCode.NotFound, client.getAs(auth, "/api/v1/moments/moment-1").status)
@@ -77,11 +85,23 @@ class SyncMomentRoutesTest {
             configureSyncTestApp(tokenService = tokenService)
             val auth = authHeader(tokenService)
 
-            assertSyncErrorCode(client.putMoment(auth, "m1", payload = "plain text"), HttpStatusCode.BadRequest, "INVALID_MOMENT")
+            assertSyncErrorCode(
+                client.putMoment(auth, "m1", payload = "plain text"),
+                HttpStatusCode.BadRequest,
+                "INVALID_MOMENT",
+            )
             assertSyncErrorCode(client.putMoment(auth, "m1", schema = 0), HttpStatusCode.BadRequest, "INVALID_MOMENT")
             val oversized = "LDSE2:" + "x".repeat(MAX_MOMENT_PAYLOAD_LENGTH)
-            assertSyncErrorCode(client.putMoment(auth, "m1", payload = oversized), HttpStatusCode.BadRequest, "INVALID_MOMENT")
-            assertSyncErrorCode(client.putMoment(auth, "m1", bodyId = "m2"), HttpStatusCode.BadRequest, "VALIDATION_ERROR")
+            assertSyncErrorCode(
+                client.putMoment(auth, "m1", payload = oversized),
+                HttpStatusCode.BadRequest,
+                "INVALID_MOMENT",
+            )
+            assertSyncErrorCode(
+                client.putMoment(auth, "m1", bodyId = "m2"),
+                HttpStatusCode.BadRequest,
+                "VALIDATION_ERROR",
+            )
             assertEquals(HttpStatusCode.Unauthorized, client.putMoment(auth = null, id = "m1").status)
         }
 
@@ -125,7 +145,9 @@ class SyncMomentRoutesTest {
             client.putMoment(auth, "mark-2")
             client.deleteAs(auth, "/api/v1/moments/mark-2")
 
-            listOf("/api/v1/contents?since=0", "/api/v1/journals?since=0", "/api/v1/associations?since=0").forEach { path ->
+            listOf("/api/v1/contents?since=0", "/api/v1/journals?since=0", "/api/v1/associations?since=0").forEach {
+                path,
+                ->
                 val feed = client.getAs(auth, path).jsonBody()
                 assertTrue(feed.getValue("changes").jsonArray.isEmpty(), path)
                 assertTrue(feed.getValue("deletions").jsonArray.isEmpty(), path)

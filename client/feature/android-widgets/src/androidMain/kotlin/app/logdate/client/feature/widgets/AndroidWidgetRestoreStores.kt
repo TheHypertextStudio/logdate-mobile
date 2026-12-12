@@ -23,7 +23,12 @@ internal class AndroidWidgetRestoreStateStore(
             val retained = rebuild()
             val original = file.baseFile
             val quarantine = File(original.parentFile, "${original.name}.damaged-${Uuid.random()}")
-            if (!original.renameTo(quarantine)) throw IOException("Widget recovery metadata could not be retained", damaged)
+            if (!original.renameTo(quarantine)) {
+                throw IOException(
+                    "Widget recovery metadata could not be retained",
+                    damaged,
+                )
+            }
             write(retained)
             retained
         }

@@ -1,5 +1,9 @@
 @file:Suppress("ktlint:standard:function-naming")
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalFoundationApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
 
 package app.logdate.feature.search.ui
 
@@ -451,7 +455,9 @@ private fun SearchBodyContent(
                 modifier = Modifier.fillMaxSize(),
                 minPaneWidth = 320.dp,
                 startPane = {
-                    ContentSwap(targetState = adaptive, modifier = Modifier.fillMaxSize(), label = "SearchContextPane") { narrowing ->
+                    ContentSwap(targetState = adaptive, modifier = Modifier.fillMaxSize(), label = "SearchContextPane") {
+                        narrowing,
+                        ->
                         if (narrowing) {
                             SearchNarrowing(
                                 options = narrowingOptions,
@@ -847,7 +853,10 @@ private fun FilterChipRow(
                 colors = selectedColors,
             )
         }
-        items(items = SearchContentType.entries.filter { it in launchSearchContentTypes }, key = { "type_${it.ftsValue}" }) { type ->
+        items(
+            items = SearchContentType.entries.filter { it in launchSearchContentTypes },
+            key = { "type_${it.ftsValue}" },
+        ) { type ->
             FilterChip(
                 selected = filters.contentTypes?.contains(type) == true,
                 onClick = { onToggleType(type) },

@@ -54,7 +54,9 @@ internal class StartupRecoveryTalkBackScenario(
 
     fun run(fontScale: Float) =
         runBlocking {
-            check(!context.getSystemService(KeyguardManager::class.java).isDeviceSecure) { "Use a fresh managed security fixture" }
+            check(!context.getSystemService(KeyguardManager::class.java).isDeviceSecure) {
+                "Use a fresh managed security fixture"
+            }
             val file = context.getDatabasePath("logdate")
             check(!file.exists()) { "Use a fresh managed device; existing journals must remain untouched" }
             val storage = koin.get<SecureStorage>()
@@ -79,9 +81,14 @@ internal class StartupRecoveryTalkBackScenario(
                 }
                 scenario = ActivityScenario.launch(MainActivity::class.java)
                 val startup = applicationStartupState()
-                await { startup.value?.javaClass?.simpleName == "Failed" && appWindowHas("Finish restoring your journal") }
+                await {
+                    startup.value?.javaClass?.simpleName == "Failed" && appWindowHas("Finish restoring your journal")
+                }
                 assertTrue(appWindowHas("Try again"), "A late key must be retryable without moving the journal")
-                assertTrue(appWindowHas("Open recovery options"), "A failed transfer must retain its isolated recovery path")
+                assertTrue(
+                    appWindowHas("Open recovery options"),
+                    "A failed transfer must retain its isolated recovery path",
+                )
                 scenario.onActivity { assertEquals(fontScale, it.resources.configuration.fontScale) }
                 assertLockedContentHidden()
                 val initialFailure = startup.value
@@ -103,7 +110,10 @@ internal class StartupRecoveryTalkBackScenario(
                 driveAction("late-key", "Try again") { startup.value?.javaClass?.simpleName == "Ready" }
                 assertTrue(koin.get<DatabaseStartupMonitor>().state.value is DatabaseStartupState.Ready)
                 assertTrue(backup.read()!!.contentEquals(key), "Recovery must retain the original key")
-                assertNull(retainedJournalWorkspace(context).current(), "A late key must open the original journal in place")
+                assertNull(
+                    retainedJournalWorkspace(context).current(),
+                    "A late key must open the original journal in place",
+                )
                 verifyJournal(file, key)
                 await { automation.rootInActiveWindow?.packageName?.toString() == "com.android.settings" }
                 systemKey(KeyEvent.KEYCODE_BACK)
@@ -195,13 +205,15 @@ internal class StartupRecoveryTalkBackScenario(
         file: File,
         key: ByteArray,
     ) {
-        CipherDatabase.openDatabase(file.absolutePath, key.copyOf(), null, CipherDatabase.OPEN_READONLY, null, null).use { database ->
-            database.rawQuery("SELECT content FROM text_notes", emptyArray<String>()).use {
-                assertTrue(it.moveToFirst())
-                assertEquals(noteText, it.getString(0))
-                assertFalse(it.moveToNext())
+        CipherDatabase
+            .openDatabase(file.absolutePath, key.copyOf(), null, CipherDatabase.OPEN_READONLY, null, null)
+            .use { database ->
+                database.rawQuery("SELECT content FROM text_notes", emptyArray<String>()).use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals(noteText, it.getString(0))
+                    assertFalse(it.moveToNext())
+                }
             }
-        }
     }
 
     private suspend fun assertLocked(scenario: ActivityScenario<MainActivity>) {
@@ -255,7 +267,9 @@ internal class StartupRecoveryTalkBackScenario(
     private fun await(condition: () -> Boolean) {
         val deadline = SystemClock.elapsedRealtime() + 90_000
         while (!condition()) {
-            check(SystemClock.elapsedRealtime() < deadline) { "Actual startup recovery did not reach the expected native window" }
+            check(SystemClock.elapsedRealtime() < deadline) {
+                "Actual startup recovery did not reach the expected native window"
+            }
             SystemClock.sleep(100)
         }
     }

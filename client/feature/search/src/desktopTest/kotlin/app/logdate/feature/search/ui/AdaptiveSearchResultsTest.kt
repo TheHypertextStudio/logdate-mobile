@@ -37,7 +37,13 @@ class AdaptiveSearchResultsTest {
         runComposeUiTest {
             setContent {
                 LogDateTheme {
-                    AdaptiveSearchResults(groupSearchResults(listOf(journal, rewind, note, voice), TimeZone.UTC), details, {}, {}, {})
+                    AdaptiveSearchResults(
+                        groupSearchResults(listOf(journal, rewind, note, voice), TimeZone.UTC),
+                        details,
+                        {},
+                        {},
+                        {},
+                    )
                 }
             }
 
@@ -66,7 +72,13 @@ class AdaptiveSearchResultsTest {
             var clicked: SearchResult? = null
             setContent {
                 LogDateTheme {
-                    AdaptiveSearchResults(groupSearchResults(listOf(journal), TimeZone.UTC), details, { clicked = it }, {}, {})
+                    AdaptiveSearchResults(
+                        groupSearchResults(listOf(journal), TimeZone.UTC),
+                        details,
+                        { clicked = it },
+                        {},
+                        {},
+                    )
                 }
             }
 
@@ -81,7 +93,13 @@ class AdaptiveSearchResultsTest {
             var clicked: SearchResult? = null
             setContent {
                 LogDateTheme {
-                    AdaptiveSearchResults(groupSearchResults(listOf(note, voice), TimeZone.UTC), details, { clicked = it }, {}, {})
+                    AdaptiveSearchResults(
+                        groupSearchResults(listOf(note, voice), TimeZone.UTC),
+                        details,
+                        { clicked = it },
+                        {},
+                        {},
+                    )
                 }
             }
 
@@ -96,7 +114,13 @@ class AdaptiveSearchResultsTest {
             var opened: SearchResult? = null
             setContent {
                 LogDateTheme {
-                    AdaptiveSearchResults(groupSearchResults(listOf(note, voice), TimeZone.UTC), details, {}, {}, { opened = it })
+                    AdaptiveSearchResults(
+                        groupSearchResults(listOf(note, voice), TimeZone.UTC),
+                        details,
+                        {},
+                        {},
+                        { opened = it },
+                    )
                 }
             }
 

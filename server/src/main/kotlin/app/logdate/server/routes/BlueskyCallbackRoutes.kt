@@ -19,7 +19,8 @@ internal fun Route.blueskyCallbackRoutes(
     val returnUrl = if (staging) "https://app.staging.logdate.app${BlueskyBrowserReturn.PATH}" else BlueskyBrowserReturn.URL
     val errorUrl = if (staging) "https://app.staging.logdate.app/auth/bluesky/error" else BlueskyBrowserReturn.ERROR_URL
 
-    fun appReturn(id: String?): String = if (id != null && id.matches(Regex("[A-Za-z0-9_-]{43}"))) "$returnUrl?attempt=$id" else errorUrl
+    fun appReturn(id: String?): String =
+        if (id != null && id.matches(Regex("[A-Za-z0-9_-]{43}"))) "$returnUrl?attempt=$id" else errorUrl
 
     get("/oauth/bluesky/callback") {
         val parameters = callbackParameters(call.request.queryParameters)

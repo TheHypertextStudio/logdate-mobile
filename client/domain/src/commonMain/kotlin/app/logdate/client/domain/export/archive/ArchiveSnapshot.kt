@@ -68,7 +68,14 @@ internal class ArchiveSnapshotReader(
             } else {
                 emptyList()
             }
-        val journalIdsByNote = if (journals.isEmpty() || notes.isEmpty()) emptyMap() else readMemberships(reads, journals, notes)
+        val journalIdsByNote =
+            if (journals.isEmpty() ||
+                notes.isEmpty()
+            ) {
+                emptyMap()
+            } else {
+                readMemberships(reads, journals, notes)
+            }
 
         onStage(ExportStage.COLLECTING_DRAFTS, 0.25f)
         val drafts =
@@ -85,7 +92,10 @@ internal class ArchiveSnapshotReader(
             notes = notes,
             journalIdsByNote = journalIdsByNote,
             drafts = drafts,
-            profile = reads.orDefault(ArchiveCategory.PROFILE, LogDateProfile()) { profileRepository.getCurrentProfile() },
+            profile =
+                reads.orDefault(ArchiveCategory.PROFILE, LogDateProfile()) {
+                    profileRepository.getCurrentProfile()
+                },
             places = reads.orEmpty(ArchiveCategory.PLACES) { userPlacesRepository.getAllPlaces() },
             locationHistory =
                 reads.orEmpty(ArchiveCategory.LOCATION_HISTORY) {

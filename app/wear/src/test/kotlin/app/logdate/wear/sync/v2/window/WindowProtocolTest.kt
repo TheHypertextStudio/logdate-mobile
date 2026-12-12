@@ -31,7 +31,11 @@ class WindowProtocolTest {
                 StateDocument(
                     role = PeerRole.PHONE,
                     writtenAt = at,
-                    phone = PhoneState(dayStartHour = hour, features = if (window) setOf(WearFeatures.WINDOW) else emptySet()),
+                    phone =
+                        PhoneState(
+                            dayStartHour = hour,
+                            features = if (window) setOf(WearFeatures.WINDOW) else emptySet(),
+                        ),
                 ),
             ),
             PeerRole.PHONE,

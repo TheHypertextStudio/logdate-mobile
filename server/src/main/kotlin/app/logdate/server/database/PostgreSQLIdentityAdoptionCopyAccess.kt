@@ -61,7 +61,8 @@ internal class PostgreSQLIdentityAdoptionCopyAccess(
         request: IdentityAdoptionGenericRequest,
     ): IdentityAdoptionGenericCopy? {
         val limit = quota(operation.binding.accountId)
-        return PostgreSQLIdentityAdoptionGenericStaging(source, clock).put(operation, challenge, signature, request, limit, clock.now())
+        return PostgreSQLIdentityAdoptionGenericStaging(source, clock)
+            .put(operation, challenge, signature, request, limit, clock.now())
     }
 
     override suspend fun read(
@@ -70,7 +71,8 @@ internal class PostgreSQLIdentityAdoptionCopyAccess(
         signature: String,
         request: IdentityAdoptionGenericRequest,
     ): IdentityAdoptionGenericCopy? =
-        PostgreSQLIdentityAdoptionGenericStaging(source, clock).read(operation, challenge, signature, request, clock.now())
+        PostgreSQLIdentityAdoptionGenericStaging(source, clock)
+            .read(operation, challenge, signature, request, clock.now())
 
     override suspend fun putMapping(
         operation: IdentityAdoptionOperation,
@@ -79,7 +81,8 @@ internal class PostgreSQLIdentityAdoptionCopyAccess(
         request: IdentityAdoptionMappingRequest,
     ): IdentityAdoptionSourceMapping? {
         val limit = quota(operation.binding.accountId)
-        return PostgreSQLIdentityAdoptionMappings(source, clock).put(operation, challenge, signature, request, limit, clock.now())
+        return PostgreSQLIdentityAdoptionMappings(source, clock)
+            .put(operation, challenge, signature, request, limit, clock.now())
     }
 
     override suspend fun readMapping(
@@ -101,7 +104,11 @@ internal class PostgreSQLIdentityAdoptionCopyAccess(
         challenge: IdentityAdoptionActionChallenge,
         signature: String,
     ): IdentityAdoptionCopyCoverage? {
-        if (challenge.action != IdentityAdoptionAction.READ_STAGED || challenge.bodyDigest != COVERAGE_DIGEST) return null
+        if (challenge.action != IdentityAdoptionAction.READ_STAGED ||
+            challenge.bodyDigest != COVERAGE_DIGEST
+        ) {
+            return null
+        }
         val actions = PostgreSQLIdentityAdoptionActions(source, clock)
         val now = clock.now()
         return actions.consume(operation, challenge, signature, now) {
@@ -109,7 +116,10 @@ internal class PostgreSQLIdentityAdoptionCopyAccess(
             stagingCheck(coverage != null, IdentityAdoptionStagingFailure.CONFLICT)
             val value = requireNotNull(coverage)
             val sequence = IdentityAdoptionManifestInventory(this, operation, value.source.generation).sourceSequence()
-            stagingCheck(with(actions) { currentKey(operation, clock.now()) } != null, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
+            stagingCheck(
+                with(actions) { currentKey(operation, clock.now()) } != null,
+                IdentityAdoptionStagingFailure.SOURCE_CHANGED,
+            )
             IdentityAdoptionCopyCoverage(value, sequence)
         }
     }

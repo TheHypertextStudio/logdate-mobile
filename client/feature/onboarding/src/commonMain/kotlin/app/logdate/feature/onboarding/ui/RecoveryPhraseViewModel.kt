@@ -74,8 +74,9 @@ class RecoveryPhraseViewModel(
     fun confirmSaved(words: List<String>) {
         viewModelScope.launch {
             runCatching { identityKeyManager.verifyRecoveryPhrase(words) }
-                .onSuccess { recorded -> if (!recorded) Napier.w("The saved recovery phrase did not match this device's phrase") }
-                .onFailure { error -> Napier.w("Could not record that the recovery phrase was saved", error) }
+                .onSuccess { recorded ->
+                    if (!recorded) Napier.w("The saved recovery phrase did not match this device's phrase")
+                }.onFailure { error -> Napier.w("Could not record that the recovery phrase was saved", error) }
         }
     }
 

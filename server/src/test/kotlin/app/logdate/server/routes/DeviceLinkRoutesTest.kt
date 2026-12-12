@@ -68,7 +68,11 @@ class DeviceLinkRoutesTest {
             assertEquals(TokenScope.SYNC, claims?.scope)
             assertEquals(body.getValue("sessionId").jsonPrimitive.content, claims?.sessionId)
 
-            assertApiErrorCode(client.redeemLinkCode(code), HttpStatusCode.BadRequest, DeviceLinkErrorCodes.LINK_CODE_INVALID)
+            assertApiErrorCode(
+                client.redeemLinkCode(code),
+                HttpStatusCode.BadRequest,
+                DeviceLinkErrorCodes.LINK_CODE_INVALID,
+            )
         }
 
     @Test
@@ -80,7 +84,9 @@ class DeviceLinkRoutesTest {
 
             assertApiErrorCode(client.post("/api/v1/auth/devices/link"), HttpStatusCode.Unauthorized, "INVALID_TOKEN")
             assertApiErrorCode(
-                client.post("/api/v1/auth/devices/link") { header(HttpHeaders.Authorization, "Bearer ${watch.tokens.accessToken}") },
+                client.post("/api/v1/auth/devices/link") {
+                    header(HttpHeaders.Authorization, "Bearer ${watch.tokens.accessToken}")
+                },
                 HttpStatusCode.Forbidden,
                 DeviceLinkErrorCodes.DEVICE_SCOPE_DENIED,
             )
@@ -92,7 +98,11 @@ class DeviceLinkRoutesTest {
             assertApiErrorCode(malformed, HttpStatusCode.BadRequest, "INVALID_REQUEST")
 
             val code = client.mint(phone(owner))
-            assertApiErrorCode(client.redeemLinkCode(code, deviceName = ""), HttpStatusCode.BadRequest, "VALIDATION_ERROR")
+            assertApiErrorCode(
+                client.redeemLinkCode(code, deviceName = ""),
+                HttpStatusCode.BadRequest,
+                "VALIDATION_ERROR",
+            )
             assertEquals(HttpStatusCode.OK, client.redeemLinkCode(code).status)
         }
 
@@ -124,13 +134,21 @@ class DeviceLinkRoutesTest {
             )
 
             val path = "/api/v1/auth/devices/${watch.sessionId}"
-            assertApiErrorCode(client.deleteAs(watchBearer, path), HttpStatusCode.Forbidden, DeviceLinkErrorCodes.DEVICE_SCOPE_DENIED)
+            assertApiErrorCode(
+                client.deleteAs(watchBearer, path),
+                HttpStatusCode.Forbidden,
+                DeviceLinkErrorCodes.DEVICE_SCOPE_DENIED,
+            )
             val unknown = client.deleteAs(phone(owner), "/api/v1/auth/devices/${Uuid.random()}")
             assertApiErrorCode(unknown, HttpStatusCode.NotFound, DeviceLinkErrorCodes.DEVICE_NOT_FOUND)
             val malformedId = client.deleteAs(phone(owner), "/api/v1/auth/devices/not-a-uuid")
             assertApiErrorCode(malformedId, HttpStatusCode.BadRequest, "VALIDATION_ERROR")
             val stranger = kit.newAccount("list_stranger")
-            assertApiErrorCode(client.deleteAs(phone(stranger), path), HttpStatusCode.NotFound, DeviceLinkErrorCodes.DEVICE_NOT_FOUND)
+            assertApiErrorCode(
+                client.deleteAs(phone(stranger), path),
+                HttpStatusCode.NotFound,
+                DeviceLinkErrorCodes.DEVICE_NOT_FOUND,
+            )
 
             assertEquals(HttpStatusCode.NoContent, client.deleteAs(phone(owner), path).status)
             assertTrue(client.devices(phone(owner)).isEmpty())
@@ -195,7 +213,10 @@ class DeviceLinkRoutesTest {
             val access = tokenService.decodeAccessToken(tokens.getValue("accessToken").jsonPrimitive.content)
             assertEquals(TokenScope.SYNC, access?.scope)
             assertEquals(watch.sessionId, access?.sessionId)
-            assertEquals(watch.sessionId, tokenService.decodeRefreshToken(tokens.getValue("refreshToken").jsonPrimitive.content)?.sessionId)
+            assertEquals(
+                watch.sessionId,
+                tokenService.decodeRefreshToken(tokens.getValue("refreshToken").jsonPrimitive.content)?.sessionId,
+            )
         }
 
     @Test
@@ -207,7 +228,11 @@ class DeviceLinkRoutesTest {
                 val guess = client.redeemLinkCode("not-a-real-code")
                 assertApiErrorCode(guess, HttpStatusCode.BadRequest, DeviceLinkErrorCodes.LINK_CODE_INVALID)
             }
-            assertApiErrorCode(client.redeemLinkCode("not-a-real-code"), HttpStatusCode.TooManyRequests, "RATE_LIMIT_EXCEEDED")
+            assertApiErrorCode(
+                client.redeemLinkCode("not-a-real-code"),
+                HttpStatusCode.TooManyRequests,
+                "RATE_LIMIT_EXCEEDED",
+            )
         }
 
     @Test
@@ -223,10 +248,24 @@ class DeviceLinkRoutesTest {
                     setBody("""{"code":"not-a-real-code","deviceName":"Pixel Watch 3"}""")
                 }
 
-            repeat(10) { assertApiErrorCode(redeemFrom("203.0.113.5"), HttpStatusCode.BadRequest, DeviceLinkErrorCodes.LINK_CODE_INVALID) }
+            repeat(10) {
+                assertApiErrorCode(
+                    redeemFrom("203.0.113.5"),
+                    HttpStatusCode.BadRequest,
+                    DeviceLinkErrorCodes.LINK_CODE_INVALID,
+                )
+            }
 
-            assertApiErrorCode(redeemFrom("198.51.100.77", "203.0.113.5"), HttpStatusCode.TooManyRequests, "RATE_LIMIT_EXCEEDED")
-            assertApiErrorCode(redeemFrom("203.0.113.6"), HttpStatusCode.BadRequest, DeviceLinkErrorCodes.LINK_CODE_INVALID)
+            assertApiErrorCode(
+                redeemFrom("198.51.100.77", "203.0.113.5"),
+                HttpStatusCode.TooManyRequests,
+                "RATE_LIMIT_EXCEEDED",
+            )
+            assertApiErrorCode(
+                redeemFrom("203.0.113.6"),
+                HttpStatusCode.BadRequest,
+                DeviceLinkErrorCodes.LINK_CODE_INVALID,
+            )
         }
 
     @Test
@@ -235,7 +274,11 @@ class DeviceLinkRoutesTest {
             val kit = configureDeviceLinkTestApp(tokenService)
             val crowded = kit.newAccount("crowded_owner")
             repeat(5) { kit.linkWatch(crowded, "Watch $it") }
-            assertApiErrorCode(client.mintResponse(phone(crowded)), HttpStatusCode.Conflict, DeviceLinkErrorCodes.DEVICE_LIMIT_REACHED)
+            assertApiErrorCode(
+                client.mintResponse(phone(crowded)),
+                HttpStatusCode.Conflict,
+                DeviceLinkErrorCodes.DEVICE_LIMIT_REACHED,
+            )
 
             val busy = kit.newAccount("busy_owner")
             repeat(10) { assertEquals(HttpStatusCode.OK, client.mintResponse(phone(busy)).status) }
@@ -255,7 +298,10 @@ class DeviceLinkRoutesTest {
             .jsonPrimitive.content
 
     private suspend fun HttpClient.devices(bearer: String): JsonArray =
-        get("/api/v1/auth/devices") { header(HttpHeaders.Authorization, bearer) }.jsonBody().getValue("devices").jsonArray
+        get("/api/v1/auth/devices") { header(HttpHeaders.Authorization, bearer) }
+            .jsonBody()
+            .getValue("devices")
+            .jsonArray
 
     private suspend fun HttpClient.deleteAs(
         bearer: String,

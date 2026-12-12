@@ -52,7 +52,9 @@ class KeyValueOnboardingDeviceStateRepositoryTest {
                         value: Boolean,
                     ) = Unit
                 }
-            assertFailsWith<IllegalStateException> { KeyValueOnboardingDeviceStateRepository(dropping, backgroundScope).markWatchHandled() }
+            assertFailsWith<IllegalStateException> {
+                KeyValueOnboardingDeviceStateRepository(dropping, backgroundScope).markWatchHandled()
+            }
         }
 
     @Test

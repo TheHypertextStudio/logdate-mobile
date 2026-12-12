@@ -29,10 +29,18 @@ class DataClientWindowItemSource(
         return try {
             buffer.mapNotNull { item ->
                 val path = item.uri.path ?: return@mapNotNull null
-                if (WearPaths.parseWindowItem(path) == null && WearPaths.parseWindowTombstone(path) == null) return@mapNotNull null
+                if (WearPaths.parseWindowItem(path) == null &&
+                    WearPaths.parseWindowTombstone(path) == null
+                ) {
+                    return@mapNotNull null
+                }
                 val source = item.uri.host ?: return@mapNotNull null
                 val map = DataMapItem.fromDataItem(item).dataMap
-                WindowItem(source, path, map.keySet().mapNotNull { key -> map.getString(key)?.let { key to it } }.toMap())
+                WindowItem(
+                    source,
+                    path,
+                    map.keySet().mapNotNull { key -> map.getString(key)?.let { key to it } }.toMap(),
+                )
             }
         } finally {
             buffer.release()

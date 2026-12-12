@@ -59,7 +59,10 @@ internal fun RetainedTranscriptionSnapshot.contentFingerprint(): String {
 
 internal fun TranscriptionEntity.matchesRetainedAudio(note: AudioNoteEntity): Boolean {
     val transcriptMedia = mediaUri
-    return (transcriptMedia == null || transcriptMedia.removePrefix("file://") == note.contentUri.removePrefix("file://")) &&
+    return (
+        transcriptMedia == null ||
+            transcriptMedia.removePrefix("file://") == note.contentUri.removePrefix("file://")
+    ) &&
         (mediaDurationMs == null || mediaDurationMs == note.durationMs)
 }
 

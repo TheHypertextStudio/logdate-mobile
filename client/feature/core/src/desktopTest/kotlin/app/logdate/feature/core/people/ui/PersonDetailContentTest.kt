@@ -46,7 +46,8 @@ private val entries =
     List(7) { index ->
         JournalNote.Text(creationTimestamp = writtenAt, lastUpdated = writtenAt, content = "Entry $index")
     }
-private val events = listOf(Event(title = EVENT_TITLE, startTime = writtenAt, created = writtenAt, lastUpdated = writtenAt))
+private val events =
+    listOf(Event(title = EVENT_TITLE, startTime = writtenAt, created = writtenAt, lastUpdated = writtenAt))
 
 private val bookPosture =
     FoldableLayoutInfo(

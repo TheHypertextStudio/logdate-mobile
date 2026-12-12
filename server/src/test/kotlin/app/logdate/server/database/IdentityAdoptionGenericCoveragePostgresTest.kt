@@ -43,14 +43,18 @@ class IdentityAdoptionGenericCoveragePostgresTest {
                     emptyList(),
                 )
             val digest = prepareIdentityAdoptionMapping(mapping).bodyDigest
-            val challenge = assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
+            val challenge =
+                assertNotNull(
+                    auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()),
+                )
             val signature = auth.actionSignature(challenge, current)
             assertNotNull(
                 PostgreSQLIdentityAdoptionMappings(
                     auth.source,
                 ).put(current, challenge, signature, mapping, Long.MAX_VALUE, auth.clock.now()),
             )
-            val coverage = assertNotNull(PostgreSQLIdentityAdoptionCoverage(auth.source).read(current, auth.clock.now()))
+            val coverage =
+                assertNotNull(PostgreSQLIdentityAdoptionCoverage(auth.source).read(current, auth.clock.now()))
             assertEquals(2L, coverage.mappingCount)
             assertEquals(2L, coverage.targetRecords)
             assertEquals(2L, coverage.originCount)
@@ -88,7 +92,10 @@ class IdentityAdoptionGenericCoveragePostgresTest {
             auth.source.blueskyTransaction {
                 val rows = IdentityAdoptionGenericRows(this, current, current.revision)
                 rows.deleteOrigin(copy.origin)
-                rows.insertOrigin(prepareIdentityAdoptionOrigin(copy.origin.copy(targetSequence = copy.origin.targetSequence + 1)))
+                rows
+                    .insertOrigin(
+                        prepareIdentityAdoptionOrigin(copy.origin.copy(targetSequence = copy.origin.targetSequence + 1)),
+                    )
             }
             assertFailsWith<IdentityAdoptionStagingException> {
                 PostgreSQLIdentityAdoptionCoverage(auth.source).read(current, auth.clock.now())
@@ -143,10 +150,12 @@ class IdentityAdoptionGenericCoveragePostgresTest {
                     emptyList(),
                 )
             val digest = prepareIdentityAdoptionMapping(request).bodyDigest
-            val ticket = assertNotNull(auth.actions.issue(held, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
+            val ticket =
+                assertNotNull(auth.actions.issue(held, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
             val signature = auth.actionSignature(ticket, held)
             assertNotNull(
-                PostgreSQLIdentityAdoptionMappings(auth.source).put(held, ticket, signature, request, Long.MAX_VALUE, auth.clock.now()),
+                PostgreSQLIdentityAdoptionMappings(auth.source)
+                    .put(held, ticket, signature, request, Long.MAX_VALUE, auth.clock.now()),
             )
             assertFailsWith<IdentityAdoptionStagingException> { coverage() }
         }
@@ -168,7 +177,8 @@ class IdentityAdoptionGenericCoveragePostgresTest {
                     emptyList(),
                 )
             val digest = genericRequestDigest(request)
-            val ticket = assertNotNull(auth.actions.issue(held, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
+            val ticket =
+                assertNotNull(auth.actions.issue(held, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
             val signature = auth.actionSignature(ticket, held)
             val store = PostgreSQLIdentityAdoptionGenericStaging(auth.source)
             val copy = assertNotNull(store.put(held, ticket, signature, request, Long.MAX_VALUE, auth.clock.now()))
@@ -189,7 +199,8 @@ class IdentityAdoptionGenericCoveragePostgresTest {
                 request.blobs,
             )
         val digest = prepareIdentityAdoptionMapping(value).bodyDigest
-        val ticket = assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
+        val ticket =
+            assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
         val signature = auth.actionSignature(ticket, current)
         val store = PostgreSQLIdentityAdoptionMappings(auth.source)
         assertNotNull(store.put(current, ticket, signature, value, Long.MAX_VALUE, auth.clock.now()))

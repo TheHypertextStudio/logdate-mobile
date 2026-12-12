@@ -21,7 +21,10 @@ private fun launchCompanion(
     val installed = context.packageManager.getLaunchIntentForPackage(provider.packageName)
     if (installed != null && launch(context, installed)) return true
     if (launch(context, Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${provider.packageName}")))) return true
-    return launch(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${provider.packageName}")))
+    return launch(
+        context,
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${provider.packageName}")),
+    )
 }
 
 private fun launch(

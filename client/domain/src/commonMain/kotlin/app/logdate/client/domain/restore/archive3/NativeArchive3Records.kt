@@ -99,7 +99,8 @@ private fun validateNote(
     if (kind == "text") {
         require("media" !in note && "nativeOriginalFileName" !in note && "nativeMediaReference" !in note)
         require(
-            note["text"] is JsonPrimitive && note["text"]!!.jsonPrimitive.isString && note["textFormat"] == JsonPrimitive("markdown"),
+            note["text"] is JsonPrimitive && note["text"]!!.jsonPrimitive.isString &&
+                note["textFormat"] == JsonPrimitive("markdown"),
         )
     } else {
         mediaReference(requireNotNull(note["media"]), true, referencedMedia)
@@ -115,7 +116,9 @@ private fun validateNote(
     if (note["nativeSourceMetadataPresent"] == JsonPrimitive(false)) validateDerivedMetadata(note, kind, nativeTime)
     note["transcript"]?.jsonObject?.get("segments")?.jsonArray?.forEach { segment ->
         val item = segment.jsonObject
-        require(item.getValue("endMs").jsonPrimitive.longOrNull!! >= item.getValue("startMs").jsonPrimitive.longOrNull!!)
+        require(
+            item.getValue("endMs").jsonPrimitive.longOrNull!! >= item.getValue("startMs").jsonPrimitive.longOrNull!!,
+        )
     }
 }
 
@@ -158,7 +161,9 @@ private fun validateDerivedMetadata(
         whole++
         nanos = 0
     }
-    require(sourceInstantParts(rawCreated) == whole to nanos) { "Native source timestamp disagrees with its observation" }
+    require(sourceInstantParts(rawCreated) == whole to nanos) {
+        "Native source timestamp disagrees with its observation"
+    }
 }
 
 private fun validateDraft(

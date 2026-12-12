@@ -57,7 +57,9 @@ class RetainedJournalIncomingCandidatesTest {
             val id = store.beginIncomingDelivery(Uuid.random().toString())
             capture(store, id, keyPath, "correct-key-candidate".encodeToByteArray())
             capture(store, id, mediaPath, original)
-            assertFailsWith<IOException> { store.captureIncomingFile(id, "files/media/unrelated.png", 100, "partial".byteInputStream()) }
+            assertFailsWith<IOException> {
+                store.captureIncomingFile(id, "files/media/unrelated.png", 100, "partial".byteInputStream())
+            }
             val restarted = workspace(root, File(root, "source/logdate"))
             restarted.resume()
             // Exactly the production worker boundary: native gate excludes active callbacks.
@@ -135,6 +137,8 @@ class RetainedJournalIncomingCandidatesTest {
                 .single()
                 .file
                 .appendText("corrupt")
-            assertFailsWith<IllegalStateException> { retainedIndependentIncomingCandidates(store.incomingPayloads().values.flatten()) }
+            assertFailsWith<IllegalStateException> {
+                retainedIndependentIncomingCandidates(store.incomingPayloads().values.flatten())
+            }
         }
 }

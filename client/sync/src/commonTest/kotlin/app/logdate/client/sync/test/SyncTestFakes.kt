@@ -66,7 +66,8 @@ import kotlinx.coroutines.flow.flowOf
 
 fun fakeCloudApiClient(): FakeCloudApiClient = FakeCloudApiClient()
 
-fun fakeCloudApiClient(configure: FakeCloudApiClient.() -> Unit): FakeCloudApiClient = FakeCloudApiClient().apply(configure)
+fun fakeCloudApiClient(configure: FakeCloudApiClient.() -> Unit): FakeCloudApiClient =
+    FakeCloudApiClient().apply(configure)
 
 fun failingCloudApiClient(): FakeCloudApiClient =
     FakeCloudApiClient().apply {
@@ -82,7 +83,8 @@ fun fakeSessionStorage(authenticated: Boolean = true): FakeSessionStorage = Fake
 fun fakeSyncMetadataService(): FakeSyncMetadataService = FakeSyncMetadataService()
 
 /** Variant using an explicit session for tests which need to pause and resume sync transport. */
-fun fakeSyncMetadataService(sessionStorage: SessionStorage): FakeSyncMetadataService = FakeSyncMetadataService(sessionStorage)
+fun fakeSyncMetadataService(sessionStorage: SessionStorage): FakeSyncMetadataService =
+    FakeSyncMetadataService(sessionStorage)
 
 fun fakeFirstSyncEnqueueStore(): InMemoryFirstSyncEnqueueStore = InMemoryFirstSyncEnqueueStore()
 

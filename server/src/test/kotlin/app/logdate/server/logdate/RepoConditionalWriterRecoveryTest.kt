@@ -94,7 +94,15 @@ class RepoConditionalWriterRecoveryTest {
 
     private suspend fun newAccount(username: String): Account =
         identity.ensureIdentity(
-            accounts.save(Account(id = Uuid.random(), username = username, displayName = username, createdAt = Clock.System.now())),
+            accounts
+                .save(
+                    Account(
+                        id = Uuid.random(),
+                        username = username,
+                        displayName = username,
+                        createdAt = Clock.System.now(),
+                    ),
+                ),
         )
 
     private fun repository(

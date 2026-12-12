@@ -11,8 +11,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Sync error rate above 5%"
-          description: "Sync operations error rate exceeded 5% over the last 10 minutes."
+          summary: 'Sync error rate above 5%'
+          description: 'Sync operations error rate exceeded 5% over the last 10 minutes.'
 
       - alert: LogDateSyncHighLatency
         expr: |
@@ -24,8 +24,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Average sync latency above 2s"
-          description: "Average sync operation latency exceeded 2000ms over the last 10 minutes."
+          summary: 'Average sync latency above 2s'
+          description: 'Average sync operation latency exceeded 2000ms over the last 10 minutes.'
 
       - alert: LogDateSyncConflictSpike
         expr: rate(logdate_sync_conflicts_total[5m]) > 1
@@ -33,8 +33,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Sync conflicts spiking"
-          description: "Sync conflicts are arriving faster than 1/min for 10 minutes."
+          summary: 'Sync conflicts spiking'
+          description: 'Sync conflicts are arriving faster than 1/min for 10 minutes.'
 
       - alert: LogDateSyncPurgeFailures
         expr: |
@@ -43,8 +43,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Sync tombstone purge failing"
-          description: "Background tombstone purge has reported errors in the last 15 minutes."
+          summary: 'Sync tombstone purge failing'
+          description: 'Background tombstone purge has reported errors in the last 15 minutes.'
 
       - alert: LogDateLegacyCopyCleanupFailures
         expr: |
@@ -63,5 +63,5 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Journal moves are hitting server errors"
-          description: "Calls that move journals into personal spaces have answered with server errors for 15 minutes. Devices stop and retry their moves, and no account switches while this lasts."
+          summary: 'Journal moves are hitting server errors'
+          description: 'Calls that move journals into personal spaces have answered with server errors for 15 minutes. Devices stop and retry their moves, and no account switches while this lasts.'

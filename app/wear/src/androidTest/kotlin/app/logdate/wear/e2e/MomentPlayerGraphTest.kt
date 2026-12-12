@@ -73,7 +73,9 @@ class MomentPlayerGraphTest {
     fun a_chosen_speed_is_saved_in_the_playback_preferences_file() {
         runOnMainSync { player.cycleSpeed() }
 
-        val saved = context.getSharedPreferences(SharedPreferencesPlaybackPreferencesStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        val saved =
+            context
+                .getSharedPreferences(SharedPreferencesPlaybackPreferencesStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
         assertEquals(PlaybackSpeed.FASTER, preferences.speed.value)
         assertEquals("1.5", saved.getString("speed", null))
     }
@@ -86,7 +88,8 @@ class MomentPlayerGraphTest {
 
         waitUntil("the note plays, or the output is refused") {
             val state = player.state.value
-            state is PlaybackState.Active || (state is PlaybackState.Failed && state.reason == PlaybackFailure.NO_OUTPUT)
+            state is PlaybackState.Active ||
+                (state is PlaybackState.Failed && state.reason == PlaybackFailure.NO_OUTPUT)
         }
         assertEquals(note.uid, player.state.value.noteId)
     }

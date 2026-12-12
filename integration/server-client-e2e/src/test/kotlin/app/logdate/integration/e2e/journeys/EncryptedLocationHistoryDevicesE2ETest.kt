@@ -47,7 +47,8 @@ class EncryptedLocationHistoryDevicesE2ETest {
     fun `two devices restore real encrypted history after interrupted pages and retain concurrent edits and deletions`() =
         runTest {
             withServerClientHarness {
-                val account = apiClient.createAccountWithSyntheticPasskey("cipher_${Random.nextInt(100000, 999999)}").data
+                val account =
+                    apiClient.createAccountWithSyntheticPasskey("cipher_${Random.nextInt(100000, 999999)}").data
                 val owner = account.account.id.toString()
                 val token = account.tokens.accessToken
                 val origin = baseUrl.removeSuffix("/api/v1")
@@ -98,11 +99,17 @@ class EncryptedLocationHistoryDevicesE2ETest {
                                 )
                             id to Json.encodeToString<HistoryPayload>(payload)
                         }
-                    plaintext.forEach { (id, value) -> storeA.put(owner, origin, HistoryRecord(id, "observation", value, "device-a")) }
+                    plaintext.forEach { (id, value) ->
+                        storeA.put(owner, origin, HistoryRecord(id, "observation", value, "device-a"))
+                    }
                     assertEquals(205, storeA.pending(owner, origin, 1000).size)
                     assertTrue(engineA.upload(token).success)
                     val wire = transport.changes(token, 0, 100)
-                    assertTrue(wire.records.all { it.payload!!.startsWith("LDSE2:") && !it.payload!!.contains("America/Los_Angeles") })
+                    assertTrue(
+                        wire.records.all {
+                            it.payload!!.startsWith("LDSE2:") && !it.payload!!.contains("America/Los_Angeles")
+                        },
+                    )
                     assertTrue(wire.records.all { it.payload != plaintext[it.id] })
 
                     var requests = 0
@@ -178,12 +185,15 @@ class EncryptedLocationHistoryDevicesE2ETest {
                 } finally {
                     databaseA.close()
                     databaseB.close()
-                    Files.walk(directory).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) } }
+                    Files.walk(directory).use { paths ->
+                        paths.sorted(Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) }
+                    }
                 }
             }
         }
 
-    private fun database(path: Path) = Room.databaseBuilder<LogDateDatabase>(path.toString()).setDriver(BundledSQLiteDriver()).build()
+    private fun database(path: Path) =
+        Room.databaseBuilder<LogDateDatabase>(path.toString()).setDriver(BundledSQLiteDriver()).build()
 
     private fun cipher(
         identity: IdentityKeyManager,
@@ -197,7 +207,10 @@ class EncryptedLocationHistoryDevicesE2ETest {
     ) = HistoryRecord(
         id,
         "correction",
-        Json.encodeToString<HistoryPayload>(HistoryPayload.Correction(HistoryCorrection(id, "observation:1", HistoryField.PLACE, value))),
+        Json
+            .encodeToString<HistoryPayload>(
+                HistoryPayload.Correction(HistoryCorrection(id, "observation:1", HistoryField.PLACE, value)),
+            ),
         device,
     )
 }
@@ -246,7 +259,9 @@ private class HistoryTestSecrets : SecureStorage {
 
     override fun observeAll(): Flow<Map<String, String>> = state
 
-    override suspend fun encrypt(data: ByteArray): ByteArray = error("Not used: fixture keys exist only in process memory")
+    override suspend fun encrypt(data: ByteArray): ByteArray =
+        error("Not used: fixture keys exist only in process memory")
 
-    override suspend fun decrypt(data: ByteArray): ByteArray? = error("Not used: fixture keys exist only in process memory")
+    override suspend fun decrypt(data: ByteArray): ByteArray? =
+        error("Not used: fixture keys exist only in process memory")
 }

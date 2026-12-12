@@ -56,7 +56,8 @@ class OptimizedBackgroundLocationRegistrar(
             return
         }
 
-        val intervalMillis = minimumPersistIntervalMinutes.coerceAtLeast(MIN_INTERVAL_MINUTES).minutes.inWholeMilliseconds
+        val intervalMillis =
+            minimumPersistIntervalMinutes.coerceAtLeast(MIN_INTERVAL_MINUTES).minutes.inWholeMilliseconds
         val request =
             LocationRequest
                 .Builder(Priority.PRIORITY_PASSIVE, intervalMillis)
@@ -69,7 +70,10 @@ class OptimizedBackgroundLocationRegistrar(
             fusedLocationClient
                 .requestLocationUpdates(request, optimizedBackgroundPendingIntent(context))
                 .addOnSuccessListener {
-                    Napier.i("Registered passive background location updates every ~$minimumPersistIntervalMinutes minutes")
+                    Napier
+                        .i(
+                            "Registered passive background location updates every ~$minimumPersistIntervalMinutes minutes",
+                        )
                 }.addOnFailureListener { error ->
                     Napier.w("Failed to register passive background location updates", error)
                 }

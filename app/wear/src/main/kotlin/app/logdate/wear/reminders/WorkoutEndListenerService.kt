@@ -153,9 +153,14 @@ class WorkoutWatcher(
             val previous = transitions.last()
             val endedAt = workoutEndedAt(previous, kind, changedAt)
             transitions.record(kind, changedAt)
-            if (tracker == null || !awarenessEnabled()) return@withLock endedAt != null && dispatcher.onWorkoutEnded(endedAt)
+            if (tracker == null ||
+                !awarenessEnabled()
+            ) {
+                return@withLock endedAt != null && dispatcher.onWorkoutEnded(endedAt)
+            }
             awarenessTransitions(previous, kind, changedAt).forEach { tracker.accept(it) }
-            endedAt != null && startedAt != null && dispatcher.onActivityEnded(Activity(AwarenessKind.MOVING, startedAt, endedAt))
+            endedAt != null && startedAt != null &&
+                dispatcher.onActivityEnded(Activity(AwarenessKind.MOVING, startedAt, endedAt))
         }
 }
 

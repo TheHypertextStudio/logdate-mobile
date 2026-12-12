@@ -38,9 +38,16 @@ actual fun BlendedCaptionBar(background: Color) {
         val lightControls = WindowInsetsController.APPEARANCE_LIGHT_CAPTION_BARS
         val window = view.rootView
         transparentCaptionRequests.acquire(window)
-        controller?.setSystemBarsAppearance(transparent or (if (lightCanvas) lightControls else 0), transparent or lightControls)
+        controller
+            ?.setSystemBarsAppearance(
+                transparent or (if (lightCanvas) lightControls else 0),
+                transparent or lightControls,
+            )
         onDispose {
-            if (transparentCaptionRequests.release(window)) controller?.setSystemBarsAppearance(0, transparent or lightControls)
+            if (transparentCaptionRequests.release(window)) {
+                controller
+                    ?.setSystemBarsAppearance(0, transparent or lightControls)
+            }
         }
     }
 }
@@ -55,7 +62,8 @@ internal actual fun rememberPlatformCaptionBar(canvas: Color): WorkspaceCaptionB
     // rectangles in separate passes, and neither alone is reliable.
     var captionBar by remember(view) { mutableStateOf(readCaptionBar(view, density)) }
     DisposableEffect(view, density) {
-        val update = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> captionBar = readCaptionBar(view, density) }
+        val update =
+            View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> captionBar = readCaptionBar(view, density) }
         view.addOnLayoutChangeListener(update)
         captionBar = readCaptionBar(view, density)
         onDispose { view.removeOnLayoutChangeListener(update) }

@@ -44,7 +44,20 @@ class DeletionWinsContractTest {
         val journal = JournalRecord("deleted-journal", "Retained journal", "", 1, Long.MAX_VALUE, 0, device)
         val association = AssociationRecord(journal.id, note.id, Long.MAX_VALUE, 0, device)
         val key = AssociationKey(journal.id, note.id)
-        val media = MediaRecord("deleted-media", note.id, owner, "audio.m4a", "audio/mp4", 1, byteArrayOf(1), null, 1, 0, device)
+        val media =
+            MediaRecord(
+                "deleted-media",
+                note.id,
+                owner,
+                "audio.m4a",
+                "audio/mp4",
+                1,
+                byteArrayOf(1),
+                null,
+                1,
+                0,
+                device,
+            )
 
         repository.deleteContent(owner, note.id, 100)
         repository.deleteJournal(owner, journal.id, 100)
@@ -104,7 +117,10 @@ class DeletionWinsContractTest {
 
         val fresh = association.copy(journalId = "fresh-journal", contentId = "fresh-note")
         assertFailsWith<StaleWriteException> { repository.upsertAssociations(owner, listOf(fresh, association)) }
-        assertTrue(repository.associationChanges(owner, 0, 20).changes.isEmpty(), "A rejected batch must not partially persist")
+        assertTrue(
+            repository.associationChanges(owner, 0, 20).changes.isEmpty(),
+            "A rejected batch must not partially persist",
+        )
 
         // A tombstone in one account does not reserve the identifier in another account.
         assertEquals(note.content, repository.upsertContent(otherOwner, note.copy(id = "other-note")).content)

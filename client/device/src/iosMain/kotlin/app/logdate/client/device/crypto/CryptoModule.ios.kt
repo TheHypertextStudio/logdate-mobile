@@ -11,7 +11,8 @@ actual fun platformCryptoModule(): Module =
         single<IdentityKeyBackupStore> { ItemIdentityKeyBackupStore(ICloudKeychainIdentityBackupItems()) }
         single<KeyBackupStatusSource> {
             object : KeyBackupStatusSource {
-                override fun observe() = flowOf(KeyBackupStatus.PlatformBackup(setOf(KeyBackupTransport.ICLOUD_KEYCHAIN)))
+                override fun observe() =
+                    flowOf(KeyBackupStatus.PlatformBackup(setOf(KeyBackupTransport.ICLOUD_KEYCHAIN)))
             }
         }
     }

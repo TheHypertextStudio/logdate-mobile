@@ -25,7 +25,9 @@ class WireReminderDeliveryPeer(
         if (payload.size > WearProtocol.MAX_STATE_BYTES) return null
         val bytes =
             try {
-                withTimeoutOrNull(10_000) { exchange(request.claim.context.watchNode, WearPaths.REMINDERS_DELIVER, payload) }
+                withTimeoutOrNull(10_000) {
+                    exchange(request.claim.context.watchNode, WearPaths.REMINDERS_DELIVER, payload)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -33,7 +35,8 @@ class WireReminderDeliveryPeer(
                 null
             } ?: return null
         if (bytes.size > WearProtocol.MAX_STATE_BYTES) return null
-        val decoded = WearJson.decode(bytes, 1, ReminderDeliveryResponse.serializer()) as? Decoded.Supported ?: return null
+        val decoded =
+            WearJson.decode(bytes, 1, ReminderDeliveryResponse.serializer()) as? Decoded.Supported ?: return null
         return decoded.value.takeIf { it.claim == request.claim }?.status
     }
 }

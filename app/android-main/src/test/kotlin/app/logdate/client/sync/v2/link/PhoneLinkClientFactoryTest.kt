@@ -59,7 +59,10 @@ class PhoneLinkClientFactoryTest {
                 val code = clients.links.mintLinkCode(refreshed.accessToken).getOrThrow()
 
                 assertEquals("code", code.code)
-                assertEquals(listOf("/api/v1/auth/devices/link", "/api/v1/auth/token/refresh", "/api/v1/auth/devices/link"), paths)
+                assertEquals(
+                    listOf("/api/v1/auth/devices/link", "/api/v1/auth/token/refresh", "/api/v1/auth/devices/link"),
+                    paths,
+                )
                 assertEquals(listOf("Bearer access", null, "Bearer new-access"), credentials)
                 assertEquals("""{"refreshToken":"refresh"}""", bodies[1])
             } finally {

@@ -252,7 +252,14 @@ class LegacyObjectUploadAdmissionPostgresTest {
 
         fun hold(operation: IdentityAdoptionOperation) =
             runBlocking {
-                adoption.transition(owner.id, operation.id, operation.revision, IdentityAdoptionPhase.FENCED, Clock.System.now())
+                adoption
+                    .transition(
+                        owner.id,
+                        operation.id,
+                        operation.revision,
+                        IdentityAdoptionPhase.FENCED,
+                        Clock.System.now(),
+                    )
             }
 
         fun phases(): List<String> =

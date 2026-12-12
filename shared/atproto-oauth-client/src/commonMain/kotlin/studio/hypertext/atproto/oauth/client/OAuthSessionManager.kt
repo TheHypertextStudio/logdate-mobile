@@ -80,15 +80,25 @@ internal class OAuthSessionManager(
     ): Nothing {
         val reason =
             when (exception) {
-                is OAuthSessionExpiredException -> OAuthSessionEndReason.EXPIRED
-                is OAuthSessionRejectedException -> OAuthSessionEndReason.REJECTED
-                is OAuthSessionAuthorityChangedException -> OAuthSessionEndReason.AUTHORITY_CHANGED
-                is OAuthSessionRevokedException ->
+                is OAuthSessionExpiredException -> {
+                    OAuthSessionEndReason.EXPIRED
+                }
+
+                is OAuthSessionRejectedException -> {
+                    OAuthSessionEndReason.REJECTED
+                }
+
+                is OAuthSessionAuthorityChangedException -> {
+                    OAuthSessionEndReason.AUTHORITY_CHANGED
+                }
+
+                is OAuthSessionRevokedException -> {
                     if (exception.cause is OAuthIssuerMismatchException) {
                         OAuthSessionEndReason.AUTHORITY_CHANGED
                     } else {
                         OAuthSessionEndReason.REVOKED
                     }
+                }
             }
         sessionStore.delete(did, reason)
         throw exception
@@ -192,7 +202,8 @@ internal class OAuthSessionManager(
         return agentFor(metadata, stored.dpopKey, clientKey)
     }
 
-    private suspend fun load(did: AtprotoDid): OAuthStoredSession = sessionStore.get(did) ?: throw OAuthSessionNotFoundException(did)
+    private suspend fun load(did: AtprotoDid): OAuthStoredSession =
+        sessionStore.get(did) ?: throw OAuthSessionNotFoundException(did)
 
     private suspend fun renewUnlessReplaced(seen: OAuthStoredSession): OAuthStoredSession =
         sessionLock.withLock(seen.did) {
@@ -213,15 +224,26 @@ internal class OAuthSessionManager(
             config.key(stored.clientKeyId)
                 ?: end(
                     did,
-                    OAuthSessionRevokedException(did, "the client key ${stored.clientKeyId} that started it is no longer configured"),
+                    OAuthSessionRevokedException(
+                        did,
+                        "the client key ${stored.clientKeyId} that started it is no longer configured",
+                    ),
                 )
 
         val (pdsUrl, metadata) = resolver.resolveForDid(did)
         if (requireAuthorizationAfterPdsChange && (pdsUrl != stored.pdsUrl || metadata.issuer != stored.issuer)) {
-            val mismatch = if (metadata.issuer != stored.issuer) OAuthIssuerMismatchException(stored.issuer, metadata.issuer) else null
+            val mismatch =
+                if (metadata.issuer !=
+                    stored.issuer
+                ) {
+                    OAuthIssuerMismatchException(stored.issuer, metadata.issuer)
+                } else {
+                    null
+                }
             val ended = OAuthSessionAuthorityChangedException(did, mismatch)
             revokeQuietly(ended) {
-                agentFor(resolver.authorizationServerMetadata(stored.issuer), stored.dpopKey, clientKey).revoke(refreshToken)
+                agentFor(resolver.authorizationServerMetadata(stored.issuer), stored.dpopKey, clientKey)
+                    .revoke(refreshToken)
             }
             end(did, ended)
         }
@@ -229,7 +251,8 @@ internal class OAuthSessionManager(
             val mismatch = OAuthIssuerMismatchException(stored.issuer, metadata.issuer)
             val ended = OAuthSessionRevokedException(did, "the account's authorization server changed", mismatch)
             revokeQuietly(ended) {
-                agentFor(resolver.authorizationServerMetadata(stored.issuer), stored.dpopKey, clientKey).revoke(refreshToken)
+                agentFor(resolver.authorizationServerMetadata(stored.issuer), stored.dpopKey, clientKey)
+                    .revoke(refreshToken)
             }
             end(did, ended)
         }
@@ -270,7 +293,10 @@ internal class OAuthSessionManager(
 
     private suspend fun withoutRefreshToken(stored: OAuthStoredSession): OAuthStoredSession {
         if (!stored.isExpired(clock.now())) return stored
-        end(stored.did, OAuthSessionExpiredException(stored.did, "the access token expired and no refresh token was issued"))
+        end(
+            stored.did,
+            OAuthSessionExpiredException(stored.did, "the access token expired and no refresh token was issued"),
+        )
     }
 
     /**
@@ -293,7 +319,9 @@ internal class OAuthSessionManager(
         val did = stored.did
         delay(REJECTED_REFRESH_GRACE)
         val latest = sessionStore.get(did)
-        if (latest != null && (latest.accessToken != stored.accessToken || latest.refreshToken != stored.refreshToken)) {
+        if (latest != null &&
+            (latest.accessToken != stored.accessToken || latest.refreshToken != stored.refreshToken)
+        ) {
             return latest
         }
         end(did, OAuthSessionRejectedException(did, exception))

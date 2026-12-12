@@ -47,7 +47,9 @@ internal class PasskeyEnrollmentCoordinator(
                 credential = credential,
                 nickname = deviceName(),
             )
-        return sessionRefreshCoordinator.authorized { accessToken -> apiClient.completeAddPasskey(accessToken, request) }
+        return sessionRefreshCoordinator.authorized { accessToken ->
+            apiClient.completeAddPasskey(accessToken, request)
+        }
     }
 
     suspend fun listLinkedSignInProviders(): Result<List<LinkedSignInProvider>> =

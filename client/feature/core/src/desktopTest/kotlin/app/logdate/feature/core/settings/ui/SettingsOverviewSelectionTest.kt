@@ -243,7 +243,10 @@ class SettingsOverviewSelectionTest {
         ) = SettingsCategoryVisibility(authenticated, events, people, watch)
 
         assertEquals(SettingsCategory.Memories, visibility().firstListed())
-        assertEquals(SettingsCategory.Memories, visibility(authenticated = true, events = true, people = true, watch = true).firstListed())
+        assertEquals(
+            SettingsCategory.Memories,
+            visibility(authenticated = true, events = true, people = true, watch = true).firstListed(),
+        )
         assertEquals(
             settingsOverviewOrder.filter { visibility().isListed(it, selectedSection = null) }.first(),
             visibility().firstListed(),
@@ -293,7 +296,10 @@ class SettingsOverviewSelectionTest {
                 val nodes = onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes()
                 assertTrue(nodes.isNotEmpty(), "$text is not shown")
                 val bounds = nodes.first().boundsInRoot
-                assertTrue(bounds.left >= 0f && bounds.right <= 280f, "$text spans ${bounds.left}..${bounds.right} in a 280dp pane")
+                assertTrue(
+                    bounds.left >= 0f && bounds.right <= 280f,
+                    "$text spans ${bounds.left}..${bounds.right} in a 280dp pane",
+                )
             }
         }
 }

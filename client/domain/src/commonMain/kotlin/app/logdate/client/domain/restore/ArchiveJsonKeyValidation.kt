@@ -90,7 +90,10 @@ internal object ArchiveJsonKeyValidation {
                         index++
                         require(index < text.length) { "Truncated archive JSON escape" }
                         if (text[index] == 'u') {
-                            require(text.length - index >= 5 && (index + 1..index + 4).all { text[it].digitToIntOrNull(16) != null }) {
+                            require(
+                                text.length - index >= 5 &&
+                                    (index + 1..index + 4).all { text[it].digitToIntOrNull(16) != null },
+                            ) {
                                 "Invalid archive JSON Unicode escape"
                             }
                             index += 5

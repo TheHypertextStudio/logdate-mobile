@@ -93,12 +93,17 @@ internal fun EntryContextPreview(
                         }
 
                         is CameraBlockUiState -> {
-                            ContentSwap(targetState = current, contentKey = { it.mediaType == CapturedMediaType.VIDEO }) { capture ->
+                            ContentSwap(targetState = current, contentKey = { it.mediaType == CapturedMediaType.VIDEO }) {
+                                capture,
+                                ->
                                 if (capture.mediaType == CapturedMediaType.VIDEO) {
                                     ContextVideo(capture.uri, capture.caption)
                                 } else {
                                     Presence(value = capture.uri) { uri ->
-                                        ImageBlockPreview(ImageBlockUiState(id = capture.id, uri = uri), wrapToImage = true)
+                                        ImageBlockPreview(
+                                            ImageBlockUiState(id = capture.id, uri = uri),
+                                            wrapToImage = true,
+                                        )
                                     }
                                 }
                             }
@@ -106,7 +111,10 @@ internal fun EntryContextPreview(
 
                         is AudioBlockUiState -> {
                             Column(Modifier.padding(24.dp), verticalArrangement = PresenceArrangement.spacedBy(12.dp)) {
-                                Text(formatMediaDuration(current.duration, true), style = MaterialTheme.typography.labelMedium)
+                                Text(
+                                    formatMediaDuration(current.duration, true),
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
                                 Presence(value = current.transcription.takeIf { it.isNotBlank() }) { transcription ->
                                     Text(
                                         transcription,
@@ -144,6 +152,8 @@ private fun ContextVideo(
                 maxHeight = 320.dp,
             )
         }
-        Presence(value = caption.takeIf { it.isNotBlank() }) { text -> MarkdownPreviewText(text, Modifier.padding(24.dp)) }
+        Presence(value = caption.takeIf { it.isNotBlank() }) { text ->
+            MarkdownPreviewText(text, Modifier.padding(24.dp))
+        }
     }
 }

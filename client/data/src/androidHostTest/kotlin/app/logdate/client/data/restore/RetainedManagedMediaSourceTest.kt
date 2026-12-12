@@ -30,13 +30,21 @@ class RetainedManagedMediaSourceTest {
                 }
             val source =
                 RetainedManagedMediaSource(
-                    mapOf("files/media/objects/sha256/ab/photo.jpg" to image, "files/audio_notes/recording.m4a" to recording),
+                    mapOf(
+                        "files/media/objects/sha256/ab/photo.jpg" to image,
+                        "files/audio_notes/recording.m4a" to recording,
+                    ),
                 )
-            assertEquals(image.canonicalFile, source.resolve("logdate-media://library/objects/sha256/ab/photo.jpg")?.file)
+            assertEquals(
+                image.canonicalFile,
+                source.resolve("logdate-media://library/objects/sha256/ab/photo.jpg")?.file,
+            )
             assertEquals("audio/mp4", source.resolve("logdate-media://recordings/recording.m4a")?.mimeType)
             assertEquals(
                 "image/jpeg",
-                source.resolve("file:///data/user/0/studio.hypertext.logdate/files/media/objects/sha256/ab/photo.jpg")?.mimeType,
+                source
+                    .resolve("file:///data/user/0/studio.hypertext.logdate/files/media/objects/sha256/ab/photo.jpg")
+                    ?.mimeType,
             )
         } finally {
             root.deleteRecursively()
@@ -48,10 +56,15 @@ class RetainedManagedMediaSourceTest {
         val root = Files.createTempDirectory("retained-debug-media").toFile()
         try {
             val payload = File(root, "sealed-original").apply { writeText("original bytes") }
-            val digest = MessageDigest.getInstance("SHA-256").digest(payload.readBytes()).joinToString("") { "%02x".format(it) }
+            val digest =
+                MessageDigest.getInstance("SHA-256").digest(payload.readBytes()).joinToString("") { "%02x".format(it) }
             val relative = "media/objects/sha256/${digest.take(2)}/$digest.png"
             val source = RetainedManagedMediaSource(mapOf("files/$relative" to payload))
-            for (packageName in listOf("studio.hypertext.logdate", "studio.hypertext.logdate.debug", "co.reasonabletech.logdate")) {
+            for (packageName in listOf(
+                "studio.hypertext.logdate",
+                "studio.hypertext.logdate.debug",
+                "co.reasonabletech.logdate",
+            )) {
                 val reference = "file:/data/user/0/$packageName/files/$relative"
                 assertEquals(payload.canonicalFile, source.resolve(reference)?.file)
                 assertEquals(payload.canonicalFile, source.resolve(retainedUnavailableMediaReference(reference))?.file)
@@ -68,7 +81,8 @@ class RetainedManagedMediaSourceTest {
         val root = Files.createTempDirectory("retained-file-digest").toFile()
         try {
             val payload = File(root, "payload").apply { writeText("original bytes") }
-            val digest = MessageDigest.getInstance("SHA-256").digest(payload.readBytes()).joinToString("") { "%02x".format(it) }
+            val digest =
+                MessageDigest.getInstance("SHA-256").digest(payload.readBytes()).joinToString("") { "%02x".format(it) }
             val relative = "media/objects/sha256/${digest.take(2)}/$digest.png"
             val reference = "file:/data/user/0/studio.hypertext.logdate.debug/files/$relative"
             val source = RetainedManagedMediaSource(emptyMap(), listOf(mapOf("files/$relative" to payload)))
@@ -77,7 +91,9 @@ class RetainedManagedMediaSourceTest {
             payload.writeText("corrupted bytes")
             assertNull(source.resolve(reference))
             assertNull(RetainedManagedMediaSource(mapOf("files/$relative" to payload)).resolve(reference))
-            assertNull(retainedCanonicalMediaDigest(reference.replace("studio.hypertext.logdate.debug", "unrelated.app")))
+            assertNull(
+                retainedCanonicalMediaDigest(reference.replace("studio.hypertext.logdate.debug", "unrelated.app")),
+            )
             assertNull(retainedCanonicalMediaDigest(reference.replace("/files/media/", "/files/media/../media/")))
         } finally {
             check(root.deleteRecursively())
@@ -134,7 +150,10 @@ class RetainedManagedMediaSourceTest {
             val payload = File(root, "sealed-payload").apply { writeBytes(bytes) }
             val reference = "logdate-media://library/$relative"
 
-            assertEquals(payload.canonicalFile, RetainedManagedMediaSource(mapOf(path to payload)).resolve(reference)?.file)
+            assertEquals(
+                payload.canonicalFile,
+                RetainedManagedMediaSource(mapOf(path to payload)).resolve(reference)?.file,
+            )
             payload.writeText("different bytes")
             assertNull(RetainedManagedMediaSource(mapOf(path to payload)).resolve(reference))
         } finally {
@@ -153,10 +172,15 @@ class RetainedManagedMediaSourceTest {
                 checks++
                 return reference == canonical
             }
-            assertEquals(canonical, verifiedCanonicalMediaReference(retainedUnavailableMediaReference(canonical), ::verify))
+            assertEquals(
+                canonical,
+                verifiedCanonicalMediaReference(retainedUnavailableMediaReference(canonical), ::verify),
+            )
             assertNull(verifiedCanonicalMediaReference("logdate-media://library/old.png", ::verify))
             assertNull(verifiedCanonicalMediaReference("content://media/external/1", ::verify))
-            assertNull(verifiedCanonicalMediaReference("logdate-media://library/objects/sha256/bb/$digest.png", ::verify))
+            assertNull(
+                verifiedCanonicalMediaReference("logdate-media://library/objects/sha256/bb/$digest.png", ::verify),
+            )
             assertEquals(1, checks)
             assertNull(verifiedCanonicalMediaReference(canonical) { false })
         }
@@ -185,10 +209,14 @@ class RetainedManagedMediaSourceTest {
                     }
                 }
 
-            suspend fun verify(reference: String) = media.isRecoveredOriginal(reference, StoredMediaReferences.Unchanged)
+            suspend fun verify(reference: String) =
+                media.isRecoveredOriginal(reference, StoredMediaReferences.Unchanged)
             assertNull(RetainedManagedMediaSource(emptyMap()).resolve(original))
             assertEquals(original, verifiedCanonicalMediaReference(original, ::verify))
-            assertEquals(original, verifiedCanonicalMediaReference(retainedUnavailableMediaReference(original), ::verify))
+            assertEquals(
+                original,
+                verifiedCanonicalMediaReference(retainedUnavailableMediaReference(original), ::verify),
+            )
             assertEquals(listOf(canonical, canonical), checked)
             bytes = "abd"
             assertNull(verifiedCanonicalMediaReference(original, ::verify))

@@ -179,7 +179,13 @@ class PersistentPlaceResolutionCacheTest {
                             reverseGeocodingProvider =
                                 object : ReverseGeocodingProvider {
                                     override suspend fun reverseGeocode(location: Location): GeocodedAddress =
-                                        GeocodedAddress("Oak St", "Mission District", "San Francisco", "CA", subThoroughfare = "742")
+                                        GeocodedAddress(
+                                            "Oak St",
+                                            "Mission District",
+                                            "San Francisco",
+                                            "CA",
+                                            subThoroughfare = "742",
+                                        )
                                 },
                         ),
                     store = store,

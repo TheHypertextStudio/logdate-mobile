@@ -116,7 +116,9 @@ fun OnboardingLocationContent(
         onBack = onBack,
         modifier = Modifier.testTag(ONBOARDING_LOCATION_ROOT_TAG),
         supportingText = stringResource(Res.string.onboarding_location_body),
-        hero = { StepHeroIcon(Icons.Rounded.Explore, mark = StepMark(MaterialShapes.PuffyDiamond, StepMarkTone.Tertiary)) },
+        hero = {
+            StepHeroIcon(Icons.Rounded.Explore, mark = StepMark(MaterialShapes.PuffyDiamond, StepMarkTone.Tertiary))
+        },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
             StepPrimaryButton(

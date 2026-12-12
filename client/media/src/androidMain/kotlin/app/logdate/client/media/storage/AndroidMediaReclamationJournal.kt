@@ -73,7 +73,9 @@ class AndroidMediaReclamationJournal(
         withContext(Dispatchers.IO) {
             processMutex.withLock {
                 if (!directory.isDirectory) {
-                    check(directory.mkdirs() || directory.isDirectory) { "Could not create media reclamation directory" }
+                    check(directory.mkdirs() || directory.isDirectory) {
+                        "Could not create media reclamation directory"
+                    }
                     syncDirectory(noBackupFilesDir)
                 }
                 check(!Files.isSymbolicLink(directory.toPath())) { "Media reclamation directory is a symlink" }
@@ -89,7 +91,8 @@ class AndroidMediaReclamationJournal(
             }
         }
 
-    private fun candidateFile(reference: String): File = File(directory, "${digest(reference.encodeToByteArray())}$CANDIDATE_SUFFIX")
+    private fun candidateFile(reference: String): File =
+        File(directory, "${digest(reference.encodeToByteArray())}$CANDIDATE_SUFFIX")
 
     private fun readCandidate(file: File): String {
         check(Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS)) { "Invalid media reclamation candidate" }
@@ -109,7 +112,8 @@ class AndroidMediaReclamationJournal(
         }
     }
 
-    private fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun digest(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private companion object {
         val processMutex = Mutex()

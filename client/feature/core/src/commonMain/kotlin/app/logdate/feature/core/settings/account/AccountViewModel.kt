@@ -173,7 +173,12 @@ class AccountViewModel(
                             null
                         }
                     },
-                server = ServerRow(name = server.displayName, host = server.host, isLogDateCloud = server.isLogDateCloud),
+                server =
+                    ServerRow(
+                        name = server.displayName,
+                        host = server.host,
+                        isLogDateCloud = server.isLogDateCloud,
+                    ),
                 isSigningOut = loaded.isSigningOut,
                 watch = loaded.watch,
             )
@@ -181,7 +186,9 @@ class AccountViewModel(
 
     init {
         refresh()
-        viewModelScope.launch { accountRecovery.collect { recovery -> details.update { it.copy(accountRecovery = recovery) } } }
+        viewModelScope.launch {
+            accountRecovery.collect { recovery -> details.update { it.copy(accountRecovery = recovery) } }
+        }
     }
 
     /**
@@ -209,7 +216,9 @@ class AccountViewModel(
                     }
             _emailVerification.value = EmailVerificationProgress(outcome = outcome)
             if (outcome is EmailVerificationOutcome.Success) {
-                accountRepository.getAccountInfo().onFailure { Napier.w("Could not reload the account after verifying email", it) }
+                accountRepository.getAccountInfo().onFailure {
+                    Napier.w("Could not reload the account after verifying email", it)
+                }
             }
         }
     }

@@ -27,10 +27,12 @@ import kotlin.test.assertTrue
 
 class RetainedDraftRecoveryPersistenceTest {
     @Test
-    fun `disk CAS refuses owner changes after its last preflight`() = runTest { race("identity.canonical_owner_id", OTHER) }
+    fun `disk CAS refuses owner changes after its last preflight`() =
+        runTest { race("identity.canonical_owner_id", OTHER) }
 
     @Test
-    fun `disk CAS refuses backend changes after its last preflight`() = runTest { race("backend_url", "https://other.example") }
+    fun `disk CAS refuses backend changes after its last preflight`() =
+        runTest { race("backend_url", "https://other.example") }
 
     @Test
     fun `disk CAS refuses receipt only acknowledgments after binding changes`() =
@@ -76,7 +78,10 @@ class RetainedDraftRecoveryPersistenceTest {
             }
             assertEquals(1, commits)
             assertEquals(before, fixture.storage.getStringOrThrow(KEY))
-            assertEquals(emptySet(), ArchiveDraftStorageState.decode(Json, fixture.storage.getStringOrThrow(KEY)).appliedRecoveries)
+            assertEquals(
+                emptySet(),
+                ArchiveDraftStorageState.decode(Json, fixture.storage.getStringOrThrow(KEY)).appliedRecoveries,
+            )
         } finally {
             fixture.close()
             root.deleteRecursively()
@@ -144,9 +149,11 @@ class RetainedDraftRecoveryPersistenceTest {
         val draft = EditorDraft()
         val owner =
             object : CanonicalOwnerProvider {
-                override suspend fun getCanonicalOwnerId() = requireNotNull(storage.getStringOrThrow("identity.canonical_owner_id"))
+                override suspend fun getCanonicalOwnerId() =
+                    requireNotNull(storage.getStringOrThrow("identity.canonical_owner_id"))
 
-                override suspend fun hasBoundOwner() = storage.getStringOrThrow("identity.canonical_owner_bound") == "true"
+                override suspend fun hasBoundOwner() =
+                    storage.getStringOrThrow("identity.canonical_owner_bound") == "true"
             }
 
         suspend fun seed(empty: Boolean = false) {

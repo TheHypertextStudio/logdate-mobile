@@ -16,13 +16,15 @@ interface CloudBackupDataSource {
     suspend fun uploadBackupFile(
         accessToken: String,
         backup: BackupUploadFileRequest,
-    ): Result<BackupUploadResult> = Result.failure(UnsupportedOperationException("Streaming backup uploads are not supported"))
+    ): Result<BackupUploadResult> =
+        Result.failure(UnsupportedOperationException("Streaming backup uploads are not supported"))
 
     suspend fun downloadBackupToFile(
         accessToken: String,
         backupId: String,
         destination: Path,
-    ): Result<BackupMetadata> = Result.failure(UnsupportedOperationException("Streaming backup downloads are not supported"))
+    ): Result<BackupMetadata> =
+        Result.failure(UnsupportedOperationException("Streaming backup downloads are not supported"))
 
     suspend fun uploadBackup(
         accessToken: String,
@@ -80,7 +82,8 @@ data class BackupMetadata(
 class DefaultCloudBackupDataSource(
     private val cloudApiClient: CloudApiClient,
 ) : CloudBackupDataSource {
-    override suspend fun refreshAccessToken(refreshToken: String): Result<String> = cloudApiClient.refreshAccessToken(refreshToken)
+    override suspend fun refreshAccessToken(refreshToken: String): Result<String> =
+        cloudApiClient.refreshAccessToken(refreshToken)
 
     override suspend fun uploadBackupFile(
         accessToken: String,
@@ -94,7 +97,8 @@ class DefaultCloudBackupDataSource(
         accessToken: String,
         backupId: String,
         destination: Path,
-    ): Result<BackupMetadata> = cloudApiClient.downloadBackupToFile(accessToken, backupId, destination).map { it.toMetadata() }
+    ): Result<BackupMetadata> =
+        cloudApiClient.downloadBackupToFile(accessToken, backupId, destination).map { it.toMetadata() }
 
     override suspend fun uploadBackup(
         accessToken: String,

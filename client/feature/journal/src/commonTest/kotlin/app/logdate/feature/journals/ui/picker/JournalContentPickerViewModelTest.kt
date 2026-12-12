@@ -232,7 +232,8 @@ class JournalContentPickerViewModelTest {
         val addedBatches = mutableListOf<List<Uuid>>()
         var failAdds = false
 
-        override fun observeContentForJournal(journalId: Uuid): Flow<List<JournalNote>> = memberships.map { it[journalId].orEmpty() }
+        override fun observeContentForJournal(journalId: Uuid): Flow<List<JournalNote>> =
+            memberships.map { it[journalId].orEmpty() }
 
         override fun observeJournalsForContent(contentId: Uuid) = flowOf(emptyList<Journal>())
 

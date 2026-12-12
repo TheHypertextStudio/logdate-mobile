@@ -7,11 +7,29 @@ import kotlin.test.assertTrue
 
 class HistoryPlaceClusteringTest {
     private val coffeeA =
-        HistoryMapMarker("a", HistoryCoordinate(37.7750, -122.4190), "Cafe A".toUiText(), category = "COFFEE", visitCount = 10)
+        HistoryMapMarker(
+            "a",
+            HistoryCoordinate(37.7750, -122.4190),
+            "Cafe A".toUiText(),
+            category = "COFFEE",
+            visitCount = 10,
+        )
     private val coffeeB =
-        HistoryMapMarker("b", HistoryCoordinate(37.7810, -122.4190), "Shop B".toUiText(), category = "SHOPPING", visitCount = 2)
+        HistoryMapMarker(
+            "b",
+            HistoryCoordinate(37.7810, -122.4190),
+            "Shop B".toUiText(),
+            category = "SHOPPING",
+            visitCount = 2,
+        )
     private val farPlace =
-        HistoryMapMarker("c", HistoryCoordinate(37.9000, -122.4190), "North Park".toUiText(), category = "OUTDOORS", visitCount = 1)
+        HistoryMapMarker(
+            "c",
+            HistoryCoordinate(37.9000, -122.4190),
+            "North Park".toUiText(),
+            category = "OUTDOORS",
+            visitCount = 1,
+        )
 
     @Test
     fun `zoom thresholds group nearby places and uncluster above 13_5`() {

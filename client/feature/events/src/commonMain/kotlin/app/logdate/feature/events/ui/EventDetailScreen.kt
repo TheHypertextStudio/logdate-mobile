@@ -134,7 +134,10 @@ fun EventDetailContent(
                 title = { Text(stringResource(Res.string.event_detail_title)) },
                 navigationIcon = {
                     IconButton(onClick = onGoBack) {
-                        Icon(painter = PlatformIcons.back(), contentDescription = stringResource(Res.string.cd_event_detail_back))
+                        Icon(
+                            painter = PlatformIcons.back(),
+                            contentDescription = stringResource(Res.string.cd_event_detail_back),
+                        )
                     }
                 },
                 actions = {

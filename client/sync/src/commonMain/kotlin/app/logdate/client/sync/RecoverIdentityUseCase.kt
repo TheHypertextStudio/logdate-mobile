@@ -39,7 +39,11 @@ class RecoverIdentityUseCase(
                 throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.UNAVAILABLE)
             }
             val verifiedAccount = proof.verify(words)
-            if (originalAccount != verifiedAccount) throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.UNAVAILABLE)
+            if (originalAccount !=
+                verifiedAccount
+            ) {
+                throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.UNAVAILABLE)
+            }
             val sessionCurrent: suspend () -> Boolean = {
                 val currentBinding = sessionStorage.getOriginBoundSession()
                 (currentBinding?.session?.accountId ?: sessionStorage.getSession()?.accountId) == verifiedAccount &&
@@ -57,7 +61,11 @@ class RecoverIdentityUseCase(
             } catch (_: IdentityRecoverySessionChangedException) {
                 throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.UNAVAILABLE)
             }
-            if (!sessionCurrent()) throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.UNAVAILABLE)
+            if (!sessionCurrent()) {
+                throw RecoveryPhraseVerificationException(
+                    RecoveryPhraseVerificationReason.UNAVAILABLE,
+                )
+            }
             mediaPayloadKeyProvider.clearCachedKey()
             syncMetadataService.resetAllCursors()
             identityRecoveryNeededStore.setNeeded(false)

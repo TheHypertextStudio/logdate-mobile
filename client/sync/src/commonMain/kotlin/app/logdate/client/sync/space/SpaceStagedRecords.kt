@@ -145,7 +145,9 @@ class SpaceStagedRecords<T : Any> internal constructor(
                 return null
             }
         val nothingWritten = used.all { it.row.deleted }
-        if (item == null && local == null && changes[kind.main.collection] == null && (nothingWritten || mainDeleted(owner))) {
+        if (item == null && local == null && changes[kind.main.collection] == null &&
+            (nothingWritten || mainDeleted(owner))
+        ) {
             // The item is gone or was never here, so these records have nothing to join.
             used.forEach { inbox.skipped(type, it.row.entityId, it.row.version, selected) }
         }
@@ -160,12 +162,18 @@ class SpaceStagedRecords<T : Any> internal constructor(
             return null
         }
         return try {
-            SpacePartChange.Written(record.payload.rkey, record.part.mapper.fromRecord(record.payload.rkey, content), record.row.version)
+            SpacePartChange
+                .Written(
+                    record.payload.rkey,
+                    record.part.mapper.fromRecord(record.payload.rkey, content),
+                    record.row.version,
+                )
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
             // The record matched its schema, so only a mapper that knows more can read it.
-            Napier.w("A ${record.payload.collection} record couldn't be read as LogDate data: ${error::class.simpleName}")
+            Napier
+                .w("A ${record.payload.collection} record couldn't be read as LogDate data: ${error::class.simpleName}")
             fail(record.row, DiagnosticReason.UNSUPPORTED_FORMAT)
             null
         }
@@ -187,7 +195,11 @@ class SpaceStagedRecords<T : Any> internal constructor(
         val cid = payload.cid ?: return
         val known = swapStore.get(access.scope, payload.collection, payload.rkey)
         if (known != null && known.seq > staged.row.version) return
-        swapStore.put(access.scope, SpaceRecordState(payload.collection, payload.rkey, payload.sealedRkey, cid, staged.row.version))
+        swapStore
+            .put(
+                access.scope,
+                SpaceRecordState(payload.collection, payload.rkey, payload.sealedRkey, cid, staged.row.version),
+            )
     }
 
     private suspend fun forgetItem(owner: String) {

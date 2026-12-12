@@ -74,7 +74,8 @@ internal class CryptographyPlcRecoveryKeySupport(
         internal val CURVE_ORDER: ByteArray = hex("ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551")
 
         /** `n / 2`, the largest `s` PLC accepts. */
-        internal val HALF_CURVE_ORDER: ByteArray = hex("7fffffff800000007fffffffffffffffde737d56d38bcf4279dce5617e3192a8")
+        internal val HALF_CURVE_ORDER: ByteArray =
+            hex("7fffffff800000007fffffffffffffffde737d56d38bcf4279dce5617e3192a8")
 
         /** Compares two equal-length big-endian unsigned integers. */
         internal fun compareUnsigned(
@@ -105,6 +106,7 @@ internal class CryptographyPlcRecoveryKeySupport(
             return result
         }
 
-        private fun hex(value: String): ByteArray = ByteArray(value.length / 2) { value.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+        private fun hex(value: String): ByteArray =
+            ByteArray(value.length / 2) { value.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
     }
 }

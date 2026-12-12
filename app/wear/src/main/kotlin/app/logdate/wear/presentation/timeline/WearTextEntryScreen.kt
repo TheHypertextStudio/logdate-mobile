@@ -86,7 +86,10 @@ fun WearTextEntryScreen(
                 else -> {
                     item {
                         Text(
-                            text = formatDetailHeader(currentNote.creationTimestamp.toLocalDateTime(TimeZone.currentSystemDefault()).date),
+                            text =
+                                formatDetailHeader(
+                                    currentNote.creationTimestamp.toLocalDateTime(TimeZone.currentSystemDefault()).date,
+                                ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,

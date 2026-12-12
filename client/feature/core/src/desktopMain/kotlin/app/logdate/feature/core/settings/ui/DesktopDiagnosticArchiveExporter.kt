@@ -26,7 +26,8 @@ class DesktopDiagnosticArchiveExporter : DiagnosticArchiveExporter {
                 }
             val fileName = dialog.file ?: return@withContext false
             val directory = dialog.directory ?: return@withContext false
-            val selected = File(directory, if (fileName.endsWith(".zip", ignoreCase = true)) fileName else "$fileName.zip")
+            val selected =
+                File(directory, if (fileName.endsWith(".zip", ignoreCase = true)) fileName else "$fileName.zip")
             val temp =
                 try {
                     Files.createTempFile(selected.parentFile.toPath(), ".logdate-diagnostic-", ".tmp")
@@ -37,7 +38,13 @@ class DesktopDiagnosticArchiveExporter : DiagnosticArchiveExporter {
                 DiagnosticBundleArchive.write(FileSystem.SYSTEM, temp.toString().toPath(), bundle)
                 coroutineContext.ensureActive()
                 try {
-                    Files.move(temp, selected.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                    Files
+                        .move(
+                            temp,
+                            selected.toPath(),
+                            StandardCopyOption.ATOMIC_MOVE,
+                            StandardCopyOption.REPLACE_EXISTING,
+                        )
                 } catch (_: AtomicMoveNotSupportedException) {
                     Files.move(temp, selected.toPath(), StandardCopyOption.REPLACE_EXISTING)
                 }

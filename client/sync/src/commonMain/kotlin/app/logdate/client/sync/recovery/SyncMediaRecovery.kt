@@ -74,7 +74,16 @@ internal class SyncMediaRecovery(
             throw cancelled
         } catch (error: Exception) {
             throwIfDeviceBlocked(error)
-            inbox.failed("MEDIA_NOTE", row.entityId, DiagnosticReason.LOCAL_STORAGE.name, row.version, scope, attemptId, source)
+            inbox
+                .failed(
+                    "MEDIA_NOTE",
+                    row.entityId,
+                    DiagnosticReason.LOCAL_STORAGE.name,
+                    row.version,
+                    scope,
+                    attemptId,
+                    source,
+                )
         }
     }
 
@@ -93,7 +102,8 @@ internal class SyncMediaRecovery(
     private suspend fun isCurrent(
         scope: DownloadScope,
         row: DownloadInboxEntity,
-    ): Boolean = row.payload.startsWith(SPACE_MEDIA_PREFIX) || inbox.isCurrentVersion("NOTE", row.entityId, row.version, scope)
+    ): Boolean =
+        row.payload.startsWith(SPACE_MEDIA_PREFIX) || inbox.isCurrentVersion("NOTE", row.entityId, row.version, scope)
 
     /** Returns whether the hydrated media reference was attached to the unchanged note. */
     private suspend fun attach(

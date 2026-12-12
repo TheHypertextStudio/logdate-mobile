@@ -15,13 +15,13 @@ when the tile is added, shown, hidden, or clicked.
 
 ## What the person sees
 
-| Tile | Inactive | Active | On click |
-| --- | --- | --- | --- |
-| New entry | "New entry" | n/a | The shade closes and the editor opens in text mode |
+| Tile         | Inactive       | Active                                    | On click                                                  |
+| ------------ | -------------- | ----------------------------------------- | --------------------------------------------------------- |
+| New entry    | "New entry"    | n/a                                       | The shade closes and the editor opens in text mode        |
 | Record voice | "Record voice" | Highlighted, with "Recording" or "Paused" | Starts a voice entry, or returns to the running recording |
 
-| Both tiles in the shade | Record voice starts a recording | The tile while recording |
-| --- | --- | --- |
+| Both tiles in the shade                                                                                                                       | Record voice starts a recording                                                                                                              | The tile while recording                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Record voice and New entry tiles in Quick Settings](../../../screenshots/android-os-integration/quick-settings-tiles/idle--phone-api37.png) | ![The editor recording after a tile tap](../../../screenshots/android-os-integration/quick-settings-tiles/recording-editor--phone-api37.png) | ![The Record voice tile highlighted while recording](../../../screenshots/android-os-integration/quick-settings-tiles/recording--phone-api37.png) |
 
 Android 17 shows small tiles as icons only; the tile's label stays its accessibility name.

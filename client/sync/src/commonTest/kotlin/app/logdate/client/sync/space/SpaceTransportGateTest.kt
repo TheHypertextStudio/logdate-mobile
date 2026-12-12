@@ -31,7 +31,10 @@ class SpaceTransportGateTest {
     fun `a legacy account syncs through the per-kind endpoints whatever the server offers`() =
         runTest {
             assertEquals(SpaceRoute.Legacy, gate(AccountStorageMode.LEGACY).route())
-            assertEquals(SpaceRoute.Legacy, gate(AccountStorageMode.LEGACY, serverOffersSpaces = false, enabled = false).route())
+            assertEquals(
+                SpaceRoute.Legacy,
+                gate(AccountStorageMode.LEGACY, serverOffersSpaces = false, enabled = false).route(),
+            )
         }
 
     @Test
@@ -46,7 +49,11 @@ class SpaceTransportGateTest {
                 ).map { it.route() }
 
             blocked.forEach { assertIs<SpaceRoute.Blocked>(it) }
-            assertEquals(4, blocked.map { (it as SpaceRoute.Blocked).reason }.distinct().size, "Each reason is specific")
+            assertEquals(
+                4,
+                blocked.map { (it as SpaceRoute.Blocked).reason }.distinct().size,
+                "Each reason is specific",
+            )
         }
 
     @Test

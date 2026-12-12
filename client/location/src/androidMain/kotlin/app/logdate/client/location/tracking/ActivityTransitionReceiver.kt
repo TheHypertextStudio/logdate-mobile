@@ -46,7 +46,11 @@ class ActivityTransitionReceiver : BroadcastReceiver() {
         launchBoundedWork(CoroutineScope(SupervisorJob() + dispatcher), "save activity transitions") {
             val settingsRepository = koin.get<LocationTrackingSettingsRepository>()
             val settings = settingsRepository.getSettings()
-            if (!settings.backgroundTrackingEnabled || settings.captureMode != LocationCaptureMode.ACTIVE) return@launchBoundedWork
+            if (!settings.backgroundTrackingEnabled ||
+                settings.captureMode != LocationCaptureMode.ACTIVE
+            ) {
+                return@launchBoundedWork
+            }
             val ownerProvider = koin.get<CanonicalOwnerProvider>()
             val repository = koin.get<ActivityHistoryRepository>()
             val deviceIdProvider = koin.get<DeviceIdProvider>()
@@ -57,7 +61,13 @@ class ActivityTransitionReceiver : BroadcastReceiver() {
                 repository
                     .recordActivity(
                         ActivityHistoryItem(
-                            id = activityEvidenceId(deviceId, event.elapsedRealTimeNanos, event.activityType, event.transitionType),
+                            id =
+                                activityEvidenceId(
+                                    deviceId,
+                                    event.elapsedRealTimeNanos,
+                                    event.activityType,
+                                    event.transitionType,
+                                ),
                             userId = ownerId,
                             deviceId = deviceId,
                             timestamp = timestamp,
@@ -75,7 +85,8 @@ class ActivityTransitionReceiver : BroadcastReceiver() {
                         ),
                     ).onFailure { Napier.w("Failed to persist activity transition", it) }
                 Handler(Looper.getMainLooper()).post {
-                    ActivityAwareLocationService.instance?.onActivityTransition(event.activityType, event.transitionType, timestamp)
+                    ActivityAwareLocationService.instance
+                        ?.onActivityTransition(event.activityType, event.transitionType, timestamp)
                 }
             }
         }

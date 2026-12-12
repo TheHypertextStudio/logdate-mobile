@@ -58,7 +58,10 @@ internal class SpaceUploader(
             if (rateLimit.refusal() != null) break
             // An entry queued for another account or server waits until that one is signed in again.
             if (pending.scope != null &&
-                (pending.scope.serverOrigin != access.scope.serverOrigin || !sameOwnerId(pending.scope.ownerId, access.scope.ownerId))
+                (
+                    pending.scope.serverOrigin != access.scope.serverOrigin ||
+                        !sameOwnerId(pending.scope.ownerId, access.scope.ownerId)
+                )
             ) {
                 continue
             }
@@ -165,7 +168,11 @@ internal class SpaceUploader(
                     // This device never saw a version of it, so anything there is an edit it hasn't seen.
                     val remote = readRemote().getOrElse { return fail(it) }
                     if (remote.states.isEmpty()) return deleted(0, afterDelete)
-                    if (remote.item != null && keepsEdit(remote)) return keepEdit(remote, DataHomeConflictException("Edited elsewhere"))
+                    if (remote.item != null &&
+                        keepsEdit(remote)
+                    ) {
+                        return keepEdit(remote, DataHomeConflictException("Edited elsewhere"))
+                    }
                     bases = remote.states
                 }
                 when (val removed = deleteAll(bases)) {
@@ -190,7 +197,8 @@ internal class SpaceUploader(
 
         private fun keepsEdit(remote: Remote<T>): Boolean {
             val item = remote.item ?: return false
-            return kind.local.conflictResolver.resolveDeletion(item, kind.local.lastUpdatedOf(item)) == DeletionResolution.KEEP_EDIT
+            return kind.local.conflictResolver.resolveDeletion(item, kind.local.lastUpdatedOf(item)) ==
+                DeletionResolution.KEEP_EDIT
         }
 
         /** The deletion met an edit made elsewhere: the edit comes back here and the conflict is listed. */
@@ -202,7 +210,14 @@ internal class SpaceUploader(
             kind.local.replaceLocal(item)
             remote.states.values.forEach { swapStore.put(access.scope, it) }
             kind.local.acknowledgeUpload(item, remote.latestSeq, Clock.System.now())
-            errors += retryCoordinator.handleUploadConflict(type, pending, conflict, remote.latestSeq, kind.local.lastUpdatedOf(item))
+            errors +=
+                retryCoordinator.handleUploadConflict(
+                    type,
+                    pending,
+                    conflict,
+                    remote.latestSeq,
+                    kind.local.lastUpdatedOf(item),
+                )
             return 0
         }
 
@@ -219,9 +234,15 @@ internal class SpaceUploader(
 
         /** The versions this device last saw of every record the item has or can have. */
         private suspend fun knownStates(outgoing: List<SpaceOutgoing>?): Map<RecordKey, SpaceRecordState> {
-            val keys = kind.parts.flatMap { part -> part.rkeysOf(entityId).map { RecordKey(part.collection, canonicalRecordKey(it)) } }
+            val keys =
+                kind.parts.flatMap { part ->
+                    part.rkeysOf(entityId).map { RecordKey(part.collection, canonicalRecordKey(it)) }
+                }
             val all = keys + outgoing.orEmpty().map { RecordKey(it.collection, it.rkey) }
-            return all.distinct().mapNotNull { key -> swapStore.get(access.scope, key.collection, key.rkey)?.let { key to it } }.toMap()
+            return all
+                .distinct()
+                .mapNotNull { key -> swapStore.get(access.scope, key.collection, key.rkey)?.let { key to it } }
+                .toMap()
         }
 
         /**
@@ -241,7 +262,9 @@ internal class SpaceUploader(
                 null
             } catch (error: Exception) {
                 // A mapper that throws anything else has a bug no retry fixes.
-                fail(SpaceRecordMappingException("The ${type.name.lowercase()} couldn't be converted to records", error))
+                fail(
+                    SpaceRecordMappingException("The ${type.name.lowercase()} couldn't be converted to records", error),
+                )
                 null
             }
 
@@ -264,13 +287,19 @@ internal class SpaceUploader(
                         SealedPayload(record.collection, record.record, record.rkey),
                     )
                 val base = bases[RecordKey(record.collection, record.rkey)]
-                val swap = base?.takeIf { it.sealedRkey == sealed.rkey }?.let { RecordSwap.Matching(it.cid) } ?: RecordSwap.Absent
+                val swap =
+                    base?.takeIf { it.sealedRkey == sealed.rkey }?.let { RecordSwap.Matching(it.cid) }
+                        ?: RecordSwap.Absent
                 val written =
                     client.call("putRecord(${record.collection})") {
                         putRecord(access.space, sealed.rkey, sealed.record, record.blobs, swap)
                     }
                 val stored = written.getOrElse { return attemptFailed(it) }
-                swapStore.put(access.scope, SpaceRecordState(record.collection, record.rkey, sealed.rkey, stored.cid, stored.seq))
+                swapStore
+                    .put(
+                        access.scope,
+                        SpaceRecordState(record.collection, record.rkey, sealed.rkey, stored.cid, stored.seq),
+                    )
                 seq = maxOf(seq, stored.seq)
                 if (base != null && base.sealedRkey != sealed.rkey) {
                     // Another client wrote the key in another case; the lowercase record replaces it.
@@ -315,7 +344,8 @@ internal class SpaceUploader(
             if (remoteItem == null) {
                 // Deleted elsewhere while this device edited it: kept here, and listed for review.
                 forgetItem()
-                errors += retryCoordinator.handleUploadConflict(type, pending, conflict, 0L, kind.local.lastUpdatedOf(local))
+                errors +=
+                    retryCoordinator.handleUploadConflict(type, pending, conflict, 0L, kind.local.lastUpdatedOf(local))
                 return Next.Done(0)
             }
             val resolution =
@@ -345,7 +375,13 @@ internal class SpaceUploader(
 
                 is ConflictResolution.RequiresManualResolution -> {
                     errors +=
-                        retryCoordinator.handleUploadConflict(type, pending, conflict, remote.latestSeq, kind.local.lastUpdatedOf(local))
+                        retryCoordinator.handleUploadConflict(
+                            type,
+                            pending,
+                            conflict,
+                            remote.latestSeq,
+                            kind.local.lastUpdatedOf(local),
+                        )
                     Next.Done(0)
                 }
             }
@@ -379,7 +415,12 @@ internal class SpaceUploader(
                         record == null ||
                         issues(part.collection, record)
                     ) {
-                        return Result.failure(SpaceRecordInvalidException("The stored ${part.collection} record doesn't match its schema"))
+                        return Result
+                            .failure(
+                                SpaceRecordInvalidException(
+                                    "The stored ${part.collection} record doesn't match its schema",
+                                ),
+                            )
                     }
                     val value =
                         try {
@@ -389,8 +430,10 @@ internal class SpaceUploader(
                         } catch (error: Exception) {
                             return Result.failure(error)
                         }
-                    states[RecordKey(part.collection, rkey)] = SpaceRecordState(part.collection, rkey, sealedRkey, stored.cid, stored.seq)
-                    changes.getOrPut(part.collection) { mutableListOf() } += SpacePartChange.Written(rkey, value, stored.seq)
+                    states[RecordKey(part.collection, rkey)] =
+                        SpaceRecordState(part.collection, rkey, sealedRkey, stored.cid, stored.seq)
+                    changes.getOrPut(part.collection) { mutableListOf() } +=
+                        SpacePartChange.Written(rkey, value, stored.seq)
                 }
             }
             val latest = states.values.maxOfOrNull { it.seq } ?: 0L
@@ -413,15 +456,24 @@ internal class SpaceUploader(
 
         private suspend fun forgetItem() {
             for (part in kind.parts) {
-                part.rkeysOf(entityId).forEach { swapStore.delete(access.scope, part.collection, canonicalRecordKey(it)) }
+                part.rkeysOf(entityId).forEach {
+                    swapStore.delete(access.scope, part.collection, canonicalRecordKey(it))
+                }
             }
         }
 
         suspend fun fail(error: Throwable): Int {
             rateLimit.record(error)
-            val movedToDeadLetter = retryCoordinator.handleRetryFailure(type, pending, error, permanent = error.isPermanentSpaceFailure())
+            val movedToDeadLetter =
+                retryCoordinator.handleRetryFailure(type, pending, error, permanent = error.isPermanentSpaceFailure())
             val retryable = !movedToDeadLetter && !error.isPermanentSpaceFailure()
-            errors += SyncError(error.spaceErrorType(), "Failed to upload $type to the personal space: ${error.message}", error, retryable)
+            errors +=
+                SyncError(
+                    error.spaceErrorType(),
+                    "Failed to upload $type to the personal space: ${error.message}",
+                    error,
+                    retryable,
+                )
             Napier.w("Personal space upload failed")
             return 0
         }

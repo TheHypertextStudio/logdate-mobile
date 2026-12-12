@@ -27,21 +27,21 @@ host that is a single label directly under the handle domain and is not a reserv
 host it asks the server `GET <server>/xrpc/com.atproto.identity.resolveHandle?handle=<handle>` and
 translates the answer as follows, always with `Cache-Control: no-store`:
 
-| Server answer | Website response |
-|---|---|
-| The server returns the DID. | The website returns status 200 with a `text/plain` body containing only the DID. |
-| The server returns `HandleNotFound` (status 400). | The website returns status 404. |
-| The server returns anything else, or can't be reached. | The website returns status 502. |
+| Server answer                                          | Website response                                                                 |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| The server returns the DID.                            | The website returns status 200 with a `text/plain` body containing only the DID. |
+| The server returns `HandleNotFound` (status 400).      | The website returns status 404.                                                  |
+| The server returns anything else, or can't be reached. | The website returns status 502.                                                  |
 
 ### Server: `com.atproto.identity.resolveHandle`
 
 The server answers with a single indexed query that never writes:
 
-| Case | Response |
-|---|---|
-| An active account with a complete identity owns the handle, and its owner explicitly made that exact DID public. | The server returns status 200 with the DID. |
-| No such account exists, or its current identity is private. | The server returns status 400 with `HandleNotFound`. |
-| The lookup fails, for example because the database is unreachable. | The server returns status 500 with `InternalServerError` and logs `SERVER_HANDLE_RESOLUTION_FAILED`. |
+| Case                                                                                                             | Response                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| An active account with a complete identity owns the handle, and its owner explicitly made that exact DID public. | The server returns status 200 with the DID.                                                          |
+| No such account exists, or its current identity is private.                                                      | The server returns status 400 with `HandleNotFound`.                                                 |
+| The lookup fails, for example because the database is unreachable.                                               | The server returns status 500 with `InternalServerError` and logs `SERVER_HANDLE_RESOLUTION_FAILED`. |
 
 ## Naming rules
 
@@ -77,12 +77,12 @@ username with each `_` read as `-`, so `xn__name` is refused even though the map
 
 Whether a handle resolves depends on the state of the account that holds it:
 
-| Account state | Result |
-|---|---|
-| The account is active, has a handle, a DID and a signing key, and `public_identity_did` matches its DID. | The handle resolves. |
-| The owner has not made the current DID public, or the account is inactive. | The handle does not resolve. |
-| The account was created before AT Protocol identities and lacks any of the three. | The handle doesn't resolve, because lookups by handle and by DID both skip the account. |
-| The account was deleted. | The handle doesn't resolve: the server answers `HandleNotFound` and the website answers 404. |
+| Account state                                                                                            | Result                                                                                       |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| The account is active, has a handle, a DID and a signing key, and `public_identity_did` matches its DID. | The handle resolves.                                                                         |
+| The owner has not made the current DID public, or the account is inactive.                               | The handle does not resolve.                                                                 |
+| The account was created before AT Protocol identities and lacks any of the three.                        | The handle doesn't resolve, because lookups by handle and by DID both skip the account.      |
+| The account was deleted.                                                                                 | The handle doesn't resolve: the server answers `HandleNotFound` and the website answers 404. |
 
 Public discovery is independent of internal identity lookup. Account-owned journal, device and key
 operations can still find a private identity. Anonymous `describeRepo` and per-account `did:web`
@@ -145,13 +145,13 @@ old accounts their identities.
 
 It runs the checks below in order and prints `[PASS]` or `[FAIL]` for each:
 
-| Check | When it passes |
-|---|---|
-| Server | The server resolves the handle, and to the DID given with `--expect-did` if there is one. |
-| Handle host | `https://<handle>/.well-known/atproto-did` returns the same DID with status 200. A redirect counts as a failure: the protocol allows one, but LogDate's hosts always answer directly, so a redirect means something else, such as a sign-in wall, intercepted the request. |
-| Unknown name | A random label under the same domain returns status 404. |
-| DNS | `_atproto.<handle>` has no TXT record, or has one with the same DID. A stray record would override the HTTPS answer. |
-| DID document | This check runs only with `--verify-did-document`, and passes when the DID document lists `at://<handle>`. |
+| Check        | When it passes                                                                                                                                                                                                                                                             |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server       | The server resolves the handle, and to the DID given with `--expect-did` if there is one.                                                                                                                                                                                  |
+| Handle host  | `https://<handle>/.well-known/atproto-did` returns the same DID with status 200. A redirect counts as a failure: the protocol allows one, but LogDate's hosts always answer directly, so a redirect means something else, such as a sign-in wall, intercepted the request. |
+| Unknown name | A random label under the same domain returns status 404.                                                                                                                                                                                                                   |
+| DNS          | `_atproto.<handle>` has no TXT record, or has one with the same DID. A stray record would override the HTTPS answer.                                                                                                                                                       |
+| DID document | This check runs only with `--verify-did-document`, and passes when the DID document lists `at://<handle>`.                                                                                                                                                                 |
 
 ### Identity backfill: `deploy:backfill-identities`
 
@@ -167,9 +167,9 @@ The script renders the environment's deployment contract with
 accounts that still lack an identity, so running it again is safe. Its log and exit status depend on
 the mode:
 
-| Mode | Log line | Exit status |
-|---|---|---|
-| `--dry-run` | `Identity backfill dry run: N accounts need an identity` | The job exits with status 0. |
+| Mode                            | Log line                                                         | Exit status                                                 |
+| ------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------- |
+| `--dry-run`                     | `Identity backfill dry run: N accounts need an identity`         | The job exits with status 0.                                |
 | A real run, without `--dry-run` | `Identity backfill complete: N provisioned, S skipped, M failed` | The job exits with a non-zero status if any account failed. |
 
 An account deleted after the job listed it is counted as skipped and stays deleted. Each failed
@@ -189,11 +189,11 @@ with a Cloud Monitoring uptime check.
 deploy and once a day, and can also be run by hand. It only runs on this repository's events, so a
 website deploy that breaks resolution is caught by the next daily run. It reads these settings:
 
-| Setting | Meaning |
-|---|---|
-| `LOGDATE_STAGING_RESOLUTION_HANDLE` | This repository variable holds the canary handle. The job is skipped until it exists. |
-| `LOGDATE_STAGING_RESOLUTION_DID` | This optional repository variable holds the exact DID the handle must resolve to. |
-| `LOGDATE_PUBLIC_ORIGIN` | This value in `infra/terraform/staging.tfvars` is the server origin the workflow checks. |
+| Setting                             | Meaning                                                                                  |
+| ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `LOGDATE_STAGING_RESOLUTION_HANDLE` | This repository variable holds the canary handle. The job is skipped until it exists.    |
+| `LOGDATE_STAGING_RESOLUTION_DID`    | This optional repository variable holds the exact DID the handle must resolve to.        |
+| `LOGDATE_PUBLIC_ORIGIN`             | This value in `infra/terraform/staging.tfvars` is the server origin the workflow checks. |
 
 ### Production uptime check
 
@@ -203,8 +203,8 @@ body to be exactly the canary's DID. After ten minutes of failures, an alert not
 its text names the environment's `LOGDATE_PUBLIC_ORIGIN` as the server to check. These Terraform
 variables configure it:
 
-| Terraform variable | Meaning |
-|---|---|
-| `handle_resolution_monitor` | This holds `{ handle, did }` for a dedicated canary account. When it is null, no monitor is created. |
-| `cleanup_operator_email` | The alert notifies this operator email channel. |
+| Terraform variable                        | Meaning                                                                                                               |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `handle_resolution_monitor`               | This holds `{ handle, did }` for a dedicated canary account. When it is null, no monitor is created.                  |
+| `cleanup_operator_email`                  | The alert notifies this operator email channel.                                                                       |
 | `handle_resolution_notification_channels` | The alert also notifies these channels. Terraform refuses to create the alert when neither this nor the email is set. |

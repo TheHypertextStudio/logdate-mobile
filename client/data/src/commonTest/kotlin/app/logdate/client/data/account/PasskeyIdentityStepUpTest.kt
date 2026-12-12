@@ -14,7 +14,11 @@ import kotlin.test.assertFailsWith
 /** The passkey confirmation that every recovery-key change sends, and how an unfinished prompt is reported. */
 class PasskeyIdentityStepUpTest {
     private val options =
-        PasskeyAuthenticationOptions(challenge = "step-up-challenge", rpId = "logdate.app", allowCredentials = listOf("credential123"))
+        PasskeyAuthenticationOptions(
+            challenge = "step-up-challenge",
+            rpId = "logdate.app",
+            allowCredentials = listOf("credential123"),
+        )
 
     @Test
     fun `the proof answers the server's challenge with the platform's assertion`() =

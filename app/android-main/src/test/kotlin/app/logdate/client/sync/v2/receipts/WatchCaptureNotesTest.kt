@@ -131,7 +131,8 @@ class WatchCaptureNotesTest {
     @Test
     fun `an old delivery cannot overwrite a newer phone edit`() =
         runTest {
-            val newer = note.copy(content = "newer phone edit", lastUpdated = Instant.fromEpochMilliseconds(9), syncVersion = 7)
+            val newer =
+                note.copy(content = "newer phone edit", lastUpdated = Instant.fromEpochMilliseconds(9), syncVersion = 7)
             stored = newer
             notes.createFromSync(note)
             assertEquals(newer, stored)
@@ -151,7 +152,13 @@ class WatchCaptureNotesTest {
     @Test
     fun `a watch update waits while a phone edit is pending`() =
         runTest {
-            val phone = note.copy(content = "pending phone edit", lastUpdated = Instant.fromEpochMilliseconds(3), syncVersion = 7)
+            val phone =
+                note
+                    .copy(
+                        content = "pending phone edit",
+                        lastUpdated = Instant.fromEpochMilliseconds(3),
+                        syncVersion = 7,
+                    )
             stored = phone
             enqueued = PendingOperation.UPDATE
             notes.createFromSync(note)
@@ -163,7 +170,8 @@ class WatchCaptureNotesTest {
     @Test
     fun `a newer watch edit preserves the phone server version and enters its outbox`() =
         runTest {
-            stored = note.copy(content = "earlier capture", lastUpdated = Instant.fromEpochMilliseconds(3), syncVersion = 7)
+            stored =
+                note.copy(content = "earlier capture", lastUpdated = Instant.fromEpochMilliseconds(3), syncVersion = 7)
             notes.createFromSync(note)
             assertEquals(note.copy(syncVersion = 7), stored)
             assertEquals(PendingOperation.UPDATE, enqueued)
@@ -172,7 +180,8 @@ class WatchCaptureNotesTest {
     @Test
     fun `a context change during update queueing rolls back both writes`() =
         runTest {
-            val earlier = note.copy(content = "earlier", lastUpdated = Instant.fromEpochMilliseconds(3), syncVersion = 7)
+            val earlier =
+                note.copy(content = "earlier", lastUpdated = Instant.fromEpochMilliseconds(3), syncVersion = 7)
             stored = earlier
             coEvery { outbox.enqueuePending(note.uid.toString(), EntityType.NOTE, any()) } coAnswers {
                 enqueued = thirdArg()

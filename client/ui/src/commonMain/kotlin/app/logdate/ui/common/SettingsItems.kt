@@ -287,7 +287,8 @@ private fun MasterToggleLayout(
             } else {
                 val center = Alignment.CenterVertically
                 labelPlaceable.placeRelative(0, center.align(labelPlaceable.height, height))
-                controlPlaceable.placeRelative(width - controlPlaceable.width, center.align(controlPlaceable.height, height))
+                controlPlaceable
+                    .placeRelative(width - controlPlaceable.width, center.align(controlPlaceable.height, height))
             }
         }
     }
@@ -385,7 +386,13 @@ fun SettingsNavigationItem(
                 .bringIntoViewRequester(bringIntoView)
                 .then(
                     if (selected == null) {
-                        Modifier.clickable(enabled = enabled, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+                        Modifier
+                            .clickable(
+                                enabled = enabled,
+                                role = Role.Button,
+                                onClickLabel = onClickLabel,
+                                onClick = onClick,
+                            )
                     } else {
                         Modifier.selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick)
                     },

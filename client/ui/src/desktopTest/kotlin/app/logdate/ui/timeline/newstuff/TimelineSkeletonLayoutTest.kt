@@ -22,6 +22,9 @@ class TimelineSkeletonLayoutTest {
                 }
             }
             val height = onNodeWithTag("loading-day").fetchSemanticsNode().boundsInRoot.height
-            assertTrue(height < 300f, "A loading day should fit compact memory blocks rather than reserve a large fake photo: $height")
+            assertTrue(
+                height < 300f,
+                "A loading day should fit compact memory blocks rather than reserve a large fake photo: $height",
+            )
         }
 }

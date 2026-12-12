@@ -178,7 +178,9 @@ internal fun FocusedEditorBlockContent(
                 }
             }
             // A text block keeps the focused layout beside a photo or the entry's context; the block's type is fixed.
-            ContentSwap(targetState = liveBlock is TextBlockUiState && liveBlock.id !in uiState.blockPresentations) { besidePreview ->
+            ContentSwap(targetState = liveBlock is TextBlockUiState && liveBlock.id !in uiState.blockPresentations) {
+                besidePreview,
+                ->
                 if (besidePreview) {
                     val photo = uiState.blocks.filterIsInstance<ImageBlockUiState>().firstOrNull { it.uri != null }
                     val showEntryContext = floatingChrome && rememberFoldableLayoutInfo().hinge?.isSeparating == true

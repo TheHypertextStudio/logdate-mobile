@@ -81,10 +81,15 @@ class RepoBackedLogDateCollectionsRepositoryTest {
                     metadata,
                 )
             val userId = account.id.toJavaUUID()
-            val entry = LogDateEntry("legacy-entry", "TEXT", "Opaque encrypted entry", null, 0, 10, 20, 0, DeviceId("device"))
+            val entry =
+                LogDateEntry("legacy-entry", "TEXT", "Opaque encrypted entry", null, 0, 10, 20, 0, DeviceId("device"))
 
-            assertFailsWith<IllegalStateException> { repository.createEntryIfAbsent(userId, entry, respectTombstones = false) }
-            assertIs<ConditionalCreate.Created<LogDateEntry>>(repository.createEntryIfAbsent(userId, entry, respectTombstones = false))
+            assertFailsWith<IllegalStateException> {
+                repository.createEntryIfAbsent(userId, entry, respectTombstones = false)
+            }
+            assertIs<ConditionalCreate.Created<LogDateEntry>>(
+                repository.createEntryIfAbsent(userId, entry, respectTombstones = false),
+            )
             assertEquals(entry.content, repository.getEntry(userId, entry.id)?.content)
             assertEquals(entry.createdAt, repository.getEntry(userId, entry.id)?.createdAt)
             assertEquals(1, repository.entryChanges(userId, 0, 20).changes.size)
@@ -137,7 +142,8 @@ class RepoBackedLogDateCollectionsRepositoryTest {
 
             assertEquals(
                 ConditionalCreate.Exists(stored.version),
-                repository.createEntryIfAbsent(userId, stored.copy(content = "Stale legacy copy"), respectTombstones = false),
+                repository
+                    .createEntryIfAbsent(userId, stored.copy(content = "Stale legacy copy"), respectTombstones = false),
             )
             repository.upsertEntry(userId, stored.copy(transcript = null))
             val fetched = repository.getEntry(userId = userId, id = "entry-1")
@@ -158,7 +164,11 @@ class RepoBackedLogDateCollectionsRepositoryTest {
             assertNotNull(canonicalRecord)
             assertEquals("hello", canonicalRecord.value.stringValue("content"))
 
-            assertNull(repository.upsertEntry(userId, fetched.copy(transcript = null, mediaUri = "replacement.m4a")).transcript)
+            assertNull(
+                repository
+                    .upsertEntry(userId, fetched.copy(transcript = null, mediaUri = "replacement.m4a"))
+                    .transcript,
+            )
             assertNull(repository.getEntry(userId, fetched.id)?.transcript)
 
             val deletedAt = changes.lastTimestamp - 1L
@@ -174,7 +184,9 @@ class RepoBackedLogDateCollectionsRepositoryTest {
             assertNull(repository.getEntry(userId = userId, id = "entry-1"))
             assertTrue(repository.listEntries(userId).isEmpty())
             assertEquals(
-                listOf(LogDateEntryDeletion(id = "entry-1", deletedAt = deletedAt, serverVersion = deleted.lastTimestamp)),
+                listOf(
+                    LogDateEntryDeletion(id = "entry-1", deletedAt = deletedAt, serverVersion = deleted.lastTimestamp),
+                ),
                 deleted.deletions,
             )
             assertEquals(0, purged.entryPurged)
@@ -384,11 +396,16 @@ class RepoBackedLogDateCollectionsRepositoryTest {
             val engine = DefaultRepoEngine(blockStore)
             associations.forEach { association ->
                 assertNull(
-                    engine.getRecord(associationRecordId(repoDid, association.journalId, association.entryId)).getOrThrow(),
+                    engine
+                        .getRecord(associationRecordId(repoDid, association.journalId, association.entryId))
+                        .getOrThrow(),
                     "no repo record for ${association.entryId} should survive a failed batch upsert",
                 )
             }
-            assertTrue(repository.listAssociations(userId).isEmpty(), "no association should be visible after a failed batch upsert")
+            assertTrue(
+                repository.listAssociations(userId).isEmpty(),
+                "no association should be visible after a failed batch upsert",
+            )
         }
 
     @Test
@@ -490,7 +507,11 @@ class RepoBackedLogDateCollectionsRepositoryTest {
             repository.upsertDraft(user, rich)
 
             assertFailsWith<DraftFormatUpgradeRequiredException> {
-                repository.upsertDraft(user, rich.copy(encryptedBlocks = null, encryptedBlocksVersion = null, content = "old edit"))
+                repository
+                    .upsertDraft(
+                        user,
+                        rich.copy(encryptedBlocks = null, encryptedBlocksVersion = null, content = "old edit"),
+                    )
             }
             assertEquals(rich.encryptedBlocks, repository.getDraft(user, rich.id)?.encryptedBlocks)
         }
@@ -532,6 +553,7 @@ class RepoBackedLogDateCollectionsRepositoryTest {
             repoDid: AtprotoDid,
             collection: LogDateCollectionKind,
             recordKeys: List<String>,
-        ): List<LogDateCollectionMetadata> = recordKeys.map { recordKey -> upsert(userId, repoDid, collection, recordKey) }
+        ): List<LogDateCollectionMetadata> =
+            recordKeys.map { recordKey -> upsert(userId, repoDid, collection, recordKey) }
     }
 }

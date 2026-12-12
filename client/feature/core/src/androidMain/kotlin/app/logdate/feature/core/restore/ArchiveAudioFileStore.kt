@@ -18,7 +18,8 @@ internal class ArchiveAudioFileStore(
     ): File {
         admitNativeContentBlocking(directory)
         stagingDirectory.mkdirs()
-        val extension = fileName.substringAfterLast('.', "bin").lowercase().takeIf { it.matches(Regex("[a-z0-9]{1,8}")) } ?: "bin"
+        val extension =
+            fileName.substringAfterLast('.', "bin").lowercase().takeIf { it.matches(Regex("[a-z0-9]{1,8}")) } ?: "bin"
         val destination = File(directory, "restored-${Uuid.random()}.$extension")
         val temporary = File.createTempFile("restored-audio-", ".part", stagingDirectory)
         try {

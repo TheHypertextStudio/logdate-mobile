@@ -9,7 +9,10 @@
         "id": "9f8e7d6c-5b4a-4398-8776-655443322110",
         "durationMs": 64000,
         "caption": "Dad telling the canoe story again",
-        "transcript": { "collection": "app.logdate.journal.transcript", "rkey": "9f8e7d6c-5b4a-4398-8776-655443322110:9f8e7d6c-5b4a-4398-8776-655443322110" }
+        "transcript": {
+          "collection": "app.logdate.journal.transcript",
+          "rkey": "9f8e7d6c-5b4a-4398-8776-655443322110:9f8e7d6c-5b4a-4398-8776-655443322110"
+        }
       }
     ],
     "location": {

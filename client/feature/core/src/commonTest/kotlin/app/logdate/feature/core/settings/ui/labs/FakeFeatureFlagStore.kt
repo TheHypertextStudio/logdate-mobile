@@ -15,7 +15,8 @@ internal class FakeFeatureFlagStore : FeatureFlagStore {
     private val values = MutableStateFlow<Map<FeatureFlag, Boolean>>(emptyMap())
     val writes = mutableListOf<Pair<FeatureFlag, Boolean>>()
 
-    override fun observe(flag: FeatureFlag): Flow<Boolean> = values.map { stored -> stored[flag] ?: flag.defaultEnabled }
+    override fun observe(flag: FeatureFlag): Flow<Boolean> =
+        values.map { stored -> stored[flag] ?: flag.defaultEnabled }
 
     override suspend fun setEnabled(
         flag: FeatureFlag,

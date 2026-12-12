@@ -224,8 +224,10 @@ class GenerateBasicRewindUseCaseTest {
         runTest {
             val start = LocalDate(2026, 4, 1).atStartOfDayIn(TimeZone.currentSystemDefault())
             val end = LocalDate(2026, 4, 2).atStartOfDayIn(TimeZone.currentSystemDefault())
-            val textNote = JournalNote.Text(creationTimestamp = start, lastUpdated = start, content = "A complete entry")
-            val missingPhoto = JournalNote.Image(creationTimestamp = start, lastUpdated = start, mediaRef = "file://missing.jpg")
+            val textNote =
+                JournalNote.Text(creationTimestamp = start, lastUpdated = start, content = "A complete entry")
+            val missingPhoto =
+                JournalNote.Image(creationTimestamp = start, lastUpdated = start, mediaRef = "file://missing.jpg")
             val useCase =
                 createUseCase(
                     notesRepository = FakeJournalNotesRepository(listOf(textNote, missingPhoto)),
@@ -325,7 +327,8 @@ class GenerateBasicRewindUseCaseTest {
         rewindRepository: RecordingRewindRepository = RecordingRewindRepository(),
         generationManager: FakeRewindGenerationManager = FakeRewindGenerationManager(),
         notesRepository: FakeJournalNotesRepository = FakeJournalNotesRepository(),
-        indexedMediaRepository: ConfigurableIndexedMediaRepository = ConfigurableIndexedMediaRepository(flowOf(emptyList())),
+        indexedMediaRepository: ConfigurableIndexedMediaRepository =
+            ConfigurableIndexedMediaRepository(flowOf(emptyList())),
         transcriptionRepository: TranscriptionRepository = FakeTranscriptionRepository(),
         mediaManager: MediaManager = FakeMediaManager(),
     ): GenerateBasicRewindUseCase {

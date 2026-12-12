@@ -26,7 +26,8 @@ import kotlin.uuid.Uuid
 class PhoneMomentWindowPublisherTest {
     private val peer = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "phone", "watch", LinkMode.PAIR)
     private val now = Instant.parse("2026-10-12T15:00:00Z")
-    private val mark = MarkedMoment(Uuid.random(), now, "UTC", null, 72, MarkState.OPEN, "", emptySet(), "watch", now, 0)
+    private val mark =
+        MarkedMoment(Uuid.random(), now, "UTC", null, 72, MarkState.OPEN, "", emptySet(), "watch", now, 0)
     private val manifest = WindowManifestStore(MemoryKeyValueStorage())
     private val puts = mutableListOf<Pair<String, Map<String, String>>>()
     private val deletes = mutableListOf<String>()
@@ -56,7 +57,19 @@ class PhoneMomentWindowPublisherTest {
         maxBytes: Long = 8L * 1024 * 1024,
         interrupted: Boolean = false,
         deletions: Map<Uuid, Instant> = emptyMap(),
-    ) = publisher.publish(peer, marks, now, TimeZone.UTC, 4, maxItems, maxBytes, interrupted, deletions, preferences = selection) {}
+    ) = publisher
+        .publish(
+            peer,
+            marks,
+            now,
+            TimeZone.UTC,
+            4,
+            maxItems,
+            maxBytes,
+            interrupted,
+            deletions,
+            preferences = selection,
+        ) {}
 
     @Test
     fun `selected days also govern marks and shrinking evicts without deleting the mark`() =
@@ -121,14 +134,22 @@ class PhoneMomentWindowPublisherTest {
             assertEquals(1, first.written)
             assertEquals(RecordKind.MOMENT, first.members.single().kind)
             assertEquals(WearPaths.windowItem(RecordKind.MOMENT, mark.id, peer), puts.single().first)
-            assertEquals(mark, MomentEnvelopeBody.decode((EnvelopeDataMap.fromDataMap(puts.single().second) as Decoded.Supported).value))
+            assertEquals(
+                mark,
+                MomentEnvelopeBody
+                    .decode((EnvelopeDataMap.fromDataMap(puts.single().second) as Decoded.Supported).value),
+            )
             assertEquals(note, manifest.read(peer).items[mark.id.toString()])
             assertEquals(0, publish(listOf(mark)).written)
-            val filled = mark.copy(state = MarkState.FILLED, caption = "resolved", resolvedNoteIds = setOf(Uuid.random()))
+            val filled =
+                mark.copy(state = MarkState.FILLED, caption = "resolved", resolvedNoteIds = setOf(Uuid.random()))
             val next = publish(listOf(filled))
             assertEquals(1, next.written)
             assertTrue(next.members.single().revision > first.members.single().revision)
-            assertEquals(filled, MomentEnvelopeBody.decode((EnvelopeDataMap.fromDataMap(puts.last().second) as Decoded.Supported).value))
+            assertEquals(
+                filled,
+                MomentEnvelopeBody.decode((EnvelopeDataMap.fromDataMap(puts.last().second) as Decoded.Supported).value),
+            )
         }
 
     @Test fun cloudVersionOnlyChangesStillPublishTheNewEnvelope() =

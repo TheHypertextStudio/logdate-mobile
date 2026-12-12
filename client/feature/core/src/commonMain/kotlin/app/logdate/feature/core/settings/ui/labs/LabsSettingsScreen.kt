@@ -64,7 +64,9 @@ fun LabsSettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val placesBetaState by placesBetaViewModel.state.collectAsStateWithLifecycle()
-    val developerMode by remember(preferences) { preferences.observeDeveloperModeEnabled() }.collectAsStateWithLifecycle(false)
+    val developerMode by remember(preferences) {
+        preferences.observeDeveloperModeEnabled()
+    }.collectAsStateWithLifecycle(false)
 
     LabsSettingsContent(
         uiState = uiState,
@@ -208,10 +210,22 @@ private fun PhoneActivitySettingsRows(
     val unlink = link.state == PhoneActivityLinkState.Linked || link.state == PhoneActivityLinkState.UnlinkWriteFailed
     val (title, action) =
         when {
-            unlink -> Res.string.phone_activity_unlink to link.onUnlink
-            link.state == PhoneActivityLinkState.Denied -> Res.string.phone_activity_open_settings to link.onOpenSettings
-            link.state == PhoneActivityLinkState.Unavailable -> Res.string.labs_activity_awareness_title to null
-            else -> Res.string.phone_activity_link to link.onLink
+            unlink -> {
+                Res.string.phone_activity_unlink to link.onUnlink
+            }
+
+            link.state == PhoneActivityLinkState.Denied -> {
+                Res.string.phone_activity_open_settings to
+                    link.onOpenSettings
+            }
+
+            link.state == PhoneActivityLinkState.Unavailable -> {
+                Res.string.labs_activity_awareness_title to null
+            }
+
+            else -> {
+                Res.string.phone_activity_link to link.onLink
+            }
         }
     Presence(visible = shown) {
         SimpleSettingsItem(

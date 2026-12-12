@@ -40,7 +40,8 @@ internal data class ReconstructedRange(
 internal fun decodeHistoryRecord(
     json: Json,
     record: HistoryRecord,
-): HistoryPayload? = record.payload?.let { runCatching { json.decodeFromString(HistoryPayload.serializer(), it) }.getOrNull() }
+): HistoryPayload? =
+    record.payload?.let { runCatching { json.decodeFromString(HistoryPayload.serializer(), it) }.getOrNull() }
 
 /**
  * Combines local SQLite sensor streams, saved user places, and synced history payloads into deduplicated
@@ -68,7 +69,8 @@ internal fun extractRangeEvidence(
             .filter {
                 it.deleted && it.recordType == "observation"
             }.mapTo(mutableSetOf()) { it.id.removePrefix("observation:") }
-    val observations = filterObservations(local, payloads, ownerId, localDevice, deletedSamples, contextStart, contextEnd)
+    val observations =
+        filterObservations(local, payloads, ownerId, localDevice, deletedSamples, contextStart, contextEnd)
     val deletedActivities = records.filter { it.deleted && it.recordType == "activity" }.mapTo(mutableSetOf()) { it.id }
     val activities = mergeActivities(localActivities, payloads, deletedActivities)
     return RangeEvidence(payloads, observations, activities, deletedSamples, deletedActivities)
@@ -112,7 +114,15 @@ private fun mergeActivities(
 ): List<ActivityObservation> =
     (
         localActivities.map {
-            ActivityObservation(it.id, it.userId, it.deviceId, it.timestamp, it.activityType, it.transitionType, it.timeZoneId)
+            ActivityObservation(
+                it.id,
+                it.userId,
+                it.deviceId,
+                it.timestamp,
+                it.activityType,
+                it.transitionType,
+                it.timeZoneId,
+            )
         } + payloads.filterIsInstance<HistoryPayload.Activity>().map { it.value }
     ).filterNot { activityHistoryRecordId(it.id) in deletedActivities }
 
@@ -154,14 +164,18 @@ internal fun assembleHistorySnapshot(
     familiarityCounts: Map<String, Int> = emptyMap(),
 ): LocationHistorySnapshot {
     val edits = payloads.filterIsInstance<HistoryPayload.Correction>().map { it.value }
-    val places = applyPlaceLabels(payloads.filterIsInstance<HistoryPayload.Place>().map { it.value }.distinctBy { it.id }, edits)
+    val places =
+        applyPlaceLabels(payloads.filterIsInstance<HistoryPayload.Place>().map { it.value }.distinctBy { it.id }, edits)
     val aliases = resolvePlaceAliases(edits)
     val manual =
         payloads.filterIsInstance<HistoryPayload.Manual>().mapNotNull { payload ->
             val place = places.firstOrNull { it.id == payload.value.placeId } ?: return@mapNotNull null
-            payload.value.let { PlaceVisit(it.id, it.start, it.end, listOf(it.id), place.latitude, place.longitude, true, place) }
+            payload.value.let {
+                PlaceVisit(it.id, it.start, it.end, listOf(it.id), place.latitude, place.longitude, true, place)
+            }
         }
-    val dated = ApplyHistoryEdits()(inferred + manual, edits, places).filter { it.overlaps(start, end) }.sortedBy { it.start }
+    val dated =
+        ApplyHistoryEdits()(inferred + manual, edits, places).filter { it.overlaps(start, end) }.sortedBy { it.start }
     val visits = resolveVisitPlacesAndMemories(dated, places, aliases, edits, payloads, notes, familiarityCounts)
     val linkedNoteIds = visits.values.flatMapTo(mutableSetOf()) { it.memoryIds }
     val datedNotes = notes.filter { it.creationTimestamp in start..<end || it.uid in linkedNoteIds }
@@ -187,7 +201,8 @@ private fun resolveVisitPlacesAndMemories(
     familiarityCounts: Map<String, Int>,
 ): Map<String, PlaceVisit> {
     val placesById = places.associateBy { it.id }
-    val matchCandidates = places.filter { candidate -> aliases[candidate.id] == null || aliases[candidate.id] == candidate.id }
+    val matchCandidates =
+        places.filter { candidate -> aliases[candidate.id] == null || aliases[candidate.id] == candidate.id }
     val explicitPlaceCorrections =
         edits.filter { it.field == HistoryField.PLACE && !it.targetEvidenceId.startsWith("place:") }.associate {
             it.targetEvidenceId to
@@ -229,7 +244,8 @@ private fun detectDisplayedConflicts(
                     ?.id
                     ?.toString()
             }
-    val displayedEvidence = dated.flatMapTo(mutableSetOf()) { it.evidenceIds } + displayedPlaces.map { "place:${aliases[it] ?: it}" }
+    val displayedEvidence =
+        dated.flatMapTo(mutableSetOf()) { it.evidenceIds } + displayedPlaces.map { "place:${aliases[it] ?: it}" }
     return edits
         .filter { it.id !in superseded && it.targetEvidenceId in displayedEvidence }
         .groupBy { it.targetEvidenceId to it.field }
@@ -248,8 +264,9 @@ internal fun resolvePlaceAliases(edits: List<HistoryCorrection>): Map<String, St
     val superseded = edits.flatMap { it.supersedes }.toSet()
     val candidates =
         edits
-            .filter { it.id !in superseded && it.field == HistoryField.PLACE && it.targetEvidenceId.startsWith("place:") }
-            .groupBy { it.targetEvidenceId.removePrefix("place:") }
+            .filter {
+                it.id !in superseded && it.field == HistoryField.PLACE && it.targetEvidenceId.startsWith("place:")
+            }.groupBy { it.targetEvidenceId.removePrefix("place:") }
     val direct =
         candidates
             .mapNotNull { (source, values) ->
@@ -281,10 +298,16 @@ internal fun applyPlaceLabels(
                 .distinct()
                 .singleOrNull()
         val radius =
-            placeEdits[HistoryField.RADIUS].orEmpty().map { it.value }.distinct().singleOrNull()?.toDoubleOrNull()?.coerceIn(
-                30.0,
-                500.0,
-            )
+            placeEdits[HistoryField.RADIUS]
+                .orEmpty()
+                .map { it.value }
+                .distinct()
+                .singleOrNull()
+                ?.toDoubleOrNull()
+                ?.coerceIn(
+                    30.0,
+                    500.0,
+                )
         val rawCategory =
             placeEdits[HistoryField.CATEGORY]
                 .orEmpty()

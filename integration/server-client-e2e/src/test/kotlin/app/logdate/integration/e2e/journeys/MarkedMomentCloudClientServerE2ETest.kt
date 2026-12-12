@@ -40,7 +40,8 @@ class MarkedMomentCloudClientServerE2ETest {
     fun `linked watch mark resolves through encrypted cloud conflicts and cannot resurrect after deletion`() =
         runTest {
             withServerClientHarness {
-                val account = apiClient.createAccountWithSyntheticPasskey("marks_${Random.nextInt(100000, 999999)}").data
+                val account =
+                    apiClient.createAccountWithSyntheticPasskey("marks_${Random.nextInt(100000, 999999)}").data
                 val token = account.tokens.accessToken
                 val origin = baseUrl.removeSuffix("/api/v1")
                 val config = DefaultLogDateConfigRepository(initialBackendUrl = origin)
@@ -66,7 +67,11 @@ class MarkedMomentCloudClientServerE2ETest {
                     identity: IdentityKeyManager,
                     crypto: DesktopCryptoManager,
                 ) = MarkedMomentPayloadCodec(
-                    SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto),
+                    SyncPayloadCipher(
+                        ContentEncryptionService(identity, KeyDerivation(crypto), crypto),
+                        identity,
+                        crypto,
+                    ),
                 )
                 val watch = DefaultCloudMomentDataSource(api, codec(identityA, cryptoA))
                 val phone = DefaultCloudMomentDataSource(api, codec(identityB, cryptoB))
@@ -86,7 +91,9 @@ class MarkedMomentCloudClientServerE2ETest {
                         0,
                     )
                 val created =
-                    assertIs<ConditionalCreateResult.Created>(watch.createIfAbsent(watchToken, mark, DeviceId("watch")).getOrThrow())
+                    assertIs<ConditionalCreateResult.Created>(
+                        watch.createIfAbsent(watchToken, mark, DeviceId("watch")).getOrThrow(),
+                    )
                 assertEquals(
                     ConditionalCreateResult.AlreadyExists(created.serverVersion),
                     watch.createIfAbsent(watchToken, mark, DeviceId("watch")).getOrThrow(),
@@ -97,7 +104,8 @@ class MarkedMomentCloudClientServerE2ETest {
                 assertTrue(raw.payload.startsWith("LDSE2:"))
                 assertFalse(raw.payload.contains(mark.caption))
                 assertFalse(raw.payload.contains(mark.originDeviceId))
-                val dismissed = onPhone.copy(state = MarkState.DISMISSED, lastUpdated = captured + kotlin.time.Duration.parse("1s"))
+                val dismissed =
+                    onPhone.copy(state = MarkState.DISMISSED, lastUpdated = captured + kotlin.time.Duration.parse("1s"))
                 phone.update(token, dismissed, DeviceId("phone")).getOrThrow()
                 val noteId = Uuid.random()
                 val filled =
@@ -109,7 +117,8 @@ class MarkedMomentCloudClientServerE2ETest {
                     )
                 assertEquals(
                     "CONFLICT",
-                    assertIs<CloudApiException>(phone.update(token, filled, DeviceId("phone")).exceptionOrNull()).errorCode,
+                    assertIs<CloudApiException>(phone.update(token, filled, DeviceId("phone")).exceptionOrNull())
+                        .errorCode,
                 )
                 val current = phone.get(token, mark.id).getOrThrow()
                 val merged = MarkedMomentConflictResolver().merge(filled, current)
@@ -121,7 +130,9 @@ class MarkedMomentCloudClientServerE2ETest {
                 val page = watch.changes(watchToken, Instant.fromEpochMilliseconds(0), 1).getOrThrow()
                 assertEquals(listOf(returned), page.changes)
                 phone.delete(token, mark.id).getOrThrow()
-                assertIs<ConditionalCreateResult.Deleted>(watch.createIfAbsent(watchToken, mark, DeviceId("watch")).getOrThrow())
+                assertIs<ConditionalCreateResult.Deleted>(
+                    watch.createIfAbsent(watchToken, mark, DeviceId("watch")).getOrThrow(),
+                )
                 val deleted = watch.changes(watchToken, page.lastSyncTimestamp, 1).getOrThrow()
                 assertEquals(listOf(mark.id), deleted.deletions)
                 assertTrue(deleted.deletionVersions.getValue(mark.id) > returned.syncVersion)

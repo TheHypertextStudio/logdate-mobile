@@ -117,16 +117,24 @@ class TransferredInstallationTrustTest {
                 val storage = DataStoreKeyValueStorage(preferences)
                 val plan = LinkPlan(LinkMode.PAIR)
                 val target = LinkTarget(peer, "Fixture watch")
-                PhoneWatchLinkStore(storage, sourceKeys).recordSuccess(target, plan, ByteArray(32) { 3 }, 1, 1, linkId = oldLinkId)
+                PhoneWatchLinkStore(storage, sourceKeys)
+                    .recordSuccess(target, plan, ByteArray(32) { 3 }, 1, 1, linkId = oldLinkId)
                 assertNotNull(sourceKeys.get(peer))
                 assertNull(destinationKeys.get(peer))
 
                 val oldPeer = PeerDeliveryContext(oldLinkId, "source-phone", peer, LinkMode.PAIR)
                 repeat(3) { WindowManifestStore(storage).reserveRevision(oldPeer) }
                 val destination = PhoneWatchLinkStore(storage, destinationKeys)
-                assertEquals(PhoneLinkDecision.Exchange, PhoneLinkDecision.decide(destination.getForReconciliation(peer), plan, null, 2))
+                assertEquals(
+                    PhoneLinkDecision.Exchange,
+                    PhoneLinkDecision.decide(destination.getForReconciliation(peer), plan, null, 2),
+                )
                 verifyFreshTrust(storage, target, plan, destination, destinationKeys)
-                assertContentEquals(ByteArray(32) { 3 }, sourceKeys.get(peer), "Replacement linking must not change source trust")
+                assertContentEquals(
+                    ByteArray(32) { 3 },
+                    sourceKeys.get(peer),
+                    "Replacement linking must not change source trust",
+                )
                 destination.forget(peer)
                 assertTrue(PhoneWatchLinkStore(storage, destinationKeys).removalSuppressed(peer))
                 assertNull(destination.recordSuccess(target, plan, ByteArray(32), 3, 3, linkId = "late-link"))
@@ -154,15 +162,24 @@ class TransferredInstallationTrustTest {
         val watch = WatchLinkExchange(handshake, LinkNonceLedger())
         val started = phone.start(LinkMode.PAIR, "replacement-phone")
         val accepted = assertNotNull(watch.accept(started.offer, target.nodeId, "replacement-phone").valueOrNull())
-        val sealed = assertNotNull(phone.seal(started, accepted.reply, target.nodeId, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+        val sealed =
+            assertNotNull(
+                phone.seal(started, accepted.reply, target.nodeId, LinkBundle(mode = LinkMode.PAIR)).valueOrNull(),
+            )
         val opened = assertNotNull(watch.open(accepted, sealed.bundle).valueOrNull())
         assertTrue(phone.verify(sealed, opened.confirm))
         assertContentEquals(sealed.pairKey, opened.pairKey)
-        assertFalse(sealed.pairKey.contentEquals(ByteArray(32) { 3 }), "The replacement must negotiate a fresh pair key")
+        assertFalse(
+            sealed.pairKey.contentEquals(ByteArray(32) { 3 }),
+            "The replacement must negotiate a fresh pair key",
+        )
         assertNotEquals(oldPeer.linkId, sealed.linkId)
         assertNotNull(destination.recordSuccess(target, plan, sealed.pairKey, 3, 3, linkId = sealed.linkId))
         assertTrue(destination.markConfirmed(target.nodeId, 4, 4, sealed.linkId))
-        assertFalse(destination.markConfirmed(target.nodeId, 5, 5, sealed.linkId), "Repeated confirmation must be idempotent")
+        assertFalse(
+            destination.markConfirmed(target.nodeId, 5, 5, sealed.linkId),
+            "Repeated confirmation must be idempotent",
+        )
         val freshKeys = SecureStoragePairKeyVault(AndroidSecureStorage(context), "destination-${target.nodeId}-")
         val recreated = PhoneWatchLinkStore(storage, freshKeys)
         assertEquals(sealed.linkId, assertNotNull(recreated.getForReconciliation(target.nodeId)).linkId)

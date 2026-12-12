@@ -61,11 +61,14 @@ class SpaceStorePostgresTest {
 
                 source.connection.use { lock ->
                     lock.autoCommit = false
-                    lock.prepareStatement("SELECT last_seq FROM space_states WHERE space_uri = ? AND author_did = ? FOR UPDATE").use {
-                        it.setString(1, space)
-                        it.setString(2, author)
-                        it.executeQuery().close()
-                    }
+                    lock
+                        .prepareStatement(
+                            "SELECT last_seq FROM space_states WHERE space_uri = ? AND author_did = ? FOR UPDATE",
+                        ).use {
+                            it.setString(1, space)
+                            it.setString(2, author)
+                            it.executeQuery().close()
+                        }
                     val first = async(Dispatchers.IO) { store.put(write("first")) }
                     val second = async(Dispatchers.IO) { store.put(write("second")) }
                     try {
@@ -136,7 +139,11 @@ class SpaceStorePostgresTest {
                     try {
                         val put = async(Dispatchers.IO) { store.put(write("racing", blobs = listOf("bafyracing"))) }
                         withTimeout(15_000) {
-                            while (waiting(source, "wait_event = 'advisory' AND query LIKE '%space_record_blobs%'") < 1) delay(25)
+                            while (waiting(source, "wait_event = 'advisory' AND query LIKE '%space_record_blobs%'") <
+                                1
+                            ) {
+                                delay(25)
+                            }
                         }
                         val purged = ConcurrentLinkedQueue<String>()
                         val purge =
@@ -166,7 +173,12 @@ class SpaceStorePostgresTest {
                         assertEquals(stored, store.get(space, author, "racing"))
                         assertEquals(
                             1,
-                            count(source, "SELECT count(*) FROM space_record_blobs WHERE space_uri = ? AND cid = ?", space, "bafyracing"),
+                            count(
+                                source,
+                                "SELECT count(*) FROM space_record_blobs WHERE space_uri = ? AND cid = ?",
+                                space,
+                                "bafyracing",
+                            ),
                         )
                     } finally {
                         control.createStatement().use { sql ->
@@ -190,23 +202,38 @@ class SpaceStorePostgresTest {
                 store.putBlob(owner, space, SpaceBlob("bafystubborn", "application/octet-stream", 1, blobPath))
                 val later = Clock.System.now() + 1.hours
 
-                val failing = store.purge(tombstonesBefore = later, unreferencedBlobsBefore = later) { error("The object store is down") }
+                val failing =
+                    store.purge(tombstonesBefore = later, unreferencedBlobsBefore = later) {
+                        error("The object store is down")
+                    }
 
                 assertEquals(SpacePurgeResult(blobsDeleted = 0, blobsFailed = 1), failing)
                 assertNull(store.getBlob(space, "bafystubborn"))
                 assertEquals(
                     1,
-                    count(source, "SELECT COUNT(*) FROM space_blobs WHERE space_uri = ? AND purge_operation_id IS NOT NULL", space),
+                    count(
+                        source,
+                        "SELECT COUNT(*) FROM space_blobs WHERE space_uri = ? AND purge_operation_id IS NOT NULL",
+                        space,
+                    ),
                 )
                 assertEquals(
                     deleted.toInt(),
-                    count(source, "SELECT purged_through_seq FROM space_states WHERE space_uri = ? AND author_did = ?", space, author),
+                    count(
+                        source,
+                        "SELECT purged_through_seq FROM space_states WHERE space_uri = ? AND author_did = ?",
+                        space,
+                        author,
+                    ),
                 )
                 assertFailsWith<SpaceCursorTooOldException> { store.changes(space, author, 1, 10) }
                 assertEquals(listOf("b"), store.changes(space, author, 0, 10).changes.map { it.rkey })
 
                 val purged = ConcurrentLinkedQueue<String>()
-                assertEquals(SpacePurgeResult(blobsDeleted = 1, blobsFailed = 0), store.purge(later, later) { purged += it })
+                assertEquals(
+                    SpacePurgeResult(blobsDeleted = 1, blobsFailed = 0),
+                    store.purge(later, later) { purged += it },
+                )
                 assertEquals(listOf(blobPath), purged.toList())
                 assertNull(store.getBlob(space, "bafystubborn"))
             }
@@ -221,12 +248,21 @@ class SpaceStorePostgresTest {
                 val kept = store.put(write("kept"))
                 store.put(write("deleted"))
                 store.delete(owner, space, author, "deleted", swapCid = null)
-                store.putBlob(owner, space, SpaceBlob("bafycounted", "application/octet-stream", 3_000_000_000L, "users/$owner/spaces/big"))
+                store
+                    .putBlob(
+                        owner,
+                        space,
+                        SpaceBlob("bafycounted", "application/octet-stream", 3_000_000_000L, "users/$owner/spaces/big"),
+                    )
                 val recordBytes = recordCid(kept.record).second.size.toLong()
                 assertEquals(recordBytes + 3_000_000_000L, usage.storageBytes(owner))
                 assertEquals(0L, usage.storageBytesOutsideSpaces(owner))
                 assertEquals(
-                    number(source, "SELECT space_bytes - 3000000000 FROM account_storage_usage WHERE account_id = ?", owner),
+                    number(
+                        source,
+                        "SELECT space_bytes - 3000000000 FROM account_storage_usage WHERE account_id = ?",
+                        owner,
+                    ),
                     number(
                         source,
                         "SELECT COALESCE(SUM(size_bytes), 0) FROM space_records WHERE account_id = ? AND NOT deleted",
@@ -246,10 +282,13 @@ class SpaceStorePostgresTest {
                 val quota = SpaceQuota(limitBytes = size * 3, otherBytes = 0)
                 source.connection.use { lock ->
                     lock.autoCommit = false
-                    lock.prepareStatement("SELECT space_bytes FROM account_storage_usage WHERE account_id = ? FOR UPDATE").use {
-                        it.setObject(1, owner)
-                        it.executeQuery().close()
-                    }
+                    lock
+                        .prepareStatement(
+                            "SELECT space_bytes FROM account_storage_usage WHERE account_id = ? FOR UPDATE",
+                        ).use {
+                            it.setObject(1, owner)
+                            it.executeQuery().close()
+                        }
                     val racers =
                         listOf(
                             async(Dispatchers.IO) { runCatching { store.put(write("second").copy(quota = quota)) } },
@@ -275,9 +314,17 @@ class SpaceStorePostgresTest {
                     }
                     val outcomes = racers.awaitAll()
                     assertEquals(2, outcomes.count { it.isSuccess }, "Only two of four requests fit: $outcomes")
-                    assertTrue(outcomes.mapNotNull { it.exceptionOrNull() }.all { it is SpaceQuotaExceededException }, "$outcomes")
+                    assertTrue(
+                        outcomes.mapNotNull { it.exceptionOrNull() }.all { it is SpaceQuotaExceededException },
+                        "$outcomes",
+                    )
                 }
-                val held = number(source, "SELECT COALESCE(SUM(bytes), 0) FROM space_upload_reservations WHERE account_id = ?", owner)
+                val held =
+                    number(
+                        source,
+                        "SELECT COALESCE(SUM(bytes), 0) FROM space_upload_reservations WHERE account_id = ?",
+                        owner,
+                    )
                 assertEquals(size * 3, store.storedBytes(owner) + held, "Stored and held bytes fill the quota exactly")
             }
         }

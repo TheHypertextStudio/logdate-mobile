@@ -9,17 +9,26 @@ class ComposeVisibilityContractTest {
 
     @Test
     fun bareToggleIsBanned() {
-        assertEquals(listOf("branch-visibility"), rules("@Composable fun A(shown: Boolean) { if (shown) { Banner() } }"))
+        assertEquals(
+            listOf("branch-visibility"),
+            rules("@Composable fun A(shown: Boolean) { if (shown) { Banner() } }"),
+        )
     }
 
     @Test
     fun nullableLetIsBanned() {
-        assertEquals(listOf("branch-visibility"), rules("@Composable fun A(error: String?) { error?.let { ErrorRow(it) } }"))
+        assertEquals(
+            listOf("branch-visibility"),
+            rules("@Composable fun A(error: String?) { error?.let { ErrorRow(it) } }"),
+        )
     }
 
     @Test
     fun swapsAreBanned() {
-        assertEquals(listOf("branch-swap"), rules("@Composable fun A(loading: Boolean) { if (loading) Spinner() else Content() }"))
+        assertEquals(
+            listOf("branch-swap"),
+            rules("@Composable fun A(loading: Boolean) { if (loading) Spinner() else Content() }"),
+        )
         assertEquals(
             listOf("branch-swap"),
             rules("@Composable fun A(state: S) { when (state) { is S.A -> First(); is S.B -> Second() } }"),
@@ -29,18 +38,28 @@ class ComposeVisibilityContractTest {
     @Test
     fun presenceAndSwapsOnTheirOwnStatePass() {
         assertTrue(rules("@Composable fun A(shown: Boolean) { Presence(visible = shown) { Banner() } }").isEmpty())
-        assertTrue(rules("@Composable fun A(on: Boolean) { ContentSwap(on) { s -> if (s) On() else Off() } }").isEmpty())
-        assertTrue(rules("@Composable fun A(on: Boolean) { AnimatedContent(on) { s -> if (s) On() else Off() } }").isEmpty())
+        assertTrue(
+            rules("@Composable fun A(on: Boolean) { ContentSwap(on) { s -> if (s) On() else Off() } }").isEmpty(),
+        )
+        assertTrue(
+            rules("@Composable fun A(on: Boolean) { AnimatedContent(on) { s -> if (s) On() else Off() } }").isEmpty(),
+        )
     }
 
     @Test
     fun valuesAndNonUiBranchesPass() {
-        assertTrue(rules("@Composable fun A(big: Boolean) { val shape = remember { if (big) Large() else Small() }; Box(shape) }").isEmpty())
+        assertTrue(
+            rules(
+                "@Composable fun A(big: Boolean) { val shape = remember { if (big) Large() else Small() }; Box(shape) }",
+            ).isEmpty(),
+        )
         assertTrue(rules("@Composable fun A(big: Boolean) { Icon(if (big) Large() else Small()) }").isEmpty())
         assertTrue(rules("@Composable fun A(on: Boolean) { if (on) LaunchedEffect(Unit) { work() } }").isEmpty())
         assertTrue(rules("@Composable fun A(on: Boolean) { if (on) BackHandler { close() } }").isEmpty())
         assertTrue(rules("@Composable fun A(on: Boolean) { if (on) Napier.d(\"x\") }").isEmpty())
-        assertTrue(rules("fun shape(big: Boolean) = when { big -> RoundedCornerShape(24.dp); else -> CircleShape }").isEmpty())
+        assertTrue(
+            rules("fun shape(big: Boolean) = when { big -> RoundedCornerShape(24.dp); else -> CircleShape }").isEmpty(),
+        )
     }
 
     @Test
@@ -76,13 +95,19 @@ class ComposeVisibilityContractTest {
     fun spacedRowsAndColumnsAroundPresenceNeedPresenceArrangement() {
         assertEquals(
             listOf("spaced-presence"),
-            rules("@Composable fun A(shown: Boolean) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Title(); Presence(shown) { Banner() } } }"),
+            rules(
+                "@Composable fun A(shown: Boolean) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Title(); Presence(shown) { Banner() } } }",
+            ),
         )
         assertTrue(
             rules(
                 "@Composable fun A(shown: Boolean) { Column(verticalArrangement = PresenceArrangement.spacedBy(8.dp)) { Title(); Presence(shown) { Banner() } } }",
             ).isEmpty(),
         )
-        assertTrue(rules("@Composable fun A() { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Title(); Body() } }").isEmpty())
+        assertTrue(
+            rules(
+                "@Composable fun A() { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Title(); Body() } }",
+            ).isEmpty(),
+        )
     }
 }

@@ -59,7 +59,9 @@ internal object SyncCollectionDocs {
         )
         request {
             contentId("Must match `id` in the body.")
-            ifAbsentQuery("a live entry answers `412 CONTENT_EXISTS` and a deleted one `410 CONTENT_DELETED`; neither writes anything.")
+            ifAbsentQuery(
+                "a live entry answers `412 CONTENT_EXISTS` and a deleted one `410 CONTENT_DELETED`; neither writes anything.",
+            )
             jsonBody(
                 ContentUploadRequest(
                     id = SyncExamples.CONTENT_ID,
@@ -148,7 +150,13 @@ internal object SyncCollectionDocs {
                 "A page of changes. Send `lastTimestamp` back as the next `since`.",
                 ContentChangesResponse(
                     changes = listOf(contentChange),
-                    deletions = listOf(ContentDeletion(id = "01J7Q2W1V2U3T4S5R6Q7P8N9M0", deletedAt = SyncExamples.CREATED_AT - 60_000)),
+                    deletions =
+                        listOf(
+                            ContentDeletion(
+                                id = "01J7Q2W1V2U3T4S5R6Q7P8N9M0",
+                                deletedAt = SyncExamples.CREATED_AT - 60_000,
+                            ),
+                        ),
                     lastTimestamp = SyncExamples.SERVER_VERSION,
                     hasMore = false,
                 ),
@@ -177,7 +185,11 @@ internal object SyncCollectionDocs {
             syncStorageModeMismatch()
             syncError(
                 HttpStatusCode.NotFound,
-                ErrorCase("NOT_FOUND", "No entry with that ID belongs to this account, or it was deleted.", "Content not found"),
+                ErrorCase(
+                    "NOT_FOUND",
+                    "No entry with that ID belongs to this account, or it was deleted.",
+                    "Content not found",
+                ),
             )
             syncServerError()
         }
@@ -305,7 +317,9 @@ internal object SyncCollectionDocs {
         )
         request {
             journalId("Must match `id` in the body.")
-            ifAbsentQuery("a live journal answers `412 JOURNAL_EXISTS` and a deleted one `410 JOURNAL_DELETED`; neither writes anything.")
+            ifAbsentQuery(
+                "a live journal answers `412 JOURNAL_EXISTS` and a deleted one `410 JOURNAL_DELETED`; neither writes anything.",
+            )
             jsonBody(
                 JournalUploadRequest(
                     id = SyncExamples.JOURNAL_ID,
@@ -396,7 +410,13 @@ internal object SyncCollectionDocs {
                 "A page of changes. Send `lastTimestamp` back as the next `since`.",
                 JournalChangesResponse(
                     changes = listOf(journalChange),
-                    deletions = listOf(JournalDeletion(id = "01J7Q2V0U1T2S3R4Q5P6N7M8L9", deletedAt = SyncExamples.CREATED_AT - 120_000)),
+                    deletions =
+                        listOf(
+                            JournalDeletion(
+                                id = "01J7Q2V0U1T2S3R4Q5P6N7M8L9",
+                                deletedAt = SyncExamples.CREATED_AT - 120_000,
+                            ),
+                        ),
                     lastTimestamp = SyncExamples.SERVER_VERSION,
                     hasMore = false,
                 ),
@@ -422,7 +442,11 @@ internal object SyncCollectionDocs {
             syncStorageModeMismatch()
             syncError(
                 HttpStatusCode.NotFound,
-                ErrorCase("NOT_FOUND", "No journal with that ID belongs to this account, or it was deleted.", "Journal not found"),
+                ErrorCase(
+                    "NOT_FOUND",
+                    "No journal with that ID belongs to this account, or it was deleted.",
+                    "Journal not found",
+                ),
             )
             syncServerError()
         }

@@ -17,7 +17,10 @@ class WindDownTimeResolverTest {
     fun `known bedtime can match fallback hours without being a fallback`() =
         runTest {
             val sleep = Sessions(listOf(session("2026-10-11T22:30:00Z", "2026-10-12T07:30:00Z")))
-            assertEquals(WakingHours(LocalTime(7, 30), LocalTime(22, 30)), WindDownTimeResolver(sleep).resolveKnown(now, zone))
+            assertEquals(
+                WakingHours(LocalTime(7, 30), LocalTime(22, 30)),
+                WindDownTimeResolver(sleep).resolveKnown(now, zone),
+            )
             assertEquals(null, WindDownTimeResolver(Sessions(emptyList())).resolveKnown(now, zone))
         }
 
@@ -105,7 +108,10 @@ class WindDownTimeResolverTest {
                         session("2026-10-11T11:00:00Z", "2026-10-12T08:00:00Z"),
                     ),
                 )
-            assertEquals(WakingHours(LocalTime(8, 0), LocalTime(22, 30)), WindDownTimeResolver(sleep).resolve(now, zone))
+            assertEquals(
+                WakingHours(LocalTime(8, 0), LocalTime(22, 30)),
+                WindDownTimeResolver(sleep).resolve(now, zone),
+            )
         }
 
     @Test

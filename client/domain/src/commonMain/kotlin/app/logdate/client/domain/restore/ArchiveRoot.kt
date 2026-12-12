@@ -26,7 +26,9 @@ object ArchiveRoot {
         val entries =
             entryNames
                 .map { it.trimStart('/') }
-                .filterNot { it.isEmpty() || it.startsWith(MACOS_RESOURCE_FORKS) || it.substringAfterLast('/') == FINDER_METADATA }
+                .filterNot {
+                    it.isEmpty() || it.startsWith(MACOS_RESOURCE_FORKS) || it.substringAfterLast('/') == FINDER_METADATA
+                }
         if (marker in entries) return ""
 
         val hasTopLevelFile = entries.any { '/' !in it }

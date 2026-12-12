@@ -73,7 +73,8 @@ private const val NAMED_JOURNALS = 2
 
 private val ContentMaxWidth = 600.dp
 
-private val seeCapabilities = listOf(AssistantCapability.READ_MEMORIES, AssistantCapability.READ_PLACES, AssistantCapability.READ_PEOPLE)
+private val seeCapabilities =
+    listOf(AssistantCapability.READ_MEMORIES, AssistantCapability.READ_PLACES, AssistantCapability.READ_PEOPLE)
 private val doCapabilities = listOf(AssistantCapability.START_CAPTURE)
 
 internal val AssistantCapability.icon: ImageVector
@@ -142,12 +143,23 @@ internal fun AssistantAvatar(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.size(size).clip(MaterialShapes.Cookie9Sided.toShape()).background(MaterialTheme.colorScheme.tertiaryContainer),
+        modifier =
+            modifier
+                .size(size)
+                .clip(MaterialShapes.Cookie9Sided.toShape())
+                .background(MaterialTheme.colorScheme.tertiaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = name.take(1).uppercase(),
-            style = if (size >= 64.dp) MaterialTheme.typography.displaySmallEmphasized else MaterialTheme.typography.titleLarge,
+            style =
+                if (size >=
+                    64.dp
+                ) {
+                    MaterialTheme.typography.displaySmallEmphasized
+                } else {
+                    MaterialTheme.typography.titleLarge
+                },
             color = MaterialTheme.colorScheme.onTertiaryContainer,
         )
     }
@@ -175,8 +187,17 @@ internal fun AssistantFact(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+    Row(
+        modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -204,7 +225,8 @@ internal fun LazyListScope.assistantAccessTiles(
     showGroupLabels: Boolean = true,
 ) {
     val availableIds = journals.map { it.id }.toSet()
-    val groups = listOf(Res.string.assistant_connect_see to seeCapabilities, Res.string.assistant_connect_do to doCapabilities)
+    val groups =
+        listOf(Res.string.assistant_connect_see to seeCapabilities, Res.string.assistant_connect_do to doCapabilities)
     groups.forEach { (label, group) ->
         val shown = group.filter { it in offered }
         if (shown.isEmpty()) return@forEach
@@ -243,7 +265,11 @@ private fun entriesSummary(
         journals.filter { it.id in selection.journalIds }.map { it.title } +
             listOfNotNull(stringResource(Res.string.assistant_unfiled).takeIf { selection.includeUnfiled })
     if (names.size <= NAMED_JOURNALS + 1) return names.joinToString(", ")
-    return stringResource(Res.string.assistant_journals_more, names.take(NAMED_JOURNALS).joinToString(", "), names.size - NAMED_JOURNALS)
+    return stringResource(
+        Res.string.assistant_journals_more,
+        names.take(NAMED_JOURNALS).joinToString(", "),
+        names.size - NAMED_JOURNALS,
+    )
 }
 
 @Composable
@@ -274,7 +300,10 @@ private fun AssistantJournalPicker(
                 )
                 TextButton(
                     onClick = {
-                        onSelectionChange(selection.withEntries(selection.journalIds intersect availableIds, selection.includeUnfiled))
+                        onSelectionChange(
+                            selection
+                                .withEntries(selection.journalIds intersect availableIds, selection.includeUnfiled),
+                        )
                     },
                     enabled = enabled,
                 ) { Text(stringResource(Res.string.assistant_connect_remove_journal)) }
@@ -299,7 +328,12 @@ private fun AssistantCheckRow(
                 .padding(vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.padding(horizontal = Spacing.sm))
+        Checkbox(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+            modifier = Modifier.padding(horizontal = Spacing.sm),
+        )
         Text(title, style = MaterialTheme.typography.bodyLarge)
     }
 }
@@ -338,7 +372,11 @@ internal fun AssistantToggleTile(
                 )
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.titleMedium)
-                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 SettingsSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
             }
@@ -355,7 +393,11 @@ internal fun AssistantCapabilityIcons(
 ) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         AssistantCapability.entries.filter { it in capabilities }.forEach { capability ->
-            Icon(capability.icon, contentDescription = stringResource(capability.title), modifier = Modifier.size(18.dp))
+            Icon(
+                capability.icon,
+                contentDescription = stringResource(capability.title),
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }

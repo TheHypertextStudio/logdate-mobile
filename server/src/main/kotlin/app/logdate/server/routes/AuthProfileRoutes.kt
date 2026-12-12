@@ -73,7 +73,8 @@ internal fun Route.registerUpdateProfileRoute(
             val request = call.receive<UpdateAccountProfileRequest>()
             val validationError = profileUpdateError(request, account, accountRepository)
             if (validationError != null) {
-                return@put call.respondApiError(validationError.status, validationError.code, validationError.message, metrics)
+                return@put call
+                    .respondApiError(validationError.status, validationError.code, validationError.message, metrics)
             }
 
             val saved =
@@ -102,7 +103,10 @@ internal fun Route.registerUpdateProfileRoute(
                             handle = ensuredAccount.handle,
                             bio = ensuredAccount.bio,
                             originalBio = ensuredAccount.originalBio,
-                            passkeyCredentialIds = webAuthnService.getPasskeysForUser(ensuredAccount.id).map { it.credentialId },
+                            passkeyCredentialIds =
+                                webAuthnService.getPasskeysForUser(ensuredAccount.id).map {
+                                    it.credentialId
+                                },
                             createdAt = ensuredAccount.createdAt,
                             updatedAt = ensuredAccount.lastSignInAt ?: ensuredAccount.createdAt,
                             email = ensuredAccount.email,

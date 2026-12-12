@@ -76,7 +76,13 @@ private class AtomicCheckpointRecords(
             output.fd.sync()
         }
         try {
-            Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            Files
+                .move(
+                    temporary.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
         } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
             check(temporary.renameTo(target)) { "Unable to publish recovery checkpoint entry" }
         }

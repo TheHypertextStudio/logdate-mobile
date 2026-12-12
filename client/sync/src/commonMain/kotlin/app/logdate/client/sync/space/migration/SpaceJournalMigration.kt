@@ -99,7 +99,9 @@ internal class SpaceJournalMigration(
         if (!ready(scope)) return publish(JournalMoveState.WaitingForSync)
         val start =
             when {
-                saved == null || saved.stage == SpaceMigrationStage.SWITCHED_BACK || saved.stage == SpaceMigrationStage.SWITCHED -> fresh()
+                saved == null || saved.stage == SpaceMigrationStage.SWITCHED_BACK ||
+                    saved.stage == SpaceMigrationStage.SWITCHED -> fresh()
+
                 else -> saved.copy(problem = null, retryAt = null)
             }
         guarded(scope, start) {
@@ -149,11 +151,26 @@ internal class SpaceJournalMigration(
         val status = statusOrNull(scope)
         publish(
             when {
-                status != null && status.phase in MOVED -> status.moved()
-                !env.deps.serverOffersMove() -> JournalMoveState.NotOffered
-                saved?.stage == SpaceMigrationStage.SWITCHED_BACK -> JournalMoveState.SwitchedBack
-                saved?.problem != null -> JournalMoveState.Stopped(saved.problem, saved.retryAt?.let(Instant::fromEpochMilliseconds))
-                else -> JournalMoveState.WaitingForSync
+                status != null && status.phase in MOVED -> {
+                    status.moved()
+                }
+
+                !env.deps.serverOffersMove() -> {
+                    JournalMoveState.NotOffered
+                }
+
+                saved?.stage == SpaceMigrationStage.SWITCHED_BACK -> {
+                    JournalMoveState.SwitchedBack
+                }
+
+                saved?.problem != null -> {
+                    JournalMoveState
+                        .Stopped(saved.problem, saved.retryAt?.let(Instant::fromEpochMilliseconds))
+                }
+
+                else -> {
+                    JournalMoveState.WaitingForSync
+                }
             },
         )
     }
@@ -174,7 +191,9 @@ internal class SpaceJournalMigration(
         env.legacyDownloadFinished(scope) && env.metadata.getPendingCount() == 0 && env.inbox.count() == 0
 
     private suspend fun access(scope: UploadScope): SpaceAccess {
-        val did = env.space.accountDid() ?: throw CloudApiException(SpaceMigrationErrorCodes.NO_IDENTITY, "This account has no DID")
+        val did =
+            env.space.accountDid()
+                ?: throw CloudApiException(SpaceMigrationErrorCodes.NO_IDENTITY, "This account has no DID")
         return SpaceAccess(
             scope,
             SpaceRef.personal(did),
@@ -245,7 +264,12 @@ internal fun problemOf(error: Throwable): JournalMoveProblem =
 
         // The only mapping failure a retry can fix is a media file that didn't reach the personal space.
         is SpaceRecordMappingException -> {
-            if (error.retryable) JournalMoveProblem.MediaUnavailable(1) else JournalMoveProblem.CopyDiffers(JournalDataKind.ENTRIES, 1)
+            if (error.retryable) {
+                JournalMoveProblem.MediaUnavailable(1)
+            } else {
+                JournalMoveProblem
+                    .CopyDiffers(JournalDataKind.ENTRIES, 1)
+            }
         }
 
         is IdentityKeyNotFoundException -> {
@@ -280,4 +304,5 @@ private val QUOTA_CODES = setOf("STORAGE_QUOTA_EXCEEDED", "QUOTA_EXCEEDED", "STO
 
 /** The journal moved; while its legacy copy is still kept, the state says until when it can be switched back. */
 private fun SpaceMigrationStatus.moved(): JournalMoveState.Moved =
-    JournalMoveState.Moved(legacyKeptUntil?.takeIf { phase == SpaceMigrationPhase.SWITCHED }?.let(Instant::fromEpochMilliseconds))
+    JournalMoveState
+        .Moved(legacyKeptUntil?.takeIf { phase == SpaceMigrationPhase.SWITCHED }?.let(Instant::fromEpochMilliseconds))

@@ -145,7 +145,8 @@ class UserDataRestoreViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(): UserDataRestoreViewModel = UserDataRestoreViewModel(fakeRestoreLauncher, PreviewArchiveUseCase())
+    private fun createViewModel(): UserDataRestoreViewModel =
+        UserDataRestoreViewModel(fakeRestoreLauncher, PreviewArchiveUseCase())
 
     @Test
     fun `initial state is Idle and sheet not visible`() =
@@ -217,7 +218,11 @@ class UserDataRestoreViewModelTest {
             assertIs<RestoreState.Selecting>(viewModel.restoreState.value)
             assertEquals(1, fakeRestoreLauncher.startFolderSelectionCallCount)
             fakeRestoreLauncher.triggerFileSelected(
-                ArchiveFileInfo(displayName = "LogDate Export", uri = "content://tree/export", metadataJson = nativeManifestJson("3.1")),
+                ArchiveFileInfo(
+                    displayName = "LogDate Export",
+                    uri = "content://tree/export",
+                    metadataJson = nativeManifestJson("3.1"),
+                ),
             )
 
             val state = assertIs<RestoreState.Previewing>(viewModel.restoreState.value)
@@ -234,10 +239,17 @@ class UserDataRestoreViewModelTest {
             viewModel.showRestoreSheet()
             viewModel.selectFolder()
             fakeRestoreLauncher.triggerFileSelected(
-                ArchiveFileInfo(displayName = "LogDate Export", uri = "content://tree/export", metadataJson = nativeManifestJson("3.9")),
+                ArchiveFileInfo(
+                    displayName = "LogDate Export",
+                    uri = "content://tree/export",
+                    metadataJson = nativeManifestJson("3.9"),
+                ),
             )
 
-            assertEquals(RestoreError.UNSUPPORTED_VERSION, assertIs<RestoreState.Failed>(viewModel.restoreState.value).error)
+            assertEquals(
+                RestoreError.UNSUPPORTED_VERSION,
+                assertIs<RestoreState.Failed>(viewModel.restoreState.value).error,
+            )
         }
 
     @Test

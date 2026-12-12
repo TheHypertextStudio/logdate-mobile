@@ -116,7 +116,9 @@ class AudioMomentSaver(
         captureGuard.write {
             val now = clock.now()
             val location =
-                extraOrNull("place") { withTimeoutOrNull(LOCATION_TIMEOUT_MS) { locationCaptureCoordinator.captureForJournalEntry() } }
+                extraOrNull("place") {
+                    withTimeoutOrNull(LOCATION_TIMEOUT_MS) { locationCaptureCoordinator.captureForJournalEntry() }
+                }
             val note =
                 JournalNote.Audio(
                     mediaRef = path,

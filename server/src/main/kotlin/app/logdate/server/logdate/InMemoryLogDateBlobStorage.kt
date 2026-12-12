@@ -71,7 +71,14 @@ class InMemoryLogDateBlobStorage : LogDateBlobStorage {
         val storagePath =
             if (owner == null) {
                 plannedPath(
-                    LogDateBlobWriteRequest(request.ownerId, request.namespace, request.blobId, null, request.contentType, ByteArray(0)),
+                    LogDateBlobWriteRequest(
+                        request.ownerId,
+                        request.namespace,
+                        request.blobId,
+                        null,
+                        request.contentType,
+                        ByteArray(0),
+                    ),
                 )
             } else {
                 plannedPrivateBlobPath(request.blobId)
@@ -85,7 +92,11 @@ class InMemoryLogDateBlobStorage : LogDateBlobStorage {
             override fun commit() {
                 output.close()
                 val bytes = buffer.toByteArray()
-                if (bytes.size.toLong() != output.size) throw LogDateBlobIntegrityException("Stored size differs from bytes written")
+                if (bytes.size.toLong() !=
+                    output.size
+                ) {
+                    throw LogDateBlobIntegrityException("Stored size differs from bytes written")
+                }
                 if (!request.createOnly) fileBlobs.remove(storagePath)?.let { Files.deleteIfExists(it) }
                 if (request.createOnly) {
                     if (fileBlobs.containsKey(storagePath) ||
@@ -183,7 +194,8 @@ class InMemoryLogDateBlobStorage : LogDateBlobStorage {
         ownerId: UUID,
         namespace: LogDateBlobNamespace,
         blobId: String,
-    ): String = plannedPath(LogDateBlobWriteRequest(ownerId, namespace, blobId, null, "application/octet-stream", ByteArray(0)))
+    ): String =
+        plannedPath(LogDateBlobWriteRequest(ownerId, namespace, blobId, null, "application/octet-stream", ByteArray(0)))
 
     override fun plannedPath(request: LogDateBlobWriteRequest): String =
         when (request.namespace) {

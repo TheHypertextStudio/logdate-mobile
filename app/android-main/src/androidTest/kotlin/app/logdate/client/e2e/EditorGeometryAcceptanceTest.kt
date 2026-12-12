@@ -42,7 +42,11 @@ class EditorGeometryAcceptanceTest {
         check(Build.HARDWARE in setOf("ranchu", "goldfish"))
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val device = UiDevice.getInstance(instrumentation)
-        val output = File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")), "editor-geometry")
+        val output =
+            File(
+                checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")),
+                "editor-geometry",
+            )
         check(output.mkdirs() || output.isDirectory)
         ensureLogDateApplicationStarted(instrumentation.targetContext.applicationContext as Application)
         val preferences = GlobalContext.get().get<LogdatePreferencesDataSource>()
@@ -58,7 +62,9 @@ class EditorGeometryAcceptanceTest {
                     Intent(instrumentation.targetContext, EditorActivity::class.java)
                         .putExtra("initial_text", "A quiet walk by the water.")
                 ActivityScenario.launch<EditorActivity>(intent).use { scenario ->
-                    compose.waitUntil(20_000) { compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty() }
+                    compose.waitUntil(20_000) {
+                        compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty()
+                    }
                     for ((name, orientation) in listOf(
                         "portrait" to ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
                         "landscape" to ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
@@ -67,7 +73,8 @@ class EditorGeometryAcceptanceTest {
                         compose.waitUntil(15_000) {
                             var ready = false
                             scenario.onActivity {
-                                ready = (it.window.decorView.width > it.window.decorView.height) == (name == "landscape") &&
+                                ready =
+                                    (it.window.decorView.width > it.window.decorView.height) == (name == "landscape") &&
                                     abs(it.resources.configuration.fontScale - scale) < 0.01f
                             }
                             ready && compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty()
@@ -76,20 +83,28 @@ class EditorGeometryAcceptanceTest {
                             hideIme(scenario, device)
                             returnToOverview()
                         }
-                        compose.waitUntil(10_000) { compose.onAllNodesWithTag("entry_journal_chooser").fetchSemanticsNodes().isNotEmpty() }
+                        compose.waitUntil(10_000) {
+                            compose.onAllNodesWithTag("entry_journal_chooser").fetchSemanticsNodes().isNotEmpty()
+                        }
                         compose.onNodeWithTag("entry_page_creation").performScrollTo()
                         compose.waitForIdle()
                         assertOverviewGeometry("$name-font$scale")
                         check(device.takeScreenshot(File(output, "$name-font$scale.png")))
                         compose.onNodeWithTag("editor_text_input").performScrollTo().performTouchInput { click() }
                         compose.waitUntil(10_000) {
-                            compose.onAllNodesWithContentDescription("Return to entry").fetchSemanticsNodes().isNotEmpty()
+                            compose
+                                .onAllNodesWithContentDescription("Return to entry")
+                                .fetchSemanticsNodes()
+                                .isNotEmpty()
                         }
                         compose.waitUntil(10_000) {
                             var ime = false
                             scenario.onActivity {
                                 ime =
-                                    ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                                    ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(
+                                        WindowInsetsCompat.Type.ime(),
+                                    ) ==
+                                    true
                             }
                             ime
                         }
@@ -98,7 +113,10 @@ class EditorGeometryAcceptanceTest {
                         // A short keyboard viewport may be smaller than the inline block minimum;
                         // its writing area must remain readable rather than enforcing an impossible fixed height.
                         val writing = compose.onNodeWithTag("editor_text_input").getUnclippedBoundsInRoot()
-                        assertTrue(writing.bottom.value - writing.top.value >= 24f, "No writing line at $name/$scale: $writing")
+                        assertTrue(
+                            writing.bottom.value - writing.top.value >= 24f,
+                            "No writing line at $name/$scale: $writing",
+                        )
                         if (scale == 2f) check(device.takeScreenshot(File(output, "$name-font$scale-keyboard.png")))
                         hideIme(scenario, device)
                         returnToOverview()
@@ -132,7 +150,9 @@ class EditorGeometryAcceptanceTest {
         if (compose.onAllNodesWithContentDescription("Return to entry").fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithContentDescription("Return to entry").performTouchInput { click() }
         }
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("entry_journal_chooser").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("entry_journal_chooser").fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun hideIme(
@@ -148,7 +168,8 @@ class EditorGeometryAcceptanceTest {
         compose.waitUntil(10_000) {
             scenario.onActivity {
                 visible =
-                    ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                    ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) ==
+                    true
             }
             !visible
         }

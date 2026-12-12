@@ -22,7 +22,11 @@ internal val watchSettingsScenes: List<SharedScreenshotSceneSpec> =
         sharedScene(SharedScreenshotSceneId.WatchSettings, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
             WatchSettingsPage(WatchStatus.Ready(watchName = WATCH_NAME, nearby = true))
         },
-        sharedScene(SharedScreenshotSceneId.WatchSettingsReporting, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
+        sharedScene(
+            SharedScreenshotSceneId.WatchSettingsReporting,
+            ScreenshotSceneGroup.SETTINGS,
+            standardMatrixVariants,
+        ) {
             WatchSettingsPage(
                 WatchStatus.Ready(
                     watchName = WATCH_NAME,
@@ -34,7 +38,11 @@ internal val watchSettingsScenes: List<SharedScreenshotSceneSpec> =
                 ),
             )
         },
-        sharedScene(SharedScreenshotSceneId.WatchSettingsAttention, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
+        sharedScene(
+            SharedScreenshotSceneId.WatchSettingsAttention,
+            ScreenshotSceneGroup.SETTINGS,
+            standardMatrixVariants,
+        ) {
             WatchSettingsPage(
                 WatchStatus.NeedsAttention(
                     watchName = WATCH_NAME,
@@ -43,7 +51,11 @@ internal val watchSettingsScenes: List<SharedScreenshotSceneSpec> =
                 ),
             )
         },
-        sharedScene(SharedScreenshotSceneId.WatchNotificationSettings, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
+        sharedScene(
+            SharedScreenshotSceneId.WatchNotificationSettings,
+            ScreenshotSceneGroup.SETTINGS,
+            standardMatrixVariants,
+        ) {
             WatchNotificationSettingsContent(
                 settings = WatchNotificationSettings(showEntryNotifications = true),
                 onBack = {},
@@ -60,7 +72,11 @@ internal val watchSettingsScenes: List<SharedScreenshotSceneSpec> =
                 onOpenOnWatch = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.WatchTroubleshootingRequestFailed, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
+        sharedScene(
+            SharedScreenshotSceneId.WatchTroubleshootingRequestFailed,
+            ScreenshotSceneGroup.SETTINGS,
+            standardMatrixVariants,
+        ) {
             WatchTroubleshootingContent(
                 connectionState = WatchConnectionState.Connected(watchName = WATCH_NAME),
                 requestFailure = WatchRequestFailure.WATCH_DID_NOT_RESPOND,

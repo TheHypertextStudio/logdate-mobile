@@ -22,7 +22,8 @@ class NativeArchive3BundleTest {
         val files = fixture()
         val bundle = read(files)
         val emitted = linkedMapOf<String, ByteArray>()
-        bundle.write({ path -> Buffer().write(files.getValue(path)) }, container { path, bytes -> emitted[path] = bytes })
+        bundle
+            .write({ path -> Buffer().write(files.getValue(path)) }, container { path, bytes -> emitted[path] = bytes })
         assertEquals(files.keys, emitted.keys)
         files.forEach { (path, bytes) -> assertContentEquals(bytes, emitted[path], path) }
     }
@@ -295,7 +296,8 @@ class NativeArchive3BundleTest {
             }
         }
 
-    private fun read(files: Map<String, ByteArray>) = NativeArchive3Bundle.read(files.keys, { Buffer().write(files.getValue(it)) })
+    private fun read(files: Map<String, ByteArray>) =
+        NativeArchive3Bundle.read(files.keys, { Buffer().write(files.getValue(it)) })
 
     private fun fixture(): MutableMap<String, ByteArray> {
         val files =

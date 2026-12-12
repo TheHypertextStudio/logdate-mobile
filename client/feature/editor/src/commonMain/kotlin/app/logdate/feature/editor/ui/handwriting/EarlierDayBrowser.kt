@@ -61,7 +61,10 @@ internal fun EarlierDayHeading(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Text(date.day.toString(), style = MaterialTheme.typography.displaySmall)
                 Text(date.dayOfWeek.name.take(3), style = MaterialTheme.typography.labelSmall)
             }
@@ -95,7 +98,10 @@ internal fun EarlierDayBrowser(
                 maxHeight,
                 rememberFoldableLayoutInfo().relativeTo(origin),
             ) as? FoldableSplitLayout.Vertical
-        Box(Modifier.fillMaxSize().verticalScroll(scroll).testTag("entry_day_browser"), contentAlignment = Alignment.TopCenter) {
+        Box(
+            Modifier.fillMaxSize().verticalScroll(scroll).testTag("entry_day_browser"),
+            contentAlignment = Alignment.TopCenter,
+        ) {
             ContentSwap(
                 targetState = split?.takeIf { notes.size > 1 },
                 modifier = Modifier.fillMaxWidth(),
@@ -111,7 +117,10 @@ internal fun EarlierDayBrowser(
                         ) { EarlierDayHeading(Modifier.padding(horizontal = 16.dp)) }
                         Box(Modifier.width(book.hingeBounds.width))
                         BrowserEntries(notes.drop(midpoint), Modifier.width(book.rightPane.width)) {
-                            Column(Modifier.heightIn(min = 96.dp).padding(horizontal = 16.dp), verticalArrangement = Arrangement.Center) {
+                            Column(
+                                Modifier.heightIn(min = 96.dp).padding(horizontal = 16.dp),
+                                verticalArrangement = Arrangement.Center,
+                            ) {
                                 Text(
                                     stringResource(Res.string.entry_page_later_entries),
                                     style = MaterialTheme.typography.headlineMedium,

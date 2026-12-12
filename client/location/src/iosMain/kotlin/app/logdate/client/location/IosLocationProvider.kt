@@ -65,7 +65,8 @@ class IosLocationProvider(
                 didUpdateLocations: List<*>,
             ) {
                 // CoreLocation marks a fix whose coordinate is invalid with a negative accuracy.
-                val mostRecent = didUpdateLocations.filterIsInstance<CLLocation>().lastOrNull { it.horizontalAccuracy >= 0 }
+                val mostRecent =
+                    didUpdateLocations.filterIsInstance<CLLocation>().lastOrNull { it.horizontalAccuracy >= 0 }
                 if (mostRecent == null) {
                     drainPending(success = null, failure = null)
                     return
@@ -113,7 +114,8 @@ class IosLocationProvider(
         }
         val cached = latestFix
         if (cached != null && Clock.System.now() - cached.observedAt <= MAXIMUM_CACHED_FIX_AGE) return cached
-        return withTimeoutOrNull(ONE_SHOT_TIMEOUT) { requestOneShot() } ?: cached ?: error("No location fix within $ONE_SHOT_TIMEOUT")
+        return withTimeoutOrNull(ONE_SHOT_TIMEOUT) { requestOneShot() } ?: cached
+            ?: error("No location fix within $ONE_SHOT_TIMEOUT")
     }
 
     private suspend fun requestFix(): LocationFix =

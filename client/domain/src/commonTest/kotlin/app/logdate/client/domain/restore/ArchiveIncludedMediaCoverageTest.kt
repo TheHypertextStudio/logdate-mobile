@@ -97,5 +97,6 @@ class ArchiveIncludedMediaCoverageTest {
             sealArchiveIntegrityFixture(this)
         }
 
-    private fun included() = ArchiveMediaRef(ArchiveMediaStatus.INCLUDED, ArchivePath.of("media/original.bin"), "application/octet-stream")
+    private fun included() =
+        ArchiveMediaRef(ArchiveMediaStatus.INCLUDED, ArchivePath.of("media/original.bin"), "application/octet-stream")
 }

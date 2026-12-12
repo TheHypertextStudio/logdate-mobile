@@ -37,7 +37,15 @@ class AutomaticSyncSettingsTest {
                 LogDateTheme(darkTheme = false) {
                     SyncSettingsContent(
                         onBack = {},
-                        syncStatus = SyncStatus(true, null, 1, false, true, pausedReason = SyncPausedReason.NEEDS_RECOVERY_PHRASE),
+                        syncStatus =
+                            SyncStatus(
+                                true,
+                                null,
+                                1,
+                                false,
+                                true,
+                                pausedReason = SyncPausedReason.NEEDS_RECOVERY_PHRASE,
+                            ),
                         cloudArchiveStatus = CloudArchiveStatus(CloudArchivePhase.NEEDS_RECOVERY),
                         isAuthenticated = true,
                         onNavigateToSignIn = {},
@@ -118,7 +126,8 @@ class AutomaticSyncSettingsTest {
                     )
                 }
             }
-            onAllNodesWithText("Sync paused: this device is offline. It resumes automatically when connected.").assertCountEquals(1)
+            onAllNodesWithText("Sync paused: this device is offline. It resumes automatically when connected.")
+                .assertCountEquals(1)
             onNodeWithText("Entry sync").assertDoesNotExist()
             onNodeWithText("Encrypted Cloud archive").assertDoesNotExist()
             onNodeWithText("Up to date").assertDoesNotExist()
@@ -158,7 +167,15 @@ class AutomaticSyncSettingsTest {
                 LogDateTheme(darkTheme = false) {
                     SyncSettingsContent(
                         onBack = {},
-                        syncStatus = SyncStatus(true, null, 1, false, false, pausedReason = SyncPausedReason.MEDIA_WAITING_FOR_WIFI),
+                        syncStatus =
+                            SyncStatus(
+                                true,
+                                null,
+                                1,
+                                false,
+                                false,
+                                pausedReason = SyncPausedReason.MEDIA_WAITING_FOR_WIFI,
+                            ),
                         cloudArchiveStatus = CloudArchiveStatus(CloudArchivePhase.RETRYING),
                         isAuthenticated = true,
                         onSyncUsingMobileData = { requests++ },

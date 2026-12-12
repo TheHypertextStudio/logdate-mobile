@@ -41,13 +41,19 @@ class WatchCaptureCleanup(
             val identity = CaptureIdentity.fromLedgerKey(entry.entityId.removeSuffix(":remove")) ?: continue
             val id = Uuid.parseOrNull(identity.recordId) ?: continue
             try {
-                if (transport.deleteOwn(WearPaths.watchRecord(RecordKind.NOTE, id, peer, identity.operationId)) && peers.isCurrent(peer)) {
+                if (transport.deleteOwn(WearPaths.watchRecord(RecordKind.NOTE, id, peer, identity.operationId)) &&
+                    peers.isCurrent(peer)
+                ) {
                     ledger.forget(entry.scope, entry.direction, entry.entityType, entry.entityId)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Napier.w("Could not remove a completed watch data item; its delivery history is retained for another attempt", e)
+                Napier
+                    .w(
+                        "Could not remove a completed watch data item; its delivery history is retained for another attempt",
+                        e,
+                    )
             }
         }
     }

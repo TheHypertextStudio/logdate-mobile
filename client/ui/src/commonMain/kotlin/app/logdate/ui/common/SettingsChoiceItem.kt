@@ -29,7 +29,10 @@ fun SettingsChoiceItem(
         modifier = Modifier.selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
         enabled = enabled,
         trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
                 trailingContent?.invoke()
                 RadioButton(selected = selected, onClick = null, enabled = enabled)
             }

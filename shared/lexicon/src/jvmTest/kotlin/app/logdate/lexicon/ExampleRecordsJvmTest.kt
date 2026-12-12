@@ -35,12 +35,18 @@ class ExampleRecordsJvmTest {
 
             @Suppress("UNCHECKED_CAST")
             val serializer =
-                requireNotNull(LogDateRecords.records[collection]) { "${path.name}: no generated model for $collection" }
+                requireNotNull(LogDateRecords.records[collection]) {
+                    "${path.name}: no generated model for $collection"
+                }
                     as KSerializer<Any>
 
             val decoded = LexiconData.json.decodeFromJsonElement(serializer, record)
 
-            assertEquals(record, LexiconData.json.encodeToJsonElement(serializer, decoded), "${path.name}: JSON round trip")
+            assertEquals(
+                record,
+                LexiconData.json.encodeToJsonElement(serializer, decoded),
+                "${path.name}: JSON round trip",
+            )
             assertEquals(
                 decoded,
                 LexiconData.decodeFromDagCbor(serializer, LexiconData.encodeToDagCbor(serializer, decoded)),
@@ -102,5 +108,7 @@ class ExampleRecordsJvmTest {
         }
 
     private fun repositoryRoot(): Path =
-        generateSequence(Path.of("").toAbsolutePath()) { it.parent }.first { Files.isDirectory(it.resolve("lexicons/app/logdate")) }
+        generateSequence(Path.of("").toAbsolutePath()) {
+            it.parent
+        }.first { Files.isDirectory(it.resolve("lexicons/app/logdate")) }
 }

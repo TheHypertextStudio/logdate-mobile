@@ -113,7 +113,11 @@ class JournalRecordMapper(
         id: Uuid,
         owner: String,
     ): Uuid {
-        if (ref.collection != collection) throw SpaceRecordMappingException("$owner: it was merged into a ${ref.collection}, not a journal")
+        if (ref.collection !=
+            collection
+        ) {
+            throw SpaceRecordMappingException("$owner: it was merged into a ${ref.collection}, not a journal")
+        }
         val survivor = parseUuidKey(collection, ref.rkey)
         if (survivor == id) throw SpaceRecordMappingException("$owner: it was merged into itself")
         return survivor

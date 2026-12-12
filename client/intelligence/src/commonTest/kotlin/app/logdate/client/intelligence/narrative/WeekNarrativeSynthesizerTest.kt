@@ -592,7 +592,9 @@ class WeekNarrativeSynthesizerTest {
             assertTrue(userMessage.content.contains("[transcript not yet available]"))
         }
 
-    private fun assertSuccess(result: AIResult<app.logdate.shared.model.WeekNarrative>): app.logdate.shared.model.WeekNarrative {
+    private fun assertSuccess(
+        result: AIResult<app.logdate.shared.model.WeekNarrative>,
+    ): app.logdate.shared.model.WeekNarrative {
         assertTrue(result is AIResult.Success)
         return result.value
     }

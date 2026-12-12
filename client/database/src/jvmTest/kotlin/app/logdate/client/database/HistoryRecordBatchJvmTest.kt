@@ -53,7 +53,10 @@ class HistoryRecordBatchJvmTest {
                 connection.queryPlan(
                     "SELECT * FROM history_records WHERE ownerId = 'owner' AND origin = 'origin' AND dirty = 1 ORDER BY id LIMIT 50",
                 )
-            assertTrue("index_history_records_ownerId_origin_dirty_id" in plan, "unsent history scans every record: $plan")
+            assertTrue(
+                "index_history_records_ownerId_origin_dirty_id" in plan,
+                "unsent history scans every record: $plan",
+            )
             assertTrue("TEMP B-TREE" !in plan, "unsent history is sorted after it is read: $plan")
             connection.prepare("SELECT id FROM history_records WHERE dirty = 1").use { row ->
                 assertTrue(row.step())
@@ -101,7 +104,10 @@ class HistoryRecordBatchJvmTest {
             val database = Room.inMemoryDatabaseBuilder<LogDateDatabase>().setDriver(driver).build()
             try {
                 val dao = database.historyRecordDao()
-                dao.putBatchPreservingTombstones(listOf(record("gone", serverVersion = 1, dirty = true, payload = null, deleted = true)))
+                dao
+                    .putBatchPreservingTombstones(
+                        listOf(record("gone", serverVersion = 1, dirty = true, payload = null, deleted = true)),
+                    )
                 driver.runs.clear()
 
                 dao.putBatchPreservingTombstones(
@@ -113,7 +119,11 @@ class HistoryRecordBatchJvmTest {
                 assertEquals(80, driver.runsOf("INSERT OR REPLACE"), "${driver.runs}")
                 assertEquals(0, driver.runsOf("UPDATE"), "${driver.runs}")
                 assertEquals("p79", dao.record("owner", "origin", "r79")?.payload)
-                assertEquals(true, dao.record("owner", "origin", "gone")?.deleted, "a tombstone was revived by a stale write")
+                assertEquals(
+                    true,
+                    dao.record("owner", "origin", "gone")?.deleted,
+                    "a tombstone was revived by a stale write",
+                )
             } finally {
                 database.close()
             }
@@ -149,7 +159,8 @@ class HistoryRecordBatchJvmTest {
         private val delegate: SQLiteConnection,
         private val runs: MutableList<String>,
     ) : SQLiteConnection by delegate {
-        override fun prepare(sql: String): SQLiteStatement = CountingStatement(delegate.prepare(sql), sql.trimStart(), runs)
+        override fun prepare(sql: String): SQLiteStatement =
+            CountingStatement(delegate.prepare(sql), sql.trimStart(), runs)
     }
 
     private class CountingStatement(

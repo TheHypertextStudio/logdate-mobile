@@ -32,7 +32,8 @@ object WearAudioRequestPaths {
         return "${noteAckPath(noteId)}/$transferId"
     }
 
-    fun transferIdFromAckPath(path: String): String? = path.substringAfter("$ACK_SUFFIX/", "").takeIf { Uuid.parseOrNull(it) != null }
+    fun transferIdFromAckPath(path: String): String? =
+        path.substringAfter("$ACK_SUFFIX/", "").takeIf { Uuid.parseOrNull(it) != null }
 
     fun isAudioRequestPath(path: String): Boolean =
         path.startsWith("$NOTES_PATH_PREFIX/") &&

@@ -76,7 +76,9 @@ interface MediaSyncRefStore {
         kind: String,
         scope: UploadScope,
     ): MediaSyncRef? =
-        getDraftAsset(draftId, blockId, kind)?.takeIf { it.ownerId == scope.ownerId && it.serverOrigin == scope.serverOrigin }
+        getDraftAsset(draftId, blockId, kind)?.takeIf {
+            it.ownerId == scope.ownerId && it.serverOrigin == scope.serverOrigin
+        }
 
     suspend fun upsertDraftAsset(
         draftId: Uuid,
@@ -162,7 +164,9 @@ class KeyValueMediaSyncRefStore(
         identity: String,
         selected: UploadScope,
     ): MediaSyncRef? {
-        val value = storage.getStringOrThrow(scopedKey(identity, selected)) ?: storage.getStringOrThrow(key(identity)) ?: return null
+        val value =
+            storage.getStringOrThrow(scopedKey(identity, selected)) ?: storage.getStringOrThrow(key(identity))
+                ?: return null
         return decodeForScope(value, selected)
     }
 
@@ -214,7 +218,8 @@ class KeyValueMediaSyncRefStore(
     private fun scopedKey(
         identity: String,
         scope: UploadScope,
-    ): String = "sync_media_ref_v2_${scope.ownerId.length}:${scope.ownerId}${scope.serverOrigin.length}:${scope.serverOrigin}:$identity"
+    ): String =
+        "sync_media_ref_v2_${scope.ownerId.length}:${scope.ownerId}${scope.serverOrigin.length}:${scope.serverOrigin}:$identity"
 
     private companion object {
         const val UNSCOPED_REFS_ORIGIN_KEY = "sync_media_ref_unscoped_origin"

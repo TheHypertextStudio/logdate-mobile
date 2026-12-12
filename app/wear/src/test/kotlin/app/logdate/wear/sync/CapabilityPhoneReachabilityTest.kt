@@ -26,7 +26,8 @@ class CapabilityPhoneReachabilityTest {
     init {
         every { capabilityClient.addListener(capture(listener), WearDataLayerClient.PHONE_CAPABILITY) } returns
             Tasks.forResult<Void>(null)
-        every { capabilityClient.removeListener(any(), WearDataLayerClient.PHONE_CAPABILITY) } returns Tasks.forResult(true)
+        every { capabilityClient.removeListener(any(), WearDataLayerClient.PHONE_CAPABILITY) } returns
+            Tasks.forResult(true)
     }
 
     @Test

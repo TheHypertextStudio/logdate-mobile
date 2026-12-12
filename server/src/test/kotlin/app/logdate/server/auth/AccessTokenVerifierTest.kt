@@ -31,9 +31,20 @@ class AccessTokenVerifierTest {
     fun `full tokens pass and linked device tokens need sync scope and a live session`() =
         runTest {
             val owner = Uuid.random()
-            accounts.create(Account(id = owner, username = "verifier_owner", displayName = "Owner", createdAt = Clock.System.now()))
+            accounts
+                .create(
+                    Account(
+                        id = owner,
+                        username = "verifier_owner",
+                        displayName = "Owner",
+                        createdAt = Clock.System.now(),
+                    ),
+                )
             val code = assertIs<DeviceLinkMint.Minted>(linkService.mint(owner.toJavaUUID())).code.code
-            val watch = assertIs<DeviceLinkRedemption.Redeemed>(linkService.redeem(DeviceLinkRedeemRequest(code, "Pixel Watch 3"))).response
+            val watch =
+                assertIs<DeviceLinkRedemption.Redeemed>(
+                    linkService.redeem(DeviceLinkRedeemRequest(code, "Pixel Watch 3")),
+                ).response
             val phoneToken = tokens.generateAccessToken(owner.toString())
 
             assertEquals(AccessCheck.Missing, verifier.verify(null, allowSyncScope = true))
@@ -44,12 +55,14 @@ class AccessTokenVerifierTest {
                 verifier.verify(phoneToken, allowSyncScope = false),
             )
             assertEquals(AccessCheck.ScopeDenied, verifier.verify(watch.tokens.accessToken, allowSyncScope = false))
-            val granted = assertIs<AccessCheck.Granted>(verifier.verify(watch.tokens.accessToken, allowSyncScope = true))
+            val granted =
+                assertIs<AccessCheck.Granted>(verifier.verify(watch.tokens.accessToken, allowSyncScope = true))
             assertEquals(watch.sessionId, granted.claims.sessionId)
             assertEquals(TokenScope.SYNC, granted.claims.scope)
             assertEquals(
                 AccessCheck.SessionRevoked,
-                AccessTokenVerifier(tokens, DeviceSessionGuard.Disabled).verify(watch.tokens.accessToken, allowSyncScope = true),
+                AccessTokenVerifier(tokens, DeviceSessionGuard.Disabled)
+                    .verify(watch.tokens.accessToken, allowSyncScope = true),
             )
 
             linkService.revoke(owner.toJavaUUID(), UUID.fromString(watch.sessionId))

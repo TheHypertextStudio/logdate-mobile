@@ -40,7 +40,14 @@ class MomentDeliveryFixture {
             override fun now() = Instant.fromEpochMilliseconds(now)
         }
     var peer =
-        PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "phone", "watch", LinkMode.CLOUD, "account", "https://cloud.test")
+        PeerDeliveryContext(
+            LinkWire.encodeKey(ByteArray(32) { 1 }),
+            "phone",
+            "watch",
+            LinkMode.CLOUD,
+            "account",
+            "https://cloud.test",
+        )
     var current: PeerDeliveryContext? = peer
     var active = true
     var supported = true
@@ -193,7 +200,8 @@ class MomentDeliveryFixture {
             path: String,
             payload: ByteArray,
         ): Result<ByteArray> {
-            requests += (WearJson.decode(payload, WearProtocol.RECEIPTS_SCHEMA, ReceiptsRequest.serializer()) as Decoded.Supported).value
+            requests +=
+                (WearJson.decode(payload, WearProtocol.RECEIPTS_SCHEMA, ReceiptsRequest.serializer()) as Decoded.Supported).value
             beforeAnswer()
             return Result.success(
                 WearJson.encodeToBytes(

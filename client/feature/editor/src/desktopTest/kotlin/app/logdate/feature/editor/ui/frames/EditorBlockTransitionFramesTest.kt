@@ -104,7 +104,14 @@ class EditorBlockTransitionFramesTest {
         if (System.getenv("LOGDATE_FRAME_STRIPS") != null) writeStrip(name, frames)
         // Something that moves is judged by its position, since a moving edge changes many pixels on every frame;
         // something that appears or disappears is judged by how much of the picture changes per frame.
-        val total = if (tracked != null) abs(tops.last() - tops.first()).toDouble() else difference(frames.first(), frames.last())
+        val total =
+            if (tracked !=
+                null
+            ) {
+                abs(tops.last() - tops.first()).toDouble()
+            } else {
+                difference(frames.first(), frames.last())
+            }
         assertTrue(total > 0.0, "$name: the change never reached the screen")
         val steps =
             if (tracked !=

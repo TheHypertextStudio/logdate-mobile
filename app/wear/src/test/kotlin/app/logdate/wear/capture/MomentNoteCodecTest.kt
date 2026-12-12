@@ -29,15 +29,18 @@ class MomentNoteCodecTest {
         assertEquals(MomentNoteKind.TEXT, MomentNoteCodec.classify(text("Lunch by the water")))
         assertEquals(
             MomentNoteKind.VOICE,
-            MomentNoteCodec.classify(JournalNote.Audio(mediaRef = "/a.m4a", creationTimestamp = at(0), lastUpdated = at(0))),
+            MomentNoteCodec
+                .classify(JournalNote.Audio(mediaRef = "/a.m4a", creationTimestamp = at(0), lastUpdated = at(0))),
         )
         assertEquals(
             MomentNoteKind.PHOTO,
-            MomentNoteCodec.classify(JournalNote.Image(creationTimestamp = at(0), lastUpdated = at(0), mediaRef = "/p.jpg")),
+            MomentNoteCodec
+                .classify(JournalNote.Image(creationTimestamp = at(0), lastUpdated = at(0), mediaRef = "/p.jpg")),
         )
         assertEquals(
             MomentNoteKind.VIDEO,
-            MomentNoteCodec.classify(JournalNote.Video(creationTimestamp = at(0), lastUpdated = at(0), mediaRef = "/v.mp4")),
+            MomentNoteCodec
+                .classify(JournalNote.Video(creationTimestamp = at(0), lastUpdated = at(0), mediaRef = "/v.mp4")),
         )
     }
 

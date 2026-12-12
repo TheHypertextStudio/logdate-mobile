@@ -54,17 +54,23 @@ class ConditionalCreateProbeTest {
     fun `a duplicate create makes no commit and leaves the version and change feed alone`() =
         runTest {
             bothStores { store ->
-                val first = store.repository.createEntryIfAbsent(store.userId, entry("e1", "first"), respectTombstones = true)
+                val first =
+                    store.repository.createEntryIfAbsent(store.userId, entry("e1", "first"), respectTombstones = true)
                 val version = first.createdRecord().version
                 val commits = store.commits()
 
-                val duplicate = store.repository.createEntryIfAbsent(store.userId, entry("e1", "replayed"), respectTombstones = true)
+                val duplicate =
+                    store.repository
+                        .createEntryIfAbsent(store.userId, entry("e1", "replayed"), respectTombstones = true)
 
                 assertEquals(ConditionalCreate.Exists(version), duplicate)
                 assertEquals(commits, store.commits())
                 assertEquals(LogDateRecordState.Live(version), store.repository.entryState(store.userId, "e1"))
                 val feed = store.repository.entryChanges(store.userId, since = version, limit = 10)
-                assertTrue(feed.changes.isEmpty() && feed.deletions.isEmpty(), "the duplicate must not reach the change feed")
+                assertTrue(
+                    feed.changes.isEmpty() && feed.deletions.isEmpty(),
+                    "the duplicate must not reach the change feed",
+                )
                 assertEquals("first", store.repository.getEntry(store.userId, "e1")?.content)
             }
         }
@@ -73,13 +79,17 @@ class ConditionalCreateProbeTest {
     fun `a strict create after a delete answers deleted and writes nothing`() =
         runTest {
             bothStores { store ->
-                store.repository.createEntryIfAbsent(store.userId, entry("e2", "first"), respectTombstones = true).createdRecord()
+                store.repository
+                    .createEntryIfAbsent(store.userId, entry("e2", "first"), respectTombstones = true)
+                    .createdRecord()
                 store.repository.deleteEntry(store.userId, "e2", deletedAt = 42L)
                 val tombstone = assertIs<LogDateRecordState.Deleted>(store.repository.entryState(store.userId, "e2"))
                 assertEquals(42L, tombstone.deletedAt)
                 val commits = store.commits()
 
-                val outcome = store.repository.createEntryIfAbsent(store.userId, entry("e2", "resurrected"), respectTombstones = true)
+                val outcome =
+                    store.repository
+                        .createEntryIfAbsent(store.userId, entry("e2", "resurrected"), respectTombstones = true)
 
                 assertEquals(ConditionalCreate.Deleted(42L, tombstone.serverVersion), outcome)
                 assertEquals(commits, store.commits())
@@ -92,7 +102,9 @@ class ConditionalCreateProbeTest {
     fun `a legacy create cannot recreate a deleted entry`() =
         runTest {
             bothStores { store ->
-                store.repository.createEntryIfAbsent(store.userId, entry("e3", "first"), respectTombstones = false).createdRecord()
+                store.repository
+                    .createEntryIfAbsent(store.userId, entry("e3", "first"), respectTombstones = false)
+                    .createdRecord()
                 store.repository.deleteEntry(store.userId, "e3", deletedAt = 43L)
 
                 assertFailsWith<StaleWriteException> {
@@ -106,14 +118,20 @@ class ConditionalCreateProbeTest {
     fun `journals follow the same rules`() =
         runTest {
             bothStores { store ->
-                val first = store.repository.createJournalIfAbsent(store.userId, journal("j1", "Walks"), respectTombstones = true)
+                val first =
+                    store.repository
+                        .createJournalIfAbsent(store.userId, journal("j1", "Walks"), respectTombstones = true)
                 val version = first.createdRecord().version
-                val duplicate = store.repository.createJournalIfAbsent(store.userId, journal("j1", "Other"), respectTombstones = true)
+                val duplicate =
+                    store.repository
+                        .createJournalIfAbsent(store.userId, journal("j1", "Other"), respectTombstones = true)
                 assertEquals(ConditionalCreate.Exists(version), duplicate)
                 assertEquals("Walks", store.repository.getJournal(store.userId, "j1")?.title)
 
                 store.repository.deleteJournal(store.userId, "j1", deletedAt = 44L)
-                val outcome = store.repository.createJournalIfAbsent(store.userId, journal("j1", "Back"), respectTombstones = true)
+                val outcome =
+                    store.repository
+                        .createJournalIfAbsent(store.userId, journal("j1", "Back"), respectTombstones = true)
                 assertEquals(44L, assertIs<ConditionalCreate.Deleted>(outcome).deletedAt)
                 assertIs<LogDateRecordState.Deleted>(store.repository.journalState(store.userId, "j1"))
             }
@@ -125,9 +143,11 @@ class ConditionalCreateProbeTest {
             bothStores { store ->
                 val first = store.repository.createAssociationsIfAbsent(store.userId, listOf(link("a"), link("b")))
                 assertEquals(listOf("a", "b"), first.created.map { it.entryId })
-                store.repository.deleteAssociations(store.userId, listOf(LogDateAssociationRef("j", "b")), deletedAt = 50L)
+                store.repository
+                    .deleteAssociations(store.userId, listOf(LogDateAssociationRef("j", "b")), deletedAt = 50L)
 
-                val second = store.repository.createAssociationsIfAbsent(store.userId, listOf(link("a"), link("b"), link("c")))
+                val second =
+                    store.repository.createAssociationsIfAbsent(store.userId, listOf(link("a"), link("b"), link("c")))
 
                 assertEquals(listOf("c"), second.created.map { it.entryId })
                 assertEquals(listOf(LogDateAssociationRef("j", "a")), second.existing)
@@ -147,7 +167,12 @@ class ConditionalCreateProbeTest {
         val account =
             identityService.ensureIdentity(
                 accountRepository.save(
-                    Account(id = Uuid.random(), username = "probe_$accounts", displayName = "Probe", createdAt = Clock.System.now()),
+                    Account(
+                        id = Uuid.random(),
+                        username = "probe_$accounts",
+                        displayName = "Probe",
+                        createdAt = Clock.System.now(),
+                    ),
                 ),
             )
         val blockStore = InMemoryRepoBlockStore()
@@ -160,7 +185,14 @@ class ConditionalCreateProbeTest {
                 metadataStore = InMemoryLogDateCollectionsMetadataStore(),
             )
         block(Fixture(repoBacked, account.id.toJavaUUID(), blockStore, AtprotoDid.require(requireNotNull(account.did))))
-        block(Fixture(SyncBackedLogDateCollectionsRepository(InMemorySyncRepository()), Uuid.random().toJavaUUID(), null, null))
+        block(
+            Fixture(
+                SyncBackedLogDateCollectionsRepository(InMemorySyncRepository()),
+                Uuid.random().toJavaUUID(),
+                null,
+                null,
+            ),
+        )
     }
 
     private fun <T> ConditionalCreate<T>.createdRecord(): T =
@@ -198,5 +230,11 @@ class ConditionalCreateProbeTest {
     )
 
     private fun link(entryId: String) =
-        LogDateAssociation(journalId = "j", entryId = entryId, createdAt = 10L, version = 0L, deviceId = DeviceId("pixel-watch-3"))
+        LogDateAssociation(
+            journalId = "j",
+            entryId = entryId,
+            createdAt = 10L,
+            version = 0L,
+            deviceId = DeviceId("pixel-watch-3"),
+        )
 }

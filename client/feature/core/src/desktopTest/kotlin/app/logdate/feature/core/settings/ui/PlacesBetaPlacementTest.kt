@@ -94,7 +94,10 @@ class PlacesBetaPlacementTest {
                     LabsSettingsContent(
                         uiState =
                             LabsUiState.Ready(
-                                listOf(LabsFlag(FeatureFlag.PEOPLE, false), LabsFlag(FeatureFlag.ACTIVITY_AWARENESS, false)),
+                                listOf(
+                                    LabsFlag(FeatureFlag.PEOPLE, false),
+                                    LabsFlag(FeatureFlag.ACTIVITY_AWARENESS, false),
+                                ),
                             ),
                         onBack = {},
                         onSetEnabled = { _, _ -> },
@@ -147,14 +150,17 @@ class PlacesBetaPlacementTest {
                             uiState = LabsUiState.Ready(listOf(LabsFlag(FeatureFlag.WATCH_EXPERIENCE_V2, false))),
                             onBack = {},
                             onSetEnabled = { _, _ -> },
-                            betaSettingsContent = { PlacesBetaSettingsItem(PlacesBetaSettingsState.Ready(true)) { requested = it } },
+                            betaSettingsContent = {
+                                PlacesBetaSettingsItem(PlacesBetaSettingsState.Ready(true)) { requested = it }
+                            },
                         )
                     }
                 }
             }
         }
         onNodeWithText("Places & location history · Beta").performScrollTo().assertIsDisplayed()
-        onNodeWithText("Explore where you’ve been and revisit the memories connected to each place.").assertIsDisplayed()
+        onNodeWithText("Explore where you’ve been and revisit the memories connected to each place.")
+            .assertIsDisplayed()
         onNode(isToggleable() and hasText("Places & location history · Beta")).assertIsOn().performClick()
         assertEquals(false, requested)
         onNodeWithText("Redesigned watch app").assertDoesNotExist()

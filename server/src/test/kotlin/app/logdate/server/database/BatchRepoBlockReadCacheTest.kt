@@ -41,7 +41,8 @@ class BatchRepoBlockReadCacheTest {
             assertEquals(1, loads)
             records[0]!!.bytes[0] = 0
             assertContentEquals("second".encodeToByteArray(), records[4]!!.bytes)
-            val reused = cache.readMany(listOf(first.cid, second.cid)) { error("Unexpected database load") }.getOrThrow()
+            val reused =
+                cache.readMany(listOf(first.cid, second.cid)) { error("Unexpected database load") }.getOrThrow()
             assertContentEquals(first.bytes, reused[0]!!.bytes)
             assertContentEquals(second.bytes, reused[1]!!.bytes)
         }
@@ -56,7 +57,10 @@ class BatchRepoBlockReadCacheTest {
             assertEquals(listOf(null), cache.readMany(listOf(stored.cid)) { Result.success(emptyMap()) }.getOrThrow())
             assertContentEquals(
                 stored.bytes,
-                cache.readMany(listOf(stored.cid)) { Result.success(mapOf(stored.cid to stored)) }.getOrThrow()[0]!!.bytes,
+                cache
+                    .readMany(listOf(stored.cid)) { Result.success(mapOf(stored.cid to stored)) }
+                    .getOrThrow()[0]!!
+                    .bytes,
             )
         }
 
@@ -70,7 +74,10 @@ class BatchRepoBlockReadCacheTest {
                 .readMany(listOf(first.cid, second.cid)) {
                     Result.success(mapOf(first.cid to first, second.cid to second))
                 }.getOrThrow()
-            assertContentEquals(second.bytes, cache.read(second.cid) { error("Second block was not cached") }.getOrThrow()!!.bytes)
+            assertContentEquals(
+                second.bytes,
+                cache.read(second.cid) { error("Second block was not cached") }.getOrThrow()!!.bytes,
+            )
             assertEquals(null, cache.read(first.cid) { Result.success(null) }.getOrThrow())
         }
 

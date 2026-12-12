@@ -69,11 +69,20 @@ class LearnedReminderHoursWorkerRuntimeTest {
                     flags.setEnabled(FeatureFlag.WATCH_EXPERIENCE_V2, true)
                     sleep.granted = true
                     val context = ApplicationProvider.getApplicationContext<Context>()
-                    val worker = TestListenableWorkerBuilder<AmbientPromptWorker>(context).setWorkerFactory(KoinWorkerFactory()).build()
+                    val worker =
+                        TestListenableWorkerBuilder<AmbientPromptWorker>(context)
+                            .setWorkerFactory(KoinWorkerFactory())
+                            .build()
                     assertEquals(ListenableWorker.Result.success(), worker.doWork())
-                    assertEquals(WakingHours(LocalTime(8, 0), LocalTime(23, 0)), withTimeout(10_000) { observed.receive() })
+                    assertEquals(
+                        WakingHours(LocalTime(8, 0), LocalTime(23, 0)),
+                        withTimeout(10_000) { observed.receive() },
+                    )
                     sleep.granted = false
-                    val revoked = TestListenableWorkerBuilder<AmbientPromptWorker>(context).setWorkerFactory(KoinWorkerFactory()).build()
+                    val revoked =
+                        TestListenableWorkerBuilder<AmbientPromptWorker>(context)
+                            .setWorkerFactory(KoinWorkerFactory())
+                            .build()
                     assertEquals(ListenableWorker.Result.success(), revoked.doWork())
                     assertEquals(WakingHours.Fallback, withTimeout(10_000) { observed.receive() })
                 } finally {

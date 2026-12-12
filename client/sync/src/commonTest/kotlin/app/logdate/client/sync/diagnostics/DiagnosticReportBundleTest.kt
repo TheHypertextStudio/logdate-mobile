@@ -56,7 +56,8 @@ class DiagnosticReportBundleTest {
                 .lines()
                 .size,
         )
-        val another = DiagnosticReportCodec.decode(DiagnosticReportBundles.prepare(report).entries.getValue("report.json"))
+        val another =
+            DiagnosticReportCodec.decode(DiagnosticReportBundles.prepare(report).entries.getValue("report.json"))
         assertNotEquals(exported.events.last().recordAlias, another.events.last().recordAlias)
     }
 
@@ -67,7 +68,11 @@ class DiagnosticReportBundleTest {
                 Uuid.random().toString(),
                 events =
                     listOf(
-                        SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.FAILED, recordAlias = "private-marker"),
+                        SyncDiagnosticEvent(
+                            DiagnosticPhase.FETCH,
+                            DiagnosticOutcome.FAILED,
+                            recordAlias = "private-marker",
+                        ),
                     ),
             )
         assertFailsWith<IllegalArgumentException> { DiagnosticReportBundles.prepare(report) }
@@ -79,12 +84,18 @@ class DiagnosticReportBundleTest {
         val start = SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.STARTED, attemptId = attempt)
         val completed =
             DiagnosticReportBundles.prepare(
-                SyncDiagnosticReport(Uuid.random().toString(), events = listOf(start, start.copy(outcome = DiagnosticOutcome.SUCCEEDED))),
+                SyncDiagnosticReport(
+                    Uuid.random().toString(),
+                    events = listOf(start, start.copy(outcome = DiagnosticOutcome.SUCCEEDED)),
+                ),
             )
         kotlin.test.assertFalse(completed.summary.contains("An unfinished attempt"))
         val interrupted =
             DiagnosticReportBundles.prepare(
-                SyncDiagnosticReport(Uuid.random().toString(), events = listOf(start, start.copy(outcome = DiagnosticOutcome.INTERRUPTED))),
+                SyncDiagnosticReport(
+                    Uuid.random().toString(),
+                    events = listOf(start, start.copy(outcome = DiagnosticOutcome.INTERRUPTED)),
+                ),
             )
         assertTrue(interrupted.summary.contains("- RETRY"))
     }

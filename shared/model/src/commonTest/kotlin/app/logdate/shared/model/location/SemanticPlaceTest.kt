@@ -29,7 +29,8 @@ class SemanticPlaceTest {
                 nameQualifier = PlaceNameQualifier.NEAR,
             )
 
-        val decoded = json.decodeFromString(SemanticPlace.serializer(), json.encodeToString(SemanticPlace.serializer(), place))
+        val decoded =
+            json.decodeFromString(SemanticPlace.serializer(), json.encodeToString(SemanticPlace.serializer(), place))
 
         assertEquals("Market Street", decoded.name)
         assertEquals(PlaceNameQualifier.NEAR, decoded.nameQualifier)

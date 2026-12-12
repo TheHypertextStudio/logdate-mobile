@@ -69,8 +69,12 @@ class EntryPageAccessibilityScenesTest(
                 assertTrue(bounds.width >= 48f && bounds.height >= 48f, "$name $mode needs a 48dp target: $bounds")
                 assertTrue(bounds.left >= 0f && bounds.right <= width, "$name $mode must fit the viewport")
             }
-            val output = File(System.getenv("DISK_JANITOR_ARTIFACT_ROOT") ?: "build/reports", "entry-accessibility").apply { mkdirs() }
-            File(output, "$name.png").writeBytes(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData()!!.bytes)
+            val output =
+                File(System.getenv("DISK_JANITOR_ARTIFACT_ROOT") ?: "build/reports", "entry-accessibility").apply {
+                    mkdirs()
+                }
+            File(output, "$name.png")
+                .writeBytes(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData()!!.bytes)
             onNodeWithContentDescription("Return to entry").performClick()
             onNodeWithTag("entry_mode_overview").assertExists()
         }

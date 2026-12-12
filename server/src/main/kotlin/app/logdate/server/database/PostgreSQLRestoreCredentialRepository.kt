@@ -108,7 +108,8 @@ class PostgreSQLRestoreCredentialRepository : RestoreCredentialRepository {
             } > 0
         }
 
-    private fun encodePublicKey(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    private fun encodePublicKey(bytes: ByteArray): String =
+        Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 
     private fun decodePublicKey(value: String): ByteArray =
         runCatching { Base64.getUrlDecoder().decode(value) }.getOrElse { value.toByteArray() }

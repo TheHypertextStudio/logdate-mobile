@@ -81,13 +81,16 @@ class NativeJournalStagedSourceIndex(
                                     ) &&
                                     nativeSnapshotChecksum(it.file) == expected
                             }.let { candidates ->
-                                candidates.singleOrNull { it.path == NATIVE_JOURNAL_TRANSFER_PREFIX + path } ?: candidates.singleOrNull()
+                                candidates.singleOrNull { it.path == NATIVE_JOURNAL_TRANSFER_PREFIX + path }
+                                    ?: candidates.singleOrNull()
                             }
                     if (!isStagedAuxiliaryPath(path) && matching == null) missingCore = true
                     matching?.let { path to it }
                 }.toMap()
         if (missingCore) {
-            check(hasRemembered(nativeSnapshotChecksum(receiptPayload.file))) { "Source callback is outside its receipt cohort" }
+            check(hasRemembered(nativeSnapshotChecksum(receiptPayload.file))) {
+                "Source callback is outside its receipt cohort"
+            }
             return
         }
         val selected = selectedPayloads.mapValues { it.value.file }
@@ -135,7 +138,13 @@ class NativeJournalStagedSourceIndex(
         if (destination.exists()) {
             updateExisting(destination, metadata, receipt.mediaInventorySha256, files[NATIVE_MEDIA_INVENTORY_PATH])
         } else {
-            createNew(destination, metadata, receiptFile, receipt.mediaInventorySha256, files[NATIVE_MEDIA_INVENTORY_PATH])
+            createNew(
+                destination,
+                metadata,
+                receiptFile,
+                receipt.mediaInventorySha256,
+                files[NATIVE_MEDIA_INVENTORY_PATH],
+            )
         }
     }
 
@@ -181,9 +190,14 @@ class NativeJournalStagedSourceIndex(
     ) {
         val existingRecord = read(destination)
         val existing = existingRecord.pathSha256
-        check(existing.filterKeys { !isStagedAuxiliaryPath(it) } == metadata.pathSha256.filterKeys { !isStagedAuxiliaryPath(it) })
+        check(
+            existing.filterKeys { !isStagedAuxiliaryPath(it) } ==
+                metadata.pathSha256.filterKeys { !isStagedAuxiliaryPath(it) },
+        )
         val compatibleAuxiliary =
-            metadata.pathSha256.filter { (path, hash) -> isStagedAuxiliaryPath(path) && (existing[path] == null || existing[path] == hash) }
+            metadata.pathSha256.filter { (path, hash) ->
+                isStagedAuxiliaryPath(path) && (existing[path] == null || existing[path] == hash)
+            }
         val combined =
             (existingRecord.stagedAuxiliaryPhysicalPaths.keys + compatibleAuxiliary.keys).associateWith { path ->
                 val paths =
@@ -199,7 +213,8 @@ class NativeJournalStagedSourceIndex(
                 paths
             }
         val combinedCore =
-            (existingRecord.sourceCorePhysicalPaths.keys + metadata.sourceCorePhysicalPaths.keys).associateWith { path ->
+            (existingRecord.sourceCorePhysicalPaths.keys + metadata.sourceCorePhysicalPaths.keys).associateWith {
+                path ->
                 val paths =
                     existingRecord.sourceCorePhysicalPaths[path]
                         .orEmpty()
@@ -237,7 +252,9 @@ class NativeJournalStagedSourceIndex(
             inventoryFile?.let { copy(it, File(temporary, "media-inventory.json")) }
             check(nativeSnapshotChecksum(File(temporary, "receipt.json")) == metadata.receiptSha256)
             expectedInventoryHash?.let { expected ->
-                File(temporary, "media-inventory.json").takeIf(File::exists)?.let { verifyNativeJournalMediaInventory(it, expected) }
+                File(temporary, "media-inventory.json").takeIf(File::exists)?.let {
+                    verifyNativeJournalMediaInventory(it, expected)
+                }
             }
             write(File(temporary, "metadata.json"), Json.encodeToString(Metadata.serializer(), metadata))
             sync(temporary)
@@ -313,10 +330,14 @@ class NativeJournalStagedSourceIndex(
                         path.startsWith("files/camera-captures/") &&
                         payload.path == path &&
                         admitted.mediaInventory?.entry(path)?.let { entry ->
-                            entry.size == payload.expectedSize && entry.size == payload.file.length() && entry.sha256 == hashes[path]
+                            entry.size == payload.expectedSize && entry.size == payload.file.length() &&
+                                entry.sha256 == hashes[path]
                         } == true
                 payload.complete &&
-                    (payload.path.startsWith(NATIVE_JOURNAL_TRANSFER_PREFIX) || payload.path in RAW_AUXILIARY_PATHS || directCamera) &&
+                    (
+                        payload.path.startsWith(NATIVE_JOURNAL_TRANSFER_PREFIX) || payload.path in RAW_AUXILIARY_PATHS ||
+                            directCamera
+                    ) &&
                     isStagedAuxiliaryPath(path)
             }.mapNotNull { payload ->
                 val path = payload.path.removePrefix(NATIVE_JOURNAL_TRANSFER_PREFIX)
@@ -328,7 +349,13 @@ class NativeJournalStagedSourceIndex(
                     } else {
                         payload.file.canonicalPath in admitted.stagedAuxiliaryPhysicalPaths[path].orEmpty()
                     }
-                if (bound && expected == nativeSnapshotChecksum(payload.file)) payload.file.canonicalPath to payload.file else null
+                if (bound &&
+                    expected == nativeSnapshotChecksum(payload.file)
+                ) {
+                    payload.file.canonicalPath to payload.file
+                } else {
+                    null
+                }
             }.toMap()
     }
 
@@ -345,11 +372,22 @@ class NativeJournalStagedSourceIndex(
         val receipt = Json.decodeFromString<NativeJournalSourceReceipt>(receiptFile.readText())
         val mediaInventory =
             receipt.mediaInventorySha256?.let { hash ->
-                check(metadata.pathSha256[NATIVE_MEDIA_INVENTORY_PATH] == null || metadata.pathSha256[NATIVE_MEDIA_INVENTORY_PATH] == hash)
-                File(directory, "media-inventory.json").takeIf(File::exists)?.let { verifyNativeJournalMediaInventory(it, hash) }
+                check(
+                    metadata.pathSha256[NATIVE_MEDIA_INVENTORY_PATH] == null ||
+                        metadata.pathSha256[NATIVE_MEDIA_INVENTORY_PATH] == hash,
+                )
+                File(directory, "media-inventory.json").takeIf(File::exists)?.let {
+                    verifyNativeJournalMediaInventory(it, hash)
+                }
             }
         if (receipt.mediaInventorySha256 == null) check(!File(directory, "media-inventory.json").exists())
-        return Record(receipt, mediaInventory, metadata.pathSha256, metadata.stagedAuxiliaryPhysicalPaths, metadata.sourceCorePhysicalPaths)
+        return Record(
+            receipt,
+            mediaInventory,
+            metadata.pathSha256,
+            metadata.stagedAuxiliaryPhysicalPaths,
+            metadata.sourceCorePhysicalPaths,
+        )
     }
 
     private fun directory(receiptSha256: String): File {
@@ -391,7 +429,8 @@ class NativeJournalStagedSourceIndex(
         }
     }
 
-    private fun sync(directory: File) = FileChannel.open(directory.toPath(), StandardOpenOption.READ).use { it.force(true) }
+    private fun sync(directory: File) =
+        FileChannel.open(directory.toPath(), StandardOpenOption.READ).use { it.force(true) }
 
     private companion object {
         val SHA256 = Regex("[a-f0-9]{64}")
@@ -403,9 +442,14 @@ class NativeJournalStagedSourceIndex(
                 "sender_owner",
             )
 
-        private fun isStagedAuxiliaryPath(path: String): Boolean = path in AUXILIARY_PATHS || path.startsWith("files/camera-captures/")
+        private fun isStagedAuxiliaryPath(path: String): Boolean =
+            path in AUXILIARY_PATHS || path.startsWith("files/camera-captures/")
 
         val RAW_AUXILIARY_PATHS =
-            setOf("files/db_recovery/passphrase_backup", "files/db_recovery/working_passphrase_backup", NATIVE_MEDIA_INVENTORY_PATH)
+            setOf(
+                "files/db_recovery/passphrase_backup",
+                "files/db_recovery/working_passphrase_backup",
+                NATIVE_MEDIA_INVENTORY_PATH,
+            )
     }
 }

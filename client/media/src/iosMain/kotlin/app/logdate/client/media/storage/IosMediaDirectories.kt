@@ -64,7 +64,8 @@ private val sharedResolver by lazy { MediaFileResolver(IosMediaDirectories()) }
 fun iosMediaFileResolver(): MediaFileResolver = sharedResolver
 
 /** `/private/var/…` and `/var/…` are the same directory on iOS; LogDate spells it without `/private`. */
-private fun canonical(path: String): String = (if (path.startsWith("/private/var/")) path.removePrefix("/private") else path).trimEnd('/')
+private fun canonical(path: String): String =
+    (if (path.startsWith("/private/var/")) path.removePrefix("/private") else path).trimEnd('/')
 
 private fun systemDirectory(directory: NSSearchPathDirectory): String {
     val url: NSURL? =

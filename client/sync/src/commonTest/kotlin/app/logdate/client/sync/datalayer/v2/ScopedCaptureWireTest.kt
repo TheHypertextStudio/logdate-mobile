@@ -73,7 +73,10 @@ class ScopedCaptureWireTest {
     @Test
     fun `relinking changes the media channel even for the same note and nodes`() {
         val fresh = context.copy(linkId = LinkWire.encodeKey(ByteArray(32) { 2 }))
-        assertNotEquals(WearPaths.recordMedia(RecordKind.NOTE, id, context), WearPaths.recordMedia(RecordKind.NOTE, id, fresh))
+        assertNotEquals(
+            WearPaths.recordMedia(RecordKind.NOTE, id, context),
+            WearPaths.recordMedia(RecordKind.NOTE, id, fresh),
+        )
     }
 
     @Test

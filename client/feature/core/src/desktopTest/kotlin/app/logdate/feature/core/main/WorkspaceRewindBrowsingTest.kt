@@ -36,7 +36,14 @@ class WorkspaceRewindBrowsingTest {
                 RewindOverviewScreenUiState.Ready(
                     pastRewinds =
                         listOf(
-                            RewindHistoryUiState(previous, "Previous story", "Last week", previousDate, previousDate, "A quiet week"),
+                            RewindHistoryUiState(
+                                previous,
+                                "Previous story",
+                                "Last week",
+                                previousDate,
+                                previousDate,
+                                "A quiet week",
+                            ),
                         ),
                     mostRecentRewind =
                         RewindPreviewUiState(

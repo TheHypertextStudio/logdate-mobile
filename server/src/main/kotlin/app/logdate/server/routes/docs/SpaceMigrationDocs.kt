@@ -82,7 +82,11 @@ internal object SpaceMigrationDocs {
         )
 
     private val noIdentity =
-        ErrorCase(SpaceMigrationErrorCodes.NO_IDENTITY, "The account has no DID, so it has no personal space.", "This account has no DID")
+        ErrorCase(
+            SpaceMigrationErrorCodes.NO_IDENTITY,
+            "The account has no DID, so it has no personal space.",
+            "This account has no DID",
+        )
 
     private fun ResponsesConfig.callerErrors(vararg conflicts: ErrorCase) {
         syncUnauthorized()
@@ -230,7 +234,11 @@ internal object SpaceMigrationDocs {
         response {
             ok(
                 "The blob.",
-                RegisteredLegacyMedia(SyncExamples.MEDIA_ID, "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku", 262_217),
+                RegisteredLegacyMedia(
+                    SyncExamples.MEDIA_ID,
+                    "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku",
+                    262_217,
+                ),
             )
             badBody()
             syncUnauthorized()
@@ -238,7 +246,11 @@ internal object SpaceMigrationDocs {
             syncError(
                 HttpStatusCode.NotFound,
                 disabled,
-                ErrorCase("MEDIA_NOT_FOUND", "The account has no live file with this id.", "The legacy file isn't stored for this account"),
+                ErrorCase(
+                    "MEDIA_NOT_FOUND",
+                    "The account has no live file with this id.",
+                    "The legacy file isn't stored for this account",
+                ),
             )
             syncError(
                 HttpStatusCode.Conflict,
@@ -252,7 +264,11 @@ internal object SpaceMigrationDocs {
             )
             syncError(
                 HttpStatusCode.ServiceUnavailable,
-                ErrorCase("SERVER_BUSY", "The server is copying as many files as it can. Wait `Retry-After` seconds.", "Try again"),
+                ErrorCase(
+                    "SERVER_BUSY",
+                    "The server is copying as many files as it can. Wait `Retry-After` seconds.",
+                    "Try again",
+                ),
             )
         }
     }
@@ -292,7 +308,11 @@ internal object SpaceMigrationDocs {
                 wrongMode,
                 holdNotReady,
                 noIdentity,
-                ErrorCase(SpaceMigrationErrorCodes.LEGACY_CHANGED, "Legacy storage changed after the check. Check again.", "Check again"),
+                ErrorCase(
+                    SpaceMigrationErrorCodes.LEGACY_CHANGED,
+                    "Legacy storage changed after the check. Check again.",
+                    "Check again",
+                ),
                 ErrorCase(
                     SpaceMigrationErrorCodes.SPACE_CHANGED,
                     "The personal space doesn't hold what the device checked.",
@@ -313,17 +333,33 @@ internal object SpaceMigrationDocs {
             only if nothing was written after it. The device then sends the legacy store whatever changed after the switch.
             """,
         )
-        request { jsonBody(SpaceMigrationSwitchBackRequest(MIGRATION_ID, 418), "The move's id and the last sequence number downloaded.") }
+        request {
+            jsonBody(
+                SpaceMigrationSwitchBackRequest(MIGRATION_ID, 418),
+                "The move's id and the last sequence number downloaded.",
+            )
+        }
         response {
-            ok("The move, reverted.", switched.copy(phase = SpaceMigrationPhase.REVERTED, revertedAt = STARTED_AT + 900_000))
+            ok(
+                "The move, reverted.",
+                switched.copy(phase = SpaceMigrationPhase.REVERTED, revertedAt = STARTED_AT + 900_000),
+            )
             badBody()
             callerErrors(
                 notActive,
                 wrongMode,
                 holdNotReady,
                 noIdentity,
-                ErrorCase(SpaceMigrationErrorCodes.WINDOW_CLOSED, "The legacy copy was deleted 30 days after the switch.", "Too late"),
-                ErrorCase(SpaceMigrationErrorCodes.SPACE_CHANGED, "Something was written after the device's download.", "Download again"),
+                ErrorCase(
+                    SpaceMigrationErrorCodes.WINDOW_CLOSED,
+                    "The legacy copy was deleted 30 days after the switch.",
+                    "Too late",
+                ),
+                ErrorCase(
+                    SpaceMigrationErrorCodes.SPACE_CHANGED,
+                    "Something was written after the device's download.",
+                    "Download again",
+                ),
             )
         }
     }

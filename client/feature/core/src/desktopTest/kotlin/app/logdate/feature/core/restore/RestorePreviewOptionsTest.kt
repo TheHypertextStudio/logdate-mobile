@@ -50,7 +50,10 @@ class RestorePreviewOptionsTest {
             onNodeWithText("LogDate-archive-2026-10-15.zip").assertIsDisplayed()
             val cancel = onNodeWithText("Cancel").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             val importAction = onNodeWithText("Import").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            assertTrue(cancel.bottom <= 784f && importAction.bottom <= 784f, "Actions should clear the bottom edge without scrolling")
+            assertTrue(
+                cancel.bottom <= 784f && importAction.bottom <= 784f,
+                "Actions should clear the bottom edge without scrolling",
+            )
         }
 
     @Test

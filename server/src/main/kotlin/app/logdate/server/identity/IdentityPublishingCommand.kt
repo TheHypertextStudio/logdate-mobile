@@ -57,12 +57,29 @@ class IdentityPublishingUsageException(
  * ```
  */
 fun parseIdentityPublishingArgs(args: List<String>): IdentityPublishingInvocation {
-    val subcommand = args.firstOrNull() ?: throw IdentityPublishingUsageException("Name a subcommand: status or publish")
+    val subcommand =
+        args.firstOrNull() ?: throw IdentityPublishingUsageException("Name a subcommand: status or publish")
     val publish = isPublishSubcommand(subcommand)
     val flags = setOf("--dry-run", "--reconcile")
     val valued =
-        setOf("--handle", "--limit", "--batch-size", "--operations-per-minute", "--max-failures", "--report-file", "--confirm-directory")
-    val publishOnly = setOf("--dry-run", "--reconcile", "--batch-size", "--operations-per-minute", "--max-failures", "--confirm-directory")
+        setOf(
+            "--handle",
+            "--limit",
+            "--batch-size",
+            "--operations-per-minute",
+            "--max-failures",
+            "--report-file",
+            "--confirm-directory",
+        )
+    val publishOnly =
+        setOf(
+            "--dry-run",
+            "--reconcile",
+            "--batch-size",
+            "--operations-per-minute",
+            "--max-failures",
+            "--confirm-directory",
+        )
     val seenFlags = mutableSetOf<String>()
     val values = mutableMapOf<String, String>()
     var index = 1
@@ -76,7 +93,11 @@ fun parseIdentityPublishingArgs(args: List<String>): IdentityPublishingInvocatio
 
             in valued -> {
                 val value = args.getOrNull(index + 1)
-                if (value == null || value.startsWith("--")) throw IdentityPublishingUsageException("$name needs a value")
+                if (value == null ||
+                    value.startsWith("--")
+                ) {
+                    throw IdentityPublishingUsageException("$name needs a value")
+                }
                 if (values.put(name, value) != null) throw IdentityPublishingUsageException("$name was given twice")
                 index += 1
             }
@@ -96,7 +117,9 @@ fun parseIdentityPublishingArgs(args: List<String>): IdentityPublishingInvocatio
     }
 
     fun intValue(name: String): Int? =
-        values[name]?.let { raw -> raw.toIntOrNull() ?: throw IdentityPublishingUsageException("$name must be a whole number") }
+        values[name]?.let { raw ->
+            raw.toIntOrNull() ?: throw IdentityPublishingUsageException("$name must be a whole number")
+        }
 
     val options =
         try {
@@ -105,7 +128,8 @@ fun parseIdentityPublishingArgs(args: List<String>): IdentityPublishingInvocatio
                 dryRun = dryRun,
                 reconcile = "--reconcile" in seenFlags,
                 batchSize = intValue("--batch-size") ?: IdentityPublishingOptions.DEFAULT_BATCH_SIZE,
-                operationsPerMinute = intValue("--operations-per-minute") ?: IdentityPublishingOptions.DEFAULT_OPERATIONS_PER_MINUTE,
+                operationsPerMinute =
+                    intValue("--operations-per-minute") ?: IdentityPublishingOptions.DEFAULT_OPERATIONS_PER_MINUTE,
                 limit = intValue("--limit"),
                 maxFailures = intValue("--max-failures") ?: IdentityPublishingOptions.DEFAULT_MAX_FAILURES,
                 handle = values["--handle"]?.trim()?.trim('.')?.lowercase(),
@@ -258,7 +282,8 @@ private fun publishedAnnouncer(
             gate = AccountPublicRepoGate(accounts, events),
             policy = PublicRepoPolicy(),
         )
-    val crawler = RelayCrawler(httpClient, firehose.relayHosts, RelayCrawler.hostnameFor(identityConfig.pdsServiceEndpoint))
+    val crawler =
+        RelayCrawler(httpClient, firehose.relayHosts, RelayCrawler.hostnameFor(identityConfig.pdsServiceEndpoint))
     val announcer = PublicRepoAnnouncer(accounts, sequencer, crawler)
     return announcer::accountPublished
 }

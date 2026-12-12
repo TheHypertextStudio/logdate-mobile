@@ -146,7 +146,11 @@ class GenerateAnnualRewindUseCase(
                     }
 
                     is AIResult.Error -> {
-                        Napier.w("AI error for annual rewind — falling back to local narrative", narrativeResult.throwable)
+                        Napier
+                            .w(
+                                "AI error for annual rewind — falling back to local narrative",
+                                narrativeResult.throwable,
+                            )
                         buildLocalYearNarrative(weeklyRewinds = weeklyRewinds, resolveText = resolveText)
                     }
                 }

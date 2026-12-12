@@ -10,18 +10,18 @@ Read observed facts first. Inferred causes describe possibilities, not confirmed
 
 ## Safe next actions
 
-| Action code | Meaning |
-| --- | --- |
-| `RETRY` | Request another attempt; preserve queued records and local content. |
-| `CONNECT` | Restore network availability, then retry. |
-| `SIGN_IN` | Reauthenticate to the intended account and server. |
-| `FREE_SPACE` | Make room without deleting journal data or recovery queues. |
-| `RECOVER_KEY` | Use the account's existing recovery process; never send a recovery phrase in a report. |
-| `UPDATE_SERVER` | Verify compatible server support before enabling dependent client features. |
-| `UPDATE_APP` | Install a client that understands the retained remote format; preserve pending recovery work. |
-| `REVIEW_CONFLICT` | Review local and remote versions through the app. |
-| `CONTACT_SUPPORT` | Share a previewed sanitized report if desired. |
-| `NONE` | No automatic action is indicated. |
+| Action code       | Meaning                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| `RETRY`           | Request another attempt; preserve queued records and local content.                           |
+| `CONNECT`         | Restore network availability, then retry.                                                     |
+| `SIGN_IN`         | Reauthenticate to the intended account and server.                                            |
+| `FREE_SPACE`      | Make room without deleting journal data or recovery queues.                                   |
+| `RECOVER_KEY`     | Use the account's existing recovery process; never send a recovery phrase in a report.        |
+| `UPDATE_SERVER`   | Verify compatible server support before enabling dependent client features.                   |
+| `UPDATE_APP`      | Install a client that understands the retained remote format; preserve pending recovery work. |
+| `REVIEW_CONFLICT` | Review local and remote versions through the app.                                             |
+| `CONTACT_SUPPORT` | Share a previewed sanitized report if desired.                                                |
+| `NONE`            | No automatic action is indicated.                                                             |
 
 An interrupted attempt means that no terminal outcome was recorded. It does not establish a network error, server error, or data loss. A missing remote attachment cannot be reconstructed from logs. No repair process can recover content absent from every surviving device, server record, and archive.
 

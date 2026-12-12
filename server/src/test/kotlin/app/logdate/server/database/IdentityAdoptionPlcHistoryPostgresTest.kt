@@ -142,7 +142,8 @@ class IdentityAdoptionPlcHistoryPostgresTest {
 
         suspend fun hold() {
             val adoption = PostgreSQLIdentityAdoptionRepository(source)
-            val binding = IdentityAdoptionBinding(owner.id, requireNotNull(owner.did), "did:web:target.test", "device", 0)
+            val binding =
+                IdentityAdoptionBinding(owner.id, requireNotNull(owner.did), "did:web:target.test", "device", 0)
             val operation =
                 assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(
                     adoption.begin(binding, Clock.System.now()),

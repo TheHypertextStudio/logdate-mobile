@@ -37,25 +37,30 @@ class PostgreSQLRepoEventStoreTest {
     fun `h2 numbers events from one without gaps`() = onH2(RepoEventStoreContract::numbersEventsFromOneWithoutGaps)
 
     @Test
-    fun `h2 stores the frame built for the assigned number`() = onH2(RepoEventStoreContract::storesTheFrameBuiltForTheAssignedNumber)
+    fun `h2 stores the frame built for the assigned number`() =
+        onH2(RepoEventStoreContract::storesTheFrameBuiltForTheAssignedNumber)
 
     @Test
-    fun `h2 reads events after a number up to a limit`() = onH2(RepoEventStoreContract::readsOnlyEventsAfterTheGivenNumberUpToTheLimit)
+    fun `h2 reads events after a number up to a limit`() =
+        onH2(RepoEventStoreContract::readsOnlyEventsAfterTheGivenNumberUpToTheLimit)
 
     @Test
     fun `h2 remembers the kind of each event`() = onH2(RepoEventStoreContract::remembersTheKindOfEachEvent)
 
     @Test
-    fun `h2 reports the newest commit or sync revision`() = onH2(RepoEventStoreContract::reportsTheNewestCommitOrSyncRevisionOfARepository)
+    fun `h2 reports the newest commit or sync revision`() =
+        onH2(RepoEventStoreContract::reportsTheNewestCommitOrSyncRevisionOfARepository)
 
     @Test
     fun `h2 knows which repositories have events`() = onH2(RepoEventStoreContract::knowsWhichRepositoriesHaveEvents)
 
     @Test
-    fun `h2 never reuses a number after deleting old events`() = onH2(RepoEventStoreContract::deletingOldEventsNeverReusesANumber)
+    fun `h2 never reuses a number after deleting old events`() =
+        onH2(RepoEventStoreContract::deletingOldEventsNeverReusesANumber)
 
     @Test
-    fun `h2 keeps the latest number after deleting every event`() = onH2(RepoEventStoreContract::deletingEverythingKeepsTheLatestNumber)
+    fun `h2 keeps the latest number after deleting every event`() =
+        onH2(RepoEventStoreContract::deletingEverythingKeepsTheLatestNumber)
 
     @Test
     fun `h2 remembers a repository after all its events are deleted`() =
@@ -70,7 +75,8 @@ class PostgreSQLRepoEventStoreTest {
         onH2(RepoEventStoreContract::concurrentAppendsGetDistinctNumbersWithoutGaps)
 
     @Test
-    fun `postgres numbers events from one without gaps`() = onPostgres(RepoEventStoreContract::numbersEventsFromOneWithoutGaps)
+    fun `postgres numbers events from one without gaps`() =
+        onPostgres(RepoEventStoreContract::numbersEventsFromOneWithoutGaps)
 
     @Test
     fun `postgres stores the frame built for the assigned number`() =
@@ -88,7 +94,8 @@ class PostgreSQLRepoEventStoreTest {
         onPostgres(RepoEventStoreContract::reportsTheNewestCommitOrSyncRevisionOfARepository)
 
     @Test
-    fun `postgres knows which repositories have events`() = onPostgres(RepoEventStoreContract::knowsWhichRepositoriesHaveEvents)
+    fun `postgres knows which repositories have events`() =
+        onPostgres(RepoEventStoreContract::knowsWhichRepositoriesHaveEvents)
 
     @Test
     fun `postgres never reuses a number after deleting old events`() =

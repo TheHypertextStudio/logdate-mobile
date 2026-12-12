@@ -163,7 +163,13 @@ fun HandwritingEntryPrototype(
             allowBlockCreation = false,
             blockPresentations = mapOf(InkBlockId to inkPresentation),
         )
-    val focus = if (drawing) EditorFocus.Drawing(InkBlockId) else selected?.let { EditorFocus.Editing(it) } ?: EditorFocus.Entry
+    val focus =
+        if (drawing) {
+            EditorFocus.Drawing(InkBlockId)
+        } else {
+            selected?.let { EditorFocus.Editing(it) }
+                ?: EditorFocus.Entry
+        }
     SharedTransitionLayout(modifier) {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
             Box(

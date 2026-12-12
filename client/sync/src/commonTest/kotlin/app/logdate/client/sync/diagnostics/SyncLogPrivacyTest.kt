@@ -29,8 +29,11 @@ class SyncLogPrivacyTest {
             Napier.base(sink)
             try {
                 val api =
-                    fakeCloudApiClient { getContentChangesResponse = Result.failure(IllegalStateException("private-content-and-path")) }
-                testDefaultSyncManager(cloudContentDataSource = DefaultCloudContentDataSource(api)).downloadRemoteChanges()
+                    fakeCloudApiClient {
+                        getContentChangesResponse = Result.failure(IllegalStateException("private-content-and-path"))
+                    }
+                testDefaultSyncManager(cloudContentDataSource = DefaultCloudContentDataSource(api))
+                    .downloadRemoteChanges()
                 assertFalse(messages.joinToString().contains("private-"))
             } finally {
                 Napier.takeLogarithm(sink)

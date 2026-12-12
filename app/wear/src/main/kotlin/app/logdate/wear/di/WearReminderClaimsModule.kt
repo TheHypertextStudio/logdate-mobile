@@ -28,7 +28,9 @@ val wearReminderClaimsModule =
         single { DeviceReminderBudget(get()) }
         single {
             val messages = Wearable.getMessageClient(get<Context>())
-            WireReminderClaimPeer(PeerRole.WATCH) { node, path, request -> messages.sendRequest(node, path, request).await() }
+            WireReminderClaimPeer(PeerRole.WATCH) { node, path, request ->
+                messages.sendRequest(node, path, request).await()
+            }
         }
         single {
             val flags = get<FeatureFlagStore>()

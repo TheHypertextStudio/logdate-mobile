@@ -100,7 +100,10 @@ val MIGRATION_14_15 =
             )
 
             // Create index on uri to enforce uniqueness
-            connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_indexed_media_images_uri` ON `indexed_media_images` (`uri`)")
+            connection
+                .execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_indexed_media_images_uri` ON `indexed_media_images` (`uri`)",
+                )
 
             // Create new indexed_media_videos table with improved structure
             connection.execSQL(
@@ -123,7 +126,10 @@ val MIGRATION_14_15 =
             )
 
             // Create index on uri to enforce uniqueness
-            connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_indexed_media_videos_uri` ON `indexed_media_videos` (`uri`)")
+            connection
+                .execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_indexed_media_videos_uri` ON `indexed_media_videos` (`uri`)",
+                )
 
             // Migrate image data from the old structure to the new one
             connection.execSQL(

@@ -66,7 +66,8 @@ internal class FirehoseHarness(
 ) {
     val tokens = JwtTokenService("firehose-test-secret")
     val accounts = InMemoryAccountRepository()
-    val identityConfig = AtprotoIdentityConfig("logdate.app", "https://logdate.app", hostedAccountDidMethod = HostedAccountDidMethod.WEB)
+    val identityConfig =
+        AtprotoIdentityConfig("logdate.app", "https://logdate.app", hostedAccountDidMethod = HostedAccountDidMethod.WEB)
     private val signingKeys = SigningKeyService(InMemorySigningKeyRepository(), "firehose-test-kek")
     val identity = AtprotoIdentityService(accounts, signingKeys, identityConfig)
     val rawBlocks = InMemoryRepoBlockStore()
@@ -125,7 +126,10 @@ internal class FirehoseHarness(
             LogDatePdsBlobStore(
                 identityService = identity,
                 mediaBlobRepository =
-                    CompositeLogDateMediaBlobRepository(InMemoryLogDateMediaRepository(), InMemoryLogDateAtprotoBlobRepository()),
+                    CompositeLogDateMediaBlobRepository(
+                        InMemoryLogDateMediaRepository(),
+                        InMemoryLogDateAtprotoBlobRepository(),
+                    ),
                 blobStorage = blobStorage,
             ),
         )

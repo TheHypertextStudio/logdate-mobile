@@ -27,7 +27,8 @@ internal class PostgreSQLIdentityAdoptionCoverage(
     ): IdentityAdoptionCoverage? {
         check(RawJdbcTransactionContext.isActive())
         if (operation.phase !in setOf(IdentityAdoptionPhase.FENCED, IdentityAdoptionPhase.VERIFIED)) return null
-        val census = PostgreSQLIdentityAdoptionSourceCensus(source).readLocked(connection, operation, now) ?: return null
+        val census =
+            PostgreSQLIdentityAdoptionSourceCensus(source).readLocked(connection, operation, now) ?: return null
         check(census.fenced)
         return IdentityAdoptionCoverageScan(source, connection, operation, census, now).read()
     }

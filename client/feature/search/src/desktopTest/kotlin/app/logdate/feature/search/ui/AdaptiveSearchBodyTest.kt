@@ -59,7 +59,8 @@ class AdaptiveSearchBodyTest {
                     end = Instant.parse("2025-09-22T12:00:00Z"),
                     coverUri = null,
                 ),
-            postcard.key to SearchResultDetail.Postcard(coverUri = null, modifiedAt = Instant.parse("2025-11-21T12:00:00Z")),
+            postcard.key to
+                SearchResultDetail.Postcard(coverUri = null, modifiedAt = Instant.parse("2025-11-21T12:00:00Z")),
         )
 
     @Test
@@ -148,7 +149,11 @@ class AdaptiveSearchBodyTest {
                     latestEntries =
                         listOf(
                             SearchPreviewEntry(Uuid.random(), "Packed the kayak", Instant.parse("2025-07-19T15:00:00Z")),
-                            SearchPreviewEntry(Uuid.random(), "Drove back at dusk", Instant.parse("2025-07-18T15:00:00Z")),
+                            SearchPreviewEntry(
+                                Uuid.random(),
+                                "Drove back at dusk",
+                                Instant.parse("2025-07-18T15:00:00Z"),
+                            ),
                         ),
                 )
             setContent { LogDateTheme { Body(1180, 740, loadPreview = { if (it == journal.key) preview else null }) } }
@@ -164,7 +169,8 @@ class AdaptiveSearchBodyTest {
     fun `a preview that is already known shows without being loaded again`() =
         runComposeUiTest {
             val asked = mutableListOf<SearchResultKey>()
-            val known = SearchResultPreview.Journal("Summers on the water", Instant.parse("2025-07-01T12:00:00Z"), emptyList())
+            val known =
+                SearchResultPreview.Journal("Summers on the water", Instant.parse("2025-07-01T12:00:00Z"), emptyList())
             setContent {
                 LogDateTheme {
                     Body(1180, 740, loadPreview = {
@@ -289,7 +295,11 @@ class AdaptiveSearchBodyTest {
         runComposeUiTest {
             var narrowed: Uuid? = null
             val known = mapOf(place.key to SearchResultPreview.Place(activity, emptyList()))
-            setContent { LogDateTheme { Body(1180, 740, shown = withEntities, knownPreviews = known, onTogglePlace = { narrowed = it }) } }
+            setContent {
+                LogDateTheme {
+                    Body(1180, 740, shown = withEntities, knownPreviews = known, onTogglePlace = { narrowed = it })
+                }
+            }
 
             onAllNodesWithText("Boulder Beach")[0].performClick()
             onNodeWithTag(SEARCH_PREVIEW_NARROW_TAG).performClick()
@@ -302,7 +312,11 @@ class AdaptiveSearchBodyTest {
         runComposeUiTest {
             var opened: SearchResult? = null
             val known = mapOf(place.key to SearchResultPreview.Place(activity, listOf(recent)))
-            setContent { LogDateTheme { Body(1180, 740, shown = withEntities, knownPreviews = known, onOpenDay = { opened = it }) } }
+            setContent {
+                LogDateTheme {
+                    Body(1180, 740, shown = withEntities, knownPreviews = known, onOpenDay = { opened = it })
+                }
+            }
 
             onAllNodesWithText("Boulder Beach")[0].performClick()
             onNodeWithText("Packed the kayak").performClick()
@@ -316,7 +330,11 @@ class AdaptiveSearchBodyTest {
         runComposeUiTest {
             var narrowed: Uuid? = null
             val known = mapOf(person.key to SearchResultPreview.Person(activity, listOf(recent)))
-            setContent { LogDateTheme { Body(1180, 740, shown = withEntities, knownPreviews = known, onTogglePerson = { narrowed = it }) } }
+            setContent {
+                LogDateTheme {
+                    Body(1180, 740, shown = withEntities, knownPreviews = known, onTogglePerson = { narrowed = it })
+                }
+            }
 
             onAllNodesWithText("Sam Rivera")[0].performClick()
 
@@ -355,7 +373,10 @@ class AdaptiveSearchBodyTest {
             AdaptiveSearchBody(
                 results = shown,
                 details = details,
-                narrowing = SearchNarrowingOptions(places = listOf(NarrowingOption(Uuid.random(), "Lake Mead", 4, false))),
+                narrowing =
+                    SearchNarrowingOptions(
+                        places = listOf(NarrowingOption(Uuid.random(), "Lake Mead", 4, false)),
+                    ),
                 actions =
                     AdaptiveSearchActions(
                         onResultClick = onResultClick,

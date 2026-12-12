@@ -54,9 +54,17 @@ class XrpcPasswordRefusalTest {
         testApplication {
             val environment = configureApp()
 
-            val response = client.postJson("/xrpc/com.atproto.server.createAccount", """{"handle":"newcomer.logdate.app","password":"x"}""")
+            val response =
+                client
+                    .postJson(
+                        "/xrpc/com.atproto.server.createAccount",
+                        """{"handle":"newcomer.logdate.app","password":"x"}""",
+                    )
 
-            assertRefusal(response, "Accounts cannot be created with a password. Create your account in the LogDate app.")
+            assertRefusal(
+                response,
+                "Accounts cannot be created with a password. Create your account in the LogDate app.",
+            )
             assertEquals(null, environment.accountRepository.findByHandle("newcomer.logdate.app"))
             assertEquals(emptyList(), environment.accountRepository.getAllAccounts())
         }
@@ -86,7 +94,10 @@ class XrpcPasswordRefusalTest {
     @Test
     fun `both methods refuse before touching the session service, whatever the body holds`() =
         testApplication {
-            val failing = FailingSessionService("PSQLException: duplicate key value violates unique constraint \"accounts_handle_key\"")
+            val failing =
+                FailingSessionService(
+                    "PSQLException: duplicate key value violates unique constraint \"accounts_handle_key\"",
+                )
             configureApp { failing }
 
             listOf(
@@ -113,7 +124,8 @@ class XrpcPasswordRefusalTest {
             configureApp { null }
 
             listOf("createAccount", "createSession").forEach { method ->
-                val response = client.postJson("/xrpc/com.atproto.server.$method", """{"handle":"a.logdate.app","password":"x"}""")
+                val response =
+                    client.postJson("/xrpc/com.atproto.server.$method", """{"handle":"a.logdate.app","password":"x"}""")
 
                 assertEquals(HttpStatusCode.BadRequest, response.status, method)
                 assertEquals("InvalidRequest", errorOf(response.bodyAsText()), method)
@@ -132,9 +144,15 @@ class XrpcPasswordRefusalTest {
 
             val responses =
                 listOf(
-                    client.get("/xrpc/com.atproto.server.getSession") { header(HttpHeaders.Authorization, "Bearer token") },
-                    client.post("/xrpc/com.atproto.server.refreshSession") { header(HttpHeaders.Authorization, "Bearer token") },
-                    client.post("/xrpc/com.atproto.server.deleteSession") { header(HttpHeaders.Authorization, "Bearer token") },
+                    client.get("/xrpc/com.atproto.server.getSession") {
+                        header(HttpHeaders.Authorization, "Bearer token")
+                    },
+                    client.post("/xrpc/com.atproto.server.refreshSession") {
+                        header(HttpHeaders.Authorization, "Bearer token")
+                    },
+                    client.post("/xrpc/com.atproto.server.deleteSession") {
+                        header(HttpHeaders.Authorization, "Bearer token")
+                    },
                 )
 
             responses.forEach { response ->
@@ -154,7 +172,10 @@ class XrpcPasswordRefusalTest {
         testApplication {
             configureApp { FailingSessionService("InvalidToken") }
 
-            val response = client.post("/xrpc/com.atproto.server.refreshSession") { header(HttpHeaders.Authorization, "Bearer stale") }
+            val response =
+                client.post("/xrpc/com.atproto.server.refreshSession") {
+                    header(HttpHeaders.Authorization, "Bearer stale")
+                }
 
             assertEquals(HttpStatusCode.Unauthorized, response.status)
             assertEquals("InvalidToken", errorOf(response.bodyAsText()))

@@ -43,7 +43,10 @@ class JwtTokenServiceTest {
         assertEquals(original, replay.generateEnrollmentTokens("account", null, "request-one", issuedAt))
         assertEquals("account", replay.validateAccessToken(original.accessToken))
         assertEquals("account", replay.validateRefreshToken(original.refreshToken))
-        assertNotEquals(original.refreshToken, first.generateEnrollmentTokens("account", null, "request-two", issuedAt).refreshToken)
+        assertNotEquals(
+            original.refreshToken,
+            first.generateEnrollmentTokens("account", null, "request-two", issuedAt).refreshToken,
+        )
         assertNotEquals(original.refreshToken, first.generateRefreshToken("account"))
     }
 
@@ -167,8 +170,13 @@ class JwtTokenServiceTest {
                 "\"type\":\"access\",\"jti\":\"later-1\",\"x-later\":{\"nested\":true},\"cnf\":[1,2]}"
         val token = buildToken(hmacKey, "{\"alg\":\"HS256\",\"typ\":\"JWT\"}", payload)
 
-        assertEquals("acc-later", JwtTokenService(secret = hmacKey, issuer = issuer, audience = audience).validateAccessToken(token))
-        assertNull(JwtTokenService(secret = "another-secret", issuer = issuer, audience = audience).validateAccessToken(token))
+        assertEquals(
+            "acc-later",
+            JwtTokenService(secret = hmacKey, issuer = issuer, audience = audience).validateAccessToken(token),
+        )
+        assertNull(
+            JwtTokenService(secret = "another-secret", issuer = issuer, audience = audience).validateAccessToken(token),
+        )
     }
 
     @Test
@@ -197,7 +205,10 @@ class JwtTokenServiceTest {
             AccessTokenClaims.full("acc-phone", "did:plc:alice123"),
             service.decodeAccessToken(service.generateAccessToken("acc-phone", "did:plc:alice123")),
         )
-        assertEquals(AccessTokenClaims.full("acc-phone"), service.decodeRefreshToken(service.generateRefreshToken("acc-phone")))
+        assertEquals(
+            AccessTokenClaims.full("acc-phone"),
+            service.decodeRefreshToken(service.generateRefreshToken("acc-phone")),
+        )
     }
 
     @Test
@@ -307,7 +318,19 @@ class JwtTokenServiceTest {
             )
         payloadConstructor.isAccessible = true
         val payload =
-            payloadConstructor.newInstance("acc-1", issuer, audience, 1000L, 900L, "access", "did:plc:alice123", null, "session-1", "sync")
+            payloadConstructor
+                .newInstance(
+                    "acc-1",
+                    issuer,
+                    audience,
+                    1000L,
+                    900L,
+                    "access",
+                    "did:plc:alice123",
+                    null,
+                    "session-1",
+                    "sync",
+                )
         assertEquals(900L, payloadClass.getMethod("getIat").invoke(payload))
         assertEquals("did:plc:alice123", payloadClass.getMethod("getDid").invoke(payload))
         assertEquals("session-1", payloadClass.getMethod("getSid").invoke(payload))

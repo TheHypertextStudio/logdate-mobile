@@ -34,8 +34,18 @@ internal fun canEstablishNativePrivacyDefaults(
     !PostRestoreDetector(context).shouldValidatePrivacyMetadata() ||
         (
             !context.getDatabasePath("logdate").exists() &&
-                preferences.asMap().none { (key, value) -> key.name.contains("draft") && value.toString().isNotBlank() } &&
-                listOf("media", "user_media", "audio_notes", "camera-captures", "db_recovery", "identity_recovery", "datastore").none {
+                preferences.asMap().none { (key, value) ->
+                    key.name.contains("draft") && value.toString().isNotBlank()
+                } &&
+                listOf(
+                    "media",
+                    "user_media",
+                    "audio_notes",
+                    "camera-captures",
+                    "db_recovery",
+                    "identity_recovery",
+                    "datastore",
+                ).none {
                     File(context.filesDir, it).exists()
                 }
         )

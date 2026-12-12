@@ -55,7 +55,8 @@ interface KeyValueStorage {
         throw UnsupportedOperationException("Key enumeration is unavailable")
 
     /** Removes [keys] of any value type in one save, or throws and removes none. */
-    suspend fun removeAllOrThrow(keys: Set<String>): Unit = throw UnsupportedOperationException("Batch removal is unavailable")
+    suspend fun removeAllOrThrow(keys: Set<String>): Unit =
+        throw UnsupportedOperationException("Batch removal is unavailable")
 
     /** Read a safety decision without converting storage failure into a default. */
     suspend fun getBooleanOrThrow(

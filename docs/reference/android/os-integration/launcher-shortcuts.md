@@ -8,11 +8,11 @@ Direct Share, usage reporting, and pinning journals to the home screen ship.
 When someone long-presses an app icon, the launcher shows a short menu of **shortcuts**. Each one is
 a label, an icon, and an `Intent`. Android has three kinds:
 
-| Kind | Declared | Changes at runtime? | LogDate uses it for |
-| --- | --- | --- | --- |
-| Static | `res/xml/shortcuts.xml` | No | Starting an entry: New entry, Record voice, and Take photo |
-| Dynamic | `ShortcutManagerCompat` at runtime | Yes | Continue draft, Today, Last week, and one share target per journal |
-| Pinned | `requestPinShortcut`, after the person agrees | Owned by the person once placed | Journals on the home screen (planned) |
+| Kind    | Declared                                      | Changes at runtime?             | LogDate uses it for                                                |
+| ------- | --------------------------------------------- | ------------------------------- | ------------------------------------------------------------------ |
+| Static  | `res/xml/shortcuts.xml`                       | No                              | Starting an entry: New entry, Record voice, and Take photo         |
+| Dynamic | `ShortcutManagerCompat` at runtime            | Yes                             | Continue draft, Today, Last week, and one share target per journal |
+| Pinned  | `requestPinShortcut`, after the person agrees | Owned by the person once placed | Journals on the home screen (planned)                              |
 
 **Direct Share** reuses dynamic shortcuts. A shortcut marked long-lived, with the
 `android.shortcut.conversation` category and a matching `<share-target>` in `shortcuts.xml`, appears
@@ -33,8 +33,8 @@ how many exist.
 - **Home screen:** a journal's menu offers "Add to home screen", and Settings > Widgets adds widgets
   (see Pinning below).
 
-| Android 17 phone | Android 17 tablet |
-| --- | --- |
+| Android 17 phone                                                                                                                                                                                       | Android 17 tablet                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | ![The long-press menu with Write a new entry, Record a voice entry, Take photo, and Open today's timeline](../../../screenshots/android-os-integration/launcher-shortcuts/long-press--phone-api37.png) | ![The same menu on a tablet](../../../screenshots/android-os-integration/launcher-shortcuts/long-press--tablet-api37.png) |
 
 Every shortcut icon is an adaptive icon in the launcher icon's brown, with a monochrome layer for
@@ -119,8 +119,8 @@ A journal's menu offers **Add to home screen** wherever the launcher accepts pin
 launcher shows its own confirmation with the shortcut's icon and name; nothing is pinned until the
 person agrees.
 
-| The journal menu | The launcher's confirmation |
-| --- | --- |
+| The journal menu                                                                                                                          | The launcher's confirmation                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![A journal's menu with Add to home screen](../../../screenshots/android-os-integration/launcher-shortcuts/journal-menu--phone-api37.png) | ![The launcher asking to add Summer in Lisbon to the home screen](../../../screenshots/android-os-integration/launcher-shortcuts/pin-journal--phone-api37.png) |
 
 - `HomeScreenPins` (client/ui, `common/HomeScreenPins.kt`) is the platform-neutral interface,

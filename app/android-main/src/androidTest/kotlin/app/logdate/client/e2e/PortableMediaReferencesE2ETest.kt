@@ -110,7 +110,10 @@ class PortableMediaReferencesE2ETest {
     @Test
     fun exportOpensAReference() =
         runBlocking {
-            val source = assertNotNull(AndroidMediaSourceOpener(context).open("logdate-media://library/portable%20reference%20test.jpg"))
+            val source =
+                assertNotNull(
+                    AndroidMediaSourceOpener(context).open("logdate-media://library/portable%20reference%20test.jpg"),
+                )
 
             assertEquals(jpeg.size, source.buffer().use { it.readByteArray() }.size)
         }

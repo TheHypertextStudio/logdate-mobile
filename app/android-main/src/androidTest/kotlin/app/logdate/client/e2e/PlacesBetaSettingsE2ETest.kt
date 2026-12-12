@@ -145,8 +145,11 @@ class PlacesBetaSettingsE2ETest {
             // Span the next few minutes so a midnight boundary still includes the fixture.
             val end = Clock.System.now()
             val date = end.toLocalDateTime(TimeZone.currentSystemDefault()).date
-            val place = SemanticPlace(Uuid.random().toString(), "Beta continuity café", 36.167, -115.148, userConfirmed = true)
-            val memory = JournalNote.Text(creationTimestamp = end, lastUpdated = end, content = "A memory retained across beta choices")
+            val place =
+                SemanticPlace(Uuid.random().toString(), "Beta continuity café", 36.167, -115.148, userConfirmed = true)
+            val memory =
+                JournalNote
+                    .Text(creationTimestamp = end, lastUpdated = end, content = "A memory retained across beta choices")
             try {
                 flags.setEnabled(FeatureFlag.PLACES_BETA, false)
                 flags.setEnabled(FeatureFlag.HUMAN_LOCATION_HISTORY, false)
@@ -238,7 +241,9 @@ class PlacesBetaSettingsE2ETest {
                     records.putBatch(
                         owner,
                         origin,
-                        owned.map { it.copy(payload = null, deleted = true, dirty = true, deviceVersion = it.deviceVersion + 1) },
+                        owned.map {
+                            it.copy(payload = null, deleted = true, dirty = true, deviceVersion = it.deviceVersion + 1)
+                        },
                     )
                 } finally {
                     try {

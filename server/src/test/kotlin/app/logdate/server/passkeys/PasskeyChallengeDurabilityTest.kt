@@ -59,7 +59,12 @@ class PasskeyChallengeDurabilityTest {
                 val registered = server().verifyRegistration(owner, registration.challenge, registrationResponse())
                 assertTrue(registered.success, registered.error)
                 val authentication = server().generateAuthOptions()
-                val signedIn = server().verifyAuthentication(authentication.challenge, authenticationResponse(registered.credentialId!!))
+                val signedIn =
+                    server()
+                        .verifyAuthentication(
+                            authentication.challenge,
+                            authenticationResponse(registered.credentialId!!),
+                        )
                 assertTrue(signedIn.success, signedIn.error)
                 assertEquals(owner, signedIn.userId)
             }

@@ -85,7 +85,12 @@ class MediaCaptionBackupTest {
             journalRepository = FakeJournalRepository(),
             mediaCaptionDao = FakeMediaCaptionDao(),
             syncMetadataService = FakeSyncMetadataService(),
-            transcriptionRepository = OfflineFirstTranscriptionRepository(FakeTranscriptionDao(), audioDao, FakeTranscriptionManager(true)),
+            transcriptionRepository =
+                OfflineFirstTranscriptionRepository(
+                    FakeTranscriptionDao(),
+                    audioDao,
+                    FakeTranscriptionManager(true),
+                ),
         )
     }
 }

@@ -1,5 +1,9 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@file:Suppress("ktlint:standard:function-naming", "ktlint:standard:no-wildcard-imports", "ktlint:standard:max-line-length")
+@file:Suppress(
+    "ktlint:standard:function-naming",
+    "ktlint:standard:no-wildcard-imports",
+    "ktlint:standard:max-line-length",
+)
 
 package app.logdate.feature.onboarding.ui
 
@@ -179,7 +183,10 @@ private fun RecoveryPhrasePane(
             if (isHidden) {
                 FilledTonalButton(onClick = { onHiddenChange(false) }) {
                     Icon(Icons.Outlined.Visibility, contentDescription = null)
-                    Text(stringResource(Res.string.recovery_phrase_setup_show), modifier = Modifier.padding(start = 8.dp))
+                    Text(
+                        stringResource(Res.string.recovery_phrase_setup_show),
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -187,15 +194,24 @@ private fun RecoveryPhrasePane(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             onClick = {
-                                scope.launch { clipboard.setClipEntry(plainTextClipEntry(words.joinToString(" "), sensitive = true)) }
+                                scope.launch {
+                                    clipboard
+                                        .setClipEntry(plainTextClipEntry(words.joinToString(" "), sensitive = true))
+                                }
                             },
                         ) {
                             Icon(Icons.Outlined.ContentCopy, contentDescription = null)
-                            Text(stringResource(Res.string.recovery_phrase_setup_copy), modifier = Modifier.padding(start = 8.dp))
+                            Text(
+                                stringResource(Res.string.recovery_phrase_setup_copy),
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
                         }
                         OutlinedButton(onClick = { onHiddenChange(true) }) {
                             Icon(Icons.Outlined.VisibilityOff, contentDescription = null)
-                            Text(stringResource(Res.string.recovery_phrase_setup_hide), modifier = Modifier.padding(start = 8.dp))
+                            Text(
+                                stringResource(Res.string.recovery_phrase_setup_hide),
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
                         }
                     }
                 }

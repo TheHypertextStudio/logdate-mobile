@@ -35,9 +35,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       },
       {
@@ -71,9 +69,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       },
       {
@@ -112,9 +108,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       },
       {
@@ -153,9 +147,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       },
       {
@@ -195,9 +187,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         }
       },
       {
@@ -219,27 +209,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id",
-            "uid"
-          ]
+          "columnNames": ["id", "uid"]
         },
         "indices": [
           {
             "name": "index_journal_notes_id",
             "unique": false,
-            "columnNames": [
-              "id"
-            ],
+            "columnNames": ["id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_journal_notes_id` ON `${TABLE_NAME}` (`id`)"
           },
           {
             "name": "index_journal_notes_uid",
             "unique": false,
-            "columnNames": [
-              "uid"
-            ],
+            "columnNames": ["uid"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_journal_notes_uid` ON `${TABLE_NAME}` (`uid`)"
           }
@@ -300,11 +283,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "user_id",
-            "device_id",
-            "timestamp"
-          ]
+          "columnNames": ["user_id", "device_id", "timestamp"]
         }
       },
       {
@@ -356,9 +335,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "contentId"
-          ]
+          "columnNames": ["contentId"]
         }
       },
       {
@@ -416,9 +393,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       },
       {
@@ -452,9 +427,7 @@
         ],
         "primaryKey": {
           "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         }
       },
       {
@@ -476,27 +449,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "journal_id",
-            "content_id"
-          ]
+          "columnNames": ["journal_id", "content_id"]
         },
         "indices": [
           {
             "name": "index_journal_content_links_journal_id",
             "unique": false,
-            "columnNames": [
-              "journal_id"
-            ],
+            "columnNames": ["journal_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_journal_content_links_journal_id` ON `${TABLE_NAME}` (`journal_id`)"
           },
           {
             "name": "index_journal_content_links_content_id",
             "unique": false,
-            "columnNames": [
-              "content_id"
-            ],
+            "columnNames": ["content_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_journal_content_links_content_id` ON `${TABLE_NAME}` (`content_id`)"
           }
@@ -506,12 +472,8 @@
             "table": "journals",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "journal_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
+            "columns": ["journal_id"],
+            "referencedColumns": ["id"]
           }
         ]
       },
@@ -528,9 +490,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       }
     ],

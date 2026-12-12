@@ -111,7 +111,16 @@ internal fun WearMemoryPlayerContent(
 
                     else -> {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            PlayerBody(shown, memory, timeZone, onPlayPause, onSkipBack, onSkipForward, onChooseOutput, canChooseOutput)
+                            PlayerBody(
+                                shown,
+                                memory,
+                                timeZone,
+                                onPlayPause,
+                                onSkipBack,
+                                onSkipForward,
+                                onChooseOutput,
+                                canChooseOutput,
+                            )
                         }
                     }
                 }
@@ -273,7 +282,12 @@ private fun PlayerStatus(
             shown.playback is WearPlaybackUiState.Active -> {
                 val position = (memory.durationMs * shown.playback.progress).toLong()
                 Text(
-                    text = stringResource(R.string.wear_player_position, formatDuration(position), formatDuration(memory.durationMs)),
+                    text =
+                        stringResource(
+                            R.string.wear_player_position,
+                            formatDuration(position),
+                            formatDuration(memory.durationMs),
+                        ),
                     style = MaterialTheme.typography.numeralExtraSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

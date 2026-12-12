@@ -13,7 +13,8 @@ class HandwritingDraftDownloadSafetyTest {
     @Test
     fun richModalitiesWithoutOriginalBlocksAreQuarantinedWhileTextStillSyncs() =
         runTest {
-            val missing = listOf("HANDWRITING", "IMAGE", "VIDEO", "AUDIO", "CAMERA", "FUTURE").map { Uuid.random() to it }
+            val missing =
+                listOf("HANDWRITING", "IMAGE", "VIDEO", "AUDIO", "CAMERA", "FUTURE").map { Uuid.random() to it }
             val textId = Uuid.random()
             val api = FakeCloudApiClient()
 
@@ -36,8 +37,13 @@ class HandwritingDraftDownloadSafetyTest {
                         drafts = missing.map { (id, type) -> change(id, type) } + change(textId, "TEXT"),
                     ),
                 )
-            val changes = DefaultCloudDraftDataSource(api).getDraftChanges("token", Instant.fromEpochMilliseconds(0)).getOrThrow()
-            assertEquals(listOf(textId), changes.changes.map { it.id }, "Missing rich blocks must not become text or empty drafts")
+            val changes =
+                DefaultCloudDraftDataSource(api).getDraftChanges("token", Instant.fromEpochMilliseconds(0)).getOrThrow()
+            assertEquals(
+                listOf(textId),
+                changes.changes.map { it.id },
+                "Missing rich blocks must not become text or empty drafts",
+            )
             assertEquals(
                 missing.map { RemoteRecordFailure(it.first.toString(), 7, DiagnosticReason.UNSUPPORTED_FORMAT) },
                 changes.failures,

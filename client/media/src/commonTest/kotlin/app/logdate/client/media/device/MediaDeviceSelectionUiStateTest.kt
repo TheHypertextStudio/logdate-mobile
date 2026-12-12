@@ -21,7 +21,8 @@ class MediaDeviceSelectionUiStateTest {
                 devices =
                     listOf(
                         DefaultMediaDevices.systemOutput,
-                        DefaultMediaDevices.systemOutput.copy(id = "bluetooth", label = "Bluetooth headphones".toUiText()),
+                        DefaultMediaDevices.systemOutput
+                            .copy(id = "bluetooth", label = "Bluetooth headphones".toUiText()),
                     ),
                 selectedDeviceId = "bluetooth",
             )
@@ -59,7 +60,8 @@ class MediaDeviceSelectionUiStateTest {
 
     @Test
     fun `audio input resolver selects preferred microphone when it is available`() {
-        val builtIn = DefaultMediaDevices.systemMicrophone.copy(id = "built-in", label = "Built-in microphone".toUiText())
+        val builtIn =
+            DefaultMediaDevices.systemMicrophone.copy(id = "built-in", label = "Built-in microphone".toUiText())
         val usb =
             DefaultMediaDevices.systemMicrophone.copy(
                 id = "usb",
@@ -82,7 +84,8 @@ class MediaDeviceSelectionUiStateTest {
 
     @Test
     fun `audio input resolver falls back with copy when preferred microphone is unplugged`() {
-        val builtIn = DefaultMediaDevices.systemMicrophone.copy(id = "built-in", label = "Built-in microphone".toUiText())
+        val builtIn =
+            DefaultMediaDevices.systemMicrophone.copy(id = "built-in", label = "Built-in microphone".toUiText())
 
         val selection =
             MediaDeviceSelectionResolver.resolveAudioInput(
@@ -100,7 +103,8 @@ class MediaDeviceSelectionUiStateTest {
 
     @Test
     fun `audio input resolver restores preferred microphone when it is plugged back in`() {
-        val builtIn = DefaultMediaDevices.systemMicrophone.copy(id = "built-in", label = "Built-in microphone".toUiText())
+        val builtIn =
+            DefaultMediaDevices.systemMicrophone.copy(id = "built-in", label = "Built-in microphone".toUiText())
         val usb =
             DefaultMediaDevices.systemMicrophone.copy(
                 id = "usb",
@@ -268,7 +272,13 @@ class MediaDeviceSelectionUiStateTest {
             MediaDeviceSelectionResolver.resolveAudioOutput(
                 devices =
                     listOf(
-                        output("speaker", "Built-in speaker", groupId = "type-2", qualityRank = 0, category = MediaDeviceCategory.BUILT_IN),
+                        output(
+                            "speaker",
+                            "Built-in speaker",
+                            groupId = "type-2",
+                            qualityRank = 0,
+                            category = MediaDeviceCategory.BUILT_IN,
+                        ),
                         output("earbuds-a2dp", "Earbuds", groupId = "AA:BB", qualityRank = 2),
                         output("earbuds-le", "Earbuds", groupId = "AA:BB", qualityRank = 3),
                     ),
@@ -286,7 +296,13 @@ class MediaDeviceSelectionUiStateTest {
             MediaDeviceSelectionResolver.resolveAudioOutput(
                 devices =
                     listOf(
-                        output("speaker", "Built-in speaker", groupId = "type-2", qualityRank = 0, category = MediaDeviceCategory.BUILT_IN),
+                        output(
+                            "speaker",
+                            "Built-in speaker",
+                            groupId = "type-2",
+                            qualityRank = 0,
+                            category = MediaDeviceCategory.BUILT_IN,
+                        ),
                         output("earbuds-a2dp", "Earbuds", groupId = "AA:BB", qualityRank = 2),
                         output("earbuds-le", "Earbuds", groupId = "AA:BB", qualityRank = 3),
                     ),
@@ -303,11 +319,22 @@ class MediaDeviceSelectionUiStateTest {
             MediaDeviceSelectionResolver.resolveAudioInput(
                 devices =
                     listOf(
-                        output("bottom", builtIn, groupId = "built-in-microphone", qualityRank = 0, category = MediaDeviceCategory.BUILT_IN)
+                        output(
+                            "bottom",
+                            builtIn,
+                            groupId = "built-in-microphone",
+                            qualityRank = 0,
+                            category = MediaDeviceCategory.BUILT_IN,
+                        ).copy(kind = MediaDeviceKind.AUDIO_INPUT),
+                        output(
+                            "back",
+                            builtIn,
+                            groupId = "built-in-microphone",
+                            qualityRank = 0,
+                            category = MediaDeviceCategory.BUILT_IN,
+                        ).copy(kind = MediaDeviceKind.AUDIO_INPUT),
+                        output("usb", "USB microphone", groupId = "usb", qualityRank = 0)
                             .copy(kind = MediaDeviceKind.AUDIO_INPUT),
-                        output("back", builtIn, groupId = "built-in-microphone", qualityRank = 0, category = MediaDeviceCategory.BUILT_IN)
-                            .copy(kind = MediaDeviceKind.AUDIO_INPUT),
-                        output("usb", "USB microphone", groupId = "usb", qualityRank = 0).copy(kind = MediaDeviceKind.AUDIO_INPUT),
                     ),
                 preferredDeviceId = "back",
             )
@@ -323,7 +350,13 @@ class MediaDeviceSelectionUiStateTest {
             MediaDeviceSelectionResolver.resolveAudioOutput(
                 devices =
                     listOf(
-                        output("speaker", "Built-in speaker", groupId = "type-2", qualityRank = 0, category = MediaDeviceCategory.BUILT_IN),
+                        output(
+                            "speaker",
+                            "Built-in speaker",
+                            groupId = "type-2",
+                            qualityRank = 0,
+                            category = MediaDeviceCategory.BUILT_IN,
+                        ),
                         output("earbuds-le", "Earbuds", groupId = "AA:BB", qualityRank = 3),
                     ),
                 preferredDeviceId = null,

@@ -35,8 +35,14 @@ class NativeEntryDraftMediaQuarantineTest {
             val pending = original.pendingMedia.single()
             val expected =
                 original.copy(
-                    notes = listOf(image.copy(mediaRef = requireNotNull(quarantine(image.mediaRef))), original.notes.last()),
-                    editBase = original.editBase?.copy(original = image.copy(mediaRef = requireNotNull(quarantine(image.mediaRef)))),
+                    notes =
+                        listOf(
+                            image.copy(mediaRef = requireNotNull(quarantine(image.mediaRef))),
+                            original.notes.last(),
+                        ),
+                    editBase =
+                        original.editBase
+                            ?.copy(original = image.copy(mediaRef = requireNotNull(quarantine(image.mediaRef)))),
                     pendingMedia = listOf(pending.copy(filePath = quarantine(requireNotNull(pending.filePath)))),
                 )
             assertEquals(expected, updated)
@@ -70,7 +76,9 @@ class NativeEntryDraftMediaQuarantineTest {
                 },
                 "Quarantine must inspect the retained snapshot",
             )
-            val edited = original.copy(notes = listOf((original.notes.first() as JournalNote.Image).copy(caption = "Later caption")))
+            val edited =
+                original
+                    .copy(notes = listOf((original.notes.first() as JournalNote.Image).copy(caption = "Later caption")))
             repository.saveDraftSnapshot(edited)
             val acceptedEdit = repository.getDraft(original.id).first().getOrThrow()
             resume.complete(Unit)
@@ -90,14 +98,18 @@ class NativeEntryDraftMediaQuarantineTest {
             store.saveDraft(original)
             val repository = OfflineFirstEntryDraftRepository(store, backgroundScope)
             assertFailsWith<CancellationException> {
-                NativeEntryDraftMediaQuarantine(repository).run({ true }) { throw CancellationException("Synthetic interruption") }
+                NativeEntryDraftMediaQuarantine(repository).run({ true }) {
+                    throw CancellationException("Synthetic interruption")
+                }
             }
             assertEquals(original, store.getDraft(original.id))
             assertEquals(original, repository.getDraft(original.id).first().getOrThrow())
         }
 
     private fun quarantine(reference: String): String? =
-        reference.takeIf(UnavailableMediaReferences::requiresNativeQuarantine)?.let(UnavailableMediaReferences::nativeRestore)
+        reference
+            .takeIf(UnavailableMediaReferences::requiresNativeQuarantine)
+            ?.let(UnavailableMediaReferences::nativeRestore)
 
     private fun draft(): EntryDraft {
         val time = Instant.fromEpochMilliseconds(1234)

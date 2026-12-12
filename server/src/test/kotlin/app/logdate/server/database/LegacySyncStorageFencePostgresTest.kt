@@ -167,13 +167,35 @@ class LegacySyncStorageFencePostgresTest {
 
         fun mutate(mutation: Mutation) {
             when (mutation) {
-                Mutation.CONTENT_UPSERT -> repository.upsertContent(id, content.copy(content = "changed"))
-                Mutation.CONTENT_DELETE -> repository.deleteContent(id, content.id, 99)
-                Mutation.JOURNAL_UPSERT -> repository.upsertJournal(id, journal.copy(title = "Changed"))
-                Mutation.JOURNAL_DELETE -> repository.deleteJournal(id, journal.id, 99)
-                Mutation.ASSOCIATION_UPSERT -> repository.upsertAssociations(id, listOf(association.copy(createdAt = 99)))
-                Mutation.ASSOCIATION_DELETE -> repository.deleteAssociations(id, listOf(AssociationKey(journal.id, content.id)), 99)
-                Mutation.RETENTION -> repository.purgeTombstones(id, 99)
+                Mutation.CONTENT_UPSERT -> {
+                    repository.upsertContent(id, content.copy(content = "changed"))
+                }
+
+                Mutation.CONTENT_DELETE -> {
+                    repository.deleteContent(id, content.id, 99)
+                }
+
+                Mutation.JOURNAL_UPSERT -> {
+                    repository.upsertJournal(id, journal.copy(title = "Changed"))
+                }
+
+                Mutation.JOURNAL_DELETE -> {
+                    repository.deleteJournal(id, journal.id, 99)
+                }
+
+                Mutation.ASSOCIATION_UPSERT -> {
+                    repository
+                        .upsertAssociations(id, listOf(association.copy(createdAt = 99)))
+                }
+
+                Mutation.ASSOCIATION_DELETE -> {
+                    repository
+                        .deleteAssociations(id, listOf(AssociationKey(journal.id, content.id)), 99)
+                }
+
+                Mutation.RETENTION -> {
+                    repository.purgeTombstones(id, 99)
+                }
             }
         }
 

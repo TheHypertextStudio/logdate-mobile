@@ -52,7 +52,8 @@ internal class IdentityAdoptionCoverageMediaFixture(
                     },
                 ),
             )
-        val ticket = assertNotNull(auth.actions.issue(operation, IdentityAdoptionAction.BEGIN_BLOB, body, auth.clock.now()))
+        val ticket =
+            assertNotNull(auth.actions.issue(operation, IdentityAdoptionAction.BEGIN_BLOB, body, auth.clock.now()))
         val store = PostgreSQLIdentityAdoptionBlobs(auth.source)
         val signature = auth.actionSignature(ticket, operation)
         val admission = assertNotNull(store.admit(operation, ticket, signature, blob.cid, auth.clock.now()))

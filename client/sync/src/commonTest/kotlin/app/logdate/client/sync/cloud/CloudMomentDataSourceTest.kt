@@ -104,7 +104,10 @@ class CloudMomentDataSourceTest {
                             true,
                         )
                 }
-            val result = DefaultCloudMomentDataSource(api, codec).changes("token", Instant.fromEpochMilliseconds(2), 4).getOrThrow()
+            val result =
+                DefaultCloudMomentDataSource(api, codec)
+                    .changes("token", Instant.fromEpochMilliseconds(2), 4)
+                    .getOrThrow()
             assertEquals(listOf(mark.copy(syncVersion = 9)), result.changes)
             assertEquals(listOf(corruptId), result.deletions)
             assertEquals(mapOf(corruptId to 12L), result.deletionVersions)
@@ -144,7 +147,8 @@ class CloudMomentDataSourceTest {
             assertEquals("bad id", page.failures.single().entityId)
         }
 
-    private fun change(payload: String) = MomentChange(id.toString(), mark.capturedAt.toEpochMilliseconds(), 9999, device, payload, 1, 9)
+    private fun change(payload: String) =
+        MomentChange(id.toString(), mark.capturedAt.toEpochMilliseconds(), 9999, device, payload, 1, 9)
 
     private suspend fun codec(seed: String = "moments"): MarkedMomentPayloadCodec {
         val crypto = TestCryptoManager()

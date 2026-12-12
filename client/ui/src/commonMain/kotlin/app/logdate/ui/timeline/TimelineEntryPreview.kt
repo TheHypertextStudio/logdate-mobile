@@ -13,7 +13,8 @@ internal fun TimelineDayUiState.entryPreview(expanded: Boolean): TimelineDayUiSt
     }
     val canonicalNotes = notes.distinctBy(NoteUiState::noteId).sortedByDescending(NoteUiState::capturedAt)
     val noteIds = canonicalNotes.map(NoteUiState::noteId).toSet()
-    val pending = moments.filter { it.pendingMark != null && it.pendingMark.id !in noteIds }.distinctBy { it.pendingMark?.id }
+    val pending =
+        moments.filter { it.pendingMark != null && it.pendingMark.id !in noteIds }.distinctBy { it.pendingMark?.id }
     val selectedNotes = if (expanded) canonicalNotes else canonicalNotes.take(INITIAL_DAY_ENTRY_COUNT)
     val contexts = moments.flatMap { moment -> moment.entryIds().map { it to moment } }.toMap()
     val entries =
@@ -29,7 +30,14 @@ internal fun TimelineDayUiState.entryPreview(expanded: Boolean): TimelineDayUiSt
                     places = context?.places.orEmpty(),
                     audio =
                         entry.audio?.let { audio ->
-                            audio.copy(transcript = context?.audio?.takeIf { it.noteId == audio.noteId && it.uri == audio.uri }?.transcript)
+                            audio
+                                .copy(
+                                    transcript =
+                                        context
+                                            ?.audio
+                                            ?.takeIf { it.noteId == audio.noteId && it.uri == audio.uri }
+                                            ?.transcript,
+                                )
                         },
                 )
             }

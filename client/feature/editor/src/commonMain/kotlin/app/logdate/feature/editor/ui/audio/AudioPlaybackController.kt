@@ -49,7 +49,13 @@ internal class AudioPlaybackController(
         uri: String,
         metadata: AudioPlaybackMetadata?,
     ) {
-        if (state.value.isPlaying && state.value.currentUri == uri && ownsPlayback(uri)) pause(uri) else start(uri, metadata)
+        if (state.value.isPlaying && state.value.currentUri == uri &&
+            ownsPlayback(uri)
+        ) {
+            pause(uri)
+        } else {
+            start(uri, metadata)
+        }
     }
 
     fun start(
@@ -60,7 +66,9 @@ internal class AudioPlaybackController(
             Napier.d("AudioViewModel: Starting playback of $uri")
             try {
                 stopRecordingBeforePlayback()
-                state.update { it.copy(isPlaying = true, currentUri = uri, isRecording = false, isPaused = false, error = null) }
+                state.update {
+                    it.copy(isPlaying = true, currentUri = uri, isRecording = false, isPaused = false, error = null)
+                }
                 manager.startPlayback(
                     uri = uri,
                     metadata = metadata,

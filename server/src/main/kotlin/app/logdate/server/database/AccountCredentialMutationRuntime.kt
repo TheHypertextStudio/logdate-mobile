@@ -23,7 +23,8 @@ internal fun createAccountCredentialMutationRuntime(
     poolFactory: () -> HikariDataSource = { DatabaseConfig.createDataSource() as HikariDataSource },
 ): AccountCredentialMutationRuntime {
     if (!isDatabaseAvailable) return AccountCredentialMutationRuntime(InProcessAccountCredentialMutationLock())
-    val source = checkNotNull(sourceProvider()) { "Credential coordination requires the initialized application database" }
+    val source =
+        checkNotNull(sourceProvider()) { "Credential coordination requires the initialized application database" }
     val pool = poolFactory()
     require(pool !== source) { "Credential coordination needs a separate owned pool" }
     try {

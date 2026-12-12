@@ -87,7 +87,8 @@ open class FakeSyncMetadataService : SyncMetadataService {
         syncTimes.clear()
     }
 
-    fun snapshot(): Map<EntityType, List<PendingUpload>> = pendingUploads.mapValues { (_, uploads) -> uploads.values.toList() }
+    fun snapshot(): Map<EntityType, List<PendingUpload>> =
+        pendingUploads.mapValues { (_, uploads) -> uploads.values.toList() }
 
     fun restore(snapshot: Map<EntityType, List<PendingUpload>>) {
         pendingUploads.clear()

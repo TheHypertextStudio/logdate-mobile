@@ -82,7 +82,9 @@ internal fun ValidatedAudioContent(
         } else if (preview.loading) {
             Column(verticalArrangement = PresenceArrangement.spacedBy(8.dp)) {
                 Text(
-                    stringResource(if (retry > 0) Res.string.audio_preview_checking else Res.string.audio_preview_loading),
+                    stringResource(
+                        if (retry > 0) Res.string.audio_preview_checking else Res.string.audio_preview_loading,
+                    ),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Presence(visible = knownDurationMs > 0, axis = PresenceAxis.None) {
@@ -109,7 +111,11 @@ internal fun AudioUnavailableContent(
         }
         Text(stringResource(Res.string.audio_preview_unavailable_details), style = MaterialTheme.typography.bodyMedium)
         TextButton(onClick = onRetry, modifier = Modifier.testTag("audio_preview_retry")) {
-            Text(stringResource(if (playbackFailure) Res.string.audio_preview_retry_playback else Res.string.recording_recovery_retry))
+            Text(
+                stringResource(
+                    if (playbackFailure) Res.string.audio_preview_retry_playback else Res.string.recording_recovery_retry,
+                ),
+            )
         }
     }
 }

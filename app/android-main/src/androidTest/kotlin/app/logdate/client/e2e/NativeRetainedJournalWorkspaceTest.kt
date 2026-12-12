@@ -57,7 +57,10 @@ class NativeRetainedJournalWorkspaceTest {
                     parentFile?.mkdirs()
                     writeText("Original incomplete key bytes")
                 }
-            val dbFiles = listOf("logdate", "logdate-wal", "logdate-shm").associate { "database/$it" to File(database.parentFile, it) }
+            val dbFiles =
+                listOf("logdate", "logdate-wal", "logdate-shm").associate {
+                    "database/$it" to File(database.parentFile, it)
+                }
             val sources = dbFiles + ("keys/passphrase_backup.part" to portable)
             val hashes = sources.mapValues { checksum(it.value) }
             val retained = File(root, "retained")
@@ -108,12 +111,14 @@ class NativeRetainedJournalWorkspaceTest {
                     db.execSQL("INSERT INTO recovered_entries VALUES ('Recovered working journal')")
                 }
             assertEquals(session, store().resume())
-            CipherDatabase.openDatabase(database.absolutePath, workingKey, null, CipherDatabase.OPEN_READONLY, null, null).use { db ->
-                db.rawQuery("SELECT content FROM recovered_entries", emptyArray<String>()).use {
-                    assertTrue(it.moveToFirst())
-                    assertEquals("Recovered working journal", it.getString(0))
+            CipherDatabase
+                .openDatabase(database.absolutePath, workingKey, null, CipherDatabase.OPEN_READONLY, null, null)
+                .use { db ->
+                    db.rawQuery("SELECT content FROM recovered_entries", emptyArray<String>()).use {
+                        assertTrue(it.moveToFirst())
+                        assertEquals("Recovered working journal", it.getString(0))
+                    }
                 }
-            }
         } finally {
             root.deleteRecursively()
         }

@@ -33,7 +33,9 @@ class AuthRestoreCredentialJourneyE2ETest {
     /**
      * Signs up a new account via the passkey flow and returns a valid JWT access token.
      */
-    private suspend fun io.ktor.server.testing.ApplicationTestBuilder.createAccountAndGetToken(username: String): String {
+    private suspend fun io.ktor.server.testing.ApplicationTestBuilder.createAccountAndGetToken(
+        username: String,
+    ): String {
         val beginSignup =
             client.post("/api/v1/auth/signup/passkey/begin") {
                 contentType(ContentType.Application.Json)
@@ -437,6 +439,10 @@ class AuthRestoreCredentialJourneyE2ETest {
                         """.trimIndent(),
                     )
                 }
-            assertEquals(HttpStatusCode.OK, complete2.status, "fresh challenge must preserve recovery after response loss")
+            assertEquals(
+                HttpStatusCode.OK,
+                complete2.status,
+                "fresh challenge must preserve recovery after response loss",
+            )
         }
 }

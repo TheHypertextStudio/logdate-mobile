@@ -48,7 +48,8 @@ class InMemoryPendingEmailVerificationRepository : PendingEmailVerificationRepos
         return challenge
     }
 
-    override suspend fun consume(transactionId: Uuid): PendingEmailVerification? = synchronized(lock) { rows.remove(transactionId) }
+    override suspend fun consume(transactionId: Uuid): PendingEmailVerification? =
+        synchronized(lock) { rows.remove(transactionId) }
 
     override suspend fun deleteExpired(now: Instant): Int =
         synchronized(lock) {

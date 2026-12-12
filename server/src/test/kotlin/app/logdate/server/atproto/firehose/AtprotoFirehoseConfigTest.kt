@@ -26,10 +26,16 @@ class AtprotoFirehoseConfigTest {
     @Test
     fun `only the exact value true turns the stream on`() {
         listOf("true", "TRUE", " true ").forEach { value ->
-            assertTrue(AtprotoFirehoseConfig.fromEnvironment(environment("ATPROTO_FIREHOSE_ENABLED" to value)).enabled, value)
+            assertTrue(
+                AtprotoFirehoseConfig.fromEnvironment(environment("ATPROTO_FIREHOSE_ENABLED" to value)).enabled,
+                value,
+            )
         }
         listOf("", "false", "1", "yes", "enabled").forEach { value ->
-            assertFalse(AtprotoFirehoseConfig.fromEnvironment(environment("ATPROTO_FIREHOSE_ENABLED" to value)).enabled, value)
+            assertFalse(
+                AtprotoFirehoseConfig.fromEnvironment(environment("ATPROTO_FIREHOSE_ENABLED" to value)).enabled,
+                value,
+            )
         }
     }
 
@@ -55,7 +61,14 @@ class AtprotoFirehoseConfigTest {
 
     @Test
     fun `a relay host that is not a hostname stops the server at startup`() {
-        val invalid = listOf("https://relay.example.com", "relay.example.com/path", "relay", "relay.example.com:443", "-bad.example.com")
+        val invalid =
+            listOf(
+                "https://relay.example.com",
+                "relay.example.com/path",
+                "relay",
+                "relay.example.com:443",
+                "-bad.example.com",
+            )
         invalid.forEach { value ->
             assertFailsWith<IllegalArgumentException>(value) {
                 AtprotoFirehoseConfig.fromEnvironment(

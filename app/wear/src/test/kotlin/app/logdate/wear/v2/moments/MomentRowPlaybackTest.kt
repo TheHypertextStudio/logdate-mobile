@@ -29,7 +29,11 @@ class MomentRowPlaybackTest {
 
     @Test
     fun `the playing note shows pause and how far it is`() {
-        val row = rowPlayback(voice, PlaybackState.Active(voice.uid, positionMs = 21_000L, durationMs = 42_000L, isPaused = false)) {}
+        val row =
+            rowPlayback(
+                voice,
+                PlaybackState.Active(voice.uid, positionMs = 21_000L, durationMs = 42_000L, isPaused = false),
+            ) {}
 
         assertEquals(true, row?.isPlaying)
         assertEquals(0.5f, row?.fraction)
@@ -37,7 +41,11 @@ class MomentRowPlaybackTest {
 
     @Test
     fun `a paused note shows play and where it stopped`() {
-        val row = rowPlayback(voice, PlaybackState.Active(voice.uid, positionMs = 21_000L, durationMs = 42_000L, isPaused = true)) {}
+        val row =
+            rowPlayback(
+                voice,
+                PlaybackState.Active(voice.uid, positionMs = 21_000L, durationMs = 42_000L, isPaused = true),
+            ) {}
 
         assertEquals(false, row?.isPlaying)
         assertEquals(0.5f, row?.fraction)
@@ -45,7 +53,11 @@ class MomentRowPlaybackTest {
 
     @Test
     fun `another note playing leaves this row idle`() {
-        val row = rowPlayback(voice, PlaybackState.Active(voiceNote().uid, positionMs = 1_000L, durationMs = 5_000L, isPaused = false)) {}
+        val row =
+            rowPlayback(
+                voice,
+                PlaybackState.Active(voiceNote().uid, positionMs = 1_000L, durationMs = 5_000L, isPaused = false),
+            ) {}
 
         assertEquals(false, row?.isPlaying)
         assertNull(row?.fraction)

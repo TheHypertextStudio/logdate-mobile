@@ -22,7 +22,8 @@ internal class JournalLocalMutations(
     private val receipts: ArchiveRecoveryReceipts,
     private val mediaReclamation: MediaReclamationJournal = MediaReclamationJournal.None,
 ) {
-    suspend fun recoveryScope(): JournalMergeScope? = currentScope().takeIf { it.ownerId.isNotBlank() && it.serverOrigin.isNotBlank() }
+    suspend fun recoveryScope(): JournalMergeScope? =
+        currentScope().takeIf { it.ownerId.isNotBlank() && it.serverOrigin.isNotBlank() }
 
     private suspend fun <T> transaction(block: suspend () -> T): T =
         if (transactions ==
@@ -104,7 +105,8 @@ internal class JournalLocalMutations(
                         return@transaction finishRecovery(scope, recoveryId, journalId, false)
                     }
 
-                    resolve(replacement.id) != replacement.id || journalDao.getJournalById(replacement.id)?.toModel() != expected -> {
+                    resolve(replacement.id) != replacement.id ||
+                        journalDao.getJournalById(replacement.id)?.toModel() != expected -> {
                         return@transaction finishRecovery(scope, recoveryId, journalId, false)
                     }
 
@@ -126,7 +128,13 @@ internal class JournalLocalMutations(
                         ?.takeIf { it != replacement.coverImageUri }
                         ?.let { recordCoverCandidate(it) }
                 }
-                if (expected == null) journalDao.create(replacement.toEntity()) else journalDao.update(replacement.toEntity())
+                if (expected ==
+                    null
+                ) {
+                    journalDao.create(replacement.toEntity())
+                } else {
+                    journalDao.update(replacement.toEntity())
+                }
                 finishRecovery(scope, recoveryId, journalId, true)
             }
         if (saved) changed()

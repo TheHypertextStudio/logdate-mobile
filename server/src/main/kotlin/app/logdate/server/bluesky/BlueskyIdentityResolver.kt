@@ -51,7 +51,8 @@ internal class BlueskyIdentityResolver(
                         if (value.startsWith("did=")) AtprotoDid.parse(value.removePrefix("did=")).getOrNull() else null
                     }.distinct()
             require(identities.size <= 1)
-            identities.singleOrNull() ?: AtprotoDid.require(fetch("https://${handle.normalized}/.well-known/atproto-did", 8192).trim())
+            identities.singleOrNull()
+                ?: AtprotoDid.require(fetch("https://${handle.normalized}/.well-known/atproto-did", 8192).trim())
         }
 
     override suspend fun resolveDocument(did: AtprotoDid): Result<DidDocument> =

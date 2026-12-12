@@ -39,7 +39,8 @@ class PhoneStatePublisherTest {
     @Test
     fun `production phone advertises marked moment ingestion with operation receipts`() =
         runTest {
-            val publisher = PhoneStatePublisher(enabled, channel, capabilities, peerStates, features = phoneWatchFeatures)
+            val publisher =
+                PhoneStatePublisher(enabled, channel, capabilities, peerStates, features = phoneWatchFeatures)
             publisher.refresh()
             val features =
                 channel.published
@@ -245,7 +246,8 @@ class PhoneStatePublisherTest {
     fun `posted history republishes without advertising again`() =
         runTest {
             val history = MutableStateFlow<Long?>(null)
-            PhoneStatePublisher(enabled, channel, capabilities, peerStates, lastReminderAt = history).start(backgroundScope)
+            PhoneStatePublisher(enabled, channel, capabilities, peerStates, lastReminderAt = history)
+                .start(backgroundScope)
             runCurrent()
             history.value = 900
             runCurrent()
@@ -329,7 +331,8 @@ class PhoneStatePublisherTest {
         runTest {
             val history = MutableStateFlow<Long?>(null)
             capabilities.succeeds = false
-            PhoneStatePublisher(enabled, channel, capabilities, peerStates, lastReminderAt = history).start(backgroundScope)
+            PhoneStatePublisher(enabled, channel, capabilities, peerStates, lastReminderAt = history)
+                .start(backgroundScope)
             runCurrent()
             capabilities.succeeds = true
             history.value = 900
@@ -360,7 +363,8 @@ class PhoneStatePublisherTest {
         runTest {
             val walking = ActivitySnapshot(kind = "MOVING", startedAt = 500)
 
-            publisher.publish(v2Enabled = true, current = PhoneStateParts(activityAwareness = false, activity = walking))
+            publisher
+                .publish(v2Enabled = true, current = PhoneStateParts(activityAwareness = false, activity = walking))
             publisher.publish(v2Enabled = true, current = PhoneStateParts(activityAwareness = true, activity = walking))
 
             val (off, on) = channel.published.map { it.phone }
@@ -381,7 +385,12 @@ class PhoneStatePublisherTest {
                     StateDocument(
                         role = PeerRole.PHONE,
                         writtenAt = 1_000,
-                        phone = PhoneState(flags = mapOf(FLAG_KEY to false), zone = "Europe/Paris", features = setOf("prefs.v1")),
+                        phone =
+                            PhoneState(
+                                flags = mapOf(FLAG_KEY to false),
+                                zone = "Europe/Paris",
+                                features = setOf("prefs.v1"),
+                            ),
                     ),
                 ),
                 channel.published,
@@ -412,7 +421,8 @@ class PhoneStatePublisherTest {
     @Test
     fun `starting reads the state the watches already published`() =
         runTest {
-            val watch = StateDocument(role = PeerRole.WATCH, writtenAt = 1, watch = WatchState(features = setOf("receipts.v1")))
+            val watch =
+                StateDocument(role = PeerRole.WATCH, writtenAt = 1, watch = WatchState(features = setOf("receipts.v1")))
             channel.peers = listOf(PeerDocument("watch-node", Decoded.Supported(watch)))
 
             publisher.start(backgroundScope)
@@ -455,7 +465,10 @@ class PhoneStatePublisherTest {
 
             peerStates.accept(
                 "watch-node",
-                Decoded.Supported(StateDocument(role = PeerRole.WATCH, writtenAt = 950, watch = WatchState(), shared = shared)),
+                Decoded
+                    .Supported(
+                        StateDocument(role = PeerRole.WATCH, writtenAt = 950, watch = WatchState(), shared = shared),
+                    ),
                 PeerRole.WATCH,
             )
             runCurrent()

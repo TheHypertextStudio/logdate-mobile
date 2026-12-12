@@ -58,7 +58,8 @@ class SpaceUploadAdmissionPostgresTest {
     @Test fun anAdmissionCannotBeReusedByAnotherAccount() =
         withFixture {
             val (ticket, blob) = candidate()
-            val other = owner.copy(id = Uuid.random(), username = Uuid.random().toHexString(), did = "did:web:other.example")
+            val other =
+                owner.copy(id = Uuid.random(), username = Uuid.random().toHexString(), did = "did:web:other.example")
             assertTrue(accounts.create(other))
             assertFailsWith<IdentityWriteRefusedException> {
                 store.putAdmittedBlob(other.id.toJavaUUID(), space, blob, ticket.id)
@@ -71,7 +72,14 @@ class SpaceUploadAdmissionPostgresTest {
         withFixture {
             for (target in listOf(SpaceRef.personal("did:web:other.example").uri, "not-a-space", "$space/extra")) {
                 assertFailsWith<IdentityWriteRefusedException> {
-                    uploads.begin(IdentityWriteExpectation(owner.id, 0), null, "synthetic/$target", ObjectUploadKind.SPACE, target)
+                    uploads
+                        .begin(
+                            IdentityWriteExpectation(owner.id, 0),
+                            null,
+                            "synthetic/$target",
+                            ObjectUploadKind.SPACE,
+                            target,
+                        )
                 }
             }
         }
@@ -167,7 +175,11 @@ class SpaceUploadAdmissionPostgresTest {
                     ObjectUploadKind.SPACE,
                     space,
                 )
-            val writer = storage.openBlobWriter(LogDateBlobStreamRequest(id, request.namespace, request.blobId, request.contentType))
+            val writer =
+                storage
+                    .openBlobWriter(
+                        LogDateBlobStreamRequest(id, request.namespace, request.blobId, request.contentType),
+                    )
             SpaceObjectUploads(uploads).discard(ticket, writer, storage)
             assertEquals("RETIRED", phase(ticket))
         }
@@ -190,7 +202,11 @@ class SpaceUploadAdmissionPostgresTest {
                     ObjectUploadKind.SPACE,
                     space,
                 )
-            val delegate = storage.openBlobWriter(LogDateBlobStreamRequest(id, request.namespace, request.blobId, request.contentType))
+            val delegate =
+                storage
+                    .openBlobWriter(
+                        LogDateBlobStreamRequest(id, request.namespace, request.blobId, request.contentType),
+                    )
             var aborts = 0
             val writer =
                 object : LogDateBlobWriter by delegate {

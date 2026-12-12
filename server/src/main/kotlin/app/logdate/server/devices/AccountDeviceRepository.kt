@@ -21,7 +21,9 @@ class InMemoryAccountDeviceRepository : AccountDeviceRepository {
     private val devices = mutableMapOf<Pair<Uuid, Uuid>, RegisteredDevice>()
 
     override suspend fun list(accountId: Uuid): List<RegisteredDevice> =
-        synchronized(devices) { devices.filterKeys { it.first == accountId }.values.sortedByDescending { it.lastActive } }
+        synchronized(devices) {
+            devices.filterKeys { it.first == accountId }.values.sortedByDescending { it.lastActive }
+        }
 
     override suspend fun register(
         accountId: Uuid,

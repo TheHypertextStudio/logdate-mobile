@@ -11,7 +11,12 @@ object UnavailableMediaReferences {
     fun isUnavailable(reference: String): Boolean = reference.startsWith(PREFIX) || reference.startsWith(NATIVE_PREFIX)
 
     fun nativeRestore(reference: String): String =
-        if (isUnavailable(reference)) reference else NATIVE_PREFIX + Base64.UrlSafe.encode(reference.encodeToByteArray())
+        if (isUnavailable(reference)) {
+            reference
+        } else {
+            NATIVE_PREFIX +
+                Base64.UrlSafe.encode(reference.encodeToByteArray())
+        }
 
     fun nativeSource(reference: String): String? =
         reference.takeIf { it.startsWith(NATIVE_PREFIX) }?.removePrefix(NATIVE_PREFIX)?.let {

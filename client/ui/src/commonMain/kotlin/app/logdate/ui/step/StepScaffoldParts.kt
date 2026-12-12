@@ -128,7 +128,11 @@ private fun StepBody(
         val pictureBlock = if (picture.height > 0) picture.height + gap else 0
         layout(constraints.maxWidth, header.height + pictureBlock + detailsBlock) {
             header.placeRelative(0, 0)
-            if (picture.height > 0) picture.placeRelative((constraints.maxWidth - picture.width) / 2, header.height + gap)
+            if (picture.height >
+                0
+            ) {
+                picture.placeRelative((constraints.maxWidth - picture.width) / 2, header.height + gap)
+            }
             if (details.height > 0) details.placeRelative(0, header.height + pictureBlock + gap)
         }
     }
@@ -259,7 +263,14 @@ private fun StepHeader(slots: StepSlots) {
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().height(StepScaffoldDefaults.HeroSlotHeight),
-            contentAlignment = if (slots.headerAlignment == Alignment.CenterHorizontally) Alignment.BottomCenter else Alignment.BottomStart,
+            contentAlignment =
+                if (slots.headerAlignment ==
+                    Alignment.CenterHorizontally
+                ) {
+                    Alignment.BottomCenter
+                } else {
+                    Alignment.BottomStart
+                },
         ) {
             slots.hero?.invoke()
         }
@@ -382,7 +393,9 @@ private fun Modifier.fadingEdges(scrollState: ScrollState): Modifier =
             val length = FadingEdgeLength.toPx().coerceAtMost(size.height / 2)
             if (scrollState.canScrollBackward) {
                 drawRect(
-                    brush = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = length),
+                    brush =
+                        Brush
+                            .verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = length),
                     size = Size(size.width, length),
                     blendMode = BlendMode.DstIn,
                 )
@@ -390,7 +403,14 @@ private fun Modifier.fadingEdges(scrollState: ScrollState): Modifier =
             if (scrollState.canScrollForward) {
                 val top = size.height - length
                 drawRect(
-                    brush = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = top, endY = size.height),
+                    brush =
+                        Brush
+                            .verticalGradient(
+                                0f to Color.Black,
+                                1f to Color.Transparent,
+                                startY = top,
+                                endY = size.height,
+                            ),
                     topLeft = Offset(0f, top),
                     size = Size(size.width, length),
                     blendMode = BlendMode.DstIn,

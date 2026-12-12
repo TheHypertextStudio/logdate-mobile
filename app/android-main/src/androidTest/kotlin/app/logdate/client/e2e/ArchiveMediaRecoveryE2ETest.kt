@@ -142,7 +142,8 @@ class ArchiveMediaRecoveryE2ETest : ArchiveRecoveryCancellationFixture() {
         }
 
     private fun cleanupRejectedFixture() {
-        val id = Uuid.parse(requireNotNull(InstrumentationRegistry.getArguments().getString("rejectedFixtureId"))).toString()
+        val id =
+            Uuid.parse(requireNotNull(InstrumentationRegistry.getArguments().getString("rejectedFixtureId"))).toString()
         val recordFile = context.filesDir.resolve("archive_recovery/records/$id.json")
         if (!recordFile.exists()) return
         val record = JSONObject(recordFile.readText())
@@ -151,8 +152,15 @@ class ArchiveMediaRecoveryE2ETest : ArchiveRecoveryCancellationFixture() {
         val source = context.filesDir.resolve("archive_recovery/sources/$id${generation?.let { ".$it" }.orEmpty()}.zip")
         java.util.zip.ZipFile(source).use { zip ->
             val metadata =
-                JSONObject(zip.getInputStream(requireNotNull(zip.getEntry("metadata.json"))).bufferedReader().use { it.readText() })
-            require(metadata.getString("userId") == "synthetic-recovery" && metadata.optString("version", "2.0").startsWith("2."))
+                JSONObject(
+                    zip.getInputStream(requireNotNull(zip.getEntry("metadata.json"))).bufferedReader().use {
+                        it.readText()
+                    },
+                )
+            require(
+                metadata.getString("userId") == "synthetic-recovery" &&
+                    metadata.optString("version", "2.0").startsWith("2."),
+            )
             require(zip.getEntry("manifest.json") == null && zip.getEntry("notes.json") != null)
         }
         androidx.work.WorkManager
@@ -168,7 +176,9 @@ class ArchiveMediaRecoveryE2ETest : ArchiveRecoveryCancellationFixture() {
         assertFalse(fixture.exists(), "Use a new acceptance fixture, preserving existing emulator content")
         val state =
             JSONObject().apply {
-                listOf("note", "draft", "video", "text", "journal", "extraJournal").forEach { put(it, Uuid.random().toString()) }
+                listOf("note", "draft", "video", "text", "journal", "extraJournal").forEach {
+                    put(it, Uuid.random().toString())
+                }
             }
         val archive = archive(state, complete = recoverableSource)
         val bindings = RestoreWorkerTestBindings()
@@ -330,12 +340,17 @@ class ArchiveMediaRecoveryE2ETest : ArchiveRecoveryCancellationFixture() {
                 .uri
         val mediaObjectsBeforeReplay = mediaObjectPaths()
         val recordedMediaImported =
-            JSONObject(context.filesDir.resolve("archive_recovery/records/${state.getString("recoveryId")}.json").readText())
-                .getJSONObject("summary")
+            JSONObject(
+                context.filesDir.resolve("archive_recovery/records/${state.getString("recoveryId")}.json").readText(),
+            ).getJSONObject("summary")
                 .getInt("mediaImported")
         val completed = summary(worker(File(state.getString("originalSource")), state.getString("recoveryId")).doWork())
         assertEquals(0, completed.unavailableOriginals)
-        assertEquals(recordedMediaImported, completed.mediaImported, "replay must not change the cumulative imported-media count")
+        assertEquals(
+            recordedMediaImported,
+            completed.mediaImported,
+            "replay must not change the cumulative imported-media count",
+        )
         assertEquals(photoBeforeReplay, assertIs<JournalNote.Image>(notes.getNoteById(state.id("note"))).mediaRef)
         assertEquals(
             videoBeforeReplay,
@@ -345,8 +360,15 @@ class ArchiveMediaRecoveryE2ETest : ArchiveRecoveryCancellationFixture() {
                 .single()
                 .uri,
         )
-        assertEquals(mediaObjectsBeforeReplay, mediaObjectPaths(), "replay must not create additional stored media objects")
-        val record = JSONObject(context.filesDir.resolve("archive_recovery/records/${state.getString("recoveryId")}.json").readText())
+        assertEquals(
+            mediaObjectsBeforeReplay,
+            mediaObjectPaths(),
+            "replay must not create additional stored media objects",
+        )
+        val record =
+            JSONObject(
+                context.filesDir.resolve("archive_recovery/records/${state.getString("recoveryId")}.json").readText(),
+            )
         assertTrue(record.getBoolean("metadataApplied"))
         assertEquals(0, record.optJSONArray("pending")?.length() ?: 0)
     }
@@ -456,7 +478,14 @@ class ArchiveMediaRecoveryE2ETest : ArchiveRecoveryCancellationFixture() {
                 caption = "Archive video",
             )
         val text = SerializableTextBlock(state.id("text"), now, content = "Archive text")
-        val draft = ExportDraft(state.getString("draft"), content = "", createdAt = now, updatedAt = now, blocks = listOf(text, video))
+        val draft =
+            ExportDraft(
+                state.getString("draft"),
+                content = "",
+                createdAt = now,
+                updatedAt = now,
+                blocks = listOf(text, video),
+            )
         val manifest =
             ExportMediaManifest(
                 listOf(
@@ -483,13 +512,19 @@ class ArchiveMediaRecoveryE2ETest : ArchiveRecoveryCancellationFixture() {
         val files =
             mapOf(
                 "metadata.json" to json.encodeToString(metadata),
-                "journals.json" to json.encodeToString(mapOf("journals" to listOf(Journal(state.id("journal"), "Archive media recovery")))),
+                "journals.json" to
+                    json.encodeToString(
+                        mapOf("journals" to listOf(Journal(state.id("journal"), "Archive media recovery"))),
+                    ),
                 "notes.json" to json.encodeToString(mapOf("notes" to listOf(note))),
                 "drafts.json" to json.encodeToString(mapOf("drafts" to listOf(draft))),
                 "journal_notes.json" to
                     json.encodeToString(
                         mapOf(
-                            "journal_notes" to listOf(ExportJournalNoteRelation(state.getString("journal"), state.getString("note"), now)),
+                            "journal_notes" to
+                                listOf(
+                                    ExportJournalNoteRelation(state.getString("journal"), state.getString("note"), now),
+                                ),
                         ),
                     ),
                 "media_manifest.json" to json.encodeToString(manifest),

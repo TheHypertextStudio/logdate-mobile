@@ -58,7 +58,11 @@ import kotlin.uuid.Uuid
 private fun memoryUuid(suffix: Int): Uuid = Uuid.parse("00000000-0000-0000-0000-0000000008%02d".format(suffix))
 
 private val cafeMemory =
-    HistoryMemoryUi(memoryUuid(1), UiText.Raw("A quiet table, a good book, and nowhere to rush."), HistoryMemoryKind.Text)
+    HistoryMemoryUi(
+        memoryUuid(1),
+        UiText.Raw("A quiet table, a good book, and nowhere to rush."),
+        HistoryMemoryKind.Text,
+    )
 private val mothershipPlace = SemanticPlace("cafe", "Mothership Coffee", 36.1662, -115.1431, category = "COFFEE")
 private val bakeryCandidate = SemanticPlace("bakery", "Sunrise Bakery", 36.1665, -115.1428, category = "FOOD")
 private val sampleWeek =
@@ -155,19 +159,53 @@ internal val historyDay =
                     UiText.Raw("Arts District · 1 hr 17 min"),
                     listOf(
                         cafeMemory,
-                        HistoryMemoryUi(memoryUuid(2), UiText.Raw("Pour over"), HistoryMemoryKind.Image, thumbnailUri = "file:///p1.jpg"),
-                        HistoryMemoryUi(memoryUuid(3), UiText.Raw("Latte art"), HistoryMemoryKind.Image, thumbnailUri = "file:///p2.jpg"),
-                        HistoryMemoryUi(memoryUuid(4), UiText.Raw("Patio"), HistoryMemoryKind.Image, thumbnailUri = "file:///p3.jpg"),
-                        HistoryMemoryUi(memoryUuid(5), UiText.Raw("Beans"), HistoryMemoryKind.Image, thumbnailUri = "file:///p4.jpg"),
-                        HistoryMemoryUi(memoryUuid(6), UiText.Raw("Notebook"), HistoryMemoryKind.Image, thumbnailUri = "file:///p5.jpg"),
-                        HistoryMemoryUi(memoryUuid(7), UiText.Raw("Street view"), HistoryMemoryKind.Image, thumbnailUri = "file:///p6.jpg"),
+                        HistoryMemoryUi(
+                            memoryUuid(2),
+                            UiText.Raw("Pour over"),
+                            HistoryMemoryKind.Image,
+                            thumbnailUri = "file:///p1.jpg",
+                        ),
+                        HistoryMemoryUi(
+                            memoryUuid(3),
+                            UiText.Raw("Latte art"),
+                            HistoryMemoryKind.Image,
+                            thumbnailUri = "file:///p2.jpg",
+                        ),
+                        HistoryMemoryUi(
+                            memoryUuid(4),
+                            UiText.Raw("Patio"),
+                            HistoryMemoryKind.Image,
+                            thumbnailUri = "file:///p3.jpg",
+                        ),
+                        HistoryMemoryUi(
+                            memoryUuid(5),
+                            UiText.Raw("Beans"),
+                            HistoryMemoryKind.Image,
+                            thumbnailUri = "file:///p4.jpg",
+                        ),
+                        HistoryMemoryUi(
+                            memoryUuid(6),
+                            UiText.Raw("Notebook"),
+                            HistoryMemoryKind.Image,
+                            thumbnailUri = "file:///p5.jpg",
+                        ),
+                        HistoryMemoryUi(
+                            memoryUuid(7),
+                            UiText.Raw("Street view"),
+                            HistoryMemoryKind.Image,
+                            thumbnailUri = "file:///p6.jpg",
+                        ),
                     ),
                     placeId = "cafe",
                     placeCategory = "COFFEE",
                     placeConfirmed = false,
                     disambiguationCandidates =
                         listOf(
-                            PlaceCandidateChipUi(mothershipPlace, UiText.Raw("Confirm Mothership Coffee"), isConfirmation = true),
+                            PlaceCandidateChipUi(
+                                mothershipPlace,
+                                UiText.Raw("Confirm Mothership Coffee"),
+                                isConfirmation = true,
+                            ),
                             PlaceCandidateChipUi(bakeryCandidate, UiText.Raw("Or Sunrise Bakery?")),
                         ),
                 ),
@@ -247,7 +285,12 @@ internal val historyDay =
                     UiText.Raw("From 3:20 PM"),
                     memories =
                         listOf(
-                            HistoryMemoryUi(memoryUuid(11), UiText.Raw("The evening light"), HistoryMemoryKind.Video, UiText.Raw("0:18")),
+                            HistoryMemoryUi(
+                                memoryUuid(11),
+                                UiText.Raw("The evening light"),
+                                HistoryMemoryKind.Video,
+                                UiText.Raw("0:18"),
+                            ),
                         ),
                 ),
             ),
@@ -268,7 +311,13 @@ internal val historyDay =
                     category = "OUTDOORS",
                     visitCount = 1,
                 ),
-                HistoryPlaceUi("home", UiText.Raw("Home"), UiText.Raw("Last visited today"), category = "HOME", visitCount = 2),
+                HistoryPlaceUi(
+                    "home",
+                    UiText.Raw("Home"),
+                    UiText.Raw("Last visited today"),
+                    category = "HOME",
+                    visitCount = 2,
+                ),
             ),
     )
 
@@ -278,7 +327,12 @@ internal val historyDay =
 fun HumanLocationHistoryDayScreenshot() = HistoryScene(historyDay)
 
 @PreviewTest
-@Preview(name = "History Dark Mode", device = PHONE, showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "History Dark Mode",
+    device = PHONE,
+    showBackground = true,
+    uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES,
+)
 @Composable
 fun HumanLocationHistoryDarkScreenshot() = HistoryScene(historyDay, darkTheme = true)
 
@@ -303,7 +357,8 @@ fun HumanLocationHistoryPlacesScreenshot() =
 @Composable
 fun HumanLocationHistoryRecoveryScreenshot() =
     HistoryScene(
-        historyDay.copy(recoveryMessage = UiText.Raw("Location is paused. Your saved days and memories are still here.")),
+        historyDay
+            .copy(recoveryMessage = UiText.Raw("Location is paused. Your saved days and memories are still here.")),
     )
 
 @PreviewTest
@@ -321,7 +376,9 @@ private fun WithSamplePreviewImages(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val image =
         remember(context) {
-            BitmapFactory.decodeResource(context.resources, app.logdate.client.R.drawable.workspace_sample_photo).asImage()
+            BitmapFactory
+                .decodeResource(context.resources, app.logdate.client.R.drawable.workspace_sample_photo)
+                .asImage()
         }
     val handler = remember(image) { AsyncImagePreviewHandler { image } }
     CompositionLocalProvider(LocalAsyncImagePreviewHandler provides handler, content = content)
@@ -355,7 +412,8 @@ internal fun HistoryMapFixture(modifier: Modifier) {
     val time = Instant.parse("2026-09-29T10:00:00Z")
     val home = SemanticPlace("home", "Home", 36.1699, -115.1398, category = "HOME", userConfirmed = true)
     val cafe = SemanticPlace("cafe", "Mothership Coffee", 36.1662, -115.1431, category = "COFFEE", userConfirmed = true)
-    val library = SemanticPlace("library", "Las Vegas Library", 36.1624, -115.1452, category = "OUTDOORS", userConfirmed = true)
+    val library =
+        SemanticPlace("library", "Las Vegas Library", 36.1624, -115.1452, category = "OUTDOORS", userConfirmed = true)
     val park = SemanticPlace("park", "Near Baker Park", 36.1595, -115.1500)
     val visits =
         listOf(
@@ -402,17 +460,20 @@ internal fun HistoryMapFixture(modifier: Modifier) {
 @PreviewTest
 @Preview(name = "History Places Map", device = PHONE, showBackground = true)
 @Composable
-fun HumanLocationHistoryPlacesMapScreenshot() = HistoryScene(historyDay.copy(tab = HistoryTab.Places, placesMapVisible = true))
+fun HumanLocationHistoryPlacesMapScreenshot() =
+    HistoryScene(historyDay.copy(tab = HistoryTab.Places, placesMapVisible = true))
 
 @PreviewTest
 @Preview(name = "History Search Empty", device = PHONE, showBackground = true)
 @Composable
-fun HumanLocationHistoryNoSearchResultsScreenshot() = HistoryScene(historyDay.copy(tab = HistoryTab.Places, placesQuery = "park"))
+fun HumanLocationHistoryNoSearchResultsScreenshot() =
+    HistoryScene(historyDay.copy(tab = HistoryTab.Places, placesQuery = "park"))
 
 @PreviewTest
 @Preview(name = "History Places Empty", device = PHONE, showBackground = true)
 @Composable
-fun HumanLocationHistoryEmptyPlacesScreenshot() = HistoryScene(historyDay.copy(tab = HistoryTab.Places, places = emptyList()))
+fun HumanLocationHistoryEmptyPlacesScreenshot() =
+    HistoryScene(historyDay.copy(tab = HistoryTab.Places, places = emptyList()))
 
 @Composable
 private fun HistoryDetailScene(id: String) {

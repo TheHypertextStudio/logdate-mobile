@@ -10,42 +10,52 @@ This document is the centralized reference for server audit categories and keys.
 ## Categories
 
 ### `auth.signup.passkey.success`
+
 Emitted when passkey signup completes and account is created.
 
 Expected keys:
+
 - `accountId`
 - `ipHash`
 - `userAgentHash`
 
 ### `auth.signup.google.success`
+
 Emitted when Google signup completes successfully.
 
 Expected keys:
+
 - `accountId`
 - `ipHash`
 - `userAgentHash`
 
 ### `auth.signin.passkey.success`
+
 Emitted when passkey signin completes successfully.
 
 Expected keys:
+
 - `accountId`
 - `credentialIdHash`
 - `ipHash`
 - `userAgentHash`
 
 ### `auth.signin.google.success`
+
 Emitted when Google signin completes successfully.
 
 Expected keys:
+
 - `accountId`
 - `ipHash`
 - `userAgentHash`
 
 ### `auth.link.google.implicit`
+
 Emitted when Google identity is linked implicitly via verified-email match.
 
 Expected keys:
+
 - `accountId`
 - `providerSubjectHash`
 - `ipHash`

@@ -88,8 +88,14 @@ class WorkspacePlaybackBoundsTest {
     @Test fun aHingeOutsideThePerpendicularAxisDoesNotSplitPlayback() {
         val vertical = fold(FoldableHingeOrientation.Vertical, 490, 900, 510, 1000)
         val horizontal = fold(FoldableHingeOrientation.Horizontal, 1100, 390, 1200, 410)
-        assertEquals(PanelBounds(0.dp, 0.dp, 1000.dp, 800.dp), resolveWorkspacePlaybackBounds(1000.dp, 800.dp, vertical))
-        assertEquals(PanelBounds(0.dp, 0.dp, 1000.dp, 800.dp), resolveWorkspacePlaybackBounds(1000.dp, 800.dp, horizontal))
+        assertEquals(
+            PanelBounds(0.dp, 0.dp, 1000.dp, 800.dp),
+            resolveWorkspacePlaybackBounds(1000.dp, 800.dp, vertical),
+        )
+        assertEquals(
+            PanelBounds(0.dp, 0.dp, 1000.dp, 800.dp),
+            resolveWorkspacePlaybackBounds(1000.dp, 800.dp, horizontal),
+        )
     }
 
     @Test fun hingeClippedAtTheViewportEdgeKeepsTheRemainingRegion() {
@@ -99,7 +105,8 @@ class WorkspacePlaybackBoundsTest {
 
     @Test fun aNonSeparatingCreaseKeepsContinuousPlayback() {
         val fold = fold(FoldableHingeOrientation.Vertical, 590, 0, 610, 800)
-        val crease = fold.copy(hinge = fold.hinge!!.copy(isSeparating = false, occlusionType = FoldableOcclusionType.None))
+        val crease =
+            fold.copy(hinge = fold.hinge!!.copy(isSeparating = false, occlusionType = FoldableOcclusionType.None))
         assertEquals(PanelBounds(40.dp, 0.dp, 1200.dp, 800.dp), resolveWorkspacePlaybackBounds(1280.dp, 800.dp, crease))
     }
 

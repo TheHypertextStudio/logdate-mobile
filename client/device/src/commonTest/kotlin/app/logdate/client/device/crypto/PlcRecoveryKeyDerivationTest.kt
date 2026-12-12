@@ -16,7 +16,8 @@ import kotlin.test.assertNotEquals
  * all-zero salt and the info `logdate.atproto.plc.recovery.v1:0`, and P-256 point multiplication.
  */
 class PlcRecoveryKeyDerivationTest {
-    private val manager = DeterministicPlcRecoveryKeyManager(testPlatformCryptoManager(), platformPlcRecoveryKeySupport())
+    private val manager =
+        DeterministicPlcRecoveryKeyManager(testPlatformCryptoManager(), platformPlcRecoveryKeySupport())
 
     @Test
     fun `the phrase seed is the published bip39 vector`() {
@@ -35,7 +36,8 @@ class PlcRecoveryKeyDerivationTest {
             val journalKey = testPlatformCryptoManager().deriveMasterKey(PHRASE)
             val fromJournalKey =
                 platformPlcRecoveryKeySupport().didKey(
-                    testPlatformCryptoManager().hmacSha256(journalKey, "logdate.atproto.plc.recovery.v1:0".encodeToByteArray()),
+                    testPlatformCryptoManager()
+                        .hmacSha256(journalKey, "logdate.atproto.plc.recovery.v1:0".encodeToByteArray()),
                 )
 
             assertNotEquals(fromJournalKey, manager.deriveDidKey(PHRASE))
@@ -61,7 +63,8 @@ class PlcRecoveryKeyDerivationTest {
     ) : PlcRecoveryKeySupport {
         val used = mutableListOf<ByteArray>()
 
-        override fun isValidPrivateKey(privateKeyMaterial: ByteArray): Boolean = delegate.isValidPrivateKey(privateKeyMaterial)
+        override fun isValidPrivateKey(privateKeyMaterial: ByteArray): Boolean =
+            delegate.isValidPrivateKey(privateKeyMaterial)
 
         override fun didKey(privateKeyMaterial: ByteArray): String {
             used += privateKeyMaterial

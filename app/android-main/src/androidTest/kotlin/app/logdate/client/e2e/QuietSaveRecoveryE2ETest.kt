@@ -52,8 +52,22 @@ class QuietSaveRecoveryE2ETest {
                 val draft =
                     repository.createDraft(
                         Uuid.random(),
-                        listOf(JournalNote.Text(content = "Recording recovery acceptance", creationTimestamp = now, lastUpdated = now)),
-                        listOf(PendingMediaRecord(block, PendingMediaType.AUDIO, now, timeZoneId = TimeZone.currentSystemDefault().id)),
+                        listOf(
+                            JournalNote
+                                .Text(
+                                    content = "Recording recovery acceptance",
+                                    creationTimestamp = now,
+                                    lastUpdated = now,
+                                ),
+                        ),
+                        listOf(
+                            PendingMediaRecord(
+                                block,
+                                PendingMediaType.AUDIO,
+                                now,
+                                timeZoneId = TimeZone.currentSystemDefault().id,
+                            ),
+                        ),
                     )
                 assertTrue(recorder.startRecording(block))
                 delay(4_000)
@@ -87,7 +101,8 @@ class QuietSaveRecoveryE2ETest {
             try {
                 val koin = GlobalContext.get()
                 val repository = koin.get<EntryDraftRepository>()
-                val draft = Uuid.parse(File(context.getExternalFilesDir(null), "quiet-save-recovery-draft.txt").readText())
+                val draft =
+                    Uuid.parse(File(context.getExternalFilesDir(null), "quiet-save-recovery-draft.txt").readText())
                 val interrupted = repository.getDraft(draft).first().getOrThrow()
                 val pending = interrupted.pendingMedia.single()
                 val path = pending.filePath!!
@@ -95,9 +110,13 @@ class QuietSaveRecoveryE2ETest {
                 assertNotNull(duration)
                 assertTrue(duration!! >= 2_000)
                 assertTrue(File(path).length() > 0)
-                val saved = repository.completeRecording(pending.blockId, path, duration, pending.recordingOwnerId!!, false)
+                val saved =
+                    repository.completeRecording(pending.blockId, path, duration, pending.recordingOwnerId!!, false)
                 assertEquals(draft, saved)
-                assertEquals(draft, repository.completeRecording(pending.blockId, path, duration, pending.recordingOwnerId!!, false))
+                assertEquals(
+                    draft,
+                    repository.completeRecording(pending.blockId, path, duration, pending.recordingOwnerId!!, false),
+                )
                 val recovered = repository.getDraft(draft).first().getOrThrow()
                 assertEquals("Recording recovery acceptance", (recovered.notes.first() as JournalNote.Text).content)
                 assertEquals(1, recovered.notes.filterIsInstance<JournalNote.Audio>().size)

@@ -35,7 +35,9 @@ class WatchCatchUpWorker(
                 OneTimeWorkRequestBuilder<WatchCatchUpWorker>()
                     .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                     .build()
-            WorkManager.getInstance(context).enqueueUniqueWork("watch_presence_catch_up", ExistingWorkPolicy.KEEP, request)
+            WorkManager
+                .getInstance(context)
+                .enqueueUniqueWork("watch_presence_catch_up", ExistingWorkPolicy.KEEP, request)
         }
     }
 }

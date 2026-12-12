@@ -69,14 +69,18 @@ private fun EntryProviderScope<NavKey>.watchCompanionDetailEntries(
             viewModel = viewModel,
         )
     }
-    taggedEntry<WatchRemovalRoute>(metadata = settingsDetailMetadata(SettingsCategory.Watch, categories) + ViewModelsPerVisit) {
+    taggedEntry<WatchRemovalRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Watch, categories) + ViewModelsPerVisit,
+    ) {
         app.logdate.feature.core.settings.ui.watch.v2
             .WatchRemovalScreen(onBack)
     }
     taggedEntry<WatchTilesRoute>(metadata = settingsDetailMetadata(SettingsCategory.Watch, categories)) {
         WatchTilesScreen(onBack)
     }
-    taggedEntry<WatchCheckConnectionRoute>(metadata = settingsDetailMetadata(SettingsCategory.Watch, categories) + ViewModelsPerVisit) {
+    taggedEntry<WatchCheckConnectionRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Watch, categories) + ViewModelsPerVisit,
+    ) {
         WatchCheckConnectionScreen(onBack)
     }
     taggedEntry<WatchMicrophoneRoute>(metadata = settingsDetailMetadata(SettingsCategory.Watch, categories)) {

@@ -48,7 +48,10 @@ class LogDateAccountAuth(
                 AccessCheck.SessionRevoked -> {
                     call.respond(
                         HttpStatusCode.Unauthorized,
-                        PdsErrorResponse(DeviceLinkErrorCodes.DEVICE_SESSION_REVOKED, "This device was removed from the account"),
+                        PdsErrorResponse(
+                            DeviceLinkErrorCodes.DEVICE_SESSION_REVOKED,
+                            "This device was removed from the account",
+                        ),
                     )
                     return null
                 }
@@ -67,7 +70,11 @@ class LogDateAccountAuth(
                     }
             }
         if (account == null) {
-            call.respond(HttpStatusCode.Unauthorized, PdsErrorResponse("AuthRequired", "A LogDate access token is required"))
+            call
+                .respond(
+                    HttpStatusCode.Unauthorized,
+                    PdsErrorResponse("AuthRequired", "A LogDate access token is required"),
+                )
         }
         return account
     }

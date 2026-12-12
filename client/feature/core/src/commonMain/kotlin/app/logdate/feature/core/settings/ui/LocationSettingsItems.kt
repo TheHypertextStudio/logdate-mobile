@@ -96,7 +96,9 @@ internal fun LocationSettingAvailability(
         trailingContent = {
             ContentSwap(targetState = state == LocationSettingsState.Unavailable) { unavailable ->
                 if (unavailable) {
-                    TextButton(onClick = onReload, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_retry)) }
+                    TextButton(onClick = onReload, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(UiRes.string.common_retry))
+                    }
                 } else {
                     LocationSettingProgress()
                 }
@@ -171,7 +173,9 @@ private fun LocationFeedbackRow(
             color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Presence(visible = failed, axis = PresenceAxis.Horizontal) {
-            TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_retry)) }
+            TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(UiRes.string.common_retry))
+            }
         }
     }
 }

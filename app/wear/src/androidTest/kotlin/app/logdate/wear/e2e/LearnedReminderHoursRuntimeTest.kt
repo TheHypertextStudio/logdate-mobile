@@ -44,7 +44,8 @@ class LearnedReminderHoursRuntimeTest {
                     writtenAt = 1_000,
                     phone = PhoneState(reminderHours = ReminderHours(32_400, 7_200)),
                 )
-            val decoded = assertIs<Decoded.Supported<StateDocument>>(StateDocumentCodec.decode(StateDocumentCodec.encode(phone)))
+            val decoded =
+                assertIs<Decoded.Supported<StateDocument>>(StateDocumentCodec.decode(StateDocumentCodec.encode(phone)))
             assertTrue(WatchReminderHours(storage) { it == "phone" }.adopt("phone", decoded.value))
             val reopened = WatchReminderHours(storage) { it == "phone" }
             reopened.initialize()

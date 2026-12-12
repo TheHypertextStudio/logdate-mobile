@@ -46,9 +46,19 @@ class SearchDetailsDaoJvmTest {
             val db = openDatabase()
             val image = Uuid.random()
             val video = Uuid.random()
-            db.imageNoteDao().addNote(ImageNoteEntity(contentUri = "file:///a.jpg", uid = image, created = created, lastUpdated = created))
+            db
+                .imageNoteDao()
+                .addNote(
+                    ImageNoteEntity(contentUri = "file:///a.jpg", uid = image, created = created, lastUpdated = created),
+                )
             db.videoNoteDao().addNote(
-                VideoNoteEntity(contentUri = "file:///b.mp4", durationMs = 5_000, uid = video, created = created, lastUpdated = created),
+                VideoNoteEntity(
+                    contentUri = "file:///b.mp4",
+                    durationMs = 5_000,
+                    uid = video,
+                    created = created,
+                    lastUpdated = created,
+                ),
             )
             val dao = db.searchDetailsDao()
 
@@ -69,7 +79,11 @@ class SearchDetailsDaoJvmTest {
         runTest {
             val db = openDatabase()
             val image = Uuid.random()
-            db.imageNoteDao().addNote(ImageNoteEntity(contentUri = "file:///a.jpg", uid = image, created = created, lastUpdated = created))
+            db
+                .imageNoteDao()
+                .addNote(
+                    ImageNoteEntity(contentUri = "file:///a.jpg", uid = image, created = created, lastUpdated = created),
+                )
             db.imageNoteDao().removeNote(image)
 
             assertTrue(db.searchDetailsDao().imageDetails(listOf(image.toString())).isEmpty())
@@ -81,7 +95,13 @@ class SearchDetailsDaoJvmTest {
             val db = openDatabase()
             val audio = Uuid.random()
             db.audioNoteDao().addNote(
-                AudioNoteEntity(contentUri = "memo.m4a", durationMs = 48_000, uid = audio, created = created, lastUpdated = created),
+                AudioNoteEntity(
+                    contentUri = "memo.m4a",
+                    durationMs = 48_000,
+                    uid = audio,
+                    created = created,
+                    lastUpdated = created,
+                ),
             )
 
             val rows = db.searchDetailsDao().audioDetails(listOf(audio.toString()))
@@ -107,7 +127,10 @@ class SearchDetailsDaoJvmTest {
             db.journalContentDao().addContentToJournal(JournalContentEntityLink(journal.id, Uuid.random()))
             db.journalContentDao().addContentToJournal(JournalContentEntityLink(journal.id, Uuid.random()))
 
-            val rows = db.searchDetailsDao().journalDetails(listOf(journal.id.toString(), bare.id.toString())).associateBy { it.id }
+            val rows =
+                db.searchDetailsDao().journalDetails(listOf(journal.id.toString(), bare.id.toString())).associateBy {
+                    it.id
+                }
 
             assertEquals("file:///cover.jpg", rows.getValue(journal.id.toString()).coverUri)
             assertEquals(2, rows.getValue(journal.id.toString()).entryCount)
@@ -123,7 +146,14 @@ class SearchDetailsDaoJvmTest {
             val start = Instant.parse("2025-06-21T00:00:00Z")
             val end = Instant.parse("2025-09-22T00:00:00Z")
             db.rewindDao().insertRewind(
-                RewindEntity(uid = rewind, startDate = start, endDate = end, generationDate = end, label = "Summer", title = "Summer 2025"),
+                RewindEntity(
+                    uid = rewind,
+                    startDate = start,
+                    endDate = end,
+                    generationDate = end,
+                    label = "Summer",
+                    title = "Summer 2025",
+                ),
             )
             db.rewindDao().insertImageContent(
                 listOf(
@@ -188,11 +218,21 @@ class SearchDetailsDaoJvmTest {
                     documentJson = "{}",
                 )
             val without =
-                PostcardEntity(id = Uuid.random(), title = "Hello", createdAt = created, modifiedAt = created, documentJson = "{}")
+                PostcardEntity(
+                    id = Uuid.random(),
+                    title = "Hello",
+                    createdAt = created,
+                    modifiedAt = created,
+                    documentJson = "{}",
+                )
             db.postcardDao().insert(withPhoto)
             db.postcardDao().insert(without)
 
-            val rows = db.searchDetailsDao().postcardDetails(listOf(withPhoto.id.toString(), without.id.toString())).associateBy { it.id }
+            val rows =
+                db
+                    .searchDetailsDao()
+                    .postcardDetails(listOf(withPhoto.id.toString(), without.id.toString()))
+                    .associateBy { it.id }
 
             assertEquals("file:///front.jpg", rows.getValue(withPhoto.id.toString()).coverUri)
             assertEquals(null, rows.getValue(without.id.toString()).coverUri)
@@ -204,7 +244,14 @@ class SearchDetailsDaoJvmTest {
             val db = openDatabase()
             val place = Uuid.random()
             db.placeDao().insert(
-                PlaceEntity(id = place, name = "Lake Mead", latitude = 36.1, longitude = -114.7, created = created, lastUpdated = created),
+                PlaceEntity(
+                    id = place,
+                    name = "Lake Mead",
+                    latitude = 36.1,
+                    longitude = -114.7,
+                    created = created,
+                    lastUpdated = created,
+                ),
             )
 
             val row = db.searchDetailsDao().placeDetails(listOf(place.toString())).single()
@@ -220,7 +267,14 @@ class SearchDetailsDaoJvmTest {
             val lake = Uuid.random()
             val gone = Uuid.random()
             db.placeDao().insert(
-                PlaceEntity(id = lake, name = "Lake Mead", latitude = 36.1, longitude = -114.7, created = created, lastUpdated = created),
+                PlaceEntity(
+                    id = lake,
+                    name = "Lake Mead",
+                    latitude = 36.1,
+                    longitude = -114.7,
+                    created = created,
+                    lastUpdated = created,
+                ),
             )
             db.placeDao().insert(
                 PlaceEntity(
@@ -310,7 +364,14 @@ class SearchDetailsDaoJvmTest {
             db.textNoteDao().addNote(text)
             db.textNoteDao().addNote(textNote("at home", created, placeId = home))
             db.audioNoteDao().addNote(
-                AudioNoteEntity("a.m4a", 1_000, uid = audio, created = created.plus(1.days), lastUpdated = created, placeId = lake),
+                AudioNoteEntity(
+                    "a.m4a",
+                    1_000,
+                    uid = audio,
+                    created = created.plus(1.days),
+                    lastUpdated = created,
+                    placeId = lake,
+                ),
             )
             db.imageNoteDao().addNote(
                 ImageNoteEntity(
@@ -322,7 +383,14 @@ class SearchDetailsDaoJvmTest {
                 ),
             )
             db.videoNoteDao().addNote(
-                VideoNoteEntity("file:///b.mp4", 1_000, uid = video, created = created.plus(3.days), lastUpdated = created, placeId = lake),
+                VideoNoteEntity(
+                    "file:///b.mp4",
+                    1_000,
+                    uid = video,
+                    created = created.plus(3.days),
+                    lastUpdated = created,
+                    placeId = lake,
+                ),
             )
             val deleted = textNote("deleted", created.plus(4.days), placeId = lake)
             db.textNoteDao().addNote(deleted)
@@ -331,7 +399,9 @@ class SearchDetailsDaoJvmTest {
             val times = db.searchDetailsDao().placeEntryTimes(lake.toString())
 
             assertEquals(
-                listOf(created, created.plus(1.days), created.plus(2.days), created.plus(3.days)).map { it.toEpochMilliseconds() },
+                listOf(created, created.plus(1.days), created.plus(2.days), created.plus(3.days)).map {
+                    it.toEpochMilliseconds()
+                },
                 times.sorted(),
             )
         }
@@ -362,7 +432,12 @@ class SearchDetailsDaoJvmTest {
             val photo = Uuid.random()
             listOf(withSam, dismissed, withMaya).forEach { db.textNoteDao().addNote(it) }
             db.imageNoteDao().addNote(
-                ImageNoteEntity(contentUri = "file:///a.jpg", uid = photo, created = created.plus(3.days), lastUpdated = created),
+                ImageNoteEntity(
+                    contentUri = "file:///a.jpg",
+                    uid = photo,
+                    created = created.plus(3.days),
+                    lastUpdated = created,
+                ),
             )
             db.personLinkDao().insertAll(
                 listOf(
@@ -386,7 +461,14 @@ class SearchDetailsDaoJvmTest {
     ): Uuid {
         val id = Uuid.random()
         db.placeDao().insert(
-            PlaceEntity(id = id, name = name, latitude = 36.0, longitude = -114.7, created = created, lastUpdated = created),
+            PlaceEntity(
+                id = id,
+                name = name,
+                latitude = 36.0,
+                longitude = -114.7,
+                created = created,
+                lastUpdated = created,
+            ),
         )
         return id
     }
@@ -396,7 +478,9 @@ class SearchDetailsDaoJvmTest {
         name: String,
     ): Uuid {
         val id = Uuid.random()
-        db.personDao().insert(PersonEntity(id = id, name = name, origin = "MANUAL", created = created, lastUpdated = created))
+        db
+            .personDao()
+            .insert(PersonEntity(id = id, name = name, origin = "MANUAL", created = created, lastUpdated = created))
         return id
     }
 

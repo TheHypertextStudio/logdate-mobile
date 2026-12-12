@@ -94,7 +94,9 @@ internal class JournalSyncMutations(
                 .mapNotNull { AssociationPendingKey.fromPendingId(it.entityId) }
                 .filter { it.journalId == target }
                 .map { it.contentId }
-        return row.toOperation().contentIds + Json.decodeFromString<List<String>>(row.recoveryContentIds).map(Uuid::parse) + pending
+        return row.toOperation().contentIds +
+            Json.decodeFromString<List<String>>(row.recoveryContentIds).map(Uuid::parse) +
+            pending
     }
 
     suspend fun suppressSourceOutbox(

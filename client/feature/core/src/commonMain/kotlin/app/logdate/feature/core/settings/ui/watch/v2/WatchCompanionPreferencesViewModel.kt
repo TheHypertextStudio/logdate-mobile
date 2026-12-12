@@ -34,7 +34,9 @@ class WatchCompanionPreferencesViewModel(
             preferences.observe(SharedPreferenceKey.WindowRewind),
             preferences.observe(SharedPreferenceKey.CapturePlaces),
             preferences.observe(SharedPreferenceKey.MoodAfterRecording),
-            { days, onThisDay, rewind, places, mood -> WatchCompanionPreferences(days, onThisDay, rewind, places, mood) },
+            { days, onThisDay, rewind, places, mood ->
+                WatchCompanionPreferences(days, onThisDay, rewind, places, mood)
+            },
         ).let { base ->
             combine(base, preferences.observe(SharedPreferenceKey.AudioDownloadPolicy)) { state, policy ->
                 state.copy(audioDownloads = WatchAudioDownloadPolicy.fromStored(policy))

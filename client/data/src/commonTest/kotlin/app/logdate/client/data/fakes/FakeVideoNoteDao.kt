@@ -29,14 +29,16 @@ class FakeVideoNoteDao : VideoNoteDao {
 
     override suspend fun findNotesByIds(uids: List<Uuid>): List<VideoNoteEntity> = uids.mapNotNull { notes[it] }
 
-    override fun observeNoteById(uid: Uuid): Flow<VideoNoteEntity?> = notesFlow.map { notes -> notes.find { it.uid == uid } }
+    override fun observeNoteById(uid: Uuid): Flow<VideoNoteEntity?> =
+        notesFlow.map { notes -> notes.find { it.uid == uid } }
 
     override fun observeNotesByIds(uids: List<Uuid>): Flow<List<VideoNoteEntity>> =
         notesFlow.map { notes -> notes.filter { it.uid in uids }.sortedByDescending { it.created } }
 
     override fun getAllNotes(): Flow<List<VideoNoteEntity>> = notesFlow
 
-    override fun observeCreatedTimestamps(): Flow<List<Long>> = notesFlow.map { notes -> notes.map { it.created.toEpochMilliseconds() } }
+    override fun observeCreatedTimestamps(): Flow<List<Long>> =
+        notesFlow.map { notes -> notes.map { it.created.toEpochMilliseconds() } }
 
     override suspend fun getAll(): List<VideoNoteEntity> = notes.values.toList()
 
@@ -76,8 +78,9 @@ class FakeVideoNoteDao : VideoNoteDao {
 
     override suspend fun localFileContentUris(): List<NoteContentUri> =
         notes.values
-            .filter { it.contentUri.startsWith("file:") || it.contentUri.startsWith("/") || it.contentUri.getOrNull(1) == ':' }
-            .map { NoteContentUri(it.uid, it.contentUri) }
+            .filter {
+                it.contentUri.startsWith("file:") || it.contentUri.startsWith("/") || it.contentUri.getOrNull(1) == ':'
+            }.map { NoteContentUri(it.uid, it.contentUri) }
 
     override suspend fun findReferencedContentUris(contentUris: List<String>): List<String> {
         val candidates = contentUris.toSet()

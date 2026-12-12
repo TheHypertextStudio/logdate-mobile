@@ -200,7 +200,10 @@ class ArchiveIntegrityWorkerTest {
     ): RestoreWorker =
         TestListenableWorkerBuilder<RestoreWorker>(context)
             .setInputData(
-                workDataOf(RestoreWorker.SOURCE_URI_KEY to Uri.fromFile(archive).toString(), RestoreWorker.RECOVERY_ID_KEY to recoveryId),
+                workDataOf(
+                    RestoreWorker.SOURCE_URI_KEY to Uri.fromFile(archive).toString(),
+                    RestoreWorker.RECOVERY_ID_KEY to recoveryId,
+                ),
             ).build()
 
     private fun emptyResult() =
@@ -233,7 +236,11 @@ class ArchiveIntegrityWorkerTest {
                 contents =
                     listOf(
                         ArchiveContent(ArchiveRole.JOURNALS, ArchivePath.of("data/journals.json"), "application/json"),
-                        ArchiveContent(ArchiveRole.MEDIA_INVENTORY, ArchivePath.of("data/media.json"), "application/json"),
+                        ArchiveContent(
+                            ArchiveRole.MEDIA_INVENTORY,
+                            ArchivePath.of("data/media.json"),
+                            "application/json",
+                        ),
                         ArchiveContent(ArchiveRole.CHECKSUMS, ArchivePath.of("SHA256SUMS"), "text/plain"),
                     ),
             )
@@ -250,9 +257,11 @@ class ArchiveIntegrityWorkerTest {
             )
         val files =
             linkedMapOf(
-                "manifest.json" to ArchiveJson.document.encodeToString(ArchiveManifest.serializer(), manifest).encodeToByteArray(),
+                "manifest.json" to
+                    ArchiveJson.document.encodeToString(ArchiveManifest.serializer(), manifest).encodeToByteArray(),
                 "data/journals.json" to "{\"journals\":[]}".encodeToByteArray(),
-                "data/media.json" to ArchiveJson.document.encodeToString(ArchiveMediaFile.serializer(), inventory).encodeToByteArray(),
+                "data/media.json" to
+                    ArchiveJson.document.encodeToString(ArchiveMediaFile.serializer(), inventory).encodeToByteArray(),
                 MEDIA_PATH to expected,
             )
         files["SHA256SUMS"] =

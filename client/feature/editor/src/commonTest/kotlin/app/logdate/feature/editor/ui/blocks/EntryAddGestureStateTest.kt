@@ -29,7 +29,8 @@ class EntryAddGestureStateTest {
 
     @Test
     fun `reversing after the panel reaches its limit immediately reveals it again`() {
-        val gesture = EntryAddGestureState(expanded = true).dragBy(400f, maxDistance = 176f).dragBy(-100f, maxDistance = 176f)
+        val gesture =
+            EntryAddGestureState(expanded = true).dragBy(400f, maxDistance = 176f).dragBy(-100f, maxDistance = 176f)
         assertEquals(100f / 176f, gesture.progress(176f), 0.001f)
         assertTrue(gesture.release(112f).expanded)
     }

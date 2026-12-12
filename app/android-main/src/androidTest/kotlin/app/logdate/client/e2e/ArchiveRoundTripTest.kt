@@ -189,12 +189,17 @@ class ArchiveRoundTripTest {
                 locationHistoryRepository = InMemoryLocationHistoryRepository(),
                 userStateRepository = InMemoryUserStateRepository(),
                 appInfoProvider = FixedAppInfoProvider(),
-                mediaSourceOpener = MediaSourceOpener { reference -> sourceMedia[reference]?.let { Buffer().write(it) as Source } },
+                mediaSourceOpener =
+                    MediaSourceOpener { reference ->
+                        sourceMedia[reference]?.let { Buffer().write(it) as Source }
+                    },
             )
 
         val destSyncMeta = InMemorySyncMetadataService()
         val destDraftRepo =
-            InMemoryDraftRepository(DraftRecoveryScope(restoreWorkerTestScope.ownerId, restoreWorkerTestScope.serverOrigin))
+            InMemoryDraftRepository(
+                DraftRecoveryScope(restoreWorkerTestScope.ownerId, restoreWorkerTestScope.serverOrigin),
+            )
 
         destJournalRepo =
             OfflineFirstJournalRepository(
@@ -271,7 +276,9 @@ class ArchiveRoundTripTest {
             ZipFile(archiveFile).use { zip ->
                 val bundle =
                     RestoreArchiveReader.read(zip.entries().toList().map { it.name }) { name ->
-                        zip.getEntry(name)?.let { zip.getInputStream(it).bufferedReader().use { reader -> reader.readText() } }
+                        zip.getEntry(name)?.let {
+                            zip.getInputStream(it).bufferedReader().use { reader -> reader.readText() }
+                        }
                     }
                 val importer =
                     object : MediaImporter {
@@ -345,7 +352,8 @@ class ArchiveRoundTripTest {
 
     // The app does not hold ACCESS_WIFI_STATE, so WifiManager refuses to report Wi-Fi to this
     // process. The shell reads it without that permission.
-    private fun wifiEnabled(device: UiDevice): Boolean = device.executeShellCommand("cmd wifi status").contains("Wifi is enabled")
+    private fun wifiEnabled(device: UiDevice): Boolean =
+        device.executeShellCommand("cmd wifi status").contains("Wifi is enabled")
 
     private fun setNetworkEnabled(
         device: UiDevice,
@@ -401,7 +409,9 @@ class ArchiveRoundTripTest {
                     NoteCoordinates(36.1699, -115.1398, 610.25, 3.5f),
                     NotePlace(placeId, "Home", 36.17, -115.14),
                 )
-            val text = JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Measured here", location = location)
+            val text =
+                JournalNote
+                    .Text(creationTimestamp = at, lastUpdated = at, content = "Measured here", location = location)
             val audio =
                 JournalNote.Audio(
                     creationTimestamp = at,
@@ -446,12 +456,19 @@ class ArchiveRoundTripTest {
                 ZipFile(file).use { zip ->
                     val bundle =
                         RestoreArchiveReader.read(zip.entries().toList().map { it.name }) { name ->
-                            zip.getEntry(name)?.let { zip.getInputStream(it).bufferedReader().use { reader -> reader.readText() } }
+                            zip.getEntry(name)?.let {
+                                zip.getInputStream(it).bufferedReader().use { reader -> reader.readText() }
+                            }
                         }
                     val current = assertIs<RestoreArchiveBundle.V2>(bundle)
-                    val invalid = current.bundle.copy(notesJson = current.bundle.notesJson!!.replace(placeId.toString(), "not-a-uuid"))
+                    val invalid =
+                        current.bundle
+                            .copy(notesJson = current.bundle.notesJson!!.replace(placeId.toString(), "not-a-uuid"))
                     assertFailsWith<IllegalArgumentException> { restoreUseCase.restore(invalid) }
-                    assertNull(destJournalRepo.getJournalById(journal.id), "Invalid canonical data must not create the earlier journal")
+                    assertNull(
+                        destJournalRepo.getJournalById(journal.id),
+                        "Invalid canonical data must not create the earlier journal",
+                    )
                     assertNull(destNotesRepo.getNoteById(text.uid))
                     val result = restoreUseCase.restore(bundle)
                     assertEquals(ExportSchemaVersion.V2_1, result.metadata.version)
@@ -459,8 +476,14 @@ class ArchiveRoundTripTest {
                     assertEquals(2, result.unavailableMedia.size)
                 }
                 assertEquals(location, destNotesRepo.getNoteById(text.uid)?.location)
-                assertEquals(audio.transcription, assertIs<JournalNote.Audio>(destNotesRepo.getNoteById(audio.uid)).transcription)
-                assertEquals(video.durationMs, assertIs<JournalNote.Video>(destNotesRepo.getNoteById(video.uid)).durationMs)
+                assertEquals(
+                    audio.transcription,
+                    assertIs<JournalNote.Audio>(destNotesRepo.getNoteById(audio.uid)).transcription,
+                )
+                assertEquals(
+                    video.durationMs,
+                    assertIs<JournalNote.Video>(destNotesRepo.getNoteById(video.uid)).durationMs,
+                )
                 assertEquals(3, destContentRepo.observeContentForJournal(journal.id).first().size)
             } finally {
                 file.delete()
@@ -522,7 +545,8 @@ class ArchiveRoundTripTest {
             sourceNotesRepo.create(audioNote, journal2.id)
             sourceNotesRepo.create(videoNote, journal2.id)
             sourceNotesRepo.create(geoNote, journal1.id)
-            val imageBytes = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + "jpeg".encodeToByteArray()
+            val imageBytes =
+                byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + "jpeg".encodeToByteArray()
             val audioBytes = byteArrayOf(0, 0, 0, 0x18) + "ftypM4A ".encodeToByteArray() + ByteArray(12)
             val videoBytes = byteArrayOf(0, 0, 0, 0x18) + "ftypisom".encodeToByteArray() + ByteArray(12)
             sourceMedia[imageNote.mediaRef] = imageBytes
@@ -657,7 +681,10 @@ class ArchiveRoundTripTest {
                     } finally {
                         Napier.takeLogarithm(sink)
                     }
-                assertIs<ListenableWorker.Result.Success>(result, "RestoreWorker returned $result; it logged: $workerLog")
+                assertIs<ListenableWorker.Result.Success>(
+                    result,
+                    "RestoreWorker returned $result; it logged: $workerLog",
+                )
                 val restoredImage = assertIs<JournalNote.Image>(destNotesRepo.getNoteById(imageNote.uid))
                 val mediaUri = restoredImage.mediaRef
                 restoredMediaUri = mediaUri
@@ -891,7 +918,8 @@ class ArchiveRoundTripTest {
             operation: PendingOperation,
             scope: UploadScope,
         ) {
-            pending.getOrPut(entityType) { mutableMapOf() }[entityId] = PendingUpload(entityId, operation, scope = scope)
+            pending.getOrPut(entityType) { mutableMapOf() }[entityId] =
+                PendingUpload(entityId, operation, scope = scope)
             updateCount()
         }
 
@@ -908,7 +936,8 @@ class ArchiveRoundTripTest {
             entityId: String,
             entityType: EntityType,
         ) {
-            pending.getOrPut(entityType) { mutableMapOf() }[entityId] = PendingUpload(entityId, PendingOperation.UPDATE, 0)
+            pending.getOrPut(entityType) { mutableMapOf() }[entityId] =
+                PendingUpload(entityId, PendingOperation.UPDATE, 0)
             updateCount()
         }
 
@@ -993,17 +1022,22 @@ class ArchiveRoundTripTest {
             Result.success(profile.value.copy(birthday = birthday)).also { profile.value = it.getOrThrow() }
 
         override suspend fun updateProfilePhoto(profilePhotoUri: String?): Result<LogDateProfile> =
-            Result.success(profile.value.copy(profilePhotoUri = profilePhotoUri)).also { profile.value = it.getOrThrow() }
+            Result.success(profile.value.copy(profilePhotoUri = profilePhotoUri)).also {
+                profile.value = it.getOrThrow()
+            }
 
         override suspend fun updateBio(
             bio: String?,
             originalBio: String?,
         ): Result<LogDateProfile> =
-            Result.success(profile.value.copy(bio = bio, originalBio = originalBio)).also { profile.value = it.getOrThrow() }
+            Result.success(profile.value.copy(bio = bio, originalBio = originalBio)).also {
+                profile.value = it.getOrThrow()
+            }
 
         override suspend fun getCurrentProfile(): LogDateProfile = profile.value
 
-        override suspend fun clearProfile(): Result<Unit> = Result.success(Unit).also { profile.value = LogDateProfile() }
+        override suspend fun clearProfile(): Result<Unit> =
+            Result.success(Unit).also { profile.value = LogDateProfile() }
     }
 
     private class FixedDeviceIdProvider : DeviceIdProvider {

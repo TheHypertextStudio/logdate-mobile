@@ -45,11 +45,17 @@ class BlueskyApiClientTest {
                     assertTrue(requestBody.startsWith("{"))
                     val body =
                         when (request.url.encodedPath.substringAfter("/auth/bluesky/")) {
-                            "start" -> """{"attemptId":"${"a".repeat(
-                                43,
-                            )}","authorizationUrl":"https://provider.example/authorize?request_uri=opaque"}"""
-                            "exchange" -> """{"continuationToken":"proof-secret","nextStep":"create_account"}"""
-                            "registration/begin" ->
+                            "start" -> {
+                                """{"attemptId":"${"a".repeat(
+                                    43,
+                                )}","authorizationUrl":"https://provider.example/authorize?request_uri=opaque"}"""
+                            }
+
+                            "exchange" -> {
+                                """{"continuationToken":"proof-secret","nextStep":"create_account"}"""
+                            }
+
+                            "registration/begin" -> {
                                 """
 {
   "continuationToken":"register-secret",
@@ -65,7 +71,9 @@ class BlueskyApiClientTest {
   }
 }
                                 """.trimIndent()
-                            "authentication/begin" ->
+                            }
+
+                            "authentication/begin" -> {
                                 """
                                 {
                                   "continuationToken":"authenticate-secret",
@@ -75,7 +83,11 @@ class BlueskyApiClientTest {
                                   }
                                 }
                                 """.trimIndent()
-                            else -> SESSION
+                            }
+
+                            else -> {
+                                SESSION
+                            }
                         }
                     respond(body, HttpStatusCode.OK, JSON)
                 }
@@ -95,17 +107,28 @@ class BlueskyApiClientTest {
                         ).getOrThrow()
                         .continuationToken,
                 )
-                val registration = PasskeyRegistrationResponse("id", "id", AuthenticatorAttestationResponse("client", "attestation"))
-                val created = api.completeRegistration(BlueskyRegistrationCompleteRequest("register-secret", registration)).getOrThrow()
+                val registration =
+                    PasskeyRegistrationResponse("id", "id", AuthenticatorAttestationResponse("client", "attestation"))
+                val created =
+                    api
+                        .completeRegistration(BlueskyRegistrationCompleteRequest("register-secret", registration))
+                        .getOrThrow()
                 assertEquals(AccountIdentityKind.EXTERNAL, created.account.identityKind)
                 assertEquals(AccountStorageMode.PERSONAL_SPACE_V1, created.account.storageMode)
                 assertEquals(OWNER, created.account.id.toString())
                 assertEquals(
                     "authenticate-secret",
-                    api.beginAuthentication(BlueskyAuthenticationBeginRequest("proof-secret")).getOrThrow().continuationToken,
+                    api
+                        .beginAuthentication(BlueskyAuthenticationBeginRequest("proof-secret"))
+                        .getOrThrow()
+                        .continuationToken,
                 )
                 val assertion =
-                    PasskeyAuthenticationResponse("id", "id", AuthenticatorAssertionResponse("client", "auth", "signature", null))
+                    PasskeyAuthenticationResponse(
+                        "id",
+                        "id",
+                        AuthenticatorAssertionResponse("client", "auth", "signature", null),
+                    )
                 assertEquals(
                     "access-secret",
                     api
@@ -144,7 +167,11 @@ class BlueskyApiClientTest {
                         if (request.url.host ==
                             "cloud.logdate.app"
                         ) {
-                            respond("", HttpStatusCode.TemporaryRedirect, headersOf(HttpHeaders.Location, "https://evil.example/collect"))
+                            respond(
+                                "",
+                                HttpStatusCode.TemporaryRedirect,
+                                headersOf(HttpHeaders.Location, "https://evil.example/collect"),
+                            )
                         } else {
                             respond("okay")
                         }
@@ -234,11 +261,19 @@ class BlueskyApiClientTest {
             )) {
                 val parent =
                     HttpClient(
-                        MockEngine { respond("""{"attemptId":"$attempt","authorizationUrl":"$address"}""", HttpStatusCode.OK, JSON) },
+                        MockEngine {
+                            respond(
+                                """{"attemptId":"$attempt","authorizationUrl":"$address"}""",
+                                HttpStatusCode.OK,
+                                JSON,
+                            )
+                        },
                     )
                 val api = BlueskyApiClient(parent, "https://cloud.logdate.app")
                 val failure =
-                    assertIs<BlueskyApiException>(api.start(BlueskyStartRequest("alice.example", "a".repeat(43))).exceptionOrNull())
+                    assertIs<BlueskyApiException>(
+                        api.start(BlueskyStartRequest("alice.example", "a".repeat(43))).exceptionOrNull(),
+                    )
                 assertEquals(BlueskyApiFailure.INVALID_RESPONSE, failure.kind)
                 api.close()
                 parent.close()
@@ -248,7 +283,8 @@ class BlueskyApiClientTest {
     @Test
     fun `malformed oversized and nonexternal session responses cannot create a local account`() =
         runTest {
-            val registration = PasskeyRegistrationResponse("id", "id", AuthenticatorAttestationResponse("client", "attestation"))
+            val registration =
+                PasskeyRegistrationResponse("id", "id", AuthenticatorAttestationResponse("client", "attestation"))
             for (body in listOf(
                 "not JSON private-marker",
                 "x".repeat(1024 * 1024 + 1),
@@ -263,7 +299,9 @@ class BlueskyApiClientTest {
                 val api = BlueskyApiClient(parent, "https://cloud.logdate.app")
                 val failure =
                     assertIs<BlueskyApiException>(
-                        api.completeRegistration(BlueskyRegistrationCompleteRequest("secret", registration)).exceptionOrNull(),
+                        api
+                            .completeRegistration(BlueskyRegistrationCompleteRequest("secret", registration))
+                            .exceptionOrNull(),
                     )
                 assertEquals(BlueskyApiFailure.INVALID_RESPONSE, failure.kind)
                 assertFalse(failure.toString().contains("private-marker"))

@@ -61,7 +61,11 @@ class CloudTranscriptionApiClientTest {
                                         }
                                         """.trimIndent(),
                                     status = HttpStatusCode.Created,
-                                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                                    headers =
+                                        headersOf(
+                                            HttpHeaders.ContentType,
+                                            ContentType.Application.Json.toString(),
+                                        ),
                                 )
                             },
                         ),
@@ -101,7 +105,11 @@ class CloudTranscriptionApiClientTest {
                                 respond(
                                     content = """{"error":"cloud transcription requires an active LogDate Cloud subscription"}""",
                                     status = HttpStatusCode.PaymentRequired,
-                                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                                    headers =
+                                        headersOf(
+                                            HttpHeaders.ContentType,
+                                            ContentType.Application.Json.toString(),
+                                        ),
                                 )
                             },
                         ),

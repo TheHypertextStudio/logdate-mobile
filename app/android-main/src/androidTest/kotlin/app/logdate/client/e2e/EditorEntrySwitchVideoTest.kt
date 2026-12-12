@@ -58,7 +58,11 @@ class EditorEntrySwitchVideoTest {
         val previousBack = device.executeShellCommand("settings get global enable_back_animation").trim()
         val motionKeys = listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")
         val previousMotion = motionKeys.associateWith { device.executeShellCommand("settings get global $it").trim() }
-        val output = File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")), "editor-entry-switch")
+        val output =
+            File(
+                checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")),
+                "editor-entry-switch",
+            )
         output.mkdirs()
         val token = Uuid.random().toString()
         val remoteVideo = "/sdcard/logdate-entry-switch-$token.mp4"
@@ -79,7 +83,9 @@ class EditorEntrySwitchVideoTest {
             val intent = Intent(context, MainActivity::class.java).putExtra(DEBUG_SKIP_ONBOARDING_EXTRA, true)
             ActivityScenario.launch<MainActivity>(intent).use { scenario ->
                 scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
-                val create = hasText("Create Entry") or hasContentDescription("Create new entry") or hasContentDescription("Add a memory")
+                val create =
+                    hasText("Create Entry") or hasContentDescription("Create new entry") or
+                        hasContentDescription("Add a memory")
                 compose.waitUntil(25_000) { compose.onAllNodes(create).fetchSemanticsNodes().isNotEmpty() }
                 device.waitForIdle(2_000)
                 val executor = Executors.newSingleThreadExecutor()
@@ -89,11 +95,14 @@ class EditorEntrySwitchVideoTest {
                         "exec screenrecord --size 720x1600 --bit-rate 4000000 --time-limit 30 $remoteVideo\n",
                 )
                 val command = "sh ${script.absolutePath}"
-                val stream = ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
+                val stream =
+                    ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
                 val reader =
                     executor.submit {
                         stream.use { input ->
-                            File(output, "screenrecord.log").outputStream().use { outputStream -> input.copyTo(outputStream) }
+                            File(output, "screenrecord.log").outputStream().use { outputStream ->
+                                input.copyTo(outputStream)
+                            }
                         }
                     }
                 var pid: Int? = null
@@ -105,14 +114,20 @@ class EditorEntrySwitchVideoTest {
                     }
                     SystemClock.sleep(2_000)
                     tap(device, compose.onAllNodes(create).onFirst())
-                    compose.waitUntil(15_000) { compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty() }
+                    compose.waitUntil(15_000) {
+                        compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty()
+                    }
                     compose.onNodeWithTag("entry_capture_tools").assertIsDisplayed()
                     SystemClock.sleep(1_500)
                     tap(device, compose.onNodeWithContentDescription("Handwrite"))
-                    compose.waitUntil(10_000) { compose.onAllNodesWithTag("handwriting_focus_surface").fetchSemanticsNodes().isNotEmpty() }
+                    compose.waitUntil(10_000) {
+                        compose.onAllNodesWithTag("handwriting_focus_surface").fetchSemanticsNodes().isNotEmpty()
+                    }
                     SystemClock.sleep(2_000)
                     tap(device, compose.onNodeWithContentDescription("Write"))
-                    compose.waitUntil(10_000) { compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty() }
+                    compose.waitUntil(10_000) {
+                        compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty()
+                    }
                     SystemClock.sleep(1_500)
                     tap(device, compose.onNodeWithTag("editor_text_input"))
                     for (word in listOf("A", "%squiet", "%smoment.")) {
@@ -124,7 +139,9 @@ class EditorEntrySwitchVideoTest {
                     compose.onNodeWithTag("entry_capture_tools").assertIsNotDisplayed()
                     SystemClock.sleep(2_000)
                     tap(device, compose.onNodeWithContentDescription("Return to entry"))
-                    compose.waitUntil(10_000) { compose.onAllNodesWithTag("entry_journal_chooser").fetchSemanticsNodes().isNotEmpty() }
+                    compose.waitUntil(10_000) {
+                        compose.onAllNodesWithTag("entry_journal_chooser").fetchSemanticsNodes().isNotEmpty()
+                    }
                     compose.onNodeWithTag("entry_add_memory").assertIsDisplayed()
                     SystemClock.sleep(500)
                     tap(device, compose.onNodeWithTag("editor_text_input"))
@@ -173,7 +190,9 @@ class EditorEntrySwitchVideoTest {
                     back.perform(cancel = false) {
                         compose.waitUntil(5_000) { focusProgress() in 0.01f..0.99f }
                     }
-                    compose.waitUntil(10_000) { compose.onAllNodesWithTag("entry_journal_chooser").fetchSemanticsNodes().isNotEmpty() }
+                    compose.waitUntil(10_000) {
+                        compose.onAllNodesWithTag("entry_journal_chooser").fetchSemanticsNodes().isNotEmpty()
+                    }
                     compose.onNodeWithTag("editor_text_input").assertTextContains("A quiet moment.")
                     assertTrue(!reader.isDone, "The full journey must finish within the bounded normal-speed recording")
                     val remaining = 12_000 - (SystemClock.elapsedRealtime() - startedAt)
@@ -192,7 +211,9 @@ class EditorEntrySwitchVideoTest {
                 }
                 assertTrue(video.isFile && video.length() > 10_000, "Screen recording was not retained")
                 tap(device, compose.onNodeWithTag("editor_text_input"))
-                compose.waitUntil(10_000) { compose.onAllNodesWithTag("entry_mode_focus").fetchSemanticsNodes().isNotEmpty() }
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithTag("entry_mode_focus").fetchSemanticsNodes().isNotEmpty()
+                }
                 compose.waitUntil(10_000) {
                     var keyboard = false
                     scenario.onActivity {

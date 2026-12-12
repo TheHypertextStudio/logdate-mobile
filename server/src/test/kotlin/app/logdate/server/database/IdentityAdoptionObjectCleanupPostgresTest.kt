@@ -49,7 +49,10 @@ class IdentityAdoptionObjectCleanupPostgresTest {
             assertTrue(
                 backups.cleanupUnreferencedObject(id, CANDIDATE) {
                     assertNoIdleTransaction()
-                    assertEquals(IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.MUTATION_PENDING), hold(operation))
+                    assertEquals(
+                        IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.MUTATION_PENDING),
+                        hold(operation),
+                    )
                     true
                 },
             )
@@ -108,7 +111,9 @@ class IdentityAdoptionObjectCleanupPostgresTest {
     @Test fun canceledCandidateCleanupKeepsItsBarrier() =
         withFixture {
             assertFailsWith<CancellationException> {
-                backups.cleanupUnreferencedObject(id, CANDIDATE) { throw CancellationException("synthetic cancellation") }
+                backups.cleanupUnreferencedObject(id, CANDIDATE) {
+                    throw CancellationException("synthetic cancellation")
+                }
             }
             val operation = begin()
             assertEquals(IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.MUTATION_PENDING), hold(operation))
@@ -123,7 +128,8 @@ class IdentityAdoptionObjectCleanupPostgresTest {
         val media = PostgreSQLLogDateMediaRepository()
         private val adoption = PostgreSQLIdentityAdoptionRepository(source)
 
-        fun record(path: String) = LogDateMedia("media", "note", id, "file", "audio/mp4", 1, byteArrayOf(1), path, 1, 0, DeviceId("device"))
+        fun record(path: String) =
+            LogDateMedia("media", "note", id, "file", "audio/mp4", 1, byteArrayOf(1), path, 1, 0, DeviceId("device"))
 
         suspend fun begin() =
             assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(
@@ -135,7 +141,14 @@ class IdentityAdoptionObjectCleanupPostgresTest {
 
         fun hold(operation: IdentityAdoptionOperation) =
             runBlocking {
-                adoption.transition(owner.id, operation.id, operation.revision, IdentityAdoptionPhase.FENCED, Clock.System.now())
+                adoption
+                    .transition(
+                        owner.id,
+                        operation.id,
+                        operation.revision,
+                        IdentityAdoptionPhase.FENCED,
+                        Clock.System.now(),
+                    )
             }
 
         fun assertNoIdleTransaction() =

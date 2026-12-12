@@ -54,8 +54,10 @@ class RepoEventStreamRoutesTest {
         name: String,
     ) {
         DefaultRepoEngine(blocks)
-            .putRecord(RepoRecordId(did(account), Nsid.require(profile), RecordKey.require("self")), profileRecord(name))
-            .getOrThrow()
+            .putRecord(
+                RepoRecordId(did(account), Nsid.require(profile), RecordKey.require("self")),
+                profileRecord(name),
+            ).getOrThrow()
     }
 
     @Test

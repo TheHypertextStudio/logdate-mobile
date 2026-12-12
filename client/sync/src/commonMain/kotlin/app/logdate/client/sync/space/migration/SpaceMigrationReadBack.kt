@@ -54,7 +54,10 @@ internal class SpaceDifference(
     val isEmpty: Boolean get() = missing.isEmpty() && differing.isEmpty() && extra.isEmpty()
 
     /** The items whose records have to be uploaded again. */
-    val itemsToUpload: Set<Pair<EntityType, String>> get() = (missing + differing).map { it.entityType to it.entityId }.toSet()
+    val itemsToUpload: Set<Pair<EntityType, String>> get() =
+        (missing + differing)
+            .map { it.entityType to it.entityId }
+            .toSet()
 
     /**
      * The kind with the most differing items and how many, for reporting. Records this device has no
@@ -65,7 +68,8 @@ internal class SpaceDifference(
             (missing + differing).groupBy { it.entityType.dataKind() }.mapValues { (_, records) ->
                 records.map { it.entityId }.distinct().size
             }
-        val worst = items.maxByOrNull { it.value } ?: return JournalMoveProblem.CopyDiffers(JournalDataKind.ENTRIES, extra.size)
+        val worst =
+            items.maxByOrNull { it.value } ?: return JournalMoveProblem.CopyDiffers(JournalDataKind.ENTRIES, extra.size)
         return JournalMoveProblem.CopyDiffers(worst.key, worst.value)
     }
 }
@@ -102,7 +106,8 @@ internal class SpaceMigrationReadBackCheck(
                     }
                 for (record in records) {
                     val sealed = writer.sealedRkey(record.collection, record.rkey)
-                    expected[sealed] = ExpectedRecord(kind.entityType, id, record.collection, record.rkey, contentHash(record.record))
+                    expected[sealed] =
+                        ExpectedRecord(kind.entityType, id, record.collection, record.rkey, contentHash(record.record))
                 }
             }
             if (failed > 0 && unsupported == null) unsupported = kind.dataKind to failed
@@ -142,7 +147,8 @@ internal class SpaceMigrationReadBackCheck(
             expected.mapNotNull { (sealed, record) ->
                 val stored = actual.live[sealed] ?: return@mapNotNull null
                 record.takeIf {
-                    stored.collection != record.collection || stored.rkey != record.rkey || stored.contentHash != record.contentHash
+                    stored.collection != record.collection || stored.rkey != record.rkey ||
+                        stored.contentHash != record.contentHash
                 }
             }
         val extra = actual.live.keys.filter { it !in expected }

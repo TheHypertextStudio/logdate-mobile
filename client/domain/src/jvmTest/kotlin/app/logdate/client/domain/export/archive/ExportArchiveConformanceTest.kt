@@ -33,7 +33,8 @@ class ExportArchiveConformanceTest : ArchiveExportFixture() {
     fun `every data file validates against the schema the archive includes for it`() =
         runTest {
             val container = exported()
-            val manifest = ArchiveJson.document.decodeFromString(ArchiveManifest.serializer(), container.text("manifest.json"))
+            val manifest =
+                ArchiveJson.document.decodeFromString(ArchiveManifest.serializer(), container.text("manifest.json"))
 
             assertEquals(
                 emptyList(),
@@ -59,7 +60,8 @@ class ExportArchiveConformanceTest : ArchiveExportFixture() {
     fun `everything the manifest lists is in the archive`() =
         runTest {
             val container = exported()
-            val manifest = ArchiveJson.document.decodeFromString(ArchiveManifest.serializer(), container.text("manifest.json"))
+            val manifest =
+                ArchiveJson.document.decodeFromString(ArchiveManifest.serializer(), container.text("manifest.json"))
 
             manifest.contents.forEach { content ->
                 assertTrue(container.has(content.path.value), "${content.path} is listed but missing")

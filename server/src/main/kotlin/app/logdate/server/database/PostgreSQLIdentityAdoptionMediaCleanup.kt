@@ -46,7 +46,12 @@ internal class PostgreSQLIdentityAdoptionMediaCleanup(
             val current = upload(id) ?: return@blueskyTransaction false
             if (current.phase == "RETIRED") return@blueskyTransaction true
             if (current.phase != "DELETE_PENDING" || current.path != row.path) return@blueskyTransaction false
-            requireExclusiveObjectPath(Uuid.parse(row.accountId).toJavaUUID(), LegacyObjectKind.UNREFERENCED, row.path, row.path)
+            requireExclusiveObjectPath(
+                Uuid.parse(row.accountId).toJavaUUID(),
+                LegacyObjectKind.UNREFERENCED,
+                row.path,
+                row.path,
+            )
             prepareStatement(
                 "UPDATE legacy_object_deletions SET completed=TRUE WHERE operation_id=? AND account_id=? AND storage_path=?",
             ).use {
@@ -79,14 +84,20 @@ internal class PostgreSQLIdentityAdoptionMediaCleanup(
     internal fun Connection.retire(row: IdentityAdoptionMediaUploadRow): IdentityAdoptionMediaUploadRow {
         val id = row.upload.uploadId
         lockObjectPath(row.path)
-        prepareStatement("DELETE FROM identity_adoption_staged_blobs WHERE id=? AND operation_id=? AND storage_path=?").use {
-            it.setString(1, id)
-            it.setString(2, row.operationId)
-            it.setString(3, row.path)
-            it.executeUpdate()
-        }
+        prepareStatement("DELETE FROM identity_adoption_staged_blobs WHERE id=? AND operation_id=? AND storage_path=?")
+            .use {
+                it.setString(1, id)
+                it.setString(2, row.operationId)
+                it.setString(3, row.path)
+                it.executeUpdate()
+            }
         if (row.phase != "DELETE_PENDING") check(mediaUploadPhase(id, row.phase, "DELETE_PENDING", clock.now()))
-        requireExclusiveObjectPath(Uuid.parse(row.accountId).toJavaUUID(), LegacyObjectKind.UNREFERENCED, row.path, row.path)
+        requireExclusiveObjectPath(
+            Uuid.parse(row.accountId).toJavaUUID(),
+            LegacyObjectKind.UNREFERENCED,
+            row.path,
+            row.path,
+        )
         prepareStatement(
             "INSERT INTO legacy_object_deletions(operation_id,account_id,kind,resource_id,identity_epoch,storage_path,completed) " +
                 "VALUES (?,?,'UNREFERENCED',?,?,?,FALSE) ON CONFLICT(storage_path) DO NOTHING",
@@ -99,7 +110,9 @@ internal class PostgreSQLIdentityAdoptionMediaCleanup(
             it.executeUpdate()
         }
         val owns =
-            prepareStatement("SELECT 1 FROM legacy_object_deletions WHERE operation_id=? AND account_id=? AND storage_path=?").use {
+            prepareStatement(
+                "SELECT 1 FROM legacy_object_deletions WHERE operation_id=? AND account_id=? AND storage_path=?",
+            ).use {
                 it.setString(1, row.blobId)
                 it.setObject(2, Uuid.parse(row.accountId).toJavaUUID())
                 it.setString(3, row.path)
@@ -124,7 +137,8 @@ internal class PostgreSQLIdentityAdoptionMediaCleanup(
                 phase == "CANCELED" ||
                     phase == "COMMITTED" ||
                     (
-                        maxOf(rows.getTimestamp(2).connectionInstant(), rows.getTimestamp(4).connectionInstant()) < clock.now() - 7.days &&
+                        maxOf(rows.getTimestamp(2).connectionInstant(), rows.getTimestamp(4).connectionInstant()) <
+                            clock.now() - 7.days &&
                             rows.getTimestamp(3).connectionInstant() < clock.now()
                     )
             }
@@ -141,8 +155,9 @@ internal class PostgreSQLIdentityAdoptionMediaCleanup(
         id: String,
         lock: Boolean = true,
     ): IdentityAdoptionMediaUploadRow? =
-        prepareStatement("SELECT * FROM identity_adoption_media_uploads WHERE id=?" + if (lock) " FOR UPDATE" else "").use {
-            it.setString(1, id)
-            it.executeQuery().use { rows -> if (rows.next()) rows.mediaUploadRow() else null }
-        }
+        prepareStatement("SELECT * FROM identity_adoption_media_uploads WHERE id=?" + if (lock) " FOR UPDATE" else "")
+            .use {
+                it.setString(1, id)
+                it.executeQuery().use { rows -> if (rows.next()) rows.mediaUploadRow() else null }
+            }
 }

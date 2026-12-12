@@ -151,7 +151,13 @@ private fun MutableStateFlow<EditorState>.releaseAudioCaptureStart(
     while (true) {
         val current = value
         if (current.audioCaptureStartReservations[blockId] != token) return
-        if (compareAndSet(current, current.copy(audioCaptureStartReservations = current.audioCaptureStartReservations - blockId))) return
+        if (compareAndSet(
+                current,
+                current.copy(audioCaptureStartReservations = current.audioCaptureStartReservations - blockId),
+            )
+        ) {
+            return
+        }
     }
 }
 

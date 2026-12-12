@@ -4,4 +4,6 @@ package app.logdate.client.database
 class NewerDatabaseVersionException(
     val retainedVersion: Int,
     val supportedVersion: Int,
-) : IllegalStateException("Journal schema $retainedVersion requires a newer LogDate version than schema $supportedVersion")
+) : IllegalStateException(
+        "Journal schema $retainedVersion requires a newer LogDate version than schema $supportedVersion",
+    )

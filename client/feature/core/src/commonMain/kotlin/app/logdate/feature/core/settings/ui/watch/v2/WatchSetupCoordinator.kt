@@ -41,7 +41,8 @@ interface WatchSetupCoordinator {
 
     fun addAfterMissingConfirmation(nodeId: String): Flow<WatchSetupState> = flowOf(WatchSetupState.Failed)
 
-    suspend fun openOnWatch(nodeId: String?): WatchRequestResult = WatchRequestResult.Failed(WatchRequestFailure.OPEN_FAILED)
+    suspend fun openOnWatch(nodeId: String?): WatchRequestResult =
+        WatchRequestResult.Failed(WatchRequestFailure.OPEN_FAILED)
 
     suspend fun isReady(connection: WatchConnectionState): Boolean = false
 }
@@ -72,7 +73,8 @@ class DefaultWatchSetupCoordinator(
                     emit(early)
                     return@flow
                 }
-                val ready = withTimeoutOrNull(120_000) { linkAndVerify(initial ?: settledConnection(), confirmedNodeId) }
+                val ready =
+                    withTimeoutOrNull(120_000) { linkAndVerify(initial ?: settledConnection(), confirmedNodeId) }
                 emit(if (ready == true) WatchSetupState.Ready else WatchSetupState.Failed)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -82,7 +84,8 @@ class DefaultWatchSetupCoordinator(
             }
         }
 
-    private suspend fun settledConnection(): WatchConnectionState = connection().first { it != WatchConnectionState.Loading }
+    private suspend fun settledConnection(): WatchConnectionState =
+        connection().first { it != WatchConnectionState.Loading }
 
     /** The result to report before any setup step, when the watch is not the confirmed one or must be checked on the watch. */
     private fun earlyOutcome(
@@ -114,11 +117,21 @@ class DefaultWatchSetupCoordinator(
         val installed =
             when (associated) {
                 is WatchConnectionState.AppUnknown -> {
-                    installAfterMissingConfirmation(associated.nodeId, associated.knownInstalled, confirmedNodeId, targetNode)
+                    installAfterMissingConfirmation(
+                        associated.nodeId,
+                        associated.knownInstalled,
+                        confirmedNodeId,
+                        targetNode,
+                    )
                 }
 
                 is WatchConnectionState.AppNotResponding -> {
-                    installAfterMissingConfirmation(associated.nodeId, knownInstalled = false, confirmedNodeId, targetNode)
+                    installAfterMissingConfirmation(
+                        associated.nodeId,
+                        knownInstalled = false,
+                        confirmedNodeId,
+                        targetNode,
+                    )
                 }
 
                 is WatchConnectionState.AppNotInstalled -> {
@@ -141,8 +154,14 @@ class DefaultWatchSetupCoordinator(
      * needing the association, and at [WATCH_ASSOCIATION_DEADLINE_MS] at the latest, so a dialog that never
      * answers can't hold setup open.
      */
-    private suspend fun FlowCollector<WatchSetupState>.confirmAssociation(start: WatchConnectionState): WatchConnectionState {
-        if (start !is WatchConnectionState.NeedsAssociation && start != WatchConnectionState.AssociationPending) return start
+    private suspend fun FlowCollector<WatchSetupState>.confirmAssociation(
+        start: WatchConnectionState,
+    ): WatchConnectionState {
+        if (start !is WatchConnectionState.NeedsAssociation &&
+            start != WatchConnectionState.AssociationPending
+        ) {
+            return start
+        }
         emit(WatchSetupState.ConfirmingOnPhone)
         if (start is WatchConnectionState.NeedsAssociation) manager.beginAssociation()
         val targetNode = start.nodeId
@@ -189,7 +208,8 @@ class DefaultWatchSetupCoordinator(
         while (!verifiedReady(current)) delay(500)
     }
 
-    private fun WatchConnectionState.hasApp(): Boolean = this is WatchConnectionState.Connected || this is WatchConnectionState.OutOfRange
+    private fun WatchConnectionState.hasApp(): Boolean =
+        this is WatchConnectionState.Connected || this is WatchConnectionState.OutOfRange
 }
 
 object NoWatchSetupCoordinator : WatchSetupCoordinator {

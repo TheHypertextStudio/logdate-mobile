@@ -58,7 +58,9 @@ class JournalMergeSyncTest {
             val ops = mutableListOf(operation(a, b), operation(b, c))
             val original = ops.toList()
             val metadata = fakeSyncMetadataService()
-            ops.forEach { metadata.enqueuePending(it.operationId.toString(), EntityType.JOURNAL_MERGE, PendingOperation.CREATE) }
+            ops.forEach {
+                metadata.enqueuePending(it.operationId.toString(), EntityType.JOURNAL_MERGE, PendingOperation.CREATE)
+            }
             val requests = mutableListOf<Pair<String, JournalMergeRequest>>()
             val api =
                 object : FakeCloudApiClient() {
@@ -79,7 +81,8 @@ class JournalMergeSyncTest {
                         ops.remove(operation)
                     }
 
-                    override suspend fun resolveJournalId(journalId: Uuid) = if (journalId == a || journalId == b) c else journalId
+                    override suspend fun resolveJournalId(journalId: Uuid) =
+                        if (journalId == a || journalId == b) c else journalId
                 }
             val manager =
                 testDefaultSyncManager(
@@ -93,7 +96,10 @@ class JournalMergeSyncTest {
             assertTrue(manager.uploadPendingChanges().success)
             assertEquals(listOf(b.toString(), a.toString()), requests.map { it.first })
             assertEquals(b.toString(), requests.last().second.destinationId)
-            assertEquals(original.map { it.operationId.toString() }.toSet(), requests.map { it.second.operationId }.toSet())
+            assertEquals(
+                original.map { it.operationId.toString() }.toSet(),
+                requests.map { it.second.operationId }.toSet(),
+            )
             assertTrue(ops.isEmpty())
             assertTrue(metadata.getPendingUploads(EntityType.JOURNAL_MERGE).isEmpty())
         }
@@ -119,7 +125,10 @@ class JournalMergeSyncTest {
                         accessToken: String,
                         sourceId: String,
                         request: JournalMergeRequest,
-                    ) = Result.failure<JournalMergeResponse>(CloudApiException("MERGE_DESTINATION_MISSING", "Unavailable", 404))
+                    ) = Result
+                        .failure<JournalMergeResponse>(
+                            CloudApiException("MERGE_DESTINATION_MISSING", "Unavailable", 404),
+                        )
                 }
             val manager =
                 testDefaultSyncManager(
@@ -143,7 +152,9 @@ class JournalMergeSyncTest {
             val d = Uuid.random()
             val ops = mutableListOf(operation(a, b), operation(b, c))
             val metadata = fakeSyncMetadataService()
-            ops.forEach { metadata.enqueuePending(it.operationId.toString(), EntityType.JOURNAL_MERGE, PendingOperation.CREATE) }
+            ops.forEach {
+                metadata.enqueuePending(it.operationId.toString(), EntityType.JOURNAL_MERGE, PendingOperation.CREATE)
+            }
             val requests = mutableListOf<String>()
             val repo =
                 object : JournalRepository by FakeJournalRepository() {
@@ -187,7 +198,8 @@ class JournalMergeSyncTest {
             val blocked = ops.first { it.sourceId == b }
             val replacement = blocked.copy(operationId = Uuid.random(), destinationId = d, needsDestination = false)
             ops[ops.indexOf(blocked)] = replacement
-            metadata.enqueuePending(replacement.operationId.toString(), EntityType.JOURNAL_MERGE, PendingOperation.CREATE)
+            metadata
+                .enqueuePending(replacement.operationId.toString(), EntityType.JOURNAL_MERGE, PendingOperation.CREATE)
             assertTrue(manager.uploadPendingChanges().success)
             assertEquals(listOf(b.toString(), b.toString(), a.toString()), requests)
             assertTrue(ops.isEmpty())
@@ -196,7 +208,10 @@ class JournalMergeSyncTest {
     @Test
     fun `late memberships wait for pending merge including missing destination and network failure`() =
         runTest {
-            for (failure in listOf(CloudApiException("MERGE_DESTINATION_MISSING", "Unavailable", 404), Exception("Offline"))) {
+            for (failure in listOf(
+                CloudApiException("MERGE_DESTINATION_MISSING", "Unavailable", 404),
+                Exception("Offline"),
+            )) {
                 var op = operation()
                 val metadata = fakeSyncMetadataService()
                 val associationId = AssociationPendingKey(op.destinationId, Uuid.random()).toPendingId()
@@ -240,7 +255,10 @@ class JournalMergeSyncTest {
                     )
                 assertFalse(manager.uploadPendingChanges().success)
                 assertFalse("uploadAssociations" in api.methodCalls)
-                assertEquals(listOf(associationId), metadata.getPendingUploads(EntityType.ASSOCIATION).map { it.entityId })
+                assertEquals(
+                    listOf(associationId),
+                    metadata.getPendingUploads(EntityType.ASSOCIATION).map { it.entityId },
+                )
                 manager.uploadPendingChanges()
                 assertFalse("uploadAssociations" in api.methodCalls)
                 operations.clear()

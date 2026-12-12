@@ -51,7 +51,9 @@ class WatchWindowPolicyTest {
         val firstDay = note(at(2026, 9, 27, 5, 0))
         val dayBefore = note(at(2026, 9, 27, 3, 0))
 
-        val plan = policy.choose(listOf(firstDay, dayBefore), WindowExtraIds(), at(2026, 10, 10, 10, 0), zone, dayStartHour = 4)
+        val plan =
+            policy
+                .choose(listOf(firstDay, dayBefore), WindowExtraIds(), at(2026, 10, 10, 10, 0), zone, dayStartHour = 4)
 
         assertEquals(listOf(WindowMember(firstDay.id, setOf(WindowReason.RECENT))), plan.members)
     }
@@ -76,7 +78,15 @@ class WatchWindowPolicyTest {
         val nearby = note(at(2025, 10, 11, 12, 0))
         val tooFar = note(at(2025, 10, 14, 12, 0))
 
-        val plan = policy.choose(listOf(lastYear, nearby, tooFar), WindowExtraIds(), at(2026, 10, 10, 10, 0), zone, dayStartHour = 4)
+        val plan =
+            policy
+                .choose(
+                    listOf(lastYear, nearby, tooFar),
+                    WindowExtraIds(),
+                    at(2026, 10, 10, 10, 0),
+                    zone,
+                    dayStartHour = 4,
+                )
 
         assertEquals(setOf(lastYear.id, nearby.id), plan.members.map { it.id }.toSet())
         assertTrue(plan.members.all { it.reasons == setOf(WindowReason.ON_THIS_DAY) })
@@ -120,7 +130,15 @@ class WatchWindowPolicyTest {
         val newer = note(at(2026, 10, 9, 12, 0))
         val small = WatchWindowPolicy(budget = WindowBudget(maxItems = 2))
 
-        val plan = small.choose(listOf(onThisDay, older, newer), WindowExtraIds(), at(2026, 10, 10, 10, 0), zone, dayStartHour = 4)
+        val plan =
+            small
+                .choose(
+                    listOf(onThisDay, older, newer),
+                    WindowExtraIds(),
+                    at(2026, 10, 10, 10, 0),
+                    zone,
+                    dayStartHour = 4,
+                )
 
         assertEquals(listOf(newer.id, older.id), plan.members.map { it.id })
         assertEquals(1, plan.dropped)
@@ -132,7 +150,8 @@ class WatchWindowPolicyTest {
         val little = note(at(2026, 10, 8, 12, 0), sizeBytes = 100)
         val tight = WatchWindowPolicy(budget = WindowBudget(maxBytes = 500))
 
-        val plan = tight.choose(listOf(large, little), WindowExtraIds(), at(2026, 10, 10, 10, 0), zone, dayStartHour = 4)
+        val plan =
+            tight.choose(listOf(large, little), WindowExtraIds(), at(2026, 10, 10, 10, 0), zone, dayStartHour = 4)
 
         assertEquals(listOf(little.id), plan.members.map { it.id })
         assertEquals(1, plan.dropped)
@@ -160,7 +179,10 @@ class WatchWindowPolicyTest {
 
         val plan = policy.choose(listOf(recent), extras, at(2026, 10, 10, 10, 0), zone, 4)
 
-        assertEquals(setOf(WindowReason.RECENT, WindowReason.STARRED, WindowReason.REWIND), plan.members.single().reasons)
+        assertEquals(
+            setOf(WindowReason.RECENT, WindowReason.STARRED, WindowReason.REWIND),
+            plan.members.single().reasons,
+        )
         assertEquals(0, plan.dropped)
     }
 

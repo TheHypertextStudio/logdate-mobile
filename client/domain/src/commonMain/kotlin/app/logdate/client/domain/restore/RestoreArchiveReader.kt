@@ -92,7 +92,8 @@ object RestoreArchiveReader {
         val v2Root = ArchiveRoot.find(names, ArchiveLayout.MANIFEST.value)
         if (v2Root != null) {
             requireCanonicalV2EntryNames(names)
-            val manifest = requireNotNull(readEntry(v2Root + ArchiveLayout.MANIFEST.value)) { "Missing archive manifest" }
+            val manifest =
+                requireNotNull(readEntry(v2Root + ArchiveLayout.MANIFEST.value)) { "Missing archive manifest" }
             if (declaredMajor(manifest) == NATIVE_MAJOR) return readV3(v2Root, names, openEntry)
             return readV2(v2Root) { if (it == v2Root + ArchiveLayout.MANIFEST.value) manifest else readEntry(it) }
         }
@@ -111,7 +112,9 @@ object RestoreArchiveReader {
                     !identity.startsWith('/') &&
                     '\\' !in identity &&
                     identity.none { it.isISOControl() || it in ":*?\"<>|" } &&
-                    identity.split('/').all { it.isNotEmpty() && it != "." && it != ".." && !it.endsWith('.') && !it.endsWith(' ') },
+                    identity.split('/').all {
+                        it.isNotEmpty() && it != "." && it != ".." && !it.endsWith('.') && !it.endsWith(' ')
+                    },
             ) {
                 "Noncanonical V2 archive entry name"
             }
@@ -121,7 +124,8 @@ object RestoreArchiveReader {
 
     /** The major version a `manifest.json` declares, or null when it declares none this reader understands. */
     private fun declaredMajor(manifest: ByteArray): Int? {
-        val document = runCatching { Json.parseToJsonElement(manifest.archiveText()) }.getOrNull() as? JsonObject ?: return null
+        val document =
+            runCatching { Json.parseToJsonElement(manifest.archiveText()) }.getOrNull() as? JsonObject ?: return null
         val version = (document["schemaVersion"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
         return version.substringBefore('.').toIntOrNull()
     }
@@ -139,14 +143,20 @@ object RestoreArchiveReader {
     ): RestoreArchiveBundle.V3 {
         val resources =
             names
-                .filterNot { it.endsWith('/') || it.startsWith(MACOS_RESOURCE_FORKS) || it.substringAfterLast('/').isFinderMetadata() }
-                .map { name ->
+                .filterNot {
+                    it.endsWith('/') || it.startsWith(MACOS_RESOURCE_FORKS) ||
+                        it.substringAfterLast('/').isFinderMetadata()
+                }.map { name ->
                     require(name.startsWith(root)) { "Native archive file outside its folder" }
                     name.removePrefix(root)
                 }
         return try {
             val bundle =
-                NativeArchive3Bundle.read(resources, { path -> requireNotNull(openEntry(root + path)) { "Missing native archive file" } })
+                NativeArchive3Bundle
+                    .read(
+                        resources,
+                        { path -> requireNotNull(openEntry(root + path)) { "Missing native archive file" } },
+                    )
             RestoreArchiveBundle.V3(root, ExportSchemaVersion.parse(bundle.schemaVersion), bundle.toRestorableV2())
         } catch (failure: RuntimeException) {
             // Admission and projection fail with whatever the JSON walk hit first; every one means a bad archive.
@@ -161,7 +171,8 @@ object RestoreArchiveReader {
         root: String,
         readEntry: (String) -> ByteArray?,
     ): RestoreArchiveBundle.V2 {
-        val manifestBytes = requireNotNull(readEntry(root + ArchiveLayout.MANIFEST.value)) { "Missing archive manifest" }
+        val manifestBytes =
+            requireNotNull(readEntry(root + ArchiveLayout.MANIFEST.value)) { "Missing archive manifest" }
         val manifestJson = manifestBytes.archiveText()
         ArchiveJsonKeyValidation.requireUnique(manifestJson)
         val manifest = ArchiveJson.document.decodeFromString(ArchiveManifest.serializer(), manifestJson)

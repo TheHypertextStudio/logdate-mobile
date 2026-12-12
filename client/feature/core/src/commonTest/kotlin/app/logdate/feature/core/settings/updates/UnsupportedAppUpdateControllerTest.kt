@@ -10,7 +10,10 @@ import kotlin.test.assertNull
 class UnsupportedAppUpdateControllerTest {
     @Test
     fun `the state shows the installed version and says updates are unsupported`() {
-        val provider = FixedAppInfoProvider(AppInfo(versionName = "1.4.0", versionCode = 1402, packageName = "studio.hypertext.logdate"))
+        val provider =
+            FixedAppInfoProvider(
+                AppInfo(versionName = "1.4.0", versionCode = 1402, packageName = "studio.hypertext.logdate"),
+            )
 
         val state = UnsupportedAppUpdateController(provider).uiState.value
 

@@ -54,7 +54,13 @@ class BackgroundColdStartComponentsTest {
         val intent = Intent()
         val result = mockk<ActivityTransitionResult>(relaxed = true)
         every { result.transitionEvents } returns
-            listOf(ActivityTransitionEvent(DetectedActivity.WALKING, PlayActivityTransition.ACTIVITY_TRANSITION_ENTER, 1_000L))
+            listOf(
+                ActivityTransitionEvent(
+                    DetectedActivity.WALKING,
+                    PlayActivityTransition.ACTIVITY_TRANSITION_ENTER,
+                    1_000L,
+                ),
+            )
 
         mockkStatic(ActivityTransitionResult::class)
         try {

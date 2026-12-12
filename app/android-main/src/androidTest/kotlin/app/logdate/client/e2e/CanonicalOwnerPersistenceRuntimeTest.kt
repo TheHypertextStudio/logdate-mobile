@@ -57,10 +57,17 @@ class CanonicalOwnerPersistenceRuntimeTest {
                 withStorage(file) { storage ->
                     val owners =
                         coroutineScope {
-                            List(32) { async(Dispatchers.IO) { DefaultCanonicalOwnerProvider(storage).getCanonicalOwnerId() } }.awaitAll()
+                            List(32) {
+                                async(Dispatchers.IO) { DefaultCanonicalOwnerProvider(storage).getCanonicalOwnerId() }
+                            }.awaitAll()
                         }
-                    assertEquals(1, owners.toSet().size, "Concurrent creation must not split the local journal identity")
-                    val accounts = listOf("b930bf49-d1e9-4a65-b84b-8e74af45012b", "a930bf49-d1e9-4a65-b84b-8e74af45012b")
+                    assertEquals(
+                        1,
+                        owners.toSet().size,
+                        "Concurrent creation must not split the local journal identity",
+                    )
+                    val accounts =
+                        listOf("b930bf49-d1e9-4a65-b84b-8e74af45012b", "a930bf49-d1e9-4a65-b84b-8e74af45012b")
                     val adopted =
                         coroutineScope {
                             val claims =
@@ -73,7 +80,10 @@ class CanonicalOwnerPersistenceRuntimeTest {
                         }
                     assertEquals(1, adopted.count { it }, "Two accounts must not both claim this installation")
                     claimedOwner = accounts[adopted.indexOf(true)]
-                    assertEquals(mapOf(OWNER to claimedOwner, BOUND to "true"), storage.getStringsOrThrow(setOf(OWNER, BOUND)))
+                    assertEquals(
+                        mapOf(OWNER to claimedOwner, BOUND to "true"),
+                        storage.getStringsOrThrow(setOf(OWNER, BOUND)),
+                    )
                 }
                 withStorage(file) { storage ->
                     val provider = DefaultCanonicalOwnerProvider(storage)
@@ -93,11 +103,19 @@ class CanonicalOwnerPersistenceRuntimeTest {
                 val before = file.readBytes()
                 withStorage(file) { storage ->
                     val provider = DefaultCanonicalOwnerProvider(storage)
-                    assertFailsWith<CanonicalOwnerProvider.CorruptCanonicalOwnerException> { provider.readExistingOwner() }
-                    assertFailsWith<CanonicalOwnerProvider.CorruptCanonicalOwnerException> { provider.getCanonicalOwnerId() }
+                    assertFailsWith<CanonicalOwnerProvider.CorruptCanonicalOwnerException> {
+                        provider.readExistingOwner()
+                    }
+                    assertFailsWith<CanonicalOwnerProvider.CorruptCanonicalOwnerException> {
+                        provider.getCanonicalOwnerId()
+                    }
                     assertEquals(mapOf(OWNER to null, BOUND to "true"), storage.getStringsOrThrow(setOf(OWNER, BOUND)))
                 }
-                assertContentEquals(before, file.readBytes(), "Refusal must preserve the retained identity for recovery")
+                assertContentEquals(
+                    before,
+                    file.readBytes(),
+                    "Refusal must preserve the retained identity for recovery",
+                )
             }
         }
 
@@ -119,9 +137,16 @@ class CanonicalOwnerPersistenceRuntimeTest {
                             }.awaitAll()
                         }
                     assertTrue(accepted.all { it })
-                    assertFalse(DefaultCanonicalOwnerProvider(storage).adoptRemoteOwnerIfUninitialized(Uuid.random().toString()))
+                    assertFalse(
+                        DefaultCanonicalOwnerProvider(storage)
+                            .adoptRemoteOwnerIfUninitialized(Uuid.random().toString()),
+                    )
                 }
-                assertContentEquals(before, file.readBytes(), "Same-account recognition must preserve the stored raw owner")
+                assertContentEquals(
+                    before,
+                    file.readBytes(),
+                    "Same-account recognition must preserve the stored raw owner",
+                )
                 withStorage(file) { storage ->
                     val observed = assertNotNull(DefaultCanonicalOwnerProvider(storage).readExistingOwner())
                     assertEquals(raw, observed.rawId)

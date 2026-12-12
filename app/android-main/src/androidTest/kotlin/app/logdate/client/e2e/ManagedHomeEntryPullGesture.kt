@@ -24,7 +24,8 @@ internal class ManagedHomeEntryPullGesture(
             action: Int,
             fraction: Float,
         ) {
-            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, start + travel * fraction, 0)
+            val event =
+                MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, start + travel * fraction, 0)
             event.source = InputDevice.SOURCE_TOUCHSCREEN
             try {
                 check(automation.injectInputEvent(event, true))

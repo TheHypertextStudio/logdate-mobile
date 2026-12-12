@@ -105,12 +105,28 @@ class WatchLinkCoordinator(
         }
         val offer =
             when (val decoded = WearJson.decode(payload, WearProtocol.LINK_SCHEMA, LinkOffer.serializer())) {
-                is Decoded.Supported -> decoded.value
-                is Decoded.Unsupported -> return refuse(LinkRefusal.UNSUPPORTED, "the offer uses schema ${decoded.schema}")
-                is Decoded.Malformed -> return refuse(LinkRefusal.UNSUPPORTED, decoded.reason)
+                is Decoded.Supported -> {
+                    decoded.value
+                }
+
+                is Decoded.Unsupported -> {
+                    return refuse(
+                        LinkRefusal.UNSUPPORTED,
+                        "the offer uses schema ${decoded.schema}",
+                    )
+                }
+
+                is Decoded.Malformed -> {
+                    return refuse(LinkRefusal.UNSUPPORTED, decoded.reason)
+                }
             }
         refusePairDowngrade(offer.mode)?.let { return it }
-        if (!acceptsMode(offer.mode)) return refuse(LinkRefusal.UNSUPPORTED, "this watch build cannot link to an account")
+        if (!acceptsMode(offer.mode)) {
+            return refuse(
+                LinkRefusal.UNSUPPORTED,
+                "this watch build cannot link to an account",
+            )
+        }
         val watchNode = localNodeId() ?: return refuse(LinkRefusal.UNSUPPORTED, "this watch's node is unknown")
         return when (val step = exchange.accept(offer, watchNode = watchNode, phoneNode = sourceNodeId)) {
             is LinkStep.Ok -> {
@@ -138,14 +154,33 @@ class WatchLinkCoordinator(
         pending = null
         val sealed =
             when (val decoded = WearJson.decode(payload, WearProtocol.LINK_SCHEMA, SealedLinkBundle.serializer())) {
-                is Decoded.Supported -> decoded.value
-                is Decoded.Unsupported -> return refuse(LinkRefusal.UNSUPPORTED, "the bundle uses schema ${decoded.schema}")
-                is Decoded.Malformed -> return refuse(LinkRefusal.UNSUPPORTED, decoded.reason)
+                is Decoded.Supported -> {
+                    decoded.value
+                }
+
+                is Decoded.Unsupported -> {
+                    return refuse(
+                        LinkRefusal.UNSUPPORTED,
+                        "the bundle uses schema ${decoded.schema}",
+                    )
+                }
+
+                is Decoded.Malformed -> {
+                    return refuse(LinkRefusal.UNSUPPORTED, decoded.reason)
+                }
             }
         val opened =
             when (val step = exchange.open(current.accepted, sealed)) {
-                is LinkStep.Ok -> step.value
-                is LinkStep.Failed -> return refuse(step.failure.toRefusal(), "the bundle failed its ${step.failure} check")
+                is LinkStep.Ok -> {
+                    step.value
+                }
+
+                is LinkStep.Failed -> {
+                    return refuse(
+                        step.failure.toRefusal(),
+                        "the bundle failed its ${step.failure} check",
+                    )
+                }
             }
         refusePairDowngrade(opened.bundle.mode)?.let { return it }
         return when (opened.bundle.mode) {
@@ -167,12 +202,23 @@ class WatchLinkCoordinator(
     ): ByteArray {
         val installer = installer
         val scope = installScope
-        if (installer == null || scope == null) return refuse(LinkRefusal.UNSUPPORTED, "this watch build cannot link to an account")
+        if (installer == null ||
+            scope == null
+        ) {
+            return refuse(LinkRefusal.UNSUPPORTED, "this watch build cannot link to an account")
+        }
         installer.bindingProblem(opened.bundle)?.let { problem ->
             return refuse(problem.toRefusal(), "the account bundle cannot be installed: $problem")
         }
         if (!v2Enabled() || !scope.isActive) return refuse(LinkRefusal.UNSUPPORTED, "account setup is no longer active")
-        store.beginCloudInstall(phoneNode, opened.pairKey, opened.bundle.accountId, opened.bundle.serverOrigin, opened.linkId)
+        store
+            .beginCloudInstall(
+                phoneNode,
+                opened.pairKey,
+                opened.bundle.accountId,
+                opened.bundle.serverOrigin,
+                opened.linkId,
+            )
         installation = scope.launch { install(installer, phoneNode, opened) }
         Napier.i("Confirmed the phone's account link; installing it now")
         return LinkWire.write(LinkConfirm.serializer(), opened.confirm)
@@ -205,7 +251,14 @@ class WatchLinkCoordinator(
         if (current?.stale == true || (phoneNode != null && current != null && current.phoneNode != phoneNode)) return
         when (outcome) {
             is InstallOutcome.Installed -> {
-                store.saveCloudLink(phoneNode.orEmpty(), outcome.accountId, outcome.origin, current?.linkId, outcome.sessionId)
+                store
+                    .saveCloudLink(
+                        phoneNode.orEmpty(),
+                        outcome.accountId,
+                        outcome.origin,
+                        current?.linkId,
+                        outcome.sessionId,
+                    )
                 Napier.i("This watch now syncs with its phone's account")
             }
 
@@ -229,10 +282,14 @@ class WatchLinkCoordinator(
         if (mode != LinkMode.PAIR) return null
         val current = store.current() ?: return null
         if (current.mode != LinkMode.CLOUD && current.accountId == null) return null
-        return refuse(LinkRefusal.BOUND_TO_ANOTHER_ACCOUNT, "erase the existing account setup before pairing without an account")
+        return refuse(
+            LinkRefusal.BOUND_TO_ANOTHER_ACCOUNT,
+            "erase the existing account setup before pairing without an account",
+        )
     }
 
-    private fun acceptsMode(mode: LinkMode): Boolean = mode == LinkMode.PAIR || (installer != null && installScope != null)
+    private fun acceptsMode(mode: LinkMode): Boolean =
+        mode == LinkMode.PAIR || (installer != null && installScope != null)
 
     private fun refuse(
         reason: LinkRefusal,

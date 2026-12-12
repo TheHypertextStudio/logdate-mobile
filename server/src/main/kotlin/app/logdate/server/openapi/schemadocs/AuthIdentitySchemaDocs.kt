@@ -29,7 +29,10 @@ internal object AuthIdentitySchemaDocs {
                 ),
             // ---- AT Protocol identity ---------------------------------------------------------
             "IdentityStatusResponse" to
-                SchemaDoc("The account's AT Protocol identity.", mapOf("success" to SUCCESS_FLAG, "data" to "The identity.")),
+                SchemaDoc(
+                    "The account's AT Protocol identity.",
+                    mapOf("success" to SUCCESS_FLAG, "data" to "The identity."),
+                ),
             "IdentityStatusData" to
                 SchemaDoc(
                     "An AT Protocol identity and the public half of its keys.",
@@ -52,7 +55,11 @@ internal object AuthIdentitySchemaDocs {
             "ExportSigningKeyData" to
                 SchemaDoc(
                     "The identity the export belongs to and the export itself.",
-                    mapOf("did" to "The identity's DID.", "handle" to "The identity's handle.", "exportedKey" to "The encrypted key."),
+                    mapOf(
+                        "did" to "The identity's DID.",
+                        "handle" to "The identity's handle.",
+                        "exportedKey" to "The encrypted key.",
+                    ),
                 ),
             "SigningKeyService.ExportedSigningKey" to
                 SchemaDoc(
@@ -69,16 +76,23 @@ internal object AuthIdentitySchemaDocs {
                     ),
                 ),
             "RotateSigningKeyRequest" to
-                SchemaDoc("Asks for a rotation.", mapOf("passphrase" to "Passphrase to encrypt the new key's export with. Not stored.")),
+                SchemaDoc(
+                    "Asks for a rotation.",
+                    mapOf("passphrase" to "Passphrase to encrypt the new key's export with. Not stored."),
+                ),
             "RotateSigningKeyResponse" to
-                SchemaDoc("The result of a rotation.", mapOf("success" to SUCCESS_FLAG, "data" to "The new key and what it replaced.")),
+                SchemaDoc(
+                    "The result of a rotation.",
+                    mapOf("success" to SUCCESS_FLAG, "data" to "The new key and what it replaced."),
+                ),
             "RotateSigningKeyData" to
                 SchemaDoc(
                     "The new key's export and the key it replaced.",
                     mapOf(
                         "did" to "The identity's DID.",
                         "handle" to "The identity's handle.",
-                        "previousPublicKeyDidKey" to "The public key that was in use before the rotation, as a `did:key`.",
+                        "previousPublicKeyDidKey" to
+                            "The public key that was in use before the rotation, as a `did:key`.",
                         "exportedKey" to "The new key, encrypted under the passphrase.",
                     ),
                 ),
@@ -104,10 +118,16 @@ internal object AuthIdentitySchemaDocs {
             "PrepareRecoverySigningKeyImportRequest" to
                 SchemaDoc(
                     "An export to install through the recovery flow.",
-                    mapOf("passphrase" to "The passphrase the export was encrypted with.", "exportedKey" to "The export to install."),
+                    mapOf(
+                        "passphrase" to "The passphrase the export was encrypted with.",
+                        "exportedKey" to "The export to install.",
+                    ),
                 ),
             "PrepareRecoverySigningKeyImportResponse" to
-                SchemaDoc("The operation to sign.", mapOf("success" to SUCCESS_FLAG, "data" to "What to sign, and with which key.")),
+                SchemaDoc(
+                    "The operation to sign.",
+                    mapOf("success" to SUCCESS_FLAG, "data" to "What to sign, and with which key."),
+                ),
             "PrepareRecoverySigningKeyImportData" to
                 SchemaDoc(
                     "An unsigned PLC operation and the bytes the recovery key must sign.",
@@ -130,7 +150,10 @@ internal object AuthIdentitySchemaDocs {
                     ),
                 ),
             "HostedPlcOperationsResponse" to
-                SchemaDoc("The identity's published PLC history.", mapOf("success" to SUCCESS_FLAG, "data" to "Operations, oldest first.")),
+                SchemaDoc(
+                    "The identity's published PLC history.",
+                    mapOf("success" to SUCCESS_FLAG, "data" to "Operations, oldest first."),
+                ),
             "HostedPlcOperationData" to
                 SchemaDoc(
                     "One PLC operation this server published.",
@@ -138,7 +161,8 @@ internal object AuthIdentitySchemaDocs {
                         "did" to "The identity the operation belongs to.",
                         "cid" to "Content identifier of the operation in the PLC directory, or `null` if not yet known.",
                         "prevCid" to "The operation this one builds on, or `null` for the first.",
-                        "operationType" to "`plc_operation` for creations and key changes; `plc_tombstone` for deactivation.",
+                        "operationType" to
+                            "`plc_operation` for creations and key changes; `plc_tombstone` for deactivation.",
                         "operationJson" to "The operation as published, JSON-encoded.",
                         "createdAt" to "When the server published it. $ISO_TIME",
                     ),

@@ -19,7 +19,14 @@ interface EntryDraftRepository {
     /** Commits all editor fields together, preserving creation time for an existing draft. */
     suspend fun saveDraftSnapshot(draft: EntryDraft): Uuid {
         check(draft.editBase == null) { "This draft repository cannot preserve entry edit history" }
-        return createDraft(draft.id, draft.notes, draft.pendingMedia, draft.selectedJournalIds, draft.visitContext, draft.markId)
+        return createDraft(
+            draft.id,
+            draft.notes,
+            draft.pendingMedia,
+            draft.selectedJournalIds,
+            draft.visitContext,
+            draft.markId,
+        )
     }
 
     /**

@@ -77,7 +77,8 @@ class WearMemoryPlayerViewModelTest {
         return ViewModelProvider(viewModelStore, factory)["player-${Uuid.random()}", WearMemoryPlayerViewModel::class.java]
     }
 
-    private fun openedViewModel(noteId: Uuid = note.uid): WearMemoryPlayerViewModel = viewModel().also { it.open(noteId) }
+    private fun openedViewModel(noteId: Uuid = note.uid): WearMemoryPlayerViewModel =
+        viewModel().also { it.open(noteId) }
 
     @Test
     fun `nothing is shown or played until a memory is opened`() =
@@ -174,10 +175,17 @@ class WearMemoryPlayerViewModelTest {
             engine.reportProgress(0.5f)
 
             viewModel.onSkipBack()
-            assertEquals(0.5f - 10_000f / 60_000f, assertIs<WearPlaybackUiState.Active>(viewModel.uiState.value.playback).progress)
+            assertEquals(
+                0.5f - 10_000f / 60_000f,
+                assertIs<WearPlaybackUiState.Active>(viewModel.uiState.value.playback).progress,
+            )
 
             viewModel.onSkipForward()
-            assertEquals(0.5f, assertIs<WearPlaybackUiState.Active>(viewModel.uiState.value.playback).progress, absoluteTolerance = 0.0001f)
+            assertEquals(
+                0.5f,
+                assertIs<WearPlaybackUiState.Active>(viewModel.uiState.value.playback).progress,
+                absoluteTolerance = 0.0001f,
+            )
         }
 
     @Test

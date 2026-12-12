@@ -55,7 +55,11 @@ class ReminderSignalRuntimeTest {
                                 previous.none { it.id == candidate.id } && candidate.state.isFinished
                             }
                         if (finished != null) {
-                            assertEquals(WorkInfo.State.SUCCEEDED, finished.state, "Installed signal worker must execute successfully")
+                            assertEquals(
+                                WorkInfo.State.SUCCEEDED,
+                                finished.state,
+                                "Installed signal worker must execute successfully",
+                            )
                             break
                         }
                         delay(100)
@@ -72,7 +76,19 @@ class ReminderSignalRuntimeTest {
                 val now = Clock.System.now()
                 assertNotNull(
                     marks.applyFromSync(
-                        MarkedMoment(id, now, "UTC", null, null, MarkState.OPEN, "", emptySet(), "signal-runtime-fixture", now, 1),
+                        MarkedMoment(
+                            id,
+                            now,
+                            "UTC",
+                            null,
+                            null,
+                            MarkState.OPEN,
+                            "",
+                            emptySet(),
+                            "signal-runtime-fixture",
+                            now,
+                            1,
+                        ),
                     ),
                 )
                 assertNotNull(marks.getMark(id))

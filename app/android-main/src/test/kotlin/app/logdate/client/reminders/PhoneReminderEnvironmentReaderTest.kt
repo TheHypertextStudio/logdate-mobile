@@ -76,7 +76,14 @@ class PhoneReminderEnvironmentReaderTest {
     ) {
         states.accept(
             node,
-            Decoded.Supported(StateDocument(role = PeerRole.WATCH, writtenAt = 1, watch = WatchState(features = features, linkId = link))),
+            Decoded
+                .Supported(
+                    StateDocument(
+                        role = PeerRole.WATCH,
+                        writtenAt = 1,
+                        watch = WatchState(features = features, linkId = link),
+                    ),
+                ),
             PeerRole.WATCH,
         )
     }
@@ -147,7 +154,8 @@ class PhoneReminderEnvironmentReaderTest {
             val session = UserSession("access", "refresh", "a")
             every { sessions.getSession() } returns session
             assertEquals("", reader.read().audience)
-            every { sessions.getOriginBoundSession() } returns OriginBoundSession("https://foreign.example.com", session)
+            every { sessions.getOriginBoundSession() } returns
+                OriginBoundSession("https://foreign.example.com", session)
             assertEquals("", reader.read().audience)
         }
 

@@ -51,7 +51,8 @@ class AudioDecoder(
                 val trackIndex = selectAudioTrack(extractor) ?: error("No audio track")
                 extractor.selectTrack(trackIndex)
                 val format = extractor.getTrackFormat(trackIndex)
-                val codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME) ?: error("No audio format"))
+                val codec =
+                    MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME) ?: error("No audio format"))
                 try {
                     codec.configure(format, null, null, 0)
                     codec.start()
@@ -71,7 +72,8 @@ class AudioDecoder(
                             val outputFormat = codec.outputFormat
                             channelCount = outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                             resampler = MonoPcmResampler(outputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE))
-                            encoding = outputFormat.getInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+                            encoding =
+                                outputFormat.getInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
                         } else if (outIndex >= 0) {
                             val chunk =
                                 try {
@@ -130,7 +132,11 @@ class AudioDecoder(
 
     private fun selectAudioTrack(extractor: MediaExtractor): Int? {
         for (index in 0 until extractor.trackCount) {
-            if (extractor.getTrackFormat(index).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) return index
+            if (extractor.getTrackFormat(index).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") ==
+                true
+            ) {
+                return index
+            }
         }
         return null
     }

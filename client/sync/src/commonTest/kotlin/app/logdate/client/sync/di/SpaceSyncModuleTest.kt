@@ -82,7 +82,9 @@ class SpaceSyncModuleTest {
                             override suspend fun hasBoundOwner() = true
                         }
                     }
-                    single<LogDateConfigRepository> { DefaultLogDateConfigRepository(initialBackendUrl = "https://space.test") }
+                    single<LogDateConfigRepository> {
+                        DefaultLogDateConfigRepository(initialBackendUrl = "https://space.test")
+                    }
                     single<DeviceIdProvider> { FixedDeviceId(deviceId) }
                 },
                 conflictResolverModule,
@@ -114,7 +116,10 @@ class SpaceSyncModuleTest {
                 ),
                 registry.collections,
             )
-            assertEquals(listOf("app.logdate.journal.entry", "app.logdate.journal.transcript"), kind.parts.map { it.collection })
+            assertEquals(
+                listOf("app.logdate.journal.entry", "app.logdate.journal.transcript"),
+                kind.parts.map { it.collection },
+            )
             assertEquals("app.logdate.journal.entry", kind.main.collection)
             assertIs<JournalNoteConflictResolver>(kind.local.conflictResolver)
         } finally {
@@ -127,7 +132,8 @@ class SpaceSyncModuleTest {
         runTest {
             val app = startKoin()
             try {
-                val note = JournalNote.Text(creationTimestamp = created, lastUpdated = created, content = "By the river")
+                val note =
+                    JournalNote.Text(creationTimestamp = created, lastUpdated = created, content = "By the river")
                 notes.create(note)
 
                 val kind = app.koin.get<SpaceRecordRegistry>().forEntityType(EntityType.NOTE)!!
@@ -159,7 +165,10 @@ class SpaceSyncModuleTest {
             val app = startKoin()
             try {
                 val draft =
-                    EditorDraft(blocks = listOf(SerializableTextBlock(Uuid.random(), created, content = "Dear diary")), createdAt = created)
+                    EditorDraft(
+                        blocks = listOf(SerializableTextBlock(Uuid.random(), created, content = "Dear diary")),
+                        createdAt = created,
+                    )
                 journals.saveDraft(draft)
 
                 val kind = app.koin.get<SpaceRecordRegistry>().forEntityType(EntityType.DRAFT)!!
@@ -265,7 +274,11 @@ class SpaceSyncModuleTest {
                     HistoryRecord(
                         placeId,
                         "place",
-                        Json.encodeToString(HistoryPayload.serializer(), HistoryPayload.Place(SemanticPlace(placeId, "Home", 1.0, 2.0))),
+                        Json
+                            .encodeToString(
+                                HistoryPayload.serializer(),
+                                HistoryPayload.Place(SemanticPlace(placeId, "Home", 1.0, 2.0)),
+                            ),
                         deviceId.toString(),
                     ),
                 )

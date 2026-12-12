@@ -55,32 +55,54 @@ class SpaceMigrationPostgresTest {
             val switched =
                 held.next(
                     now,
-                ) { copy(phase = SpaceMigrationPhase.SWITCHED, holdStartedAt = null, switchedAt = now, switchedAtSeq = 7) }
-            assertFalse(store.replaceAndSwitch(held, switched, AccountStorageMode.PERSONAL_SPACE_V1, AccountStorageMode.LEGACY))
+                ) {
+                    copy(
+                        phase = SpaceMigrationPhase.SWITCHED,
+                        holdStartedAt = null,
+                        switchedAt = now,
+                        switchedAtSeq = 7,
+                    )
+                }
+            assertFalse(
+                store.replaceAndSwitch(held, switched, AccountStorageMode.PERSONAL_SPACE_V1, AccountStorageMode.LEGACY),
+            )
             assertEquals(held, store.get(account), "A refused switch leaves the move as it was")
             assertEquals("legacy", storageMode(account))
 
-            assertTrue(store.replaceAndSwitch(held, switched, AccountStorageMode.LEGACY, AccountStorageMode.PERSONAL_SPACE_V1))
+            assertTrue(
+                store.replaceAndSwitch(held, switched, AccountStorageMode.LEGACY, AccountStorageMode.PERSONAL_SPACE_V1),
+            )
             assertEquals("personalSpaceV1", storageMode(account))
             assertEquals(SpaceMigrationPhase.SWITCHED, store.get(account)?.phase)
             assertEquals(7L, store.get(account)?.switchedAtSeq)
 
             assertEquals(emptyList(), store.cleanupDue(now - 1.days, 10).filter { it.accountId == account })
-            assertEquals(listOf(account), store.cleanupDue(now + 1.days, 1000).map { it.accountId }.filter { it == account })
+            assertEquals(
+                listOf(account),
+                store.cleanupDue(now + 1.days, 1000).map { it.accountId }.filter { it == account },
+            )
         }
 
     @Test
     fun `deleting a legacy copy removes every legacy row and file and leaves the personal space`() =
         withAccount { account, did ->
             val storage = InMemoryLogDateBlobStorage()
-            PostgreSQLLogDateCollectionsMetadataStore().upsert(account, AtprotoDid.require(did), LogDateCollectionKind.ENTRY, "entry-one")
+            PostgreSQLLogDateCollectionsMetadataStore()
+                .upsert(account, AtprotoDid.require(did), LogDateCollectionKind.ENTRY, "entry-one")
             DbLocationHistoryRepository().upload(
                 account,
                 listOf(LocationHistoryUpload("place-one", "place", "LDSE2:opaque", deviceId = "d", deviceVersion = 1)),
             )
             val path =
                 storage.putBlob(
-                    LogDateBlobWriteRequest(account, LogDateBlobNamespace.MEDIA, "m1", "a.jpg", "image/jpeg", byteArrayOf(1, 2)),
+                    LogDateBlobWriteRequest(
+                        account,
+                        LogDateBlobNamespace.MEDIA,
+                        "m1",
+                        "a.jpg",
+                        "image/jpeg",
+                        byteArrayOf(1, 2),
+                    ),
                 )
             PostgreSQLLogDateMediaRepository().upsertMedia(account, media(account, path))
             val blocks = PostgreSQLRepoBlockStore()
@@ -91,7 +113,8 @@ class SpaceMigrationPostgresTest {
                 blocks.writeHead(RepoHead(AtprotoDid.require(did), cid, cid, 1)).getOrThrow()
             }
             val space = SpaceRef.personal(did).uri
-            PostgreSQLSpaceStore().put(SpaceRecordWrite(account, space, did, "kept", sealed(), emptyList(), null, false))
+            PostgreSQLSpaceStore()
+                .put(SpaceRecordWrite(account, space, did, "kept", sealed(), emptyList(), null, false))
 
             val cleanupAt = Clock.System.now()
             val claim = SpaceMigration(account, "cleanup", SpaceMigrationPhase.CLEANED, cleanupAt, cleanupAt)
@@ -138,7 +161,9 @@ class SpaceMigrationPostgresTest {
     private fun storageMode(account: UUID): String =
         transaction {
             var mode = ""
-            exec("SELECT storage_mode FROM accounts WHERE id = '$account'") { rows -> if (rows.next()) mode = rows.getString(1) }
+            exec("SELECT storage_mode FROM accounts WHERE id = '$account'") { rows ->
+                if (rows.next()) mode = rows.getString(1)
+            }
             mode
         }
 

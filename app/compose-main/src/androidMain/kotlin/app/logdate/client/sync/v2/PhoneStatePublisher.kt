@@ -39,7 +39,12 @@ data class PhoneStateParts(
 
 /** The campfire as the phone computed it; the watch's window is too short to compute a long run itself. */
 fun CampfireState.toSnapshot(at: Instant): CampfireSnapshot =
-    CampfireSnapshot(phase = phase.name, runDays = runDays, litToday = loggedToday, computedAt = at.toEpochMilliseconds())
+    CampfireSnapshot(
+        phase = phase.name,
+        runDays = runDays,
+        litToday = loggedToday,
+        computedAt = at.toEpochMilliseconds(),
+    )
 
 /**
  * Publishes this phone's state document whenever the Labs watch switch, account state or shared preferences
@@ -124,7 +129,10 @@ class PhoneStatePublisher(
                         campfire = current.campfire,
                         reminderHours =
                             current.reminderHours.takeIf {
-                                v2Enabled && SharedPreferenceKey.RemindersEnabled.read(shared[SharedPreferenceKey.RemindersEnabled.name])
+                                v2Enabled &&
+                                    SharedPreferenceKey.RemindersEnabled.read(
+                                        shared[SharedPreferenceKey.RemindersEnabled.name],
+                                    )
                             },
                         activity = current.activity.takeIf { current.activityAwareness },
                         appVersionName = appVersionName,

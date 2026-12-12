@@ -70,7 +70,9 @@ class PostgreSQLPublicRepoDirectoryTest {
         accounts.create(account.copy(isActive = true))
         if (head) {
             withAccountWriteOrigin(account.id) {
-                PostgreSQLRepoBlockStore().writeHead(RepoHead(AtprotoDid.require(did), cid, cid, revision = 7)).getOrThrow()
+                PostgreSQLRepoBlockStore()
+                    .writeHead(RepoHead(AtprotoDid.require(did), cid, cid, revision = 7))
+                    .getOrThrow()
             }
         }
         // These fixtures model repositories written before moderation or deactivation.

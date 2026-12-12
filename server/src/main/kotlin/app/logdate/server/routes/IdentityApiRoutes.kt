@@ -215,7 +215,12 @@ fun Route.identityApiRoutes(
             try {
                 val request = call.receive<ExportSigningKeyRequest>()
                 if (request.passphrase.isBlank()) {
-                    call.respondIdentityApiError(HttpStatusCode.BadRequest, "PASSPHRASE_REQUIRED", "Passphrase is required")
+                    call
+                        .respondIdentityApiError(
+                            HttpStatusCode.BadRequest,
+                            "PASSPHRASE_REQUIRED",
+                            "Passphrase is required",
+                        )
                     return@post
                 }
 
@@ -267,7 +272,12 @@ fun Route.identityApiRoutes(
             try {
                 val request = call.receive<RotateSigningKeyRequest>()
                 if (request.passphrase.isBlank()) {
-                    call.respondIdentityApiError(HttpStatusCode.BadRequest, "PASSPHRASE_REQUIRED", "Passphrase is required")
+                    call
+                        .respondIdentityApiError(
+                            HttpStatusCode.BadRequest,
+                            "PASSPHRASE_REQUIRED",
+                            "Passphrase is required",
+                        )
                     return@post
                 }
 
@@ -321,7 +331,12 @@ fun Route.identityApiRoutes(
             try {
                 val request = call.receive<ImportSigningKeyRequest>()
                 if (request.passphrase.isBlank()) {
-                    call.respondIdentityApiError(HttpStatusCode.BadRequest, "PASSPHRASE_REQUIRED", "Passphrase is required")
+                    call
+                        .respondIdentityApiError(
+                            HttpStatusCode.BadRequest,
+                            "PASSPHRASE_REQUIRED",
+                            "Passphrase is required",
+                        )
                     return@post
                 }
 
@@ -378,7 +393,12 @@ fun Route.identityApiRoutes(
             try {
                 val request = call.receive<PrepareRecoverySigningKeyImportRequest>()
                 if (request.passphrase.isBlank()) {
-                    call.respondIdentityApiError(HttpStatusCode.BadRequest, "PASSPHRASE_REQUIRED", "Passphrase is required")
+                    call
+                        .respondIdentityApiError(
+                            HttpStatusCode.BadRequest,
+                            "PASSPHRASE_REQUIRED",
+                            "Passphrase is required",
+                        )
                     return@post
                 }
 
@@ -437,11 +457,21 @@ fun Route.identityApiRoutes(
             try {
                 val request = call.receive<CompleteRecoverySigningKeyImportRequest>()
                 if (request.passphrase.isBlank()) {
-                    call.respondIdentityApiError(HttpStatusCode.BadRequest, "PASSPHRASE_REQUIRED", "Passphrase is required")
+                    call
+                        .respondIdentityApiError(
+                            HttpStatusCode.BadRequest,
+                            "PASSPHRASE_REQUIRED",
+                            "Passphrase is required",
+                        )
                     return@post
                 }
                 if (request.signature.isBlank()) {
-                    call.respondIdentityApiError(HttpStatusCode.BadRequest, "SIGNATURE_REQUIRED", "Recovery signature is required")
+                    call
+                        .respondIdentityApiError(
+                            HttpStatusCode.BadRequest,
+                            "SIGNATURE_REQUIRED",
+                            "Recovery signature is required",
+                        )
                     return@post
                 }
 
@@ -567,7 +597,12 @@ internal suspend fun resolveIdentityApiAccount(
     val parsedAccountId =
         runCatching { Uuid.parse(accountId) }.getOrNull()
             ?: run {
-                call.respondIdentityApiError(HttpStatusCode.Unauthorized, "INVALID_TOKEN", "Invalid or expired access token")
+                call
+                    .respondIdentityApiError(
+                        HttpStatusCode.Unauthorized,
+                        "INVALID_TOKEN",
+                        "Invalid or expired access token",
+                    )
                 return null
             }
 

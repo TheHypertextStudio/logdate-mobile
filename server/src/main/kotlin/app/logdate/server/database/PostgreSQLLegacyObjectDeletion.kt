@@ -173,7 +173,9 @@ internal class PostgreSQLLegacyObjectDeletion {
     private fun Connection.previous(path: String): Pair<UUID, Boolean>? =
         prepareStatement("SELECT account_id, completed FROM legacy_object_deletions WHERE storage_path = ?").use {
             it.setString(1, path)
-            it.executeQuery().use { rows -> if (rows.next()) (rows.getObject(1, UUID::class.java) to rows.getBoolean(2)) else null }
+            it.executeQuery().use { rows ->
+                if (rows.next()) (rows.getObject(1, UUID::class.java) to rows.getBoolean(2)) else null
+            }
         }
 
     private fun Connection.currentPath(
@@ -187,7 +189,13 @@ internal class PostgreSQLLegacyObjectDeletion {
                 (if (kind == LegacyObjectKind.MEDIA) " AND deleted = FALSE" else "") + " FOR UPDATE",
         ).use {
             it.setObject(1, accountId)
-            if (kind == LegacyObjectKind.BACKUP) it.setObject(2, Uuid.parse(resourceId).toJavaUUID()) else it.setString(2, resourceId)
+            if (kind ==
+                LegacyObjectKind.BACKUP
+            ) {
+                it.setObject(2, Uuid.parse(resourceId).toJavaUUID())
+            } else {
+                it.setString(2, resourceId)
+            }
             it.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
         }
     }
@@ -257,7 +265,14 @@ internal fun Connection.requireExclusiveObjectPath(
         val exists = metaData.getTables(null, "public", table, arrayOf("TABLE")).use { it.next() }
         if (!exists) continue
         val own = table == kind.table
-        val privateUpload = if (table == "identity_adoption_media_uploads") " AND phase NOT IN ('DELETE_PENDING','RETIRED')" else ""
+        val privateUpload =
+            if (table ==
+                "identity_adoption_media_uploads"
+            ) {
+                " AND phase NOT IN ('DELETE_PENDING','RETIRED')"
+            } else {
+                ""
+            }
         val exclusion = if (own) " AND NOT ($owner = ? AND CAST($key AS VARCHAR) = ?)" else ""
         val shared =
             prepareStatement("SELECT 1 FROM $table WHERE storage_path = ?$privateUpload$exclusion LIMIT 1").use {

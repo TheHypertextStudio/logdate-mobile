@@ -46,13 +46,19 @@ internal class ArchiveRecoveryLauncher(
                 .putBoolean(RestoreWorker.INCLUDE_DRAFTS_KEY, options.includeDrafts)
                 .putBoolean(RestoreWorker.INCLUDE_MEDIA_KEY, options.includeMedia)
                 .build()
-        val work = OneTimeWorkRequestBuilder<RestoreWorker>().setInputData(input).setConstraints(archiveRecoveryConstraints).build()
+        val work =
+            OneTimeWorkRequestBuilder<RestoreWorker>()
+                .setInputData(input)
+                .setConstraints(archiveRecoveryConstraints)
+                .build()
         val operationContext = currentCoroutineContext()
         commit {
             operationContext.ensureActive()
             recoveryId?.let { context.archiveRecoveryStore().setPaused(it, false) }
             begin(work.id)
-            WorkManager.getInstance(context).enqueueUniqueWork(RestoreWorker.WORK_NAME, ExistingWorkPolicy.REPLACE, work)
+            WorkManager
+                .getInstance(context)
+                .enqueueUniqueWork(RestoreWorker.WORK_NAME, ExistingWorkPolicy.REPLACE, work)
         }
     }
 
@@ -86,7 +92,8 @@ internal class ArchiveRecoveryLauncher(
                 .getWorkInfosForUniqueWork(RestoreWorker.WORK_NAME)
                 .get()
                 .firstOrNull {
-                    it.id != completedWorkId && it.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED)
+                    it.id != completedWorkId &&
+                        it.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED)
                 }
         if (currentArchiveRecoveryScope(koin) != scope) return
         if (active != null) {
@@ -143,7 +150,8 @@ internal fun ArchiveRecoveryRecord.recoverySummary(canResume: Boolean = false): 
         recoveringMedia =
             !pausedByUser &&
                 (
-                    (!metadataApplied && !requiresSource) || (metadataApplied && pending.isNotEmpty() && summary?.recoveringMedia == true)
+                    (!metadataApplied && !requiresSource) ||
+                        (metadataApplied && pending.isNotEmpty() && summary?.recoveringMedia == true)
                 ),
         unavailableOriginals = pending.count { it.role == RecoveryMediaRole.ORIGINAL },
         unavailablePreviews = pending.count { it.role == RecoveryMediaRole.THUMBNAIL },

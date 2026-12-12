@@ -12,7 +12,8 @@ internal interface IdentityAdoptionRepository {
         proposalId: Uuid,
         now: Instant,
         proofExpiresAt: Instant? = null,
-    ): IdentityAdoptionOutcome<IdentityAdoptionOperation> = IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.SOURCE_INELIGIBLE)
+    ): IdentityAdoptionOutcome<IdentityAdoptionOperation> =
+        IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.SOURCE_INELIGIBLE)
 
     suspend fun begin(
         binding: IdentityAdoptionBinding,

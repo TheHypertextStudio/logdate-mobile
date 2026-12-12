@@ -31,7 +31,8 @@ enum class EventInferenceSensitivity(
          * [MEDIUM] for unknown values. Centralized so the worker and the settings ViewModel
          * can't drift on the same parse.
          */
-        fun fromPreference(stored: String): EventInferenceSensitivity = runCatching { valueOf(stored) }.getOrDefault(MEDIUM)
+        fun fromPreference(stored: String): EventInferenceSensitivity =
+            runCatching { valueOf(stored) }.getOrDefault(MEDIUM)
     }
 }
 

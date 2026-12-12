@@ -47,7 +47,8 @@ class AudioPlaybackService : MediaSessionService() {
         object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) = applyPreferredOutputDevice()
 
-            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) = applyPreferredOutputDevice()
+            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) =
+                applyPreferredOutputDevice()
         }
 
     override fun onCreate() {
@@ -87,8 +88,9 @@ class AudioPlaybackService : MediaSessionService() {
                 .Builder(this)
                 .setNotificationId(NOTIFICATION_ID)
                 .setChannelId(CHANNEL_ID)
-                .setChannelName(AndroidLogDateNotificationCatalog.channel(LogDateNotificationChannelKey.AUDIO_PLAYBACK).nameResId)
-                .build()
+                .setChannelName(
+                    AndroidLogDateNotificationCatalog.channel(LogDateNotificationChannelKey.AUDIO_PLAYBACK).nameResId,
+                ).build()
         setMediaNotificationProvider(notificationProvider)
 
         routePreferences =

@@ -41,7 +41,15 @@ fun LibraryScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LibraryScreenContent(state, onOpenMediaDetail, onOpenSearch, onOpenPostcards, viewModel::retry, modifier, onAddPhotos)
+    LibraryScreenContent(
+        state,
+        onOpenMediaDetail,
+        onOpenSearch,
+        onOpenPostcards,
+        viewModel::retry,
+        modifier,
+        onAddPhotos,
+    )
 }
 
 /**

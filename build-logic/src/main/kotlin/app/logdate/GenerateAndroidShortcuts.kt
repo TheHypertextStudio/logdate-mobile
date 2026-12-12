@@ -60,7 +60,8 @@ internal fun configureAndroidShortcuts(project: Project) {
                 ) {
                     template.set(inputTemplate)
                     applicationId.set(variant.applicationId)
-                    outputDirectory.set(project.layout.buildDirectory.dir("generated/nativeShortcuts/${variant.name}/res"))
+                    outputDirectory
+                        .set(project.layout.buildDirectory.dir("generated/nativeShortcuts/${variant.name}/res"))
                 }
             variant.sources.res?.addGeneratedSourceDirectory(task, GenerateAndroidShortcuts::outputDirectory)
         }

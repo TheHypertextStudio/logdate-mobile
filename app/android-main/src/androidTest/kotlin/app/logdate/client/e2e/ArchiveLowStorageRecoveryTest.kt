@@ -121,7 +121,11 @@ class ArchiveLowStorageRecoveryTest {
             withTimeoutOrNull(STORAGE_STATE_TIMEOUT_MS) {
                 var attempt = 0
                 while (true) {
-                    if (attempt++ % STORAGE_STATE_POLLS_PER_REQUEST == 0) storageShell("cmd devicestoragemonitor $command -f")
+                    if (attempt++ % STORAGE_STATE_POLLS_PER_REQUEST ==
+                        0
+                    ) {
+                        storageShell("cmd devicestoragemonitor $command -f")
+                    }
                     if (reached()) break
                     delay(STORAGE_STATE_POLL_MS)
                 }
@@ -136,7 +140,10 @@ class ArchiveLowStorageRecoveryTest {
     fun acceptedArchiveWaitsForStorageAcrossProcessDeath(): Unit =
         runBlocking {
             val mode = InstrumentationRegistry.getArguments().getString("storageRecoveryMode")
-            assumeTrue("Run through the low-storage acceptance harness", mode in setOf("seed", "enqueue", "waiting", "resume"))
+            assumeTrue(
+                "Run through the low-storage acceptance harness",
+                mode in setOf("seed", "enqueue", "waiting", "resume"),
+            )
             require(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish")
             require(context.packageName.endsWith(".debug"))
             ensureLogDateApplicationStarted(context.applicationContext as android.app.Application)
@@ -158,7 +165,10 @@ class ArchiveLowStorageRecoveryTest {
                 content = "",
                 createdAt = now,
                 updatedAt = now,
-                blocks = listOf(SerializableTextBlock(Uuid.random(), now, content = "Accepted archive survived low storage")),
+                blocks =
+                    listOf(
+                        SerializableTextBlock(Uuid.random(), now, content = "Accepted archive survived low storage"),
+                    ),
             )
         val archive = File.createTempFile("storage-recovery-", ".zip", context.cacheDir)
         ZipOutputStream(archive.outputStream()).use { zip ->
@@ -203,8 +213,9 @@ class ArchiveLowStorageRecoveryTest {
             val result =
                 TestListenableWorkerBuilder<RestoreWorker>(context)
                     .setId(id)
-                    .setInputData(Data.Builder().putString(RestoreWorker.SOURCE_URI_KEY, archive.toURI().toString()).build())
-                    .build()
+                    .setInputData(
+                        Data.Builder().putString(RestoreWorker.SOURCE_URI_KEY, archive.toURI().toString()).build(),
+                    ).build()
                     .doWork()
             assertIs<ListenableWorker.Result.Retry>(result)
         } finally {
@@ -225,7 +236,10 @@ class ArchiveLowStorageRecoveryTest {
         val work = awaitSingleWork(state)
         state.put("workId", work.id.toString())
         fixture.writeText(state.toString())
-        assertTrue(work.constraints.requiresStorageNotLow(), "Accepted archive must wait for Android storage to recover")
+        assertTrue(
+            work.constraints.requiresStorageNotLow(),
+            "Accepted archive must wait for Android storage to recover",
+        )
         verifyWaiting(state, work)
     }
 
@@ -268,7 +282,10 @@ class ArchiveLowStorageRecoveryTest {
         }
         assertEquals(WorkInfo.State.SUCCEEDED, manager.getWorkInfoById(id).get()?.state)
         val draft = assertNotNull(journals.getDraftForRestore(Uuid.parse(state.getString("draftId"))))
-        assertEquals("Accepted archive survived low storage", assertIs<SerializableTextBlock>(draft.blocks.single()).content)
+        assertEquals(
+            "Accepted archive survived low storage",
+            assertIs<SerializableTextBlock>(draft.blocks.single()).content,
+        )
         assertTrue(record(state).getBoolean("metadataApplied"))
         assertEquals(0, record(state).optJSONArray("pending")?.length() ?: 0)
         assertEquals(listOf(id), manager.getWorkInfosForUniqueWork(workName(state)).get().map { it.id })
@@ -294,7 +311,8 @@ class ArchiveLowStorageRecoveryTest {
 
     private fun source(state: JSONObject): File {
         val record = record(state)
-        return context.filesDir.resolve("archive_recovery/sources/${record.getString("id")}.${record.getString("sourceGeneration")}.zip")
+        return context.filesDir
+            .resolve("archive_recovery/sources/${record.getString("id")}.${record.getString("sourceGeneration")}.zip")
     }
 
     private fun hash(file: File) =

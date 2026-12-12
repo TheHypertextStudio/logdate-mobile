@@ -110,7 +110,12 @@ class DeviceAssistantLibraryTest {
         number: Int,
         content: String,
         type: SearchContentType,
-    ) = SearchResult(uid = id(number), content = content, created = Instant.parse("2026-10-01T12:00:00Z"), contentType = type)
+    ) = SearchResult(
+        uid = id(number),
+        content = content,
+        created = Instant.parse("2026-10-01T12:00:00Z"),
+        contentType = type,
+    )
 
     private fun id(number: Int) = Uuid.parse("00000000-0000-4000-8000-${number.toString().padStart(12, '0')}")
 }

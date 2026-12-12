@@ -51,7 +51,13 @@ internal fun Route.registerTokenRefreshRoute(
             val accountId = tokenService.validateRefreshToken(request.refreshToken)
             if (accountId == null) {
                 success =
-                    call.respondDeviceRefresh(request.refreshToken, tokenService, accountRepository, deviceLinkService, metrics)
+                    call.respondDeviceRefresh(
+                        request.refreshToken,
+                        tokenService,
+                        accountRepository,
+                        deviceLinkService,
+                        metrics,
+                    )
                 return@post
             }
             val account = Uuid.parseOrNull(accountId)?.let { accountRepository.findById(it) }

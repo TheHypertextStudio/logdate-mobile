@@ -45,7 +45,9 @@ class BlueskyBrowserRoutesPostgresTest {
                         routing {
                             blueskyCallbackRoutes(signIn)
                             route("/api/v1") {
-                                blueskyAccountRoutes(mockk(), mockk(), signIn) { error("Browser authorization is not a LogDate session") }
+                                blueskyAccountRoutes(mockk(), mockk(), signIn) {
+                                    error("Browser authorization is not a LogDate session")
+                                }
                             }
                         }
                     }
@@ -53,7 +55,9 @@ class BlueskyBrowserRoutesPostgresTest {
                     val begin =
                         browser.post("/api/v1/auth/bluesky/start") {
                             contentType(ContentType.Application.Json)
-                            setBody(Json.encodeToString(BlueskyStartRequest(provider.atmosphere.alice.handle, CHALLENGE)))
+                            setBody(
+                                Json.encodeToString(BlueskyStartRequest(provider.atmosphere.alice.handle, CHALLENGE)),
+                            )
                         }
                     assertEquals(HttpStatusCode.OK, begin.status)
                     assertEquals("no-store", begin.headers["Cache-Control"])
@@ -64,7 +68,10 @@ class BlueskyBrowserRoutesPostgresTest {
                     assertEquals("${BlueskyBrowserReturn.URL}?attempt=${start.attemptId}", callback.headers["Location"])
                     assertEquals("no-referrer", callback.headers["Referrer-Policy"])
                     assertEquals("no-store", callback.headers["Cache-Control"])
-                    assertEquals(provider.atmosphere.alice.did, signIn.exchange(start.attemptId, VERIFIER)?.did.toString())
+                    assertEquals(
+                        provider.atmosphere.alice.did,
+                        signIn.exchange(start.attemptId, VERIFIER)?.did.toString(),
+                    )
                     assertFalse(callback.bodyAsText().contains(VERIFIER))
                     assertNull(callback.headers["Set-Cookie"])
                 }
@@ -108,14 +115,18 @@ class BlueskyBrowserRoutesPostgresTest {
             BlueskyProtocolHarness(source).use { provider ->
                 val signIn = provider.service()
                 val start = signIn.start(Handle.require(provider.atmosphere.alice.handle), CHALLENGE)
-                val denied = provider.atmosphere.deny(start.authorizationUrl) + ("error_description" to "private-provider-marker")
+                val denied =
+                    provider.atmosphere.deny(start.authorizationUrl) +
+                        ("error_description" to "private-provider-marker")
                 val continuations = BlueskyAccountContinuationService(signIn, InMemoryAccountRepository(), mockk())
                 testApplication {
                     application {
                         install(ContentNegotiation) { json() }
                         routing {
                             blueskyCallbackRoutes(signIn)
-                            route("/api/v1") { blueskyAccountRoutes(continuations, mockk()) { error("Declining cannot sign in") } }
+                            route("/api/v1") {
+                                blueskyAccountRoutes(continuations, mockk()) { error("Declining cannot sign in") }
+                            }
                         }
                     }
                     val browser = createClient { followRedirects = false }
@@ -138,6 +149,7 @@ class BlueskyBrowserRoutesPostgresTest {
     private companion object {
         const val CALLBACK = "/oauth/bluesky/callback"
         const val VERIFIER = "native-app-VERIFIER-with-at-least-forty-three-bytes-12345"
-        val CHALLENGE = Base64.getUrlEncoder().withoutPadding().encodeToString(JvmOAuthCrypto.sha256(VERIFIER.encodeToByteArray()))
+        val CHALLENGE =
+            Base64.getUrlEncoder().withoutPadding().encodeToString(JvmOAuthCrypto.sha256(VERIFIER.encodeToByteArray()))
     }
 }

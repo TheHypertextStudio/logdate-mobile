@@ -27,13 +27,7 @@
         "encoding": "application/json",
         "schema": {
           "type": "object",
-          "required": [
-            "articles",
-            "publications",
-            "photos",
-            "livestreams",
-            "apps"
-          ],
+          "required": ["articles", "publications", "photos", "livestreams", "apps"],
           "properties": {
             "announcementBanner": {
               "type": "ref",

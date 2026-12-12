@@ -174,20 +174,28 @@ class RestoreCredentialCleanupRuntimeTest {
                 { preferences.getString(it, null) },
                 { key, value -> check(preferences.edit().putString(key, value).commit()) },
             )
-        val sessions = SecureSessionStorage(AndroidSecureStorage(isolatedContext), config, scope, nativeRestorePolicy = policy)
+        val sessions =
+            SecureSessionStorage(AndroidSecureStorage(isolatedContext), config, scope, nativeRestorePolicy = policy)
         val account = UserSession("synthetic-access", "synthetic-refresh", "synthetic-owner")
         var failClear = false
         var clears = 0
         val scheduled = mutableListOf<String>()
         private val provider =
             object : RestoreCredentialManager {
-                override suspend fun createRestoreKey(options: PasskeyRegistrationOptions) = Result.success("synthetic-key")
+                override suspend fun createRestoreKey(options: PasskeyRegistrationOptions) =
+                    Result.success("synthetic-key")
 
-                override suspend fun getRestoreCredential(options: PasskeyAuthenticationOptions) = Result.success("synthetic-key")
+                override suspend fun getRestoreCredential(options: PasskeyAuthenticationOptions) =
+                    Result.success("synthetic-key")
 
                 override suspend fun clearRestoreCredential(): Result<Unit> {
                     clears++
-                    return if (failClear) Result.failure(IllegalStateException("Provider unavailable")) else Result.success(Unit)
+                    return if (failClear) {
+                        Result.failure(IllegalStateException("Provider unavailable"))
+                    } else {
+                        Result
+                            .success(Unit)
+                    }
                 }
             }
 

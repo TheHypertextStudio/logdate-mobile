@@ -23,15 +23,21 @@ class WindowBodyKindTest {
     }
 
     @Test fun momentKindSurvivesRequestAndTicketRoundTrips() {
-        val request = WearJson.json.decodeFromString(WindowBodyRequest.serializer(), legacy).copy(kind = RecordKind.MOMENT)
+        val request =
+            WearJson.json.decodeFromString(WindowBodyRequest.serializer(), legacy).copy(kind = RecordKind.MOMENT)
         val ticket = WindowBodyTicket(request = request, channelPath = WindowBodyPaths.CHANNEL_PREFIX + "ticket")
         assertEquals(
             request,
-            WearJson.json.decodeFromString(WindowBodyRequest.serializer(), WearJson.encode(WindowBodyRequest.serializer(), request)),
+            WearJson.json
+                .decodeFromString(
+                    WindowBodyRequest.serializer(),
+                    WearJson.encode(WindowBodyRequest.serializer(), request),
+                ),
         )
         assertEquals(
             ticket,
-            WearJson.json.decodeFromString(WindowBodyTicket.serializer(), WearJson.encode(WindowBodyTicket.serializer(), ticket)),
+            WearJson.json
+                .decodeFromString(WindowBodyTicket.serializer(), WearJson.encode(WindowBodyTicket.serializer(), ticket)),
         )
     }
 

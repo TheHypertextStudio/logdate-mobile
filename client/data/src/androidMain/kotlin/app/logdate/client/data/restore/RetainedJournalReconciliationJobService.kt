@@ -150,7 +150,9 @@ class RetainedJournalReconciliationJobService : JobService() {
         val workspace = retainedJournalWorkspace(this)
         val session = workspace.current()
         check(session == null || session.phase == RetainedJournalWorkspace.Phase.WORKING)
-        check(session?.id == repositories.expectedSessionId) { "Retained workspace changed while opening the working database" }
+        check(session?.id == repositories.expectedSessionId) {
+            "Retained workspace changed while opening the working database"
+        }
         check(
             repositories.journals.getJournalRecoveryScope() == repositories.expectedScope &&
                 repositories.notes.getNoteRecoveryScope() == repositories.expectedScope,
@@ -167,17 +169,22 @@ class RetainedJournalReconciliationJobService : JobService() {
         val incomingSources =
             app.logdate.client.device.restore
                 .verifiedNativeJournalSources(incomingPayloads)
-        check(originalSources.keys.intersect(incomingSources.keys).isEmpty()) { "Incoming and retained generation IDs overlap" }
+        check(originalSources.keys.intersect(incomingSources.keys).isEmpty()) {
+            "Incoming and retained generation IDs overlap"
+        }
         if (session !=
             null
         ) {
-            check(session.id in originalSources) { "Active retained generation is missing from its anchored source inventory" }
+            check(session.id in originalSources) {
+                "Active retained generation is missing from its anchored source inventory"
+            }
         }
         val allSources = originalSources + incomingSources
         if (allSources.isEmpty()) {
             return repairIndependentMedia(independentIncoming, repositories, sourcesCovered = true)
         }
-        val candidateFiles = (allSources.values + independentIncoming).flatMap(::databaseKeyFiles).distinctBy { it.canonicalPath }
+        val candidateFiles =
+            (allSources.values + independentIncoming).flatMap(::databaseKeyFiles).distinctBy { it.canonicalPath }
         val mediaSources = allSources.values.toList() + independentIncoming
         val activePreferences = createAndroidMainDataStore(this)
         val scratchRoot = File(noBackupFilesDir, "retained-journal-merge-scratch")
@@ -205,7 +212,12 @@ class RetainedJournalReconciliationJobService : JobService() {
         // explicit user retry schedules another pass; the job must not hot-loop an unchanged source.
         if (mediaPending) Napier.i("Retained journal remains available while source media is pending")
         refreshStagedNativeMediaInventories(this)
-        retireStagedNativeAuxiliary(this, repositories.expectedScope, createAndroidMainDataStore(this), allSourcesCovered)
+        retireStagedNativeAuxiliary(
+            this,
+            repositories.expectedScope,
+            createAndroidMainDataStore(this),
+            allSourcesCovered,
+        )
         return repairIndependentMedia(independentIncoming, repositories, allSourcesCovered)
     }
 
@@ -230,7 +242,9 @@ class RetainedJournalReconciliationJobService : JobService() {
                     record.receipt to record.mediaInventory
                 }.toMutableMap()
         authority.completedReceipt()?.let { receipt ->
-            authority.completedSourceReceipt()?.let { source -> proofs[receipt] = source to authority.completedMediaInventory() }
+            authority.completedSourceReceipt()?.let { source ->
+                proofs[receipt] = source to authority.completedMediaInventory()
+            }
         }
         var retry = false
         for ((receipt, proof) in proofs) {
@@ -279,15 +293,24 @@ class RetainedJournalReconciliationJobService : JobService() {
         val databaseFiles =
             files
                 .mapNotNull { (path, file) ->
-                    path.removePrefix("database/").takeIf { path.startsWith("database/") && it in DATABASE_FILES }?.let { it to file }
+                    path
+                        .removePrefix("database/")
+                        .takeIf { path.startsWith("database/") && it in DATABASE_FILES }
+                        ?.let { it to file }
                 }.toMap()
         if ("logdate" !in databaseFiles) return NativeSourceOutcome(false, false)
         val preferenceFile = files["files/logdate.preferences_pb"] ?: return NativeSourceOutcome(false, false)
         val sourceScope =
             files["source_scope.json"]?.let { anchor ->
-                readRetainedJournalSourceScope(preferenceFile, anchor, scratchRoot, databaseFiles.mapKeys { "database/${it.key}" })
+                readRetainedJournalSourceScope(
+                    preferenceFile,
+                    anchor,
+                    scratchRoot,
+                    databaseFiles.mapKeys { "database/${it.key}" },
+                )
             } ?: return NativeSourceOutcome(false, false)
-        val opened = openRetainedSource(databaseFiles, candidateFiles, scratchRoot) ?: return NativeSourceOutcome(false, false)
+        val opened =
+            openRetainedSource(databaseFiles, candidateFiles, scratchRoot) ?: return NativeSourceOutcome(false, false)
         opened.copy.use {
             verifyEncryptedScope(files, opened.copy.database, sourceScope, preferenceFile)
             val merger =
@@ -313,7 +336,15 @@ class RetainedJournalReconciliationJobService : JobService() {
             // import their pending draft even when unrelated database tables remain uncovered.
             // Keep the source in custody until full database coverage is proven.
             val imported =
-                importPendingCameraDrafts(generation, files, receiptFile, opened, sourceScope, result.coverageComplete, repositories)
+                importPendingCameraDrafts(
+                    generation,
+                    files,
+                    receiptFile,
+                    opened,
+                    sourceScope,
+                    result.coverageComplete,
+                    repositories,
+                )
             if (!imported) return NativeSourceOutcome(true, false)
             return NativeSourceOutcome(result.mediaPending > 0, result.coverageComplete)
         }
@@ -330,7 +361,10 @@ class RetainedJournalReconciliationJobService : JobService() {
     ): Boolean {
         val receipt =
             runCatching {
-                Json.decodeFromString<app.logdate.client.device.restore.NativeJournalSourceReceipt>(receiptFile.readText())
+                Json
+                    .decodeFromString<app.logdate.client.device.restore.NativeJournalSourceReceipt>(
+                        receiptFile.readText(),
+                    )
             }.getOrElse {
                 return false
             }
@@ -422,7 +456,10 @@ class RetainedJournalReconciliationJobService : JobService() {
             additionalMediaSources = additionalMediaSources,
             ensureSourceSessionCurrent = {
                 val current = workspace.current()
-                check(current?.id == session?.id && (current == null || current.phase == RetainedJournalWorkspace.Phase.WORKING)) {
+                check(
+                    current?.id == session?.id &&
+                        (current == null || current.phase == RetainedJournalWorkspace.Phase.WORKING),
+                ) {
                     "Retained journal workspace changed during reconciliation"
                 }
             },
@@ -433,7 +470,8 @@ class RetainedJournalReconciliationJobService : JobService() {
         keyFile: File,
     ) {
         val custody = NativeJournalReplayCustody(this)
-        app.logdate.client.device.restore.verifiedNativeJournalSources(custody.sealedPayloads())[generation]?.let { accepted ->
+        app.logdate.client.device.restore.verifiedNativeJournalSources(custody.sealedPayloads())[generation]?.let {
+            accepted ->
             val receipt = nativeSnapshotChecksum(accepted.getValue("source_scope.json"))
             val stagedIndex = NativeJournalStagedSourceIndex(this)
             val sourceFiles =
@@ -471,7 +509,9 @@ class RetainedJournalReconciliationJobService : JobService() {
         for (candidate in candidateFiles) {
             val passphrases = readRetainedDatabasePassphrases(listOf(candidate))
             try {
-                openRetainedDatabaseCopy(this, databaseFiles, passphrases, scratchRoot)?.let { return RetainedOpenedSource(it, candidate) }
+                openRetainedDatabaseCopy(this, databaseFiles, passphrases, scratchRoot)?.let {
+                    return RetainedOpenedSource(it, candidate)
+                }
             } finally {
                 passphrases.forEach { it.fill(0) }
             }

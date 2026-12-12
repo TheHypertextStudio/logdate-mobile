@@ -85,7 +85,9 @@ class XrpcWriteOriginTest {
                 contentType(ContentType.Application.Json)
                 header(HttpHeaders.Authorization, "Bearer ${tokens.generateAccessToken(id.toString())}")
                 val record = if (method == "deleteRecord") "" else ",\"record\":{\"type\":\"TEXT\"}"
-                setBody("""{"repo":"${account.did}","collection":"studio.hypertext.logdate.content","rkey":"entry"$record}""")
+                setBody(
+                    """{"repo":"${account.did}","collection":"studio.hypertext.logdate.content","rkey":"entry"$record}""",
+                )
             }
             assertEquals(1, calls, "The request must reach the repository mutation")
             assertEquals(IdentityWriteExpectation(id, 0), seen)

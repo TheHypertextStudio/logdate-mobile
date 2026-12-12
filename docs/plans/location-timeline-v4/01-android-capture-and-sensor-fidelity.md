@@ -17,13 +17,13 @@ Inspection of `client/location` identifies six capture bugs that starve reconstr
 
 Replace the three profiles in [LocationProfile.kt](../../../client/location/src/androidMain/kotlin/app/logdate/client/location/tracking/LocationProfile.kt) with five calibrated profiles. Setting `waitForAccurateLocation` to `false` ensures coarse Wi-Fi continuity fixes arrive indoors instead of stalling into artificial gaps.
 
-| Profile | Priority | Interval | Min Interval | Displacement | Max Delay | `waitForAccurateLocation` | Entry Trigger |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `STILL` | `PRIORITY_BALANCED_POWER_ACCURACY` | 180s | 180s | 0m | 180s | `false` | `STILL` transition or 3-fix settle detector |
-| `ON_FOOT` | `PRIORITY_HIGH_ACCURACY` | 20s | 10s | 15m | 45s | `false` | `WALKING`, `RUNNING`, `ON_FOOT`, or geofence exit |
-| `CYCLING` | `PRIORITY_HIGH_ACCURACY` | 15s | 8s | 25m | 30s | `false` | `ON_BICYCLE` transition |
-| `IN_VEHICLE` | `PRIORITY_HIGH_ACCURACY` | 8s | 4s | 40m | 20s | `false` | `IN_VEHICLE` transition or speed >= 8 m/s |
-| `LOW_POWER_FALLBACK` | `PRIORITY_BALANCED_POWER_ACCURACY` | 300s | 180s | 50m | 600s | `false` | Missing Activity Recognition or battery <= 15% without charging |
+| Profile              | Priority                           | Interval | Min Interval | Displacement | Max Delay | `waitForAccurateLocation` | Entry Trigger                                                   |
+| -------------------- | ---------------------------------- | -------- | ------------ | ------------ | --------- | ------------------------- | --------------------------------------------------------------- |
+| `STILL`              | `PRIORITY_BALANCED_POWER_ACCURACY` | 180s     | 180s         | 0m           | 180s      | `false`                   | `STILL` transition or 3-fix settle detector                     |
+| `ON_FOOT`            | `PRIORITY_HIGH_ACCURACY`           | 20s      | 10s          | 15m          | 45s       | `false`                   | `WALKING`, `RUNNING`, `ON_FOOT`, or geofence exit               |
+| `CYCLING`            | `PRIORITY_HIGH_ACCURACY`           | 15s      | 8s           | 25m          | 30s       | `false`                   | `ON_BICYCLE` transition                                         |
+| `IN_VEHICLE`         | `PRIORITY_HIGH_ACCURACY`           | 8s       | 4s           | 40m          | 20s       | `false`                   | `IN_VEHICLE` transition or speed >= 8 m/s                       |
+| `LOW_POWER_FALLBACK` | `PRIORITY_BALANCED_POWER_ACCURACY` | 300s     | 180s         | 50m          | 600s      | `false`                   | Missing Activity Recognition or battery <= 15% without charging |
 
 We rejected continuous 5-second `PRIORITY_HIGH_ACCURACY` across all modes because it drains typical phone batteries within half a day. We can tune intervals per profile from field logs without altering downstream reconstruction because `LocationObservation` records capture cadence independently.
 

@@ -10,7 +10,10 @@ class NoteContextMenuTest {
 
     @Test
     fun `an entry offers nothing where LogDate cannot open another window`() {
-        assertEquals(emptyList(), noteContextMenuItems(noteId, windows = null, openInNewWindowLabel = "Open in new window"))
+        assertEquals(
+            emptyList(),
+            noteContextMenuItems(noteId, windows = null, openInNewWindowLabel = "Open in new window"),
+        )
     }
 
     @Test

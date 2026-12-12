@@ -41,7 +41,8 @@ class DatabaseConfigTest {
 
     @Test
     fun `parse and normalize database URLs`() {
-        val parsed = invokePrivate("parseDatabaseUrl", "postgres://dbuser:dbpass@localhost:5544/logdate?sslmode=require")
+        val parsed =
+            invokePrivate("parseDatabaseUrl", "postgres://dbuser:dbpass@localhost:5544/logdate?sslmode=require")
         assertNotNull(parsed)
         assertEquals("jdbc:postgresql://localhost:5544/logdate?sslmode=require", readField(parsed, "jdbcUrl"))
         assertEquals("dbuser", readField(parsed, "username"))

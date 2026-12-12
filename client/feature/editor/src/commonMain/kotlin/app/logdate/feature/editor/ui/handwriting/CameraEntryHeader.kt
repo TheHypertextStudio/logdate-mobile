@@ -148,7 +148,9 @@ internal fun CameraEntryHeader(
                 enabled = !recording && !busy,
                 shapes = IconButtonDefaults.shapes(),
                 modifier = Modifier.size(HeaderButtonSize).semantics { contentDescription = returnDescription },
-                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = CameraHeaderGlass, contentColor = Color.White),
+                colors =
+                    IconButtonDefaults
+                        .filledTonalIconButtonColors(containerColor = CameraHeaderGlass, contentColor = Color.White),
             ) {
                 Icon(Icons.Outlined.Check, null, Modifier.size(HeaderIconSize))
             }
@@ -243,7 +245,9 @@ private fun CameraPlaceLine(
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.camera_place_keep)) },
                 leadingIcon = { Icon(Icons.Outlined.Place, null) },
-                trailingIcon = { Presence(visible = place.saving, axis = PresenceAxis.None) { Icon(Icons.Outlined.Check, null) } },
+                trailingIcon = {
+                    Presence(visible = place.saving, axis = PresenceAxis.None) { Icon(Icons.Outlined.Check, null) }
+                },
                 onClick = {
                     place.onSavingChange(true)
                     menuOpen = false
@@ -252,7 +256,9 @@ private fun CameraPlaceLine(
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.camera_place_leave_out)) },
                 leadingIcon = { Icon(Icons.Outlined.LocationOff, null) },
-                trailingIcon = { Presence(visible = !place.saving, axis = PresenceAxis.None) { Icon(Icons.Outlined.Check, null) } },
+                trailingIcon = {
+                    Presence(visible = !place.saving, axis = PresenceAxis.None) { Icon(Icons.Outlined.Check, null) }
+                },
                 onClick = {
                     place.onSavingChange(false)
                     menuOpen = false
@@ -323,12 +329,35 @@ private fun CameraFilmstripThumbnail(
 @Composable
 private fun memoryGlyph(memory: EntryBlockUiState) =
     when (memory) {
-        is TextBlockUiState -> PlatformIcons.text()
-        is HandwritingBlockUiState -> PlatformIcons.edit()
-        is AudioBlockUiState -> PlatformIcons.mic()
-        is VideoBlockUiState -> PlatformIcons.play()
-        is CameraBlockUiState -> if (memory.mediaType == CapturedMediaType.VIDEO) PlatformIcons.play() else PlatformIcons.camera()
-        is ImageBlockUiState -> PlatformIcons.photoLibrary()
+        is TextBlockUiState -> {
+            PlatformIcons.text()
+        }
+
+        is HandwritingBlockUiState -> {
+            PlatformIcons.edit()
+        }
+
+        is AudioBlockUiState -> {
+            PlatformIcons.mic()
+        }
+
+        is VideoBlockUiState -> {
+            PlatformIcons.play()
+        }
+
+        is CameraBlockUiState -> {
+            if (memory.mediaType ==
+                CapturedMediaType.VIDEO
+            ) {
+                PlatformIcons.play()
+            } else {
+                PlatformIcons.camera()
+            }
+        }
+
+        is ImageBlockUiState -> {
+            PlatformIcons.photoLibrary()
+        }
     }
 
 /** The current time, updated on each minute boundary. */

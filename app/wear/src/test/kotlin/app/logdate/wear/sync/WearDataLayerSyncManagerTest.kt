@@ -400,7 +400,9 @@ class WearDataLayerSyncManagerTest {
 
             assertFalse(result.success)
             assertEquals(0, result.uploadedItems)
-            coVerify { syncMetadataService.incrementRetryIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }) }
+            coVerify {
+                syncMetadataService.incrementRetryIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() })
+            }
             coVerify(exactly = 0) { syncMetadataService.settleIfCurrent(any(), any(), any(), any()) }
         }
 
@@ -584,7 +586,10 @@ class WearDataLayerSyncManagerTest {
 
             syncManager.onNoteAcknowledged(noteId, NoteAckPayload(fixedTime.toEpochMilliseconds()))
 
-            coVerify { syncMetadataService.settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any()) }
+            coVerify {
+                syncMetadataService
+                    .settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
+            }
             coVerify { retryScheduleStore.clear(EntityType.NOTE, noteId.toString()) }
             coVerify { deadLetterStore.remove("NOTE:$noteId") }
         }
@@ -609,7 +614,8 @@ class WearDataLayerSyncManagerTest {
             syncManager.onNoteAcknowledged(noteId, null)
 
             coVerify(exactly = 0) {
-                syncMetadataService.settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
+                syncMetadataService
+                    .settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
             }
         }
 
@@ -650,7 +656,8 @@ class WearDataLayerSyncManagerTest {
                     noteId.toString(),
                     fixedTime.toEpochMilliseconds() + WearDataLayerSyncManager.ACK_TIMEOUT_MS,
                 )
-                syncMetadataService.settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
+                syncMetadataService
+                    .settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
                 retryScheduleStore.clear(EntityType.NOTE, noteId.toString())
             }
         }
@@ -816,7 +823,8 @@ class WearDataLayerSyncManagerTest {
             syncManager.uploadPendingChanges()
 
             coVerify {
-                syncMetadataService.settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
+                syncMetadataService
+                    .settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
             }
         }
 
@@ -908,7 +916,8 @@ class WearDataLayerSyncManagerTest {
 
             // Missing local data must remain visible for recovery.
             coVerify(exactly = 0) {
-                syncMetadataService.settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
+                syncMetadataService
+                    .settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
             }
         }
 
@@ -1108,7 +1117,9 @@ class WearDataLayerSyncManagerTest {
 
             syncManager.syncJournals()
 
-            coVerify(exactly = 1) { dataLayerClient.putDataItem(JournalDataMapper.journalPath(journalId), any(), false) }
+            coVerify(exactly = 1) {
+                dataLayerClient.putDataItem(JournalDataMapper.journalPath(journalId), any(), false)
+            }
         }
 
     // =======================================================================
@@ -1129,7 +1140,10 @@ class WearDataLayerSyncManagerTest {
                 syncManager.uploadPendingChanges()
 
                 assertEquals(
-                    AudioFileDigest(sizeBytes = 3, sha256Hex = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+                    AudioFileDigest(
+                        sizeBytes = 3,
+                        sha256Hex = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                    ),
                     NoteDataMapper.audioDigest(sentData.single()),
                 )
             } finally {
@@ -1197,7 +1211,8 @@ class WearDataLayerSyncManagerTest {
             syncManager.uploadPendingChanges()
 
             coVerify {
-                deadLetterStore.add(match { it.id == "operation-1" && it.operationId == "operation-1" && it.scope == scope })
+                deadLetterStore
+                    .add(match { it.id == "operation-1" && it.operationId == "operation-1" && it.scope == scope })
             }
         }
 
@@ -1274,7 +1289,8 @@ class WearDataLayerSyncManagerTest {
         runTest {
             coEvery { syncMetadataService.getPendingUploads(EntityType.NOTE) } returns
                 listOf(PendingUpload(noteId.toString(), PendingOperation.CREATE, operationId = "operation-2"))
-            coEvery { deadLetterStore.list() } returns listOf(deadLetter().copy(id = "operation-1", operationId = "operation-1"))
+            coEvery { deadLetterStore.list() } returns
+                listOf(deadLetter().copy(id = "operation-1", operationId = "operation-1"))
 
             syncManager.discardDeadLetter("operation-1")
 
@@ -1413,7 +1429,8 @@ class WearDataLayerSyncManagerTest {
             syncManager.onNoteAcknowledged(noteId, NoteAckPayload(fixedTime.toEpochMilliseconds()))
 
             coVerifyOrder {
-                syncMetadataService.settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
+                syncMetadataService
+                    .settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
                 dataLayerClient.deleteOwnDataItem(NoteDataMapper.notePath(noteId))
             }
         }
@@ -1440,7 +1457,8 @@ class WearDataLayerSyncManagerTest {
             syncManager.onNoteAcknowledged(noteId, NoteAckPayload(fixedTime.toEpochMilliseconds()))
 
             coVerify(exactly = 1) {
-                syncMetadataService.settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
+                syncMetadataService
+                    .settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
             }
             coVerify(exactly = 1) { dataLayerClient.deleteOwnDataItem(NoteDataMapper.notePath(noteId)) }
         }

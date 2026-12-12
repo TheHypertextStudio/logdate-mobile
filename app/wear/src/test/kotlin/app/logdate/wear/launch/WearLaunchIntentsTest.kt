@@ -10,6 +10,9 @@ class WearLaunchIntentsTest {
         val noteId = Uuid.random()
 
         assertEquals(WearLaunchRequest.Record, WearLaunchRequest.parse(WearLaunchIntents.ROUTE_RECORD))
-        assertEquals(WearLaunchRequest.Moment(noteId), WearLaunchRequest.parse(WearLaunchIntents.ROUTE_MOMENT, noteId.toString()))
+        assertEquals(
+            WearLaunchRequest.Moment(noteId),
+            WearLaunchRequest.parse(WearLaunchIntents.ROUTE_MOMENT, noteId.toString()),
+        )
     }
 }

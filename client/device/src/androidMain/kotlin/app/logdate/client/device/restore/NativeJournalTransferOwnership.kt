@@ -57,7 +57,11 @@ class NativeJournalTransferOwnership(
                 } else {
                     check(retainedJournalReadBounded(token, 128) == parts[0])
                 }
-                if (parts[1] != "building") check(retainedJournalChecksum(File(owned, NATIVE_SOURCE_RECEIPT_PATH)) == parts[1])
+                if (parts[1] !=
+                    "building"
+                ) {
+                    check(retainedJournalChecksum(File(owned, NATIVE_SOURCE_RECEIPT_PATH)) == parts[1])
+                }
                 Files.move(owned.toPath(), quarantine.toPath(), StandardCopyOption.ATOMIC_MOVE)
                 retainedJournalSyncDirectory(current.parentFile!!)
             }

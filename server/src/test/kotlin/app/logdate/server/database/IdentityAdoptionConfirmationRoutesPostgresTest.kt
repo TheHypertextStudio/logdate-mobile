@@ -41,7 +41,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 class IdentityAdoptionConfirmationRoutesPostgresTest {
-    @Test fun registeredPasskeyAndDeviceSignatureAuthorizeOnlyThisProposalWithLostResponseReplay() = exercise(Scenario.JOURNEY)
+    @Test fun registeredPasskeyAndDeviceSignatureAuthorizeOnlyThisProposalWithLostResponseReplay() =
+        exercise(Scenario.JOURNEY)
 
     @Test fun anonymousConfirmationCannotCreateADecision() = exercise(Scenario.ANONYMOUS)
 
@@ -107,7 +108,8 @@ class IdentityAdoptionConfirmationRoutesPostgresTest {
             val tokens = JwtTokenService("synthetic-confirmation-token-secret")
             val owner = operation.binding.accountId
             val accounts = PostgreSQLAccountRepository()
-            val confirmation = IdentityAdoptionConfirmationService(proofs, decisions, service, "https://cloud.example", clock)
+            val confirmation =
+                IdentityAdoptionConfirmationService(proofs, decisions, service, "https://cloud.example", clock)
             val foreign =
                 if (scenario == Scenario.FOREIGN) {
                     createTestAccount(Uuid.random().toJavaUUID(), "did:plc:bbbbbbbbbbbbbbbbbbbbbbbb")
@@ -116,9 +118,18 @@ class IdentityAdoptionConfirmationRoutesPostgresTest {
                 }
             val token =
                 when (scenario) {
-                    Scenario.ANONYMOUS -> null
-                    Scenario.LINKED -> tokens.generateDeviceAccessToken(owner.toString(), operation.binding.sourceDid, "linked")
-                    else -> tokens.generateAccessToken((foreign?.id ?: owner).toString())
+                    Scenario.ANONYMOUS -> {
+                        null
+                    }
+
+                    Scenario.LINKED -> {
+                        tokens
+                            .generateDeviceAccessToken(owner.toString(), operation.binding.sourceDid, "linked")
+                    }
+
+                    else -> {
+                        tokens.generateAccessToken((foreign?.id ?: owner).toString())
+                    }
                 }
             if (scenario == Scenario.MODERATED) accounts.setModeration(owner, AccountModeration.SUSPENDED)
             if (scenario == Scenario.CHANGED_START) advanceEpoch()
@@ -238,7 +249,11 @@ class IdentityAdoptionConfirmationRoutesPostgresTest {
                         val encoded = Json.encodeToString(body)
                         setBody(
                             if (scenario == Scenario.NULL_USER_HANDLE) {
-                                encoded.replace("\"userHandle\":\"${credential.response.userHandle}\"", "\"userHandle\":null")
+                                encoded
+                                    .replace(
+                                        "\"userHandle\":\"${credential.response.userHandle}\"",
+                                        "\"userHandle\":null",
+                                    )
                             } else {
                                 encoded
                             },
@@ -282,7 +297,12 @@ class IdentityAdoptionConfirmationRoutesPostgresTest {
         PasskeyAuthenticationResponse(
             id,
             rawId,
-            AuthenticatorAssertionResponse(response.clientDataJSON, response.authenticatorData, response.signature, response.userHandle),
+            AuthenticatorAssertionResponse(
+                response.clientDataJSON,
+                response.authenticatorData,
+                response.signature,
+                response.userHandle,
+            ),
             type,
         )
 

@@ -57,7 +57,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import logdate.client.ui.generated.resources.Res as UiRes
 
-internal fun shouldShowSleepBasedToggle(gateState: HealthConnectGateState): Boolean = gateState.kind == HealthConnectGateKind.READY
+internal fun shouldShowSleepBasedToggle(gateState: HealthConnectGateState): Boolean =
+    gateState.kind == HealthConnectGateKind.READY
 
 @Composable
 internal fun HealthConnectGateCard(
@@ -147,7 +148,11 @@ internal fun HealthConnectGateCard(
                 }
             }
             Presence(visible = showDisableAction) {
-                TextButton(onClick = onDisableSleepBased, enabled = !isChangingPreference, shapes = ButtonDefaults.shapes()) {
+                TextButton(
+                    onClick = onDisableSleepBased,
+                    enabled = !isChangingPreference,
+                    shapes = ButtonDefaults.shapes(),
+                ) {
                     Text(stringResource(Res.string.day_schedule_health_turn_off))
                 }
             }

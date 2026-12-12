@@ -47,7 +47,13 @@ class NativeMissingMediaRecoveryTest {
             ): Result<MediaFile> {
                 downloads += mediaId
                 return Result.success(
-                    MediaFile(downloadedOwners[mediaId] ?: downloadedOwner, "$mediaId.mp4", "video/mp4", 1, byteArrayOf(1)),
+                    MediaFile(
+                        downloadedOwners[mediaId] ?: downloadedOwner,
+                        "$mediaId.mp4",
+                        "video/mp4",
+                        1,
+                        byteArrayOf(1),
+                    ),
                 )
             }
         }
@@ -63,7 +69,8 @@ class NativeMissingMediaRecoveryTest {
             val note = JournalNote.Video(creationTimestamp = timestamp, lastUpdated = timestamp, mediaRef = remote)
             downloadedOwner = note.uid
             refs.upsert(mapping(note.uid).copy(localUri = stale))
-            val result = assertIs<MediaHydrationResult.Available>(SyncMediaTransfer(reused, refs, cloud).hydrate("token", note))
+            val result =
+                assertIs<MediaHydrationResult.Available>(SyncMediaTransfer(reused, refs, cloud).hydrate("token", note))
             assertTrue(result.note.mediaRefOrNull() != stale)
             assertEquals(1, downloads.size)
         }
@@ -88,7 +95,8 @@ class NativeMissingMediaRecoveryTest {
             val note = JournalNote.Video(creationTimestamp = timestamp, lastUpdated = timestamp, mediaRef = broken)
             downloadedOwner = note.uid
             refs.upsert(mapping(note.uid).copy(localUri = broken))
-            val result = assertIs<MediaHydrationResult.Available>(SyncMediaTransfer(storage, refs, cloud).hydrate("token", note))
+            val result =
+                assertIs<MediaHydrationResult.Available>(SyncMediaTransfer(storage, refs, cloud).hydrate("token", note))
             assertTrue(result.note.mediaRefOrNull() != broken)
             assertEquals(1, downloads.size)
         }
@@ -100,13 +108,22 @@ class NativeMissingMediaRecoveryTest {
             val inaccessible =
                 object : InMemoryMediaManager() {
                     override suspend fun exists(mediaId: String): Boolean =
-                        if (mediaId == stale) throw IllegalStateException("Permission revoked") else super.exists(mediaId)
+                        if (mediaId ==
+                            stale
+                        ) {
+                            throw IllegalStateException("Permission revoked")
+                        } else {
+                            super.exists(mediaId)
+                        }
                 }
             val note = JournalNote.Image(creationTimestamp = timestamp, lastUpdated = timestamp, mediaRef = stale)
             downloadedOwner = note.uid
             refs.upsert(mapping(note.uid).copy(localUri = stale))
 
-            val result = assertIs<MediaHydrationResult.Available>(SyncMediaTransfer(inaccessible, refs, cloud).hydrate("token", note))
+            val result =
+                assertIs<MediaHydrationResult.Available>(
+                    SyncMediaTransfer(inaccessible, refs, cloud).hydrate("token", note),
+                )
 
             assertTrue(result.note.mediaRefOrNull() != stale)
             assertEquals(1, downloads.size)
@@ -146,14 +163,19 @@ class NativeMissingMediaRecoveryTest {
                     SpaceMediaReference.parse(it) != null
                 }
 
-            assertEquals(note.copy(mediaRef = remote), prepared, "Skipping it would leave the edit pending with nothing reported")
+            assertEquals(
+                note.copy(mediaRef = remote),
+                prepared,
+                "Skipping it would leave the edit pending with nothing reported",
+            )
         }
 
     @Test
     fun `a pending draft cannot upload destination-only quarantine identities`() =
         runTest {
             val source = "content://media/external/video/media/123"
-            val block = SerializableVideoBlock(Uuid.random(), timestamp, uri = UnavailableMediaReferences.nativeRestore(source))
+            val block =
+                SerializableVideoBlock(Uuid.random(), timestamp, uri = UnavailableMediaReferences.nativeRestore(source))
             val draft = EditorDraft(Uuid.random(), listOf(block), createdAt = timestamp, lastModifiedAt = timestamp)
             val transfer = SyncMediaTransfer(media, refs, cloud)
             assertTrue(transfer.uploadDraftMediaIfNeeded("token", draft).isFailure)
@@ -209,7 +231,8 @@ class NativeMissingMediaRecoveryTest {
             val note = JournalNote.Video(creationTimestamp = timestamp, lastUpdated = timestamp, mediaRef = quarantined)
             downloadedOwner = note.uid
             refs.upsert(mapping(note.uid).copy(localUri = stale))
-            val result = assertIs<MediaHydrationResult.Available>(SyncMediaTransfer(reused, refs, cloud).hydrate("token", note))
+            val result =
+                assertIs<MediaHydrationResult.Available>(SyncMediaTransfer(reused, refs, cloud).hydrate("token", note))
             assertTrue(result.note.mediaRefOrNull() != stale)
             assertEquals(listOf("original"), downloads)
             assertTrue(requireNotNull(result.mapping).localAliases.contains(quarantined))
@@ -223,10 +246,13 @@ class NativeMissingMediaRecoveryTest {
                 object : InMemoryMediaManager() {
                     override suspend fun exists(mediaId: String): Boolean = true
                 }
-            val block = SerializableVideoBlock(Uuid.random(), timestamp, uri = UnavailableMediaReferences.nativeRestore(stale))
+            val block =
+                SerializableVideoBlock(Uuid.random(), timestamp, uri = UnavailableMediaReferences.nativeRestore(stale))
             val draft = EditorDraft(Uuid.random(), listOf(block), createdAt = timestamp, lastModifiedAt = timestamp)
             val result =
-                assertIs<DraftMediaHydrationResult.Pending>(SyncMediaTransfer(reused, refs, cloud).hydrateDraftMedia("token", draft))
+                assertIs<DraftMediaHydrationResult.Pending>(
+                    SyncMediaTransfer(reused, refs, cloud).hydrateDraftMedia("token", draft),
+                )
             assertEquals(DiagnosticReason.MISSING_MEDIA, result.reason)
             assertTrue(downloads.isEmpty())
         }
@@ -252,7 +278,8 @@ class NativeMissingMediaRecoveryTest {
             val local = media.saveMedia(MediaPayload("existing.mp4", "video/mp4", 1, byteArrayOf(1)))
             val note = JournalNote.Video(creationTimestamp = timestamp, lastUpdated = timestamp, mediaRef = remote)
             refs.upsert(mapping(note.uid).copy(localUri = local))
-            val result = assertIs<MediaHydrationResult.Available>(SyncMediaTransfer(media, refs, cloud).hydrate("token", note))
+            val result =
+                assertIs<MediaHydrationResult.Available>(SyncMediaTransfer(media, refs, cloud).hydrate("token", note))
             assertEquals(local, (result.note as JournalNote.Video).mediaRef)
             assertTrue(downloads.isEmpty())
         }
@@ -263,7 +290,8 @@ class NativeMissingMediaRecoveryTest {
             val local = media.saveMedia(MediaPayload("existing.mp4", "video/mp4", 1, byteArrayOf(1)))
             val note = JournalNote.Video(creationTimestamp = timestamp, lastUpdated = timestamp, mediaRef = missing)
             refs.upsert(mapping(note.uid).copy(localUri = local, localAliases = listOf(missing)))
-            val result = assertIs<MediaHydrationResult.Available>(SyncMediaTransfer(media, refs, cloud).hydrate("token", note))
+            val result =
+                assertIs<MediaHydrationResult.Available>(SyncMediaTransfer(media, refs, cloud).hydrate("token", note))
             assertEquals(local, (result.note as JournalNote.Video).mediaRef)
             assertTrue(downloads.isEmpty())
         }
@@ -273,7 +301,8 @@ class NativeMissingMediaRecoveryTest {
         runTest {
             val note = JournalNote.Video(creationTimestamp = timestamp, lastUpdated = timestamp, mediaRef = remote)
             downloadedOwner = Uuid.random()
-            val result = assertIs<MediaHydrationResult.Pending>(SyncMediaTransfer(media, refs, cloud).hydrate("token", note))
+            val result =
+                assertIs<MediaHydrationResult.Pending>(SyncMediaTransfer(media, refs, cloud).hydrate("token", note))
             assertEquals(DiagnosticReason.CORRUPT_PAYLOAD, result.reason)
         }
 
@@ -289,7 +318,8 @@ class NativeMissingMediaRecoveryTest {
                 )
             downloadedOwner = note.uid
             refs.upsert(mapping(note.uid))
-            val restored = assertIs<MediaHydrationResult.Available>(SyncMediaTransfer(media, refs, cloud).hydrate("token", note))
+            val restored =
+                assertIs<MediaHydrationResult.Available>(SyncMediaTransfer(media, refs, cloud).hydrate("token", note))
             assertTrue(media.exists((restored.note as JournalNote.Video).mediaRef))
             assertEquals("Retained caption", restored.note.caption)
             assertEquals(listOf("original"), downloads)
@@ -300,7 +330,8 @@ class NativeMissingMediaRecoveryTest {
         runTest {
             val note = JournalNote.Video(creationTimestamp = timestamp, lastUpdated = timestamp, mediaRef = missing)
             refs.upsert(mapping(note.uid).copy(localUri = "logdate-media://library/different.mp4"))
-            val result = assertIs<MediaHydrationResult.Pending>(SyncMediaTransfer(media, refs, cloud).hydrate("token", note))
+            val result =
+                assertIs<MediaHydrationResult.Pending>(SyncMediaTransfer(media, refs, cloud).hydrate("token", note))
             assertEquals(DiagnosticReason.MISSING_MEDIA, result.reason)
             assertTrue(downloads.isEmpty())
         }
@@ -319,7 +350,13 @@ class NativeMissingMediaRecoveryTest {
         runTest {
             val thumbnail = media.saveMedia(MediaPayload("preview.jpg", "image/jpeg", 1, byteArrayOf(2)))
             val block =
-                SerializableVideoBlock(Uuid.random(), timestamp, uri = missing, thumbnailUri = thumbnail, caption = "Caption")
+                SerializableVideoBlock(
+                    Uuid.random(),
+                    timestamp,
+                    uri = missing,
+                    thumbnailUri = thumbnail,
+                    caption = "Caption",
+                )
             val draft = EditorDraft(Uuid.random(), listOf(block), createdAt = timestamp, lastModifiedAt = timestamp)
             val result =
                 assertIs<DraftMediaHydrationResult.Pending>(
@@ -334,7 +371,14 @@ class NativeMissingMediaRecoveryTest {
     fun `a mapped draft original is downloaded while its preview is preserved`() =
         runTest {
             val thumbnail = media.saveMedia(MediaPayload("preview.jpg", "image/jpeg", 1, byteArrayOf(2)))
-            val block = SerializableVideoBlock(Uuid.random(), timestamp, uri = missing, thumbnailUri = thumbnail, caption = "Caption")
+            val block =
+                SerializableVideoBlock(
+                    Uuid.random(),
+                    timestamp,
+                    uri = missing,
+                    thumbnailUri = thumbnail,
+                    caption = "Caption",
+                )
             val draft = EditorDraft(Uuid.random(), listOf(block), createdAt = timestamp, lastModifiedAt = timestamp)
             downloadedOwner = block.id
             refs.upsertDraftAsset(draft.id, block.id, "video", mapping(block.id))
@@ -369,7 +413,8 @@ class NativeMissingMediaRecoveryTest {
                 )
             downloadedOwners["thumbnail"] = video.id
             downloadedOwners["later"] = image.id
-            val draft = EditorDraft(Uuid.random(), listOf(video, image), createdAt = timestamp, lastModifiedAt = timestamp)
+            val draft =
+                EditorDraft(Uuid.random(), listOf(video, image), createdAt = timestamp, lastModifiedAt = timestamp)
             val result =
                 assertIs<DraftMediaHydrationResult.Pending>(
                     SyncMediaTransfer(media, refs, cloud).hydrateDraftMedia("token", draft),

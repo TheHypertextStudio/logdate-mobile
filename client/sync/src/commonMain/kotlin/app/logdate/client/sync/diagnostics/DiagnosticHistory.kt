@@ -97,7 +97,10 @@ class DiagnosticHistory(
                         retained.takeLast(DiagnosticReportCodec.MAX_EVENTS).map { stored ->
                             stored.event.copy(
                                 elapsedMs = (stored.capturedAt - start).coerceAtLeast(0),
-                                recordAlias = stored.event.recordAlias?.let { aliases.getOrPut(it) { Uuid.random().toString() } },
+                                recordAlias =
+                                    stored.event.recordAlias?.let {
+                                        aliases.getOrPut(it) { Uuid.random().toString() }
+                                    },
                             )
                         },
                     droppedEvents =
@@ -208,7 +211,12 @@ class DiagnosticHistory(
         var high = report.events.size
         while (low < high) {
             val middle = (low + high) / 2
-            if (runCatching { DiagnosticReportCodec.encode(dropping(middle)) }.isFailure) low = middle + 1 else high = middle
+            if (runCatching { DiagnosticReportCodec.encode(dropping(middle)) }.isFailure) {
+                low = middle + 1
+            } else {
+                high =
+                    middle
+            }
         }
         return dropping(low)
     }

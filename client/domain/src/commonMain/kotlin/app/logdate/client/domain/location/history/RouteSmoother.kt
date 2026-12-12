@@ -52,7 +52,8 @@ internal object RouteSmoother {
         }
     }
 
-    fun pathLengthMeters(route: List<LocationObservation>): Double = route.zipWithNext().sumOf { (a, b) -> distanceMeters(a, b) }
+    fun pathLengthMeters(route: List<LocationObservation>): Double =
+        route.zipWithNext().sumOf { (a, b) -> distanceMeters(a, b) }
 
     private fun rejectLateralOutliers(
         route: List<LocationObservation>,
@@ -109,7 +110,9 @@ internal object RouteSmoother {
         result += enu.first()
 
         for (i in 1 until observations.size) {
-            val dt = ((observations[i].timestamp - observations[i - 1].timestamp).inWholeMilliseconds / 1000.0).coerceIn(0.5, 120.0)
+            val dt =
+                ((observations[i].timestamp - observations[i - 1].timestamp).inWholeMilliseconds / 1000.0)
+                    .coerceIn(0.5, 120.0)
             val predEast = estEast + velEast * dt
             val predNorth = estNorth + velNorth * dt
             val processVar = dt * 4.0

@@ -84,7 +84,10 @@ def main():
         return 2
     key = base64.b64decode(env["SERVER_ENCRYPTION_KEY"], validate=True)
     if len(key) not in (16, 24, 32):
-        print("SERVER_ENCRYPTION_KEY does not decode to 16, 24 or 32 bytes", file=sys.stderr)
+        print(
+            "SERVER_ENCRYPTION_KEY does not decode to 16, 24 or 32 bytes",
+            file=sys.stderr,
+        )
         return 2
     keys = {env.get("SERVER_ENCRYPTION_KEY_ID", "default"): key}
 

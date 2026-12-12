@@ -263,7 +263,9 @@ private fun VerifiedWatchPage(
 ) {
     val haptic = LocalHapticFeedback.current
     val identity: @Composable () -> Unit = {
-        ContentSwap(targetState = status, contentKey = { it is WatchStatus.Ready }, label = "watch_identity") { shownStatus ->
+        ContentSwap(targetState = status, contentKey = { it is WatchStatus.Ready }, label = "watch_identity") {
+            shownStatus,
+            ->
             if (shownStatus is WatchStatus.Ready) {
                 WatchReadyIdentity(shownStatus, onRequestSync)
             } else {
@@ -379,7 +381,9 @@ private fun VerifiedWatchPage(
         maxContentWidth = 1040.dp,
         actions = {
             Presence(value = onRefresh, axis = PresenceAxis.Horizontal) { refresh ->
-                ContentSwap(targetState = refreshing, contentAlignment = Alignment.Center, label = "watch_refresh") { busy ->
+                ContentSwap(targetState = refreshing, contentAlignment = Alignment.Center, label = "watch_refresh") {
+                    busy,
+                    ->
                     if (busy) {
                         LoadingIndicator(
                             modifier = Modifier.padding(end = Spacing.md).size(20.dp),
@@ -524,7 +528,9 @@ private fun WatchIdentityCopy(
             )
         }
         val versions =
-            if (status.watchVersion != null && status.phoneVersion != null && status.watchVersion != status.phoneVersion) {
+            if (status.watchVersion != null && status.phoneVersion != null &&
+                status.watchVersion != status.phoneVersion
+            ) {
                 status.watchVersion to status.phoneVersion
             } else {
                 null

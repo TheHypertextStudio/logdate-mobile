@@ -25,7 +25,8 @@ class AndroidCanonicalMediaStorePlatformTest {
                 val store = AndroidCanonicalMediaStore(root)
 
                 val uri = store.store(bytes.inputStream(), "image/png", bytes.size.toLong())
-                val retry = AndroidCanonicalMediaStore(root).store(bytes.inputStream(), "image/png", bytes.size.toLong())
+                val retry =
+                    AndroidCanonicalMediaStore(root).store(bytes.inputStream(), "image/png", bytes.size.toLong())
 
                 assertEquals(uri, retry)
                 assertContentEquals(bytes, File(URI(uri)).readBytes())

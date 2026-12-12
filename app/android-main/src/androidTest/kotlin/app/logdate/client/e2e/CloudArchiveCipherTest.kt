@@ -56,7 +56,8 @@ class CloudArchiveCipherTest : CloudArchiveWorkerFixture() {
             archiveCipher.decrypt(encrypted, restored)
             assertTrue(restored.readBytes().contentEquals(source.readBytes()))
 
-            val corrupted = encrypted.readBytes().also { bytes -> bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte() }
+            val corrupted =
+                encrypted.readBytes().also { bytes -> bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte() }
             encrypted.writeBytes(corrupted)
             assertTrue(runCatching { archiveCipher.decrypt(encrypted, corruptedRestored) }.isFailure)
             assertFalse(corruptedRestored.exists())

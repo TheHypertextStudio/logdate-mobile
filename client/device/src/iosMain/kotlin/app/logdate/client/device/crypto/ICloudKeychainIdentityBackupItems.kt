@@ -61,9 +61,18 @@ internal class ICloudKeychainIdentityBackupItems(
             val result = alloc<CFTypeRefVar>()
             val status = withKeychainDictionary(query) { SecItemCopyMatching(it, result.ptr) }
             when (status) {
-                errSecItemNotFound -> null
-                errSecSuccess -> (CFBridgingRelease(result.value) as? NSData)?.toByteArray() ?: error("The identity backup item is empty")
-                else -> throw IllegalStateException("The identity backup could not be read: status=$status")
+                errSecItemNotFound -> {
+                    null
+                }
+
+                errSecSuccess -> {
+                    (CFBridgingRelease(result.value) as? NSData)?.toByteArray()
+                        ?: error("The identity backup item is empty")
+                }
+
+                else -> {
+                    throw IllegalStateException("The identity backup could not be read: status=$status")
+                }
             }
         }
 
@@ -84,7 +93,9 @@ internal class ICloudKeychainIdentityBackupItems(
 
     override suspend fun delete(name: String) {
         val status = withKeychainDictionary(baseQuery(name)) { SecItemDelete(it) }
-        check(status == errSecSuccess || status == errSecItemNotFound) { "The identity backup could not be removed: status=$status" }
+        check(status == errSecSuccess || status == errSecItemNotFound) {
+            "The identity backup could not be removed: status=$status"
+        }
     }
 
     private fun baseQuery(name: String): Map<Any?, Any?> =
@@ -104,11 +115,13 @@ internal class ICloudKeychainIdentityBackupItems(
         val nsQuery = NSMutableDictionary()
         query.forEach { (key, value) ->
             if (key != null && value != null) {
-                val copyKey = key as? NSCopyingProtocol ?: error("Keychain query key does not conform to NSCopyingProtocol.")
+                val copyKey =
+                    key as? NSCopyingProtocol ?: error("Keychain query key does not conform to NSCopyingProtocol.")
                 nsQuery.setObject(value, forKey = copyKey)
             }
         }
-        val retained = CFBridgingRetain(nsQuery) ?: error("CFBridgingRetain returned null for keychain query dictionary")
+        val retained =
+            CFBridgingRetain(nsQuery) ?: error("CFBridgingRetain returned null for keychain query dictionary")
         try {
             return block(retained.reinterpret())
         } finally {
@@ -116,7 +129,8 @@ internal class ICloudKeychainIdentityBackupItems(
         }
     }
 
-    private fun ByteArray.toNSData(): NSData = usePinned { pinned -> NSData.create(bytes = pinned.addressOf(0), length = size.toULong()) }
+    private fun ByteArray.toNSData(): NSData =
+        usePinned { pinned -> NSData.create(bytes = pinned.addressOf(0), length = size.toULong()) }
 
     private fun NSData.toByteArray(): ByteArray {
         val bytes = ByteArray(length.toInt())

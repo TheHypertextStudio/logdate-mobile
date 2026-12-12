@@ -12,7 +12,10 @@ class LiveUpdatesTest {
 
     @Test
     fun `an active recording is promoted and its chip counts up the elapsed time`() {
-        assertEquals(LiveUpdate(promoted = true, chipText = null), recordingLiveUpdate(enabled = true, isRecording = true))
+        assertEquals(
+            LiveUpdate(promoted = true, chipText = null),
+            recordingLiveUpdate(enabled = true, isRecording = true),
+        )
     }
 
     @Test
@@ -30,14 +33,26 @@ class LiveUpdatesTest {
 
     @Test
     fun `data work is never promoted with Live Updates off`() {
-        assertEquals(TransferLiveUpdate(promoted = false, chipPercent = null), transferLiveUpdate(enabled = false, percent = 40))
+        assertEquals(
+            TransferLiveUpdate(promoted = false, chipPercent = null),
+            transferLiveUpdate(enabled = false, percent = 40),
+        )
     }
 
     @Test
     fun `data work is promoted at once and the chip shows the percent once known`() {
-        assertEquals(TransferLiveUpdate(promoted = true, chipPercent = null), transferLiveUpdate(enabled = true, percent = null))
-        assertEquals(TransferLiveUpdate(promoted = true, chipPercent = 40), transferLiveUpdate(enabled = true, percent = 40))
-        assertEquals(TransferLiveUpdate(promoted = true, chipPercent = 100), transferLiveUpdate(enabled = true, percent = 140))
+        assertEquals(
+            TransferLiveUpdate(promoted = true, chipPercent = null),
+            transferLiveUpdate(enabled = true, percent = null),
+        )
+        assertEquals(
+            TransferLiveUpdate(promoted = true, chipPercent = 40),
+            transferLiveUpdate(enabled = true, percent = 40),
+        )
+        assertEquals(
+            TransferLiveUpdate(promoted = true, chipPercent = 100),
+            transferLiveUpdate(enabled = true, percent = 140),
+        )
     }
 
     @Test

@@ -38,7 +38,8 @@ internal object RecoveryKeySchemaDocs {
                     "The signed recovery.",
                     mapOf(
                         "preparedKey" to "`preparedKey` from the prepare step, unchanged.",
-                        "signature" to "The recovery key's signature over `signingPayloadBase64Url`: raw r||s with a low s, base64url.",
+                        "signature" to
+                            "The recovery key's signature over `signingPayloadBase64Url`: raw r||s with a low s, base64url.",
                         "stepUp" to STEP_UP_FIELD,
                     ),
                 ),
@@ -67,7 +68,10 @@ internal object RecoveryKeySchemaDocs {
                     ),
                 ),
             "RegisterPlcRecoveryKeyResponse" to
-                SchemaDoc("The registered recovery key.", mapOf("success" to SUCCESS_FLAG, "data" to "The identity and its recovery key.")),
+                SchemaDoc(
+                    "The registered recovery key.",
+                    mapOf("success" to SUCCESS_FLAG, "data" to "The identity and its recovery key."),
+                ),
             "RegisterPlcRecoveryKeyData" to
                 SchemaDoc(
                     "An identity and its recovery key.",

@@ -271,8 +271,17 @@ class XrpcOAuthRouteCoverageTest : XrpcRouteTestSupport() {
                 client.post("/xrpc/com.atproto.repo.createRecord") {
                     contentType(ContentType.Application.Json)
                     header(HttpHeaders.Authorization, "DPoP token")
-                    header("DPoP", createDpopProof(generateP256KeyPair(), "POST", "http://localhost/xrpc/com.atproto.repo.createRecord"))
-                    setBody("""{"repo":"user.logdate.app","collection":"studio.hypertext.logdate.content","record":{"type":"TEXT"}}""")
+                    header(
+                        "DPoP",
+                        createDpopProof(
+                            generateP256KeyPair(),
+                            "POST",
+                            "http://localhost/xrpc/com.atproto.repo.createRecord",
+                        ),
+                    )
+                    setBody(
+                        """{"repo":"user.logdate.app","collection":"studio.hypertext.logdate.content","record":{"type":"TEXT"}}""",
+                    )
                 }
 
             assertEquals(HttpStatusCode.NotImplemented, response.status)

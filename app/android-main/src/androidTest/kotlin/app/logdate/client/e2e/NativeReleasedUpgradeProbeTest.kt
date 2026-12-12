@@ -71,7 +71,10 @@ class NativeReleasedUpgradeProbeTest {
             val selectedStage = args.getString("releasedUpgradeStage")
             assumeTrue(selectedStage != null)
             val stage = requireNotNull(selectedStage)
-            require(stage in setOf("baseline", "baseline-restart", "upgrade", "restore", "upgrade-restart", "restore-restart"))
+            require(
+                stage in
+                    setOf("baseline", "baseline-restart", "upgrade", "restore", "upgrade-restart", "restore-restart"),
+            )
             require(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish")
             require(context.packageName.endsWith(".debug"))
             val version = requireNotNull(args.getString("releasedUpgradeVersion")).toLong()
@@ -81,7 +84,9 @@ class NativeReleasedUpgradeProbeTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 // Force ordinary encrypted startup before reading any acceptance metadata.
                 koin.get<LogDateDatabase>().journalDao().getAll()
-                withTimeout(30_000) { koin.get<DatabaseStartupMonitor>().state.first { it == DatabaseStartupState.Ready } }
+                withTimeout(30_000) {
+                    koin.get<DatabaseStartupMonitor>().state.first { it == DatabaseStartupState.Ready }
+                }
                 assertNull(koin.get<SessionStorage>().captureAuthenticationSnapshot()?.session)
                 if (stage == "baseline") {
                     require(!marker.exists()) { "A fresh released-source fixture is required" }
@@ -104,7 +109,10 @@ class NativeReleasedUpgradeProbeTest {
                     if (sameInstallation) {
                         assertEquals(before, after)
                         assertTrue(File(requireNotNull(after.pendingMedia.single().filePath)).isFile)
-                        assertContentEquals(unfinishedRecording(), File(requireNotNull(after.pendingMedia.single().filePath)).readBytes())
+                        assertContentEquals(
+                            unfinishedRecording(),
+                            File(requireNotNull(after.pendingMedia.single().filePath)).readBytes(),
+                        )
                     } else {
                         val pending = after.pendingMedia.single()
                         assertEquals(
@@ -119,7 +127,11 @@ class NativeReleasedUpgradeProbeTest {
                         val role = if (stage.startsWith("upgrade")) "upgrade" else "restore"
                         val receipt = File(context.noBackupFilesDir, "native-released-$role-device.txt")
                         if (stage.endsWith("-restart")) {
-                            assertEquals(receipt.readText(), actual.getString("device"), "Restart replaced the installation identity")
+                            assertEquals(
+                                receipt.readText(),
+                                actual.getString("device"),
+                                "Restart replaced the installation identity",
+                            )
                         } else {
                             require(!receipt.exists()) { "An earlier candidate device receipt must not be replaced" }
                             writeDurably(receipt, actual.getString("device"))
@@ -168,36 +180,44 @@ class NativeReleasedUpgradeProbeTest {
         val key = requireNotNull(PassphraseBackupStore(context).read())
         val file = context.getDatabasePath("logdate")
         assertTrue(file.isFile)
-        assertFalse(file.inputStream().use { it.readNBytes(16) }.contentEquals("SQLite format 3\u0000".encodeToByteArray()))
+        assertFalse(
+            file.inputStream().use { it.readNBytes(16) }.contentEquals("SQLite format 3\u0000".encodeToByteArray()),
+        )
         val records =
-            CipherDatabase.openDatabase(file.absolutePath, key.copyOf(), null, CipherDatabase.OPEN_READONLY, null, null).use { database ->
-                database.rawQuery("PRAGMA user_version", emptyArray<String>()).use { cursor ->
-                    assertTrue(cursor.moveToFirst())
-                    assertEquals(expectedSchema, cursor.getInt(0))
-                }
-                JSONArray().apply {
-                    for (query in listOf(
-                        "SELECT id, title, description, created, lastUpdated, syncVersion, lastSynced, deletedAt, coverImageUri FROM journals ORDER BY id",
-                        "SELECT uid, content, created, lastUpdated, syncVersion, lastSynced, deletedAt, time_zone_id, captured_on, captured_during FROM text_notes ORDER BY uid",
-                        "SELECT uid, contentUri, created, lastUpdated, syncVersion, lastSynced, deletedAt, time_zone_id FROM image_notes ORDER BY uid",
-                        "SELECT uid, contentUri, durationMs, created, lastUpdated, syncVersion, lastSynced, deletedAt, time_zone_id FROM audio_notes ORDER BY uid",
-                        "SELECT uid, contentUri, durationMs, created, lastUpdated, syncVersion, lastSynced, deletedAt, time_zone_id FROM video_notes ORDER BY uid",
-                        "SELECT id, uid FROM journal_notes ORDER BY id, uid",
-                        "SELECT ownerId, serverOrigin, entityType, entityId, operation, retryCount, operationId FROM pending_uploads ORDER BY operationId",
-                    )) {
-                        database.rawQuery(query, emptyArray<String>()).use { cursor ->
-                            while (cursor.moveToNext()) {
-                                put(
-                                    JSONArray().apply {
-                                        put(query)
-                                        for (column in 0 until cursor.columnCount) put(cursor.getString(column) ?: JSONObject.NULL)
-                                    },
-                                )
+            CipherDatabase
+                .openDatabase(file.absolutePath, key.copyOf(), null, CipherDatabase.OPEN_READONLY, null, null)
+                .use { database ->
+                    database.rawQuery("PRAGMA user_version", emptyArray<String>()).use { cursor ->
+                        assertTrue(cursor.moveToFirst())
+                        assertEquals(expectedSchema, cursor.getInt(0))
+                    }
+                    JSONArray().apply {
+                        for (query in listOf(
+                            "SELECT id, title, description, created, lastUpdated, syncVersion, lastSynced, deletedAt, coverImageUri FROM journals ORDER BY id",
+                            "SELECT uid, content, created, lastUpdated, syncVersion, lastSynced, deletedAt, time_zone_id, captured_on, captured_during FROM text_notes ORDER BY uid",
+                            "SELECT uid, contentUri, created, lastUpdated, syncVersion, lastSynced, deletedAt, time_zone_id FROM image_notes ORDER BY uid",
+                            "SELECT uid, contentUri, durationMs, created, lastUpdated, syncVersion, lastSynced, deletedAt, time_zone_id FROM audio_notes ORDER BY uid",
+                            "SELECT uid, contentUri, durationMs, created, lastUpdated, syncVersion, lastSynced, deletedAt, time_zone_id FROM video_notes ORDER BY uid",
+                            "SELECT id, uid FROM journal_notes ORDER BY id, uid",
+                            "SELECT ownerId, serverOrigin, entityType, entityId, operation, retryCount, operationId FROM pending_uploads ORDER BY operationId",
+                        )) {
+                            database.rawQuery(query, emptyArray<String>()).use { cursor ->
+                                while (cursor.moveToNext()) {
+                                    put(
+                                        JSONArray().apply {
+                                            put(query)
+                                            for (column in 0 until cursor.columnCount) {
+                                                put(
+                                                    cursor.getString(column) ?: JSONObject.NULL,
+                                                )
+                                            }
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
         val identity = koin.get<IdentityKeyManager>()
         val owner = koin.get<CanonicalOwnerProvider>().getCanonicalOwnerId()
         val backup = requireNotNull(AndroidIdentityKeyBackupStore(context).readAccountIdentity())
@@ -216,10 +236,15 @@ class NativeReleasedUpgradeProbeTest {
                     .value
                     .toString(),
             ).put("fingerprint", fingerprint)
-            .put("databaseKeySha256", MessageDigest.getInstance("SHA-256").digest(key).joinToString("") { "%02x".format(it) })
-            .put("records", records)
-            .put("legacyDraft", Json.encodeToString(portableLegacyDraft(requireNotNull(koin.get<JournalRepository>().getDraft(id(10))))))
             .put(
+                "databaseKeySha256",
+                MessageDigest.getInstance("SHA-256").digest(key).joinToString("") { "%02x".format(it) },
+            ).put("records", records)
+            .put(
+                "legacyDraft",
+                Json
+                    .encodeToString(portableLegacyDraft(requireNotNull(koin.get<JournalRepository>().getDraft(id(10))))),
+            ).put(
                 "draft",
                 Json.encodeToString(
                     koin
@@ -239,11 +264,26 @@ class NativeReleasedUpgradeProbeTest {
             blocks =
                 draft.blocks.map { block ->
                     when (block) {
-                        is SerializableImageBlock -> block.copy(uri = portable(block.uri))
-                        is SerializableAudioBlock -> block.copy(uri = portable(block.uri))
-                        is SerializableVideoBlock -> block.copy(uri = portable(block.uri), thumbnailUri = portable(block.thumbnailUri))
-                        is SerializableCameraBlock -> block.copy(uri = portable(block.uri))
-                        else -> block
+                        is SerializableImageBlock -> {
+                            block.copy(uri = portable(block.uri))
+                        }
+
+                        is SerializableAudioBlock -> {
+                            block.copy(uri = portable(block.uri))
+                        }
+
+                        is SerializableVideoBlock -> {
+                            block
+                                .copy(uri = portable(block.uri), thumbnailUri = portable(block.thumbnailUri))
+                        }
+
+                        is SerializableCameraBlock -> {
+                            block.copy(uri = portable(block.uri))
+                        }
+
+                        else -> {
+                            block
+                        }
                     }
                 },
         )

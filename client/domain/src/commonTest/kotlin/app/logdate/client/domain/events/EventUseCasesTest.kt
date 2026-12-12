@@ -129,7 +129,8 @@ private class FakeEventRepository(
 
     override suspend fun getEventById(eventId: Uuid): Event? = events.firstOrNull { it.id == eventId }
 
-    override suspend fun findByExternalCalendarId(externalId: String): Event? = events.firstOrNull { it.externalCalendarId == externalId }
+    override suspend fun findByExternalCalendarId(externalId: String): Event? =
+        events.firstOrNull { it.externalCalendarId == externalId }
 
     override suspend fun createEvent(event: Event): Result<Unit> = Result.success(Unit)
 
@@ -143,9 +144,11 @@ private class FakeEventRepository(
         return Result.success(Unit)
     }
 
-    override fun observeEventsForNote(noteId: Uuid): Flow<List<Event>> = MutableStateFlow(eventsForNote[noteId].orEmpty())
+    override fun observeEventsForNote(noteId: Uuid): Flow<List<Event>> =
+        MutableStateFlow(eventsForNote[noteId].orEmpty())
 
-    override fun observeNotesForEvent(eventId: Uuid): Flow<List<Uuid>> = MutableStateFlow(notesForEvent[eventId].orEmpty())
+    override fun observeNotesForEvent(eventId: Uuid): Flow<List<Uuid>> =
+        MutableStateFlow(notesForEvent[eventId].orEmpty())
 
     override suspend fun linkNoteToEvent(
         eventId: Uuid,

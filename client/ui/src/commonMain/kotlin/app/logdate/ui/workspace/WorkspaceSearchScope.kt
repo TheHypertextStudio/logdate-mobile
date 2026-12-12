@@ -90,7 +90,12 @@ fun WorkspaceSearchActionScope(
     val controller = LocalWorkspaceSearchController.current ?: return
     val owner = remember { Any() }
     SideEffect {
-        if (enabled) controller.bindAction(owner, WorkspaceSearchActionBinding(title, onSearch)) else controller.release(owner)
+        if (enabled) {
+            controller.bindAction(owner, WorkspaceSearchActionBinding(title, onSearch))
+        } else {
+            controller
+                .release(owner)
+        }
     }
     DisposableEffect(controller) { onDispose { controller.release(owner) } }
 }

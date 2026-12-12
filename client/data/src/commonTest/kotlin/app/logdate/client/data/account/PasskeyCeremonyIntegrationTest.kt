@@ -39,7 +39,8 @@ class PasskeyCeremonyIntegrationTest {
     fun `external registration uses the chosen ceremony but keeps owner and session bookkeeping`() =
         runTest {
             val fixture = Fixture()
-            val result = fixture.coordinator.createAccountWithPasskey(AccountCreationRequest("alice", "Alice"), fixture.api)
+            val result =
+                fixture.coordinator.createAccountWithPasskey(AccountCreationRequest("alice", "Alice"), fixture.api)
             assertEquals(fixture.account, result.getOrThrow())
             assertEquals(OWNER, fixture.api.registrationRequest?.requestedOwnerId)
             assertEquals("device-name", fixture.api.registrationCompletion?.nickname)
@@ -57,7 +58,8 @@ class PasskeyCeremonyIntegrationTest {
                 fixture.api.originalOwnerId = Uuid.random().toString()
                 val result =
                     if (creating) {
-                        fixture.coordinator.createAccountWithPasskey(AccountCreationRequest("alice", "Alice"), fixture.api)
+                        fixture.coordinator
+                            .createAccountWithPasskey(AccountCreationRequest("alice", "Alice"), fixture.api)
                     } else {
                         fixture.coordinator.authenticateWithPasskey(null, false, fixture.api)
                     }
@@ -90,7 +92,11 @@ class PasskeyCeremonyIntegrationTest {
         runTest {
             val fixture = Fixture()
             fixture.api.returnedAccount = fixture.account.copy(id = Uuid.random())
-            assertTrue(fixture.coordinator.createAccountWithPasskey(AccountCreationRequest("alice", "Alice"), fixture.api).isFailure)
+            assertTrue(
+                fixture.coordinator
+                    .createAccountWithPasskey(AccountCreationRequest("alice", "Alice"), fixture.api)
+                    .isFailure,
+            )
             assertNull(fixture.sessions.getSession())
             assertNull(fixture.state.account)
         }
@@ -124,7 +130,11 @@ class PasskeyCeremonyIntegrationTest {
         runTest {
             val fixture = Fixture()
             fixture.api.backendOrigin = "https://staging.logdate.app"
-            assertTrue(fixture.coordinator.createAccountWithPasskey(AccountCreationRequest("alice", "Alice"), fixture.api).isFailure)
+            assertTrue(
+                fixture.coordinator
+                    .createAccountWithPasskey(AccountCreationRequest("alice", "Alice"), fixture.api)
+                    .isFailure,
+            )
             assertEquals(0, fixture.api.begins)
             assertNull(fixture.sessions.getSession())
         }
@@ -134,7 +144,11 @@ class PasskeyCeremonyIntegrationTest {
         runTest {
             val fixture = Fixture()
             fixture.api.onBegin = { fixture.config.updateBackendUrl("https://staging.logdate.app") }
-            assertTrue(fixture.coordinator.createAccountWithPasskey(AccountCreationRequest("alice", "Alice"), fixture.api).isFailure)
+            assertTrue(
+                fixture.coordinator
+                    .createAccountWithPasskey(AccountCreationRequest("alice", "Alice"), fixture.api)
+                    .isFailure,
+            )
             assertEquals(0, fixture.passkeys.registerCalls)
             assertNull(fixture.api.registrationCompletion)
             assertNull(fixture.sessions.getSession())
@@ -156,7 +170,11 @@ class PasskeyCeremonyIntegrationTest {
         runTest {
             val fixture = Fixture(guarded = true)
             fixture.api.onBegin = { fixture.guardCurrent = false }
-            assertTrue(fixture.coordinator.createAccountWithPasskey(AccountCreationRequest("alice", "Alice"), fixture.api).isFailure)
+            assertTrue(
+                fixture.coordinator
+                    .createAccountWithPasskey(AccountCreationRequest("alice", "Alice"), fixture.api)
+                    .isFailure,
+            )
             assertEquals(0, fixture.passkeys.registerCalls)
             assertNull(fixture.api.registrationCompletion)
             assertNull(fixture.sessions.getSession())
@@ -189,7 +207,9 @@ class PasskeyCeremonyIntegrationTest {
     fun `personal-space sign-in refuses a missing key-access coordinator`() =
         runTest {
             val fixture = Fixture(provideKeyAccess = false)
-            assertIs<AccountKeysNotReadyException>(fixture.coordinator.authenticateWithPasskey(null, false, fixture.api).exceptionOrNull())
+            assertIs<AccountKeysNotReadyException>(
+                fixture.coordinator.authenticateWithPasskey(null, false, fixture.api).exceptionOrNull(),
+            )
             assertNull(fixture.sessions.getSession())
         }
 
@@ -199,7 +219,9 @@ class PasskeyCeremonyIntegrationTest {
             val fixture = Fixture()
             fixture.keys.bindNew = false
             assertIs<AccountKeysNotReadyException>(
-                fixture.coordinator.createAccountWithPasskey(AccountCreationRequest("alice", "Alice"), fixture.api).exceptionOrNull(),
+                fixture.coordinator
+                    .createAccountWithPasskey(AccountCreationRequest("alice", "Alice"), fixture.api)
+                    .exceptionOrNull(),
             )
             assertNull(fixture.sessions.getSession())
             assertNull(fixture.state.account)
@@ -240,7 +262,8 @@ class PasskeyCeremonyIntegrationTest {
                 override suspend fun captureAuthenticationGuard(): SessionInstallationGuard? =
                     if (guarded) SessionInstallationGuard(config.getCurrentBackendUrl(), 0, "guard") else null
 
-                override suspend fun isAuthenticationGuardCurrent(expected: SessionInstallationGuard): Boolean = guardCurrent
+                override suspend fun isAuthenticationGuardCurrent(expected: SessionInstallationGuard): Boolean =
+                    guardCurrent
 
                 override suspend fun installExplicitSessionIfCurrent(
                     expected: SessionInstallationGuard,
@@ -278,11 +301,13 @@ class PasskeyCeremonyIntegrationTest {
             }
         private val ordinaryApi =
             object : PasskeyApiClientContract by DefaultPasskeyAccountRepositoryTest().FakePasskeyApiClient() {
-                override suspend fun beginAccountCreation(request: BeginAccountCreationRequest): Result<BeginAccountCreationData> =
-                    Result.failure(IllegalStateException("Wrong registration API"))
+                override suspend fun beginAccountCreation(
+                    request: BeginAccountCreationRequest,
+                ): Result<BeginAccountCreationData> = Result.failure(IllegalStateException("Wrong registration API"))
 
-                override suspend fun beginAuthentication(request: BeginAuthenticationRequest): Result<BeginAuthenticationData> =
-                    Result.failure(IllegalStateException("Wrong authentication API"))
+                override suspend fun beginAuthentication(
+                    request: BeginAuthenticationRequest,
+                ): Result<BeginAuthenticationData> = Result.failure(IllegalStateException("Wrong authentication API"))
             }
         val coordinator =
             PasskeyRegistrationCoordinator(
@@ -293,7 +318,9 @@ class PasskeyCeremonyIntegrationTest {
                             options: PasskeyAuthenticationOptions,
                         ): Result<PasskeyAuthenticationResult> {
                             authenticationPrompts++
-                            return passkeys.authenticateWithPasskey(options).map { PasskeyAuthenticationResult(it, unlockSecret) }
+                            return passkeys.authenticateWithPasskey(options).map {
+                                PasskeyAuthenticationResult(it, unlockSecret)
+                            }
                         }
                     },
                 sessionStorage = sessions,
@@ -347,12 +374,19 @@ class PasskeyCeremonyIntegrationTest {
             return Result.success(
                 BeginAccountCreationData(
                     "registration-secret",
-                    PasskeyRegistrationOptions("registration-challenge", "logdate.app", "LogDate", PasskeyUser(OWNER, "alice", "Alice")),
+                    PasskeyRegistrationOptions(
+                        "registration-challenge",
+                        "logdate.app",
+                        "LogDate",
+                        PasskeyUser(OWNER, "alice", "Alice"),
+                    ),
                 ),
             )
         }
 
-        override suspend fun completeRegistration(request: CompleteAccountCreationRequest): Result<CompleteAccountCreationData> {
+        override suspend fun completeRegistration(
+            request: CompleteAccountCreationRequest,
+        ): Result<CompleteAccountCreationData> {
             registrationCompletion = request
             return Result.success(CompleteAccountCreationData(returnedAccount, TOKENS))
         }
@@ -371,7 +405,9 @@ class PasskeyCeremonyIntegrationTest {
             )
         }
 
-        override suspend fun completeAuthentication(request: CompleteAuthenticationRequest): Result<CompleteAuthenticationData> {
+        override suspend fun completeAuthentication(
+            request: CompleteAuthenticationRequest,
+        ): Result<CompleteAuthenticationData> {
             authenticationCompletion = request
             return Result.success(CompleteAuthenticationData(returnedAccount, TOKENS))
         }

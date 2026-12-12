@@ -46,7 +46,9 @@ internal class AtprotoBlueskySignInProvider(
             val expired =
                 failure.reason == OAuthCallbackException.Reason.UNKNOWN_STATE ||
                     failure.reason == OAuthCallbackException.Reason.EXPIRED_STATE
-            throw BlueskySignInFailure(if (expired) BlueskySignInFailureKind.EXPIRED else BlueskySignInFailureKind.UNAVAILABLE)
+            throw BlueskySignInFailure(
+                if (expired) BlueskySignInFailureKind.EXPIRED else BlueskySignInFailureKind.UNAVAILABLE,
+            )
         }
     }
 }

@@ -35,7 +35,12 @@ class ArchiveRecoveryLauncherE2ETest {
             val label = InstrumentationRegistry.getArguments().getString("archiveRecoveryFixtureLabel") ?: "acceptance"
             require(label.matches(Regex("[a-z0-9-]+")))
             val fixture = JSONObject(context.noBackupFilesDir.resolve("archive-media-recovery-$label.json").readText())
-            val record = JSONObject(context.filesDir.resolve("archive_recovery/records/${fixture.getString("recoveryId")}.json").readText())
+            val record =
+                JSONObject(
+                    context.filesDir
+                        .resolve("archive_recovery/records/${fixture.getString("recoveryId")}.json")
+                        .readText(),
+                )
             val summary = Json.decodeFromString<RestoreSummary>(record.getJSONObject("summary").toString())
             val launcher = GlobalContext.get().get<RestoreLauncher>() as AndroidRestoreLauncher
             val id = UUID.fromString(Uuid.random().toString())

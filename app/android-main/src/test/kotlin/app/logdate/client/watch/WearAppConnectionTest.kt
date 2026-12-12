@@ -18,7 +18,8 @@ class WearAppConnectionTest {
     @Test
     fun `reachable installed app still requires verified link`() {
         assertEquals(
-            WatchConnectionState.NeedsAssociation("Pixel Watch", "watch-a", WatchLinking(), availableWatches = discovered),
+            WatchConnectionState
+                .NeedsAssociation("Pixel Watch", "watch-a", WatchLinking(), availableWatches = discovered),
             resolveWearAppConnection(transport, emptySet()),
         )
     }
@@ -34,7 +35,8 @@ class WearAppConnectionTest {
     @Test
     fun `another watch cannot satisfy selected peers link`() {
         assertEquals(
-            WatchConnectionState.NeedsAssociation("Pixel Watch", "watch-a", WatchLinking(), availableWatches = discovered),
+            WatchConnectionState
+                .NeedsAssociation("Pixel Watch", "watch-a", WatchLinking(), availableWatches = discovered),
             resolveWearAppConnection(transport, setOf("watch-b")),
         )
     }
@@ -52,7 +54,8 @@ class WearAppConnectionTest {
     fun `a nearby watch is chosen over one reachable only through the cloud`() {
         val oldWatch = WatchNodeSnapshot("old-watch", "Google Pixel Watch", isNearby = false)
         val newWatch = WatchNodeSnapshot("new-watch", "Pixel Watch 4", isNearby = true)
-        val state = resolveWearAppConnection(WatchTransportSnapshot(connectedNodes = listOf(oldWatch, newWatch)), emptySet())
+        val state =
+            resolveWearAppConnection(WatchTransportSnapshot(connectedNodes = listOf(oldWatch, newWatch)), emptySet())
         assertEquals("new-watch", state.nodeId)
     }
 
@@ -61,7 +64,10 @@ class WearAppConnectionTest {
         val oldWatch = WatchNodeSnapshot("old-watch", "Google Pixel Watch", isNearby = false)
         assertEquals(
             WatchConnectionState.BluetoothOff,
-            resolveWearAppConnection(WatchTransportSnapshot(connectedNodes = listOf(oldWatch), bluetoothEnabled = false), emptySet()),
+            resolveWearAppConnection(
+                WatchTransportSnapshot(connectedNodes = listOf(oldWatch), bluetoothEnabled = false),
+                emptySet(),
+            ),
         )
         assertEquals(
             WatchConnectionState.BluetoothOff,
@@ -124,7 +130,10 @@ class WearAppConnectionTest {
 
     @Test
     fun `only failures the person can act on get their own explanation`() {
-        assertEquals(WatchLinkProblem.ANOTHER_ACCOUNT, PhoneLinkFailure.WATCH_BOUND_TO_ANOTHER_ACCOUNT.toWatchLinkProblem())
+        assertEquals(
+            WatchLinkProblem.ANOTHER_ACCOUNT,
+            PhoneLinkFailure.WATCH_BOUND_TO_ANOTHER_ACCOUNT.toWatchLinkProblem(),
+        )
         assertEquals(WatchLinkProblem.DEVICE_LIMIT, PhoneLinkFailure.DEVICE_LIMIT_REACHED.toWatchLinkProblem())
         assertEquals(WatchLinkProblem.SET_UP_AGAIN, PhoneLinkFailure.WATCH_KEY_CONFLICT.toWatchLinkProblem())
         assertEquals(WatchLinkProblem.SET_UP_AGAIN, PhoneLinkFailure.WATCH_INSTALL_FAILED.toWatchLinkProblem())

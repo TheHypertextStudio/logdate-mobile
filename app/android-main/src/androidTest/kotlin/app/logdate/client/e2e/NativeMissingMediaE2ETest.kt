@@ -180,11 +180,17 @@ class NativeMissingMediaE2ETest : CloudArchiveWorkerFixture() {
             val missingPrivateFile = context.filesDir.resolve("media/objects/sha256/${Uuid.random()}.png")
             assertFalse(missingPrivateFile.exists())
             val missingPrivateSource = "file://${missingPrivateFile.absolutePath}"
-            val missingPrivateNote = ImageNoteEntity(contentUri = missingPrivateSource, created = now, lastUpdated = now)
+            val missingPrivateNote =
+                ImageNoteEntity(contentUri = missingPrivateSource, created = now, lastUpdated = now)
             val database = koin.get<LogDateDatabase>()
             database.imageNoteDao().addNote(note)
             database.imageNoteDao().addNote(missingPrivateNote)
-            val audio = AudioNoteEntity(contentUri = "content://media/external/audio/media/123", created = now, lastUpdated = now)
+            val audio =
+                AudioNoteEntity(
+                    contentUri = "content://media/external/audio/media/123",
+                    created = now,
+                    lastUpdated = now,
+                )
             val transcript =
                 TranscriptionEntity(
                     noteId = audio.uid,
@@ -257,11 +263,18 @@ class NativeMissingMediaE2ETest : CloudArchiveWorkerFixture() {
             assertTrue(media.exists(source))
             assertFalse(media.exists(note.contentUri))
             assertFalse(media.isRecoveredOriginal(source, references))
-            val missingPrivate = database.imageNoteDao().getNoteOneOff(Uuid.parse(state.getString("missingPrivateNote")))
-            assertEquals(state.getString("missingPrivateSource"), UnavailableMediaReferences.nativeSource(missingPrivate.contentUri))
+            val missingPrivate =
+                database.imageNoteDao().getNoteOneOff(Uuid.parse(state.getString("missingPrivateNote")))
+            assertEquals(
+                state.getString("missingPrivateSource"),
+                UnavailableMediaReferences.nativeSource(missingPrivate.contentUri),
+            )
             assertEquals(state.getLong("created"), missingPrivate.created.toEpochMilliseconds())
             val audio = database.audioNoteDao().getNoteOneOff(Uuid.parse(state.getString("audio")))
-            assertEquals("content://media/external/audio/media/123", UnavailableMediaReferences.nativeSource(audio.contentUri))
+            assertEquals(
+                "content://media/external/audio/media/123",
+                UnavailableMediaReferences.nativeSource(audio.contentUri),
+            )
             val transcript = requireNotNull(database.transcriptionDao().getTranscriptionByNoteId(audio.uid))
             assertEquals(state.getString("transcript"), transcript.id.toString())
             assertEquals("Retained transcript", transcript.text)
@@ -311,12 +324,16 @@ class NativeMissingMediaE2ETest : CloudArchiveWorkerFixture() {
             val scope = UploadScope("account", origin)
             val quarantined = UnavailableMediaReferences.nativeRestore(source)
             val pending =
-                assertIs<AutomaticMediaRecoveryResult.Pending>(recovery.recover(id, null, "image", quarantined, quarantined, scope))
+                assertIs<AutomaticMediaRecoveryResult.Pending>(
+                    recovery.recover(id, null, "image", quarantined, quarantined, scope),
+                )
             assertEquals(DiagnosticReason.NETWORK_POLICY, pending.reason)
             assertEquals(0, downloads)
             awaitUnrestrictedNativeNetwork(context, policy)
             val recovered =
-                assertIs<AutomaticMediaRecoveryResult.Available>(recovery.recover(id, null, "image", quarantined, quarantined, scope))
+                assertIs<AutomaticMediaRecoveryResult.Available>(
+                    recovery.recover(id, null, "image", quarantined, quarantined, scope),
+                )
             assertEquals(1, downloads)
             assertTrue(media.isRecoveredOriginal(recovered.reference, references))
             assertContentEquals(png, media.readMedia(recovered.reference).data)
@@ -352,7 +369,9 @@ class NativeMissingMediaE2ETest : CloudArchiveWorkerFixture() {
                     val (recovery, refs) = recoveryFixture(id, local) { downloads++ }
                     val scope = UploadScope("account", "https://sync.example")
                     val recovered =
-                        assertIs<AutomaticMediaRecoveryResult.Available>(recovery.recover(id, null, "image", local, local, scope))
+                        assertIs<AutomaticMediaRecoveryResult.Available>(
+                            recovery.recover(id, null, "image", local, local, scope),
+                        )
                     assertEquals(1, downloads)
                     assertTrue(recovered.reference != local, "Recovery must preserve the existing corrupt path")
                     val replacement = File(URI(recovered.reference)).canonicalFile
@@ -364,7 +383,9 @@ class NativeMissingMediaE2ETest : CloudArchiveWorkerFixture() {
                     assertEquals(recovered.reference, requireNotNull(refs.getScoped(id, scope)).localUri)
                     assertEquals(
                         recovered,
-                        assertIs<AutomaticMediaRecoveryResult.Available>(recovery.recover(id, null, "image", local, local, scope)),
+                        assertIs<AutomaticMediaRecoveryResult.Available>(
+                            recovery.recover(id, null, "image", local, local, scope),
+                        ),
                     )
                     assertEquals(1, downloads, "The repaired object must be reused on retry")
                 }

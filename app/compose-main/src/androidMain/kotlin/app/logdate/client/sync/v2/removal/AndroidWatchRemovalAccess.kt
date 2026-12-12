@@ -155,7 +155,11 @@ class AndroidWatchRemovalAccess(
         if (target.context.mode == LinkMode.PAIR) return true
         val id = target.sessionId ?: return false
         val bound = sessions.getOriginBoundSession() ?: return false
-        if (bound.origin != target.context.serverOrigin || bound.session.accountId != target.context.accountId) return false
+        if (bound.origin != target.context.serverOrigin ||
+            bound.session.accountId != target.context.accountId
+        ) {
+            return false
+        }
         val client = DeviceLinkApiClient(httpClient, PinnedLogDateConfigRepository(bound.origin, null))
         val result = client.revoke(id, bound.session.accessToken)
         if (sessions.getOriginBoundSession() != bound) return false
@@ -177,7 +181,8 @@ class AndroidWatchRemovalAccess(
                 associations
                     .filter { association ->
                         boundAssociationId == association.id ||
-                            association.deviceMacAddress?.toString()?.let { nodeForAddress(it) } == target.context.watchNode
+                            association.deviceMacAddress?.toString()?.let { nodeForAddress(it) } ==
+                            target.context.watchNode
                     }.singleOrNull() ?: return false
             platform.disassociate(exact.id)
             val removed = platform.myAssociations.none { it.id == exact.id }

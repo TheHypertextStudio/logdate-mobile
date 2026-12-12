@@ -12,9 +12,21 @@
           "type": "object",
           "required": ["space", "rkey"],
           "properties": {
-            "space": { "type": "string", "maxLength": 512, "description": "The space URI, such as at://did:plc:abc/space/app.logdate.space.personal/self." },
-            "rkey": { "type": "string", "format": "record-key", "description": "The sealed record's key." },
-            "swapCid": { "type": "string", "format": "cid", "description": "Delete only if the current record has this CID." }
+            "space": {
+              "type": "string",
+              "maxLength": 512,
+              "description": "The space URI, such as at://did:plc:abc/space/app.logdate.space.personal/self."
+            },
+            "rkey": {
+              "type": "string",
+              "format": "record-key",
+              "description": "The sealed record's key."
+            },
+            "swapCid": {
+              "type": "string",
+              "format": "cid",
+              "description": "Delete only if the current record has this CID."
+            }
           }
         }
       },
@@ -34,9 +46,18 @@
       },
       "errors": [
         { "name": "InvalidSwap" },
-        { "name": "RecordNotFound", "description": "The space isn't the caller's own, answered exactly as for a missing record." },
-        { "name": "RecordTooLarge", "description": "The request is larger than 16 KiB, far more than a delete needs." },
-        { "name": "RateLimitExceeded", "description": "The account sent too many requests of this kind recently. Wait the seconds in the Retry-After header, then retry. Record writes, reads and blob uploads are counted separately." }
+        {
+          "name": "RecordNotFound",
+          "description": "The space isn't the caller's own, answered exactly as for a missing record."
+        },
+        {
+          "name": "RecordTooLarge",
+          "description": "The request is larger than 16 KiB, far more than a delete needs."
+        },
+        {
+          "name": "RateLimitExceeded",
+          "description": "The account sent too many requests of this kind recently. Wait the seconds in the Retry-After header, then retry. Record writes, reads and blob uploads are counted separately."
+        }
       ]
     }
   }

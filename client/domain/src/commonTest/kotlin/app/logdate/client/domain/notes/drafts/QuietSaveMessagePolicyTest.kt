@@ -36,7 +36,13 @@ class QuietSaveMessagePolicyTest {
         assertEquals(QuietSaveMessageKind.Dated, message("2026-10-19T22:45:00Z", "2026-10-21T08:00:00Z"))
         assertEquals(
             QuietSaveMessageKind.Neutral,
-            quietSaveMessageKind(Instant.parse("2026-10-19T22:45:00Z"), Instant.parse("2026-10-19T22:46:00Z"), zone, zone, null),
+            quietSaveMessageKind(
+                Instant.parse("2026-10-19T22:45:00Z"),
+                Instant.parse("2026-10-19T22:46:00Z"),
+                zone,
+                zone,
+                null,
+            ),
         )
     }
 

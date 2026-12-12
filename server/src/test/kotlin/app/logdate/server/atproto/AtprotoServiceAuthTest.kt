@@ -46,7 +46,13 @@ class AtprotoServiceAuthTest {
             assertEquals(now.epochSeconds.toString(), claims["iat"]?.jsonPrimitive?.content)
             assertEquals((now.epochSeconds + 60).toString(), claims["exp"]?.jsonPrimitive?.content)
             val validSignature =
-                EcKeySupport.verifySha256(key.publicKey, key.curve, "$header.$payload".encodeToByteArray(), decoder.decode(signature))
+                EcKeySupport
+                    .verifySha256(
+                        key.publicKey,
+                        key.curve,
+                        "$header.$payload".encodeToByteArray(),
+                        decoder.decode(signature),
+                    )
             assertTrue(validSignature)
             assertNotEquals(token, fixture.service.issue(fixture.account, AUDIENCE, METHOD))
         }
@@ -63,13 +69,19 @@ class AtprotoServiceAuthTest {
                     }.code,
                 )
             }
-            assertFailsWith<ServiceAuthException> { fixture.service.issue(fixture.account, "https://example.com", METHOD) }
+            assertFailsWith<ServiceAuthException> {
+                fixture.service.issue(fixture.account, "https://example.com", METHOD)
+            }
             assertFailsWith<ServiceAuthException> { fixture.service.issue(fixture.account, AUDIENCE, "not a method") }
             val unpublished = fixture(published = false)
             assertFailsWith<ServiceAuthException> { unpublished.service.issue(unpublished.account, AUDIENCE, METHOD) }
             // A profile save never changes identity authority; only the conditional identity update does.
             checkNotNull(
-                fixture.accounts.updateIdentityIfUnchanged(fixture.account, fixture.account.copy(did = "did:web:replacement.example")),
+                fixture.accounts
+                    .updateIdentityIfUnchanged(
+                        fixture.account,
+                        fixture.account.copy(did = "did:web:replacement.example"),
+                    ),
             )
             assertFailsWith<ServiceAuthException> { fixture.service.issue(fixture.account, AUDIENCE, METHOD) }
             Unit

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Acceptance command failures must fail closed and clean up disposable accounts."""
+
 import contextlib
 import importlib.util
 import io
@@ -21,12 +22,20 @@ class Response:
     def __init__(self, status, data=None):
         self.status_code = status
         self.data = data
+
     def json(self):
         return self.data
 
 
 class Session:
-    def __init__(self, rejects=True, cleanup=204, broken_registration=False, reusable=True, wrong_token_owner=False):
+    def __init__(
+        self,
+        rejects=True,
+        cleanup=204,
+        broken_registration=False,
+        reusable=True,
+        wrong_token_owner=False,
+    ):
         self.rejects = rejects
         self.reusable = reusable
         self.wrong_token_owner = wrong_token_owner
@@ -36,6 +45,7 @@ class Session:
         self.deleted = False
         self.assertions = []
         self.get_calls = 0
+
     def request(self, method, url, **kwargs):
         if method == "DELETE":
             self.deleted = True
@@ -43,7 +53,10 @@ class Session:
             return Response(self.cleanup)
         if method == "GET" and url.endswith("auth/me"):
             owner = OWNER
-            if self.wrong_token_owner and kwargs["headers"].get("Authorization") == "Bearer restored-secret":
+            if (
+                self.wrong_token_owner
+                and kwargs["headers"].get("Authorization") == "Bearer restored-secret"
+            ):
                 owner = "22222222-2222-4222-8222-222222222222"
             return Response(200, {"data": {"account": {"id": owner}}})
         if url.endswith("register/begin"):
@@ -54,20 +67,54 @@ class Session:
             return Response(200, {"success": True})
         if url.endswith("restore/begin"):
             self.get_calls += 1
-            return Response(200, {"data": {"rpId": RP, "challenge": str(self.get_calls), "userVerification": "discouraged"}})
+            return Response(
+                200,
+                {
+                    "data": {
+                        "rpId": RP,
+                        "challenge": str(self.get_calls),
+                        "userVerification": "discouraged",
+                    }
+                },
+            )
         payload = kwargs["json"]
         self.assertions.append(payload)
         if len(self.assertions) == 3:
-            return Response(200, {"data": {"account": {"id": OWNER}, "tokens": {"accessToken": "restored-secret"}}})
+            return Response(
+                200,
+                {
+                    "data": {
+                        "account": {"id": OWNER},
+                        "tokens": {"accessToken": "restored-secret"},
+                    }
+                },
+            )
         if len(self.assertions) in (5, 6, 8) and self.reusable:
-            raw = smoke.sim.b64u_decode(payload["credential"]["response"]["authenticatorData"])
-            return Response(200 if int.from_bytes(raw[33:37], "big") in (0, 1, 2) else 401, {"data": {"account": {"id": OWNER}, "tokens": {"accessToken": "restored-secret"}}})
+            raw = smoke.sim.b64u_decode(
+                payload["credential"]["response"]["authenticatorData"]
+            )
+            return Response(
+                200 if int.from_bytes(raw[33:37], "big") in (0, 1, 2) else 401,
+                {
+                    "data": {
+                        "account": {"id": OWNER},
+                        "tokens": {"accessToken": "restored-secret"},
+                    }
+                },
+            )
         return Response(401 if self.rejects else 200)
 
 
 class RestoreSmokeTests(unittest.TestCase):
     def run_smoke(self, session):
-        auth = {"auth": {"data": {"account": {"id": OWNER}, "tokens": {"accessToken": "fixture-secret"}}}}
+        auth = {
+            "auth": {
+                "data": {
+                    "account": {"id": OWNER},
+                    "tokens": {"accessToken": "fixture-secret"},
+                }
+            }
+        }
         with patch.object(smoke.sim, "signup", return_value=auth):
             return smoke.run_acceptance(session, BASE, ORIGIN, RP)
 
@@ -78,7 +125,9 @@ class RestoreSmokeTests(unittest.TestCase):
             self.run_smoke(session)
         self.assertTrue(session.deleted)
         self.assertEqual(8, len(session.assertions))
-        data = smoke.sim.b64u_decode(session.assertions[2]["credential"]["response"]["authenticatorData"])
+        data = smoke.sim.b64u_decode(
+            session.assertions[2]["credential"]["response"]["authenticatorData"]
+        )
         self.assertEqual(0, data[32], "The success case must not assert UP or UV")
         self.assertNotIn("fixture-secret", output.getvalue())
         self.assertNotIn("restored-secret", output.getvalue())
@@ -118,8 +167,16 @@ class RestoreSmokeTests(unittest.TestCase):
         session = Session()
         state = {"user_handle": OWNER.encode()}
         failure = smoke.sim.SignupCompletedError("malformed completion", state)
-        recovered = {"data": {"account": {"id": OWNER}, "tokens": {"accessToken": "cleanup-secret"}}}
-        with patch.object(smoke.sim, "signup", side_effect=failure), patch.object(smoke.sim, "signin", return_value=recovered):
+        recovered = {
+            "data": {
+                "account": {"id": OWNER},
+                "tokens": {"accessToken": "cleanup-secret"},
+            }
+        }
+        with (
+            patch.object(smoke.sim, "signup", side_effect=failure),
+            patch.object(smoke.sim, "signin", return_value=recovered),
+        ):
             with self.assertRaises(smoke.sim.VerifierError):
                 smoke.run_acceptance(session, BASE, ORIGIN, RP)
         self.assertTrue(session.deleted)

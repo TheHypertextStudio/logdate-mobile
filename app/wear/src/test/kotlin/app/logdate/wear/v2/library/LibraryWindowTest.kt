@@ -43,9 +43,21 @@ class LibraryWindowTest {
 
     @Test
     fun `voice and text moments are in the library and check-ins and photos are not`() {
-        assertTrue(LibraryWindow.isLibraryMoment(JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Lunch")))
-        assertTrue(LibraryWindow.isLibraryMoment(JournalNote.Audio(mediaRef = "a.m4a", creationTimestamp = at, lastUpdated = at)))
-        assertFalse(LibraryWindow.isLibraryMoment(JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "#mood:ok Fine")))
-        assertFalse(LibraryWindow.isLibraryMoment(JournalNote.Image(mediaRef = "p.jpg", creationTimestamp = at, lastUpdated = at)))
+        assertTrue(
+            LibraryWindow
+                .isLibraryMoment(JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Lunch")),
+        )
+        assertTrue(
+            LibraryWindow
+                .isLibraryMoment(JournalNote.Audio(mediaRef = "a.m4a", creationTimestamp = at, lastUpdated = at)),
+        )
+        assertFalse(
+            LibraryWindow
+                .isLibraryMoment(JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "#mood:ok Fine")),
+        )
+        assertFalse(
+            LibraryWindow
+                .isLibraryMoment(JournalNote.Image(mediaRef = "p.jpg", creationTimestamp = at, lastUpdated = at)),
+        )
     }
 }

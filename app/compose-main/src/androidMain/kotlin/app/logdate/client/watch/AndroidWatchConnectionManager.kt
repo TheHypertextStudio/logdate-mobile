@@ -116,7 +116,8 @@ class AndroidWatchConnectionManager(
     private val retriedNodes = ConcurrentHashMap.newKeySet<String>()
     private val peerPings = MutableStateFlow<Map<String, WatchPingProbe>>(emptyMap())
 
-    override fun observePeerPing(nodeId: String): Flow<WatchPingProbe?> = peerPings.map { it[nodeId] }.distinctUntilChanged()
+    override fun observePeerPing(nodeId: String): Flow<WatchPingProbe?> =
+        peerPings.map { it[nodeId] }.distinctUntilChanged()
 
     override fun selectWatch(nodeId: String) {
         selectedNodeId.value = nodeId
@@ -218,7 +219,10 @@ class AndroidWatchConnectionManager(
 
     override suspend fun confirmMissingAppAndInstall(nodeId: String): WatchRequestResult {
         val watches = connectedWatches() ?: return WatchRequestResult.Failed(WatchRequestFailure.LOOKUP_UNAVAILABLE)
-        if (watches.withApp.any { it.id == nodeId }) return WatchRequestResult.Failed(WatchRequestFailure.ALREADY_INSTALLED)
+        if (watches.withApp.any { it.id == nodeId }) {
+            return WatchRequestResult
+                .Failed(WatchRequestFailure.ALREADY_INSTALLED)
+        }
         val target =
             watches.withoutApp.firstOrNull { it.id == nodeId }
                 ?: return WatchRequestResult.Failed(WatchRequestFailure.NO_WATCH_CONNECTED)
@@ -289,7 +293,10 @@ class AndroidWatchConnectionManager(
         checkNotNull(nodeId) { "No watch selected" }
         val watches = checkNotNull(connectedWatches()) { "Could not look up the selected watch" }
         check(watches.withApp.any { it.id == nodeId }) { "Selected watch is not reachable" }
-        Wearable.getMessageClient(context).sendMessage(nodeId, WearAudioRequestPaths.SYNC_REQUEST_PATH, ByteArray(0)).await()
+        Wearable
+            .getMessageClient(context)
+            .sendMessage(nodeId, WearAudioRequestPaths.SYNC_REQUEST_PATH, ByteArray(0))
+            .await()
     }
 
     private suspend fun startOnWatch(

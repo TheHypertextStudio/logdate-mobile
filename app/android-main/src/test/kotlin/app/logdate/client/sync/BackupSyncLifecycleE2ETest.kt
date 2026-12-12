@@ -25,10 +25,17 @@ class BackupSyncLifecycleE2ETest {
                 val retained = fixture.pendingOperations()
                 val result = fixture.runWorker()
                 assertTrue(result is androidx.work.ListenableWorker.Result.Success, fixture.diagnostics())
-                assertEquals(retained, fixture.pendingOperations(), "Policy deferral cannot acknowledge or replace pending operations")
+                assertEquals(
+                    retained,
+                    fixture.pendingOperations(),
+                    "Policy deferral cannot acknowledge or replace pending operations",
+                )
                 assertEquals(72, fixture.notesCount())
                 assertEquals(0, fixture.payloadWrites)
-                assertTrue(fixture.status().pausedReason == SyncPausedReason.MEDIA_WAITING_FOR_WIFI, fixture.diagnostics())
+                assertTrue(
+                    fixture.status().pausedReason == SyncPausedReason.MEDIA_WAITING_FOR_WIFI,
+                    fixture.diagnostics(),
+                )
                 assertFalse(
                     fixture.notices.any { it.liveClaim() },
                     "No original is eligible, but production promoted: ${fixture.diagnostics()}",
@@ -46,7 +53,10 @@ class BackupSyncLifecycleE2ETest {
                 assertEquals(0, fixture.payloadWrites)
                 assertEquals(0, fixture.pendingOperations().size)
                 assertFalse(fixture.notices.any { it.liveClaim() })
-                assertTrue(fixture.notices.isEmpty(), "A normal non-expedited empty check explicitly promoted: ${fixture.diagnostics()}")
+                assertTrue(
+                    fixture.notices.isEmpty(),
+                    "A normal non-expedited empty check explicitly promoted: ${fixture.diagnostics()}",
+                )
             }
         }
 
@@ -71,7 +81,11 @@ class BackupSyncLifecycleE2ETest {
                 assertEquals(1, fixture.pendingOperations().size)
                 val result = fixture.runWorker()
                 assertTrue(result is androidx.work.ListenableWorker.Result.Success, fixture.diagnostics())
-                assertEquals(1, fixture.payloadWrites, "An acknowledged original's metadata change must transfer on cellular")
+                assertEquals(
+                    1,
+                    fixture.payloadWrites,
+                    "An acknowledged original's metadata change must transfer on cellular",
+                )
                 assertEquals(0, fixture.mediaPayloadRequests)
                 assertTrue(fixture.pendingOperations().isEmpty(), "Only the acknowledged metadata operation may settle")
                 assertTrue(fixture.cachedOriginalIntact())

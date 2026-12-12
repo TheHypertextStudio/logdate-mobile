@@ -42,7 +42,9 @@ class EntryCreationDockTest {
             val block = mutableStateOf(TextBlockUiState())
             var modeTaps = 0
             setContent {
-                MaterialTheme(colorScheme = lightColorScheme(surfaceContainerLow = Color.Blue, surfaceContainerHigh = Color.Red)) {
+                MaterialTheme(
+                    colorScheme = lightColorScheme(surfaceContainerLow = Color.Blue, surfaceContainerHigh = Color.Red),
+                ) {
                     EntryPageChrome(
                         EditorState(blocks = listOf(block.value), expandedBlockId = block.value.id),
                         EntryPageOverviewState(false),
@@ -75,8 +77,17 @@ class EntryCreationDockTest {
             val field = onNodeWithTag("editor_text_input")
             val identity = field.fetchSemanticsNode().id
             val initial = onNodeWithTag("entry_capture_tools").getUnclippedBoundsInRoot()
-            assertTrue(field.getUnclippedBoundsInRoot().bottom <= initial.top, "Creation controls must be outside editable content")
-            val initialCorner = onRoot().captureToImage().toPixelMap()[(initial.left.value + 6).toInt(), (initial.top.value + 6).toInt()]
+            assertTrue(
+                field.getUnclippedBoundsInRoot().bottom <= initial.top,
+                "Creation controls must be outside editable content",
+            )
+            val initialCorner =
+                onRoot().captureToImage().toPixelMap()[
+                    (initial.left.value + 6).toInt(), (
+                        initial.top.value +
+                            6
+                    ).toInt(),
+                ]
             assertTrue(
                 initialCorner.blue > 0.9f && initialCorner.red < 0.1f,
                 "Rounded creation surface must remain separate from the document",
@@ -91,7 +102,11 @@ class EntryCreationDockTest {
                 field.getUnclippedBoundsInRoot().bottom <= during.top,
                 "Intermediate controls must stay outside the writing viewport",
             )
-            val corner = onRoot().captureToImage().toPixelMap()[(during.left.value + 6).toInt(), (during.top.value + 6).toInt()]
+            val corner =
+                onRoot().captureToImage().toPixelMap()[
+                    (during.left.value + 6).toInt(), (during.top.value + 6)
+                        .toInt(),
+                ]
             assertTrue(corner.red > 0.1f, "Painted corner must evolve in shape during exit")
             assertTrue(
                 during.bottom - during.top > 0.dp && during.bottom - during.top < initial.bottom - initial.top,

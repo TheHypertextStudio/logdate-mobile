@@ -12,7 +12,9 @@ import kotlin.test.assertFailsWith
 class WearExperienceConstructionTest {
     @Test fun `provider failure after successful storage startup still resolves local navigation`() =
         runTest {
-            val actual = runCatching { resolveWearExperience(null) { error("Flag provider construction unavailable") } }.getOrNull()
+            val actual =
+                runCatching { resolveWearExperience(null) { error("Flag provider construction unavailable") } }
+                    .getOrNull()
             assertEquals(WearExperience.V1, actual)
         }
 
@@ -23,7 +25,9 @@ class WearExperienceConstructionTest {
 
     @Test fun `activity cancellation is preserved rather than opening another experience`() =
         runTest {
-            assertFailsWith<CancellationException> { resolveWearExperience(null) { throw CancellationException("Activity stopped") } }
+            assertFailsWith<CancellationException> {
+                resolveWearExperience(null) { throw CancellationException("Activity stopped") }
+            }
         }
 
     @Test fun `a healthy provider keeps the selected watch experience`() =

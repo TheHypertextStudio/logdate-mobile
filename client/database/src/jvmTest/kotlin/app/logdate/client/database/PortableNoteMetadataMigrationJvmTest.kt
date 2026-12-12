@@ -40,12 +40,14 @@ class PortableNoteMetadataMigrationJvmTest {
                     "VALUES ('audio','logdate-media://audio',4000,1,2,3,'{preserve these exact bytes}','  original text  ')",
             )
             repeat(2) { MIGRATION_57_58.migrate(connection) }
-            connection.prepare("SELECT location_metadata,transcription,syncVersion FROM audio_notes WHERE uid='audio'").use { row ->
-                assertTrue(row.step())
-                assertEquals("{preserve these exact bytes}", row.getText(0))
-                assertEquals("  original text  ", row.getText(1))
-                assertEquals(3L, row.getLong(2))
-            }
+            connection
+                .prepare("SELECT location_metadata,transcription,syncVersion FROM audio_notes WHERE uid='audio'")
+                .use { row ->
+                    assertTrue(row.step())
+                    assertEquals("{preserve these exact bytes}", row.getText(0))
+                    assertEquals("  original text  ", row.getText(1))
+                    assertEquals(3L, row.getLong(2))
+                }
         }
     }
 
@@ -67,13 +69,16 @@ class PortableNoteMetadataMigrationJvmTest {
         }
         helper.runMigrationsAndValidate(58, listOf(MIGRATION_57_58)).use { connection ->
             listOf("text_notes", "image_notes", "video_notes", "audio_notes").forEach { table ->
-                connection.prepare("SELECT COUNT(*), MIN(syncVersion) FROM `$table` WHERE location_metadata IS NULL").use { row ->
-                    assertTrue(row.step())
-                    assertEquals(1L, row.getLong(0))
-                    assertEquals(3L, row.getLong(1))
-                }
+                connection
+                    .prepare("SELECT COUNT(*), MIN(syncVersion) FROM `$table` WHERE location_metadata IS NULL")
+                    .use { row ->
+                        assertTrue(row.step())
+                        assertEquals(1L, row.getLong(0))
+                        assertEquals(3L, row.getLong(1))
+                    }
             }
-            connection.prepare("SELECT contentUri,durationMs,transcription FROM audio_notes WHERE uid='audio'").use { row ->
+            connection.prepare("SELECT contentUri,durationMs,transcription FROM audio_notes WHERE uid='audio'").use {
+                row ->
                 assertTrue(row.step())
                 assertEquals("logdate-media://audio", row.getText(0))
                 assertEquals(4000L, row.getLong(1))

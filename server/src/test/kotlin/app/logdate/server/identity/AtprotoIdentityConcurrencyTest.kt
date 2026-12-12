@@ -31,10 +31,22 @@ class AtprotoIdentityConcurrencyTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-kek"),
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             val account =
-                accountRepository.save(Account(id = Uuid.random(), username = "race", displayName = "R", createdAt = Clock.System.now()))
+                accountRepository
+                    .save(
+                        Account(
+                            id = Uuid.random(),
+                            username = "race",
+                            displayName = "R",
+                            createdAt = Clock.System.now(),
+                        ),
+                    )
 
             val results =
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -181,12 +193,24 @@ class AtprotoIdentityConcurrencyTest {
             val repository = InMemoryAccountRepository()
             val account =
                 repository.save(newAccount("cas").copy(bio = "bio"))
-            val identity = account.copy(handle = "cas.logdate.app", did = "did:plc:casaaaaaaaaaaaaaaaaaaaaa", signingKeyPublic = "zKey")
+            val identity =
+                account
+                    .copy(
+                        handle = "cas.logdate.app",
+                        did = "did:plc:casaaaaaaaaaaaaaaaaaaaaa",
+                        signingKeyPublic = "zKey",
+                    )
 
-            val written = assertNotNull(repository.updateIdentityIfUnchanged(expected = account, updated = identity.copy(bio = "ignored")))
+            val written =
+                assertNotNull(
+                    repository.updateIdentityIfUnchanged(expected = account, updated = identity.copy(bio = "ignored")),
+                )
             assertEquals("cas.logdate.app", written.handle)
             assertEquals("bio", written.bio)
-            assertNull(repository.updateIdentityIfUnchanged(expected = account, updated = identity.copy(did = "did:plc:other")))
+            assertNull(
+                repository
+                    .updateIdentityIfUnchanged(expected = account, updated = identity.copy(did = "did:plc:other")),
+            )
             repository.deleteAccount(account.id)
             assertNull(repository.updateIdentityIfUnchanged(expected = written, updated = identity))
             assertNull(repository.findById(account.id))

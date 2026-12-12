@@ -20,7 +20,10 @@ class NoteMediaUploadErrorClassificationTest {
             SyncErrorType.MEDIA_TOO_LARGE_ERROR,
             mediaUploadSyncErrorType(MediaTooLargeException("fixture exceeds upload limit")),
         )
-        assertEquals(SyncErrorType.UNKNOWN_ERROR, mediaUploadSyncErrorType(IllegalStateException("provider unavailable")))
+        assertEquals(
+            SyncErrorType.UNKNOWN_ERROR,
+            mediaUploadSyncErrorType(IllegalStateException("provider unavailable")),
+        )
         assertEquals(
             SyncErrorType.UNKNOWN_ERROR,
             mediaUploadSyncErrorType(CloudApiException("MEDIA_STORAGE_UNAVAILABLE", "temporary failure")),

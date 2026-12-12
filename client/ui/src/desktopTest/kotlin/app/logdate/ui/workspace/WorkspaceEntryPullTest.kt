@@ -32,7 +32,9 @@ class WorkspaceEntryPullTest {
                 CompositionLocalProvider(LocalEntryCreationLauncher provides launcher) {
                     LogDateTheme {
                         WorkspaceEntryPull(onCreate = { routes += launcher.currentSourceId }) {
-                            LazyColumn(Modifier.fillMaxSize().testTag("timeline")) { item { Text("Memory", Modifier.height(64.dp)) } }
+                            LazyColumn(Modifier.fillMaxSize().testTag("timeline")) {
+                                item { Text("Memory", Modifier.height(64.dp)) }
+                            }
                         }
                     }
                 }
@@ -53,7 +55,9 @@ class WorkspaceEntryPullTest {
             setContent {
                 LogDateTheme {
                     WorkspaceEntryPull(onCreate = { visits++ }) {
-                        LazyColumn(Modifier.fillMaxSize().testTag("timeline")) { item { Text("Memory", Modifier.height(64.dp)) } }
+                        LazyColumn(Modifier.fillMaxSize().testTag("timeline")) {
+                            item { Text("Memory", Modifier.height(64.dp)) }
+                        }
                     }
                 }
             }
@@ -75,7 +79,9 @@ class WorkspaceEntryPullTest {
                 CompositionLocalProvider(LocalEntryCreationLauncher provides launcher) {
                     LogDateTheme {
                         WorkspaceEntryPull(onCreate = { routes += launcher.currentSourceId }) {
-                            LazyColumn(Modifier.fillMaxSize().testTag("timeline")) { item { Text("Memory", Modifier.height(64.dp)) } }
+                            LazyColumn(Modifier.fillMaxSize().testTag("timeline")) {
+                                item { Text("Memory", Modifier.height(64.dp)) }
+                            }
                         }
                     }
                 }

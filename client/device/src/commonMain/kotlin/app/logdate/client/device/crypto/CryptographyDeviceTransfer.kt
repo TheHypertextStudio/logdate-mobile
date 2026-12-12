@@ -55,7 +55,8 @@ class CryptographyDeviceTransfer(
             privateKey
                 ?.let { xdh.privateKeyDecoder(XDH.Curve.X25519).decodeFromByteArray(XDH.PrivateKey.Format.RAW, it) }
                 ?: xdh.keyPairGenerator(XDH.Curve.X25519).generateKey().privateKey
-        val recipient = xdh.publicKeyDecoder(XDH.Curve.X25519).decodeFromByteArray(XDH.PublicKey.Format.RAW, recipientBytes)
+        val recipient =
+            xdh.publicKeyDecoder(XDH.Curve.X25519).decodeFromByteArray(XDH.PublicKey.Format.RAW, recipientBytes)
         val sharedSecret = senderKey.sharedSecretGenerator().generateSharedSecretToByteArray(recipient)
 
         val requestId = contents.requestId.toString().lowercase()
@@ -76,7 +77,8 @@ class CryptographyDeviceTransfer(
                 .cipher()
                 .encryptWithIv(iv = iv, plaintext = payload, associatedData = associatedData)
         val senderPublicKey = senderKey.getPublicKey().encodeToByteArray(XDH.PublicKey.Format.RAW)
-        return json.encodeToString(Envelope(v = 1, pk = encode(senderPublicKey), iv = encode(iv), ct = encode(ciphertext)))
+        return json
+            .encodeToString(Envelope(v = 1, pk = encode(senderPublicKey), iv = encode(iv), ct = encode(ciphertext)))
     }
 
     private suspend fun hmac(

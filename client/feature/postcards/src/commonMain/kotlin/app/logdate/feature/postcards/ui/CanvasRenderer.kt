@@ -404,7 +404,11 @@ private fun ShapeElementRenderer(element: CanvasElement.Shape) {
         when (element.shapeKind) {
             ShapeKind.RECTANGLE -> {
                 if (fill != null) {
-                    drawRoundRect(color = fill, style = Fill, cornerRadius = CornerRadius(SHAPE_CORNER_RADIUS, SHAPE_CORNER_RADIUS))
+                    drawRoundRect(
+                        color = fill,
+                        style = Fill,
+                        cornerRadius = CornerRadius(SHAPE_CORNER_RADIUS, SHAPE_CORNER_RADIUS),
+                    )
                 }
                 drawRoundRect(
                     color = strokeColor,
@@ -501,7 +505,8 @@ private fun StickerElementRenderer(
 /**
  * Converts a transform's canvas position, given in dp, to the pixel offset that places the element.
  */
-private fun Density.canvasOffset(transform: ElementTransform): IntOffset = IntOffset(transform.x.dp.roundToPx(), transform.y.dp.roundToPx())
+private fun Density.canvasOffset(transform: ElementTransform): IntOffset =
+    IntOffset(transform.x.dp.roundToPx(), transform.y.dp.roundToPx())
 
 /**
  * Parses a hex color string (e.g., "#FF6B6B") into a Compose [Color].

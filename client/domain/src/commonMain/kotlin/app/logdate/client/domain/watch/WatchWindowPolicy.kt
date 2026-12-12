@@ -114,7 +114,8 @@ class WatchWindowPolicy(
         const val DEFAULT_RECENT_DAYS = 14
 
         /** What someone most likely looks for on the wrist comes first when the budget runs out. */
-        private val BUDGET_ORDER = listOf(WindowReason.RECENT, WindowReason.STARRED, WindowReason.ON_THIS_DAY, WindowReason.REWIND)
+        private val BUDGET_ORDER =
+            listOf(WindowReason.RECENT, WindowReason.STARRED, WindowReason.ON_THIS_DAY, WindowReason.REWIND)
 
         /** The same date in an earlier year; on February 28 of a year without February 29, February 29 counts too. */
         fun isOnThisDay(

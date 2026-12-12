@@ -63,7 +63,16 @@ class IdentityAdoptionBlobsPostgresTest {
         fixture {
             val ticket = ticket()
             val store = PostgreSQLIdentityAdoptionBlobs(auth.source)
-            assertNull(store.admit(held, ticket, auth.actionSignature(ticket, held), Cid.rawSha256(byteArrayOf(0)).value, auth.clock.now()))
+            assertNull(
+                store
+                    .admit(
+                        held,
+                        ticket,
+                        auth.actionSignature(ticket, held),
+                        Cid.rawSha256(byteArrayOf(0)).value,
+                        auth.clock.now(),
+                    ),
+            )
             val foreign = held.copy(binding = held.binding.copy(deviceId = "other-device"))
             assertNull(store.admit(foreign, ticket, auth.actionSignature(ticket, foreign), blob.cid, auth.clock.now()))
             assertEquals(0L, auth.countConsumed())
@@ -154,7 +163,8 @@ class IdentityAdoptionBlobsPostgresTest {
     @Test fun theServiceReturnsVerificationOnlyAfterRealReadbackAndSqlAcknowledgement() =
         fixture {
             val ticket = ticket()
-            val service = IdentityAdoptionMediaService(PostgreSQLIdentityAdoptionBlobs(auth.source), storage, auth.clock)
+            val service =
+                IdentityAdoptionMediaService(PostgreSQLIdentityAdoptionBlobs(auth.source), storage, auth.clock)
             val result = assertNotNull(service.verify(held, ticket, auth.actionSignature(ticket, held), blob.cid))
             assertEquals(held.id, result.operationId)
             assertEquals(held.revision, result.generation)
@@ -176,7 +186,8 @@ class IdentityAdoptionBlobsPostgresTest {
                         return storage.openBlob(storagePath)
                     }
                 }
-            val service = IdentityAdoptionMediaService(PostgreSQLIdentityAdoptionBlobs(auth.source), guarded, auth.clock)
+            val service =
+                IdentityAdoptionMediaService(PostgreSQLIdentityAdoptionBlobs(auth.source), guarded, auth.clock)
             assertNull(service.verify(held, ticket, "invalid-device-signature", blob.cid))
             assertEquals(0, opens)
             assertEquals(0L, count())
@@ -195,7 +206,8 @@ class IdentityAdoptionBlobsPostgresTest {
                         return storage.openBlob(storagePath)
                     }
                 }
-            val service = IdentityAdoptionMediaService(PostgreSQLIdentityAdoptionBlobs(auth.source), guarded, auth.clock)
+            val service =
+                IdentityAdoptionMediaService(PostgreSQLIdentityAdoptionBlobs(auth.source), guarded, auth.clock)
             assertNull(service.verify(held, ticket, auth.actionSignature(ticket, held), blob.cid))
             assertEquals(1, opens)
             assertEquals(1L, count())
@@ -260,7 +272,8 @@ class IdentityAdoptionBlobsPostgresTest {
                         )
                     }
                 }
-            val service = IdentityAdoptionMediaService(PostgreSQLIdentityAdoptionBlobs(auth.source), guarded, auth.clock)
+            val service =
+                IdentityAdoptionMediaService(PostgreSQLIdentityAdoptionBlobs(auth.source), guarded, auth.clock)
             kotlin.test.assertFailsWith<CancellationException> {
                 service.verify(held, ticket, auth.actionSignature(ticket, held), blob.cid)
             }
@@ -381,7 +394,8 @@ class IdentityAdoptionBlobsPostgresTest {
                         },
                     ),
                 )
-            val ticket = assertNotNull(auth.actions.issue(held, IdentityAdoptionAction.BEGIN_BLOB, hash, auth.clock.now()))
+            val ticket =
+                assertNotNull(auth.actions.issue(held, IdentityAdoptionAction.BEGIN_BLOB, hash, auth.clock.now()))
             return PostgreSQLIdentityAdoptionBlobs(auth.source).reuse(
                 held,
                 ticket,
@@ -395,7 +409,8 @@ class IdentityAdoptionBlobsPostgresTest {
         suspend fun verificationTimes(): List<Instant> =
             auth.source.blueskyTransaction {
                 createStatement().use { statement ->
-                    statement.executeQuery("SELECT created_at, verified_at FROM identity_adoption_staged_blobs").use { rows ->
+                    statement.executeQuery("SELECT created_at, verified_at FROM identity_adoption_staged_blobs").use {
+                        rows ->
                         check(rows.next())
                         listOf(rows.getTimestamp(1).connectionInstant(), rows.getTimestamp(2).connectionInstant())
                     }
@@ -412,7 +427,8 @@ class IdentityAdoptionBlobsPostgresTest {
             auth.source.blueskyTransaction {
                 createStatement().use { statement ->
                     val predicate = if (verified) " WHERE verified_at IS NOT NULL" else ""
-                    statement.executeQuery("SELECT count(*) FROM identity_adoption_staged_blobs" + predicate).use { rows ->
+                    statement.executeQuery("SELECT count(*) FROM identity_adoption_staged_blobs" + predicate).use {
+                        rows ->
                         check(rows.next())
                         rows.getLong(1)
                     }

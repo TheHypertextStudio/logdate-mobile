@@ -56,9 +56,18 @@ class NewerJournalRecoveryRuntimeTest {
             val database = getRoomDatabase(getDatabaseBuilder(context, key.copyOf()), driver = null)
             try {
                 val at = Instant.fromEpochMilliseconds(1000)
-                database.journalDao().create(JournalEntity(journal, "Retained newer journal", "", at, at, syncVersion = 7))
+                database
+                    .journalDao()
+                    .create(JournalEntity(journal, "Retained newer journal", "", at, at, syncVersion = 7))
                 database.textNoteDao().addNote(
-                    TextNoteEntity("Private retained note", note, at, at, syncVersion = 8, deletedAt = Instant.fromEpochMilliseconds(2000)),
+                    TextNoteEntity(
+                        "Private retained note",
+                        note,
+                        at,
+                        at,
+                        syncVersion = 8,
+                        deletedAt = Instant.fromEpochMilliseconds(2000),
+                    ),
                 )
                 database.journalNotesDao().addNoteToJournal(journal, note)
             } finally {
@@ -86,22 +95,34 @@ class NewerJournalRecoveryRuntimeTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 val deadline = SystemClock.uptimeMillis() + 30_000
                 try {
-                    assertTrue(device.wait(Until.hasObject(By.text("Update LogDate")), 30_000), "Normal startup must offer an app update")
+                    assertTrue(
+                        device.wait(Until.hasObject(By.text("Update LogDate")), 30_000),
+                        "Normal startup must offer an app update",
+                    )
                     val remaining = deadline - SystemClock.uptimeMillis()
                     assertTrue(
-                        remaining > 0 && device.wait(Until.hasObject(By.textContains("newer version of LogDate")), remaining),
+                        remaining > 0 &&
+                            device.wait(Until.hasObject(By.textContains("newer version of LogDate")), remaining),
                         "Normal startup must explain why the journal requires an update",
                     )
-                    assertFalse(device.hasObject(By.text("Try again")), "A missing app update cannot be repaired by retrying startup")
+                    assertFalse(
+                        device.hasObject(By.text("Try again")),
+                        "A missing app update cannot be repaired by retrying startup",
+                    )
                     assertFalse(device.hasObject(By.text("Private retained note")))
                     val state =
                         GlobalContext
                             .get()
                             .get<DatabaseStartupMonitor>()
                             .state.value
-                    assertTrue(state is DatabaseStartupState.RecoveryRequired, "An unsupported journal must never become Ready")
+                    assertTrue(
+                        state is DatabaseStartupState.RecoveryRequired,
+                        "An unsupported journal must never become Ready",
+                    )
                     assertEquals(before, snapshot(file, key))
-                    assertTrue(portable.contentEquals(File(context.filesDir, "db_recovery/passphrase_backup").readBytes()))
+                    assertTrue(
+                        portable.contentEquals(File(context.filesDir, "db_recovery/passphrase_backup").readBytes()),
+                    )
                     assertNull(
                         storage.getString("db_encryption_key"),
                         "A refused journal cannot confirm a replacement key",
@@ -167,7 +188,9 @@ class NewerJournalRecoveryRuntimeTest {
                 "SELECT ownerId, serverOrigin, entityType, entityId, operation, retryCount, operationId FROM pending_uploads ORDER BY operationId",
             ).flatMap { sql ->
                 db.rawQuery(sql, emptyArray<String>()).use { cursor ->
-                    buildList { while (cursor.moveToNext()) add((0 until cursor.columnCount).map { cursor.getString(it) }) }
+                    buildList {
+                        while (cursor.moveToNext()) add((0 until cursor.columnCount).map { cursor.getString(it) })
+                    }
                 }
             }
         }

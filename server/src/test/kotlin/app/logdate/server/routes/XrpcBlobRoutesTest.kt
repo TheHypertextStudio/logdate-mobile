@@ -123,13 +123,23 @@ class XrpcBlobRoutesTest {
             val owner =
                 runBlocking {
                     env.accountRepository.save(
-                        Account(id = Uuid.random(), username = "dana", displayName = "Dana", createdAt = Clock.System.now()),
+                        Account(
+                            id = Uuid.random(),
+                            username = "dana",
+                            displayName = "Dana",
+                            createdAt = Clock.System.now(),
+                        ),
                     )
                 }
             val other =
                 runBlocking {
                     env.accountRepository.save(
-                        Account(id = Uuid.random(), username = "eli", displayName = "Eli", createdAt = Clock.System.now()),
+                        Account(
+                            id = Uuid.random(),
+                            username = "eli",
+                            displayName = "Eli",
+                            createdAt = Clock.System.now(),
+                        ),
                     )
                 }
             val ownerToken = env.tokenService.generateAccessToken(owner.id.toString())
@@ -152,7 +162,8 @@ class XrpcBlobRoutesTest {
                     .getValue("\$link")
                     .jsonPrimitive
                     .content
-            val ownerDid = runBlocking { requireNotNull(env.atprotoIdentityService.findByHandle("dana.logdate.app")?.did) }
+            val ownerDid =
+                runBlocking { requireNotNull(env.atprotoIdentityService.findByHandle("dana.logdate.app")?.did) }
             val ownerBlob = "/xrpc/com.atproto.sync.getBlob?did=$ownerDid&cid=$cid"
             val missingBlob = "/xrpc/com.atproto.sync.getBlob?did=did:plc:aaaaaaaaaaaaaaaaaaaaaaaa&cid=$cid"
 

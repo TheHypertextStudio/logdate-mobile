@@ -28,7 +28,9 @@ class IdentityAdoptionCommitPostgresTest {
             assertEquals(source, receipt.sourceDid)
             assertEquals(operation.binding.targetDid, receipt.targetDid)
             assertEquals(1L, receipt.identityEpoch)
-            assertTrue(assertNotNull(PostgreSQLAccountRepository().findById(receipt.accountId)).hasSupportedSessionIdentity())
+            assertTrue(
+                assertNotNull(PostgreSQLAccountRepository().findById(receipt.accountId)).hasSupportedSessionIdentity(),
+            )
             val state = accountState()
             assertEquals(
                 listOf(
@@ -43,7 +45,10 @@ class IdentityAdoptionCommitPostgresTest {
                 ),
                 state,
             )
-            assertEquals(IdentityAdoptionPhase.COMMITTED, assertNotNull(auth.operations.get(receipt.accountId, receipt.operationId)).phase)
+            assertEquals(
+                IdentityAdoptionPhase.COMMITTED,
+                assertNotNull(auth.operations.get(receipt.accountId, receipt.operationId)).phase,
+            )
             val target = SpaceRef.personal(receipt.targetDid).uri
             val record = assertNotNull(PostgreSQLSpaceStore().get(target, receipt.targetDid, "converted-note"))
             assertEquals(1L, record.seq)
@@ -57,10 +62,13 @@ class IdentityAdoptionCommitPostgresTest {
             auth.source.blueskyTransaction {
                 assertFalse(identityClaimAvailable(source))
                 createStatement().use {
-                    it.executeQuery("SELECT count(*) FROM signing_keys WHERE purpose = 'atproto' AND revoked_at IS NULL").use { rows ->
-                        check(rows.next())
-                        assertEquals(0L, rows.getLong(1))
-                    }
+                    it
+                        .executeQuery(
+                            "SELECT count(*) FROM signing_keys WHERE purpose = 'atproto' AND revoked_at IS NULL",
+                        ).use { rows ->
+                            check(rows.next())
+                            assertEquals(0L, rows.getLong(1))
+                        }
                     it
                         .executeQuery(
                             "SELECT count(*) FROM signing_keys " +
@@ -107,7 +115,10 @@ class IdentityAdoptionCommitPostgresTest {
         withAdoptionCommit {
             val before = accountState()
             val consumed = auth.countConsumed()
-            for (value in listOf(request.copy(manifestDigest = "0".repeat(64)), request.copy(coverageDigest = "0".repeat(64)))) {
+            for (value in listOf(
+                request.copy(manifestDigest = "0".repeat(64)),
+                request.copy(coverageDigest = "0".repeat(64)),
+            )) {
                 assertFailsWith<IdentityAdoptionStagingException> { commit(value) }
             }
             assertEquals(before, accountState())
@@ -116,7 +127,9 @@ class IdentityAdoptionCommitPostgresTest {
 
     @Test fun aMissingVerificationRecordCannotBeReplacedByAnOperationPhaseAlone() =
         withAdoptionCommit {
-            auth.source.blueskyTransaction { createStatement().use { it.executeUpdate("DELETE FROM identity_adoption_verifications") } }
+            auth.source.blueskyTransaction {
+                createStatement().use { it.executeUpdate("DELETE FROM identity_adoption_verifications") }
+            }
             assertFailsWith<IdentityAdoptionStagingException> { commit() }
             assertEquals(operation.binding.sourceDid, accountState().first())
         }
@@ -151,7 +164,9 @@ class IdentityAdoptionCommitPostgresTest {
             val consumed = auth.countConsumed()
             val ticket = ticket()
             val signature = auth.actionSignature(ticket, operation)
-            assertFailsWith<IdentityAdoptionStagingException> { service.commit(operation, ticket, signature, request, 0) }
+            assertFailsWith<IdentityAdoptionStagingException> {
+                service.commit(operation, ticket, signature, request, 0)
+            }
             assertEquals(before, accountState())
             assertEquals(consumed, auth.countConsumed())
             assertEquals(0L, count("identity_adoption_receipts"))
@@ -166,7 +181,9 @@ class IdentityAdoptionCommitPostgresTest {
             val consumed = auth.countConsumed()
             assertNull(service.commit(operation, ticket, invalidSignature(), request, Long.MAX_VALUE))
             val changed = operation.copy(binding = operation.binding.copy(deviceId = "other-device"))
-            assertNull(service.commit(changed, ticket, auth.actionSignature(ticket, operation), request, Long.MAX_VALUE))
+            assertNull(
+                service.commit(changed, ticket, auth.actionSignature(ticket, operation), request, Long.MAX_VALUE),
+            )
             assertEquals(consumed, auth.countConsumed())
             assertEquals(operation.binding.sourceDid, accountState().first())
         }
@@ -213,7 +230,8 @@ class IdentityAdoptionCommitPostgresTest {
                     auth.clock.time = start + 121.seconds
                 }
             assertFailsWith<IdentityAdoptionStagingException> {
-                PostgreSQLIdentityAdoptionCommit(observed, auth.clock).commit(operation, ticket, signature, request, Long.MAX_VALUE)
+                PostgreSQLIdentityAdoptionCommit(observed, auth.clock)
+                    .commit(operation, ticket, signature, request, Long.MAX_VALUE)
             }
             assertTrue(observed.executed)
             assertEquals(consumed, auth.countConsumed())

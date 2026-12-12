@@ -45,7 +45,10 @@ class DeviceSessionRevocationTest {
             assertEquals(HttpStatusCode.Created, client.putNote(watchBearer, "watch-before-removal").status)
             assertEquals(HttpStatusCode.OK, client.refreshTokens(watch.tokens.refreshToken).status)
 
-            val removed = client.delete("/api/v1/auth/devices/${watch.sessionId}") { header(HttpHeaders.Authorization, phoneBearer) }
+            val removed =
+                client.delete("/api/v1/auth/devices/${watch.sessionId}") {
+                    header(HttpHeaders.Authorization, phoneBearer)
+                }
             assertEquals(HttpStatusCode.NoContent, removed.status)
 
             assertSyncErrorCode(
@@ -63,8 +66,12 @@ class DeviceSessionRevocationTest {
                 HttpStatusCode.Unauthorized,
                 DeviceLinkErrorCodes.DEVICE_SESSION_REVOKED,
             )
-            assertEquals(HttpStatusCode.OK, client.get("/api/v1/auth/me") { header(HttpHeaders.Authorization, phoneBearer) }.status)
-            val phoneRead = client.get("/api/v1/contents/watch-before-removal") { header(HttpHeaders.Authorization, phoneBearer) }
+            assertEquals(
+                HttpStatusCode.OK,
+                client.get("/api/v1/auth/me") { header(HttpHeaders.Authorization, phoneBearer) }.status,
+            )
+            val phoneRead =
+                client.get("/api/v1/contents/watch-before-removal") { header(HttpHeaders.Authorization, phoneBearer) }
             assertEquals(HttpStatusCode.OK, phoneRead.status)
         }
 
@@ -88,7 +95,10 @@ class DeviceSessionRevocationTest {
                     .jsonObject
             val newRefresh = renewed.getValue("refreshToken").jsonPrimitive.content
             assertEquals(watch.sessionId, tokenService.decodeRefreshToken(newRefresh)?.sessionId)
-            assertEquals(watch.sessionId, tokenService.decodeAccessToken(renewed.getValue("accessToken").jsonPrimitive.content)?.sessionId)
+            assertEquals(
+                watch.sessionId,
+                tokenService.decodeAccessToken(renewed.getValue("accessToken").jsonPrimitive.content)?.sessionId,
+            )
             assertEquals(HttpStatusCode.OK, client.refreshTokens(newRefresh).status)
         }
 

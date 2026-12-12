@@ -23,7 +23,9 @@ class PublicRepoPolicy(
     private val public: Set<Nsid> =
         (PUBLISHED_BY_LOGDATE + collectionsOpenToApps.map(Nsid::require)).also { collections ->
             collections.forEach { collection ->
-                require(NEVER_PUBLIC_PREFIXES.none { collection.value.startsWith(it) } || collection in PUBLISHED_BY_LOGDATE) {
+                require(
+                    NEVER_PUBLIC_PREFIXES.none { collection.value.startsWith(it) } || collection in PUBLISHED_BY_LOGDATE,
+                ) {
                     "$collection holds private LogDate data and cannot be public"
                 }
             }

@@ -59,7 +59,12 @@ class FirstSyncEnqueueOnceTest {
             metadata.enqueueRepairIfAbsent(noteId, EntityType.NOTE, expectedServerVersion = 42)
             val deletion = metadata.getPendingUploads(EntityType.JOURNAL).single()
             val repair = metadata.getPendingUploads(EntityType.NOTE).single()
-            val uploader = testSyncUploader(journalRepository = journals, journalNotesRepository = notes, syncMetadataService = metadata)
+            val uploader =
+                testSyncUploader(
+                    journalRepository = journals,
+                    journalNotesRepository = notes,
+                    syncMetadataService = metadata,
+                )
 
             uploader.enqueueEverythingOnFirstSync()
 
@@ -177,9 +182,16 @@ class FirstSyncEnqueueOnceTest {
 
             uploader.enqueueEverythingOnFirstSync()
 
-            assertEquals(1, metadata.getPendingUploads(EntityType.JOURNAL).size, "the existing journal should be queued")
+            assertEquals(
+                1,
+                metadata.getPendingUploads(EntityType.JOURNAL).size,
+                "the existing journal should be queued",
+            )
             assertEquals(2, metadata.getPendingUploads(EntityType.NOTE).size, "both existing notes should be queued")
-            assertTrue(firstSyncStore.hasEnqueued(EntityType.JOURNAL), "the sweep should be recorded as done for journals")
+            assertTrue(
+                firstSyncStore.hasEnqueued(EntityType.JOURNAL),
+                "the sweep should be recorded as done for journals",
+            )
             assertTrue(firstSyncStore.hasEnqueued(EntityType.NOTE), "the sweep should be recorded as done for notes")
         }
 
@@ -239,17 +251,28 @@ class FirstSyncEnqueueOnceTest {
             // A failed inventory must fail the run, so it cannot report skipped records as backed up.
             assertFailsWith<IllegalStateException> { uploader.enqueueEverythingOnFirstSync() }
 
-            assertTrue(firstSyncStore.hasEnqueued(EntityType.JOURNAL), "the journal sweep completed and must be marked done")
+            assertTrue(
+                firstSyncStore.hasEnqueued(EntityType.JOURNAL),
+                "the journal sweep completed and must be marked done",
+            )
             assertFalse(firstSyncStore.hasEnqueued(EntityType.NOTE), "the note sweep threw and must not be marked done")
             assertEquals(1, metadata.getPendingUploads(EntityType.JOURNAL).size, "the journal should still be queued")
-            assertEquals(0, metadata.getPendingUploads(EntityType.NOTE).size, "nothing reached the queue before the throw")
+            assertEquals(
+                0,
+                metadata.getPendingUploads(EntityType.NOTE).size,
+                "nothing reached the queue before the throw",
+            )
 
             // A later sync attempt must still retry the note sweep -- the journal sweep must not
             // run a second time now that it's marked done.
             uploader.enqueueEverythingOnFirstSync()
 
             assertTrue(firstSyncStore.hasEnqueued(EntityType.NOTE), "the retry should have completed the note sweep")
-            assertEquals(2, metadata.getPendingUploads(EntityType.NOTE).size, "both notes should be queued after the retry")
+            assertEquals(
+                2,
+                metadata.getPendingUploads(EntityType.NOTE).size,
+                "both notes should be queued after the retry",
+            )
             assertEquals(
                 1,
                 metadata.enqueuePendingCalls.count { it.first == EntityType.JOURNAL },

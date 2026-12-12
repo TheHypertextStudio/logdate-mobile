@@ -84,7 +84,13 @@ class OfflineFirstMarkedMomentRepositoryTest {
         runTest {
             val id = Uuid.random()
             val note = Uuid.random()
-            dao.rows += row(id).copy(latitude = 37.7694, longitude = -122.4862, locationAccuracy = 8f, resolvedNoteIds = note.toString())
+            dao.rows +=
+                row(id).copy(
+                    latitude = 37.7694,
+                    longitude = -122.4862,
+                    locationAccuracy = 8f,
+                    resolvedNoteIds = note.toString(),
+                )
 
             assertEquals(
                 listOf(
@@ -264,7 +270,9 @@ class OfflineFirstMarkedMomentRepositoryTest {
         runTest {
             val id = Uuid.random()
             dao.rows += row(id)
-            assertTrue(repository.fillLocationIfMissing(id, MarkLocation(1.0, 2.0, 3f), Instant.fromEpochMilliseconds(1)))
+            assertTrue(
+                repository.fillLocationIfMissing(id, MarkLocation(1.0, 2.0, 3f), Instant.fromEpochMilliseconds(1)),
+            )
             assertEquals(PendingOperation.UPDATE, metadata.getPendingUploads(EntityType.MOMENT).single().operation)
             assertTrue(repository.getMark(id)!!.lastUpdated.toEpochMilliseconds() > at.toEpochMilliseconds())
             assertFalse(repository.fillLocationIfMissing(id, MarkLocation(4.0, 5.0, null), at))

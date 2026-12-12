@@ -148,7 +148,10 @@ class AndroidSyncManager(
     }
 
     private suspend fun resumeAuthenticatedSync(ownerChanged: Boolean) {
-        val target = requireNotNull(authenticatedScheduleTarget(configRepository.getCurrentBackendUrl(), dataUsagePolicy.currentMode()))
+        val target =
+            requireNotNull(
+                authenticatedScheduleTarget(configRepository.getCurrentBackendUrl(), dataUsagePolicy.currentMode()),
+            )
         check(target.owner != null && isAuthenticatedScheduleCurrent(target)) { "Recovery scope changed" }
         if (ownerChanged) {
             // Retire obsolete work before waiting for a phase lock held by its running worker.
@@ -171,7 +174,10 @@ class AndroidSyncManager(
                     defaultSyncManager.releaseUploadBackoff()
                     immediateScheduleMutex.withLock {
                         check(isAuthenticatedScheduleCurrent(target)) { "Recovery scope changed" }
-                        val latest = workManager.getWorkInfosForUniqueWorkFlow(AndroidLogDateSyncWorker.WORK_NAME_IMMEDIATE_SYNC).first()
+                        val latest =
+                            workManager
+                                .getWorkInfosForUniqueWorkFlow(AndroidLogDateSyncWorker.WORK_NAME_IMMEDIATE_SYNC)
+                                .first()
                         check(isAuthenticatedScheduleCurrent(target)) { "Recovery scope changed" }
                         if (mediaReadinessSnapshot(latest, target.owner) != expected) {
                             false
@@ -315,7 +321,10 @@ class AndroidSyncManager(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
-                    Napier.e("Could not inspect scheduled sync; preserving any active request: ${error::class.simpleName}")
+                    Napier
+                        .e(
+                            "Could not inspect scheduled sync; preserving any active request: ${error::class.simpleName}",
+                        )
                     when {
                         ownerChanged -> ExistingWorkPolicy.REPLACE
                         consent != null -> ExistingWorkPolicy.APPEND_OR_REPLACE
@@ -441,7 +450,8 @@ class AndroidSyncManager(
             status.copy(requestState = requestState)
         }.stateIn(scope, SharingStarted.Eagerly, defaultSyncManager.syncStatusFlow.value)
 
-    override suspend fun getSyncStatus(): SyncStatus = defaultSyncManager.getSyncStatus().copy(requestState = requestedBackupState.value)
+    override suspend fun getSyncStatus(): SyncStatus =
+        defaultSyncManager.getSyncStatus().copy(requestState = requestedBackupState.value)
 
     override fun observeDeadLetters(): kotlinx.coroutines.flow.Flow<List<app.logdate.client.sync.metadata.SyncDeadLetterRecord>> =
         defaultSyncManager.observeDeadLetters()

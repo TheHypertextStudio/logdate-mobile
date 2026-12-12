@@ -104,13 +104,19 @@ class LabsSettingsViewModelTest {
             val viewModel = LabsSettingsViewModel(store, flags = listOf(FeatureFlag.PEOPLE))
             backgroundScope.launch { viewModel.uiState.collect { } }
             advanceUntilIdle()
-            assertEquals(LabsUiState.Ready(listOf(LabsFlag(FeatureFlag.PEOPLE, enabled = false))), viewModel.uiState.value)
+            assertEquals(
+                LabsUiState.Ready(listOf(LabsFlag(FeatureFlag.PEOPLE, enabled = false))),
+                viewModel.uiState.value,
+            )
 
             viewModel.setEnabled(FeatureFlag.PEOPLE, enabled = true)
             advanceUntilIdle()
 
             assertTrue(store.isEnabled(FeatureFlag.PEOPLE))
-            assertEquals(LabsUiState.Ready(listOf(LabsFlag(FeatureFlag.PEOPLE, enabled = true))), viewModel.uiState.value)
+            assertEquals(
+                LabsUiState.Ready(listOf(LabsFlag(FeatureFlag.PEOPLE, enabled = true))),
+                viewModel.uiState.value,
+            )
         }
 
     @Test
@@ -127,14 +133,18 @@ class LabsSettingsViewModelTest {
 
         assertTrue(withoutWording.isNotEmpty(), "the repo has flags that Labs does not describe")
         assertTrue(withoutWording.none { it in offered })
-        assertFalse(FeatureFlag.JOURNAL_MERGE in offered, "journal merge stays gated until the server passes acceptance")
+        assertFalse(
+            FeatureFlag.JOURNAL_MERGE in offered,
+            "journal merge stays gated until the server passes acceptance",
+        )
         assertFalse(FeatureFlag.EDITOR_HANDOFF in offered, "an unverified feature is not offered")
     }
 
     @Test
     fun `the page loads each flag with its stored value`() =
         runTest {
-            val viewModel = LabsSettingsViewModel(FakeFeatureFlagStore(), flags = listOf(FeatureFlag.WATCH_EXPERIENCE_V2))
+            val viewModel =
+                LabsSettingsViewModel(FakeFeatureFlagStore(), flags = listOf(FeatureFlag.WATCH_EXPERIENCE_V2))
             assertEquals(LabsUiState.Loading, viewModel.uiState.value)
 
             backgroundScope.launch { viewModel.uiState.collect { } }

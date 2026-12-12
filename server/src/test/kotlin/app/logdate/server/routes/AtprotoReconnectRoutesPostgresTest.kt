@@ -42,7 +42,10 @@ class AtprotoReconnectRoutesPostgresTest {
                     setBody("{\"attemptId\":\"${begun.attemptId}\",\"verifier\":\"$verifier\"}")
                 }
             assertEquals(HttpStatusCode.OK, complete.status)
-            assertEquals(AtprotoConnectionState.CONNECTED, Json.decodeFromString<AtprotoConnectionSnapshot>(complete.bodyAsText()).state)
+            assertEquals(
+                AtprotoConnectionState.CONNECTED,
+                Json.decodeFromString<AtprotoConnectionSnapshot>(complete.bodyAsText()).state,
+            )
             assertFalse(complete.bodyAsText().contains("accessToken"))
             assertFalse(complete.bodyAsText().contains("refreshToken"))
         }

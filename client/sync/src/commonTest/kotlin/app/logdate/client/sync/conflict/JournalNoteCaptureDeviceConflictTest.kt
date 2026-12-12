@@ -36,7 +36,10 @@ class JournalNoteCaptureDeviceConflictTest {
 
     @Test
     fun `a remote copy without a device keeps the local device when the content matches`() {
-        val resolved = assertIs<ConflictResolution.KeepRemote<JournalNote>>(resolve(text("Walk", CaptureDevice.WATCH), text("Walk", null)))
+        val resolved =
+            assertIs<ConflictResolution.KeepRemote<JournalNote>>(
+                resolve(text("Walk", CaptureDevice.WATCH), text("Walk", null)),
+            )
 
         assertEquals(CaptureDevice.WATCH, resolved.value.capturedOn)
     }
@@ -86,7 +89,8 @@ class JournalNoteCaptureDeviceConflictTest {
                 capturedOn = CaptureDevice.WATCH,
             )
 
-        val resolved = assertIs<ConflictResolution.KeepRemote<JournalNote>>(resolve(local, local.copy(capturedOn = null)))
+        val resolved =
+            assertIs<ConflictResolution.KeepRemote<JournalNote>>(resolve(local, local.copy(capturedOn = null)))
         assertEquals(CaptureDevice.WATCH, resolved.value.capturedOn)
     }
 }

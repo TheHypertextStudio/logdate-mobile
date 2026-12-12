@@ -101,7 +101,8 @@ class MemorySelectionViewModel(
         loadInitialMemories()
     }
 
-    private suspend fun loadAvailableMemories(): List<MediaObject> = withContext(workContext) { readAvailableMemories() }
+    private suspend fun loadAvailableMemories(): List<MediaObject> =
+        withContext(workContext) { readAvailableMemories() }
 
     private suspend fun readAvailableMemories(): List<MediaObject> {
         val libraryMemories =

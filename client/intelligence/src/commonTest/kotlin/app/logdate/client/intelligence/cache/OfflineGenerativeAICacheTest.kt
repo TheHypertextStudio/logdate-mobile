@@ -28,7 +28,8 @@ class OfflineGenerativeAICacheTest {
                     dataSource,
                     keyStrategy =
                         object : AICacheKeyStrategy {
-                            override fun createKey(input: AICacheKeyInput): AICacheKey = error("Oversized input reached key construction")
+                            override fun createKey(input: AICacheKeyInput): AICacheKey =
+                                error("Oversized input reached key construction")
                         },
                 )
             val request = requestFor("q".repeat(MAX_AI_INPUT_CHARACTERS + 1), 60)

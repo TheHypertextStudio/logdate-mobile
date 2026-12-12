@@ -100,7 +100,9 @@ class DesktopSecureStorage(
     private fun loadOrCreateKey(): SecretKey {
         if (Files.exists(keyPath)) {
             val keyBytes = Files.readAllBytes(keyPath)
-            check(keyBytes.size == KEY_LENGTH_BYTES) { "The device key at $keyPath is damaged (${keyBytes.size} bytes)" }
+            check(keyBytes.size == KEY_LENGTH_BYTES) {
+                "The device key at $keyPath is damaged (${keyBytes.size} bytes)"
+            }
             return SecretKeySpec(keyBytes, "AES")
         }
         Files.createDirectories(keyPath.parent)

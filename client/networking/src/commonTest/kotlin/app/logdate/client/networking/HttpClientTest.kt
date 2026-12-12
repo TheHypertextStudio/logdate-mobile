@@ -160,7 +160,12 @@ class HttpClientTest {
 
             val response: HttpResponse =
                 client.post("https://api.logdate.com/journals") {
-                    setBody(TextContent("""{"title": "My Journal", "content": "Today was good"}""", ContentType.Application.Json))
+                    setBody(
+                        TextContent(
+                            """{"title": "My Journal", "content": "Today was good"}""",
+                            ContentType.Application.Json,
+                        ),
+                    )
                 }
             val responseText = response.bodyAsText()
 
@@ -188,7 +193,12 @@ class HttpClientTest {
 
             val response: HttpResponse =
                 client.put("https://api.logdate.com/journals/123") {
-                    setBody(TextContent("""{"title": "Updated Journal", "content": "Updated content"}""", ContentType.Application.Json))
+                    setBody(
+                        TextContent(
+                            """{"title": "Updated Journal", "content": "Updated content"}""",
+                            ContentType.Application.Json,
+                        ),
+                    )
                 }
             val responseText = response.bodyAsText()
 
@@ -417,7 +427,10 @@ class HttpClientTest {
             // Simulate a large response that might be returned by the LogDate API
             val entries =
                 (1..100).map {
-                    """{"id": "$it", "content": "Entry $it content", "timestamp": "2024-01-${it.toString().padStart(2, '0')}T00:00:00Z"}"""
+                    """{"id": "$it", "content": "Entry $it content", "timestamp": "2024-01-${it.toString().padStart(
+                        2,
+                        '0',
+                    )}T00:00:00Z"}"""
                 }
             val largeResponse = """{"entries": [${entries.joinToString(",")}], "total": 100}"""
 

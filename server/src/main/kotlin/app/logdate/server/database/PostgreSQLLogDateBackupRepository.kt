@@ -69,9 +69,10 @@ internal class PostgreSQLLogDateBackupRepository : LogDateBackupRepository {
         identityEpoch: Long,
         deleteObject: (String) -> Boolean,
     ): Boolean =
-        PostgreSQLLegacyObjectDeletion().delete(userId, LegacyObjectKind.BACKUP, id.toString(), identityEpoch, deleteObject) {
-            deleteBackup(userId, id, identityEpoch)
-        }
+        PostgreSQLLegacyObjectDeletion()
+            .delete(userId, LegacyObjectKind.BACKUP, id.toString(), identityEpoch, deleteObject) {
+                deleteBackup(userId, id, identityEpoch)
+            }
 
     override fun deleteBackup(
         userId: UUID,

@@ -41,9 +41,16 @@ fun MemoriesScreen(
 ) {
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = listState, timeText = { TimeText(timeSource = timeSource) }) { contentPadding ->
-        TransformingLazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.testTag(MemoriesTags.LIST)) {
+        TransformingLazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            modifier = Modifier.testTag(MemoriesTags.LIST),
+        ) {
             item {
-                ListHeader(modifier = Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                ListHeader(
+                    modifier = Modifier.transformedHeight(this, spec),
+                    transformation = SurfaceTransformation(spec),
+                ) {
                     Text(stringResource(R.string.wear_memory_title))
                 }
             }

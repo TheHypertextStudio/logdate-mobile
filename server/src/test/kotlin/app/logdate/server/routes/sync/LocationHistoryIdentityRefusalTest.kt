@@ -33,13 +33,16 @@ import kotlin.uuid.Uuid
 @OptIn(ExperimentalUuidApi::class)
 class LocationHistoryIdentityRefusalTest {
     @Test
-    fun heldWriteAnswersAStableConflict() = check(IdentityFenceOutcome.HELD, HttpStatusCode.Conflict, "IDENTITY_WRITE_HELD")
+    fun heldWriteAnswersAStableConflict() =
+        check(IdentityFenceOutcome.HELD, HttpStatusCode.Conflict, "IDENTITY_WRITE_HELD")
 
     @Test
-    fun staleWriteAnswersAStableConflict() = check(IdentityFenceOutcome.CHANGED, HttpStatusCode.Conflict, "IDENTITY_CHANGED")
+    fun staleWriteAnswersAStableConflict() =
+        check(IdentityFenceOutcome.CHANGED, HttpStatusCode.Conflict, "IDENTITY_CHANGED")
 
     @Test
-    fun deletedOwnerAnswersUnauthorized() = check(IdentityFenceOutcome.DELETED, HttpStatusCode.Unauthorized, "ACCOUNT_UNAVAILABLE")
+    fun deletedOwnerAnswersUnauthorized() =
+        check(IdentityFenceOutcome.DELETED, HttpStatusCode.Unauthorized, "ACCOUNT_UNAVAILABLE")
 
     private fun check(
         outcome: IdentityFenceOutcome,

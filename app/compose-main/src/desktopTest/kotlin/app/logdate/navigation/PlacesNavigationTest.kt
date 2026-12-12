@@ -24,7 +24,10 @@ class PlacesNavigationTest {
     @Test
     fun disablingPlacesRemovesRestoredRoutesUnderSettings() {
         val settings = SettingsRoute()
-        assertEquals(listOf(HomeRoute, settings), placesBackStack(listOf(HomeRoute, LocationTimelineRoute, settings), false))
+        assertEquals(
+            listOf(HomeRoute, settings),
+            placesBackStack(listOf(HomeRoute, LocationTimelineRoute, settings), false),
+        )
         assertEquals(listOf(HomeRoute), placesBackStack(listOf(LocationTimelineRoute), false))
         assertEquals(listOf(HomeRoute, settings), placesBackStack(listOf(LocationTimelineRoute, settings), false))
     }
@@ -51,7 +54,8 @@ class PlacesNavigationTest {
 
     @Test
     fun eachOpeningOfPlacesStartsWithItsOwnHistoryState() {
-        val entries = entryProvider<NavKey> { locationTimelineEntry(placesEnabled = true, onAddMemory = {}, onOpenNote = {}) }
+        val entries =
+            entryProvider<NavKey> { locationTimelineEntry(placesEnabled = true, onAddMemory = {}, onOpenNote = {}) }
         assertTrue(
             entries(LocationTimelineRoute).hasViewModelsPerVisit(),
             "Reopening Places must not show the visit detail left open on the last visit",

@@ -64,8 +64,16 @@ class ImmersiveAudioOutputContrastTest {
             val player = onRoot().captureToImage()
             val playerPixels = player.toPixelMap()
             val playerOutput = BufferedImage(player.width, player.height, BufferedImage.TYPE_INT_ARGB)
-            for (y in 0 until player.height) for (x in 0 until player.width) playerOutput.setRGB(x, y, playerPixels[x, y].toArgb())
+            for (y in 0 until player.height) {
+                for (x in 0 until player.width) {
+                    playerOutput
+                        .setRGB(x, y, playerPixels[x, y].toArgb())
+                }
+            }
             ImageIO.write(playerOutput, "png", File("/tmp/logdate-immersive-player-contrast.png"))
-            assertTrue(legibleForegroundPixels > 20, "Output text and icon must inherit the playback palette's legible foreground")
+            assertTrue(
+                legibleForegroundPixels > 20,
+                "Output text and icon must inherit the playback palette's legible foreground",
+            )
         }
 }

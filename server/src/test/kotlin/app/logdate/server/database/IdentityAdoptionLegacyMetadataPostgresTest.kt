@@ -55,7 +55,8 @@ class IdentityAdoptionLegacyMetadataPostgresTest {
             val content = ContentRecord("note", "TEXT", "original", null, null, 1, 1, 0, device)
             val journal = JournalRecord("journal", "Original", "", 1, 1, 0, device)
             val association = AssociationRecord(journal.id, content.id, 1, 0, device)
-            val mediaRecord = MediaRecord("media", content.id, id, "file", "audio/mp4", 1, byteArrayOf(1), null, 1, 0, device)
+            val mediaRecord =
+                MediaRecord("media", content.id, id, "file", "audio/mp4", 1, byteArrayOf(1), null, 1, 0, device)
             val backup = BackupRecord(Uuid.random().toJavaUUID(), id, "device", "{}", "synthetic/legacy-backup", 1, 1)
             repository.upsertContent(id, content)
             repository.upsertJournal(id, journal)
@@ -79,7 +80,10 @@ class IdentityAdoptionLegacyMetadataPostgresTest {
                     { repository.deleteBackup(id, backup.id) },
                 )
             writes.forEach { write ->
-                assertEquals(IdentityFenceOutcome.HELD, assertFailsWith<IdentityWriteRefusedException> { write() }.outcome)
+                assertEquals(
+                    IdentityFenceOutcome.HELD,
+                    assertFailsWith<IdentityWriteRefusedException> { write() }.outcome,
+                )
                 assertEquals(storedContent, repository.getContent(id, content.id))
                 assertEquals(storedJournal, repository.getJournal(id, journal.id))
                 assertContentEquals(storedMedia.data, assertNotNull(repository.getMedia(id, mediaRecord.mediaId)).data)
@@ -108,7 +112,11 @@ class IdentityAdoptionLegacyMetadataPostgresTest {
     @Test fun globalLegacyRetentionSkipsHeldSourceInventory() =
         withFixture {
             val repository = DbSyncRepository()
-            repository.upsertContent(id, ContentRecord("deleted", "TEXT", "retained", null, null, 1, 1, 0, DeviceId("device")))
+            repository
+                .upsertContent(
+                    id,
+                    ContentRecord("deleted", "TEXT", "retained", null, null, 1, 1, 0, DeviceId("device")),
+                )
             repository.deleteContent(id, "deleted", 2)
             hold()
             assertEquals(0, repository.purgeTombstonesOlderThan(99).contentPurged)
@@ -153,7 +161,9 @@ class IdentityAdoptionLegacyMetadataPostgresTest {
     @Test fun heldBackupCannotBeCreated() =
         withFixture {
             hold()
-            refuses(IdentityFenceOutcome.HELD) { backups.createBackup(id, originalBackup.copy(id = Uuid.random().toJavaUUID())) }
+            refuses(IdentityFenceOutcome.HELD) {
+                backups.createBackup(id, originalBackup.copy(id = Uuid.random().toJavaUUID()))
+            }
         }
 
     @Test fun heldBackupCannotBeDeleted() =
@@ -165,12 +175,16 @@ class IdentityAdoptionLegacyMetadataPostgresTest {
     @Test fun heldAtprotoBlobCannotBeReboundToAnotherPath() =
         withFixture {
             hold()
-            refuses(IdentityFenceOutcome.HELD) { blobs.upsertBlob(id, originalBlob.copy(storagePath = "synthetic/changed")) }
+            refuses(IdentityFenceOutcome.HELD) {
+                blobs.upsertBlob(id, originalBlob.copy(storagePath = "synthetic/changed"))
+            }
         }
 
     @Test fun metadataCannotBorrowAnotherEpoch() =
         withFixture {
-            refuses(IdentityFenceOutcome.CHANGED) { media.upsertMedia(id, originalMedia.copy(data = byteArrayOf(9)), identityEpoch = 1) }
+            refuses(IdentityFenceOutcome.CHANGED) {
+                media.upsertMedia(id, originalMedia.copy(data = byteArrayOf(9)), identityEpoch = 1)
+            }
         }
 
     @Test fun missingEpochCannotWriteAfterAuthorityAdvances() =
@@ -189,7 +203,9 @@ class IdentityAdoptionLegacyMetadataPostgresTest {
     @Test fun legacyAdapterCannotSilentlyDropASuppliedEpoch() =
         withFixture {
             val repository = InMemorySyncRepository().asLogDateMediaRepository()
-            assertFailsWith<IdentityWriteRefusedException> { repository.upsertMedia(id, originalMedia, identityEpoch = 1) }
+            assertFailsWith<IdentityWriteRefusedException> {
+                repository.upsertMedia(id, originalMedia, identityEpoch = 1)
+            }
             assertEquals(null, repository.getMedia(id, originalMedia.mediaId))
         }
 
@@ -198,11 +214,16 @@ class IdentityAdoptionLegacyMetadataPostgresTest {
             coroutineScope {
                 source.connection.use { control ->
                     control.autoCommit = false
-                    control.prepareStatement("SELECT media_id FROM logdate_media_records WHERE user_id = ? FOR UPDATE").use {
-                        it.setObject(1, id)
-                        it.executeQuery().close()
-                    }
-                    val writer = async(Dispatchers.IO) { runCatching { media.upsertMedia(id, originalMedia.copy(data = byteArrayOf(9))) } }
+                    control
+                        .prepareStatement("SELECT media_id FROM logdate_media_records WHERE user_id = ? FOR UPDATE")
+                        .use {
+                            it.setObject(1, id)
+                            it.executeQuery().close()
+                        }
+                    val writer =
+                        async(Dispatchers.IO) {
+                            runCatching { media.upsertMedia(id, originalMedia.copy(data = byteArrayOf(9))) }
+                        }
                     try {
                         withTimeout(5_000) { while (waitingOnMedia() == 0) delay(20) }
                         val refusal =
@@ -284,7 +305,9 @@ class IdentityAdoptionLegacyMetadataPostgresTest {
                     assertEquals(1, it.executeUpdate())
                 }
             }
-            refuses(IdentityFenceOutcome.CHANGED) { blobs.upsertBlob(id, originalBlob.copy(storagePath = "synthetic/changed")) }
+            refuses(IdentityFenceOutcome.CHANGED) {
+                blobs.upsertBlob(id, originalBlob.copy(storagePath = "synthetic/changed"))
+            }
         }
 
     private class Fixture(
@@ -325,7 +348,12 @@ class IdentityAdoptionLegacyMetadataPostgresTest {
                     2,
                 ),
             )
-        val originalBlob = blobs.upsertBlob(id, LogDateAtprotoBlob("bafy-owned", id, "application/octet-stream", 2, "synthetic/blob", 42))
+        val originalBlob =
+            blobs
+                .upsertBlob(
+                    id,
+                    LogDateAtprotoBlob("bafy-owned", id, "application/octet-stream", 2, "synthetic/blob", 42),
+                )
 
         suspend fun refuses(
             outcome: IdentityFenceOutcome,
@@ -339,7 +367,8 @@ class IdentityAdoptionLegacyMetadataPostgresTest {
 
         suspend fun hold() {
             val adoption = PostgreSQLIdentityAdoptionRepository(source)
-            val binding = IdentityAdoptionBinding(owner.id, requireNotNull(owner.did), "did:web:target.test", "device", 0)
+            val binding =
+                IdentityAdoptionBinding(owner.id, requireNotNull(owner.did), "did:web:target.test", "device", 0)
             val operation =
                 assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(
                     adoption.begin(binding, Clock.System.now()),
@@ -373,7 +402,13 @@ class IdentityAdoptionLegacyMetadataPostgresTest {
         withBlueskyOAuthDatabase { source ->
             val id = Uuid.random()
             val owner =
-                Account(id, id.toHexString(), "Metadata owner", did = "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa", createdAt = Clock.System.now())
+                Account(
+                    id,
+                    id.toHexString(),
+                    "Metadata owner",
+                    did = "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa",
+                    createdAt = Clock.System.now(),
+                )
             assertTrue(PostgreSQLAccountRepository().create(owner))
             source.blueskyTransaction {
                 prepareStatement(

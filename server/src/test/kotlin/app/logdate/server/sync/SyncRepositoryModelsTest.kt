@@ -20,15 +20,23 @@ class SyncRepositoryModelsTest {
         val journal = JournalRecord("j", "t", "d", 1, 1, 2, DeviceId("d"))
         val key = AssociationKey("j", "c")
         val association = AssociationRecord("j", "c", 1, 2, DeviceId("d"))
-        val media = MediaRecord("m", "c", userId, "f.jpg", "image/jpeg", 3, byteArrayOf(1, 2, 3), "path", 1, 2, DeviceId("d"))
+        val media =
+            MediaRecord("m", "c", userId, "f.jpg", "image/jpeg", 3, byteArrayOf(1, 2, 3), "path", 1, 2, DeviceId("d"))
         val backup = BackupRecord(UUID.randomUUID(), userId, "d", "{}", "path", 1, 3)
 
         val contentDeletion = ContentDeletionMarker("c", 10)
         val journalDeletion = JournalDeletionMarker("j", 11)
         val associationDeletion = AssociationDeletionMarker(key, 12)
 
-        val changeSet = ChangeSet(changes = listOf(content), deletions = listOf(contentDeletion), lastTimestamp = 12, hasMore = true)
-        val defaultHasMore = ChangeSet(changes = listOf(content), deletions = listOf(contentDeletion), lastTimestamp = 13)
+        val changeSet =
+            ChangeSet(
+                changes = listOf(content),
+                deletions = listOf(contentDeletion),
+                lastTimestamp = 12,
+                hasMore = true,
+            )
+        val defaultHasMore =
+            ChangeSet(changes = listOf(content), deletions = listOf(contentDeletion), lastTimestamp = 13)
         val status = SyncStatus(1, 2, 3, 4)
         val purge = SyncPurgeResult(1, 2, 3, 4, 5)
 

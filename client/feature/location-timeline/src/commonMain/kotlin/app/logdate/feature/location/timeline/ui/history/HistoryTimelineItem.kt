@@ -105,7 +105,9 @@ internal fun HistoryTimelineItem(
             contentColor = if (isSelected) colors.onPrimary else colors.onSurfaceVariant,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                ContentSwap(targetState = item.kind, contentAlignment = Alignment.Center, label = "HistoryMarker") { kind ->
+                ContentSwap(targetState = item.kind, contentAlignment = Alignment.Center, label = "HistoryMarker") {
+                    kind,
+                    ->
                     when (kind) {
                         HistoryItemKind.Visit -> {
                             Box(
@@ -143,7 +145,14 @@ internal fun HistoryTimelineItem(
                     isSelected -> colors.primaryContainer
                     else -> colors.surfaceContainerHigh
                 },
-            contentColor = if (item.kind == HistoryItemKind.Visit && isSelected) colors.onPrimaryContainer else colors.onSurface,
+            contentColor =
+                if (item.kind == HistoryItemKind.Visit &&
+                    isSelected
+                ) {
+                    colors.onPrimaryContainer
+                } else {
+                    colors.onSurface
+                },
         ) {
             ContentSwap(targetState = item.kind == HistoryItemKind.Visit, label = "HistoryItemBody") { visit ->
                 if (visit) {
@@ -193,14 +202,21 @@ private fun HistoryVisit(
             }
         }
         Presence(value = supporting.takeIf { it.isNotBlank() }) { supportingText ->
-            Text(supportingText, style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.74f))
+            Text(
+                supportingText,
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalContentColor.current.copy(alpha = 0.74f),
+            )
         }
         val confirmPlace =
             actions.onConfirmPlace
                 ?.takeIf { isSelected && !item.isApproximate && item.disambiguationCandidates.isNotEmpty() }
                 ?.let { onConfirmPlace -> Triple(item.id, item.disambiguationCandidates, onConfirmPlace) }
         Presence(value = confirmPlace) { (itemId, candidates, onConfirmPlace) ->
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 candidates.forEach { chip ->
                     SuggestionChip(
                         onClick = { onConfirmPlace(itemId, chip.place) },
@@ -215,8 +231,16 @@ private fun HistoryVisit(
             val overflow = visuals.size - shown.size
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 items(shown, key = { it.id }) { memory ->
-                    Surface(onClick = { actions.onOpenMemory(memory.id) }, shape = RoundedCornerShape(12.dp), color = Color.Transparent) {
-                        HistoryMemoryThumbnail(memory.thumbnailUri.orEmpty(), memory.kind == HistoryMemoryKind.Video, 64.dp)
+                    Surface(
+                        onClick = { actions.onOpenMemory(memory.id) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.Transparent,
+                    ) {
+                        HistoryMemoryThumbnail(
+                            memory.thumbnailUri.orEmpty(),
+                            memory.kind == HistoryMemoryKind.Video,
+                            64.dp,
+                        )
                     }
                 }
                 if (overflow > 0) {
@@ -246,7 +270,10 @@ private fun HistoryVisit(
             }
         }
         Presence(visible = item.memories.isEmpty() && !item.isApproximate) {
-            TextButton(onClick = { actions.onEdit(item.id, HistoryEditAction.AddMemory) }, contentPadding = PaddingValues(0.dp)) {
+            TextButton(
+                onClick = { actions.onEdit(item.id, HistoryEditAction.AddMemory) },
+                contentPadding = PaddingValues(0.dp),
+            ) {
                 Icon(Icons.Default.Add, null, Modifier.size(16.dp))
                 Text(stringResource(Res.string.history_add_memory), Modifier.padding(start = 6.dp))
             }
@@ -261,13 +288,26 @@ private fun HistoryConnection(
 ) {
     val title = item.title.asString()
     val supporting = item.supportingText?.asString().orEmpty()
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = PresenceArrangement.spacedBy(4.dp)) {
+    Column(
+        Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = PresenceArrangement.spacedBy(4.dp),
+    ) {
         Text(
-            if (item.kind == HistoryItemKind.Journey) listOf(title, supporting).filter { it.isNotBlank() }.joinToString(" · ") else title,
+            if (item.kind ==
+                HistoryItemKind.Journey
+            ) {
+                listOf(title, supporting).filter { it.isNotBlank() }.joinToString(" · ")
+            } else {
+                title
+            },
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(item.timeLabel.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            item.timeLabel.asString(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Presence(visible = item.kind == HistoryItemKind.Gap) {
             AssistChip(
                 onClick = { actions.onEdit(item.id, HistoryEditAction.AddVisit) },
@@ -283,7 +323,9 @@ internal fun HistoryMemoryPreview(
     memory: HistoryMemoryUi,
     onOpenMemory: (Uuid) -> Unit,
 ) {
-    ContentSwap(targetState = memory, contentKey = { it.previewPresentation() }, label = "HistoryMemoryPreview") { shown ->
+    ContentSwap(targetState = memory, contentKey = { it.previewPresentation() }, label = "HistoryMemoryPreview") {
+        shown,
+        ->
         val audio = shown.audio
         val thumbnailUri = shown.thumbnailUri
         val handwriting = shown.handwriting

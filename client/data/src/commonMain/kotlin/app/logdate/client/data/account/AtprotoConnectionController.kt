@@ -87,9 +87,14 @@ internal class AtprotoConnectionController(
                     existing
                 } else {
                     val shown = state.value.snapshot
-                    if (shown?.eligible != true || !shown.canDisconnect) throw Problem(AccountConnectionProblem.INELIGIBLE)
+                    if (shown?.eligible != true ||
+                        !shown.canDisconnect
+                    ) {
+                        throw Problem(AccountConnectionProblem.INELIGIBLE)
+                    }
                     if (shown.revision != confirmed.second) throw Problem(AccountConnectionProblem.CHANGED)
-                    val challenge = call(owner) { client, token -> client.beginDisconnect(token, shown.revision).getOrThrow() }
+                    val challenge =
+                        call(owner) { client, token -> client.beginDisconnect(token, shown.revision).getOrThrow() }
                     val remaining = Instant.parse(challenge.expiresAt).toEpochMilliseconds() - nowMillis()
                     if (challenge.expectedRevision != shown.revision ||
                         !IDENTIFIER.matches(challenge.decisionId) ||
@@ -104,14 +109,21 @@ internal class AtprotoConnectionController(
                     checkCurrent(owner)
                     val proof =
                         Json.encodeToString(
-                            AtprotoDisconnectRequest(challenge.decisionId, challenge.authenticationOptions.challenge, credential),
+                            AtprotoDisconnectRequest(
+                                challenge.decisionId,
+                                challenge.authenticationOptions.challenge,
+                                credential,
+                            ),
                         )
                     pending.remember(owner, AtprotoConnectionPendingAction.Disconnect(challenge.decisionId, proof))
                 }
             showPending(saved)
             checkCurrent(owner)
             val proof = saved.action as AtprotoConnectionPendingAction.Disconnect
-            val response = completePending(owner, saved) { client, token -> client.disconnect(token, proof.encodedProof).getOrThrow() }
+            val response =
+                completePending(owner, saved) { client, token ->
+                    client.disconnect(token, proof.encodedProof).getOrThrow()
+                }
             apply(response.current)
             check(pending.forget(saved))
             showPending(null)
@@ -132,7 +144,8 @@ internal class AtprotoConnectionController(
             check(pending.current(owner) == null)
             val proof = BlueskyAppProof.create()
             val response = call(owner) { client, token -> client.startReconnect(token, proof.challenge).getOrThrow() }
-            val saved = pending.remember(owner, AtprotoConnectionPendingAction.Reconnect(response.attemptId, proof.verifier))
+            val saved =
+                pending.remember(owner, AtprotoConnectionPendingAction.Reconnect(response.attemptId, proof.verifier))
             showPending(saved)
             checkCurrent(owner)
             response.authorizationUrl
@@ -145,7 +158,11 @@ internal class AtprotoConnectionController(
         val proof = saved.action as? AtprotoConnectionPendingAction.Reconnect ?: return false
         if (proof.attemptId != attempt) return false
         operate { current ->
-            if (current != owner || pending.current(owner)?.id != saved.id) throw CancellationException("Account changed")
+            if (current != owner ||
+                pending.current(owner)?.id != saved.id
+            ) {
+                throw CancellationException("Account changed")
+            }
             showPending(saved)
             val value =
                 completePending(
@@ -270,7 +287,8 @@ internal class AtprotoConnectionController(
                     mutableState.value =
                         state.value.copy(
                             problem = problem,
-                            observationFailed = state.value.snapshot != null && problem == AccountConnectionProblem.UNAVAILABLE,
+                            observationFailed =
+                                state.value.snapshot != null && problem == AccountConnectionProblem.UNAVAILABLE,
                         )
                 }
                 Result.failure(Problem(problem(error)))
@@ -282,8 +300,11 @@ internal class AtprotoConnectionController(
 
     private fun problem(error: Exception): AccountConnectionProblem =
         when (error) {
-            is Problem -> error.kind
-            is AtprotoConnectionApiException ->
+            is Problem -> {
+                error.kind
+            }
+
+            is AtprotoConnectionApiException -> {
                 when (error.kind) {
                     AtprotoConnectionApiFailure.CHANGED -> AccountConnectionProblem.CHANGED
                     AtprotoConnectionApiFailure.PROOF_INVALID -> AccountConnectionProblem.PROOF_INVALID
@@ -293,7 +314,11 @@ internal class AtprotoConnectionController(
                     AtprotoConnectionApiFailure.RATE_LIMITED -> AccountConnectionProblem.RATE_LIMITED
                     else -> AccountConnectionProblem.UNAVAILABLE
                 }
-            else -> AccountConnectionProblem.UNAVAILABLE
+            }
+
+            else -> {
+                AccountConnectionProblem.UNAVAILABLE
+            }
         }
 
     private class Problem(

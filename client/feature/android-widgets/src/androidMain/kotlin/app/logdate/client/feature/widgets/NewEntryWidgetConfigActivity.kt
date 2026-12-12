@@ -139,7 +139,9 @@ private fun NewEntrySetup(
     }
     val previewState =
         (photoState as? OnThisDayWidgetState.PhotoPrompt)
-            ?: OnThisDayWidgetState.PhotoPrompt("android.resource://${context.packageName}/drawable/widget_photo_sample")
+            ?: OnThisDayWidgetState.PhotoPrompt(
+                "android.resource://${context.packageName}/drawable/widget_photo_sample",
+            )
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Scaffold(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxHeight().fillMaxWidth(),
@@ -162,7 +164,8 @@ private fun NewEntrySetup(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val photoUri = previewState.photoUri
                     val photoBitmap = remember(photoUri) { loadScaledThumbnail(context, photoUri)?.asImageBitmap() }
-                    val photoPainter = photoBitmap?.let(::BitmapPainter) ?: painterResource(R.drawable.widget_photo_sample)
+                    val photoPainter =
+                        photoBitmap?.let(::BitmapPainter) ?: painterResource(R.drawable.widget_photo_sample)
                     val systemRadius = systemWidgetCornerRadiusDp(context)
                     for ((option, label) in listOf(
                         PhotoWidgetShape.SYSTEM to stringResource(R.string.widget_config_shape_system),
@@ -205,7 +208,9 @@ private fun NewEntrySetup(
                 Presence(visible = !hasAccess) {
                     Column {
                         Spacer(Modifier.height(16.dp))
-                        TextButton(onClick = { launcher.launch(permissions) }) { Text(stringResource(R.string.widget_config_allow_photos)) }
+                        TextButton(onClick = { launcher.launch(permissions) }) {
+                            Text(stringResource(R.string.widget_config_allow_photos))
+                        }
                     }
                 }
                 Spacer(Modifier.height(20.dp))
@@ -220,9 +225,20 @@ private fun NewEntrySetup(
 
 internal fun imagePermissionsForWidget(): Array<String> =
     when {
-        Build.VERSION.SDK_INT >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
-        Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
-        else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        Build.VERSION.SDK_INT >= 34 -> {
+            arrayOf(
+                Manifest.permission.READ_MEDIA_IMAGES,
+                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+            )
+        }
+
+        Build.VERSION.SDK_INT >= 33 -> {
+            arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
+        }
+
+        else -> {
+            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
     }
 
 internal fun hasWidgetImageAccess(context: Context): Boolean =

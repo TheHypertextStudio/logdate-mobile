@@ -70,7 +70,10 @@ internal class AtprotoConnectionService(
                 val expires = clock.now() + 5.minutes
                 val options = passkeys.begin(accountId)
                 val id = Base64.getUrlEncoder().withoutPadding().encodeToString(JvmOAuthCrypto.randomBytes(32))
-                connections.createDecision(DisconnectDecision(id, accountId, did, expectedRevision, hash(options.challenge), expires))
+                connections
+                    .createDecision(
+                        DisconnectDecision(id, accountId, did, expectedRevision, hash(options.challenge), expires),
+                    )
                 AtprotoDisconnectChallenge(id, expectedRevision, options, expires.toString())
             }
         }
@@ -114,7 +117,11 @@ internal class AtprotoConnectionService(
             try {
                 provider.revokeIf(decision.did, beforeRevoke = {
                     val account = requireAccount(accountId)
-                    if (externalDid(account) != decision.did) throw AtprotoConnectionFailure(ConnectionFailureKind.CHANGED)
+                    if (externalDid(account) !=
+                        decision.did
+                    ) {
+                        throw AtprotoConnectionFailure(ConnectionFailureKind.CHANGED)
+                    }
                     requireIndependentMethod(accountId)
                     if (connections.authorizedDecision(accountId, decision.id, clock.now()) == null) {
                         throw changedOrExpired(decision)
@@ -125,8 +132,17 @@ internal class AtprotoConnectionService(
                 null
             }
         if (outcome == OAuthConditionalRevocation.SKIPPED) throw AtprotoConnectionFailure(ConnectionFailureKind.CHANGED)
-        val receipt = connections.receipt(accountId, decision.id) ?: throw AtprotoConnectionFailure(ConnectionFailureKind.UNAVAILABLE)
-        val observed = if (outcome == OAuthConditionalRevocation.CONFIRMED) connections.confirmRemote(decision.id) else receipt
+        val receipt =
+            connections.receipt(accountId, decision.id)
+                ?: throw AtprotoConnectionFailure(ConnectionFailureKind.UNAVAILABLE)
+        val observed =
+            if (outcome ==
+                OAuthConditionalRevocation.CONFIRMED
+            ) {
+                connections.confirmRemote(decision.id)
+            } else {
+                receipt
+            }
         return response(accountId, observed)
     }
 
@@ -134,7 +150,9 @@ internal class AtprotoConnectionService(
         account: Account,
         id: String,
     ): DisconnectDecision {
-        val decision = connections.pendingDecision(account.id, id) ?: throw AtprotoConnectionFailure(ConnectionFailureKind.PROOF_INVALID)
+        val decision =
+            connections.pendingDecision(account.id, id)
+                ?: throw AtprotoConnectionFailure(ConnectionFailureKind.PROOF_INVALID)
         if (decision.did != externalDid(account)) throw AtprotoConnectionFailure(ConnectionFailureKind.CHANGED)
         if (clock.now() >= decision.expiresAt) throw AtprotoConnectionFailure(ConnectionFailureKind.PROOF_EXPIRED)
         if ((connections.snapshot(decision.did)?.revision ?: 0L) != decision.expectedRevision) {
@@ -186,7 +204,13 @@ internal class AtprotoConnectionService(
                 available &&
                 passkeys.credentialsFor(account.id).isNotEmpty() &&
                 methods.hasUsableMethod(account.id)
-        return AtprotoConnectionSnapshot(state, saved?.revision ?: 0, observed.toString(), eligible = true, canDisconnect = canDisconnect)
+        return AtprotoConnectionSnapshot(
+            state,
+            saved?.revision ?: 0,
+            observed.toString(),
+            eligible = true,
+            canDisconnect = canDisconnect,
+        )
     }
 
     private suspend fun requireIndependentMethod(accountId: Uuid) {
@@ -203,7 +227,8 @@ internal class AtprotoConnectionService(
         if (account.identityKind != AccountIdentityKind.EXTERNAL || !account.hasSupportedSessionIdentity()) {
             throw AtprotoConnectionFailure(ConnectionFailureKind.INELIGIBLE)
         }
-        return AtprotoDid.parse(account.did.orEmpty()).getOrNull() ?: throw AtprotoConnectionFailure(ConnectionFailureKind.INELIGIBLE)
+        return AtprotoDid.parse(account.did.orEmpty()).getOrNull()
+            ?: throw AtprotoConnectionFailure(ConnectionFailureKind.INELIGIBLE)
     }
 
     private suspend fun <T> guarded(block: suspend () -> T): T =
@@ -221,7 +246,13 @@ internal class AtprotoConnectionService(
 
     private fun changedOrExpired(decision: DisconnectDecision): AtprotoConnectionFailure =
         AtprotoConnectionFailure(
-            if (clock.now() >= decision.expiresAt) ConnectionFailureKind.PROOF_EXPIRED else ConnectionFailureKind.CHANGED,
+            if (clock.now() >=
+                decision.expiresAt
+            ) {
+                ConnectionFailureKind.PROOF_EXPIRED
+            } else {
+                ConnectionFailureKind.CHANGED
+            },
         )
 
     private fun hash(challenge: String): String =

@@ -70,9 +70,16 @@ fun CaptureSheet(
         if (state.choosingFeeling) listState.animateScrollToItem(FIRST_FEELING_ITEM_INDEX)
     }
     ScreenScaffold(scrollState = listState) { contentPadding ->
-        TransformingLazyColumn(state = listState, contentPadding = contentPadding, modifier = modifier.testTag(CaptureSheetTags.LIST)) {
+        TransformingLazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            modifier = modifier.testTag(CaptureSheetTags.LIST),
+        ) {
             item {
-                ListHeader(modifier = Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                ListHeader(
+                    modifier = Modifier.transformedHeight(this, spec),
+                    transformation = SurfaceTransformation(spec),
+                ) {
                     Text(stringResource(R.string.wear_capture_title))
                 }
             }
@@ -235,7 +242,9 @@ fun CaptureConfirmationContent(result: CaptureResult) {
 
             CaptureResult.STORAGE_FULL -> {
                 val full = stringResource(R.string.wear_capture_storage_full)
-                FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(full, style) }) { StorageFullIcon() }
+                FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(full, style) }) {
+                    StorageFullIcon()
+                }
             }
 
             CaptureResult.NONE -> {}

@@ -17,7 +17,9 @@ class FlagLiveUpdatesSwitch(
     scope: CoroutineScope,
 ) : LiveUpdatesSwitch {
     private val state: StateFlow<Boolean> =
-        flags.observe(FeatureFlag.LIVE_UPDATES).stateIn(scope, SharingStarted.Eagerly, FeatureFlag.LIVE_UPDATES.defaultEnabled)
+        flags
+            .observe(FeatureFlag.LIVE_UPDATES)
+            .stateIn(scope, SharingStarted.Eagerly, FeatureFlag.LIVE_UPDATES.defaultEnabled)
 
     override val enabled: Boolean get() = state.value
 }

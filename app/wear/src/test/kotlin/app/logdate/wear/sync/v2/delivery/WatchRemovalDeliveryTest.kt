@@ -58,7 +58,8 @@ class WatchRemovalDeliveryTest {
     private val ledger = PeerDeliveryLedger(MemoryPeerDeliveryDao())
     private val receipts = WatchReceiptApplier(ledger, peers)
     private val released = ReleasedToCloud(ledger, peers, outbox)
-    private var route = RouteConditions(PhoneReach.NEARBY, CloudPresence.SIGNED_IN, true, true, WatchNetwork.UNMETERED, false)
+    private var route =
+        RouteConditions(PhoneReach.NEARBY, CloudPresence.SIGNED_IN, true, true, WatchNetwork.UNMETERED, false)
     private var answer: Receipt? = null
     private val puts = mutableListOf<Map<String, String>>()
     private var query: ReceiptsRequest? = null
@@ -95,7 +96,11 @@ class WatchRemovalDeliveryTest {
                 return Result.success(
                     WearJson.encodeToBytes(
                         ReceiptsResponse.serializer(),
-                        ReceiptsResponse(cloud = CloudPresence.SIGNED_IN, receipts = listOfNotNull(answer), context = peer),
+                        ReceiptsResponse(
+                            cloud = CloudPresence.SIGNED_IN,
+                            receipts = listOfNotNull(answer),
+                            context = peer,
+                        ),
                     ),
                 )
             }

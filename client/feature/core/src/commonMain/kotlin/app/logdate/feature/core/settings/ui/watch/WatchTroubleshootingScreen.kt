@@ -171,7 +171,9 @@ private fun WatchTroubleshootingActions(
                 title = stringResource(Res.string.watch_troubleshooting_open),
                 description = null,
                 onClick = onOpenOnWatch,
-                enabled = connectionState is WatchConnectionState.Connected || connectionState is WatchConnectionState.AppUnknown,
+                enabled =
+                    connectionState is WatchConnectionState.Connected ||
+                        connectionState is WatchConnectionState.AppUnknown,
                 leadingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
                 action = {},
             )

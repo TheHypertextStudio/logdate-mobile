@@ -39,7 +39,13 @@ class RepoBackedLogDateMomentsRepositoryTest {
     private val blockStore = InMemoryRepoBlockStore()
     private val metadataStore = InMemoryLogDateCollectionsMetadataStore()
     private val collections =
-        RepoBackedLogDateCollectionsRepository(accountRepository, identityService, signingKeyService, blockStore, metadataStore)
+        RepoBackedLogDateCollectionsRepository(
+            accountRepository,
+            identityService,
+            signingKeyService,
+            blockStore,
+            metadataStore,
+        )
     private val mutations = InMemoryJournalMergeStore()
     private val moments =
         RepoBackedLogDateMomentsRepository(
@@ -98,7 +104,14 @@ class RepoBackedLogDateMomentsRepositoryTest {
         runTest {
             val (user, did) = newUser()
             val created = moments.createMomentIfAbsent(user, moment("m3"), respectTombstones = true)
-            val version = if (created is ConditionalCreate.Created) created.record.version else fail("expected a create, got $created")
+            val version =
+                if (created is ConditionalCreate.Created) {
+                    created.record.version
+                } else {
+                    fail(
+                        "expected a create, got $created",
+                    )
+                }
             val commits = blockStore.listCommits(did).getOrThrow().size
 
             val duplicate = moments.createMomentIfAbsent(user, moment("m3"), respectTombstones = true)
@@ -175,7 +188,8 @@ class RepoBackedLogDateMomentsRepositoryTest {
             val (user, _) = newUser()
             val initial = moments.upsertMoment(user, moment("deleted"))
             moments.deleteMoment(user, "deleted", 99)
-            val result = moments.updateMomentIfVersion(user, "deleted", initial.version) { it.copy(payload = "LDSE2:late") }
+            val result =
+                moments.updateMomentIfVersion(user, "deleted", initial.version) { it.copy(payload = "LDSE2:late") }
             assertEquals(MomentUpdateResult.Missing, result)
             assertNull(moments.getMoment(user, "deleted"))
             assertEquals(1, moments.momentChanges(user, 0, 10).deletions.size)
@@ -186,7 +200,12 @@ class RepoBackedLogDateMomentsRepositoryTest {
         val account =
             identityService.ensureIdentity(
                 accountRepository.save(
-                    Account(id = Uuid.random(), username = "moments_$users", displayName = "Moments", createdAt = Clock.System.now()),
+                    Account(
+                        id = Uuid.random(),
+                        username = "moments_$users",
+                        displayName = "Moments",
+                        createdAt = Clock.System.now(),
+                    ),
                 ),
             )
         return account.id.toJavaUUID() to AtprotoDid.require(requireNotNull(account.did))

@@ -43,7 +43,9 @@ class HandwritingEntryMapperTest : NoteEntryMapperFixture() {
 
     @Test
     fun `unreadable handwriting stays a mapping failure instead of becoming text`() {
-        val note = JournalNote.Handwriting(creationTimestamp = created, lastUpdated = updated, document = HandwritingDocument())
+        val note =
+            JournalNote
+                .Handwriting(creationTimestamp = created, lastUpdated = updated, document = HandwritingDocument())
         val record = mapper.toRecord(note)
         for (document in listOf("not JSON", "{\"version\":2}")) {
             val block =
@@ -54,9 +56,11 @@ class HandwritingEntryMapperTest : NoteEntryMapperFixture() {
                     .jsonObject
             val unreadable =
                 JsonObject(
-                    record + ("blocks" to JsonArray(listOf(JsonObject(block + ("document" to JsonPrimitive(document)))))),
+                    record +
+                        ("blocks" to JsonArray(listOf(JsonObject(block + ("document" to JsonPrimitive(document)))))),
                 )
-            val failure = assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(mapper.rkeyOf(note), unreadable) }
+            val failure =
+                assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(mapper.rkeyOf(note), unreadable) }
             assertFalse(failure.retryable)
         }
     }
@@ -77,7 +81,10 @@ class HandwritingEntryMapperTest : NoteEntryMapperFixture() {
                                     "pen",
                                     "#263044",
                                     3.5f,
-                                    listOf(HandwritingPoint(12.25f, 1400.5f, 0.2f), HandwritingPoint(400.75f, 1500.25f, 0.9f)),
+                                    listOf(
+                                        HandwritingPoint(12.25f, 1400.5f, 0.2f),
+                                        HandwritingPoint(400.75f, 1500.25f, 0.9f),
+                                    ),
                                 ),
                             ),
                     ),

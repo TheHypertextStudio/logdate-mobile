@@ -11,17 +11,23 @@ import kotlin.test.assertTrue
 class DataEventFilterTest {
     @Test
     fun `a change the phone made is acted on`() {
-        assertTrue(isChangeFromAnotherDevice(DataEvent.TYPE_CHANGED, sourceNodeId = "phone-node", localNodeId = "watch-node"))
+        assertTrue(
+            isChangeFromAnotherDevice(DataEvent.TYPE_CHANGED, sourceNodeId = "phone-node", localNodeId = "watch-node"),
+        )
     }
 
     @Test
     fun `a change the watch made itself is ignored`() {
-        assertFalse(isChangeFromAnotherDevice(DataEvent.TYPE_CHANGED, sourceNodeId = "watch-node", localNodeId = "watch-node"))
+        assertFalse(
+            isChangeFromAnotherDevice(DataEvent.TYPE_CHANGED, sourceNodeId = "watch-node", localNodeId = "watch-node"),
+        )
     }
 
     @Test
     fun `a deletion is ignored`() {
-        assertFalse(isChangeFromAnotherDevice(DataEvent.TYPE_DELETED, sourceNodeId = "phone-node", localNodeId = "watch-node"))
+        assertFalse(
+            isChangeFromAnotherDevice(DataEvent.TYPE_DELETED, sourceNodeId = "phone-node", localNodeId = "watch-node"),
+        )
     }
 
     @Test

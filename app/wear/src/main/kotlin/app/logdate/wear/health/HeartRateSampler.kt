@@ -69,7 +69,8 @@ class MeasuredHeartRateSampler(
     private suspend fun firstReading(): Int? {
         val reading =
             readings.readings().first { candidate ->
-                candidate == HeartRateReading.Unavailable || (candidate is HeartRateReading.Bpm && candidate.value in PLAUSIBLE_BPM)
+                candidate == HeartRateReading.Unavailable ||
+                    (candidate is HeartRateReading.Bpm && candidate.value in PLAUSIBLE_BPM)
             }
         return (reading as? HeartRateReading.Bpm)?.value
     }
@@ -114,6 +115,7 @@ class MeasureClientHeartRateReadings(
         }
 
     private companion object {
-        val UNAVAILABLE: Set<Availability> = setOf(DataTypeAvailability.UNAVAILABLE, DataTypeAvailability.UNAVAILABLE_DEVICE_OFF_BODY)
+        val UNAVAILABLE: Set<Availability> =
+            setOf(DataTypeAvailability.UNAVAILABLE, DataTypeAvailability.UNAVAILABLE_DEVICE_OFF_BODY)
     }
 }

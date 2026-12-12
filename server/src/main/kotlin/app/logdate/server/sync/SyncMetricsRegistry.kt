@@ -45,7 +45,8 @@ data class SyncMetricsSnapshot(
 class SyncMetricsRegistry {
     private val operations = ConcurrentHashMap<String, SyncOperationMetricsAccumulator>()
     private val conflictCount = LongAdder()
-    private val diagnostics = ConcurrentHashMap<Triple<DiagnosticPhase, DiagnosticOutcome, DiagnosticReason>, LongAdder>()
+    private val diagnostics =
+        ConcurrentHashMap<Triple<DiagnosticPhase, DiagnosticOutcome, DiagnosticReason>, LongAdder>()
     private val diagnosticDrops = LongAdder()
 
     fun recordDiagnostic(event: SyncDiagnosticEvent) {
@@ -165,7 +166,10 @@ private class SyncOperationMetricsAccumulator {
             errorCount = errorCount.sum(),
             totalDurationMs = totalDurationMs.sum(),
             totalBytes = totalBytes.sum(),
-            durationBuckets = DURATION_BOUNDS.mapIndexed { index, bound -> SyncDurationBucket(bound, durationBuckets[index].sum()) },
+            durationBuckets =
+                DURATION_BOUNDS.mapIndexed { index, bound ->
+                    SyncDurationBucket(bound, durationBuckets[index].sum())
+                },
         )
 
     private companion object {

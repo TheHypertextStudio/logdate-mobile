@@ -37,7 +37,8 @@ import kotlin.time.Instant
 @RunWith(AndroidJUnit4::class)
 class SurfaceLayoutsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val note = JournalNote.Text(creationTimestamp = NOON, lastUpdated = NOON, content = "Breakfast by the window")
+    private val note =
+        JournalNote.Text(creationTimestamp = NOON, lastUpdated = NOON, content = "Breakfast by the window")
     private val device =
         DeviceParametersBuilders.DeviceParameters
             .Builder()
@@ -82,19 +83,29 @@ class SurfaceLayoutsTest {
 
     @Test
     fun on_this_day_shows_how_long_ago_and_opens_its_moment() {
-        val day = OnThisDay(date = LocalDate(2025, 10, 10), yearsAgo = 1, leadMoment = note, momentCount = 2, summary = "")
+        val day =
+            OnThisDay(date = LocalDate(2025, 10, 10), yearsAgo = 1, leadMoment = note, momentCount = 2, summary = "")
 
         val layout = layout { onThisDayTileLayout(day) }
 
         layout.onElement(hasText("On this day")).assertExists()
         layout.onElement(hasText("1 year ago")).assertExists()
         layout.onElement(hasText("Breakfast by the window")).assertExists()
-        layout.onElement(hasClickable(SurfaceLaunchActions.moment(context, note.uid), OnThisDayTileIds.MOMENT)).assertExists()
+        layout
+            .onElement(hasClickable(SurfaceLaunchActions.moment(context, note.uid), OnThisDayTileIds.MOMENT))
+            .assertExists()
     }
 
     @Test
     fun on_this_day_prefers_the_recalled_summary() {
-        val day = OnThisDay(date = LocalDate(2023, 10, 10), yearsAgo = 3, leadMoment = note, momentCount = 4, summary = "Moving day")
+        val day =
+            OnThisDay(
+                date = LocalDate(2023, 10, 10),
+                yearsAgo = 3,
+                leadMoment = note,
+                momentCount = 4,
+                summary = "Moving day",
+            )
 
         val layout = layout { onThisDayTileLayout(day) }
 
@@ -132,7 +143,8 @@ class SurfaceLayoutsTest {
 
     @Test
     fun the_current_today_tile_shows_the_feeling_and_opens_the_timeline() {
-        val layout = layout { todaySummaryLayout(TodaySummary(entryCount = 1, feeling = Feeling.GOOD, latestEntry = note)) }
+        val layout =
+            layout { todaySummaryLayout(TodaySummary(entryCount = 1, feeling = Feeling.GOOD, latestEntry = note)) }
 
         layout.onElement(hasText("1 entry today")).assertExists()
         layout.onElement(hasText("${Feeling.GOOD.emoji} Good")).assertExists()
@@ -141,7 +153,9 @@ class SurfaceLayoutsTest {
         assertEquals(WearLaunchRequest.Timeline, timelineLaunchAction(context).request())
     }
 
-    private fun layout(content: MaterialScope.() -> LayoutElementBuilders.LayoutElement): LayoutElementAssertionsProvider =
+    private fun layout(
+        content: MaterialScope.() -> LayoutElementBuilders.LayoutElement,
+    ): LayoutElementAssertionsProvider =
         LayoutElementAssertionsProvider(
             materialScope(context = context, deviceConfiguration = device, allowDynamicTheme = false, layout = content),
         )

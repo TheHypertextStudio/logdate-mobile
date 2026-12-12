@@ -36,9 +36,16 @@ internal class PlcPublicationReview private constructor(
             val currentUsername = operations.last().username()
             return PlcPublicationHistory(
                 updates = changes.size,
-                signingChanges = changes.count { (before, after) -> before.verificationMethods != after.verificationMethods },
+                signingChanges =
+                    changes.count { (before, after) ->
+                        before.verificationMethods != after.verificationMethods
+                    },
                 recoveryChanges = changes.count { (before, after) -> before.rotationKeys != after.rotationKeys },
-                previousUsernames = operations.map(PlcOperation::username).filterNot { it == currentUsername }.distinct(),
+                previousUsernames =
+                    operations
+                        .map(PlcOperation::username)
+                        .filterNot { it == currentUsername }
+                        .distinct(),
             )
         }
 
@@ -52,7 +59,9 @@ internal class PlcPublicationReview private constructor(
         if (auditLog.size > chain.size) return PlcPublicationProgress.Conflict
         auditLog.forEachIndexed { index, entry ->
             val reviewed = chain[index]
-            if (entry.did != did || entry.nullified || entry.cid != reviewed.cid || entry.operation != reviewed.operation) {
+            if (entry.did != did || entry.nullified || entry.cid != reviewed.cid ||
+                entry.operation != reviewed.operation
+            ) {
                 return PlcPublicationProgress.Conflict
             }
         }
@@ -68,7 +77,8 @@ internal class PlcPublicationReview private constructor(
         val key = document.verificationMethod.singleOrNull { it.id == "$did#atproto" }
         val pds = document.service.singleOrNull { it.id == "#atproto_pds" || it.id == "$did#atproto_pds" }
         return document.id == did && document.alsoKnownAs == head.alsoKnownAs &&
-            key != null && key.controller == did && key.type == "Multikey" && key.publicKeyMultibase == signingKeyMultibase &&
+            key != null && key.controller == did && key.type == "Multikey" &&
+            key.publicKeyMultibase == signingKeyMultibase &&
             pds != null && pds.serviceEndpoint == expectedPds.endpoint && pds.type == expectedPds.type
     }
 
@@ -101,7 +111,8 @@ internal class PlcPublicationReview private constructor(
             ) { "Publication requires valid EC keys" }
             val reviewedIdentity = PlcOperations.atprotoGenesis(handle, pdsEndpoint, signingDidKey, finalKeys)
             val followers = operations.groupBy(PlcOperation::prev)
-            val genesis = requireNotNull(followers[null]?.singleOrNull()) { "The private chain must have exactly one genesis" }
+            val genesis =
+                requireNotNull(followers[null]?.singleOrNull()) { "The private chain must have exactly one genesis" }
             require(PlcEncoding.deriveDid(genesis) == did) { "The stored genesis must derive the reviewed DID" }
             val chain =
                 buildList {
@@ -125,7 +136,9 @@ internal class PlcPublicationReview private constructor(
                 }
             require(chain.size == operations.size) { "The private chain contains unreachable operations" }
             val head = chain.last().operation
-            require(head.alsoKnownAs == reviewedIdentity.alsoKnownAs) { "The current operation must name the reviewed handle" }
+            require(head.alsoKnownAs == reviewedIdentity.alsoKnownAs) {
+                "The current operation must name the reviewed handle"
+            }
             require(head.rotationKeys == finalKeys && head.verificationMethods == reviewedIdentity.verificationMethods) {
                 "The current operation must name the reviewed signing key and place the recovery key first"
             }
@@ -136,7 +149,8 @@ internal class PlcPublicationReview private constructor(
             operation: PlcOperation,
             authorizedKeys: List<String>,
         ): Boolean {
-            val signature = runCatching { Base64.getUrlDecoder().decode(requireNotNull(operation.sig)) }.getOrNull() ?: return false
+            val signature =
+                runCatching { Base64.getUrlDecoder().decode(requireNotNull(operation.sig)) }.getOrNull() ?: return false
             val payload = PlcEncoding.encodeUnsigned(operation.unsigned())
             return authorizedKeys.any { key ->
                 if (!key.startsWith("did:key:")) return@any false

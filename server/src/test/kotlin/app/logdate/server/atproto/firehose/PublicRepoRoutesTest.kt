@@ -120,11 +120,15 @@ class PublicRepoRoutesTest {
         testApplication {
             val h = FirehoseHarness().also { it.install(this) }
             val alice = h.createAccount("alice")
-            listOf("3kaaa", "3kbbb", "3kccc").forEach { key -> h.put(client, alice, document, key, documentRecord(key)) }
+            listOf("3kaaa", "3kbbb", "3kccc").forEach { key ->
+                h.put(client, alice, document, key, documentRecord(key))
+            }
 
             val page = get("/xrpc/com.atproto.repo.listRecords?repo=${alice.did}&collection=$document&limit=2").parsed()
-            val rest = get("/xrpc/com.atproto.repo.listRecords?repo=${alice.did}&collection=$document&cursor=3kbbb").parsed()
-            val newestFirst = get("/xrpc/com.atproto.repo.listRecords?repo=${alice.did}&collection=$document&reverse=true").parsed()
+            val rest =
+                get("/xrpc/com.atproto.repo.listRecords?repo=${alice.did}&collection=$document&cursor=3kbbb").parsed()
+            val newestFirst =
+                get("/xrpc/com.atproto.repo.listRecords?repo=${alice.did}&collection=$document&reverse=true").parsed()
 
             assertEquals(2, page.getValue("records").jsonArray.size)
             assertEquals("3kbbb", page.getValue("cursor").jsonPrimitive.content)
@@ -167,7 +171,8 @@ class PublicRepoRoutesTest {
             }
 
             privateCollections.forEach { collection ->
-                val read = get("/xrpc/com.atproto.repo.getRecord?repo=${alice.did}&collection=$collection&rkey=secret-1")
+                val read =
+                    get("/xrpc/com.atproto.repo.getRecord?repo=${alice.did}&collection=$collection&rkey=secret-1")
                 val list = get("/xrpc/com.atproto.repo.listRecords?repo=${alice.did}&collection=$collection")
 
                 assertEquals(HttpStatusCode.BadRequest, read.status, collection)
@@ -191,8 +196,10 @@ class PublicRepoRoutesTest {
             val h = FirehoseHarness().also { it.install(this) }
             val legacy = h.createAccount("legacy", personalSpace = false)
             DefaultRepoEngine(h.rawBlocks)
-                .putRecord(RepoRecordId(h.did(legacy), Nsid.require(profile), RecordKey.require("self")), profileRecord("Legacy"))
-                .getOrThrow()
+                .putRecord(
+                    RepoRecordId(h.did(legacy), Nsid.require(profile), RecordKey.require("self")),
+                    profileRecord("Legacy"),
+                ).getOrThrow()
             val did = legacy.did
             val paths =
                 listOf(
@@ -242,7 +249,11 @@ class PublicRepoRoutesTest {
             h.put(client, alice, profile, "self", profileRecord())
             DefaultRepoEngine(h.rawBlocks)
                 .putRecord(
-                    RepoRecordId(h.did(alice), Nsid.require("studio.hypertext.logdate.content"), RecordKey.require("entry-9")),
+                    RepoRecordId(
+                        h.did(alice),
+                        Nsid.require("studio.hypertext.logdate.content"),
+                        RecordKey.require("entry-9"),
+                    ),
                     buildJsonObject { put("content", "diary") },
                 ).getOrThrow()
 
@@ -279,8 +290,10 @@ class PublicRepoRoutesTest {
             h.put(client, alice, profile, "self", profileRecord())
             h.put(client, bob, profile, "self", profileRecord("Bob"))
             DefaultRepoEngine(h.rawBlocks)
-                .putRecord(RepoRecordId(h.did(legacy), Nsid.require(profile), RecordKey.require("self")), profileRecord())
-                .getOrThrow()
+                .putRecord(
+                    RepoRecordId(h.did(legacy), Nsid.require(profile), RecordKey.require("self")),
+                    profileRecord(),
+                ).getOrThrow()
 
             val listed =
                 get("/xrpc/com.atproto.sync.listRepos").parsed().getValue("repos").jsonArray.map {
@@ -414,7 +427,9 @@ class PublicRepoRoutesTest {
             val anonymous =
                 client.post("/xrpc/com.atproto.repo.putRecord") {
                     contentType(ContentType.Application.Json)
-                    setBody("""{"repo":"${alice.did}","collection":"$profile","rkey":"self","record":{"${'$'}type":"$profile"}}""")
+                    setBody(
+                        """{"repo":"${alice.did}","collection":"$profile","rkey":"self","record":{"${'$'}type":"$profile"}}""",
+                    )
                 }
 
             assertEquals(HttpStatusCode.OK, own.status)
@@ -479,16 +494,28 @@ class PublicRepoRoutesTest {
                 client.post("/xrpc/com.atproto.repo.createRecord") {
                     header(HttpHeaders.Authorization, "Bearer ${h.bearer(alice)}")
                     contentType(ContentType.Application.Json)
-                    setBody("""{"repo":"${alice.did}","collection":"$document","record":{"${'$'}type":"$document","title":7}}""")
+                    setBody(
+                        """{"repo":"${alice.did}","collection":"$document","record":{"${'$'}type":"$document","title":7}}""",
+                    )
                 }
 
             assertEquals(HttpStatusCode.BadRequest, profileResponse.status)
-            assertTrue("displayName: longer than 64 graphemes" in profileResponse.bodyAsText(), profileResponse.bodyAsText())
+            assertTrue(
+                "displayName: longer than 64 graphemes" in profileResponse.bodyAsText(),
+                profileResponse.bodyAsText(),
+            )
             assertEquals(HttpStatusCode.BadRequest, documentResponse.status)
-            assertTrue("title: required field is missing" in documentResponse.bodyAsText(), documentResponse.bodyAsText())
+            assertTrue(
+                "title: required field is missing" in documentResponse.bodyAsText(),
+                documentResponse.bodyAsText(),
+            )
             assertEquals(HttpStatusCode.BadRequest, created.status)
             assertTrue("title: expected a string" in created.bodyAsText(), created.bodyAsText())
-            assertEquals(headBefore, h.rawBlocks.readHead(h.did(alice)).getOrThrow(), "a refused record must not move the repository")
+            assertEquals(
+                headBefore,
+                h.rawBlocks.readHead(h.did(alice)).getOrThrow(),
+                "a refused record must not move the repository",
+            )
             assertEquals(eventsBefore, h.eventStore.read(0, 100).size, "a refused record must not be announced")
         }
 

@@ -135,7 +135,11 @@ class RetainedJournalWorkspaceInventoryTest {
                         .toString(),
                 ] = "a".repeat(64)
                 val proposed = first.copy(incomingCohorts = cohorts.toMap())
-                if (Json.encodeToString(RetainedJournalWorkspace.Session.serializer(), proposed).encodeToByteArray().size > 65536) break
+                if (Json.encodeToString(RetainedJournalWorkspace.Session.serializer(), proposed).encodeToByteArray().size >
+                    65536
+                ) {
+                    break
+                }
                 previous = proposed
             }
             val marker = File(fixture.root, "session.json")
@@ -262,7 +266,10 @@ class RetainedJournalWorkspaceInventoryTest {
             effectiveOrigin = "https://later.example"
             val second = store.prepare()
             val retained = store.retainedSources()
-            assertEquals("https://original.example", retained.getValue(first.id).getValue("source_scope.json").readText())
+            assertEquals(
+                "https://original.example",
+                retained.getValue(first.id).getValue("source_scope.json").readText(),
+            )
             assertEquals("https://later.example", retained.getValue(second.id).getValue("source_scope.json").readText())
         }
     }

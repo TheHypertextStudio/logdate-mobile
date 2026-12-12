@@ -129,7 +129,8 @@ internal fun Route.registerRestoreCompleteRoute(
             }
             val account =
                 accountRepository.findById(accountId)
-                    ?: return@post call.respondApiError(HttpStatusCode.NotFound, "ACCOUNT_NOT_FOUND", "Account not found", metrics)
+                    ?: return@post call
+                        .respondApiError(HttpStatusCode.NotFound, "ACCOUNT_NOT_FOUND", "Account not found", metrics)
             accountRepository.updateLastSignIn(account.id)
             val credentialSubject = result.credentialId ?: request.credential.id
             recordPasskeySignIn(account, credentialSubject, identityRepository)

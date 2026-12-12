@@ -39,10 +39,17 @@ class IdentityPublishingRunTest {
         fun identityService(config: AtprotoIdentityConfig): AtprotoIdentityService =
             AtprotoIdentityService(accounts, signingKeys, config, plcIdentityService(config))
 
-        fun plcIdentityService(config: AtprotoIdentityConfig) = PlcIdentityService(signingKeys, config, directory, operations)
+        fun plcIdentityService(config: AtprotoIdentityConfig) =
+            PlcIdentityService(signingKeys, config, directory, operations)
 
         fun publishingService(config: AtprotoIdentityConfig) =
-            IdentityPublishingService(identityService(config), plcIdentityService(config), operations, directory, config)
+            IdentityPublishingService(
+                identityService(config),
+                plcIdentityService(config),
+                operations,
+                directory,
+                config,
+            )
 
         /** Signs an account up the way the server does while publishing is off. */
         suspend fun signUp(
@@ -50,7 +57,11 @@ class IdentityPublishingRunTest {
             provision: Boolean = true,
         ): Account {
             createdAt += 1.seconds
-            val account = accounts.save(Account(id = Uuid.random(), username = username, displayName = username, createdAt = createdAt))
+            val account =
+                accounts
+                    .save(
+                        Account(id = Uuid.random(), username = username, displayName = username, createdAt = createdAt),
+                    )
             return if (provision) identityService(config(publishing = false)).ensureIdentity(account) else account
         }
 
@@ -61,7 +72,12 @@ class IdentityPublishingRunTest {
             IdentityPublishingRun(
                 service = publishingService(config),
                 loadAccounts = accounts::getAllAccounts,
-                pacer = PlcWritePacer(operationsPerMinute = 600, nowMillis = { testScheduler.currentTime }, sleepMillis = { delay(it) }),
+                pacer =
+                    PlcWritePacer(
+                        operationsPerMinute = 600,
+                        nowMillis = { testScheduler.currentTime },
+                        sleepMillis = { delay(it) },
+                    ),
                 directoryUrl = config.normalizedPlcDirectoryUrl,
                 onPublished = onPublished,
             )
@@ -117,7 +133,8 @@ class IdentityPublishingRunTest {
                     .id
             val storedBefore = fixture.operations.listByAccountId(aliceId)
 
-            val dryRun = with(fixture) { publishingRun(off) }.run(IdentityPublishingOptions(publish = true, dryRun = true))
+            val dryRun =
+                with(fixture) { publishingRun(off) }.run(IdentityPublishingOptions(publish = true, dryRun = true))
 
             assertEquals(1, dryRun.counts["would_publish_genesis"])
             assertEquals(1, dryRun.counts["would_provision_and_publish"])
@@ -298,7 +315,8 @@ class IdentityPublishingRunTest {
             val announced = mutableListOf<Uuid>()
 
             with(fixture) { publishingRun(on) { announced += it } }.run(status)
-            with(fixture) { publishingRun(on) { announced += it } }.run(IdentityPublishingOptions(publish = true, dryRun = true))
+            with(fixture) { publishingRun(on) { announced += it } }
+                .run(IdentityPublishingOptions(publish = true, dryRun = true))
             assertEquals(emptyList(), announced, "reading and dry runs announce nothing")
 
             with(fixture) { publishingRun(on) { announced += it } }.run(publish)
@@ -324,7 +342,12 @@ class IdentityPublishingRunTest {
     @Test
     fun `writes are spaced to the configured rate`() =
         runTest {
-            val pacer = PlcWritePacer(operationsPerMinute = 2, nowMillis = { testScheduler.currentTime }, sleepMillis = { delay(it) })
+            val pacer =
+                PlcWritePacer(
+                    operationsPerMinute = 2,
+                    nowMillis = { testScheduler.currentTime },
+                    sleepMillis = { delay(it) },
+                )
 
             pacer.awaitTurn()
             val firstAt = testScheduler.currentTime

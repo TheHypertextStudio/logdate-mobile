@@ -94,7 +94,9 @@ class WatchSettingsViewModel(
         combine(unlinked, phoneLinks.observe()) { isUnlinked, phone -> isUnlinked && phone != PhoneLink.Unsupported }
             .distinctUntilChanged()
     private val places =
-        combine(locationSettings.observeSettings(), locationGranted) { settings, granted -> settings.autoTrackForJournalEntries && granted }
+        combine(locationSettings.observeSettings(), locationGranted) { settings, granted ->
+            settings.autoTrackForJournalEntries && granted
+        }
     private val phoneSettingsNode =
         combine(protocolGate.isFeatureActive(WearFeatures.PHONE_SETTINGS_LINK), phoneLinks.observe()) { active, link ->
             (link as? PhoneLink.Connected)?.nodeId?.takeIf { active }
@@ -130,7 +132,8 @@ class WatchSettingsViewModel(
     fun setPlaces(enabled: Boolean) {
         viewModelScope.launch {
             try {
-                locationSettings.updateSettings(locationSettings.getSettings().copy(autoTrackForJournalEntries = enabled))
+                locationSettings
+                    .updateSettings(locationSettings.getSettings().copy(autoTrackForJournalEntries = enabled))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -45,7 +45,15 @@ class HomeTimelineRetainedContextTest {
                 people = listOf(Person(name = "Alex")),
                 moments = listOf(moment),
             )
-        val partial = loaded.copy(tldr = "", entries = listOf(note), people = emptyList(), moments = emptyList(), isRecentWindow = true)
+        val partial =
+            loaded
+                .copy(
+                    tldr = "",
+                    entries = listOf(note),
+                    people = emptyList(),
+                    moments = emptyList(),
+                    isRecentWindow = true,
+                )
         val pending = retainAvailableTimelineSummaries(Timeline(listOf(loaded)), Timeline(listOf(partial)))
         val offline =
             loaded.copy(

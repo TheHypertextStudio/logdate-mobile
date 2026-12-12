@@ -24,7 +24,10 @@ class WatchReceiptResponder(
                 }
 
                 is Decoded.Unsupported -> {
-                    Napier.w("A watch asked for receipts with schema ${decoded.schema}; it gets none until this phone updates")
+                    Napier
+                        .w(
+                            "A watch asked for receipts with schema ${decoded.schema}; it gets none until this phone updates",
+                        )
                     return encodeUntrusted()
                 }
 

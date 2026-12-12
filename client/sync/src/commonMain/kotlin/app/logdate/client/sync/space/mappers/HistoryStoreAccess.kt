@@ -30,14 +30,16 @@ internal class HistoryStoreAccess(
     private val json = Json { ignoreUnknownKeys = true }
 
     /** The scope the records belong to, or a failure while no account is signed in. */
-    suspend fun scope(): HistoryScope = scopes.current() ?: throw IllegalStateException("No account is signed in to own location history")
+    suspend fun scope(): HistoryScope =
+        scopes.current() ?: throw IllegalStateException("No account is signed in to own location history")
 
     /** The id of this device. */
     fun device(): String = deviceId() ?: throw IllegalStateException("This device has no id yet")
 
     suspend fun record(id: String): HistoryRecord? = scope().let { store.record(it.owner, it.origin, id) }
 
-    suspend fun ofType(recordType: String): List<HistoryRecord> = scope().let { store.recordsOfType(it.owner, it.origin, recordType) }
+    suspend fun ofType(recordType: String): List<HistoryRecord> =
+        scope().let { store.recordsOfType(it.owner, it.origin, recordType) }
 
     suspend fun put(vararg records: HistoryRecord) {
         val scope = scope()
@@ -58,9 +60,15 @@ internal class HistoryStoreAccess(
         return try {
             json.decodeFromString(HistoryPayload.serializer(), text)
         } catch (error: SerializationException) {
-            throw SpaceRecordMappingException("The ${record.recordType} record ${record.id} on this device can't be read", error)
+            throw SpaceRecordMappingException(
+                "The ${record.recordType} record ${record.id} on this device can't be read",
+                error,
+            )
         } catch (error: IllegalArgumentException) {
-            throw SpaceRecordMappingException("The ${record.recordType} record ${record.id} on this device can't be read", error)
+            throw SpaceRecordMappingException(
+                "The ${record.recordType} record ${record.id} on this device can't be read",
+                error,
+            )
         }
     }
 

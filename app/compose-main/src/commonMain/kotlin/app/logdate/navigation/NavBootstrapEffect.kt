@@ -51,7 +51,11 @@ internal fun NavBootstrapEffect(
                 openedPendingTarget = true
             }
         }
-        if (pendingTarget == null || !canOpenPendingDestination(pendingTarget, isOnboarded, requiresUnlock)) return@LaunchedEffect
+        if (pendingTarget == null ||
+            !canOpenPendingDestination(pendingTarget, isOnboarded, requiresUnlock)
+        ) {
+            return@LaunchedEffect
+        }
         if (!openedPendingTarget) openPendingTarget(backStack, pendingTarget)
         onPendingNavKeyConsumed()
     }

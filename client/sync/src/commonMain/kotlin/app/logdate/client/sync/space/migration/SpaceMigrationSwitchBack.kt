@@ -48,7 +48,11 @@ internal class SpaceMigrationSwitchBack(
         }
         env.upload()
         val waiting = env.metadata.getPendingCount()
-        if (waiting > 0) throw MigrationMismatchException(JournalMoveProblem.NotOnServer(JournalDataKind.ENTRIES, waiting))
+        if (waiting >
+            0
+        ) {
+            throw MigrationMismatchException(JournalMoveProblem.NotOnServer(JournalDataKind.ENTRIES, waiting))
+        }
         var switched = false
         try {
             hold(migrationId)
@@ -58,7 +62,13 @@ internal class SpaceMigrationSwitchBack(
                     ?: CloudApiException("NETWORK_ERROR", "Downloading the space failed")
             }
             val staged = env.inbox.count()
-            if (staged > 0) throw MigrationMismatchException(JournalMoveProblem.MissingOnThisDevice(JournalDataKind.ENTRIES, staged))
+            if (staged >
+                0
+            ) {
+                throw MigrationMismatchException(
+                    JournalMoveProblem.MissingOnThisDevice(JournalDataKind.ENTRIES, staged),
+                )
+            }
             val seq = env.inbox.cursor(SPACE_CHECKPOINT)
             val checkpoint =
                 (env.deps.checkpoints.load(scope) ?: SpaceMigrationCheckpoint(migrationId)).copy(
@@ -85,7 +95,8 @@ internal class SpaceMigrationSwitchBack(
         env.rebase(scope)
         env.requeueForLegacy(checkpoint.deletedForLegacy)
         env.upload()
-        env.deps.checkpoints.save(scope, checkpoint.copy(stage = SpaceMigrationStage.SWITCHED_BACK, deletedForLegacy = emptyMap()))
+        env.deps.checkpoints
+            .save(scope, checkpoint.copy(stage = SpaceMigrationStage.SWITCHED_BACK, deletedForLegacy = emptyMap()))
         publish(JournalMoveState.SwitchedBack)
     }
 
@@ -95,8 +106,9 @@ internal class SpaceMigrationSwitchBack(
             .filter { it.syncedHere() }
             .associate { check ->
                 val legacy =
-                    server("legacyInventory(${check.legacyKind})") { env.deps.api.legacyInventory(it, check.legacyKind) }
-                        .kinds
+                    server("legacyInventory(${check.legacyKind})") {
+                        env.deps.api.legacyInventory(it, check.legacyKind)
+                    }.kinds
                         .firstOrNull { it.kind == check.legacyKind }
                         ?.ids
                         .orEmpty()

@@ -19,7 +19,8 @@ class WatchCaptureDeliveryTest {
         runTest {
             val error = SyncError(SyncErrorType.NETWORK_ERROR, "Marked moment waiting", retryable = true)
             coEvery { notes.deliverIfActive() } returns SyncResult(success = true, uploadedItems = 2)
-            coEvery { moments.deliverIfActive() } returns SyncResult(success = false, uploadedItems = 1, errors = listOf(error))
+            coEvery { moments.deliverIfActive() } returns
+                SyncResult(success = false, uploadedItems = 1, errors = listOf(error))
             val result = combined.deliverIfActive()!!
             assertEquals(false, result.success)
             assertEquals(3, result.uploadedItems)

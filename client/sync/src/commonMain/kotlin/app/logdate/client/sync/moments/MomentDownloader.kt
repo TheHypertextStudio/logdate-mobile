@@ -139,7 +139,8 @@ internal class MomentDownloader(
             throw cancelled
         } catch (error: Exception) {
             staged.settleFailed(id)
-            tally.errors += SyncError(SyncErrorType.UNKNOWN_ERROR, "A marked moment could not be deleted", cause = error)
+            tally.errors +=
+                SyncError(SyncErrorType.UNKNOWN_ERROR, "A marked moment could not be deleted", cause = error)
             Napier.e("A marked moment could not be deleted: ${error::class.simpleName}")
         }
     }
@@ -232,7 +233,8 @@ internal class MomentDownloader(
             inbox.failed(TYPE, id.toString(), DiagnosticReason.KEY_RECOVERY_REQUIRED.name, version, selected)
             unreadable.record(EntityType.MOMENT, listOf(id))
             ensureScope(selected, request)
-            tally.errors += SyncError(SyncErrorType.KEY_RECOVERY_ERROR, "A marked moment needs its original identity key")
+            tally.errors +=
+                SyncError(SyncErrorType.KEY_RECOVERY_ERROR, "A marked moment needs its original identity key")
         }
         for (failure in page.failures) {
             ensureScope(selected, request)

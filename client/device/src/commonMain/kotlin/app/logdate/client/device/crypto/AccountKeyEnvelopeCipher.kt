@@ -43,7 +43,13 @@ class AccountKeyEnvelopeCipher(
         val key = key(unlockSecret, binding)
         val plaintext =
             try {
-                crypto.aesGcmDecrypt(key, envelope.copyOfRange(5, 17), PREFIX + binding.encodeToByteArray(), envelope.copyOfRange(17, 97))
+                crypto
+                    .aesGcmDecrypt(
+                        key,
+                        envelope.copyOfRange(5, 17),
+                        PREFIX + binding.encodeToByteArray(),
+                        envelope.copyOfRange(17, 97),
+                    )
             } finally {
                 key.fill(0)
             }

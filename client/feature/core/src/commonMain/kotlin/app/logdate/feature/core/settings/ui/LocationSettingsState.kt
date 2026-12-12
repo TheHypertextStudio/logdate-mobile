@@ -15,7 +15,8 @@ sealed interface LocationSettingsState {
         val isRefreshing: Boolean = false,
         val refreshFailed: Boolean = false,
     ) : LocationSettingsState {
-        fun operation(setting: LocationSetting): LocationSettingOperation = operations[setting] ?: LocationSettingOperation.Idle
+        fun operation(setting: LocationSetting): LocationSettingOperation =
+            operations[setting] ?: LocationSettingOperation.Idle
 
         fun isSaving(setting: LocationSetting): Boolean = operation(setting) is LocationSettingOperation.Saving
     }

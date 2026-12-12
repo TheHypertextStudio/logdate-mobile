@@ -20,8 +20,14 @@ internal object PartialDraftStorageRecovery {
                         json.decodeFromString<EditorDraft>(fragment)
                     }.getOrNull()
                 }.distinctBy { it.id }
-        val receipts = array(value, "appliedRecoveries").mapNotNull { runCatching { json.decodeFromString<String>(it) }.getOrNull() }
-        val deleted = array(value, "localDeletionIds").mapNotNull { runCatching { json.decodeFromString<String>(it) }.getOrNull() }
+        val receipts =
+            array(value, "appliedRecoveries").mapNotNull {
+                runCatching { json.decodeFromString<String>(it) }.getOrNull()
+            }
+        val deleted =
+            array(value, "localDeletionIds").mapNotNull {
+                runCatching { json.decodeFromString<String>(it) }.getOrNull()
+            }
         return ArchiveDraftStorageState(drafts, receipts.toSet(), deleted.toSet())
     }
 

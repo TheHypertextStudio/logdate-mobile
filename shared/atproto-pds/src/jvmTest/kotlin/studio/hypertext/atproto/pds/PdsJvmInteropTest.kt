@@ -39,7 +39,10 @@ class PdsJvmInteropTest {
         assertEquals("Viewer", invokeJvmGetter(promptResponse, "getClientName"))
         assertEquals("https://viewer.example.com/callback", invokeJvmGetter(promptResponse, "getRedirectUri"))
         assertEquals("https://viewer.example.com/client.json", invokeJvmGetter(promptResponse, "getClientId"))
-        assertEquals("urn:ietf:params:oauth:request_uri:test", invokeJvmGetter(pushedAuthorizationBody, "getRequestUri"))
+        assertEquals(
+            "urn:ietf:params:oauth:request_uri:test",
+            invokeJvmGetter(pushedAuthorizationBody, "getRequestUri"),
+        )
     }
 
     @Test

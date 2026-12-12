@@ -61,7 +61,8 @@ internal object BillingDocs {
             "LogDate Cloud is free for this account, so there is nothing to buy.",
         )
 
-    private val unknownPlan = ErrorCase("UNKNOWN_PLAN", "No plan has that identifier. Read the catalog again.", "That plan does not exist.")
+    private val unknownPlan =
+        ErrorCase("UNKNOWN_PLAN", "No plan has that identifier. Read the catalog again.", "That plan does not exist.")
 
     private val providerUnavailable =
         ErrorCase(
@@ -86,7 +87,11 @@ internal object BillingDocs {
     private fun ResponsesConfig.invalidSelection() =
         syncError(
             HttpStatusCode.BadRequest,
-            ErrorCase("INVALID_PLAN_SELECTION", "The body is not a plan and an interval.", "Send a plan and how often it bills."),
+            ErrorCase(
+                "INVALID_PLAN_SELECTION",
+                "The body is not a plan and an interval.",
+                "Send a plan and how often it bills.",
+            ),
         )
 
     private fun ResponsesConfig.providerUnavailable() = syncError(HttpStatusCode.BadGateway, providerUnavailable)

@@ -36,7 +36,12 @@ class SettingsMasterLayoutTest {
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                     LogDateTheme {
-                        MasterFeatureToggle(label, false, { changes++ }, modifier = Modifier.padding(horizontal = Spacing.lg))
+                        MasterFeatureToggle(
+                            label,
+                            false,
+                            { changes++ },
+                            modifier = Modifier.padding(horizontal = Spacing.lg),
+                        )
                     }
                 }
             }

@@ -8,7 +8,8 @@ package app.logdate.client.sync
  * is still returned to the caller either way; this only decides which one is surfaced as *the*
  * status.
  */
-internal fun List<SyncError>.mostSevere(): SyncError? = SEVERITY_ORDER.firstNotNullOfOrNull { type -> firstOrNull { it.type == type } }
+internal fun List<SyncError>.mostSevere(): SyncError? =
+    SEVERITY_ORDER.firstNotNullOfOrNull { type -> firstOrNull { it.type == type } }
 
 private val SEVERITY_ORDER =
     listOf(

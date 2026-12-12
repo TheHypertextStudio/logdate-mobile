@@ -152,7 +152,10 @@ class ApplicationEdgeTest {
                     client.options(path) {
                         header(HttpHeaders.Origin, "https://reader.example")
                         header(HttpHeaders.AccessControlRequestMethod, if (path.startsWith("/xrpc/")) "GET" else "POST")
-                        header(HttpHeaders.AccessControlRequestHeaders, "authorization, content-type, dpop, atproto-proxy")
+                        header(
+                            HttpHeaders.AccessControlRequestHeaders,
+                            "authorization, content-type, dpop, atproto-proxy",
+                        )
                     }
                 assertEquals(HttpStatusCode.OK, response.status, path)
                 assertEquals("*", response.headers[HttpHeaders.AccessControlAllowOrigin], path)
@@ -169,7 +172,11 @@ class ApplicationEdgeTest {
             configureAuthV1TestApp()
             val browserOrigin = "https://reader.example"
 
-            for (path in listOf("/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server", "/oauth/jwks")) {
+            for (path in listOf(
+                "/.well-known/oauth-protected-resource",
+                "/.well-known/oauth-authorization-server",
+                "/oauth/jwks",
+            )) {
                 val metadata = client.get(path) { header(HttpHeaders.Origin, browserOrigin) }
                 assertEquals(HttpStatusCode.OK, metadata.status, path)
                 assertEquals("*", metadata.headers[HttpHeaders.AccessControlAllowOrigin], path)

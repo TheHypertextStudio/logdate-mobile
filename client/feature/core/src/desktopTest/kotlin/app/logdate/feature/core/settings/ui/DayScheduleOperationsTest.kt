@@ -221,7 +221,11 @@ class DayScheduleOperationsTest {
                     else -> error("Unexpected health operation: ${method.name}")
                 }
             } as LocalFirstHealthRepository
-        return DayBoundarySettingsViewModel(repository, LogdatePreferencesDataSource(store), ObserveHealthConnectStatusUseCase(health))
+        return DayBoundarySettingsViewModel(
+            repository,
+            LogdatePreferencesDataSource(store),
+            ObserveHealthConnectStatusUseCase(health),
+        )
     }
 
     private class Repository : DayBoundarySettingsRepository {
@@ -243,7 +247,8 @@ class DayScheduleOperationsTest {
     private class Store(
         initiallyLoaded: Boolean = true,
     ) : DataStore<Preferences> {
-        private val values = MutableSharedFlow<Preferences>(replay = 1).apply { if (initiallyLoaded) tryEmit(emptyPreferences()) }
+        private val values =
+            MutableSharedFlow<Preferences>(replay = 1).apply { if (initiallyLoaded) tryEmit(emptyPreferences()) }
         private var current: Preferences = emptyPreferences()
         var fail = false
         var writes = 0

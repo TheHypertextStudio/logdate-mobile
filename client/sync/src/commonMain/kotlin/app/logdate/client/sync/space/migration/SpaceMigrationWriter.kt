@@ -47,7 +47,11 @@ internal class SpaceMigrationWriter(
                 call("putRecord(${record.collection})") {
                     putRecord(access.space, sealed.rkey, sealed.record, record.blobs, RecordSwap.Unconditional)
                 }
-            swapStore.put(access.scope, SpaceRecordState(record.collection, record.rkey, sealed.rkey, stored.cid, stored.seq))
+            swapStore
+                .put(
+                    access.scope,
+                    SpaceRecordState(record.collection, record.rkey, sealed.rkey, stored.cid, stored.seq),
+                )
         }
     }
 

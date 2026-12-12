@@ -169,7 +169,10 @@ class WatchLinkCoordinatorTest {
             linkAccount(linking)
             runCurrent()
             val answer = linking.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(phone.start(LinkMode.PAIR, PHONE)))
-            assertEquals(LinkAnswer.Refused(LinkRefusal.UNSUPPORTED), LinkWire.read(assertNotNull(answer), LinkAccept.serializer()))
+            assertEquals(
+                LinkAnswer.Refused(LinkRefusal.UNSUPPORTED),
+                LinkWire.read(assertNotNull(answer), LinkAccept.serializer()),
+            )
             wait.complete(Unit)
             runCurrent()
             val next = linking.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(phone.start(LinkMode.CLOUD, PHONE)))
@@ -232,7 +235,8 @@ class WatchLinkCoordinatorTest {
             store.saveCloudLink(PHONE, ACCOUNT)
             val original = store.current()
             for (node in listOf(PHONE, "another-phone")) {
-                val response = coordinator.answer(node, WearPaths.LINK_OFFER, offerBytes(phone.start(LinkMode.PAIR, node)))
+                val response =
+                    coordinator.answer(node, WearPaths.LINK_OFFER, offerBytes(phone.start(LinkMode.PAIR, node)))
                 assertEquals(
                     LinkAnswer.Refused(LinkRefusal.BOUND_TO_ANOTHER_ACCOUNT),
                     LinkWire.read(assertNotNull(response), LinkAccept.serializer()),
@@ -242,7 +246,8 @@ class WatchLinkCoordinatorTest {
                 assertNull(pairKeys.keys["another-phone"])
             }
             coordinator.onNodeMigrated(PHONE)
-            val response = coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(phone.start(LinkMode.PAIR, PHONE)))
+            val response =
+                coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(phone.start(LinkMode.PAIR, PHONE)))
             assertEquals(
                 LinkAnswer.Refused(LinkRefusal.BOUND_TO_ANOTHER_ACCOUNT),
                 LinkWire.read(assertNotNull(response), LinkAccept.serializer()),
@@ -255,8 +260,10 @@ class WatchLinkCoordinatorTest {
     fun `a cloud binding established after a pair offer refuses its bundle`() =
         runTest {
             val started = phone.start(LinkMode.PAIR, PHONE)
-            val accept = answered(coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(started)), LinkAccept.serializer())
-            val sealed = assertNotNull(phone.seal(started, accept, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+            val accept =
+                answered(coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(started)), LinkAccept.serializer())
+            val sealed =
+                assertNotNull(phone.seal(started, accept, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
             store.savePairKey(PHONE, byteArrayOf(1, 2, 3))
             store.saveCloudLink(PHONE, ACCOUNT)
             val original = store.current()
@@ -271,10 +278,15 @@ class WatchLinkCoordinatorTest {
 
     private suspend fun linkAccount(coordinator: WatchLinkCoordinator): LinkAnswer<LinkConfirm> {
         val started = phone.start(LinkMode.CLOUD, PHONE)
-        val accept = answered(coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(started)), LinkAccept.serializer())
+        val accept =
+            answered(coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(started)), LinkAccept.serializer())
         val bundle = LinkBundle(mode = LinkMode.CLOUD, accountId = ACCOUNT, serverOrigin = "https://linked.test")
         val sealed = assertNotNull(phone.seal(started, accept, WATCH, bundle).valueOrNull())
-        return LinkWire.read(assertNotNull(coordinator.answer(PHONE, WearPaths.LINK_BUNDLE, bundleBytes(sealed))), LinkConfirm.serializer())
+        return LinkWire
+            .read(
+                assertNotNull(coordinator.answer(PHONE, WearPaths.LINK_BUNDLE, bundleBytes(sealed))),
+                LinkConfirm.serializer(),
+            )
     }
 
     private class FakeInstaller : LinkInstaller {
@@ -323,10 +335,16 @@ class WatchLinkCoordinatorTest {
     fun `an offer and its bundle pair the watch with the phone`() =
         runTest {
             val started = phone.start(LinkMode.PAIR, PHONE)
-            val accept = answered(coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(started)), LinkAccept.serializer())
-            val sealed = assertNotNull(phone.seal(started, accept, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+            val accept =
+                answered(coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(started)), LinkAccept.serializer())
+            val sealed =
+                assertNotNull(phone.seal(started, accept, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
 
-            val confirm = answered(coordinator.answer(PHONE, WearPaths.LINK_BUNDLE, bundleBytes(sealed)), LinkConfirm.serializer())
+            val confirm =
+                answered(
+                    coordinator.answer(PHONE, WearPaths.LINK_BUNDLE, bundleBytes(sealed)),
+                    LinkConfirm.serializer(),
+                )
 
             assertTrue(phone.verify(sealed, confirm))
             assertEquals(PeerLinkState.PAIRED, store.current().peerLinkState())
@@ -342,7 +360,10 @@ class WatchLinkCoordinatorTest {
 
             val answer = coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(phone.start(LinkMode.PAIR, PHONE)))
 
-            assertEquals(LinkAnswer.Refused(LinkRefusal.UNSUPPORTED), LinkWire.read(assertNotNull(answer), LinkAccept.serializer()))
+            assertEquals(
+                LinkAnswer.Refused(LinkRefusal.UNSUPPORTED),
+                LinkWire.read(assertNotNull(answer), LinkAccept.serializer()),
+            )
             assertNull(store.current())
         }
 
@@ -351,21 +372,30 @@ class WatchLinkCoordinatorTest {
         runTest {
             val bundle = SealedLinkBundle(iv = "aXY=", ciphertext = "Y2lwaGVy")
 
-            val answer = coordinator.answer(PHONE, WearPaths.LINK_BUNDLE, LinkWire.write(SealedLinkBundle.serializer(), bundle))
+            val answer =
+                coordinator.answer(PHONE, WearPaths.LINK_BUNDLE, LinkWire.write(SealedLinkBundle.serializer(), bundle))
 
-            assertEquals(LinkAnswer.Refused(LinkRefusal.EXPIRED_OFFER), LinkWire.read(assertNotNull(answer), LinkConfirm.serializer()))
+            assertEquals(
+                LinkAnswer.Refused(LinkRefusal.EXPIRED_OFFER),
+                LinkWire.read(assertNotNull(answer), LinkConfirm.serializer()),
+            )
         }
 
     @Test
     fun `a bundle from another phone than the offer's is refused`() =
         runTest {
             val started = phone.start(LinkMode.PAIR, PHONE)
-            val accept = answered(coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(started)), LinkAccept.serializer())
-            val sealed = assertNotNull(phone.seal(started, accept, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+            val accept =
+                answered(coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(started)), LinkAccept.serializer())
+            val sealed =
+                assertNotNull(phone.seal(started, accept, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
 
             val answer = coordinator.answer("another-phone", WearPaths.LINK_BUNDLE, bundleBytes(sealed))
 
-            assertEquals(LinkAnswer.Refused(LinkRefusal.EXPIRED_OFFER), LinkWire.read(assertNotNull(answer), LinkConfirm.serializer()))
+            assertEquals(
+                LinkAnswer.Refused(LinkRefusal.EXPIRED_OFFER),
+                LinkWire.read(assertNotNull(answer), LinkConfirm.serializer()),
+            )
             assertNull(store.current())
         }
 
@@ -374,7 +404,10 @@ class WatchLinkCoordinatorTest {
         runTest {
             val answer = coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(phone.start(LinkMode.CLOUD, PHONE)))
 
-            assertEquals(LinkAnswer.Refused(LinkRefusal.UNSUPPORTED), LinkWire.read(assertNotNull(answer), LinkAccept.serializer()))
+            assertEquals(
+                LinkAnswer.Refused(LinkRefusal.UNSUPPORTED),
+                LinkWire.read(assertNotNull(answer), LinkAccept.serializer()),
+            )
         }
 
     @Test
@@ -382,15 +415,20 @@ class WatchLinkCoordinatorTest {
         runTest {
             val answer = coordinator.answer(PHONE, WearPaths.LINK_OFFER, "{}".encodeToByteArray())
 
-            assertEquals(LinkAnswer.Refused(LinkRefusal.UNSUPPORTED), LinkWire.read(assertNotNull(answer), LinkAccept.serializer()))
+            assertEquals(
+                LinkAnswer.Refused(LinkRefusal.UNSUPPORTED),
+                LinkWire.read(assertNotNull(answer), LinkAccept.serializer()),
+            )
         }
 
     @Test
     fun `moving to another phone marks the pairing stale`() =
         runTest {
             val started = phone.start(LinkMode.PAIR, PHONE)
-            val accept = answered(coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(started)), LinkAccept.serializer())
-            val sealed = assertNotNull(phone.seal(started, accept, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+            val accept =
+                answered(coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(started)), LinkAccept.serializer())
+            val sealed =
+                assertNotNull(phone.seal(started, accept, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
             coordinator.answer(PHONE, WearPaths.LINK_BUNDLE, bundleBytes(sealed))
 
             coordinator.onNodeMigrated(PHONE)
@@ -409,32 +447,47 @@ class WatchLinkCoordinatorTest {
     fun `turning the redesign off between offer and bundle cannot pair`() =
         runTest {
             val started = phone.start(LinkMode.PAIR, PHONE)
-            val accept = answered(coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(started)), LinkAccept.serializer())
-            val sealed = assertNotNull(phone.seal(started, accept, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+            val accept =
+                answered(coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(started)), LinkAccept.serializer())
+            val sealed =
+                assertNotNull(phone.seal(started, accept, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
             enabled = false
             val response = coordinator.answer(PHONE, WearPaths.LINK_BUNDLE, bundleBytes(sealed))
-            assertEquals(LinkAnswer.Refused(LinkRefusal.UNSUPPORTED), LinkWire.read(assertNotNull(response), LinkConfirm.serializer()))
+            assertEquals(
+                LinkAnswer.Refused(LinkRefusal.UNSUPPORTED),
+                LinkWire.read(assertNotNull(response), LinkConfirm.serializer()),
+            )
             assertNull(store.current())
             enabled = true
             val replay = coordinator.answer(PHONE, WearPaths.LINK_BUNDLE, bundleBytes(sealed))
-            assertEquals(LinkAnswer.Refused(LinkRefusal.EXPIRED_OFFER), LinkWire.read(assertNotNull(replay), LinkConfirm.serializer()))
+            assertEquals(
+                LinkAnswer.Refused(LinkRefusal.EXPIRED_OFFER),
+                LinkWire.read(assertNotNull(replay), LinkConfirm.serializer()),
+            )
         }
 
     @Test
     fun `moving to another phone invalidates an open offer`() =
         runTest {
             val started = phone.start(LinkMode.PAIR, PHONE)
-            val accept = answered(coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(started)), LinkAccept.serializer())
-            val sealed = assertNotNull(phone.seal(started, accept, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+            val accept =
+                answered(coordinator.answer(PHONE, WearPaths.LINK_OFFER, offerBytes(started)), LinkAccept.serializer())
+            val sealed =
+                assertNotNull(phone.seal(started, accept, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
             coordinator.onNodeMigrated(PHONE)
             val response = coordinator.answer(PHONE, WearPaths.LINK_BUNDLE, bundleBytes(sealed))
-            assertEquals(LinkAnswer.Refused(LinkRefusal.EXPIRED_OFFER), LinkWire.read(assertNotNull(response), LinkConfirm.serializer()))
+            assertEquals(
+                LinkAnswer.Refused(LinkRefusal.EXPIRED_OFFER),
+                LinkWire.read(assertNotNull(response), LinkConfirm.serializer()),
+            )
             assertNull(store.current())
         }
 
-    private fun offerBytes(started: PhoneLinkExchange.Started): ByteArray = LinkWire.write(LinkOffer.serializer(), started.offer)
+    private fun offerBytes(started: PhoneLinkExchange.Started): ByteArray =
+        LinkWire.write(LinkOffer.serializer(), started.offer)
 
-    private fun bundleBytes(sealed: PhoneLinkExchange.Sealed): ByteArray = LinkWire.write(SealedLinkBundle.serializer(), sealed.bundle)
+    private fun bundleBytes(sealed: PhoneLinkExchange.Sealed): ByteArray =
+        LinkWire.write(SealedLinkBundle.serializer(), sealed.bundle)
 
     private fun <T> answered(
         bytes: ByteArray?,

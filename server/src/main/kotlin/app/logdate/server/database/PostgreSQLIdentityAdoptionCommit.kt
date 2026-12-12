@@ -38,13 +38,17 @@ internal class PostgreSQLIdentityAdoptionCommit(
         val actions = PostgreSQLIdentityAdoptionActions(source, clock)
         return withContext(RawJdbcTransactionContext()) {
             source.blueskyTransaction {
-                listOf(operation.binding.sourceDid, operation.binding.targetDid).sorted().forEach { lockIdentityClaim(it) }
+                listOf(operation.binding.sourceDid, operation.binding.targetDid).sorted().forEach {
+                    lockIdentityClaim(it)
+                }
                 val rows = IdentityAdoptionCommitRows(this, operation)
                 if (!rows.lockAccount()) return@blueskyTransaction null
                 rows.replay(challenge, prepared)?.let { return@blueskyTransaction it }
                 val now = clock.now()
                 val key = with(actions) { currentKey(operation, now) } ?: return@blueskyTransaction null
-                if (!rows.targetAvailable() || !IdentityAdoptionActionProof.verify(operation, challenge, key, signature)) {
+                if (!rows.targetAvailable() ||
+                    !IdentityAdoptionActionProof.verify(operation, challenge, key, signature)
+                ) {
                     return@blueskyTransaction null
                 }
                 if (!with(actions) { consumeChallenge(operation, challenge, now) }) return@blueskyTransaction null
@@ -58,15 +62,22 @@ internal class PostgreSQLIdentityAdoptionCommit(
                 val verified = requireNotNull(proof)
                 val coverage = PostgreSQLIdentityAdoptionCoverage(source).readLocked(this, operation, now)
                 stagingCheck(coverage != null, IdentityAdoptionStagingFailure.CONFLICT)
-                val rebound = rebindIdentityAdoptionCoverage(requireNotNull(coverage), operation, verified.sourceRevision)
+                val rebound =
+                    rebindIdentityAdoptionCoverage(requireNotNull(coverage), operation, verified.sourceRevision)
                 stagingCheck(
                     rebound.digest == verified.coverageDigest && rebound.source.generation == verified.generation,
                     IdentityAdoptionStagingFailure.CONFLICT,
                 )
-                stagingCheck(!hasPendingIdentityAdoptionMutation(operation.binding.accountId), IdentityAdoptionStagingFailure.CONFLICT)
+                stagingCheck(
+                    !hasPendingIdentityAdoptionMutation(operation.binding.accountId),
+                    IdentityAdoptionStagingFailure.CONFLICT,
+                )
                 IdentityAdoptionPromotion(this, operation, verified.generation).promote()
                 val finished = clock.now()
-                stagingCheck(with(actions) { currentKey(operation, finished) } != null, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
+                stagingCheck(
+                    with(actions) { currentKey(operation, finished) } != null,
+                    IdentityAdoptionStagingFailure.SOURCE_CHANGED,
+                )
                 requireIdentityAdoptionStagingRoom(operation, 0, limitBytes, finished)
                 rows.finish(challenge, prepared, finished)
             }

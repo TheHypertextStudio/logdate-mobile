@@ -53,8 +53,12 @@ class AndroidMediaPublicationTickets(
             locked {
                 require(destination.isNotBlank() && destination.encodeToByteArray().size <= MAX_FIELD_BYTES)
                 require(sourcePath.isNotBlank() && sourcePath.encodeToByteArray().size <= MAX_FIELD_BYTES)
-                require(reference == null || (reference.isNotBlank() && reference.encodeToByteArray().size <= MAX_FIELD_BYTES))
-                AndroidMediaPublicationTicket(Uuid.random().toString(), destination, sourcePath, reference).also(::write)
+                require(
+                    reference == null ||
+                        (reference.isNotBlank() && reference.encodeToByteArray().size <= MAX_FIELD_BYTES),
+                )
+                AndroidMediaPublicationTicket(Uuid.random().toString(), destination, sourcePath, reference)
+                    .also(::write)
             }
         }
 
@@ -65,7 +69,9 @@ class AndroidMediaPublicationTickets(
         locked {
             require(reference.isNotBlank() && reference.encodeToByteArray().size <= MAX_FIELD_BYTES)
             val current = read(ticketFile(id))
-            check(current.reference == null || current.reference == reference) { "Media ticket was published to another reference" }
+            check(current.reference == null || current.reference == reference) {
+                "Media ticket was published to another reference"
+            }
             if (current.reference == null) write(current.copy(reference = reference))
         }
 
@@ -115,7 +121,13 @@ class AndroidMediaPublicationTickets(
                 output.write(digest(body))
                 output.fd.sync()
             }
-            Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            Files
+                .move(
+                    temporary.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
             syncDirectory(directory)
         } finally {
             temporary.delete()
@@ -148,7 +160,9 @@ class AndroidMediaPublicationTickets(
                 throw IllegalStateException("Invalid media publication ticket", error)
             }
         check(ticketFile(ticket.id).name == file.name) { "Media ticket identity changed" }
-        check(ticket.destination.isNotBlank() && ticket.sourcePath.isNotBlank()) { "Media ticket destination or source is empty" }
+        check(ticket.destination.isNotBlank() && ticket.sourcePath.isNotBlank()) {
+            "Media ticket destination or source is empty"
+        }
         return ticket
     }
 

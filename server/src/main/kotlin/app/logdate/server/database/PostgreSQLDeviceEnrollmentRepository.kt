@@ -144,8 +144,9 @@ class PostgreSQLDeviceEnrollmentRepository : DeviceEnrollmentRepository {
         dbQuery {
             DeviceEnrollmentTable
                 .selectAll()
-                .where { (DeviceEnrollmentTable.claimHash eq claimHash) and (DeviceEnrollmentTable.expiresAt greater now) }
-                .singleOrNull()
+                .where {
+                    (DeviceEnrollmentTable.claimHash eq claimHash) and (DeviceEnrollmentTable.expiresAt greater now)
+                }.singleOrNull()
                 ?.toEnrollment()
         }
 
@@ -174,7 +175,8 @@ class PostgreSQLDeviceEnrollmentRepository : DeviceEnrollmentRepository {
                     }.singleOrNull()
                     ?.toEnrollment()
             // A row that changed between the update and this read is treated as already issued, never as a second grant.
-            existing.sessionIssueResult().takeUnless { it == SessionIssueResult.ISSUED } ?: SessionIssueResult.ALREADY_ISSUED
+            existing.sessionIssueResult().takeUnless { it == SessionIssueResult.ISSUED }
+                ?: SessionIssueResult.ALREADY_ISSUED
         }
 }
 

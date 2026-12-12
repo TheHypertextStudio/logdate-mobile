@@ -94,7 +94,13 @@ class GetStreamingTimelineUseCaseTest {
                 object : EventRepository by StreamingNoOpEventRepository {
                     override fun observeAllEvents(): Flow<List<Event>> = events
                 }
-            val timeline = GetStreamingTimelineUseCase(mockNotesRepository, buildTimelineDayUseCase(), calendarDateGrouper(), repository)
+            val timeline =
+                GetStreamingTimelineUseCase(
+                    mockNotesRepository,
+                    buildTimelineDayUseCase(),
+                    calendarDateGrouper(),
+                    repository,
+                )
             val observed = mutableListOf<Timeline>()
             val loaded = CompletableDeferred<Unit>()
             backgroundScope.launch {
@@ -135,7 +141,12 @@ class GetStreamingTimelineUseCaseTest {
                     override fun observeRecentNotes(limit: Int): Flow<List<JournalNote>> = notes
                 }
             val timeline =
-                GetStreamingTimelineUseCase(repository, buildTimelineDayUseCase(), calendarDateGrouper(), StreamingNoOpEventRepository)
+                GetStreamingTimelineUseCase(
+                    repository,
+                    buildTimelineDayUseCase(),
+                    calendarDateGrouper(),
+                    StreamingNoOpEventRepository,
+                )
             val observed = mutableListOf<Timeline>()
             val loaded = CompletableDeferred<Unit>()
             backgroundScope.launch {
@@ -176,7 +187,8 @@ class GetStreamingTimelineUseCaseTest {
                         end: Instant,
                     ): Flow<List<JournalNote>> = flow { awaitCancellation() }
 
-                    override fun observeRecentNotes(limit: Int): Flow<List<JournalNote>> = flowOf(recent.takeLast(limit))
+                    override fun observeRecentNotes(limit: Int): Flow<List<JournalNote>> =
+                        flowOf(recent.takeLast(limit))
                 }
             val delayedCalendar =
                 object : EventRepository by StreamingNoOpEventRepository {
@@ -224,7 +236,13 @@ class GetStreamingTimelineUseCaseTest {
                 object : EventRepository by StreamingNoOpEventRepository {
                     override fun observeAllEvents(): Flow<List<Event>> = calendar
                 }
-            val localTimeline = GetStreamingTimelineUseCase(localNotes, buildTimelineDayUseCase(), calendarDateGrouper(), delayedCalendar)
+            val localTimeline =
+                GetStreamingTimelineUseCase(
+                    localNotes,
+                    buildTimelineDayUseCase(),
+                    calendarDateGrouper(),
+                    delayedCalendar,
+                )
             val observed = mutableListOf<Timeline>()
             backgroundScope.launch { localTimeline().collect { observed += it } }
             runCurrent()
@@ -711,8 +729,14 @@ class GetStreamingTimelineUseCaseTest {
             val shown = enriched.days.flatMap { it.entries }.map { it.uid }
             assertEquals(setOf(recent.uid, sameDayOlder.uid), shown.toSet())
             val (start, end) = mockNotesRepository.observeNotesInRangeCalls.single()
-            assertTrue(start in (recent.creationTimestamp - 48.hours)..(recent.creationTimestamp - 24.hours), "window starts at $start")
-            assertTrue(end in (recent.creationTimestamp + 24.hours)..(recent.creationTimestamp + 48.hours), "window ends at $end")
+            assertTrue(
+                start in (recent.creationTimestamp - 48.hours)..(recent.creationTimestamp - 24.hours),
+                "window starts at $start",
+            )
+            assertTrue(
+                end in (recent.creationTimestamp + 24.hours)..(recent.creationTimestamp + 48.hours),
+                "window ends at $end",
+            )
         }
 
     @Test
@@ -812,7 +836,8 @@ class GetStreamingTimelineUseCaseTest {
             val notesFlow = MutableStateFlow<List<JournalNote>>(listOf(day2Note, day1Note))
             val reactiveRepo =
                 object : JournalNotesRepository by mockNotesRepository {
-                    override fun observeRecentNotes(limit: Int): Flow<List<JournalNote>> = notesFlow.map { it.take(limit) }
+                    override fun observeRecentNotes(limit: Int): Flow<List<JournalNote>> =
+                        notesFlow.map { it.take(limit) }
 
                     override fun observeNotesInRange(
                         start: Instant,
@@ -847,7 +872,13 @@ class GetStreamingTimelineUseCaseTest {
                         entries = entries.sortedByDescending { it.creationTimestamp },
                     )
                 }
-            val streaming = GetStreamingTimelineUseCase(reactiveRepo, countingBuilder, calendarDateGrouper(), StreamingNoOpEventRepository)
+            val streaming =
+                GetStreamingTimelineUseCase(
+                    reactiveRepo,
+                    countingBuilder,
+                    calendarDateGrouper(),
+                    StreamingNoOpEventRepository,
+                )
             val observed = mutableListOf<Timeline>()
             val job = backgroundScope.launch { streaming().collect { observed += it } }
             runCurrent()
@@ -955,7 +986,8 @@ class GetStreamingTimelineUseCaseTest {
                         entries = entries.sortedByDescending { it.creationTimestamp },
                     )
                 }
-            val streaming = GetStreamingTimelineUseCase(repo, countingBuilder, calendarDateGrouper(), StreamingNoOpEventRepository)
+            val streaming =
+                GetStreamingTimelineUseCase(repo, countingBuilder, calendarDateGrouper(), StreamingNoOpEventRepository)
 
             val firstJob = backgroundScope.launch { streaming().collect {} }
             runCurrent()
@@ -1010,7 +1042,8 @@ class GetStreamingTimelineUseCaseTest {
                         entries = entries.sortedByDescending { it.creationTimestamp },
                     )
                 }
-            val streaming = GetStreamingTimelineUseCase(repo, countingBuilder, calendarDateGrouper(), StreamingNoOpEventRepository)
+            val streaming =
+                GetStreamingTimelineUseCase(repo, countingBuilder, calendarDateGrouper(), StreamingNoOpEventRepository)
             val observed = mutableListOf<Timeline>()
             val job = backgroundScope.launch { streaming().collect { observed += it } }
             runCurrent()

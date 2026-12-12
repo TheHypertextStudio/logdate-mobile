@@ -38,7 +38,8 @@ class ArchivePathAllocator {
         extension: String,
     ): ArchivePath {
         val dotExtension = if (extension.isEmpty()) "" else ".$extension"
-        val fileName = stem.take(ArchivePath.MAX_SEGMENT_LENGTH - suffix.length - dotExtension.length) + suffix + dotExtension
+        val fileName =
+            stem.take(ArchivePath.MAX_SEGMENT_LENGTH - suffix.length - dotExtension.length) + suffix + dotExtension
         return ArchivePath.of(if (directory.isEmpty()) fileName else "$directory/$fileName")
     }
 }

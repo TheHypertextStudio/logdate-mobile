@@ -305,7 +305,11 @@ class ResourceRoutesTest {
         testApplication {
             val accounts = InMemoryAccountRepository()
             accounts.save(testAccount())
-            installRoutes(accounts, InMemorySyncRepository().asLogDateCollectionsRepository(), InMemoryResourceRouteRepository())
+            installRoutes(
+                accounts,
+                InMemorySyncRepository().asLogDateCollectionsRepository(),
+                InMemoryResourceRouteRepository(),
+            )
 
             assertEquals(HttpStatusCode.NotFound, client.get("/api/v1/resources/${"a".repeat(129)}").status)
         }

@@ -34,7 +34,7 @@ class AtprotoConnectionApiClientTest {
                         paths += request.url.encodedPath
                         val body =
                             when {
-                                request.url.encodedPath.endsWith("step-up") ->
+                                request.url.encodedPath.endsWith("step-up") -> {
                                     """
 {
   "decisionId": "$ID",
@@ -49,9 +49,13 @@ class AtprotoConnectionApiClientTest {
   "expiresAt": "2026-10-27T00:05:00Z"
 }
 """
-                                request.url.encodedPath.endsWith("reconnect/start") ->
+                                }
+
+                                request.url.encodedPath.endsWith("reconnect/start") -> {
                                     """{"attemptId":"$ID","authorizationUrl":"https://pds.example/authorize"}"""
-                                request.method.value == "DELETE" ->
+                                }
+
+                                request.method.value == "DELETE" -> {
                                     """
 {
   "receipt": {
@@ -63,7 +67,11 @@ class AtprotoConnectionApiClientTest {
   "current": $SNAPSHOT
 }
 """
-                                else -> SNAPSHOT
+                                }
+
+                                else -> {
+                                    SNAPSHOT
+                                }
                             }
                         respond(body, HttpStatusCode.OK, JSON)
                     },
@@ -87,7 +95,9 @@ class AtprotoConnectionApiClientTest {
                 assertEquals(ID, api.startReconnect("account-token", ID).getOrThrow().attemptId)
                 assertEquals(4L, api.completeReconnect("account-token", ID, ID).getOrThrow().revision)
                 assertEquals(
-                    listOf("", "/step-up", "", "/reconnect/start", "/reconnect/complete").map { "/api/v1/auth/atproto/connection$it" },
+                    listOf("", "/step-up", "", "/reconnect/start", "/reconnect/complete").map {
+                        "/api/v1/auth/atproto/connection$it"
+                    },
                     paths,
                 )
             } finally {
@@ -107,7 +117,11 @@ class AtprotoConnectionApiClientTest {
                         if (request.url.host ==
                             "cloud.logdate.app"
                         ) {
-                            respond("", HttpStatusCode.TemporaryRedirect, headersOf(HttpHeaders.Location, "https://other.example/collect"))
+                            respond(
+                                "",
+                                HttpStatusCode.TemporaryRedirect,
+                                headersOf(HttpHeaders.Location, "https://other.example/collect"),
+                            )
                         } else {
                             respond("okay")
                         }
@@ -167,7 +181,8 @@ class AtprotoConnectionApiClientTest {
                     )
                 val api = AtprotoConnectionApiClient(parent, ORIGIN)
                 try {
-                    val failure = assertIs<AtprotoConnectionApiException>(api.snapshot("account-token").exceptionOrNull())
+                    val failure =
+                        assertIs<AtprotoConnectionApiException>(api.snapshot("account-token").exceptionOrNull())
                     assertEquals(expected, failure.kind.name)
                     assertFalse(failure.toString().contains("private-provider-diagnostic"))
                     assertEquals(null, failure.cause)
@@ -183,12 +198,21 @@ class AtprotoConnectionApiClientTest {
         runTest {
             val parent = HttpClient(MockEngine { throw CancellationException("private-token") })
             try {
-                for (origin in listOf("http://cloud.logdate.app", "$ORIGIN/path", "https://name:secret@cloud.logdate.app", "$ORIGIN?x=1")) {
+                for (origin in listOf(
+                    "http://cloud.logdate.app",
+                    "$ORIGIN/path",
+                    "https://name:secret@cloud.logdate.app",
+                    "$ORIGIN?x=1",
+                )) {
                     assertFailsWith<IllegalArgumentException> { AtprotoConnectionApiClient(parent, origin) }
                 }
                 val api = AtprotoConnectionApiClient(parent, ORIGIN)
                 try {
-                    assertTrue(api.disconnect("account-token", PROOF.dropLast(1) + ",\"unlockSecret\":\"journal-key\"}").isFailure)
+                    assertTrue(
+                        api
+                            .disconnect("account-token", PROOF.dropLast(1) + ",\"unlockSecret\":\"journal-key\"}")
+                            .isFailure,
+                    )
                     assertFailsWith<CancellationException> { api.snapshot("account-token") }
                 } finally {
                     api.close()

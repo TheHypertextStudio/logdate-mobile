@@ -297,7 +297,9 @@ fun MediaDetailContent(
                         PanelHeader(
                             stringResource(Res.string.library_memory_title),
                             actions = {
-                                IconButton(onClick = onBack) { Icon(PlatformIcons.back(), stringResource(Res.string.cd_back_to_library)) }
+                                IconButton(onClick = onBack) {
+                                    Icon(PlatformIcons.back(), stringResource(Res.string.cd_back_to_library))
+                                }
                             },
                         )
                         ContentSwap(
@@ -458,8 +460,12 @@ private fun MediaDetailLayout(
             focus = {
                 Column(Modifier.fillMaxSize()) {
                     PanelHeader(stringResource(Res.string.library_memory_title), actions = {
-                        IconButton(onClick = onBack) { Icon(PlatformIcons.back(), stringResource(Res.string.cd_back_to_library)) }
-                        IconButton(onClick = onShare) { Icon(PlatformIcons.share(), stringResource(Res.string.cd_share_memory)) }
+                        IconButton(onClick = onBack) {
+                            Icon(PlatformIcons.back(), stringResource(Res.string.cd_back_to_library))
+                        }
+                        IconButton(onClick = onShare) {
+                            Icon(PlatformIcons.share(), stringResource(Res.string.cd_share_memory))
+                        }
                         IconButton(onClick = { immersive = true }) {
                             Icon(Icons.Default.Fullscreen, stringResource(Res.string.cd_view_full_screen))
                         }
@@ -1175,7 +1181,10 @@ internal fun WorkspaceMediaViewer(
     onImmersive: () -> Unit,
     modifier: Modifier,
 ) {
-    val items = state.mediaItems.ifEmpty { listOf(MediaViewerItem(Uuid.parse("00000000-0000-0000-0000-000000000000"), mediaRef, isVideo)) }
+    val items =
+        state.mediaItems.ifEmpty {
+            listOf(MediaViewerItem(Uuid.parse("00000000-0000-0000-0000-000000000000"), mediaRef, isVideo))
+        }
     val pager = rememberPagerState(initialPage = state.currentIndex.coerceIn(items.indices), pageCount = { items.size })
     var zoomed by remember { mutableStateOf(false) }
     LaunchedEffect(state.currentIndex) {

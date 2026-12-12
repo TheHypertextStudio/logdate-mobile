@@ -72,7 +72,9 @@ fun MarkConfirmationContent(feedback: MarkFeedback) {
 
             MarkFeedback.STORAGE_FULL -> {
                 val full = stringResource(R.string.wear_capture_storage_full)
-                FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(full, style) }) { StorageFullIcon() }
+                FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(full, style) }) {
+                    StorageFullIcon()
+                }
             }
 
             MarkFeedback.NONE -> {}

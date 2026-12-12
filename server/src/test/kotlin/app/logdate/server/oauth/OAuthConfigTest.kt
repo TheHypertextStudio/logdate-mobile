@@ -82,7 +82,8 @@ class OAuthConfigTest {
                 1,
                 null,
             ) as OAuthConfig
-        val defaulted = OAuthConfig.fromEnvironment(defaultIssuer = "https://pds.logdate.app", issuer = " ", resource = null)
+        val defaulted =
+            OAuthConfig.fromEnvironment(defaultIssuer = "https://pds.logdate.app", issuer = " ", resource = null)
         val overridden =
             OAuthConfig.fromEnvironment(
                 defaultIssuer = "https://pds.logdate.app",
@@ -102,8 +103,14 @@ class OAuthConfigTest {
 
     @Test
     fun `passkey sign-in runs on the issuer origin when the relying party covers it`() {
-        assertEquals("https://cloud.logdate.app", OAuthConfig(issuer = "https://cloud.logdate.app/").passkeySignInOrigin("logdate.app"))
-        assertEquals("https://logdate.app", OAuthConfig(issuer = "https://logdate.app").passkeySignInOrigin("logdate.app"))
+        assertEquals(
+            "https://cloud.logdate.app",
+            OAuthConfig(issuer = "https://cloud.logdate.app/").passkeySignInOrigin("logdate.app"),
+        )
+        assertEquals(
+            "https://logdate.app",
+            OAuthConfig(issuer = "https://logdate.app").passkeySignInOrigin("logdate.app"),
+        )
         assertEquals(
             "https://cloud.logdate.app:8443",
             OAuthConfig(issuer = "https://Cloud.LogDate.app:8443").passkeySignInOrigin("LogDate.app"),

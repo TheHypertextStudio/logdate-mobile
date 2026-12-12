@@ -39,7 +39,11 @@ internal fun EntryEditorViewModel.saveEntryImpl(state: EditorState) {
             throw cancellation
         } catch (conflict: EntryEditConflictException) {
             try {
-                val draftId = persistDraft(currentDraftPersistenceState(mutableEditorState.value), allowWhileExplicitlySaving = true)
+                val draftId =
+                    persistDraft(
+                        currentDraftPersistenceState(mutableEditorState.value),
+                        allowWhileExplicitlySaving = true,
+                    )
                 checkNotNull(draftId) { "The conflicting edit could not be saved as a draft" }
                 mutableEditorState.update { it.copy(entryEditConflict = true, errorMessage = null) }
             } catch (cancelled: CancellationException) {
@@ -107,7 +111,13 @@ internal suspend fun EntryEditorViewModel.saveEntryAfterAdmission(admittedConten
         val publishedBlockIds = notes.map { it.uid }.toSet()
 
         if (notes.isEmpty()) {
-            finishEmptyPublish(publishSnapshot, admittedContentRevision, publishFingerprint, publishedBlockIds, resolvedAudio)
+            finishEmptyPublish(
+                publishSnapshot,
+                admittedContentRevision,
+                publishFingerprint,
+                publishedBlockIds,
+                resolvedAudio,
+            )
             return@withLock
         }
 
@@ -153,7 +163,8 @@ internal fun EntryEditorViewModel.publishSnapshotChanged(
     // Saving locks editing, so a different journal selection here can only be the suggested first
     // journal arriving once journals finish loading. The entry was saved with the admitted selection.
     val selectedJournalIds = if (hasChosenJournals(mutableEditorState.value)) live.selectedJournalIds else template.selectedJournalIds
-    val currentSnapshot = live.copy(readOnlyBlocks = readOnlyBlocksIgnoringOwnPublish, selectedJournalIds = selectedJournalIds)
+    val currentSnapshot =
+        live.copy(readOnlyBlocks = readOnlyBlocksIgnoringOwnPublish, selectedJournalIds = selectedJournalIds)
     val currentFingerprint = getEditorDraftFingerprint(currentSnapshot)
     val revisionChanged = currentSnapshot.contentRevision != admittedContentRevision
     val fingerprintChanged = currentFingerprint != admittedFingerprint
@@ -215,7 +226,9 @@ internal fun EntryEditorViewModel.tryBeginExclusiveOperation(
  * completes, to avoid relying on [editorState] (a combined flow) re-emitting
  * synchronously within this coroutine.
  */
-internal suspend fun EntryEditorViewModel.finalizePendingAudio(blockIds: Set<Uuid>? = null): Map<Uuid, AudioCaptureState>? {
+internal suspend fun EntryEditorViewModel.finalizePendingAudio(
+    blockIds: Set<Uuid>? = null,
+): Map<Uuid, AudioCaptureState>? {
     val initialState = mutableEditorState.value
     val pendingBlocks =
         initialState.blocks.filterIsInstance<AudioBlockUiState>().filter { block ->
@@ -310,7 +323,12 @@ private suspend fun EntryEditorViewModel.finishEmptyPublish(
         Napier.e("Failed to delete cleared draft: ${deletionFailure.message}", deletionFailure)
         applyResolvedAudio(resolvedAudio)
         mutableEditorState.update {
-            it.copy(errorMessage = Res.string.editor_error_clear_draft_failed.toUiText(deletionFailure.message.toString()))
+            it
+                .copy(
+                    errorMessage =
+                        Res.string.editor_error_clear_draft_failed
+                            .toUiText(deletionFailure.message.toString()),
+                )
         }
         return
     }

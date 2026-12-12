@@ -63,7 +63,8 @@ class AccountKeyEnvelopeApiTest {
                 )
             assertFalse(api.isSupported(base).getOrThrow())
             assertNull(api.fetch(base, "access", "AQ").getOrThrow())
-            val unavailable = DefaultAccountKeyEnvelopeApi(HttpClient(MockEngine { respond("", HttpStatusCode.ServiceUnavailable) }))
+            val unavailable =
+                DefaultAccountKeyEnvelopeApi(HttpClient(MockEngine { respond("", HttpStatusCode.ServiceUnavailable) }))
             assertTrue(unavailable.fetch(base, "access", "AQ").isFailure)
             assertTrue(unavailable.store(base, "access", "AQ", "opaque").isFailure)
             assertTrue(api.fetch(base, "access", "../keys").isFailure)

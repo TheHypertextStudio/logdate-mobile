@@ -83,7 +83,11 @@ data class ServerDescriptorConfig(
                     }
                     if (encryptedAccountKeysEnabled) {
                         add(ServerProtocolFeature.ENCRYPTED_ACCOUNT_KEYS_V1)
-                        if (identityAdoptionEnabled && personalSpaceEnabled) add(ServerProtocolFeature.IDENTITY_ADOPTION_V1)
+                        if (identityAdoptionEnabled &&
+                            personalSpaceEnabled
+                        ) {
+                            add(ServerProtocolFeature.IDENTITY_ADOPTION_V1)
+                        }
                     }
                     if (personalSpaceEnabled) {
                         add(ServerProtocolFeature.PERSONAL_SPACE_V1)

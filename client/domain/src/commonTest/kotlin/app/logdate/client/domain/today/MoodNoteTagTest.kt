@@ -19,12 +19,23 @@ class MoodNoteTagTest {
     @Test
     fun `a tag later in the text is not a check-in`() {
         assertNull(MoodNoteTag.tagOf("Felt #mood:great today"))
-        assertFalse(MoodNoteTag.isFeeling(JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Felt #mood:great")))
+        assertFalse(
+            MoodNoteTag
+                .isFeeling(JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Felt #mood:great")),
+        )
     }
 
     @Test
     fun `only text notes can be check-ins`() {
-        assertTrue(MoodNoteTag.isFeeling(JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "#mood:ok Feeling ok")))
-        assertFalse(MoodNoteTag.isFeeling(JournalNote.Audio(mediaRef = "audio/1.m4a", creationTimestamp = now, lastUpdated = now)))
+        assertTrue(
+            MoodNoteTag
+                .isFeeling(
+                    JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "#mood:ok Feeling ok"),
+                ),
+        )
+        assertFalse(
+            MoodNoteTag
+                .isFeeling(JournalNote.Audio(mediaRef = "audio/1.m4a", creationTimestamp = now, lastUpdated = now)),
+        )
     }
 }

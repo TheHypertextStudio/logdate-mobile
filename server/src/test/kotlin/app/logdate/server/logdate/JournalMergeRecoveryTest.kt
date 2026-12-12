@@ -57,7 +57,10 @@ class JournalMergeRecoveryTest {
                     .toSet(),
             )
             assertEquals(next.operationId, store.operations(user).single().operationId)
-            assertEquals(replacement.id, assertFailsWith<JournalMergedException> { repository.upsertJournal(user, source) }.destinationId)
+            assertEquals(
+                replacement.id,
+                assertFailsWith<JournalMergedException> { repository.upsertJournal(user, source) }.destinationId,
+            )
             assertEquals(replacement.id, repository.merge(user, source.id, next).destinationId)
             assertFailsWith<JournalMergeConflictException> { repository.merge(user, source.id, first) }
         }
@@ -217,7 +220,9 @@ class JournalMergeRecoveryTest {
             assertFailsWith<JournalMergeDestinationMissingException> { repository.merge(user, source.id, first) }
             val second = first.copy(operationId = Uuid.random().toString(), destinationId = Uuid.random().toString())
             assertFailsWith<JournalMergeDestinationMissingException> { repository.merge(user, source.id, second) }
-            assertFailsWith<JournalMergeConflictException> { repository.merge(user, source.id, first.copy(destinationId = survivor.id)) }
+            assertFailsWith<JournalMergeConflictException> {
+                repository.merge(user, source.id, first.copy(destinationId = survivor.id))
+            }
             assertEquals(
                 survivor.id,
                 repository
@@ -229,7 +234,8 @@ class JournalMergeRecoveryTest {
             )
         }
 
-    private fun journal() = LogDateJournal(Uuid.random().toString(), "Journal", "Description", 1, 1, 0, DeviceId("device"))
+    private fun journal() =
+        LogDateJournal(Uuid.random().toString(), "Journal", "Description", 1, 1, 0, DeviceId("device"))
 
     private fun association(
         journal: String,

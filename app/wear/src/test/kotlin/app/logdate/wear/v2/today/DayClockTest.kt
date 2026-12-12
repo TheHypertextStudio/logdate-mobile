@@ -60,7 +60,9 @@ class DayClockTest {
             var zone = newYork
             val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-            DayClock(timeChanges = changes, clock = SchedulerClock(lateEvening, testScheduler), timeZone = { zone }).observe().test {
+            DayClock(timeChanges = changes, clock = SchedulerClock(lateEvening, testScheduler), timeZone = {
+                zone
+            }).observe().test {
                 assertEquals(LocalDate(2026, 10, 3), awaitItem().date)
 
                 zone = tokyo
@@ -78,7 +80,9 @@ class DayClockTest {
         runTest {
             val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-            DayClock(timeChanges = changes, clock = SchedulerClock(lateEvening, testScheduler), timeZone = { newYork }).observe().test {
+            DayClock(timeChanges = changes, clock = SchedulerClock(lateEvening, testScheduler), timeZone = {
+                newYork
+            }).observe().test {
                 awaitItem()
 
                 changes.tryEmit(Unit)

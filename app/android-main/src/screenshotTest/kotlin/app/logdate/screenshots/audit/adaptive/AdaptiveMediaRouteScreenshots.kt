@@ -70,7 +70,9 @@ private val audioOutputSelection =
             ),
         selectedDeviceId = "phone-speaker",
         isSelectionControllable = false,
-        routeControlMessage = "LogDate shows detected outputs here. Use Android's output switcher to route playback.".toUiText(),
+        routeControlMessage =
+            "LogDate shows detected outputs here. Use Android's output switcher to route playback."
+                .toUiText(),
     )
 
 private val audioInputSelection =

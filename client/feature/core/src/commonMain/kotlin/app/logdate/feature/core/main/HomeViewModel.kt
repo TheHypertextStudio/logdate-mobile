@@ -223,7 +223,9 @@ class HomeViewModel(
                 if (selectedDay == null) {
                     flowOf(null)
                 } else {
-                    notesRepository.observeNotesForDay(selectedDay).map { notes -> SelectedDayNotes(selectedDay, notes) }
+                    notesRepository.observeNotesForDay(selectedDay).map { notes ->
+                        SelectedDayNotes(selectedDay, notes)
+                    }
                 }
             }.stateIn(
                 viewModelScope,
@@ -393,7 +395,8 @@ class HomeViewModel(
             ),
         )
 
-    private fun retainRecentSnapshot(incoming: Timeline): Timeline = retainAvailableTimelineSummaries(recentTimelineState.value, incoming)
+    private fun retainRecentSnapshot(incoming: Timeline): Timeline =
+        retainAvailableTimelineSummaries(recentTimelineState.value, incoming)
 
     /**
      * Selects a timeline day for detailed viewing.
@@ -548,7 +551,8 @@ private fun mergeTimelineDays(
     return daysByDate.values.sortedByDescending(TimelineDay::date)
 }
 
-private fun List<TimelineDay>.oldestLoadedTimestamp() = flatMap(TimelineDay::entries).minOfOrNull { note -> note.creationTimestamp }
+private fun List<TimelineDay>.oldestLoadedTimestamp() =
+    flatMap(TimelineDay::entries).minOfOrNull { note -> note.creationTimestamp }
 
 private data class HomeTimelineVisualState(
     val items: List<TimelineDayUiState>,

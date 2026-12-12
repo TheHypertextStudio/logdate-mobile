@@ -68,7 +68,9 @@ class RestoreTalkBackRuntimeTest {
         automation = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
         automation.serviceInfo =
             automation.serviceInfo.apply {
-                flags = flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+                flags =
+                    flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
+                    AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
             }
         val manager = context.getSystemService(AccessibilityManager::class.java)
         val original =
@@ -91,7 +93,10 @@ class RestoreTalkBackRuntimeTest {
                 .put("notificationPermission", notificationPermission)
         persist(JSONObject().put("phase", "originals"))
         val component = "com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService"
-        assertTrue(shell("pm path com.google.android.marvin.talkback").startsWith("package:"), "Managed image must include TalkBack")
+        assertTrue(
+            shell("pm path com.google.android.marvin.talkback").startsWith("package:"),
+            "Managed image must include TalkBack",
+        )
         val clicked = AtomicInteger()
         val observedFontScale = AtomicReference(0f)
         try {
@@ -99,7 +104,9 @@ class RestoreTalkBackRuntimeTest {
             // Recovery sheets do not use Bluetooth; preserve the radio setting and disable it here.
             shell("svc bluetooth disable")
             automation.rootInActiveWindow?.let { root ->
-                if (root.packageName?.toString() == "android" && windowText(root).contains("Bluetooth keeps stopping")) {
+                if (root.packageName?.toString() == "android" &&
+                    windowText(root).contains("Bluetooth keeps stopping")
+                ) {
                     val close = root.findAccessibilityNodeInfosByText("Close app").single()
                     assertTrue(close.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))
                 }
@@ -111,7 +118,9 @@ class RestoreTalkBackRuntimeTest {
                     .takeUnless { it == "null" || it.isBlank() }
                     ?.split(':')
                     .orEmpty()
-            shell("settings put secure enabled_accessibility_services ${(enabled + component).distinct().joinToString(":")}")
+            shell(
+                "settings put secure enabled_accessibility_services ${(enabled + component).distinct().joinToString(":")}",
+            )
             shell("settings put secure accessibility_enabled 1")
             await {
                 manager.isTouchExplorationEnabled &&
@@ -165,7 +174,11 @@ class RestoreTalkBackRuntimeTest {
                         ),
                         "Import",
                     ),
-                    Scene("archive-access-lost", RestoreState.Failed(RestoreError.FILE_NOT_ACCESSIBLE), "Choose archive"),
+                    Scene(
+                        "archive-access-lost",
+                        RestoreState.Failed(RestoreError.FILE_NOT_ACCESSIBLE),
+                        "Choose archive",
+                    ),
                 )
             ActivityScenario.launch<ComponentActivity>(Intent(context, ComponentActivity::class.java)).use { activity ->
                 scenes.forEach { scene ->
@@ -249,7 +262,9 @@ class RestoreTalkBackRuntimeTest {
                         observedFontScale.get() == fontScale.toFloat() &&
                         windowText(root).contains("Some cloud entries could not be opened")
                 }
-                awaitTalkBackAction("backup-journal-access", "Enter recovery phrase", observedFontScale.get()) { clicked.get() > 0 }
+                awaitTalkBackAction("backup-journal-access", "Enter recovery phrase", observedFontScale.get()) {
+                    clicked.get() > 0
+                }
                 assertEquals(1, clicked.get(), "Backup recovery action must open exactly once")
             }
             StartupRecoveryTalkBackScenario(automation) { scene, action, activated ->
@@ -260,7 +275,13 @@ class RestoreTalkBackRuntimeTest {
             val actions =
                 original.map { (setting, value) ->
                     suspend {
-                        if (value == "null") shell("settings delete $setting") else shell("settings put $setting $value")
+                        if (value ==
+                            "null"
+                        ) {
+                            shell("settings delete $setting")
+                        } else {
+                            shell("settings put $setting $value")
+                        }
                         val restored = shell("settings get $setting").trim()
                         when (setting) {
                             "system font_scale" -> {
@@ -301,7 +322,9 @@ class RestoreTalkBackRuntimeTest {
                             "secure enabled_accessibility_services" -> {
                                 if (value == "null") {
                                     await { shell("settings get $setting").trim().let { it == "null" || it.isEmpty() } }
-                                    assertTrue(shell("settings get $setting").trim().let { it == "null" || it.isEmpty() })
+                                    assertTrue(
+                                        shell("settings get $setting").trim().let { it == "null" || it.isEmpty() },
+                                    )
                                 } else {
                                     assertEquals(value, restored)
                                 }
@@ -315,9 +338,22 @@ class RestoreTalkBackRuntimeTest {
                 } +
                     listOf(
                         suspend {
-                            if (originalBluetooth == "1") shell("svc bluetooth enable") else shell("svc bluetooth disable")
+                            if (originalBluetooth ==
+                                "1"
+                            ) {
+                                shell("svc bluetooth enable")
+                            } else {
+                                shell("svc bluetooth disable")
+                            }
                             if (originalBluetooth == "null") shell("settings delete global bluetooth_on")
-                            val expected = if (originalBluetooth == "null") setOf("null", "0") else setOf(originalBluetooth)
+                            val expected =
+                                if (originalBluetooth ==
+                                    "null"
+                                ) {
+                                    setOf("null", "0")
+                                } else {
+                                    setOf(originalBluetooth)
+                                }
                             await { shell("settings get global bluetooth_on").trim() in expected }
                             assertTrue(shell("settings get global bluetooth_on").trim() in expected)
                         },

@@ -35,7 +35,10 @@ class ConversionVectorsTest {
     fun `centimeters bearings and thousandths follow the shared vectors`() {
         val cases = vectors.getValue("fields").jsonArray.map { it.jsonObject }
 
-        assertEquals(setOf("centimeters", "bearing", "thousandths"), cases.map { it.getValue("kind").jsonPrimitive.content }.toSet())
+        assertEquals(
+            setOf("centimeters", "bearing", "thousandths"),
+            cases.map { it.getValue("kind").jsonPrimitive.content }.toSet(),
+        )
         cases.forEach { case ->
             val kind = case.getValue("kind").jsonPrimitive.content
             val input = inputOf(case)
@@ -74,5 +77,6 @@ class ConversionVectorsTest {
         }
     }
 
-    private fun expectedOf(case: JsonObject): Long? = case.getValue("expected").let { if (it is JsonNull) null else it.jsonPrimitive.long }
+    private fun expectedOf(case: JsonObject): Long? =
+        case.getValue("expected").let { if (it is JsonNull) null else it.jsonPrimitive.long }
 }

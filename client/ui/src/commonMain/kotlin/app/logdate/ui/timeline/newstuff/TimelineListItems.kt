@@ -263,7 +263,8 @@ fun TimelineMediaTile(
                 .aspectRatio(aspectRatio)
                 .then(if (noteId == null) Modifier else Modifier.clickable { onOpenNote(noteId) }),
     ) {
-        val description = stringResource(if (media.isVideo) Res.string.cd_timeline_video else Res.string.cd_timeline_photo)
+        val description =
+            stringResource(if (media.isVideo) Res.string.cd_timeline_video else Res.string.cd_timeline_photo)
         @StaticBranch(StaticBranchReason.OptionalSlot)
         if (previewPainter != null) {
             Image(

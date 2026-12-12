@@ -142,7 +142,10 @@ class NativeRetainedKeyFailureTest {
                 val candidate = provider().getPassphraseCandidates().single()
                 openJournal(candidate)
                 assertTrue(messages.isNotEmpty(), "The read-failure diagnostic must run")
-                assertFalse(messages.joinToString().contains(privateDetail), "Storage exception detail must stay private")
+                assertFalse(
+                    messages.joinToString().contains(privateDetail),
+                    "Storage exception detail must stay private",
+                )
                 assertFalse(messages.joinToString().contains(Base64.encode(originalKey)), "Raw keys must stay private")
                 assertEquals(0, storage.writes)
                 verifyJournal()
@@ -210,8 +213,12 @@ class NativeRetainedKeyFailureTest {
         id: String = Uuid.random().toString(),
         reopening: Boolean = false,
     ) {
-        private val root = application.createDeviceProtectedStorageContext().getDir("native-key-failure-fixtures", Context.MODE_PRIVATE)
-        private val folder = File(root, "retained-key-failure-$id").apply { check(if (reopening) isDirectory else mkdirs()) }
+        private val root =
+            application
+                .createDeviceProtectedStorageContext()
+                .getDir("native-key-failure-fixtures", Context.MODE_PRIVATE)
+        private val folder =
+            File(root, "retained-key-failure-$id").apply { check(if (reopening) isDirectory else mkdirs()) }
         private val context =
             object : ContextWrapper(application) {
                 override fun getApplicationContext(): Context = this
@@ -259,16 +266,18 @@ class NativeRetainedKeyFailureTest {
         fun provider() = DatabasePassphraseProvider(storage, PassphraseBackupStore(context)) { database.exists() }
 
         fun openJournal(key: ByteArray) {
-            CipherDatabase.openDatabase(database.absolutePath, key, null, CipherDatabase.OPEN_READONLY, null, null).use {
-                it.rawQuery("SELECT content FROM retained_entries", emptyArray<String>()).use { cursor ->
-                    assertTrue(cursor.moveToFirst())
-                    assertEquals("Journal retained through recovery failure", cursor.getString(0))
+            CipherDatabase
+                .openDatabase(database.absolutePath, key, null, CipherDatabase.OPEN_READONLY, null, null)
+                .use {
+                    it.rawQuery("SELECT content FROM retained_entries", emptyArray<String>()).use { cursor ->
+                        assertTrue(cursor.moveToFirst())
+                        assertEquals("Journal retained through recovery failure", cursor.getString(0))
+                    }
+                    it.rawQuery("PRAGMA quick_check", emptyArray<String>()).use { cursor ->
+                        assertTrue(cursor.moveToFirst())
+                        assertEquals("ok", cursor.getString(0))
+                    }
                 }
-                it.rawQuery("PRAGMA quick_check", emptyArray<String>()).use { cursor ->
-                    assertTrue(cursor.moveToFirst())
-                    assertEquals("ok", cursor.getString(0))
-                }
-            }
         }
 
         fun verifyJournal() {
@@ -284,7 +293,12 @@ class NativeRetainedKeyFailureTest {
                 val prefix = "unreadable-vault-${Uuid.random()}-"
                 val fileName = "${prefix}logdate_secure_storage"
                 val raw = protected.getSharedPreferences(fileName, Context.MODE_PRIVATE)
-                check(raw.edit().putString("__androidx_security_crypto_encrypted_prefs_key_keyset__", "aabbccdd".repeat(16)).commit())
+                check(
+                    raw
+                        .edit()
+                        .putString("__androidx_security_crypto_encrypted_prefs_key_keyset__", "aabbccdd".repeat(16))
+                        .commit(),
+                )
                 val file = File(protected.dataDir, "shared_prefs/$fileName.xml")
                 val retained = file.readBytes()
                 val context =
@@ -296,7 +310,8 @@ class NativeRetainedKeyFailureTest {
                             mode: Int,
                         ): SharedPreferences = protected.getSharedPreferences(prefix + name, mode)
 
-                        override fun deleteSharedPreferences(name: String): Boolean = error("Unreadable vault must not be deleted")
+                        override fun deleteSharedPreferences(name: String): Boolean =
+                            error("Unreadable vault must not be deleted")
                     }
                 val portable = store
                 val graph =
@@ -319,11 +334,17 @@ class NativeRetainedKeyFailureTest {
                         assertFailsWith<SecureStorageInitializationException> {
                             provider.confirmOpenedDatabasePassphrase(candidate)
                         }
-                    assertNull(failure.cause, "Storage initialization diagnostics must not retain a private keyset cause")
+                    assertNull(
+                        failure.cause,
+                        "Storage initialization diagnostics must not retain a private keyset cause",
+                    )
                     delay(100)
                     assertFalse(identity.isCompleted, "An unreadable vault must not claim that its identity is absent")
                     assertFalse(all.isCompleted, "Observers must remain available for a later successful storage retry")
-                    assertTrue(file.readBytes().contentEquals(retained), "Unreadable encrypted preferences must remain untouched")
+                    assertTrue(
+                        file.readBytes().contentEquals(retained),
+                        "Unreadable encrypted preferences must remain untouched",
+                    )
                     verifyJournal()
                 } finally {
                     identity.cancelAndJoin()
@@ -347,7 +368,10 @@ class NativeRetainedKeyFailureTest {
 
         suspend fun verifyInterruptedKey() {
             val previousPid = folder.resolve("seed.pid").readText().toInt()
-            assertTrue(previousPid != android.os.Process.myPid(), "Verification must run in another Android app process")
+            assertTrue(
+                previousPid != android.os.Process.myPid(),
+                "Verification must run in another Android app process",
+            )
             val pending = folder.resolve("db_recovery/passphrase_backup.part")
             assertTrue(pending.isFile, "The interrupted key must survive process death")
             storage.primary = Base64.encode(ByteArray(32) { 4 })

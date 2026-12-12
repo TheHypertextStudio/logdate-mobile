@@ -160,7 +160,8 @@ class GenerateBasicRewindUseCase(
                             Napier.w("Skipping unavailable video in Rewind: ${note.uid}")
                             null
                         } else {
-                            IndexedMedia.Video(note.uid, note.mediaRef, note.creationTimestamp, note.caption, video.duration)
+                            IndexedMedia
+                                .Video(note.uid, note.mediaRef, note.creationTimestamp, note.caption, video.duration)
                         }
                     }
 

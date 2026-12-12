@@ -11,7 +11,9 @@ internal val Project.libs: VersionCatalog
     get() = extensions.getByType(VersionCatalogsExtension::class.java).named("libs")
 
 internal fun VersionCatalog.version(alias: String): String =
-    findVersion(alias).orElseThrow { IllegalStateException("gradle/libs.versions.toml has no version named $alias") }.requiredVersion
+    findVersion(alias)
+        .orElseThrow { IllegalStateException("gradle/libs.versions.toml has no version named $alias") }
+        .requiredVersion
 
 /** Reads an integer version entry such as `android-compileSdk` from the catalog. */
 internal fun VersionCatalog.intVersion(alias: String): Int = version(alias).toInt()

@@ -34,7 +34,10 @@ class HandwritingNotePersistenceTest {
                                     "pen",
                                     "#263044",
                                     3.5f,
-                                    listOf(HandwritingPoint(12.25f, 1500.75f, 0.31f), HandwritingPoint(200f, 1580f, 0.91f)),
+                                    listOf(
+                                        HandwritingPoint(12.25f, 1500.75f, 0.31f),
+                                        HandwritingPoint(200f, 1580f, 0.91f),
+                                    ),
                                 ),
                             ),
                     ),

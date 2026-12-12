@@ -21,7 +21,8 @@ class UnavailablePasskeyAccountRepository : PasskeyAccountRepository {
     override val currentAccount: StateFlow<LogDateAccount?> = currentAccountState.asStateFlow()
     override val isAuthenticated: StateFlow<Boolean> = authenticatedState.asStateFlow()
 
-    override suspend fun createAccountWithPasskey(request: AccountCreationRequest): Result<LogDateAccount> = unavailable()
+    override suspend fun createAccountWithPasskey(request: AccountCreationRequest): Result<LogDateAccount> =
+        unavailable()
 
     override suspend fun authenticateWithPasskey(
         username: String?,
@@ -37,13 +38,16 @@ class UnavailablePasskeyAccountRepository : PasskeyAccountRepository {
 
     override suspend fun getAccountInfo(): Result<LogDateAccount> = unavailable()
 
-    override suspend fun refreshAuthentication(): Result<Unit> = Result.failure(UnsupportedOperationException(UNAVAILABLE_MESSAGE))
+    override suspend fun refreshAuthentication(): Result<Unit> =
+        Result.failure(UnsupportedOperationException(UNAVAILABLE_MESSAGE))
 
-    override suspend fun createRestoreKey(): Result<Unit> = Result.failure(UnsupportedOperationException(UNAVAILABLE_MESSAGE))
+    override suspend fun createRestoreKey(): Result<Unit> =
+        Result.failure(UnsupportedOperationException(UNAVAILABLE_MESSAGE))
 
     override suspend fun signInWithRestoreKey(): Result<LogDateAccount> = unavailable()
 
-    override suspend fun deleteRestoreKey(): Result<Unit> = Result.failure(UnsupportedOperationException(UNAVAILABLE_MESSAGE))
+    override suspend fun deleteRestoreKey(): Result<Unit> =
+        Result.failure(UnsupportedOperationException(UNAVAILABLE_MESSAGE))
 
     override suspend fun deletePasskey(credentialId: String): Result<Unit> =
         Result.failure(UnsupportedOperationException(UNAVAILABLE_MESSAGE))

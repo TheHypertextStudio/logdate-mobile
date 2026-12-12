@@ -49,7 +49,14 @@ class WearPathsTest {
     @Test
     fun `no version 2 path reaches a version 1 listener`() {
         val v1Prefixes =
-            listOf("/logdate/notes", "/logdate/journals", "/logdate/associations", "/logdate/health", "/logdate/camera", "/logdate/sync")
+            listOf(
+                "/logdate/notes",
+                "/logdate/journals",
+                "/logdate/associations",
+                "/logdate/health",
+                "/logdate/camera",
+                "/logdate/sync",
+            )
         val v2Paths =
             listOf(
                 WearPaths.STATE,

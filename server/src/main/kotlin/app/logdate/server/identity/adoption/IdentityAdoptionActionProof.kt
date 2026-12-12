@@ -21,7 +21,11 @@ internal object IdentityAdoptionActionProof {
         challenge: IdentityAdoptionActionChallenge,
         key: IdentityAdoptionDeviceKey,
     ): ByteArray? {
-        if (!allowed(operation.phase, challenge.action) || !challenge.bodyDigest.matches(Regex("[0-9a-f]{64}"))) return null
+        if (!allowed(operation.phase, challenge.action) ||
+            !challenge.bodyDigest.matches(Regex("[0-9a-f]{64}"))
+        ) {
+            return null
+        }
         val binding =
             IdentityAdoptionDeviceProof.message(
                 operation.copy(phase = IdentityAdoptionPhase.PREPARING),
@@ -48,7 +52,9 @@ internal object IdentityAdoptionActionProof {
         challenge: IdentityAdoptionActionChallenge,
         key: IdentityAdoptionDeviceKey,
         signature: String,
-    ): Boolean = message(operation, challenge, key)?.let { IdentityAdoptionDeviceProof.verifyMessage(it, key, signature) } ?: false
+    ): Boolean =
+        message(operation, challenge, key)?.let { IdentityAdoptionDeviceProof.verifyMessage(it, key, signature) }
+            ?: false
 
     private fun allowed(
         phase: IdentityAdoptionPhase,
@@ -74,7 +80,8 @@ internal object IdentityAdoptionActionProof {
             }
 
             IdentityAdoptionAction.READ_STAGED -> {
-                phase in setOf(IdentityAdoptionPhase.PREPARING, IdentityAdoptionPhase.FENCED, IdentityAdoptionPhase.VERIFIED)
+                phase in
+                    setOf(IdentityAdoptionPhase.PREPARING, IdentityAdoptionPhase.FENCED, IdentityAdoptionPhase.VERIFIED)
             }
 
             IdentityAdoptionAction.COMMIT -> {

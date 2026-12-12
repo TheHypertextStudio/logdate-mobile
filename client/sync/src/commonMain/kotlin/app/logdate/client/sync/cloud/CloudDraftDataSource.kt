@@ -135,7 +135,8 @@ class DefaultCloudDraftDataSource(
                             if (change.encryptedBlocksVersion != 1) throw UnsupportedRemoteFormatException()
                             val encrypted = requireNotNull(change.encryptedBlocks)
                             require(encrypted.startsWith("LDSE2:"))
-                            val plaintext = requireNotNull(syncPayloadCipher).decryptString(blocksFieldId(id), encrypted)
+                            val plaintext =
+                                requireNotNull(syncPayloadCipher).decryptString(blocksFieldId(id), encrypted)
                             json.decodeFromString<EditorDraft>(plaintext).also { require(it.id == id) }
                         } else {
                             if (change.blockTypes.any { !it.equals("TEXT", ignoreCase = true) }) throw UnsupportedRemoteFormatException()

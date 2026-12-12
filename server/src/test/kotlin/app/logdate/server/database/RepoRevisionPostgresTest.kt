@@ -50,7 +50,9 @@ class RepoRevisionPostgresTest {
                 // repositories carry from before revisions were TIDs.
                 val legacy = DefaultRepoEngine(blockStore, FixedClock(Instant.fromEpochSeconds(0)))
                 repeat(3) { index ->
-                    blockStore.write(owner) { legacy.putRecord(record(repo, "legacy-$index"), value("legacy")).getOrThrow() }
+                    blockStore.write(owner) {
+                        legacy.putRecord(record(repo, "legacy-$index"), value("legacy")).getOrThrow()
+                    }
                 }
                 val legacyRevisions = blockStore.listCommits(repo).getOrThrow().map { it.commit.revision }
                 assertEquals(listOf(0L, 1L, 2L), legacyRevisions)
@@ -66,7 +68,11 @@ class RepoRevisionPostgresTest {
                 val archive = CarCodec.readCar(CarCodec.write(engine.export(repo).getOrThrow()))
                 assertEquals(listOf(head.commitCid), archive.roots)
                 archive.blocks.forEach { block ->
-                    assertEquals(block.cid, Cid.sha256(DAG_CBOR_CODEC, block.bytes), "block ${block.cid} does not hash to its CID")
+                    assertEquals(
+                        block.cid,
+                        Cid.sha256(DAG_CBOR_CODEC, block.bytes),
+                        "block ${block.cid} does not hash to its CID",
+                    )
                 }
                 assertTrue(archive.blocks.any { it.cid == head.commitCid })
             } finally {

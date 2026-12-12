@@ -117,7 +117,9 @@ interface TranscriptionDao {
      * @param timestamp The timestamp when the update occurred.
      * @return The number of rows updated.
      */
-    @Query("UPDATE transcriptions SET status = :status, errorMessage = :errorMessage, lastUpdated = :timestamp WHERE id = :id")
+    @Query(
+        "UPDATE transcriptions SET status = :status, errorMessage = :errorMessage, lastUpdated = :timestamp WHERE id = :id",
+    )
     suspend fun updateTranscriptionStatus(
         id: Uuid,
         status: TranscriptionStatus,

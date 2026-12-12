@@ -41,7 +41,12 @@ class IdentityBackupContinuityTest {
             storage.putBytes("media_payload_key_v1", ByteArray(32) { 8 })
             identity.ensureExistingIdentityBackup()
             val words = List(12) { "recovered-$it" }
-            val binding = Base64.encode(crypto.hmacSha256(crypto.deriveMasterKey(words), "native-media-key-backup-v1".encodeToByteArray()))
+            val binding =
+                Base64
+                    .encode(
+                        crypto
+                            .hmacSha256(crypto.deriveMasterKey(words), "native-media-key-backup-v1".encodeToByteArray()),
+                    )
             replacing = true
             val recovery = launch { identity.recoverIdentity(words) }
             entered.await()

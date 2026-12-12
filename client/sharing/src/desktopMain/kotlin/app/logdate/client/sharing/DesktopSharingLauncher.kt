@@ -124,5 +124,6 @@ class DesktopSharingLauncher(
      *
      * @param uid A stored media reference
      */
-    override fun getUriFromMedia(uid: String): String = mediaFiles.filePath(uid)?.let { File(it).toURI().toString() } ?: uid
+    override fun getUriFromMedia(uid: String): String =
+        mediaFiles.filePath(uid)?.let { File(it).toURI().toString() } ?: uid
 }

@@ -96,7 +96,9 @@ class DefaultCloudMomentDataSource(
                             versionConstraint = VersionConstraint.Known(moment.syncVersion),
                         ),
                     ).getOrThrow()
-            require(response.id == moment.id.toString() && response.serverVersion > 0) { "Invalid moment update receipt" }
+            require(response.id == moment.id.toString() && response.serverVersion > 0) {
+                "Invalid moment update receipt"
+            }
             SyncUploadResult(response.serverVersion, Instant.fromEpochMilliseconds(response.updatedAt))
         }
 

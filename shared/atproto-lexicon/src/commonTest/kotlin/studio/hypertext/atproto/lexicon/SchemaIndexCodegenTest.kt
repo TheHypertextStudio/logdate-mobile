@@ -12,7 +12,9 @@ import kotlin.test.assertTrue
 class SchemaIndexCodegenTest {
     @Test
     fun `the schema index holds every document as a Kotlin string sorted by NSID`() {
-        val index = LexiconCodegen.generateSchemaIndex(listOf(ENTRY, TRICKY), packageName = "com.example.models", objectName = "Schemas")
+        val index =
+            LexiconCodegen
+                .generateSchemaIndex(listOf(ENTRY, TRICKY), packageName = "com.example.models", objectName = "Schemas")
 
         assertTrue(index.contains("package com.example.models\n"))
         assertTrue(index.contains("public object Schemas {"))
@@ -22,7 +24,9 @@ class SchemaIndexCodegenTest {
 
     @Test
     fun `every literal parses back into its document`() {
-        val index = LexiconCodegen.generateSchemaIndex(listOf(TRICKY), packageName = "com.example.models", objectName = "Schemas")
+        val index =
+            LexiconCodegen
+                .generateSchemaIndex(listOf(TRICKY), packageName = "com.example.models", objectName = "Schemas")
 
         val document = LexiconParser.parse(literals(index).single())
 

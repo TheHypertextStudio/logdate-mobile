@@ -36,7 +36,8 @@ class RestoreCredentialStrictRegistrationTest {
         runBlocking<Unit> {
             val repository = mockk<RestoreCredentialRepository>()
             coEvery { repository.getCredentialIdsForUser(any()) } returns emptyList()
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = true)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = true)
             val userId = Uuid.random()
 
             // Challenge missing entirely
@@ -112,7 +113,8 @@ class RestoreCredentialStrictRegistrationTest {
             val attestationObject = mockk<AttestationObject>()
             val authenticatorData = mockk<AuthenticatorData<RegistrationExtensionAuthenticatorOutput>>()
 
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = true)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = true)
             setPrivateField(service, "webAuthnManager", manager)
             setPrivateField(service, "attestedCredentialDataConverter", converter)
 
@@ -147,7 +149,8 @@ class RestoreCredentialStrictRegistrationTest {
 
             // Data conversion exception
             val opts3 = service.generateRegistrationOptions(userId, "u3", "U3")
-            every { manager.verify(any<RegistrationRequest>(), any<RegistrationParameters>()) } throws DataConversionException("dc")
+            every { manager.verify(any<RegistrationRequest>(), any<RegistrationParameters>()) } throws
+                DataConversionException("dc")
             val conversionError = service.verifyRegistration(userId, opts3.challenge, response)
             assertFalse(conversionError.success)
             assertContains(conversionError.error.orEmpty(), "Registration data conversion failed")
@@ -178,7 +181,8 @@ class RestoreCredentialStrictRegistrationTest {
             every { attestedCredentialData.credentialId } returns credentialBytes
             every { converter.convert(attestedCredentialData) } returns byteArrayOf(0xFF.toByte())
 
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = true)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = true)
             setPrivateField(service, "webAuthnManager", manager)
             setPrivateField(service, "attestedCredentialDataConverter", converter)
 

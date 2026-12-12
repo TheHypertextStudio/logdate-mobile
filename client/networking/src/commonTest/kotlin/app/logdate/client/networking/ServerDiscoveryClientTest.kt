@@ -40,7 +40,11 @@ class ServerDiscoveryClientTest {
         runTest {
             val engine =
                 MockEngine {
-                    respond("upstream request timeout", HttpStatusCode.GatewayTimeout, headersOf(HttpHeaders.ContentType, "text/plain"))
+                    respond(
+                        "upstream request timeout",
+                        HttpStatusCode.GatewayTimeout,
+                        headersOf(HttpHeaders.ContentType, "text/plain"),
+                    )
                 }
 
             assertEquals(DiscoveryFailure.NOT_RESPONDING, problemFrom(engine))

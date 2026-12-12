@@ -72,9 +72,18 @@ class WearMemoryPlayerViewModel(
     fun onPlayPause() {
         val audio = note ?: return
         when (player.state.value) {
-            is WearPlaybackUiState.Active -> player.pauseOrResume()
-            is WearPlaybackUiState.Preparing -> Unit
-            WearPlaybackUiState.Idle, is WearPlaybackUiState.Error, is WearPlaybackUiState.BlockedOutput -> player.play(audio)
+            is WearPlaybackUiState.Active -> {
+                player.pauseOrResume()
+            }
+
+            is WearPlaybackUiState.Preparing -> {
+                Unit
+            }
+
+            WearPlaybackUiState.Idle, is WearPlaybackUiState.Error, is WearPlaybackUiState.BlockedOutput -> {
+                player
+                    .play(audio)
+            }
         }
     }
 

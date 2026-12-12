@@ -78,7 +78,10 @@ class PlaybackHandoffPresentationTest {
             )
         val storage = DesktopWaveformStorage(File("/tmp/logdate-firstclass-continuity-waveforms"))
         val amplitudes = runBlocking { extractor.extractAmplitudes(uri) }
-        assertTrue(amplitudes.isNotEmpty() && amplitudes.any { it > 0f }, "Actual audio must produce a populated waveform")
+        assertTrue(
+            amplitudes.isNotEmpty() && amplitudes.any { it > 0f },
+            "Actual audio must produce a populated waveform",
+        )
         runBlocking { storage.save(uri, amplitudes) }
         val context = AudioContextProcessor(extractor, storage)
         listOf(

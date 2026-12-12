@@ -40,8 +40,10 @@ class PhoneLinkRepositoryTest {
         )
 
     init {
-        every { capabilityClient.addListener(capture(listener), WearDataLayerClient.PHONE_CAPABILITY) } returns Tasks.forResult<Void>(null)
-        every { capabilityClient.removeListener(any(), WearDataLayerClient.PHONE_CAPABILITY) } returns Tasks.forResult(true)
+        every { capabilityClient.addListener(capture(listener), WearDataLayerClient.PHONE_CAPABILITY) } returns
+            Tasks.forResult<Void>(null)
+        every { capabilityClient.removeListener(any(), WearDataLayerClient.PHONE_CAPABILITY) } returns
+            Tasks.forResult(true)
         reachable()
         advertised()
         connected()
@@ -224,7 +226,8 @@ class PhoneLinkRepositoryTest {
     fun `the phone link is reported while Play services has not added the listener`() =
         runTest {
             connected(node("phone-1", "Pixel 9"))
-            every { capabilityClient.addListener(any(), WearDataLayerClient.PHONE_CAPABILITY) } returns TaskCompletionSource<Void>().task
+            every { capabilityClient.addListener(any(), WearDataLayerClient.PHONE_CAPABILITY) } returns
+                TaskCompletionSource<Void>().task
 
             repository(UnconfinedTestDispatcher(testScheduler)).observe().test {
                 assertEquals(PhoneLink.AppUnknown(nodeId = "phone-1"), awaitItem())

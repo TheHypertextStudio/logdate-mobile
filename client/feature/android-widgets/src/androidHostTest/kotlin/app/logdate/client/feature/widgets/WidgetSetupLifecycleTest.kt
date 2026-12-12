@@ -168,7 +168,11 @@ class WidgetSetupLifecycleFixture : SecureWidgetConfigActivity() {
 
     fun authorize(repository: UserStateRepository) =
         lifecycleScope.launch {
-            if (unlockSetup(repository)) setContentView(TextView(this@WidgetSetupLifecycleFixture).apply { text = "Private fixture" })
+            if (unlockSetup(repository)) {
+                setContentView(
+                    TextView(this@WidgetSetupLifecycleFixture).apply { text = "Private fixture" },
+                )
+            }
         }
 }
 

@@ -9,7 +9,8 @@ import java.security.MessageDigest
  * Copies this stream into [output] and returns the length and SHA-256 of what was copied, so a file
  * is measured in the same pass that writes it.
  */
-fun InputStream.copyToDigesting(output: OutputStream): AudioFileDigest = digest { buffer, count -> output.write(buffer, 0, count) }
+fun InputStream.copyToDigesting(output: OutputStream): AudioFileDigest =
+    digest { buffer, count -> output.write(buffer, 0, count) }
 
 /** The length and SHA-256 of this file's contents. */
 fun File.audioDigest(): AudioFileDigest = inputStream().use { input -> input.digest { _, _ -> } }

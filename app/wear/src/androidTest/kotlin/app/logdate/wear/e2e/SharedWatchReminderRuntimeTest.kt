@@ -39,7 +39,8 @@ class SharedWatchReminderRuntimeTest {
                 2_000,
                 Instant.fromEpochMilliseconds(1_000),
             )
-            val reopened = SharedPreferencesWatchReminderPreferences(context.getSharedPreferences(name, Context.MODE_PRIVATE))
+            val reopened =
+                SharedPreferencesWatchReminderPreferences(context.getSharedPreferences(name, Context.MODE_PRIVATE))
             reopened.mergePhoneReminderAt("phone", 2_000, Instant.fromEpochMilliseconds(1_500))
             assertEquals(Instant.fromEpochMilliseconds(1_000), reopened.lastReminderAt())
             assertEquals(2_000L, preferences.getLong("phone_reminder_at:phone", 0))
@@ -74,7 +75,9 @@ class SharedWatchReminderRuntimeTest {
                         val published =
                             try {
                                 items.firstOrNull()?.let { item ->
-                                    val text = DataMapItem.fromDataItem(item).dataMap.getString(StateDocumentCodec.KEY) ?: return@let null
+                                    val text =
+                                        DataMapItem.fromDataItem(item).dataMap.getString(StateDocumentCodec.KEY)
+                                            ?: return@let null
                                     (StateDocumentCodec.decode(text) as? Decoded.Supported)?.value
                                 }
                             } finally {

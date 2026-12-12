@@ -238,7 +238,13 @@ class IdentityApiClient(
                 post("${getBaseUrl()}/identity/plc/recovery-key") {
                     header("Authorization", "Bearer $token")
                     contentType(ContentType.Application.Json)
-                    setBody(RegisterPlcRecoveryKeyRequestDto(recoveryDidKey = recoveryDidKey, stepUp = stepUp, stepUpGrant = stepUpGrant))
+                    setBody(
+                        RegisterPlcRecoveryKeyRequestDto(
+                            recoveryDidKey = recoveryDidKey,
+                            stepUp = stepUp,
+                            stepUpGrant = stepUpGrant,
+                        ),
+                    )
                 }
             },
             success = { payload -> json.decodeFromString<RegisterPlcRecoveryKeyResponseDto>(payload).data },
@@ -307,7 +313,13 @@ class IdentityApiClient(
                 post("${getBaseUrl()}/identity/recovery-key/recover/complete") {
                     header("Authorization", "Bearer $token")
                     contentType(ContentType.Application.Json)
-                    setBody(CompleteIdentityRecoveryRequestDto(preparedKey = preparedKey, signature = signature, stepUp = stepUp))
+                    setBody(
+                        CompleteIdentityRecoveryRequestDto(
+                            preparedKey = preparedKey,
+                            signature = signature,
+                            stepUp = stepUp,
+                        ),
+                    )
                 }
             },
             success = { payload -> json.decodeFromString<ImportSigningKeyResponseDto>(payload).data },

@@ -109,9 +109,21 @@ private fun campfireDescription(
 ): String {
     val runDays = content.runDays ?: 0
     return when (content.phase) {
-        FirePhase.BURNING -> context.resources.getQuantityString(R.plurals.wear_complication_campfire_burning, runDays, runDays)
-        FirePhase.EMBERS -> context.getString(R.string.wear_complication_campfire_embers, runDays)
-        FirePhase.OUT -> context.getString(R.string.wear_complication_campfire_out)
-        FirePhase.UNLIT -> context.getString(R.string.wear_complication_campfire_unlit)
+        FirePhase.BURNING -> {
+            context.resources
+                .getQuantityString(R.plurals.wear_complication_campfire_burning, runDays, runDays)
+        }
+
+        FirePhase.EMBERS -> {
+            context.getString(R.string.wear_complication_campfire_embers, runDays)
+        }
+
+        FirePhase.OUT -> {
+            context.getString(R.string.wear_complication_campfire_out)
+        }
+
+        FirePhase.UNLIT -> {
+            context.getString(R.string.wear_complication_campfire_unlit)
+        }
     }
 }

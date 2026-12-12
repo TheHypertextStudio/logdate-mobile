@@ -63,7 +63,9 @@ fun TimelineTranscriptPreview(
     val excerpt = remember(transcript) { buildTranscriptExcerpt(transcript) } ?: return
     var isExpanded by remember(noteId, transcript) { mutableStateOf(false) }
 
-    ContentSwap(targetState = isExpanded, modifier = modifier.fillMaxWidth(), label = "TimelineTranscript") { expanded ->
+    ContentSwap(targetState = isExpanded, modifier = modifier.fillMaxWidth(), label = "TimelineTranscript") {
+        expanded,
+        ->
         if (expanded) {
             Surface(
                 shape = MaterialTheme.shapes.medium,

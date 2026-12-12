@@ -67,7 +67,9 @@ class WearHomeScreenTest {
     @Test
     fun `the gesture hint replaces the greeting until it has been seen`() {
         composeRule.setContent {
-            MaterialTheme { WearHomeContent(homeState = home, recordingState = RecordingUiState(showGestureHint = true)) }
+            MaterialTheme {
+                WearHomeContent(homeState = home, recordingState = RecordingUiState(showGestureHint = true))
+            }
         }
 
         composeRule.onNodeWithText("Tap to record\nor hold to talk").assertIsDisplayed()
@@ -369,7 +371,11 @@ class WearHomeScreenTest {
             MaterialTheme {
                 WearHomeContent(
                     homeState = home,
-                    recordingState = RecordingUiState(phase = RecordingPhase.ERROR, error = RecordingError.NOT_ENOUGH_STORAGE),
+                    recordingState =
+                        RecordingUiState(
+                            phase = RecordingPhase.ERROR,
+                            error = RecordingError.NOT_ENOUGH_STORAGE,
+                        ),
                 )
             }
         }

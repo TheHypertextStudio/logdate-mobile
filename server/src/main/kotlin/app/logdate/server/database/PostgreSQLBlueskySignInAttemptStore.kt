@@ -56,7 +56,9 @@ internal class PostgreSQLBlueskySignInAttemptStore(
         val result =
             source.blueskyTransaction {
                 // The original account lock precedes the attempt row. Callback checks never take this lock.
-                if (adoptionOrigin(binding, lock = true) != IdentityFenceOutcome.ALLOWED || !identityAdoptionBrowserAllows(binding)) {
+                if (adoptionOrigin(binding, lock = true) != IdentityFenceOutcome.ALLOWED ||
+                    !identityAdoptionBrowserAllows(binding)
+                ) {
                     return@blueskyTransaction null
                 }
                 val attempt = pending(key) ?: return@blueskyTransaction null
@@ -73,11 +75,12 @@ internal class PostgreSQLBlueskySignInAttemptStore(
                 }
                 if (attempt.did == null || attempt.did.toString() == binding.sourceDid) return@blueskyTransaction null
                 if (!attempt.adoptionRedeemed) {
-                    prepareStatement("UPDATE bluesky_sign_in_attempts SET encrypted_payload = ? WHERE attempt_key = ?").use {
-                        it.setString(1, encrypt(key, attempt.copy(adoptionRedeemed = true)))
-                        it.setString(2, key)
-                        check(it.executeUpdate() == 1)
-                    }
+                    prepareStatement("UPDATE bluesky_sign_in_attempts SET encrypted_payload = ? WHERE attempt_key = ?")
+                        .use {
+                            it.setString(1, encrypt(key, attempt.copy(adoptionRedeemed = true)))
+                            it.setString(2, key)
+                            check(it.executeUpdate() == 1)
+                        }
                 }
                 attempt
             } ?: return null
@@ -140,7 +143,9 @@ internal class PostgreSQLBlueskySignInAttemptStore(
                 it.setTimestamp(1, now.timestamp())
                 it.executeUpdate()
             }
-            prepareStatement("INSERT INTO bluesky_sign_in_attempts(attempt_key, encrypted_payload, expires_at) VALUES (?, ?, ?)").use {
+            prepareStatement(
+                "INSERT INTO bluesky_sign_in_attempts(attempt_key, encrypted_payload, expires_at) VALUES (?, ?, ?)",
+            ).use {
                 it.setString(1, key)
                 it.setString(2, encrypted)
                 it.setTimestamp(3, expiresAt.timestamp())
@@ -172,7 +177,9 @@ internal class PostgreSQLBlueskySignInAttemptStore(
                 }
             }
             val exchangeDeadline = clock.now() + 5.minutes
-            prepareStatement("UPDATE bluesky_sign_in_attempts SET encrypted_payload = ?, expires_at = ? WHERE attempt_key = ?").use {
+            prepareStatement(
+                "UPDATE bluesky_sign_in_attempts SET encrypted_payload = ?, expires_at = ? WHERE attempt_key = ?",
+            ).use {
                 it.setString(1, encrypt(key, attempt.copy(did = did, expiresAt = exchangeDeadline)))
                 it.setTimestamp(2, exchangeDeadline.timestamp())
                 it.setString(3, key)
@@ -192,7 +199,9 @@ internal class PostgreSQLBlueskySignInAttemptStore(
             val attempt = pending(key) ?: return@blueskyTransaction false
             if (attempt.did != null || attempt.failure != null) return@blueskyTransaction false
             val deadline = clock.now() + 5.minutes
-            prepareStatement("UPDATE bluesky_sign_in_attempts SET encrypted_payload = ?, expires_at = ? WHERE attempt_key = ?").use {
+            prepareStatement(
+                "UPDATE bluesky_sign_in_attempts SET encrypted_payload = ?, expires_at = ? WHERE attempt_key = ?",
+            ).use {
                 it.setString(1, encrypt(key, attempt.copy(failure = kind, expiresAt = deadline)))
                 it.setTimestamp(2, deadline.timestamp())
                 it.setString(3, key)

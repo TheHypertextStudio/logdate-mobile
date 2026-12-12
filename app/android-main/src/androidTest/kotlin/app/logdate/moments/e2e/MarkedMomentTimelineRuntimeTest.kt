@@ -45,7 +45,20 @@ class MarkedMomentTimelineRuntimeTest {
     @Before fun prepare() =
         runBlocking {
             val now = Clock.System.now()
-            mark = MarkedMoment(Uuid.random(), now, "UTC", null, null, MarkState.OPEN, "", emptySet(), "emulator-mark", now, 0)
+            mark =
+                MarkedMoment(
+                    Uuid.random(),
+                    now,
+                    "UTC",
+                    null,
+                    null,
+                    MarkState.OPEN,
+                    "",
+                    emptySet(),
+                    "emulator-mark",
+                    now,
+                    0,
+                )
             assertNotNull(marks.applyFromSync(mark))
             Unit
         }

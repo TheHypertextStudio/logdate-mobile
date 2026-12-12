@@ -64,7 +64,10 @@ class PostgreSQLDeviceSessionRepositoryTest {
         other: UUID,
     ) {
         val hash = randomHash()
-        assertEquals(LinkCodeCreation.CREATED, repository.createLinkCode(DeviceLinkCode(hash, owner, now, now + 120_000), roomy))
+        assertEquals(
+            LinkCodeCreation.CREATED,
+            repository.createLinkCode(DeviceLinkCode(hash, owner, now, now + 120_000), roomy),
+        )
 
         val redeemed = repository.redeemLinkCode(hash, newSession("Pixel Watch 3", now + 1_000), roomy)
         val session = assertIs<LinkCodeRedemption.Redeemed>(redeemed).session
@@ -72,12 +75,21 @@ class PostgreSQLDeviceSessionRepositoryTest {
         assertEquals(owner, session.accountId)
         assertEquals("Pixel Watch 3", session.deviceName)
         assertEquals(now + 1_000, session.lastRefreshedAt)
-        assertEquals(LinkCodeRedemption.Invalid, repository.redeemLinkCode(hash, newSession("Second watch", now + 2_000), roomy))
-        assertEquals(LinkCodeRedemption.Invalid, repository.redeemLinkCode(randomHash(), newSession("Unknown", now + 2_000), roomy))
+        assertEquals(
+            LinkCodeRedemption.Invalid,
+            repository.redeemLinkCode(hash, newSession("Second watch", now + 2_000), roomy),
+        )
+        assertEquals(
+            LinkCodeRedemption.Invalid,
+            repository.redeemLinkCode(randomHash(), newSession("Unknown", now + 2_000), roomy),
+        )
 
         val expired = randomHash()
         repository.createLinkCode(DeviceLinkCode(expired, owner, now, now + 120_000), roomy)
-        assertEquals(LinkCodeRedemption.Invalid, repository.redeemLinkCode(expired, newSession("Late watch", now + 120_000), roomy))
+        assertEquals(
+            LinkCodeRedemption.Invalid,
+            repository.redeemLinkCode(expired, newSession("Late watch", now + 120_000), roomy),
+        )
 
         assertEquals(session, repository.find(session.id))
         assertEquals(listOf(session), repository.listActive(owner, now + 3_000))
@@ -92,10 +104,16 @@ class PostgreSQLDeviceSessionRepositoryTest {
         val first = randomHash()
         val pending = randomHash()
         repository.createLinkCode(DeviceLinkCode(first, owner, now, now + 120_000), oneDevice)
-        assertEquals(LinkCodeCreation.CREATED, repository.createLinkCode(DeviceLinkCode(pending, owner, now + 1, now + 120_001), oneDevice))
+        assertEquals(
+            LinkCodeCreation.CREATED,
+            repository.createLinkCode(DeviceLinkCode(pending, owner, now + 1, now + 120_001), oneDevice),
+        )
         assertIs<LinkCodeRedemption.Redeemed>(repository.redeemLinkCode(first, newSession("Watch", now + 2), oneDevice))
 
-        assertEquals(LinkCodeRedemption.DeviceLimitReached, repository.redeemLinkCode(pending, newSession("Second", now + 3), oneDevice))
+        assertEquals(
+            LinkCodeRedemption.DeviceLimitReached,
+            repository.redeemLinkCode(pending, newSession("Second", now + 3), oneDevice),
+        )
         assertEquals(
             LinkCodeCreation.DEVICE_LIMIT_REACHED,
             repository.createLinkCode(DeviceLinkCode(randomHash(), owner, now + 4, now + 120_004), oneDevice),
@@ -131,8 +149,14 @@ class PostgreSQLDeviceSessionRepositoryTest {
 
         val hash = randomHash()
         val later = now + 1_050
-        assertEquals(LinkCodeCreation.CREATED, repository.createLinkCode(DeviceLinkCode(hash, owner, later, later + 120_000), twoDevices))
-        val redeemed = assertIs<LinkCodeRedemption.Redeemed>(repository.redeemLinkCode(hash, newSession("Third", later), twoDevices))
+        assertEquals(
+            LinkCodeCreation.CREATED,
+            repository.createLinkCode(DeviceLinkCode(hash, owner, later, later + 120_000), twoDevices),
+        )
+        val redeemed =
+            assertIs<LinkCodeRedemption.Redeemed>(
+                repository.redeemLinkCode(hash, newSession("Third", later), twoDevices),
+            )
 
         assertNull(repository.find(oldest.id)?.revokedAt, "an idle session is never revoked to make room")
         assertEquals(
@@ -188,13 +212,16 @@ class PostgreSQLDeviceSessionRepositoryTest {
     ): DeviceSession {
         val hash = randomHash()
         repository.createLinkCode(DeviceLinkCode(hash, owner, at, at + 120_000), limits)
-        return assertIs<LinkCodeRedemption.Redeemed>(repository.redeemLinkCode(hash, newSession("Pixel Watch 3", at + 1), limits)).session
+        return assertIs<LinkCodeRedemption.Redeemed>(
+            repository.redeemLinkCode(hash, newSession("Pixel Watch 3", at + 1), limits),
+        ).session
     }
 
     private fun newSession(
         name: String,
         at: Long,
-    ): NewDeviceSession = NewDeviceSession(Uuid.random().toJavaUUID(), name, "wear_os", at, at + 30L * 24 * 60 * 60 * 1_000)
+    ): NewDeviceSession =
+        NewDeviceSession(Uuid.random().toJavaUUID(), name, "wear_os", at, at + 30L * 24 * 60 * 60 * 1_000)
 
     private fun randomHash(): String = Uuid.random().toHexString() + Uuid.random().toHexString()
 

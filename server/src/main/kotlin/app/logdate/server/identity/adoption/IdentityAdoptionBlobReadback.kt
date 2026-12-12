@@ -47,14 +47,24 @@ internal class IdentityAdoptionVerifiedBlob private constructor(
             owner: String?,
         ): IdentityAdoptionVerifiedBlob? {
             if (TransactionManager.currentOrNull() != null || RawJdbcTransactionContext.isActive()) {
-                throw IdentityLifecycleConflictException("Identity adoption readback cannot run inside a database transaction")
+                throw IdentityLifecycleConflictException(
+                    "Identity adoption readback cannot run inside a database transaction",
+                )
             }
             currentCoroutineContext().ensureActive()
             if (admission.size !in 0..IDENTITY_ADOPTION_MAX_BLOB_BYTES || !acceptsCid(admission.cid)) return null
             return withContext(Dispatchers.IO) {
                 currentCoroutineContext().ensureActive()
                 val stream =
-                    (if (owner == null) storage.openBlob(admission.storagePath) else storage.openPrivateBlob(admission.storagePath, owner))
+                    (
+                        if (owner ==
+                            null
+                        ) {
+                            storage.openBlob(admission.storagePath)
+                        } else {
+                            storage.openPrivateBlob(admission.storagePath, owner)
+                        }
+                    )
                         ?: return@withContext null
                 stream.use {
                     if (it.size != admission.size) return@withContext null
@@ -91,7 +101,8 @@ internal class IdentityAdoptionVerifiedBlob private constructor(
         fun acceptsCid(value: String): Boolean {
             if (value.length != 59) return false
             val bytes = runCatching { Cid.require(value).toBytes() }.getOrNull() ?: return false
-            return bytes.size == 36 && bytes.take(4).toByteArray().contentEquals(HEADER) && Cid.fromBytes(bytes).value == value
+            return bytes.size == 36 && bytes.take(4).toByteArray().contentEquals(HEADER) &&
+                Cid.fromBytes(bytes).value == value
         }
 
         private val HEADER = byteArrayOf(1, 0x55, 0x12, 0x20)

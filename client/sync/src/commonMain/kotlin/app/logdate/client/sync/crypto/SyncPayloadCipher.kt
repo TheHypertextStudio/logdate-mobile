@@ -114,7 +114,8 @@ class SyncPayloadCipher(
         }
     }
 
-    private suspend fun currentKeyFingerprint(): String = IdentityKeyFingerprint.of(identityKeyManager.getIdentityKey(), cryptoManager)
+    private suspend fun currentKeyFingerprint(): String =
+        IdentityKeyFingerprint.of(identityKeyManager.getIdentityKey(), cryptoManager)
 
     private companion object {
         val ENVELOPE_PREFIX = Regex("^LDSE[0-9]+:")

@@ -17,7 +17,17 @@ internal suspend fun SyncDownloadEngine.recordConflict(
     remoteVersion: Long?,
     localUpdatedAt: Instant?,
     remoteUpdatedAt: Instant?,
-) = recordConflict(entityType, entityId, reason, localVersion, remoteVersion, localUpdatedAt, remoteUpdatedAt, null, null)
+) = recordConflict(
+    entityType,
+    entityId,
+    reason,
+    localVersion,
+    remoteVersion,
+    localUpdatedAt,
+    remoteUpdatedAt,
+    null,
+    null,
+)
 
 internal suspend fun SyncDownloadEngine.recordConflict(
     entityType: EntityType,
@@ -33,7 +43,14 @@ internal suspend fun SyncDownloadEngine.recordConflict(
 ) {
     retainConflict(
         SyncConflictRecord(
-            id = if (textVersions == null && audioVersions == null) "${entityType.name}:$entityId" else Uuid.random().toString(),
+            id =
+                if (textVersions == null &&
+                    audioVersions == null
+                ) {
+                    "${entityType.name}:$entityId"
+                } else {
+                    Uuid.random().toString()
+                },
             entityType = entityType.name,
             entityId = entityId,
             localVersion = localVersion,

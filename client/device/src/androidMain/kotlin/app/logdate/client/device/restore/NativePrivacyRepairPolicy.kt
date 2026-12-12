@@ -28,8 +28,12 @@ internal fun nativePrivacyRepairPolicy(
     return current.toMutablePreferences().apply {
         remove(LogdatePreferencesDataSource.IS_ONBOARDED)
         remove(LogdatePreferencesDataSource.SECURITY_LEVEL)
-        incoming[LogdatePreferencesDataSource.IS_ONBOARDED]?.let { this[LogdatePreferencesDataSource.IS_ONBOARDED] = it }
-        incoming[LogdatePreferencesDataSource.SECURITY_LEVEL]?.let { this[LogdatePreferencesDataSource.SECURITY_LEVEL] = it }
+        incoming[LogdatePreferencesDataSource.IS_ONBOARDED]?.let {
+            this[LogdatePreferencesDataSource.IS_ONBOARDED] = it
+        }
+        incoming[LogdatePreferencesDataSource.SECURITY_LEVEL]?.let {
+            this[LogdatePreferencesDataSource.SECURITY_LEVEL] = it
+        }
     }
 }
 

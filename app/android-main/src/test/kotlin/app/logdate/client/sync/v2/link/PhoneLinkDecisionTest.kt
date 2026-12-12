@@ -16,7 +16,8 @@ class PhoneLinkDecisionTest {
         val record = linked.copy(mode = LinkMode.CLOUD, accountId = "account", serverOrigin = "https://first.test")
         assertEquals(
             PhoneLinkDecision.Exchange,
-            PhoneLinkDecision.decide(record, LinkPlan(LinkMode.CLOUD, "account", "https://second.test"), null, now = 1_000),
+            PhoneLinkDecision
+                .decide(record, LinkPlan(LinkMode.CLOUD, "account", "https://second.test"), null, now = 1_000),
         )
     }
 
@@ -27,7 +28,12 @@ class PhoneLinkDecisionTest {
             StateDocument(
                 role = PeerRole.WATCH,
                 writtenAt = 200,
-                watch = WatchState(link = PeerLinkState.NEEDS_RELINK, linkProblem = "DEVICE_LIMIT_REACHED", linkId = linked.linkId),
+                watch =
+                    WatchState(
+                        link = PeerLinkState.NEEDS_RELINK,
+                        linkProblem = "DEVICE_LIMIT_REACHED",
+                        linkId = linked.linkId,
+                    ),
             )
 
         assertEquals(
@@ -43,7 +49,12 @@ class PhoneLinkDecisionTest {
             StateDocument(
                 role = PeerRole.WATCH,
                 writtenAt = 200,
-                watch = WatchState(link = PeerLinkState.NEEDS_RELINK, linkProblem = "SESSION_EXPIRED", linkId = linked.linkId),
+                watch =
+                    WatchState(
+                        link = PeerLinkState.NEEDS_RELINK,
+                        linkProblem = "SESSION_EXPIRED",
+                        linkId = linked.linkId,
+                    ),
             )
 
         assertEquals(
@@ -52,7 +63,8 @@ class PhoneLinkDecisionTest {
         )
         assertEquals(
             PhoneLinkDecision.Wait,
-            PhoneLinkDecision.decide(cloud.copy(seenWatchDocAt = 200), LinkPlan(LinkMode.CLOUD, "account"), expired, now = 150),
+            PhoneLinkDecision
+                .decide(cloud.copy(seenWatchDocAt = 200), LinkPlan(LinkMode.CLOUD, "account"), expired, now = 150),
             "the same report does not start a second exchange",
         )
     }
@@ -63,7 +75,12 @@ class PhoneLinkDecisionTest {
             StateDocument(
                 role = PeerRole.WATCH,
                 writtenAt = 200,
-                watch = WatchState(link = PeerLinkState.NEEDS_RELINK, linkProblem = "SOMETHING_NEW", linkId = linked.linkId),
+                watch =
+                    WatchState(
+                        link = PeerLinkState.NEEDS_RELINK,
+                        linkProblem = "SOMETHING_NEW",
+                        linkId = linked.linkId,
+                    ),
             )
 
         assertEquals(
@@ -74,12 +91,18 @@ class PhoneLinkDecisionTest {
 
     @Test
     fun `a problem already recorded waits for its next attempt`() {
-        val recorded = linked.copy(failure = PhoneLinkFailure.DEVICE_LIMIT_REACHED, nextAttemptAt = 5_000, seenWatchDocAt = 200)
+        val recorded =
+            linked.copy(failure = PhoneLinkFailure.DEVICE_LIMIT_REACHED, nextAttemptAt = 5_000, seenWatchDocAt = 200)
         val failed =
             StateDocument(
                 role = PeerRole.WATCH,
                 writtenAt = 200,
-                watch = WatchState(link = PeerLinkState.NEEDS_RELINK, linkProblem = "DEVICE_LIMIT_REACHED", linkId = linked.linkId),
+                watch =
+                    WatchState(
+                        link = PeerLinkState.NEEDS_RELINK,
+                        linkProblem = "DEVICE_LIMIT_REACHED",
+                        linkId = linked.linkId,
+                    ),
             )
 
         assertEquals(PhoneLinkDecision.Wait, PhoneLinkDecision.decide(recorded, pair, failed, now = 1_000))
@@ -105,7 +128,10 @@ class PhoneLinkDecisionTest {
 
     @Test
     fun `a linked watch that agrees is left alone`() {
-        assertEquals(PhoneLinkDecision.Wait, PhoneLinkDecision.decide(linked, pair, document(PeerLinkState.PAIRED, at = 200), now = 1_000))
+        assertEquals(
+            PhoneLinkDecision.Wait,
+            PhoneLinkDecision.decide(linked, pair, document(PeerLinkState.PAIRED, at = 200), now = 1_000),
+        )
     }
 
     @Test
@@ -119,7 +145,10 @@ class PhoneLinkDecisionTest {
 
     @Test
     fun `a report that arrives within the grace waits`() {
-        assertEquals(PhoneLinkDecision.Wait, PhoneLinkDecision.decide(linked, pair, document(PeerLinkState.UNLINKED, at = 150), now = 200))
+        assertEquals(
+            PhoneLinkDecision.Wait,
+            PhoneLinkDecision.decide(linked, pair, document(PeerLinkState.UNLINKED, at = 150), now = 200),
+        )
     }
 
     @Test
@@ -132,7 +161,10 @@ class PhoneLinkDecisionTest {
 
     @Test
     fun `a new plan links the watch again`() {
-        assertEquals(PhoneLinkDecision.Exchange, PhoneLinkDecision.decide(linked, LinkPlan(LinkMode.CLOUD, "account"), null, now = 1_000))
+        assertEquals(
+            PhoneLinkDecision.Exchange,
+            PhoneLinkDecision.decide(linked, LinkPlan(LinkMode.CLOUD, "account"), null, now = 1_000),
+        )
     }
 
     @Test
@@ -172,13 +204,19 @@ class PhoneLinkDecisionTest {
     @Test
     fun `older links renew before they can authorize scoped delivery`() {
         val old = linked.copy(linkId = null)
-        assertEquals(PhoneLinkDecision.Exchange, PhoneLinkDecision.decide(old, pair, document(PeerLinkState.PAIRED, 200), 1_000))
+        assertEquals(
+            PhoneLinkDecision.Exchange,
+            PhoneLinkDecision.decide(old, pair, document(PeerLinkState.PAIRED, 200), 1_000),
+        )
     }
 
     @Test
     fun `invalid delivery identities request a fresh exchange`() {
         for (id in listOf("", "not-base64", LinkWire.encodeKey(ByteArray(31)))) {
-            assertEquals(PhoneLinkDecision.Exchange, PhoneLinkDecision.decide(linked.copy(linkId = id), pair, null, 1_000))
+            assertEquals(
+                PhoneLinkDecision.Exchange,
+                PhoneLinkDecision.decide(linked.copy(linkId = id), pair, null, 1_000),
+            )
         }
     }
 
@@ -193,8 +231,12 @@ class PhoneLinkDecisionTest {
     fun `a report from an earlier exchange cannot confirm the new installation`() {
         val cloud = linked.copy(mode = LinkMode.CLOUD, accountId = "account", confirmedAt = null)
         for (id in listOf(null, LinkWire.encodeKey(ByteArray(32) { 2 }))) {
-            val report = document(PeerLinkState.LINKED, 300).copy(watch = WatchState(link = PeerLinkState.LINKED, linkId = id))
-            assertEquals(PhoneLinkDecision.Wait, PhoneLinkDecision.decide(cloud, LinkPlan(LinkMode.CLOUD, "account"), report, 1_000))
+            val report =
+                document(PeerLinkState.LINKED, 300).copy(watch = WatchState(link = PeerLinkState.LINKED, linkId = id))
+            assertEquals(
+                PhoneLinkDecision.Wait,
+                PhoneLinkDecision.decide(cloud, LinkPlan(LinkMode.CLOUD, "account"), report, 1_000),
+            )
         }
     }
 
@@ -202,7 +244,12 @@ class PhoneLinkDecisionTest {
     fun `an earlier installation failure cannot fail the current exchange`() {
         val report =
             document(PeerLinkState.NEEDS_RELINK, 300).copy(
-                watch = WatchState(link = PeerLinkState.NEEDS_RELINK, linkProblem = "DEVICE_LIMIT_REACHED", linkId = "earlier"),
+                watch =
+                    WatchState(
+                        link = PeerLinkState.NEEDS_RELINK,
+                        linkProblem = "DEVICE_LIMIT_REACHED",
+                        linkId = "earlier",
+                    ),
             )
         assertEquals(PhoneLinkDecision.Wait, PhoneLinkDecision.decide(linked, pair, report, 1_000))
     }
@@ -217,9 +264,16 @@ class PhoneLinkDecisionTest {
 
     @Test
     fun `a wait for one account does not hold back another account or server`() {
-        val standIn = linked.copy(accountWait = AccountLinkWait("account", "https://first.test", attempts = 3, nextAttemptAt = 5_000))
+        val standIn =
+            linked
+                .copy(
+                    accountWait = AccountLinkWait("account", "https://first.test", attempts = 3, nextAttemptAt = 5_000),
+                )
         val others =
-            listOf(LinkPlan(LinkMode.CLOUD, "other", "https://first.test"), LinkPlan(LinkMode.CLOUD, "account", "https://second.test"))
+            listOf(
+                LinkPlan(LinkMode.CLOUD, "other", "https://first.test"),
+                LinkPlan(LinkMode.CLOUD, "account", "https://second.test"),
+            )
         for (plan in others) {
             assertEquals(PhoneLinkDecision.Exchange, PhoneLinkDecision.decide(standIn, plan, null, now = 1_000))
         }

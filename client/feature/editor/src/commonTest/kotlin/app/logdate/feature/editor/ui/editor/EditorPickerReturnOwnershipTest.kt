@@ -9,7 +9,8 @@ import kotlin.uuid.Uuid
 
 class EditorPickerReturnOwnershipTest {
     @Test
-    fun pendingCameraFileCannotBeRemovedByReturningToPicker() = retains(CameraBlockUiState(pendingFilePath = "/capture/pending.jpg"))
+    fun pendingCameraFileCannotBeRemovedByReturningToPicker() =
+        retains(CameraBlockUiState(pendingFilePath = "/capture/pending.jpg"))
 
     @Test
     fun cameraCaptionCannotBeRemovedByReturningToPicker() = retains(CameraBlockUiState(caption = "Keep this caption"))
@@ -18,7 +19,8 @@ class EditorPickerReturnOwnershipTest {
     fun cameraDurationCannotBeRemovedByReturningToPicker() = retains(CameraBlockUiState(durationMs = 1))
 
     @Test
-    fun photoCaptionCannotBeRemovedByReturningToPicker() = retains(ImageBlockUiState(caption = "Before selection completes"))
+    fun photoCaptionCannotBeRemovedByReturningToPicker() =
+        retains(ImageBlockUiState(caption = "Before selection completes"))
 
     @Test
     fun audioCaptionCannotBeRemovedByReturningToPicker() = retains(AudioBlockUiState(caption = "Keep"))
@@ -55,13 +57,21 @@ class EditorPickerReturnOwnershipTest {
 
     @Test
     fun activeDraftCannotReturnToPicker() {
-        assertFalse(state(CameraBlockUiState()).copy(draftState = DraftState.Active(Uuid.random())).shouldReturnToPickerOnBack())
+        assertFalse(
+            state(CameraBlockUiState())
+                .copy(draftState = DraftState.Active(Uuid.random()))
+                .shouldReturnToPickerOnBack(),
+        )
     }
 
     @Test
     fun audioStartReservationCannotReturnToPicker() {
         val camera = CameraBlockUiState()
-        assertFalse(state(camera).copy(audioCaptureStartReservations = mapOf(camera.id to Uuid.random())).shouldReturnToPickerOnBack())
+        assertFalse(
+            state(camera)
+                .copy(audioCaptureStartReservations = mapOf(camera.id to Uuid.random()))
+                .shouldReturnToPickerOnBack(),
+        )
     }
 
     @Test

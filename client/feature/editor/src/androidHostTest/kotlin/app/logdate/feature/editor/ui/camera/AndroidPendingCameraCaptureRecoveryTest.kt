@@ -12,7 +12,8 @@ class AndroidPendingCameraCaptureRecoveryTest {
     fun `recovered draft uses transferred original under current installation path`() =
         runTest {
             fixture { files ->
-                val capture = CameraCaptureStagingStore(File(files, "camera-captures")).create("LOGDATE_20261024_120000.jpg")
+                val capture =
+                    CameraCaptureStagingStore(File(files, "camera-captures")).create("LOGDATE_20261024_120000.jpg")
                 capture.writeBytes(byteArrayOf(1, 2, 3))
                 var selected: String? = null
                 val recovery =
@@ -49,7 +50,9 @@ class AndroidPendingCameraCaptureRecoveryTest {
                         },
                     )
                 assertNull(recovery.recover("/data/user/0/other.app/files/camera-captures/photo.jpg"))
-                assertNull(recovery.recover("/data/user/0/studio.hypertext.logdate/files/camera-captures/missing.jpg.tmp"))
+                assertNull(
+                    recovery.recover("/data/user/0/studio.hypertext.logdate/files/camera-captures/missing.jpg.tmp"),
+                )
                 assertEquals(0, calls)
             }
         }

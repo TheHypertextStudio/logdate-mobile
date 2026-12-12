@@ -34,7 +34,14 @@ fun createBackupStorageMock(
     every { storage.putBlobFile(any()) } answers {
         val req = firstArg<LogDateBlobFileWriteRequest>()
         uploadedRequest.captured =
-            LogDateBlobWriteRequest(req.ownerId, req.namespace, req.blobId, req.fileName, req.contentType, Files.readAllBytes(req.path))
+            LogDateBlobWriteRequest(
+                req.ownerId,
+                req.namespace,
+                req.blobId,
+                req.fileName,
+                req.contentType,
+                Files.readAllBytes(req.path),
+            )
         check(req.namespace == LogDateBlobNamespace.BACKUP)
         storagePath
     }

@@ -87,7 +87,13 @@ internal fun EndOfEntryAddControl(
     val pressed by interactionSource.collectIsPressedAsState()
     val canExpand = !expanded && fraction < 0.05f
     val surfaceColor =
-        if (canExpand && pressed) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh
+        if (canExpand &&
+            pressed
+        ) {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        }
     val dragModifier =
         Modifier.pointerInput(Unit) {
             detectVerticalDragGestures(
@@ -99,7 +105,9 @@ internal fun EndOfEntryAddControl(
                 },
             )
         }
-    val gatedAdd: (BlockType) -> Unit = { type -> if (consumedType == null && expanded && fraction > 0.95f) onAdd(type) }
+    val gatedAdd: (
+        BlockType,
+    ) -> Unit = { type -> if (consumedType == null && expanded && fraction > 0.95f) onAdd(type) }
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
         val wide = maxWidth >= 560.dp
         val choiceHeight = if (wide) 96.dp else 176.dp
@@ -131,7 +139,10 @@ internal fun EndOfEntryAddControl(
                 ),
             ) {
                 Column {
-                    Box(Modifier.fillMaxWidth().height(8.dp * fraction).alpha(fraction), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.fillMaxWidth().height(8.dp * fraction).alpha(fraction),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Box(
                             Modifier
                                 .width(32.dp)
@@ -230,7 +241,11 @@ internal fun EndOfEntryAddControl(
                                         enabled = consumedType == null && expanded && fraction > 0.95f,
                                         visible = consumedType != BlockType.CAMERA,
                                     )
-                                    Presence(visible = allowHandwriting, modifier = Modifier.weight(1f), axis = PresenceAxis.None) {
+                                    Presence(
+                                        visible = allowHandwriting,
+                                        modifier = Modifier.weight(1f),
+                                        axis = PresenceAxis.None,
+                                    ) {
                                         CreationChoice(
                                             BlockType.HANDWRITING,
                                             stringResource(Res.string.ink_add),
@@ -244,7 +259,10 @@ internal fun EndOfEntryAddControl(
                                 }
                             } else {
                                 Column(Modifier.fillMaxWidth().height(choiceHeight).padding(horizontal = 12.dp)) {
-                                    Row(Modifier.fillMaxWidth().height(88.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        Modifier.fillMaxWidth().height(88.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
                                         CreationChoice(
                                             BlockType.TEXT,
                                             stringResource(Res.string.memory_write),
@@ -276,7 +294,10 @@ internal fun EndOfEntryAddControl(
                                             visible = consumedType != BlockType.AUDIO,
                                         )
                                     }
-                                    Row(Modifier.fillMaxWidth().height(88.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        Modifier.fillMaxWidth().height(88.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
                                         CreationChoice(
                                             BlockType.VIDEO,
                                             stringResource(Res.string.memory_add_video),
@@ -297,7 +318,11 @@ internal fun EndOfEntryAddControl(
                                             enabled = consumedType == null && expanded && fraction > 0.95f,
                                             visible = consumedType != BlockType.CAMERA,
                                         )
-                                        Presence(visible = allowHandwriting, modifier = Modifier.weight(1f), axis = PresenceAxis.None) {
+                                        Presence(
+                                            visible = allowHandwriting,
+                                            modifier = Modifier.weight(1f),
+                                            axis = PresenceAxis.None,
+                                        ) {
                                             CreationChoice(
                                                 BlockType.HANDWRITING,
                                                 stringResource(Res.string.ink_add),

@@ -81,11 +81,15 @@ class RestoreCredentialRenewal(
         currentCoroutineContext().ensureActive()
         checkCurrent()
         check(account.id.toString() == session.accountId)
-        platform.updateTokensIfCurrent(account.username, origin, session.accessToken, session.refreshToken) { isCurrent() }.onFailure {
-            currentCoroutineContext().ensureActive()
-            checkCurrent()
-            platform.addAccountIfCurrent(account, session.accessToken, session.refreshToken, origin) { isCurrent() }.getOrThrow()
-        }
+        platform
+            .updateTokensIfCurrent(account.username, origin, session.accessToken, session.refreshToken) { isCurrent() }
+            .onFailure {
+                currentCoroutineContext().ensureActive()
+                checkCurrent()
+                platform
+                    .addAccountIfCurrent(account, session.accessToken, session.refreshToken, origin) { isCurrent() }
+                    .getOrThrow()
+            }
         currentCoroutineContext().ensureActive()
         checkCurrent()
         val options = api.beginRestoreKeyRegistration(session.accessToken).getOrThrow()

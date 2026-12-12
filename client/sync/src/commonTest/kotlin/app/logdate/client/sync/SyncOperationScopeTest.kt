@@ -84,7 +84,11 @@ class SyncOperationScopeTest {
                     operationId = Uuid.random().toString(),
                 )
             for (replacement in listOf(
-                original.copy(scope = UploadScope("owner", "https://second.example"), operationId = Uuid.random().toString()),
+                original
+                    .copy(
+                        scope = UploadScope("owner", "https://second.example"),
+                        operationId = Uuid.random().toString(),
+                    ),
                 original.copy(operation = PendingOperation.DELETE, operationId = Uuid.random().toString()),
             )) {
                 var current = replacement
@@ -96,7 +100,11 @@ class SyncOperationScopeTest {
                             entityType: EntityType,
                             pending: PendingUpload,
                         ): Boolean {
-                            if (current.operationId != pending.operationId || current.scope != pending.scope) return false
+                            if (current.operationId != pending.operationId ||
+                                current.scope != pending.scope
+                            ) {
+                                return false
+                            }
                             incrementRetryCount(pending.entityId, entityType)
                             return true
                         }

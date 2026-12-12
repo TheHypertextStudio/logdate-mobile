@@ -25,7 +25,8 @@ interface CloudAssociationDataSource {
     suspend fun uploadAssociationsIfAbsent(
         accessToken: String,
         associations: List<JournalContentAssociation>,
-    ): Result<Instant> = Result.failure(UnsupportedOperationException("Create-if-absent is not supported by this data source"))
+    ): Result<Instant> =
+        Result.failure(UnsupportedOperationException("Create-if-absent is not supported by this data source"))
 
     /**
      * Deletes specific journal-content associations from the cloud.
@@ -120,7 +121,8 @@ class DefaultCloudAssociationDataSource(
         since: Instant,
         limit: Int?,
     ): Result<AssociationSyncResult> =
-        cloudApiClient.getAssociationChanges(accessToken, since.toEpochMilliseconds(), limit).mapRecordPage { response ->
+        cloudApiClient.getAssociationChanges(accessToken, since.toEpochMilliseconds(), limit).mapRecordPage {
+            response ->
             val additions =
                 response.changes.filterNot { it.isDeleted }.readEach(
                     idOf = { it.journalId + "::" + it.contentId },

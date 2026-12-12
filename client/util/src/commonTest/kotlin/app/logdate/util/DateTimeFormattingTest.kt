@@ -168,7 +168,8 @@ class DateTimeFormattingTest {
         assertEquals(start.toReadableDateAllDay(), allDay)
         assertFalse(allDay.contains(":"), "All-day range must not include a time of day")
 
-        val timed = start.toReadableDateTimeRangeShort(end = end, isAllDay = false, hourCycle = HourCycle.TwentyFourHour)
+        val timed =
+            start.toReadableDateTimeRangeShort(end = end, isAllDay = false, hourCycle = HourCycle.TwentyFourHour)
         assertTrue(
             timed.contains(start.formatClockTime(HourCycle.TwentyFourHour)),
             "Timed range should still render a time of day, was $timed",

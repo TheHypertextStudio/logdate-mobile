@@ -61,7 +61,10 @@ class NativeJournalRestoreAuthority(
                 java.nio.file.Files
                     .exists(File(database.path + it).toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
             }
-        retainedJournalWriteAtomic(vacancy, if (occupiedDatabase || portableInventory().isNotEmpty()) "occupied" else "vacant")
+        retainedJournalWriteAtomic(
+            vacancy,
+            if (occupiedDatabase || portableInventory().isNotEmpty()) "occupied" else "vacant",
+        )
         if (frameworkDatabase.exists()) check(frameworkDatabase.delete())
         if (frameworkPortable.exists()) check(frameworkPortable.delete())
         retainedJournalSyncDirectory(context.noBackupFilesDir)
@@ -72,11 +75,15 @@ class NativeJournalRestoreAuthority(
     fun isSnapshotRequired(): Boolean = required.exists()
 
     fun requireVacant() {
-        check(retainedJournalReadBounded(vacancy, 16) == "vacant") { "Native transfer must not replace an accepted local database" }
+        check(retainedJournalReadBounded(vacancy, 16) == "vacant") {
+            "Native transfer must not replace an accepted local database"
+        }
     }
 
     private fun installation(): Installation? =
-        installed.takeIf(File::exists)?.let { Json.decodeFromString<Installation>(retainedJournalReadBounded(it, 2048)) }
+        installed.takeIf(File::exists)?.let {
+            Json.decodeFromString<Installation>(retainedJournalReadBounded(it, 2048))
+        }
 
     fun installedReceipt(): String? = installation()?.receipt
 
@@ -139,7 +146,8 @@ class NativeJournalRestoreAuthority(
         val portable = portableInventory()
         val previous = installation()
         val frameworkMatches = database == frameworkDatabaseInventory() && portable == frameworkPortableInventory()
-        val installedMatches = previous?.portableAfter != null && database == previous.after && portable == previous.portableAfter
+        val installedMatches =
+            previous?.portableAfter != null && database == previous.after && portable == previous.portableAfter
         return !frameworkMatches && !installedMatches
     }
 
@@ -218,7 +226,10 @@ class NativeJournalRestoreAuthority(
         }
         retainedJournalWriteAtomic(
             completed,
-            Json.encodeToString(Completed(receipt, files.mapValues { retainedJournalChecksum(it.value) }, sourceReceipt)),
+            Json
+                .encodeToString(
+                    Completed(receipt, files.mapValues { retainedJournalChecksum(it.value) }, sourceReceipt),
+                ),
         )
     }
 
@@ -238,7 +249,13 @@ class NativeJournalRestoreAuthority(
                 }
             }
             verifyNativeJournalMediaInventory(temporary, expected)
-            Files.move(temporary.toPath(), completedMedia.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            Files
+                .move(
+                    temporary.toPath(),
+                    completedMedia.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
             retainedJournalSyncDirectory(context.noBackupFilesDir)
         } finally {
             temporary.delete()
@@ -273,7 +290,9 @@ class NativeJournalRestoreAuthority(
             val originalRemains =
                 current[database.name] == previous.before[database.name] &&
                     current.all { (path, hash) -> previous.before[path] == hash }
-            check(originalRemains || current == previous.after) { "The destination journal changed after native installation began" }
+            check(originalRemains || current == previous.after) {
+                "The destination journal changed after native installation began"
+            }
         } else {
             requireVacant()
             check(current == frameworkDatabaseInventory()) {

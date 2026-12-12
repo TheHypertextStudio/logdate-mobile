@@ -65,12 +65,22 @@ class SpaceOwnerCasingTest {
             phone.record(localAddition)
             val merged = phone.manager.uploadPendingChanges()
             assertTrue(merged.success, merged.errors.toString())
-            assertEquals(listOf(original, remoteAddition.copy(ownerId = raw), localAddition), phone.liveSamples(phone.deviceId, hour))
-            assertTrue(phone.store.pending(raw, phone.sessions.currentOrigin, 100).isEmpty(), "Accepted samples must not remain dirty")
+            assertEquals(
+                listOf(original, remoteAddition.copy(ownerId = raw), localAddition),
+                phone.liveSamples(phone.deviceId, hour),
+            )
+            assertTrue(
+                phone.store.pending(raw, phone.sessions.currentOrigin, 100).isEmpty(),
+                "Accepted samples must not remain dirty",
+            )
             assertTrue(phone.pending(EntityType.LOCATION_SAMPLES).isEmpty())
             assertTrue(other.manager.downloadRemoteChanges().success)
             assertEquals(
-                listOf(original.copy(ownerId = raw.lowercase()), remoteAddition, localAddition.copy(ownerId = raw.lowercase())),
+                listOf(
+                    original.copy(ownerId = raw.lowercase()),
+                    remoteAddition,
+                    localAddition.copy(ownerId = raw.lowercase()),
+                ),
                 other.liveSamples(phone.deviceId, hour),
             )
         }

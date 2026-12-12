@@ -279,7 +279,8 @@ private class BackgroundTranscriptionService : TranscriptionService {
 
     override suspend fun stopLiveTranscription(): TranscriptionResult = TranscriptionResult.Cancelled
 
-    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult = TranscriptionResult.Success("Test transcription")
+    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult =
+        TranscriptionResult.Success("Test transcription")
 
     override suspend fun cancelTranscription() = Unit
 

@@ -42,7 +42,10 @@ class CollectionDeletionWinsTest {
     fun `moment retention does not remove durable sync deletion fences`() =
         withH2Database(AccountsTable, LogDateCollectionStatesTable, LogDateCollectionRecordsTable) {
             runBlocking {
-                for (store in listOf(PostgreSQLLogDateCollectionsMetadataStore(), InMemoryLogDateCollectionsMetadataStore())) {
+                for (store in listOf(
+                    PostgreSQLLogDateCollectionsMetadataStore(),
+                    InMemoryLogDateCollectionsMetadataStore(),
+                )) {
                     val user = Uuid.random().toJavaUUID()
                     if (store is PostgreSQLLogDateCollectionsMetadataStore) createTestAccount(user)
                     val did = AtprotoDid.require("did:plc:ewvi7nxzyoun6zhxrhs64oiz")
@@ -78,7 +81,11 @@ class CollectionDeletionWinsTest {
         val user = Uuid.random().toJavaUUID()
         if (store is PostgreSQLLogDateCollectionsMetadataStore) createTestAccount(user)
         val did = AtprotoDid.require("did:plc:ewvi7nxzyoun6zhxrhs64oiz")
-        for (kind in listOf(LogDateCollectionKind.ENTRY, LogDateCollectionKind.JOURNAL, LogDateCollectionKind.ASSOCIATION)) {
+        for (kind in listOf(
+            LogDateCollectionKind.ENTRY,
+            LogDateCollectionKind.JOURNAL,
+            LogDateCollectionKind.ASSOCIATION,
+        )) {
             store.delete(user, did, kind, "deleted", 100, allowMissing = true)
             store.delete(user, did, kind, "deleted", 50, allowMissing = true)
             assertFailsWith<StaleWriteException> { store.upsert(user, did, kind, "deleted") }
@@ -110,7 +117,19 @@ class CollectionDeletionWinsTest {
         assertFailsWith<StaleWriteException> {
             repository.upsertMedia(
                 user,
-                LogDateMedia("deleted", "entry", user, "audio", "audio/mp4", 1, byteArrayOf(1), null, 1, 0, DeviceId("device")),
+                LogDateMedia(
+                    "deleted",
+                    "entry",
+                    user,
+                    "audio",
+                    "audio/mp4",
+                    1,
+                    byteArrayOf(1),
+                    null,
+                    1,
+                    0,
+                    DeviceId("device"),
+                ),
             )
         }
         assertNull(repository.getMedia(user, "deleted"))

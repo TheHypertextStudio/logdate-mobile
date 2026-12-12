@@ -57,7 +57,10 @@ class WatchSettingsTest {
     @Test
     fun a_failing_send_retries_on_tap() {
         var retries = 0
-        show(WatchSettingsUiState(status = WatchStatus.SendFailing(2)), WatchSettingsActions(onRetrySync = { retries++ }))
+        show(
+            WatchSettingsUiState(status = WatchStatus.SendFailing(2)),
+            WatchSettingsActions(onRetrySync = { retries++ }),
+        )
 
         composeRule.onNodeWithTag(WatchSettingsTags.STATUS).performClick()
 
@@ -89,7 +92,10 @@ class WatchSettingsTest {
     @Test
     fun a_failing_backup_says_so_and_retries_on_tap() {
         var retries = 0
-        show(WatchSettingsUiState(status = WatchStatus.BackupFailing(1)), WatchSettingsActions(onRetrySync = { retries++ }))
+        show(
+            WatchSettingsUiState(status = WatchStatus.BackupFailing(1)),
+            WatchSettingsActions(onRetrySync = { retries++ }),
+        )
 
         composeRule.onNodeWithText("Some moments couldn’t back up").assertIsDisplayed()
         composeRule.onNodeWithTag(WatchSettingsTags.STATUS).performClick()
@@ -120,7 +126,10 @@ class WatchSettingsTest {
     @Test
     fun more_on_your_phone_appears_only_when_offered() {
         var opens = 0
-        show(WatchSettingsUiState(phoneSettingsNodeId = "phone-node"), WatchSettingsActions(onOpenPhoneSettings = { opens++ }))
+        show(
+            WatchSettingsUiState(phoneSettingsNodeId = "phone-node"),
+            WatchSettingsActions(onOpenPhoneSettings = { opens++ }),
+        )
 
         clickWhenShown(WatchSettingsTags.MORE_ON_PHONE)
 
@@ -151,7 +160,11 @@ class WatchSettingsTest {
             val center = node?.boundsInRoot?.center?.y
             if (center != null &&
                 composeRule.onNodeWithTag(tag).isDisplayed() &&
-                center in (viewport.top + viewport.height * VISIBLE_MARGIN)..(viewport.bottom - viewport.height * VISIBLE_MARGIN)
+                center in
+                (viewport.top + viewport.height * VISIBLE_MARGIN)..(
+                    viewport.bottom -
+                        viewport.height * VISIBLE_MARGIN
+                )
             ) {
                 captureBeforeClick(tag)
                 composeRule.onNodeWithTag(tag).performClick()

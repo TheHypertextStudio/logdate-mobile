@@ -68,9 +68,20 @@ class DefaultAccountKeyEnvelopeApi(
                     header("Cache-Control", "no-store")
                 }
             when (response.status.value) {
-                200 -> json.decodeFromString<Envelope>(response.bodyAsText()).ciphertext
-                404 -> null
-                else -> throw PasskeyApiException("ENVELOPE_FETCH_FAILED", "Secure journal unlock could not be completed")
+                200 -> {
+                    json.decodeFromString<Envelope>(response.bodyAsText()).ciphertext
+                }
+
+                404 -> {
+                    null
+                }
+
+                else -> {
+                    throw PasskeyApiException(
+                        "ENVELOPE_FETCH_FAILED",
+                        "Secure journal unlock could not be completed",
+                    )
+                }
             }
         }
 
@@ -87,7 +98,11 @@ class DefaultAccountKeyEnvelopeApi(
                     contentType(ContentType.Application.Json)
                     setBody(json.encodeToString(Envelope(ciphertext)))
                 }
-            if (response.status.value != 204) throw PasskeyApiException("ENVELOPE_STORE_FAILED", "Secure journal unlock could not be saved")
+            if (response.status.value !=
+                204
+            ) {
+                throw PasskeyApiException("ENVELOPE_STORE_FAILED", "Secure journal unlock could not be saved")
+            }
         }
 
     private fun path(

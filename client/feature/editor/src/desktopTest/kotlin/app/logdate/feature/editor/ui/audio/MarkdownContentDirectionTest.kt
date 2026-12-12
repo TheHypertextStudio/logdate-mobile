@@ -67,11 +67,15 @@ class MarkdownContentDirectionTest {
             assertEquals(ResolvedTextDirection.Rtl, layout.getBidiRunDirection(source.indexOf(ARABIC)))
             assertEquals(ResolvedTextDirection.Ltr, layout.getParagraphDirection(source.lastIndexOf("Hello")))
             assertEquals(3, layout.lineCount, "Source direction styling must preserve line count")
-            assertTrue(layout.getBoundingBox(0).left < layout.getBoundingBox(2).left, "The heading marker precedes English source")
+            assertTrue(
+                layout.getBoundingBox(0).left < layout.getBoundingBox(2).left,
+                "The heading marker precedes English source",
+            )
         }
 
     @Test
-    fun `expanded completed transcript follows each utterance content direction`() = transcriptDirection(expanded = true)
+    fun `expanded completed transcript follows each utterance content direction`() =
+        transcriptDirection(expanded = true)
 
     @Test
     fun `compact completed transcript preserves English and Arabic runs`() = transcriptDirection(expanded = false)
@@ -94,7 +98,8 @@ class MarkdownContentDirectionTest {
         }
 
     @Test
-    fun `Arabic compact transcript follows its content direction`() = transcriptDirection(expanded = false, arabicOnly = true)
+    fun `Arabic compact transcript follows its content direction`() =
+        transcriptDirection(expanded = false, arabicOnly = true)
 
     private fun transcriptDirection(
         expanded: Boolean,
@@ -132,13 +137,20 @@ class MarkdownContentDirectionTest {
         val english = onNodeWithText(if (expanded) ENGLISH else transcript, useUnmergedTree = true).textLayout()
         val arabic = if (expanded) onNodeWithText(ARABIC, useUnmergedTree = true).textLayout() else english
         val arabicOffset = if (expanded) 0 else transcript.indexOf(ARABIC)
-        assertEquals(if (arabicOnly) ResolvedTextDirection.Rtl else ResolvedTextDirection.Ltr, english.getParagraphDirection(0))
+        assertEquals(
+            if (arabicOnly) ResolvedTextDirection.Rtl else ResolvedTextDirection.Ltr,
+            english.getParagraphDirection(0),
+        )
         assertEquals(ResolvedTextDirection.Rtl, arabic.getBidiRunDirection(arabicOffset))
         if (expanded || arabicOnly) assertEquals(ResolvedTextDirection.Rtl, arabic.getParagraphDirection(arabicOffset))
         if (!arabicOnly) assertTrue(english.getBoundingBox(0).left < english.getBoundingBox(ENGLISH.lastIndex).left)
-        assertTrue(arabic.getBoundingBox(arabicOffset).left > arabic.getBoundingBox(arabicOffset + ARABIC.lastIndex - 1).left)
+        assertTrue(
+            arabic.getBoundingBox(arabicOffset).left > arabic.getBoundingBox(arabicOffset + ARABIC.lastIndex - 1).left,
+        )
         if (expanded || arabicOnly) {
-            assertTrue(arabic.getBoundingBox(arabicOffset).left > arabic.getBoundingBox(arabicOffset + ARABIC.lastIndex).left)
+            assertTrue(
+                arabic.getBoundingBox(arabicOffset).left > arabic.getBoundingBox(arabicOffset + ARABIC.lastIndex).left,
+            )
         }
     }
 }

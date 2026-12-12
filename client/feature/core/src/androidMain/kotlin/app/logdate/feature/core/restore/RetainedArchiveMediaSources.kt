@@ -40,7 +40,9 @@ internal class RetainedArchiveMediaSources(
                 val archive =
                     RestoreArchiveReader.read(
                         zip.entries().toList().map { it.name },
-                        { name -> zip.getEntry(name)?.let { zip.getInputStream(it).use { input -> input.readBytes() } } },
+                        { name ->
+                            zip.getEntry(name)?.let { zip.getInputStream(it).use { input -> input.readBytes() } }
+                        },
                         { name -> zip.getEntry(name)?.let { zip.getInputStream(it).source() } },
                     )
                 sources +=
@@ -89,10 +91,14 @@ internal class RetainedArchiveMediaSources(
                     digest.update(buffer, 0, count)
                 }
             }
-            digest.digest().joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }.equals(expected, ignoreCase = true)
+            digest
+                .digest()
+                .joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
+                .equals(expected, ignoreCase = true)
         }.getOrDefault(false)
 
-    suspend fun importMedia(token: String): String? = imports[token]?.let { (importer, path) -> importer.importMedia(path) }
+    suspend fun importMedia(token: String): String? =
+        imports[token]?.let { (importer, path) -> importer.importMedia(path) }
 
     override fun close() {
         sources.forEach { it.zip.close() }

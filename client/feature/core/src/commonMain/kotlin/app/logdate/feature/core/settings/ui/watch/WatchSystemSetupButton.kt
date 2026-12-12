@@ -59,7 +59,9 @@ internal fun WatchSystemSetupButton(
     var manufacturerHelp by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val text = label ?: stringResource(Res.string.watch_system_setup)
-    ContentSwap(targetState = style, contentAlignment = Alignment.TopCenter, label = "watch_system_setup_button") { shownStyle ->
+    ContentSwap(targetState = style, contentAlignment = Alignment.TopCenter, label = "watch_system_setup_button") {
+        shownStyle,
+        ->
         when (shownStyle) {
             WatchSystemSetupStyle.StepPrimary -> {
                 StepPrimaryButton(text, onClick = { choosing = true }, enabled = launcher != null)
@@ -70,7 +72,9 @@ internal fun WatchSystemSetupButton(
             }
 
             WatchSystemSetupStyle.Plain -> {
-                Button(onClick = { choosing = true }, enabled = launcher != null, shapes = ButtonDefaults.shapes()) { Text(text) }
+                Button(onClick = { choosing = true }, enabled = launcher != null, shapes = ButtonDefaults.shapes()) {
+                    Text(text)
+                }
             }
         }
     }
@@ -110,7 +114,10 @@ internal fun WatchSystemSetupButton(
                         action = {},
                     )
                     Presence(visible = failed) {
-                        Text(stringResource(Res.string.watch_system_setup_failed), color = MaterialTheme.colorScheme.error)
+                        Text(
+                            stringResource(Res.string.watch_system_setup_failed),
+                            color = MaterialTheme.colorScheme.error,
+                        )
                     }
                 }
             },

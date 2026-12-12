@@ -175,7 +175,8 @@ class DefaultCloudMediaDataSource(
             if (failure == null) {
                 lookup.getOrThrow()?.let { receipt ->
                     if (receipt.contentId != contentId.toString() || receipt.uploadIntentId != intent) {
-                        return Result.failure(MediaIntegrityException("Upload receipt does not match this content version"))
+                        return Result
+                            .failure(MediaIntegrityException("Upload receipt does not match this content version"))
                     }
                     try {
                         request.validateReceiptVersion()
@@ -243,7 +244,9 @@ class DefaultCloudMediaDataSource(
     private fun tooLarge(
         contentId: Uuid,
         sizeBytes: Long,
-    ) = MediaTooLargeException("Media for $contentId is $sizeBytes bytes, over the $MAX_MEDIA_UPLOAD_BYTES byte upload limit")
+    ) = MediaTooLargeException(
+        "Media for $contentId is $sizeBytes bytes, over the $MAX_MEDIA_UPLOAD_BYTES byte upload limit",
+    )
 
     /**
      * Describes the upload without reading the file: its wire size follows from the file size.
@@ -265,7 +268,14 @@ class DefaultCloudMediaDataSource(
             } else {
                 mediaPayloadCrypto.streamEncryptor()
             }
-        val fingerprint = if (uploadIntents != null) encryptor.receiptContext?.let { mediaReceiptFingerprint(media, it) } else null
+        val fingerprint =
+            if (uploadIntents !=
+                null
+            ) {
+                encryptor.receiptContext?.let { mediaReceiptFingerprint(media, it) }
+            } else {
+                null
+            }
         return MediaUpload(
             contentId = contentId.toString(),
             fileName = media.fileName,
@@ -278,12 +288,19 @@ class DefaultCloudMediaDataSource(
             validateReceipt =
                 fingerprint?.let { expected ->
                     {
-                        if (mediaReceiptFingerprint(media, checkNotNull(encryptor.receiptContext)).value != expected.value) {
+                        if (mediaReceiptFingerprint(media, checkNotNull(encryptor.receiptContext)).value !=
+                            expected.value
+                        ) {
                             throw MediaReadException("Media changed while its upload receipt was being checked")
                         }
                     }
                 },
-        ) { encryptor.encrypt(fingerprint?.let { ReceiptVerifiedSource(media, it.contentDigest) } ?: SizeCheckedSource(media)) }
+        ) {
+            encryptor
+                .encrypt(
+                    fingerprint?.let { ReceiptVerifiedSource(media, it.contentDigest) } ?: SizeCheckedSource(media),
+                )
+        }
     }
 
     override suspend fun downloadMedia(

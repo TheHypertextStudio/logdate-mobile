@@ -67,7 +67,9 @@ internal fun Route.identityAdoptionRecoveryRoutes(
     metrics: AuthMetricsRegistry,
 ) {
     val context = IdentityAdoptionStatusRouteContext(accounts, tokens, repository, metrics, enabled = false)
-    documentedGet("/account/identity-adoption/current", IdentityAdoptionRecoveryDocs.current) { context.status(call, current = true) }
+    documentedGet("/account/identity-adoption/current", IdentityAdoptionRecoveryDocs.current) {
+        context.status(call, current = true)
+    }
 }
 
 private class IdentityAdoptionStatusRouteContext(
@@ -85,7 +87,13 @@ private class IdentityAdoptionStatusRouteContext(
     ) {
         call.response.header(HttpHeaders.CacheControl, "no-store")
         if ((!enabled && !current) || repository == null) {
-            return call.respondApiError(HttpStatusCode.NotFound, "FEATURE_DISABLED", "Identity changes are unavailable.", metrics)
+            return call
+                .respondApiError(
+                    HttpStatusCode.NotFound,
+                    "FEATURE_DISABLED",
+                    "Identity changes are unavailable.",
+                    metrics,
+                )
         }
         try {
             val account = account(call) ?: return
@@ -128,12 +136,24 @@ private class IdentityAdoptionStatusRouteContext(
     private suspend fun account(call: ApplicationCall): Account? {
         val account = resolveAuthenticatedAccount(call, accounts, tokens, metrics) ?: return null
         if (account.moderation != null) {
-            call.respondApiError(HttpStatusCode.Forbidden, "ACCOUNT_UNAVAILABLE", "This account is unavailable.", metrics)
+            call
+                .respondApiError(
+                    HttpStatusCode.Forbidden,
+                    "ACCOUNT_UNAVAILABLE",
+                    "This account is unavailable.",
+                    metrics,
+                )
             return null
         }
         if (!limiter.allow("identity-adoption:status:${account.id}", SIGNIN_RATE_LIMIT)) {
             call.response.header(HttpHeaders.RetryAfter, SIGNIN_RATE_LIMIT.windowSeconds.toString())
-            call.respondApiError(HttpStatusCode.TooManyRequests, "RATE_LIMIT_EXCEEDED", "Too many identity requests.", metrics)
+            call
+                .respondApiError(
+                    HttpStatusCode.TooManyRequests,
+                    "RATE_LIMIT_EXCEEDED",
+                    "Too many identity requests.",
+                    metrics,
+                )
             return null
         }
         return account
@@ -175,5 +195,8 @@ internal fun IdentityAdoptionStatus.response(): IdentityAdoptionStatusResponse {
                 it.authorizedAt.toString(),
             )
         }
-    return IdentityAdoptionStatusResponse(true, IdentityAdoptionStatusData(operationView, receiptView, authorizationView))
+    return IdentityAdoptionStatusResponse(
+        true,
+        IdentityAdoptionStatusData(operationView, receiptView, authorizationView),
+    )
 }

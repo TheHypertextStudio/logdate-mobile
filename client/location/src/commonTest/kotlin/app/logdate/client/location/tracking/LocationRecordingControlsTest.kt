@@ -37,9 +37,15 @@ class LocationRecordingControlsTest {
                 }
             LocationRecordingControls(repository).pause()
             assertEquals(original.copy(backgroundTrackingEnabled = false), repository.getSettings())
-            assertEquals(false, computeLocationTrackingExecutionDecision(repository.getSettings()).shouldStartActivityAwareTracking)
+            assertEquals(
+                false,
+                computeLocationTrackingExecutionDecision(repository.getSettings()).shouldStartActivityAwareTracking,
+            )
             LocationRecordingControls(repository).resume()
             assertEquals(original, repository.getSettings())
-            assertEquals(true, computeLocationTrackingExecutionDecision(repository.getSettings()).shouldStartActivityAwareTracking)
+            assertEquals(
+                true,
+                computeLocationTrackingExecutionDecision(repository.getSettings()).shouldStartActivityAwareTracking,
+            )
         }
 }

@@ -61,7 +61,8 @@ class SherpaOnnxVadProvider(
             Napier.d("Silero VAD loaded")
         }
 
-    private fun requireVad(): Vad = vad ?: throw IllegalStateException("VAD not initialized; call ensureInitialized() first")
+    private fun requireVad(): Vad =
+        vad ?: throw IllegalStateException("VAD not initialized; call ensureInitialized() first")
 
     /**
      * Feeds raw PCM samples to the VAD. Samples must be normalized to [-1, 1].

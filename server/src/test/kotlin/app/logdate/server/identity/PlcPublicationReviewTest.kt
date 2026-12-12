@@ -30,23 +30,33 @@ class PlcPublicationReviewTest {
     fun `accepts a legacy chain with a dedicated final rotation key and only resumes an exact prefix`() {
         val review = prepare(listOf(transition, genesis))
 
-        assertEquals(listOf(PlcEncoding.operationCid(genesis), PlcEncoding.operationCid(transition)), review.operationCids)
+        assertEquals(
+            listOf(PlcEncoding.operationCid(genesis), PlcEncoding.operationCid(transition)),
+            review.operationCids,
+        )
         assertEquals(PlcPublicationProgress.Next(genesis), review.reconcile(emptyList()))
         assertEquals(PlcPublicationProgress.Next(transition), review.reconcile(listOf(index(genesis))))
         assertEquals(PlcPublicationProgress.Confirmed, review.reconcile(listOf(index(genesis), index(transition))))
         assertEquals(PlcPublicationProgress.Conflict, review.reconcile(listOf(index(genesis).copy(nullified = true))))
         assertEquals(PlcPublicationProgress.Conflict, review.reconcile(listOf(index(transition))))
-        assertEquals(PlcPublicationProgress.Conflict, review.reconcile(listOf(index(genesis), index(update(listOf(rotationKey))))))
+        assertEquals(
+            PlcPublicationProgress.Conflict,
+            review.reconcile(listOf(index(genesis), index(update(listOf(rotationKey))))),
+        )
     }
 
     @Test
     fun `discloses recovery changes from the exact chain and no private key material`() {
-        assertEquals(PlcPublicationHistory(1, signingChanges = 0, recoveryChanges = 1), prepare(listOf(transition, genesis)).history)
+        assertEquals(
+            PlcPublicationHistory(1, signingChanges = 0, recoveryChanges = 1),
+            prepare(listOf(transition, genesis)).history,
+        )
     }
 
     @Test
     fun `reports no earlier changes for an account created with its final keys`() {
-        val first = sign(PlcOperations.atprotoGenesis(HANDLE, PDS, signingKey, listOf(recoveryKey, rotationKey)), recovery)
+        val first =
+            sign(PlcOperations.atprotoGenesis(HANDLE, PDS, signingKey, listOf(recoveryKey, rotationKey)), recovery)
         val review =
             PlcPublicationReview.prepare(
                 PlcEncoding.deriveDid(first),
@@ -65,7 +75,9 @@ class PlcPublicationReviewTest {
         assertFailsWith<IllegalArgumentException> { prepare(listOf(genesis)) }
         assertFailsWith<IllegalArgumentException> { prepare(listOf(genesis, update(listOf(rotationKey, recoveryKey)))) }
         assertFailsWith<IllegalArgumentException> { prepare(listOf(genesis, update(listOf(recoveryKey, signingKey)))) }
-        assertFailsWith<IllegalArgumentException> { prepare(listOf(genesis, update(listOf(recoveryKey, rotationKey), recovery))) }
+        assertFailsWith<IllegalArgumentException> {
+            prepare(listOf(genesis, update(listOf(recoveryKey, rotationKey), recovery)))
+        }
         assertFailsWith<IllegalArgumentException> {
             prepare(listOf(genesis, update(listOf(recoveryKey, rotationKey), handle = "other.logdate.app")))
         }
@@ -97,12 +109,14 @@ class PlcPublicationReviewTest {
         keys: List<String>,
         key: KeyPair = signer,
         handle: String = HANDLE,
-    ): PlcOperation = sign(PlcOperations.atprotoUpdate(PlcEncoding.operationCid(genesis), handle, PDS, signingKey, keys), key)
+    ): PlcOperation =
+        sign(PlcOperations.atprotoUpdate(PlcEncoding.operationCid(genesis), handle, PDS, signingKey, keys), key)
 
     private fun index(operation: PlcOperation) =
         PlcIndexedOperation(did, operation, PlcEncoding.operationCid(operation), false, "2026-11-05T00:00:00Z")
 
-    private fun didKey(pair: KeyPair): String = "did:key:" + EcKeySupport.encodePublicKeyMultibase(pair.public as ECPublicKey, EcCurve.P256)
+    private fun didKey(pair: KeyPair): String =
+        "did:key:" + EcKeySupport.encodePublicKeyMultibase(pair.public as ECPublicKey, EcCurve.P256)
 
     private fun sign(
         operation: PlcUnsignedOperation,

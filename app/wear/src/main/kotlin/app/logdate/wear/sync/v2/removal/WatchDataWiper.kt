@@ -63,7 +63,9 @@ class WatchDataWiper(
                 lock.erase {
                     val state = lock.state()
                     if (state?.startsWith("prepared:") == true || state?.startsWith("wiping:") == true) {
-                        check(database.syncMetadataDao().getAllPending().isEmpty()) { "Watch captures are still waiting for sync" }
+                        check(database.syncMetadataDao().getAllPending().isEmpty()) {
+                            "Watch captures are still waiting for sync"
+                        }
                     }
                     lock.mark()
                     check(lock.removed()) { "The watch removal marker was not retained" }
@@ -75,10 +77,16 @@ class WatchDataWiper(
                         ExistingWorkPolicy.KEEP,
                         OneTimeWorkRequestBuilder<WatchRemovalWorker>().build(),
                     )
-                    val unfinished = WorkQuery.fromStates(listOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED))
-                    work.getWorkInfos(unfinished).get().filter { WatchRemovalWorker::class.java.name !in it.tags }.forEach {
-                        work.cancelWorkById(it.id).result.get()
-                    }
+                    val unfinished =
+                        WorkQuery
+                            .fromStates(listOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED))
+                    work
+                        .getWorkInfos(unfinished)
+                        .get()
+                        .filter { WatchRemovalWorker::class.java.name !in it.tags }
+                        .forEach {
+                            work.cancelWorkById(it.id).result.get()
+                        }
                     recorder.discard()
                     withContext(Dispatchers.Main.immediate) { player.stop() }
                     sessions.clearSession()

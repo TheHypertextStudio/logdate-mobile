@@ -90,7 +90,10 @@ class SyncMediaResponsivenessTest {
                                 mediaStorage = storage,
                                 metrics = SyncMetricsRegistry(),
                                 collectionsRepository = repository.asLogDateCollectionsRepository(),
-                                mediaBlobRepository = repository.asLogDateMediaRepository().asLogDateMediaBlobRepository(),
+                                mediaBlobRepository =
+                                    repository
+                                        .asLogDateMediaRepository()
+                                        .asLogDateMediaBlobRepository(),
                                 backupRepository = repository.asLogDateBackupRepository(),
                             )
                         }

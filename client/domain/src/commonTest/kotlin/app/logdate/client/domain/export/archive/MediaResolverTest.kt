@@ -48,7 +48,8 @@ class MediaResolverTest {
                     listOf(request("content://media/external/images/media/1000025292")),
                 )
 
-            val included = assertIs<ResolvedMedia.Included>(resolution["content://media/external/images/media/1000025292"])
+            val included =
+                assertIs<ResolvedMedia.Included>(resolution["content://media/external/images/media/1000025292"])
             assertEquals("media/photos/2026/2026-09-17_21-30-05.jpg", included.path.value)
             assertEquals("image/jpeg", included.type.mimeType)
         }
@@ -56,9 +57,13 @@ class MediaResolverTest {
     @Test
     fun `a file that cannot be found is omitted as unreadable`() =
         runTest {
-            val resolution = resolver(FakeOpener(emptyMap())).resolve(listOf(request("/data/user/0/app/files/gone.jpg")))
+            val resolution =
+                resolver(FakeOpener(emptyMap())).resolve(listOf(request("/data/user/0/app/files/gone.jpg")))
 
-            assertEquals(ResolvedMedia.Omitted(ArchiveOmissionReason.UNREADABLE), resolution["/data/user/0/app/files/gone.jpg"])
+            assertEquals(
+                ResolvedMedia.Omitted(ArchiveOmissionReason.UNREADABLE),
+                resolution["/data/user/0/app/files/gone.jpg"],
+            )
             assertTrue(resolution.files.isEmpty())
         }
 
@@ -109,7 +114,8 @@ class MediaResolverTest {
     @Test
     fun `an mpeg-4 container containing an audio note is filed as m4a`() =
         runTest {
-            val resolution = resolver(FakeOpener(mapOf("voice" to isomAudio))).resolve(listOf(request("voice", MediaKind.AUDIO)))
+            val resolution =
+                resolver(FakeOpener(mapOf("voice" to isomAudio))).resolve(listOf(request("voice", MediaKind.AUDIO)))
 
             val included = assertIs<ResolvedMedia.Included>(resolution["voice"])
             assertEquals("media/audio/2026/2026-09-17_21-30-05.m4a", included.path.value)
@@ -120,7 +126,8 @@ class MediaResolverTest {
         runTest {
             val mp4 = byteArrayOf(0, 0, 0, 0x18) + "ftypmp42".encodeToByteArray() + ByteArray(30)
 
-            val resolution = resolver(FakeOpener(mapOf("capture" to mp4))).resolve(listOf(request("capture", MediaKind.PHOTO)))
+            val resolution =
+                resolver(FakeOpener(mapOf("capture" to mp4))).resolve(listOf(request("capture", MediaKind.PHOTO)))
 
             val included = assertIs<ResolvedMedia.Included>(resolution["capture"])
             assertEquals("media/videos/2026/2026-09-17_21-30-05.mp4", included.path.value)

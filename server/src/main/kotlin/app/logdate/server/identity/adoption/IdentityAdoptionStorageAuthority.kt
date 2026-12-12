@@ -20,7 +20,8 @@ internal class IdentityAdoptionStorageAuthority private constructor(
         retiresLegacyJournal &&
             when (kind) {
                 IdentityAdoptionSourceKind.SYNC_CONTENT -> {
-                    (item.fields["type"] as? JsonPrimitive)?.content in setOf("TEXT", "IMAGE", "VIDEO", "AUDIO", "HANDWRITING")
+                    (item.fields["type"] as? JsonPrimitive)?.content in
+                        setOf("TEXT", "IMAGE", "VIDEO", "AUDIO", "HANDWRITING")
                 }
 
                 IdentityAdoptionSourceKind.SYNC_JOURNAL,
@@ -30,7 +31,9 @@ internal class IdentityAdoptionStorageAuthority private constructor(
                 }
 
                 IdentityAdoptionSourceKind.COLLECTION_RECORD -> {
-                    LogDateCollectionKind.entries.any { it.storageName == (item.fields["collection"] as? JsonPrimitive)?.content }
+                    LogDateCollectionKind.entries.any {
+                        it.storageName == (item.fields["collection"] as? JsonPrimitive)?.content
+                    }
                 }
 
                 else -> {
@@ -38,7 +41,9 @@ internal class IdentityAdoptionStorageAuthority private constructor(
                 }
             }
 
-    fun activeRepositoryRecords(inventory: IdentityAdoptionRepositoryInventory): List<IdentityAdoptionRepositoryRecord> =
+    fun activeRepositoryRecords(
+        inventory: IdentityAdoptionRepositoryInventory,
+    ): List<IdentityAdoptionRepositoryRecord> =
         inventory.records.filter { !retiresLegacyJournal || it.collection !in legacyCollections }
 
     fun retainsRepositoryBlock(
@@ -50,17 +55,22 @@ internal class IdentityAdoptionStorageAuthority private constructor(
             inventory.records.none { it.cid == cid && it.collection !in legacyCollections }
 
     companion object {
-        private val legacyCollections = LogDateCollectionKind.entries.map { it.nsid.toString() }.toSet() + ENTRY_LEXICON_NSID.toString()
+        private val legacyCollections =
+            LogDateCollectionKind.entries.map { it.nsid.toString() }.toSet() + ENTRY_LEXICON_NSID.toString()
 
         fun read(
             item: IdentityAdoptionSourceItem,
             binding: IdentityAdoptionBinding,
         ): IdentityAdoptionStorageAuthority {
             requireAuthority(item.binary == null && item.key == listOf(binding.accountId.toString()))
-            requireAuthority(item.text("account_id") == binding.accountId.toString() && item.text("repo_did") == binding.sourceDid)
+            requireAuthority(
+                item.text("account_id") == binding.accountId.toString() && item.text("repo_did") == binding.sourceDid,
+            )
             requireAuthority(item.number("identity_epoch") == binding.sourceEpoch && binding.sourceEpoch >= 0)
             val mode = item.text("storage_mode")
-            requireAuthority(mode == AccountStorageMode.LEGACY.wireValue || mode == AccountStorageMode.PERSONAL_SPACE_V1.wireValue)
+            requireAuthority(
+                mode == AccountStorageMode.LEGACY.wireValue || mode == AccountStorageMode.PERSONAL_SPACE_V1.wireValue,
+            )
             val fields =
                 listOf(
                     "migration_id",

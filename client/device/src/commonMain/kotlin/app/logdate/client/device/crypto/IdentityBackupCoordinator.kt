@@ -12,7 +12,8 @@ internal class IdentityBackupCoordinator(
     private val crypto: CryptoManager,
     private val backup: IdentityKeyBackupStore,
 ) {
-    fun binding(key: ByteArray): String = Base64.encode(crypto.hmacSha256(key, "native-media-key-backup-v1".encodeToByteArray()))
+    fun binding(key: ByteArray): String =
+        Base64.encode(crypto.hmacSha256(key, "native-media-key-backup-v1".encodeToByteArray()))
 
     suspend fun validateRoot(
         key: ByteArray,
@@ -43,7 +44,9 @@ internal class IdentityBackupCoordinator(
         check(media == null || media.size == 32) { "Invalid primary media key" }
         check(paired == null || paired.size == 32) { "Invalid paired media key" }
         check(retained == null || retained.size == 32) { "Invalid retained media key" }
-        check(paired == null || retained == null || paired.contentEquals(retained)) { "Conflicting portable media recovery keys" }
+        check(paired == null || retained == null || paired.contentEquals(retained)) {
+            "Conflicting portable media recovery keys"
+        }
         val selected = paired ?: retained
         check(
             media == null || selected == null || media.contentEquals(selected),
@@ -57,7 +60,10 @@ internal class IdentityBackupCoordinator(
     ) {
         check(key.size == 32 && media.size == 32) { "Invalid outgoing encryption keys" }
         val account = backup.readAccountIdentity()
-        check(account == null || !account.key.contentEquals(key) || account.mediaKey == null || account.mediaKey.contentEquals(media)) {
+        check(
+            account == null || !account.key.contentEquals(key) || account.mediaKey == null ||
+                account.mediaKey.contentEquals(media),
+        ) {
             "Conflicting paired media recovery key"
         }
         val retained = backup.readMediaIdentity(binding(key))

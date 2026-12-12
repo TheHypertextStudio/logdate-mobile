@@ -84,7 +84,11 @@ fun RenameDeviceDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = operation !is DeviceOperationState.Running, shapes = ButtonDefaults.shapes()) {
+            TextButton(
+                onClick = onDismiss,
+                enabled = operation !is DeviceOperationState.Running,
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 Text(stringResource(UiRes.string.common_cancel))
             }
         },
@@ -114,12 +118,20 @@ fun RemoveDeviceDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onConfirm, enabled = operation !is DeviceOperationState.Running, shapes = ButtonDefaults.shapes()) {
+            Button(
+                onClick = onConfirm,
+                enabled = operation !is DeviceOperationState.Running,
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 DeviceOperationButtonLabel(operation) { Text(stringResource(UiRes.string.common_remove)) }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = operation !is DeviceOperationState.Running, shapes = ButtonDefaults.shapes()) {
+            TextButton(
+                onClick = onDismiss,
+                enabled = operation !is DeviceOperationState.Running,
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 Text(stringResource(UiRes.string.common_cancel))
             }
         },
@@ -142,12 +154,20 @@ fun ResetDeviceIdDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onConfirm, enabled = operation !is DeviceOperationState.Running, shapes = ButtonDefaults.shapes()) {
+            Button(
+                onClick = onConfirm,
+                enabled = operation !is DeviceOperationState.Running,
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 DeviceOperationButtonLabel(operation) { Text(stringResource(Res.string.reset)) }
             }
         },
         dismissButton = {
-            OutlinedButton(onClick = onDismiss, enabled = operation !is DeviceOperationState.Running, shapes = ButtonDefaults.shapes()) {
+            OutlinedButton(
+                onClick = onDismiss,
+                enabled = operation !is DeviceOperationState.Running,
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 Text(stringResource(UiRes.string.common_cancel))
             }
         },
@@ -180,7 +200,10 @@ private fun DeviceOperationButtonLabel(
     operation: DeviceOperationState?,
     label: @Composable () -> Unit,
 ) {
-    Row(horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Presence(visible = operation is DeviceOperationState.Running, axis = PresenceAxis.Horizontal) {
             LoadingIndicator(modifier = Modifier.size(18.dp))
         }

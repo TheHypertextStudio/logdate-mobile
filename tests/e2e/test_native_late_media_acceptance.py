@@ -11,10 +11,17 @@ RESULTS = runpy.run_path(str(ROOT / "tests/e2e/native-instrumentation-results.py
 class NativeLateMediaAcceptanceTest(unittest.TestCase):
     def test_managed_route_keeps_both_phases_in_one_owned_generation(self):
         command = MANAGED["scenario_command"](
-            "late-media", "emulator-5554", "emulator-5556",
-            Path("/private/app.apk"), Path("/private/test.apk"), Path("/private/output"), [],
+            "late-media",
+            "emulator-5554",
+            "emulator-5556",
+            Path("/private/app.apk"),
+            Path("/private/test.apk"),
+            Path("/private/output"),
+            [],
         )
-        self.assertEqual(str(ROOT / "tests/e2e/native-late-media-acceptance.py"), command[1])
+        self.assertEqual(
+            str(ROOT / "tests/e2e/native-late-media-acceptance.py"), command[1]
+        )
         self.assertEqual(2, len(MEDIA["PHASES"]))
         self.assertEqual("--destination", command[4])
         self.assertEqual("emulator-5556", command[5])

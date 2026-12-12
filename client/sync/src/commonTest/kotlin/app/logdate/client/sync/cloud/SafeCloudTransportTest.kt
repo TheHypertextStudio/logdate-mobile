@@ -25,7 +25,10 @@ class SafeCloudTransportTest {
             val client = HttpClient(MockEngine { respond("", HttpStatusCode.OK) })
             try {
                 val transport = SafeCloudTransport(client, record = { events += it })
-                transport.get("https://private-host-marker/api/v1/media/private-record-marker/binary?token=private-token-marker")
+                transport
+                    .get(
+                        "https://private-host-marker/api/v1/media/private-record-marker/binary?token=private-token-marker",
+                    )
                 transport.post("https://private-host-marker/api/v1/backups")
                 transport.streamGet("https://private-host-marker/api/v1/backups/private-record-marker/binary", {}) { }
                 assertEquals(
@@ -45,7 +48,9 @@ class SafeCloudTransportTest {
                     events.filter { it.outcome == DiagnosticOutcome.STARTED }.map { it.phase },
                 )
                 assertFalse(
-                    DiagnosticReportCodec.encode(SyncDiagnosticReport(Uuid.random().toString(), events = events)).contains("private-"),
+                    DiagnosticReportCodec
+                        .encode(SyncDiagnosticReport(Uuid.random().toString(), events = events))
+                        .contains("private-"),
                 )
             } finally {
                 client.close()
@@ -104,16 +109,20 @@ class SafeCloudTransportTest {
                 )
             try {
                 val transport = SafeCloudTransport(client, { events += it })
-                repeat(2) { transport.get("https://private-host-marker.test/private-path-marker?token=private-token-marker") }
+                repeat(2) {
+                    transport.get("https://private-host-marker.test/private-path-marker?token=private-token-marker")
+                }
                 assertTrue(ids.all { it != null && DiagnosticReportCodec.isCorrelationId(it) })
                 assertEquals(2, ids.toSet().size)
                 assertEquals(4, events.size)
                 assertEquals(ids, events.filter { it.outcome == DiagnosticOutcome.STARTED }.map { it.requestId })
                 assertEquals(ids, events.filter { it.outcome == DiagnosticOutcome.FAILED }.map { it.requestId })
-                val report = DiagnosticReportCodec.encode(SyncDiagnosticReport(Uuid.random().toString(), events = events))
-                listOf("private-host-marker", "private-path-marker", "private-token-marker", "private-body-marker").forEach {
-                    assertFalse(report.contains(it))
-                }
+                val report =
+                    DiagnosticReportCodec.encode(SyncDiagnosticReport(Uuid.random().toString(), events = events))
+                listOf("private-host-marker", "private-path-marker", "private-token-marker", "private-body-marker")
+                    .forEach {
+                        assertFalse(report.contains(it))
+                    }
             } finally {
                 client.close()
             }
@@ -125,7 +134,9 @@ class SafeCloudTransportTest {
             val events = mutableListOf<SyncDiagnosticEvent>()
             val client = HttpClient(MockEngine { throw CancellationException("private-cause-marker") })
             try {
-                assertFailsWith<CancellationException> { SafeCloudTransport(client, { events += it }).get("https://fixture.test") }
+                assertFailsWith<CancellationException> {
+                    SafeCloudTransport(client, { events += it }).get("https://fixture.test")
+                }
                 assertEquals(DiagnosticOutcome.INTERRUPTED, events.last().outcome)
                 assertFalse(
                     DiagnosticReportCodec
@@ -159,7 +170,10 @@ class SafeCloudTransportTest {
                     ).get("https://fixture.test")
                 assertEquals(HttpStatusCode.OK, response.status)
                 assertEquals(1, requests)
-                assertEquals(listOf(DiagnosticOutcome.STARTED, DiagnosticOutcome.SUCCEEDED), scopedEvents.map { it.outcome })
+                assertEquals(
+                    listOf(DiagnosticOutcome.STARTED, DiagnosticOutcome.SUCCEEDED),
+                    scopedEvents.map { it.outcome },
+                )
             } finally {
                 client.close()
             }
@@ -170,7 +184,8 @@ class SafeCloudTransportTest {
         runTest {
             val client = HttpClient(MockEngine { respond("", HttpStatusCode.OK) })
             try {
-                val response = SafeCloudTransport(client, record = { error("private-sink-marker") }).get("https://fixture.test")
+                val response =
+                    SafeCloudTransport(client, record = { error("private-sink-marker") }).get("https://fixture.test")
                 assertEquals(HttpStatusCode.OK, response.status)
             } finally {
                 client.close()

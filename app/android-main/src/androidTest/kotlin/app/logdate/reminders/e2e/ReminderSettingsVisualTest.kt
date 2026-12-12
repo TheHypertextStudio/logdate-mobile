@@ -68,7 +68,10 @@ class ReminderSettingsVisualTest {
         val device = UiDevice.getInstance(instrumentation)
 
         fun capture(name: String) {
-            assertFalse(device.hasObject(By.textContains("isn't responding")), "A system error dialog invalidates visual acceptance")
+            assertFalse(
+                device.hasObject(By.textContains("isn't responding")),
+                "A system error dialog invalidates visual acceptance",
+            )
             assertTrue(device.takeScreenshot(File(output, name)))
         }
         listOf("light", "dark", "large-text", "rtl").forEachIndexed { index, label ->

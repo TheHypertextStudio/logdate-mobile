@@ -34,7 +34,11 @@ class LocationHistoryMutationsTest {
     fun deletingVisitPersistsSuppressionAndPayloadRemovalInOneBatch() =
         runTest {
             val fixture = HistoryServiceTestFixture()
-            fixture.save("observation:sample", HistoryPayload.Observation(historyTestObservation("sample", start + 1.hours)))
+            fixture
+                .save(
+                    "observation:sample",
+                    HistoryPayload.Observation(historyTestObservation("sample", start + 1.hours)),
+                )
             val priorSingleWrites = fixture.singleWrites
             fixture.service.deleteVisit(fixture.snapshot().items.single())
             assertEquals(1, fixture.batchWrites)
@@ -48,7 +52,11 @@ class LocationHistoryMutationsTest {
         runTest {
             val memory = historyTestNote(start + 1.hours)
             val fixture = HistoryServiceTestFixture(notes = listOf(memory))
-            fixture.save("observation:sample", HistoryPayload.Observation(historyTestObservation("sample", start + 1.hours, tablet)))
+            fixture
+                .save(
+                    "observation:sample",
+                    HistoryPayload.Observation(historyTestObservation("sample", start + 1.hours, tablet)),
+                )
             fixture.service.deleteVisit(fixture.snapshot().items.single())
             val record = fixture.records().first { it.id == "observation:sample" }
             assertTrue(record.deleted)
@@ -72,7 +80,8 @@ class LocationHistoryMutationsTest {
                     confidence = 1f,
                     isGenuine = true,
                 )
-            val fixture = HistoryServiceTestFixture(raw = listOf(point, point.copy(sampleId = "unrelated", userId = "other")))
+            val fixture =
+                HistoryServiceTestFixture(raw = listOf(point, point.copy(sampleId = "unrelated", userId = "other")))
             fixture.service.deleteVisit(fixture.snapshot().items.single())
             val tombstone = fixture.records().first { it.id == "observation:legacy" }
             assertTrue(tombstone.deleted)
@@ -101,7 +110,10 @@ class LocationHistoryMutationsTest {
             val fixture = HistoryServiceTestFixture()
             fixture.service.savePlace(historyTestPlace("place"))
             fixture.service.savePlace(historyTestPlace("place").copy(name = "My cafe", userConfirmed = true))
-            val records = fixture.records().mapNotNull { it.payload }.map { Json.decodeFromString(HistoryPayload.serializer(), it) }
+            val records =
+                fixture.records().mapNotNull { it.payload }.map {
+                    Json.decodeFromString(HistoryPayload.serializer(), it)
+                }
             assertEquals(
                 "place",
                 records
@@ -142,15 +154,29 @@ class LocationHistoryMutationsTest {
         runTest {
             val fixture = HistoryServiceTestFixture()
             fixture.service.addVisit(start + 1.hours, start + 2.hours, historyTestPlace("place"))
-            fixture.save("label-one", HistoryPayload.Correction(HistoryCorrection("label-one", "place:place", HistoryField.LABEL, "One")))
-            fixture.save("label-two", HistoryPayload.Correction(HistoryCorrection("label-two", "place:place", HistoryField.LABEL, "Two")))
+            fixture
+                .save(
+                    "label-one",
+                    HistoryPayload.Correction(HistoryCorrection("label-one", "place:place", HistoryField.LABEL, "One")),
+                )
+            fixture
+                .save(
+                    "label-two",
+                    HistoryPayload.Correction(HistoryCorrection("label-two", "place:place", HistoryField.LABEL, "Two")),
+                )
             fixture.save(
                 "unrelated-label-one",
-                HistoryPayload.Correction(HistoryCorrection("unrelated-label-one", "place:other", HistoryField.LABEL, "Other one")),
+                HistoryPayload
+                    .Correction(
+                        HistoryCorrection("unrelated-label-one", "place:other", HistoryField.LABEL, "Other one"),
+                    ),
             )
             fixture.save(
                 "unrelated-label-two",
-                HistoryPayload.Correction(HistoryCorrection("unrelated-label-two", "place:other", HistoryField.LABEL, "Other two")),
+                HistoryPayload
+                    .Correction(
+                        HistoryCorrection("unrelated-label-two", "place:other", HistoryField.LABEL, "Other two"),
+                    ),
             )
             assertEquals(
                 setOf("label-one", "label-two"),
@@ -180,7 +206,8 @@ class LocationHistoryMutationsTest {
             val fixture = HistoryServiceTestFixture()
             fixture.service.savePlace(historyTestPlace("place").copy(userConfirmed = false))
             fixture.service.savePlace(historyTestPlace("place").copy(name = "My place", userConfirmed = true))
-            fixture.service.savePlace(historyTestPlace("place").copy(name = "Provider suggestion", userConfirmed = false))
+            fixture.service
+                .savePlace(historyTestPlace("place").copy(name = "Provider suggestion", userConfirmed = false))
             assertEquals(
                 "My place",
                 fixture
@@ -209,7 +236,8 @@ class LocationHistoryMutationsTest {
             assertTrue("private-evidence" !in record.id && secretNoteId.toString() !in record.id)
             assertEquals(
                 VisitMemoryLink(secretNoteId.toString(), "private-evidence"),
-                (Json.decodeFromString(HistoryPayload.serializer(), record.payload!!) as HistoryPayload.MemoryLink).value,
+                (Json.decodeFromString(HistoryPayload.serializer(), record.payload!!) as HistoryPayload.MemoryLink)
+                    .value,
             )
         }
 
@@ -217,7 +245,10 @@ class LocationHistoryMutationsTest {
     fun mergePreservesManualVisitsAndSuppressesTheOldSavedPlace() =
         runTest {
             val oldId = "00000000-0000-0000-0000-000000000003"
-            val fixture = HistoryServiceTestFixture(savedPlaces = listOf(Place.UserDefined(Uuid.parse(oldId), "Old name", 36.0, -115.0)))
+            val fixture =
+                HistoryServiceTestFixture(
+                    savedPlaces = listOf(Place.UserDefined(Uuid.parse(oldId), "Old name", 36.0, -115.0)),
+                )
             fixture.service.addVisit(start + 1.hours, start + 2.hours, historyTestPlace(oldId))
             val before = fixture.snapshot().items.single() as PlaceVisit
             fixture.service.mergePlaces(oldId, historyTestPlace("merged"))
@@ -231,7 +262,10 @@ class LocationHistoryMutationsTest {
     fun mergeAlsoSuppressesASavedPlaceWithoutAHistoryPlaceRecord() =
         runTest {
             val oldId = "00000000-0000-0000-0000-000000000003"
-            val fixture = HistoryServiceTestFixture(savedPlaces = listOf(Place.UserDefined(Uuid.parse(oldId), "Old name", 36.0, -115.0)))
+            val fixture =
+                HistoryServiceTestFixture(
+                    savedPlaces = listOf(Place.UserDefined(Uuid.parse(oldId), "Old name", 36.0, -115.0)),
+                )
             fixture.service.mergePlaces(oldId, historyTestPlace("merged"))
             assertTrue(fixture.snapshot().places.none { it.id == oldId })
         }
@@ -267,8 +301,13 @@ class LocationHistoryMutationsTest {
             val fixture = HistoryServiceTestFixture()
             fixture.save("one", HistoryPayload.Correction(HistoryCorrection("one", "place:a", HistoryField.PLACE, "b")))
             fixture.save("two", HistoryPayload.Correction(HistoryCorrection("two", "place:b", HistoryField.PLACE, "a")))
-            fixture.save("three", HistoryPayload.Correction(HistoryCorrection("three", "place:x", HistoryField.PLACE, "y")))
-            fixture.save("four", HistoryPayload.Correction(HistoryCorrection("four", "place:x", HistoryField.PLACE, "z")))
+            fixture
+                .save(
+                    "three",
+                    HistoryPayload.Correction(HistoryCorrection("three", "place:x", HistoryField.PLACE, "y")),
+                )
+            fixture
+                .save("four", HistoryPayload.Correction(HistoryCorrection("four", "place:x", HistoryField.PLACE, "z")))
             assertTrue(fixture.snapshot().placeAliases.isEmpty())
         }
 

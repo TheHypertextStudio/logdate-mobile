@@ -59,7 +59,9 @@ class PendingAudioDraftTest {
             var fallbackAvailable = false
             val recoverer =
                 DefaultPendingAudioRecoverer(
-                    AudioDurationResolver { path -> if (fallbackAvailable && path == "/audio/committed.m4a") 2500L else null },
+                    AudioDurationResolver { path ->
+                        if (fallbackAvailable && path == "/audio/committed.m4a") 2500L else null
+                    },
                 )
             val loaded = manager.loadDraft(id).getOrThrow().blocks
             val restored = loaded.last() as AudioBlockUiState
@@ -67,7 +69,10 @@ class PendingAudioDraftTest {
             assertIs<AudioCaptureState.Failed>(failed)
 
             manager.autoSave(
-                EditorState(blocks = listOf(loaded.first(), restored.copy(captureState = failed)), draftState = DraftState.Active(id)),
+                EditorState(
+                    blocks = listOf(loaded.first(), restored.copy(captureState = failed)),
+                    draftState = DraftState.Active(id),
+                ),
             )
 
             val pendingAfter =

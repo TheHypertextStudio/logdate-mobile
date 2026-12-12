@@ -71,7 +71,14 @@ class SurfaceUpdater(
         synchronized(lock) {
             if (!active || pending?.isActive == true) return
             val last = lastRefreshAt
-            val wait = if (last == null) Duration.ZERO else (last + minSyncInterval - clock.now()).coerceAtLeast(Duration.ZERO)
+            val wait =
+                if (last ==
+                    null
+                ) {
+                    Duration.ZERO
+                } else {
+                    (last + minSyncInterval - clock.now()).coerceAtLeast(Duration.ZERO)
+                }
             pending =
                 scope.launch {
                     delay(wait)

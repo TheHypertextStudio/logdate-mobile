@@ -59,7 +59,8 @@ class JournalMergeVisualAcceptanceTest {
                     )
         }
 
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>(ComposeUiTestConfig(effectContext = systemMotionScale))
+    @get:Rule val compose =
+        createAndroidComposeRule<ComponentActivity>(ComposeUiTestConfig(effectContext = systemMotionScale))
 
     @Test(timeout = 120_000)
     fun populatedDynamicColorsAndSystemReducedMotion() {
@@ -89,7 +90,10 @@ class JournalMergeVisualAcceptanceTest {
                 candidates =
                     listOf(
                         JournalMergeCandidate(destination, 28),
-                        JournalMergeCandidate(Journal(title = "Weekend field notes", coverImageUri = cover.toURI().toString()), 16),
+                        JournalMergeCandidate(
+                            Journal(title = "Weekend field notes", coverImageUri = cover.toURI().toString()),
+                            16,
+                        ),
                         JournalMergeCandidate(Journal(title = "The road to the coast and everything we found"), 42),
                     ),
             )
@@ -167,7 +171,9 @@ class JournalMergeVisualAcceptanceTest {
         compose.waitForIdle()
         val expected =
             if (scene.dark) dynamicDarkColorScheme(compose.activity) else dynamicLightColorScheme(compose.activity)
-        compose.runOnIdle { assertEquals("The screen must use Android's actual dynamic palette", expected.primary, actual()) }
+        compose.runOnIdle {
+            assertEquals("The screen must use Android's actual dynamic palette", expected.primary, actual())
+        }
     }
 
     private fun capture(

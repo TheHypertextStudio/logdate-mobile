@@ -245,7 +245,10 @@ class RetainedTranscriptionRecoveryPersistenceTest {
                 }
             }
 
-        fun persistence() = RetainedTranscriptionRecoveryPersistence(transcripts, audioDao, transactions, metadata, receipts) { current }
+        fun persistence() =
+            RetainedTranscriptionRecoveryPersistence(transcripts, audioDao, transactions, metadata, receipts) {
+                current
+            }
 
         fun source() =
             RetainedTranscriptionSnapshot(
@@ -309,7 +312,9 @@ class RetainedTranscriptionRecoveryPersistenceTest {
             assertEquals("working words", fixture.row?.text)
             fixture.row = source.row
             fixture.segments = source.segments.map { it.copy(text = "working segment") }
-            assertFalse(fixture.apply(expected = source, replacement = source.copy(row = source.row.copy(language = "de"))))
+            assertFalse(
+                fixture.apply(expected = source, replacement = source.copy(row = source.row.copy(language = "de"))),
+            )
             assertEquals("working segment", fixture.segments.single().text)
             assertTrue(fixture.receiptKeys.isEmpty())
         }
@@ -390,10 +395,15 @@ class RetainedTranscriptionRecoveryPersistenceTest {
     @Test fun cancellationAndCrossNoteSegmentsCannotProducePartialContent() =
         runBlocking {
             val fixture = Fixture()
-            assertFailsWith<CancellationException> { fixture.apply(guard = { throw CancellationException("superseded") }) }
+            assertFailsWith<CancellationException> {
+                fixture.apply(guard = { throw CancellationException("superseded") })
+            }
             val source = fixture.source()
             assertFailsWith<IllegalArgumentException> {
-                fixture.apply(replacement = source.copy(segments = source.segments.map { it.copy(noteId = Uuid.random()) }))
+                fixture
+                    .apply(
+                        replacement = source.copy(segments = source.segments.map { it.copy(noteId = Uuid.random()) }),
+                    )
             }
             assertEquals(null, fixture.row)
             assertTrue(fixture.receiptKeys.isEmpty())
@@ -421,13 +431,27 @@ class RetainedTranscriptionRecoveryPersistenceTest {
     @Test fun plainTextLegacyRowsAndUnorderedSegmentsRetainTheirExactFields() =
         runBlocking {
             val fixture = Fixture()
-            val source = fixture.source().let { it.copy(row = it.row.copy(documentJson = null, status = TranscriptionStatus.FAILED)) }
+            val source =
+                fixture.source().let {
+                    it.copy(row = it.row.copy(documentJson = null, status = TranscriptionStatus.FAILED))
+                }
             assertTrue(fixture.apply(replacement = source))
             assertEquals(source, fixture.persistence().snapshot(fixture.note.uid))
-            val two = source.copy(segments = source.segments + source.segments.single().copy(segmentId = "second", text = "other segment"))
+            val two =
+                source
+                    .copy(
+                        segments =
+                            source.segments +
+                                source.segments.single().copy(segmentId = "second", text = "other segment"),
+                    )
             assertEquals(two.contentFingerprint(), two.copy(segments = two.segments.reversed()).contentFingerprint())
-            assertTrue(two.contentFingerprint() != two.copy(row = two.row.copy(modelId = "changed")).contentFingerprint())
-            assertTrue(two.contentFingerprint() != two.copy(segments = two.segments.map { it.copy(revision = 99) }).contentFingerprint())
+            assertTrue(
+                two.contentFingerprint() != two.copy(row = two.row.copy(modelId = "changed")).contentFingerprint(),
+            )
+            assertTrue(
+                two.contentFingerprint() !=
+                    two.copy(segments = two.segments.map { it.copy(revision = 99) }).contentFingerprint(),
+            )
         }
 
     @Test fun retainedLateMediaRepairRebindsOnlyUriWithoutNormalizingTypedTranscript() =
@@ -435,7 +459,16 @@ class RetainedTranscriptionRecoveryPersistenceTest {
             val fixture = Fixture()
             val source =
                 fixture.source().let {
-                    it.copy(row = it.row.copy(documentJson = Json.encodeToString(TranscriptDocument.fromPlainText("retained words"))))
+                    it
+                        .copy(
+                            row =
+                                it.row
+                                    .copy(
+                                        documentJson =
+                                            Json
+                                                .encodeToString(TranscriptDocument.fromPlainText("retained words")),
+                                    ),
+                        )
                 }
             fixture.row = source.row
             fixture.segments = source.segments

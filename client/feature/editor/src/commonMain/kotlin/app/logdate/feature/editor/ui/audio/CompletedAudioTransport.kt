@@ -154,10 +154,16 @@ internal fun CompletedAudioTransport(
                                     .background(MaterialTheme.colorScheme.primary),
                             )
                         },
-                        track = { state -> CompletedWaveform(amplitudes, state.value, Modifier.fillMaxWidth().height(controlSize)) },
+                        track = { state ->
+                            CompletedWaveform(amplitudes, state.value, Modifier.fillMaxWidth().height(controlSize))
+                        },
                     )
                 } else {
-                    CompletedWaveform(amplitudes, safeProgress, Modifier.fillMaxSize().testTag("completed_audio_waveform"))
+                    CompletedWaveform(
+                        amplitudes,
+                        safeProgress,
+                        Modifier.fillMaxSize().testTag("completed_audio_waveform"),
+                    )
                 }
             }
         }
@@ -180,7 +186,8 @@ private fun CompletedWaveform(
             val stroke = 3.dp.toPx()
             repeat(barCount) { index ->
                 val start = index * amplitudes.size / barCount
-                val end = ((index + 1) * amplitudes.size / barCount).coerceAtLeast(start + 1).coerceAtMost(amplitudes.size)
+                val end =
+                    ((index + 1) * amplitudes.size / barCount).coerceAtLeast(start + 1).coerceAtMost(amplitudes.size)
                 var amplitude = 0f
                 for (sample in start until end) {
                     val level = amplitudes[sample]

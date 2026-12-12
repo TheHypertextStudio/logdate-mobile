@@ -81,7 +81,8 @@ class DraftMediaRecoveryTest {
                     override suspend fun downloadMedia(
                         accessToken: String,
                         mediaId: String,
-                    ): Result<MediaFile> = Result.success(MediaFile(blockId, "original.jpg", "image/jpeg", 1, byteArrayOf(1)))
+                    ): Result<MediaFile> =
+                        Result.success(MediaFile(blockId, "original.jpg", "image/jpeg", 1, byteArrayOf(1)))
                 }
             val refs = KeyValueMediaSyncRefStore(InMemoryKeyValueStorage(), { scope.origin }, { scope.owner })
             val recovery = SyncDraftMediaRecovery(inbox, drafts, SyncMediaTransfer(media, refs, cloud), refs, database)
@@ -159,8 +160,14 @@ class DraftMediaRecoveryTest {
                         }
                 }
             val manager = InMemoryMediaManager()
-            val refs = KeyValueMediaSyncRefStore(InMemoryKeyValueStorage(), currentOrigin = { "origin" }, currentOwnerId = { "owner" })
-            val recovery = SyncDraftMediaRecovery(inbox, drafts, SyncMediaTransfer(manager, refs, media), refs, database)
+            val refs =
+                KeyValueMediaSyncRefStore(
+                    InMemoryKeyValueStorage(),
+                    currentOrigin = { "origin" },
+                    currentOwnerId = { "owner" },
+                )
+            val recovery =
+                SyncDraftMediaRecovery(inbox, drafts, SyncMediaTransfer(manager, refs, media), refs, database)
 
             recovery.recover("token")
 
@@ -190,7 +197,11 @@ class DraftMediaRecoveryTest {
                 )
             val edited =
                 original.copy(
-                    blocks = listOf((original.blocks.single() as SerializableImageBlock).copy(caption = "Written during download")),
+                    blocks =
+                        listOf(
+                            (original.blocks.single() as SerializableImageBlock)
+                                .copy(caption = "Written during download"),
+                        ),
                     lastModifiedAt = Instant.fromEpochMilliseconds(2),
                 )
             val drafts = FakeJournalRepository()
@@ -234,9 +245,16 @@ class DraftMediaRecoveryTest {
                     override suspend fun downloadMedia(
                         accessToken: String,
                         mediaId: String,
-                    ): Result<MediaFile> = Result.success(MediaFile(blockId, "original.jpg", "image/jpeg", 1, byteArrayOf(1)))
+                    ): Result<MediaFile> =
+                        Result.success(MediaFile(blockId, "original.jpg", "image/jpeg", 1, byteArrayOf(1)))
                 }
-            SyncDraftMediaRecovery(inbox, drafts, SyncMediaTransfer(InMemoryMediaManager(), refs, cloud), refs, database).recover("token")
+            SyncDraftMediaRecovery(
+                inbox,
+                drafts,
+                SyncMediaTransfer(InMemoryMediaManager(), refs, cloud),
+                refs,
+                database,
+            ).recover("token")
             assertEquals(edited, drafts.getDraft(original.id))
         }
 }

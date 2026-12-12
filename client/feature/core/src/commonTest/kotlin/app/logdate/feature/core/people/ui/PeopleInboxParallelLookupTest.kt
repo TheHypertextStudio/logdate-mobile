@@ -40,7 +40,10 @@ class PeopleInboxParallelLookupTest {
     fun `looks up every suggestion's evidence at the same time`() =
         runTest(dispatcher) {
             val at = Instant.parse("2026-10-01T00:00:00Z")
-            val clusters = listOf("Sam", "Ada", "Lee").map { InferredPersonCluster(displayNameHint = it, createdAt = at, lastUpdated = at) }
+            val clusters =
+                listOf("Sam", "Ada", "Lee").map {
+                    InferredPersonCluster(displayNameHint = it, createdAt = at, lastUpdated = at)
+                }
             val repository = AllAtOnceEvidence(clusters)
             val inbox = PeopleInboxViewModel(repository)
             backgroundScope.launch { inbox.suggestions.collect {} }

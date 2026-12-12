@@ -86,7 +86,10 @@ class NativeJournalReplayCustody(
     ) {
         check(Uuid.parse(oldId).toString() == oldId)
         sources.values.forEach { (source, hash) ->
-            check(Files.isRegularFile(source.toPath(), LinkOption.NOFOLLOW_LINKS) && retainedJournalChecksum(source) == hash)
+            check(
+                Files.isRegularFile(source.toPath(), LinkOption.NOFOLLOW_LINKS) &&
+                    retainedJournalChecksum(source) == hash,
+            )
         }
         val old = File(root, oldId)
         if (!old.exists()) return
@@ -141,7 +144,9 @@ class NativeJournalReplayCustody(
         return unaccountedSources().any { directory ->
             check(Files.isDirectory(directory.toPath(), LinkOption.NOFOLLOW_LINKS))
             val marker = File(directory, "media-only")
-            if (!Files.isRegularFile(marker.toPath(), LinkOption.NOFOLLOW_LINKS) || retainedJournalReadBounded(marker, 16) != "v1") {
+            if (!Files.isRegularFile(marker.toPath(), LinkOption.NOFOLLOW_LINKS) ||
+                retainedJournalReadBounded(marker, 16) != "v1"
+            ) {
                 true
             } else {
                 val paths = journal.recordedPathsForRouting(directory.name)
@@ -153,7 +158,8 @@ class NativeJournalReplayCustody(
     fun sealedPayloads(): List<NativeIncomingJournal.Payload> =
         unaccountedSources().flatMap { directory ->
             check(
-                Uuid.parse(directory.name).toString() == directory.name && Files.isDirectory(directory.toPath(), LinkOption.NOFOLLOW_LINKS),
+                Uuid.parse(directory.name).toString() == directory.name &&
+                    Files.isDirectory(directory.toPath(), LinkOption.NOFOLLOW_LINKS),
             )
             journal.verified(directory.name, journal.finish(directory.name))
         }
@@ -194,7 +200,8 @@ class NativeJournalReplayCustody(
                         ) &&
                         it.file.canonicalPath in verifiedFiles
                 }
-            val replay = remaining.isEmpty() || NativeJournalRestoreAuthority(context).matchesCompletedPayloads(remaining)
+            val replay =
+                remaining.isEmpty() || NativeJournalRestoreAuthority(context).matchesCompletedPayloads(remaining)
             if (payloads.isNotEmpty() && replay) consume(directory)
         }
         active = null
@@ -213,7 +220,8 @@ class NativeJournalReplayCustody(
                 .associate { (path, file) -> path to file.canonicalPath }
         val core =
             acceptedSourceHashes.filterKeys { path ->
-                path == NATIVE_SOURCE_RECEIPT_PATH || path == "files/logdate.preferences_pb" || path.startsWith("database/")
+                path == NATIVE_SOURCE_RECEIPT_PATH || path == "files/logdate.preferences_pb" ||
+                    path.startsWith("database/")
             }
         unaccountedSources().forEach { directory ->
             val id = directory.name
@@ -235,7 +243,10 @@ class NativeJournalReplayCustody(
                     val path = payload.path.removePrefix(NATIVE_JOURNAL_TRANSFER_PREFIX)
                     val verifiedAuxiliary =
                         path in STAGED_AUXILIARY_PATHS &&
-                            (payload.path.startsWith(NATIVE_JOURNAL_TRANSFER_PREFIX) || payload.path in RAW_STAGED_AUXILIARY) &&
+                            (
+                                payload.path.startsWith(NATIVE_JOURNAL_TRANSFER_PREFIX) ||
+                                    payload.path in RAW_STAGED_AUXILIARY
+                            ) &&
                             payload.file.canonicalPath in verifiedPhysicalPaths
                     val verifiedDirectCamera =
                         path.startsWith("files/camera-captures/") &&
@@ -307,7 +318,11 @@ class NativeJournalReplayCustody(
                 "sender_owner",
             )
         val RAW_STAGED_AUXILIARY =
-            setOf("files/db_recovery/passphrase_backup", "files/db_recovery/working_passphrase_backup", NATIVE_MEDIA_INVENTORY_PATH)
+            setOf(
+                "files/db_recovery/passphrase_backup",
+                "files/db_recovery/working_passphrase_backup",
+                NATIVE_MEDIA_INVENTORY_PATH,
+            )
     }
 }
 
@@ -394,12 +409,17 @@ private class MergedSourceAcknowledgement(
             boundCorePhysicalPaths: Map<String, Set<String>>,
         ): MergedSourceAcknowledgement {
             val sourceCameraFiles =
-                source.filterKeys { it.startsWith("files/camera-captures/") }.mapValues { (_, file) -> file.canonicalPath }
+                source.filterKeys { it.startsWith("files/camera-captures/") }.mapValues { (_, file) ->
+                    file.canonicalPath
+                }
             val acceptedHashes = acceptedFiles.mapValues { (_, file) -> retainedJournalChecksum(file) }
-            val sourceReceipt = Json.decodeFromString<NativeJournalSourceReceipt>(source.getValue("source_scope.json").readText())
+            val sourceReceipt =
+                Json.decodeFromString<NativeJournalSourceReceipt>(source.getValue("source_scope.json").readText())
             val sourceMediaInventory =
                 sourceReceipt.mediaInventorySha256
-                    ?.let { expected -> source[NATIVE_MEDIA_INVENTORY_PATH]?.let { verifyNativeJournalMediaInventory(it, expected) } }
+                    ?.let { expected ->
+                        source[NATIVE_MEDIA_INVENTORY_PATH]?.let { verifyNativeJournalMediaInventory(it, expected) }
+                    }
             check(
                 source.all { (path, file) ->
                     acceptedHashes[path] == retainedJournalChecksum(file)
@@ -409,7 +429,8 @@ private class MergedSourceAcknowledgement(
                 acceptedHashes
                     .mapKeys { (path, _) -> if (path == "source_scope.json") NATIVE_SOURCE_RECEIPT_PATH else path }
                     .filterKeys { path ->
-                        path == NATIVE_SOURCE_RECEIPT_PATH || path == "files/logdate.preferences_pb" || path.startsWith("database/")
+                        path == NATIVE_SOURCE_RECEIPT_PATH || path == "files/logdate.preferences_pb" ||
+                            path.startsWith("database/")
                     }
             return MergedSourceAcknowledgement(
                 receiptSha256,

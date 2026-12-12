@@ -118,7 +118,8 @@ class ExportImportRoundTripTest {
     /** Restores each archived file to a path named after it, as the app's importer copies it into storage. */
     private val restoredMedia =
         object : MediaImporter {
-            override suspend fun importMedia(exportPath: String): String? = if (archive.has(exportPath)) "$RESTORED$exportPath" else null
+            override suspend fun importMedia(exportPath: String): String? =
+                if (archive.has(exportPath)) "$RESTORED$exportPath" else null
         }
 
     @BeforeTest
@@ -154,7 +155,10 @@ class ExportImportRoundTripTest {
                 locationHistoryRepository = sourceLocationHistoryRepo,
                 userStateRepository = StubUserStateRepository(),
                 appInfoProvider = appInfoProvider,
-                mediaSourceOpener = MediaSourceOpener { reference -> sourceMedia[reference]?.let { Buffer().write(it) as Source } },
+                mediaSourceOpener =
+                    MediaSourceOpener { reference ->
+                        sourceMedia[reference]?.let { Buffer().write(it) as Source }
+                    },
                 ioDispatcher = Dispatchers.Unconfined,
             )
 
@@ -236,7 +240,10 @@ class ExportImportRoundTripTest {
             assertTrue(audio is JournalNote.Audio, "Should be audio note")
             assertContentEquals(voiceMemoM4a, archivedBytes(audio.mediaRef))
             assertEquals("A walk by the water", audio.caption)
-            assertEquals(TranscriptDocument.fromPlainText("Spoken walk by the water").copy(revision = 12), audio.transcript)
+            assertEquals(
+                TranscriptDocument.fromPlainText("Spoken walk by the water").copy(revision = 12),
+                audio.transcript,
+            )
             assertEquals(CaptureDevice.WATCH, audio.capturedOn)
         }
 
@@ -717,15 +724,21 @@ class ExportImportRoundTripTest {
         importUseCase.restore(export(), mediaImporter = restoredMedia)
 
     private fun archivedBytes(restoredReference: String): ByteArray {
-        assertTrue(restoredReference.startsWith(RESTORED), "Media was not restored from the archive: $restoredReference")
+        assertTrue(
+            restoredReference.startsWith(RESTORED),
+            "Media was not restored from the archive: $restoredReference",
+        )
         return archive.bytes(restoredReference.removePrefix(RESTORED))
     }
 
-    private fun jpeg(label: String) = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + label.encodeToByteArray()
+    private fun jpeg(label: String) =
+        byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + label.encodeToByteArray()
 
-    private fun mp4(label: String) = byteArrayOf(0, 0, 0, 0x18) + "ftypisom".encodeToByteArray() + ByteArray(12) + label.encodeToByteArray()
+    private fun mp4(label: String) =
+        byteArrayOf(0, 0, 0, 0x18) + "ftypisom".encodeToByteArray() + ByteArray(12) + label.encodeToByteArray()
 
-    private fun m4a(label: String) = byteArrayOf(0, 0, 0, 0x18) + "ftypM4A ".encodeToByteArray() + ByteArray(12) + label.encodeToByteArray()
+    private fun m4a(label: String) =
+        byteArrayOf(0, 0, 0, 0x18) + "ftypM4A ".encodeToByteArray() + ByteArray(12) + label.encodeToByteArray()
 
     // endregion
 

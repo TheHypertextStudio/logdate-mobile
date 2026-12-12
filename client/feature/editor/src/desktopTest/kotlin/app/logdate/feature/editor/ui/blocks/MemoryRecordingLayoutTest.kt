@@ -38,7 +38,8 @@ class MemoryRecordingLayoutTest {
     fun `portrait recording keeps transport and Add available`() = verifyRecordingLayout(Size(390f, 780f))
 
     @Test
-    fun `landscape recording controls and Add remain reachable through entry scrolling`() = verifyRecordingLayout(Size(700f, 300f))
+    fun `landscape recording controls and Add remain reachable through entry scrolling`() =
+        verifyRecordingLayout(Size(700f, 300f))
 
     private fun verifyRecordingLayout(size: Size) =
         runSkikoComposeUiTest(size = size) {
@@ -80,7 +81,8 @@ class MemoryRecordingLayoutTest {
             onNodeWithContentDescription("Pause").assertIsDisplayed()
             onNodeWithTag("add_to_entry").performScrollTo().assertIsDisplayed()
             if (size.height >= 500f) {
-                val directory = File(System.getProperty("logdate.review.screenshots", "build/reports/editor-screenshots"))
+                val directory =
+                    File(System.getProperty("logdate.review.screenshots", "build/reports/editor-screenshots"))
                 directory.mkdirs()
                 File(directory, "recording-portrait-offscreen.png").writeBytes(
                     requireNotNull(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData()).bytes,

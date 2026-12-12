@@ -10,8 +10,10 @@ class PeriodicSyncScheduleDeciderTest {
     fun `returning from metered to unrestricted wakes recovery immediately`() {
         val decider = PeriodicSyncScheduleDecider()
         decider.persistedNext(true, DataUsageMode.Conservative)
-        kotlin.test.assertTrue(decider.persistedNext(true, DataUsageMode.Unrestricted) != PeriodicSyncScheduleChange.Unchanged)
-        kotlin.test.assertEquals(PeriodicSyncScheduleChange.Unchanged, decider.persistedNext(true, DataUsageMode.Unrestricted))
+        kotlin.test
+            .assertTrue(decider.persistedNext(true, DataUsageMode.Unrestricted) != PeriodicSyncScheduleChange.Unchanged)
+        kotlin.test
+            .assertEquals(PeriodicSyncScheduleChange.Unchanged, decider.persistedNext(true, DataUsageMode.Unrestricted))
     }
 
     @Test

@@ -81,7 +81,8 @@ class PostgreSQLSigningKeyRepository : SigningKeyRepository {
         return signingKey
     }
 
-    override suspend fun findActiveByAccountId(accountId: Uuid): StoredSigningKey? = transaction { activeKey(accountId) }
+    override suspend fun findActiveByAccountId(accountId: Uuid): StoredSigningKey? =
+        transaction { activeKey(accountId) }
 
     private fun activeKey(accountId: Uuid): StoredSigningKey? {
         val active =

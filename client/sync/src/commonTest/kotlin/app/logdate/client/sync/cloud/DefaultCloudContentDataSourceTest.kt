@@ -364,7 +364,11 @@ class DefaultCloudContentDataSourceTest {
             val syncResult = result.getOrNull()!!
             assertEquals(1, syncResult.changes.size, "Should have one change")
             assertEquals(1, syncResult.deletions.size, "Should have one deletion")
-            assertEquals(Instant.fromEpochMilliseconds(lastTimestamp), syncResult.lastSyncTimestamp, "Should preserve last sync timestamp")
+            assertEquals(
+                Instant.fromEpochMilliseconds(lastTimestamp),
+                syncResult.lastSyncTimestamp,
+                "Should preserve last sync timestamp",
+            )
 
             val convertedNote = syncResult.changes.first()
             assertTrue(convertedNote is JournalNote.Text, "Should convert to correct note type")

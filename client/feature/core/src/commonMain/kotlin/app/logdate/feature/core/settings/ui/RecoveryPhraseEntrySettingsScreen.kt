@@ -96,7 +96,13 @@ internal fun classifyRecoveryPhraseFailure(error: Throwable): RecoveryPhraseFail
         }
 
         is IllegalArgumentException -> {
-            if (error.message == "Invalid recovery phrase") RecoveryPhraseFailure.INVALID_WORDS else RecoveryPhraseFailure.RETRYABLE
+            if (error.message ==
+                "Invalid recovery phrase"
+            ) {
+                RecoveryPhraseFailure.INVALID_WORDS
+            } else {
+                RecoveryPhraseFailure.RETRYABLE
+            }
         }
 
         else -> {
@@ -177,7 +183,10 @@ internal fun RecoveryPhraseEntrySettingsContent(
                 }
 
                 Presence(visible = isSubmitting) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(Spacing.lg)) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
+                    ) {
                         LoadingIndicator()
                     }
                 }
@@ -246,7 +255,11 @@ internal fun RecoveryPhraseWordFields(
                                     onNext = { focusRequesters.getOrNull(index + 1)?.requestFocus() },
                                     onDone = { focusManager.clearFocus() },
                                 ),
-                            modifier = Modifier.weight(1f).focusRequester(focusRequesters[index]).testTag("recovery_word_$index"),
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .focusRequester(focusRequesters[index])
+                                    .testTag("recovery_word_$index"),
                         )
                     }
                 }

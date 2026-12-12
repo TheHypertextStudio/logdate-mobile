@@ -63,7 +63,20 @@ class RecoveryPhraseSettingsE2ETest {
     val compose = createComposeRule()
 
     private val words =
-        listOf("orbit", "canvas", "meadow", "lantern", "harbor", "velvet", "summit", "pepper", "gravel", "whisper", "copper", "tundra")
+        listOf(
+            "orbit",
+            "canvas",
+            "meadow",
+            "lantern",
+            "harbor",
+            "velvet",
+            "summit",
+            "pepper",
+            "gravel",
+            "whisper",
+            "copper",
+            "tundra",
+        )
 
     @Before
     fun emulatorOnly() {
@@ -74,14 +87,25 @@ class RecoveryPhraseSettingsE2ETest {
     fun viewerExplainsRecoveryAndGroupsPrivacyWithThePhrase() {
         compose.setContent {
             TestTheme {
-                RecoveryPhraseContent(RecoveryPhraseUiState.Available(PhraseRevealState.Revealed(words)), {}, {}, {}, {})
+                RecoveryPhraseContent(
+                    RecoveryPhraseUiState.Available(PhraseRevealState.Revealed(words)),
+                    {},
+                    {},
+                    {},
+                    {},
+                )
             }
         }
-        compose.onNodeWithText("For restoring a journal backup when automatic recovery isn’t available.").assertIsDisplayed()
+        compose
+            .onNodeWithText("For restoring a journal backup when automatic recovery isn’t available.")
+            .assertIsDisplayed()
         compose.onNodeWithText("How recovery works").assertIsDisplayed()
         val phrase = compose.onNodeWithTag("recovery-phrase-content").fetchSemanticsNode().boundsInRoot
         val reminder = compose.onNodeWithText("Keep your recovery phrase private.").fetchSemanticsNode().boundsInRoot
-        assertTrue(reminder.top >= phrase.top && reminder.bottom <= phrase.bottom, "The privacy reminder belongs inside the phrase surface")
+        assertTrue(
+            reminder.top >= phrase.top && reminder.bottom <= phrase.bottom,
+            "The privacy reminder belongs inside the phrase surface",
+        )
     }
 
     @Test
@@ -99,7 +123,9 @@ class RecoveryPhraseSettingsE2ETest {
         }
         compose.onNodeWithText("Copy phrase").assertIsDisplayed()
         compose.onNodeWithText("Confirm recovery copy").assertDoesNotExist()
-        compose.onNodeWithText("A private recovery copy is required before encrypted Cloud backup can run.").assertDoesNotExist()
+        compose
+            .onNodeWithText("A private recovery copy is required before encrypted Cloud backup can run.")
+            .assertDoesNotExist()
     }
 
     @Test
@@ -415,7 +441,9 @@ class RecoveryPhraseSettingsE2ETest {
     fun hidingCancelsPendingCopyFeedback() {
         val pending = CompletableDeferred<Unit>()
         var cancelled = false
-        var state by mutableStateOf<RecoveryPhraseUiState>(RecoveryPhraseUiState.Available(PhraseRevealState.Revealed(words)))
+        var state by mutableStateOf<RecoveryPhraseUiState>(
+            RecoveryPhraseUiState.Available(PhraseRevealState.Revealed(words)),
+        )
         compose.setContent {
             TestTheme {
                 RecoveryPhraseContent(
@@ -452,7 +480,8 @@ class RecoveryPhraseSettingsE2ETest {
     private fun TestTheme(content: @Composable () -> Unit) {
         val arguments = InstrumentationRegistry.getArguments()
         CompositionLocalProvider(
-            LocalLayoutDirection provides if (arguments.getString("recoveryRtl") == "true") LayoutDirection.Rtl else LayoutDirection.Ltr,
+            LocalLayoutDirection provides
+                if (arguments.getString("recoveryRtl") == "true") LayoutDirection.Rtl else LayoutDirection.Ltr,
         ) {
             LogDateTheme(
                 dynamicColor = arguments.getString("recoveryDynamic") == "true",

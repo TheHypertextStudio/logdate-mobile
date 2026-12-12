@@ -102,7 +102,13 @@ class RootlessIdentityKeyObservationTest {
     fun `malformed present roots and cached media refuse instead of becoming absent`() =
         runTest {
             for (field in listOf("identity_key_v1", "media_payload_key_v1")) {
-                for (value in listOf("", "not base64", "AQ==", Base64.encode(ByteArray(31)), Base64.encode(ByteArray(33)))) {
+                for (value in listOf(
+                    "",
+                    "not base64",
+                    "AQ==",
+                    Base64.encode(ByteArray(31)),
+                    Base64.encode(ByteArray(33)),
+                )) {
                     val f = Fixture()
                     f.storage.putString(field, value)
                     assertFailsWith<IllegalStateException> { f.manager.observeRootlessKeys() }
@@ -119,12 +125,16 @@ class RootlessIdentityKeyObservationTest {
                 object : SecureStorage by f.storage {
                     override suspend fun getString(key: String): String? = error("Synthetic unavailable vault")
                 }
-            assertFailsWith<IllegalStateException> { IdentityKeyManager(unavailable, FakeCryptoManager()).observeRootlessKeys() }
+            assertFailsWith<IllegalStateException> {
+                IdentityKeyManager(unavailable, FakeCryptoManager()).observeRootlessKeys()
+            }
             val backup =
                 object : IdentityKeyBackupStore by f.backup {
                     override suspend fun hasRootBackup(): Boolean = error("Synthetic unavailable recovery files")
                 }
-            assertFailsWith<IllegalStateException> { IdentityKeyManager(f.storage, FakeCryptoManager(), backup).observeRootlessKeys() }
+            assertFailsWith<IllegalStateException> {
+                IdentityKeyManager(f.storage, FakeCryptoManager(), backup).observeRootlessKeys()
+            }
         }
 
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -97,7 +97,10 @@ class OfflineGenerativeAICache(
                 }.isSuccess
         indexMutex.withLock {
             val index = loadIndex()
-            if (stored) index[cacheKey.value] = StoredEntrySize(entry.lastUpdated, metadata.expiresAt, metadata.contentBytes)
+            if (stored) {
+                index[cacheKey.value] =
+                    StoredEntrySize(entry.lastUpdated, metadata.expiresAt, metadata.contentBytes)
+            }
             enforcePersistentLimits(index)
         }
     }

@@ -130,7 +130,9 @@ private fun StatusItem(
                     check == ServerCheckState.Checking -> StatusMark.CHECKING
                     else -> StatusMark.NOT_CHECKED
                 }
-            ContentSwap(targetState = mark, contentAlignment = Alignment.Center, label = "hosting_status_mark") { shownMark ->
+            ContentSwap(targetState = mark, contentAlignment = Alignment.Center, label = "hosting_status_mark") {
+                shownMark,
+                ->
                 when (shownMark) {
                     StatusMark.FAILED, StatusMark.UNREACHABLE -> {
                         Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
@@ -164,7 +166,13 @@ private fun StatusItem(
 
                     displayedHealth == null -> {
                         stringResource(
-                            if (check == ServerCheckState.Checking) Res.string.hosting_checking else Res.string.hosting_not_checked,
+                            if (check ==
+                                ServerCheckState.Checking
+                            ) {
+                                Res.string.hosting_checking
+                            } else {
+                                Res.string.hosting_not_checked
+                            },
                         )
                     }
 
@@ -183,7 +191,10 @@ private fun StatusItem(
             Presence(
                 visible =
                     check != ServerCheckState.Checking &&
-                        (check == ServerCheckState.Failed || displayedHealth == null || displayedHealth == ServerHealth.Unreachable),
+                        (
+                            check == ServerCheckState.Failed || displayedHealth == null ||
+                                displayedHealth == ServerHealth.Unreachable
+                        ),
                 axis = PresenceAxis.None,
             ) {
                 TextButton(

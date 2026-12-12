@@ -22,26 +22,110 @@ internal data class IdentityAdoptionSourceTable(
 
 internal fun IdentityAdoptionSourceKind.sourceTable(): IdentityAdoptionSourceTable =
     when (this) {
-        IdentityAdoptionSourceKind.STORAGE_AUTHORITY -> STORAGE_AUTHORITY_TABLE
-        IdentityAdoptionSourceKind.SPACE_STATE -> SPACE_STATE_TABLE
-        IdentityAdoptionSourceKind.SPACE_RECORD -> SPACE_RECORD_TABLE
-        IdentityAdoptionSourceKind.SPACE_REFERENCE -> SPACE_REFERENCE_TABLE
-        IdentityAdoptionSourceKind.SPACE_BLOB -> IdentityAdoptionSourceTable("space_blobs", listOf("space_uri", "cid"), "t.account_id")
-        IdentityAdoptionSourceKind.COLLECTION_STATE -> IdentityAdoptionSourceTable("logdate_collection_states", listOf("user_id"))
-        IdentityAdoptionSourceKind.COLLECTION_RECORD -> COLLECTION_RECORD_TABLE
-        IdentityAdoptionSourceKind.REPO_HEAD -> REPO_HEAD_TABLE
-        IdentityAdoptionSourceKind.REPO_COMMIT -> REPO_COMMIT_TABLE
-        IdentityAdoptionSourceKind.REPO_BLOCK -> REPO_BLOCK_TABLE
-        IdentityAdoptionSourceKind.SYNC_CONTENT -> IdentityAdoptionSourceTable("sync_content", listOf("id"))
-        IdentityAdoptionSourceKind.SYNC_JOURNAL -> IdentityAdoptionSourceTable("sync_journals", listOf("id"))
-        IdentityAdoptionSourceKind.SYNC_ASSOCIATION -> IdentityAdoptionSourceTable("sync_associations", listOf("journal_id", "content_id"))
-        IdentityAdoptionSourceKind.SYNC_MEDIA -> IdentityAdoptionSourceTable("sync_media", listOf("media_id"), binary = "data")
-        IdentityAdoptionSourceKind.SYNC_BACKUP -> IdentityAdoptionSourceTable("sync_backups", listOf("id"), optional = true)
-        IdentityAdoptionSourceKind.MEDIA -> IdentityAdoptionSourceTable("logdate_media_records", listOf("media_id"), binary = "data")
-        IdentityAdoptionSourceKind.BACKUP -> IdentityAdoptionSourceTable("logdate_backups", listOf("id"))
-        IdentityAdoptionSourceKind.ATPROTO_BLOB -> IdentityAdoptionSourceTable("logdate_atproto_blobs", listOf("cid"))
-        IdentityAdoptionSourceKind.LOCATION -> IdentityAdoptionSourceTable("location_history", listOf("id"))
-        IdentityAdoptionSourceKind.LOCATION_VERSION -> IdentityAdoptionSourceTable("location_history_versions", listOf("user_id"))
+        IdentityAdoptionSourceKind.STORAGE_AUTHORITY -> {
+            STORAGE_AUTHORITY_TABLE
+        }
+
+        IdentityAdoptionSourceKind.SPACE_STATE -> {
+            SPACE_STATE_TABLE
+        }
+
+        IdentityAdoptionSourceKind.SPACE_RECORD -> {
+            SPACE_RECORD_TABLE
+        }
+
+        IdentityAdoptionSourceKind.SPACE_REFERENCE -> {
+            SPACE_REFERENCE_TABLE
+        }
+
+        IdentityAdoptionSourceKind.SPACE_BLOB -> {
+            IdentityAdoptionSourceTable(
+                "space_blobs",
+                listOf("space_uri", "cid"),
+                "t.account_id",
+            )
+        }
+
+        IdentityAdoptionSourceKind.COLLECTION_STATE -> {
+            IdentityAdoptionSourceTable(
+                "logdate_collection_states",
+                listOf("user_id"),
+            )
+        }
+
+        IdentityAdoptionSourceKind.COLLECTION_RECORD -> {
+            COLLECTION_RECORD_TABLE
+        }
+
+        IdentityAdoptionSourceKind.REPO_HEAD -> {
+            REPO_HEAD_TABLE
+        }
+
+        IdentityAdoptionSourceKind.REPO_COMMIT -> {
+            REPO_COMMIT_TABLE
+        }
+
+        IdentityAdoptionSourceKind.REPO_BLOCK -> {
+            REPO_BLOCK_TABLE
+        }
+
+        IdentityAdoptionSourceKind.SYNC_CONTENT -> {
+            IdentityAdoptionSourceTable("sync_content", listOf("id"))
+        }
+
+        IdentityAdoptionSourceKind.SYNC_JOURNAL -> {
+            IdentityAdoptionSourceTable("sync_journals", listOf("id"))
+        }
+
+        IdentityAdoptionSourceKind.SYNC_ASSOCIATION -> {
+            IdentityAdoptionSourceTable(
+                "sync_associations",
+                listOf("journal_id", "content_id"),
+            )
+        }
+
+        IdentityAdoptionSourceKind.SYNC_MEDIA -> {
+            IdentityAdoptionSourceTable(
+                "sync_media",
+                listOf("media_id"),
+                binary = "data",
+            )
+        }
+
+        IdentityAdoptionSourceKind.SYNC_BACKUP -> {
+            IdentityAdoptionSourceTable(
+                "sync_backups",
+                listOf("id"),
+                optional = true,
+            )
+        }
+
+        IdentityAdoptionSourceKind.MEDIA -> {
+            IdentityAdoptionSourceTable(
+                "logdate_media_records",
+                listOf("media_id"),
+                binary = "data",
+            )
+        }
+
+        IdentityAdoptionSourceKind.BACKUP -> {
+            IdentityAdoptionSourceTable("logdate_backups", listOf("id"))
+        }
+
+        IdentityAdoptionSourceKind.ATPROTO_BLOB -> {
+            IdentityAdoptionSourceTable("logdate_atproto_blobs", listOf("cid"))
+        }
+
+        IdentityAdoptionSourceKind.LOCATION -> {
+            IdentityAdoptionSourceTable("location_history", listOf("id"))
+        }
+
+        IdentityAdoptionSourceKind.LOCATION_VERSION -> {
+            IdentityAdoptionSourceTable(
+                "location_history_versions",
+                listOf("user_id"),
+            )
+        }
     }
 
 private val STORAGE_AUTHORITY_TABLE =

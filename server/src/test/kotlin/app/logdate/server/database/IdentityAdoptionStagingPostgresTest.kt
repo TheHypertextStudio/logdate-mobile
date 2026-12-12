@@ -84,7 +84,8 @@ class IdentityAdoptionStagingPostgresTest {
                 }
             assertEquals(IdentityAdoptionStagingFailure.SOURCE_CHANGED, failure.reason)
             val digest = bodyDigest(request)
-            val ticket = assertNotNull(auth.actions.issue(held, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
+            val ticket =
+                assertNotNull(auth.actions.issue(held, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
             val store = PostgreSQLIdentityAdoptionStaging(auth.source)
             val forged = request.copy(record = sealed("forged"))
             val signature = auth.actionSignature(ticket, held)
@@ -96,7 +97,8 @@ class IdentityAdoptionStagingPostgresTest {
 
     @Test fun thePrivateCopyCannotExceedTheAccountQuota() =
         fixture {
-            val failure = assertFailsWith<IdentityAdoptionStagingException> { put(limit = sourceBytes + targetBytes - 1) }
+            val failure =
+                assertFailsWith<IdentityAdoptionStagingException> { put(limit = sourceBytes + targetBytes - 1) }
             assertEquals(IdentityAdoptionStagingFailure.QUOTA, failure.reason)
             assertEquals(0L, stageCount())
             assertEquals(0L, auth.countConsumed())
@@ -207,7 +209,9 @@ class IdentityAdoptionStagingPostgresTest {
             val signature = auth.actionSignature(ticket, held)
             assertNull(store.read(held, ticket, signature, "another-key", auth.clock.now()))
             val foreign = held.copy(binding = held.binding.copy(deviceId = "other-device"))
-            assertNull(store.read(foreign, ticket, auth.actionSignature(ticket, foreign), request.rkey, auth.clock.now()))
+            assertNull(
+                store.read(foreign, ticket, auth.actionSignature(ticket, foreign), request.rkey, auth.clock.now()),
+            )
             assertEquals(expected, store.read(held, ticket, signature, request.rkey, auth.clock.now()))
             assertNull(store.read(held, ticket, signature, request.rkey, auth.clock.now()))
             assertEquals(2L, auth.countConsumed())
@@ -274,7 +278,10 @@ class IdentityAdoptionStagingPostgresTest {
             val written = assertNotNull(put())
             val ticket = readTicket()
             val store = PostgreSQLIdentityAdoptionStaging(auth.source)
-            val read = assertNotNull(store.read(held, ticket, auth.actionSignature(ticket, held), request.rkey, auth.clock.now()))
+            val read =
+                assertNotNull(
+                    store.read(held, ticket, auth.actionSignature(ticket, held), request.rkey, auth.clock.now()),
+                )
             assertEquals(written, read)
             val marker = assertNotNull(read.tombstone)
             assertEquals(setOf("deleted", "rkey", "seq", "deletedAt"), marker.keys)
@@ -382,14 +389,16 @@ class IdentityAdoptionStagingPostgresTest {
             limit: Long = Long.MAX_VALUE,
         ): IdentityAdoptionStagedRecord? {
             val digest = bodyDigest(value)
-            val ticket = assertNotNull(auth.actions.issue(held, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
+            val ticket =
+                assertNotNull(auth.actions.issue(held, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
             val store = PostgreSQLIdentityAdoptionStaging(auth.source)
             return store.put(held, ticket, auth.actionSignature(ticket, held), value, limit, auth.clock.now())
         }
 
         suspend fun readTicket() =
             assertNotNull(
-                auth.actions.issue(held, IdentityAdoptionAction.READ_STAGED, readDigest(request.rkey), auth.clock.now()),
+                auth.actions
+                    .issue(held, IdentityAdoptionAction.READ_STAGED, readDigest(request.rkey), auth.clock.now()),
             )
 
         suspend fun stageCount(): Long =
@@ -414,7 +423,8 @@ class IdentityAdoptionStagingPostgresTest {
                 putJsonObject("ciphertext") { put("\$bytes", Base64.getEncoder().encodeToString(ByteArray(528))) }
             }
 
-        private fun hash(bytes: ByteArray): String = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+        private fun hash(bytes: ByteArray): String =
+            HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
 
         private fun readDigest(key: String): String =
             hash(

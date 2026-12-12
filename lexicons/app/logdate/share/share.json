@@ -9,11 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "item",
-          "audience",
-          "createdAt"
-        ],
+        "required": ["item", "audience", "createdAt"],
         "properties": {
           "item": {
             "type": "ref",
@@ -24,11 +20,7 @@
             "type": "array",
             "items": {
               "type": "union",
-              "refs": [
-                "#circleAudience",
-                "#personAudience",
-                "#groupAudience"
-              ]
+              "refs": ["#circleAudience", "#personAudience", "#groupAudience"]
             },
             "maxLength": 200
           },
@@ -52,9 +44,7 @@
     "circleAudience": {
       "type": "object",
       "description": "Everyone in one of the author's circles when the item was shared.",
-      "required": [
-        "circle"
-      ],
+      "required": ["circle"],
       "properties": {
         "circle": {
           "type": "ref",
@@ -65,9 +55,7 @@
     "personAudience": {
       "type": "object",
       "description": "One connection.",
-      "required": [
-        "subject"
-      ],
+      "required": ["subject"],
       "properties": {
         "subject": {
           "type": "string",
@@ -78,9 +66,7 @@
     "groupAudience": {
       "type": "object",
       "description": "Everyone in a group.",
-      "required": [
-        "space"
-      ],
+      "required": ["space"],
       "properties": {
         "space": {
           "type": "string",

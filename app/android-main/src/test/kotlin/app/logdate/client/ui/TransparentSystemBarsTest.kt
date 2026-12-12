@@ -26,7 +26,10 @@ class TransparentSystemBarsTest {
             activity.enableTransparentSystemBars()
             assertEquals(0, Color.alpha(activity.window.statusBarColor))
             assertEquals(0, Color.alpha(activity.window.navigationBarColor))
-            assertFalse(activity.window.isNavigationBarContrastEnforced, "Default edge-to-edge retains a three-button scrim")
+            assertFalse(
+                activity.window.isNavigationBarContrastEnforced,
+                "Default edge-to-edge retains a three-button scrim",
+            )
             assertFalse(activity.window.isStatusBarContrastEnforced)
         } finally {
             controller.pause().stop().destroy()
@@ -40,7 +43,10 @@ class TransparentSystemBarsTest {
             val activity = controller.get()
             activity.enableTransparentSystemBars()
             activity.window.decorView.dispatchConfigurationChanged(Configuration(activity.resources.configuration))
-            assertFalse(activity.window.isNavigationBarContrastEnforced, "AndroidX configuration replay must retain transparent navigation")
+            assertFalse(
+                activity.window.isNavigationBarContrastEnforced,
+                "AndroidX configuration replay must retain transparent navigation",
+            )
             assertFalse(activity.window.isStatusBarContrastEnforced)
         } finally {
             controller.pause().stop().destroy()

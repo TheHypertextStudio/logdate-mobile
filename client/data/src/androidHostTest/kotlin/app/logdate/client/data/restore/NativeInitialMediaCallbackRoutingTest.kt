@@ -34,7 +34,8 @@ class NativeInitialMediaCallbackRoutingTest {
 
                 override fun getNoBackupFilesDir() = File(root, "private").apply { mkdirs() }
 
-                override fun getDatabasePath(name: String) = File(root, "databases/$name").apply { parentFile!!.mkdirs() }
+                override fun getDatabasePath(name: String) =
+                    File(root, "databases/$name").apply { parentFile!!.mkdirs() }
             }
         val agent = NativeBackupAgent()
         ContextWrapper::class.java
@@ -71,7 +72,16 @@ class NativeInitialMediaCallbackRoutingTest {
         ) {
             val input = File(root, "transport").apply { writeText(text) }
             ParcelFileDescriptor.open(input, ParcelFileDescriptor.MODE_READ_ONLY).use {
-                route.invoke(agent, File(context.filesDir, path), it, input.length(), true, BackupAgent.TYPE_FILE, writer)
+                route
+                    .invoke(
+                        agent,
+                        File(context.filesDir, path),
+                        it,
+                        input.length(),
+                        true,
+                        BackupAgent.TYPE_FILE,
+                        writer,
+                    )
             }
         }
         try {
@@ -82,12 +92,21 @@ class NativeInitialMediaCallbackRoutingTest {
             deliver("native_journal_transfer/current/database/logdate", "snapshot database")
             deliver("native_journal_transfer/current/source_scope.json", "snapshot receipt")
             assertEquals(
-                listOf("native_journal_transfer/current/database/logdate", "native_journal_transfer/current/source_scope.json"),
+                listOf(
+                    "native_journal_transfer/current/database/logdate",
+                    "native_journal_transfer/current/source_scope.json",
+                ),
                 writes,
             )
             assertEquals("snapshot database", File(context.filesDir, writes.first()).readText())
-            assertTrue(NativeJournalReplayCustody(context).hasInputs(), "Initial selected originals must remain in custody")
-            assertFalse(NativeJournalReplayCustody(context).hasJournalInputs(), "Media custody must not reroute later snapshot callbacks")
+            assertTrue(
+                NativeJournalReplayCustody(context).hasInputs(),
+                "Initial selected originals must remain in custody",
+            )
+            assertFalse(
+                NativeJournalReplayCustody(context).hasJournalInputs(),
+                "Media custody must not reroute later snapshot callbacks",
+            )
             assertFalse(File(context.filesDir, "media/original.jpg").exists())
         } finally {
             agent.onDestroy()

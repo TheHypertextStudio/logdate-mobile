@@ -57,14 +57,18 @@ class EntryDraftMediaClaimOrderingTest {
                         coroutineScope {
                             val worker =
                                 launch(Dispatchers.IO) {
-                                    RetainedJournalReconciliationLock.prepareThenWithDeliveryGate(gate(), prepare = {}) {
-                                        RetainedJournalReconciliationLock.withMediaClaim(actualFence) {
-                                            held.complete(Unit)
-                                            writerFence.requested.await()
-                                            assertEquals(listOf(original), repository.getDraftSnapshotsForRecovery())
-                                            writerFence.release.complete(Unit)
+                                    RetainedJournalReconciliationLock
+                                        .prepareThenWithDeliveryGate(gate(), prepare = {}) {
+                                            RetainedJournalReconciliationLock.withMediaClaim(actualFence) {
+                                                held.complete(Unit)
+                                                writerFence.requested.await()
+                                                assertEquals(
+                                                    listOf(original),
+                                                    repository.getDraftSnapshotsForRecovery(),
+                                                )
+                                                writerFence.release.complete(Unit)
+                                            }
                                         }
-                                    }
                                 }
                             held.await()
                             val writer = async(Dispatchers.IO) { repository.saveDraftSnapshot(edited) }
@@ -135,13 +139,14 @@ class EntryDraftMediaClaimOrderingTest {
                         coroutineScope {
                             val worker =
                                 launch(Dispatchers.IO) {
-                                    RetainedJournalReconciliationLock.prepareThenWithDeliveryGate(nativeGate, prepare = {}) {
-                                        RetainedJournalReconciliationLock.withMediaClaim(actualFence) {
-                                            held.complete(Unit)
-                                            admissionRequested.await()
-                                            assertTrue(repository.getDraftSnapshotsForRecovery().isEmpty())
+                                    RetainedJournalReconciliationLock
+                                        .prepareThenWithDeliveryGate(nativeGate, prepare = {}) {
+                                            RetainedJournalReconciliationLock.withMediaClaim(actualFence) {
+                                                held.complete(Unit)
+                                                admissionRequested.await()
+                                                assertTrue(repository.getDraftSnapshotsForRecovery().isEmpty())
+                                            }
                                         }
-                                    }
                                 }
                             held.await()
                             val writer = async(Dispatchers.IO) { repository.saveDraftSnapshot(original) }
@@ -149,7 +154,10 @@ class EntryDraftMediaClaimOrderingTest {
                             writer.await()
                         }
                     }
-                assertNotNull(completed, "Content-root admission must not hold the draft mutex while waiting for the native gate")
+                assertNotNull(
+                    completed,
+                    "Content-root admission must not hold the draft mutex while waiting for the native gate",
+                )
                 assertEquals(original.id, store.getAllDrafts().single().id)
             }
         }
@@ -176,7 +184,11 @@ class EntryDraftMediaClaimOrderingTest {
                             assertEquals(listOf(original), repository.getDraftSnapshotsForRecovery())
                             val replacement = original.copy(markId = "proof-bound recovery")
                             assertTrue(
-                                repository.compareAndSetDraftForScopedRecovery(original, replacement, { true }) { commit -> commit() },
+                                repository.compareAndSetDraftForScopedRecovery(original, replacement, { true }) {
+                                    commit,
+                                    ->
+                                    commit()
+                                },
                             )
                             assertEquals(replacement, store.getDraft(original.id))
                             assertEquals(listOf(replacement), repository.getDraftSnapshotsForRecovery())
@@ -231,7 +243,11 @@ class EntryDraftMediaClaimOrderingTest {
                 assertEquals(1, admissions)
                 val repository = OfflineFirstEntryDraftRepository(store, scope)
                 repository.saveDraftSnapshot(original.copy(markId = "edit"))
-                assertEquals(2, admissions, "Nested save must not reacquire delivery admission under claim and mutation mutex")
+                assertEquals(
+                    2,
+                    admissions,
+                    "Nested save must not reacquire delivery admission under claim and mutation mutex",
+                )
                 store.saveDraft(original)
                 assertEquals(3, admissions, "Direct store callers still admit durable content")
             }
@@ -266,7 +282,12 @@ class EntryDraftMediaClaimOrderingTest {
                             draft.copy(
                                 pendingMedia =
                                     listOf(
-                                        PendingMediaRecord(block, PendingMediaType.AUDIO, draft.createdAt, filePath = "/audio.m4a"),
+                                        PendingMediaRecord(
+                                            block,
+                                            PendingMediaType.AUDIO,
+                                            draft.createdAt,
+                                            filePath = "/audio.m4a",
+                                        ),
                                     ),
                                 recordingOwners = mapOf(block.toString() to "owner"),
                             )

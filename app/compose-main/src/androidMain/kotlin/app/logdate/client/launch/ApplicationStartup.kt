@@ -69,7 +69,8 @@ internal class ApplicationStartup(
         }
     }
 
-    suspend fun awaitReady(): Boolean = state.first { it !is ApplicationStartupState.Loading } is ApplicationStartupState.Ready
+    suspend fun awaitReady(): Boolean =
+        state.first { it !is ApplicationStartupState.Loading } is ApplicationStartupState.Ready
 
     /** An attempt can report failure before its job finishes; retry once that job has ended. */
     private fun retryWhenFailedAttemptEnds(currentJob: Job) {

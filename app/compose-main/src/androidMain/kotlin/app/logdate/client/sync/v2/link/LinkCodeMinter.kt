@@ -30,7 +30,9 @@ class LinkCodeMinter(
     ) : this(sessions, { Clients(links, refresher) })
 
     suspend fun mint(): Result<DeviceLinkCodeResponse> {
-        val bound = sessions.getOriginBoundSession() ?: return Result.failure(IllegalStateException("This phone is not signed in"))
+        val bound =
+            sessions.getOriginBoundSession()
+                ?: return Result.failure(IllegalStateException("This phone is not signed in"))
         val (links, refresher) = clientsFor(bound) ?: return changedSession()
         if (sessions.getOriginBoundSession() != bound) return changedSession()
         val first = links.mintLinkCode(bound.session.accessToken)

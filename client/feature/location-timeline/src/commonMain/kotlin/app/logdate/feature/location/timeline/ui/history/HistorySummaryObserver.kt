@@ -67,7 +67,9 @@ internal class HistorySummaryObserver(
                         .date
                 runCatching {
                     history.observeRecordedDaySummaries(monthStart, monthEnd, zone).collect { map ->
-                        state.update { it.copy(calendarMonthLabel = label, calendarDays = toRecordedDayUiList(map, today)) }
+                        state.update {
+                            it.copy(calendarMonthLabel = label, calendarDays = toRecordedDayUiList(map, today))
+                        }
                     }
                 }
             }

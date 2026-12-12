@@ -40,7 +40,9 @@ class RecordingDraftSession(
         val preparedDraft =
             drafts.prepareRecording(blockId, path, owner) ?: run {
                 withTimeout(10_000) {
-                    drafts.getDrafts().first { entries -> entries.any { draft -> draft.pendingMedia.any { it.blockId == blockId } } }
+                    drafts.getDrafts().first { entries ->
+                        entries.any { draft -> draft.pendingMedia.any { it.blockId == blockId } }
+                    }
                 }
                 check(currentOwner() == owner) { "Recording account changed" }
                 checkNotNull(drafts.prepareRecording(blockId, path, owner)) { "Recording has no durable draft" }

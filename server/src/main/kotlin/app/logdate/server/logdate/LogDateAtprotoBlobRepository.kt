@@ -60,7 +60,8 @@ class InMemoryLogDateAtprotoBlobRepository : LogDateAtprotoBlobRepository {
         cid: String,
     ): LogDateAtprotoBlob? = rowsForUser(userId)[cid]
 
-    private fun rowsForUser(userId: UUID): ConcurrentHashMap<String, LogDateAtprotoBlob> = rows.getOrPut(userId) { ConcurrentHashMap() }
+    private fun rowsForUser(userId: UUID): ConcurrentHashMap<String, LogDateAtprotoBlob> =
+        rows.getOrPut(userId) { ConcurrentHashMap() }
 
     /** Where the bytes of every blob kept for [userId] are stored. */
     fun storagePaths(userId: UUID): List<String> = rows[userId]?.values?.map { it.storagePath }.orEmpty()

@@ -50,7 +50,11 @@ class EntrySummarizer(
         useCached: Boolean = true,
     ): AIResult<String> =
         withContext(ioDispatcher) {
-            if (text.length > MAX_AI_INPUT_CHARACTERS) return@withContext AIResult.Unavailable(AIUnavailableReason.InputTooLarge)
+            if (text.length >
+                MAX_AI_INPUT_CHARACTERS
+            ) {
+                return@withContext AIResult.Unavailable(AIUnavailableReason.InputTooLarge)
+            }
             val cacheRequest = summaryCacheRequest(text)
             if (useCached) {
                 val cachedResponse = generativeAICache.getEntry(cacheRequest)

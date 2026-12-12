@@ -9,10 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "subject",
-          "createdAt"
-        ],
+        "required": ["subject", "createdAt"],
         "properties": {
           "subject": {
             "type": "string",
@@ -20,10 +17,7 @@
           },
           "source": {
             "type": "string",
-            "knownValues": [
-              "logdate",
-              "bluesky"
-            ],
+            "knownValues": ["logdate", "bluesky"],
             "description": "Where the block came from. Blocks imported from Bluesky stay in step with it."
           },
           "createdAt": {

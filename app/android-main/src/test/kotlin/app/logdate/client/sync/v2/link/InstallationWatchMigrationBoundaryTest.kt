@@ -67,7 +67,9 @@ class InstallationWatchMigrationBoundaryTest {
                     emptyPreferences().toMutablePreferences().apply {
                         portable.values.forEach { (key, value) -> this[stringPreferencesKey(key)] = value }
                     }
-                val migrated = InstallationWatchMigration({ legacy }, keys::get, canAdoptLegacy = { false }).migrate(emptyPreferences())
+                val migrated =
+                    InstallationWatchMigration({ legacy }, keys::get, canAdoptLegacy = { false })
+                        .migrate(emptyPreferences())
                 val local =
                     MemoryKeyValueStorage().apply {
                         migrated.asMap().forEach { (key, value) -> if (value is String) putString(key.name, value) }
@@ -86,7 +88,10 @@ class InstallationWatchMigrationBoundaryTest {
                 recovery.reconcile(emptyMap())
                 val repaired = assertNotNull(replacement.get("watch"))
                 assertNotEquals(sourceLink, repaired.linkId)
-                assertTrue(assertNotNull(watch.pairKey).contentEquals(keys.get("watch")), "Renewal must verify the watch exchange")
+                assertTrue(
+                    assertNotNull(watch.pairKey).contentEquals(keys.get("watch")),
+                    "Renewal must verify the watch exchange",
+                )
                 assertTrue(!existingKey.contentEquals(keys.get("watch")))
                 val newPeer = oldPeer.copy(linkId = assertNotNull(repaired.linkId))
                 assertEquals(1L, WindowManifestStore(local).reserveRevision(newPeer))

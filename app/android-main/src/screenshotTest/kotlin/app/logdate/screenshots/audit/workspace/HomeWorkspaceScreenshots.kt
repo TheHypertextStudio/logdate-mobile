@@ -146,7 +146,11 @@ private fun WorkspaceSceneContent(
     val image =
         remember(
             context,
-        ) { BitmapFactory.decodeResource(context.resources, app.logdate.client.R.drawable.workspace_sample_photo).asImage() }
+        ) {
+            BitmapFactory
+                .decodeResource(context.resources, app.logdate.client.R.drawable.workspace_sample_photo)
+                .asImage()
+        }
     val handler = remember(image) { AsyncImagePreviewHandler { image } }
     CompositionLocalProvider(LocalAsyncImagePreviewHandler provides handler) {
         WorkspaceScaffold(
@@ -209,7 +213,8 @@ private fun WorkspaceSceneContent(
         onSortOptionSelected = {},
     )
 
-@Composable internal fun LibraryFixture() = LibraryScreenContent(LibraryScreenshotData.gridContent, {}, modifier = Modifier.fillMaxSize())
+@Composable internal fun LibraryFixture() =
+    LibraryScreenContent(LibraryScreenshotData.gridContent, {}, modifier = Modifier.fillMaxSize())
 
 @Composable private fun RewindFixture() {
     CompositionLocalProvider(app.logdate.ui.platform.LocalReduceMotionOverride provides true) {
@@ -330,12 +335,19 @@ private fun SystemCaptionControls(
     Row(Modifier.fillMaxWidth().height(height), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.width(appMenuWidth).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(24.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-            Text("LogDate", color = color, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
+            Text(
+                "LogDate",
+                color = color,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(start = 8.dp),
+            )
             Icon(Icons.Default.ExpandMore, null, tint = color)
         }
         Spacer(Modifier.weight(1f))
         Row(Modifier.width(windowButtonsWidth), horizontalArrangement = Arrangement.SpaceEvenly) {
-            listOf(Icons.Default.Remove, Icons.Default.CropSquare, Icons.Default.Close).forEach { Icon(it, null, tint = color) }
+            listOf(Icons.Default.Remove, Icons.Default.CropSquare, Icons.Default.Close).forEach {
+                Icon(it, null, tint = color)
+            }
         }
     }
 }

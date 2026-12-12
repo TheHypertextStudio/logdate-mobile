@@ -101,7 +101,10 @@ class WearKoinGraphTest {
     fun markedMomentCloudConfigResolvesAndRemainsHeldBeforeRollout() =
         runBlocking {
             val config = koin.get<app.logdate.client.sync.moments.MomentSyncConfig>(named("watchCloud"))
-            assertSame(koin.get<app.logdate.client.repository.moments.SyncableMarkedMomentRepository>(), config.repository)
+            assertSame(
+                koin.get<app.logdate.client.repository.moments.SyncableMarkedMomentRepository>(),
+                config.repository,
+            )
             assertFalse(config.enabled())
         }
 

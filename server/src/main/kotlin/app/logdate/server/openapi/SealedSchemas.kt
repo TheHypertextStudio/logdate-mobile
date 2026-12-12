@@ -44,7 +44,8 @@ internal fun describeSealedDiscriminators(
                 linkedMapOf<String, Schema<*>>(hierarchy.discriminator to discriminatorProperty).also { merged ->
                     subtype.properties?.let(merged::putAll)
                 }
-            subtype.required = listOf(hierarchy.discriminator) + subtype.required.orEmpty().filter { it != hierarchy.discriminator }
+            subtype.required =
+                listOf(hierarchy.discriminator) + subtype.required.orEmpty().filter { it != hierarchy.discriminator }
         }
     }
 }

@@ -17,7 +17,9 @@ fun <T> captureNativeJournalDatabaseSnapshot(
     withNativeJournalDatabaseFence(source) {
         require(key.size == 32)
         check(Files.isRegularFile(source.toPath(), LinkOption.NOFOLLOW_LINKS))
-        check(!target.exists() && Files.isDirectory(checkNotNull(target.parentFile).toPath(), LinkOption.NOFOLLOW_LINKS))
+        check(
+            !target.exists() && Files.isDirectory(checkNotNull(target.parentFile).toPath(), LinkOption.NOFOLLOW_LINKS),
+        )
         System.loadLibrary("sqlcipher")
         val captured =
             openSnapshotSourceWhenAvailable(source, key).use { database ->
@@ -26,7 +28,9 @@ fun <T> captureNativeJournalDatabaseSnapshot(
                     database.beginTransactionNonExclusive()
                     try {
                         requireNativeJournalDatabaseIntegrity(database)
-                        database.rawQuery("SELECT sqlcipher_export('native_journal')", emptyArray<String>()).use { check(it.moveToFirst()) }
+                        database.rawQuery("SELECT sqlcipher_export('native_journal')", emptyArray<String>()).use {
+                            check(it.moveToFirst())
+                        }
                         database.execSQL("PRAGMA native_journal.user_version = $DATABASE_VERSION")
                         val result = capturePreferences { scope -> writeNativeJournalSnapshotScope(database, scope) }
                         database.setTransactionSuccessful()
@@ -92,7 +96,8 @@ fun readNativeJournalSnapshotMediaReferences(
     require(key.size == 32)
     check(Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS))
     System.loadLibrary("sqlcipher")
-    return SQLiteDatabase.openDatabase(file.absolutePath, key, null, SQLiteDatabase.OPEN_READONLY, null, null).use { database ->
+    return SQLiteDatabase.openDatabase(file.absolutePath, key, null, SQLiteDatabase.OPEN_READONLY, null, null).use {
+        database ->
         requireNativeJournalDatabaseIntegrity(database)
         collectNativeJournalMediaReferences { sql ->
             database.rawQuery(sql, emptyArray<String>()).use { rows ->

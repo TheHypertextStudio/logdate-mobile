@@ -104,7 +104,11 @@ class PlcCoverageTest {
                                             requestBodies += readBody(request.body)
                                             respond(
                                                 content = "",
-                                                headers = headersOf("Content-Type", ContentType.Application.Json.toString()),
+                                                headers =
+                                                    headersOf(
+                                                        "Content-Type",
+                                                        ContentType.Application.Json.toString(),
+                                                    ),
                                             )
                                         }
 
@@ -153,7 +157,8 @@ class PlcCoverageTest {
 
         override suspend fun getOperationLog(did: AtprotoDid) = Result.failure<List<PlcLogEntry>>(NotImplementedError())
 
-        override suspend fun getAuditLog(did: AtprotoDid) = Result.failure<List<PlcIndexedOperation>>(NotImplementedError())
+        override suspend fun getAuditLog(did: AtprotoDid) =
+            Result.failure<List<PlcIndexedOperation>>(NotImplementedError())
 
         override suspend fun export(
             after: String?,

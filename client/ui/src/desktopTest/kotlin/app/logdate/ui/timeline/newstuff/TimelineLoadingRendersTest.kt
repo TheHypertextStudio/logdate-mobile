@@ -95,7 +95,12 @@ class TimelineLoadingRendersTest {
                 val image = onRoot().captureToImage()
                 val pixels = image.toPixelMap()
                 val output = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)
-                for (y in 0 until image.height) for (x in 0 until image.width) output.setRGB(x, y, pixels[x, y].toArgb())
+                for (y in 0 until image.height) {
+                    for (x in 0 until image.width) {
+                        output
+                            .setRGB(x, y, pixels[x, y].toArgb())
+                    }
+                }
                 ImageIO.write(output, "png", File(directory, "$name-${if (loading) "loading" else "populated"}.png"))
             }
         }

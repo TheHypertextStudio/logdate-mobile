@@ -85,7 +85,11 @@ class SearchSelectionTest {
         assertTrue(!shown.contains(SearchSelection.Result(rewind.key)))
         assertTrue(!shown.contains(SearchSelection.Day(LocalDate(2024, 1, 1), null)))
         assertTrue(
-            !shown.contains(SearchSelection.Day(LocalDate(2025, 7, 19), SearchResultKey(SearchContentType.TEXT_NOTE, Uuid.random()))),
+            !shown
+                .contains(
+                    SearchSelection
+                        .Day(LocalDate(2025, 7, 19), SearchResultKey(SearchContentType.TEXT_NOTE, Uuid.random())),
+                ),
         )
     }
 

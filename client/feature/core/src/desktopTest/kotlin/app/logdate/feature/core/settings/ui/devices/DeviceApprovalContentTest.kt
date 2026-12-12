@@ -23,7 +23,8 @@ class DeviceApprovalContentTest {
     @Test
     fun approvalKeepsProgressAndCompletionInTheConnectionDialog() =
         runDesktopComposeUiTest(width = 411, height = 891) {
-            val state = mutableStateOf<DeviceApprovalUiState>(DeviceApprovalUiState.Confirm("Test device", "Morgan", "123456"))
+            val state =
+                mutableStateOf<DeviceApprovalUiState>(DeviceApprovalUiState.Confirm("Test device", "Morgan", "123456"))
             setContent {
                 LogDateTheme(darkTheme = false) {
                     DeviceApprovalContent(

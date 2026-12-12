@@ -59,7 +59,9 @@ class NativeRestoredEntryEditingTest {
             val koin = GlobalContext.get()
             val repository = koin.get<JournalNotesRepository>()
             val now = kotlin.time.Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds())
-            val original = JournalNote.Text(content = "Today's retained entry ".repeat(6_000), creationTimestamp = now, lastUpdated = now)
+            val original =
+                JournalNote
+                    .Text(content = "Today's retained entry ".repeat(6_000), creationTimestamp = now, lastUpdated = now)
             repository.create(original)
             val owner = withContext(Dispatchers.Main) { RestoredEditorTestOwner() }
             val model = withContext(Dispatchers.Main) { owner.editor() }
@@ -71,7 +73,8 @@ class NativeRestoredEntryEditingTest {
                 val block = loaded.blocks.single() as TextBlockUiState
                 val expected = original.content + "Edited today"
                 withContext(Dispatchers.Main) { model.updateBlock(block.copy(content = expected)) }
-                val edited = model.awaitEditor("edited") { (it.blocks.singleOrNull() as? TextBlockUiState)?.content == expected }
+                val edited =
+                    model.awaitEditor("edited") { (it.blocks.singleOrNull() as? TextBlockUiState)?.content == expected }
                 withContext(Dispatchers.Main) { model.saveEntry(edited) }
                 model.awaitEditor("saved") { it.shouldExit }
                 assertEquals(expected, (repository.getNoteById(original.uid) as JournalNote.Text).content)
@@ -88,12 +91,16 @@ class NativeRestoredEntryEditingTest {
             val repository = GlobalContext.get().get<JournalNotesRepository>()
             val save = GlobalContext.get().get<SaveEntryUseCase>()
             val now = kotlin.time.Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds())
-            val original = JournalNote.Text(content = "Before the other edit", creationTimestamp = now, lastUpdated = now)
+            val original =
+                JournalNote.Text(content = "Before the other edit", creationTimestamp = now, lastUpdated = now)
             val myEdit = "My retained edit ${original.uid}"
             repository.create(original)
             withEditor { model ->
                 withContext(Dispatchers.Main) { model.loadExistingEntry(original.uid) }
-                val loaded = withTimeout(15_000) { model.editorState.first { it.blocks.any { block -> block.id == original.uid } } }
+                val loaded =
+                    withTimeout(15_000) {
+                        model.editorState.first { it.blocks.any { block -> block.id == original.uid } }
+                    }
                 val block = loaded.blocks.single() as TextBlockUiState
                 withContext(Dispatchers.Main) { model.updateBlock(block.copy(content = myEdit)) }
                 save(
@@ -121,13 +128,22 @@ class NativeRestoredEntryEditingTest {
                         .getOrThrow()
                 assertEquals(original, retained.editBase?.original)
                 assertEquals(myEdit, (retained.notes.single() as JournalNote.Text).content)
-                assertEquals("Newer edit on another window", (repository.getNoteById(original.uid) as JournalNote.Text).content)
+                assertEquals(
+                    "Newer edit on another window",
+                    (repository.getNoteById(original.uid) as JournalNote.Text).content,
+                )
                 withContext(Dispatchers.Main) { model.saveConflictingVersionSeparately() }
                 val finished = withTimeout(15_000) { model.editorState.first { it.shouldExit } }
                 val copyId = assertNotNull(finished.entryEditBase?.copyNoteId)
                 assertEquals(myEdit, (repository.getNoteById(copyId) as JournalNote.Text).content)
-                assertEquals("Newer edit on another window", (repository.getNoteById(original.uid) as JournalNote.Text).content)
-                assertEquals(1, repository.allNotesObserved.first().count { (it as? JournalNote.Text)?.content == myEdit })
+                assertEquals(
+                    "Newer edit on another window",
+                    (repository.getNoteById(original.uid) as JournalNote.Text).content,
+                )
+                assertEquals(
+                    1,
+                    repository.allNotesObserved.first().count { (it as? JournalNote.Text)?.content == myEdit },
+                )
             }
         }
 
@@ -138,7 +154,8 @@ class NativeRestoredEntryEditingTest {
             val repository = GlobalContext.get().get<JournalNotesRepository>()
             val save = GlobalContext.get().get<SaveEntryUseCase>()
             val now = kotlin.time.Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds())
-            val original = JournalNote.Text(content = "Delete this original", creationTimestamp = now, lastUpdated = now)
+            val original =
+                JournalNote.Text(content = "Delete this original", creationTimestamp = now, lastUpdated = now)
             repository.create(original)
             val base = EntryEditBase(original, repository.getNoteRecoveryScope())
             repository.removeById(original.uid)
@@ -159,14 +176,21 @@ class NativeRestoredEntryEditingTest {
             requireEmulatorFixture()
             val repository = GlobalContext.get().get<JournalNotesRepository>()
             val now = kotlin.time.Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds())
-            val original = JournalNote.Text(content = "Before draft restart", creationTimestamp = now, lastUpdated = now)
+            val original =
+                JournalNote.Text(content = "Before draft restart", creationTimestamp = now, lastUpdated = now)
             repository.create(original)
             var draftId: kotlin.uuid.Uuid? = null
             withEditor { model ->
                 withContext(Dispatchers.Main) { model.loadExistingEntry(original.uid) }
-                val loaded = withTimeout(15_000) { model.editorState.first { it.blocks.any { block -> block.id == original.uid } } }
+                val loaded =
+                    withTimeout(15_000) {
+                        model.editorState.first { it.blocks.any { block -> block.id == original.uid } }
+                    }
                 withContext(Dispatchers.Main) {
-                    model.updateBlock((loaded.blocks.single() as TextBlockUiState).copy(content = "Edited in a durable draft"))
+                    model
+                        .updateBlock(
+                            (loaded.blocks.single() as TextBlockUiState).copy(content = "Edited in a durable draft"),
+                        )
                 }
                 val edited =
                     withTimeout(15_000) {
@@ -185,7 +209,10 @@ class NativeRestoredEntryEditingTest {
                 assertFalse(loaded.isReadOnly(original.uid))
                 withContext(Dispatchers.Main) { model.saveEntry(loaded) }
                 withTimeout(15_000) { model.editorState.first { it.shouldExit } }
-                assertEquals("Edited in a durable draft", (repository.getNoteById(original.uid) as JournalNote.Text).content)
+                assertEquals(
+                    "Edited in a durable draft",
+                    (repository.getNoteById(original.uid) as JournalNote.Text).content,
+                )
             }
         }
 
@@ -196,7 +223,8 @@ class NativeRestoredEntryEditingTest {
             val koin = GlobalContext.get()
             val repository = koin.get<JournalNotesRepository>()
             val now = kotlin.time.Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds())
-            val original = JournalNote.Text(content = "Original beside copy", creationTimestamp = now, lastUpdated = now)
+            val original =
+                JournalNote.Text(content = "Original beside copy", creationTimestamp = now, lastUpdated = now)
             val copy = original.copy(uid = kotlin.uuid.Uuid.random(), content = "My separate copy")
             repository.create(original)
             repository.create(copy)
@@ -236,13 +264,21 @@ class NativeRestoredEntryEditingTest {
                     }
                 }
             val now = kotlin.time.Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds())
-            val original = JournalNote.Text(content = "Original for interrupted copy", creationTimestamp = now, lastUpdated = now)
+            val original =
+                JournalNote.Text(content = "Original for interrupted copy", creationTimestamp = now, lastUpdated = now)
             repository.create(original)
             withEditor(failing) { model ->
                 withContext(Dispatchers.Main) { model.loadExistingEntry(original.uid) }
-                val loaded = withTimeout(15_000) { model.editorState.first { it.blocks.any { block -> block.id == original.uid } } }
+                val loaded =
+                    withTimeout(15_000) {
+                        model.editorState.first { it.blocks.any { block -> block.id == original.uid } }
+                    }
                 withContext(Dispatchers.Main) {
-                    model.updateBlock((loaded.blocks.single() as TextBlockUiState).copy(content = "Retained despite storage failure"))
+                    model
+                        .updateBlock(
+                            (loaded.blocks.single() as TextBlockUiState)
+                                .copy(content = "Retained despite storage failure"),
+                        )
                 }
                 koin.get<SaveEntryUseCase>()(
                     listOf(original.copy(content = "Other saved edit")),
@@ -273,7 +309,10 @@ class NativeRestoredEntryEditingTest {
                     model.saveEntry(model.editorState.value)
                 }
                 withTimeout(15_000) { model.editorState.first { it.shouldExit } }
-                assertEquals("Retained despite storage failure", (repository.getNoteById(copyId) as JournalNote.Text).content)
+                assertEquals(
+                    "Retained despite storage failure",
+                    (repository.getNoteById(copyId) as JournalNote.Text).content,
+                )
                 assertEquals("Other saved edit", (repository.getNoteById(original.uid) as JournalNote.Text).content)
             }
         }
@@ -349,13 +388,19 @@ class NativeRestoredEntryEditingTest {
                 assertNull(other.recoverableDraftId, "Another editor must not inherit the recording/draft handle")
                 val snapshot = withContext(Dispatchers.Main) { firstOwner.save().also { firstOwner.close() } }
                 owners.remove(firstOwner)
-                val restoredOwner = withContext(Dispatchers.Main) { RestoredEditorTestOwner(snapshot).also(owners::add) }
+                val restoredOwner =
+                    withContext(Dispatchers.Main) { RestoredEditorTestOwner(snapshot).also(owners::add) }
                 val restored = withContext(Dispatchers.Main) { restoredOwner.editor() }
                 assertNotSame(first, restored, "Restoration must construct a new ViewModel")
-                assertEquals(draftId, restored.recoverableDraftId, "SavedStateRegistry must restore the durable draft destination")
+                assertEquals(
+                    draftId,
+                    restored.recoverableDraftId,
+                    "SavedStateRegistry must restore the durable draft destination",
+                )
                 restoredCollection = launch { restored.editorState.collect { } }
                 withContext(Dispatchers.Main) { restored.loadDraft(draftId) }
-                val loaded = withTimeout(15_000) { restored.editorState.first { it.draftState == DraftState.Active(draftId) } }
+                val loaded =
+                    withTimeout(15_000) { restored.editorState.first { it.draftState == DraftState.Active(draftId) } }
                 assertEquals("Retained owner draft", (loaded.blocks.single() as TextBlockUiState).content)
                 val fresh = withContext(Dispatchers.Main) { owner().editor() }
                 assertNull(fresh.recoverableDraftId)
@@ -394,11 +439,21 @@ class NativeRestoredEntryEditingTest {
             repository.create(original)
             val count = repository.allNotesObserved.first().size
             val edited = original.copy(content = original.content + "Edited after restore", lastUpdated = now)
-            save(listOf(edited), emptyList(), activeDraftId = null, editBase = EntryEditBase(original, repository.getNoteRecoveryScope()))
+            save(
+                listOf(edited),
+                emptyList(),
+                activeDraftId = null,
+                editBase = EntryEditBase(original, repository.getNoteRecoveryScope()),
+            )
             val stored = assertNotNull(repository.getNoteById(original.uid)) as JournalNote.Text
             assertTrue(edited == stored, "Editing must preserve every field and the complete entry")
             assertEquals(count, repository.allNotesObserved.first().size)
-            save(listOf(edited), emptyList(), activeDraftId = null, editBase = EntryEditBase(original, repository.getNoteRecoveryScope()))
+            save(
+                listOf(edited),
+                emptyList(),
+                activeDraftId = null,
+                editBase = EntryEditBase(original, repository.getNoteRecoveryScope()),
+            )
             assertEquals(stored, repository.getNoteById(original.uid))
             assertEquals(count, repository.allNotesObserved.first().size)
             assertFailsWith<IllegalStateException> { repository.create(original.copy(content = "Conflicting import")) }

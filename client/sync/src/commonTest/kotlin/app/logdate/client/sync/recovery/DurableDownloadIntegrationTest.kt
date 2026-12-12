@@ -56,7 +56,12 @@ class DurableDownloadIntegrationTest {
         runTest {
             val id = Uuid.random()
             val metadata = fakeSyncMetadataService()
-            metadata.enqueuePending(id.toString(), EntityType.JOURNAL, app.logdate.client.sync.metadata.PendingOperation.DELETE)
+            metadata
+                .enqueuePending(
+                    id.toString(),
+                    EntityType.JOURNAL,
+                    app.logdate.client.sync.metadata.PendingOperation.DELETE,
+                )
             val engine =
                 SyncDownloadEngine(
                     DownloadInboxTest.Database(),
@@ -130,7 +135,9 @@ class DurableDownloadIntegrationTest {
                         syncVersionOf = { it.syncVersion },
                         lastUpdatedOf = { it.lastUpdated },
                         conflictResolver = lastWriteWinsResolver(),
-                        applyCreate = { if (it.id == first && fail) error("storage unavailable") else local[it.id] = it },
+                        applyCreate = {
+                            if (it.id == first && fail) error("storage unavailable") else local[it.id] = it
+                        },
                         applyReplace = { _, item -> local[item.id] = item },
                         applyDelete = { local.remove(it) },
                     ),
@@ -194,7 +201,8 @@ class DurableDownloadIntegrationTest {
                         _,
                         _,
                         ->
-                        Result.success(ChangesPage(listOf(remote), emptyList(), Instant.fromEpochMilliseconds(2), false))
+                        Result
+                            .success(ChangesPage(listOf(remote), emptyList(), Instant.fromEpochMilliseconds(2), false))
                     },
                     localItem = { id -> local[id] },
                     idOf = { it.id },
@@ -220,7 +228,12 @@ class DurableDownloadIntegrationTest {
             val id = Uuid.random()
             val local = mutableMapOf<Uuid, Journal>()
             val metadata = fakeSyncMetadataService()
-            metadata.enqueuePending(id.toString(), EntityType.JOURNAL, app.logdate.client.sync.metadata.PendingOperation.DELETE)
+            metadata
+                .enqueuePending(
+                    id.toString(),
+                    EntityType.JOURNAL,
+                    app.logdate.client.sync.metadata.PendingOperation.DELETE,
+                )
             val db = DownloadInboxTest.Database()
             val queue = DownloadInbox(db, db, { DownloadScope("a", "server") }, { 1L })
             val remote =
@@ -249,7 +262,8 @@ class DurableDownloadIntegrationTest {
                         _,
                         _,
                         ->
-                        Result.success(ChangesPage(listOf(remote), emptyList(), Instant.fromEpochMilliseconds(10), false))
+                        Result
+                            .success(ChangesPage(listOf(remote), emptyList(), Instant.fromEpochMilliseconds(10), false))
                     },
                     localItem = { id -> local[id] },
                     idOf = { it.id },
@@ -301,8 +315,14 @@ class DurableDownloadIntegrationTest {
                     entityType = EntityType.JOURNAL,
                     logLabel = "journal",
                     fetchChanges = { _, _ ->
-                        metadata.enqueuePending(id.toString(), EntityType.JOURNAL, app.logdate.client.sync.metadata.PendingOperation.DELETE)
-                        Result.success(ChangesPage(listOf(remote), emptyList(), Instant.fromEpochMilliseconds(10), false))
+                        metadata
+                            .enqueuePending(
+                                id.toString(),
+                                EntityType.JOURNAL,
+                                app.logdate.client.sync.metadata.PendingOperation.DELETE,
+                            )
+                        Result
+                            .success(ChangesPage(listOf(remote), emptyList(), Instant.fromEpochMilliseconds(10), false))
                     },
                     localItem = { id -> local[id] },
                     idOf = { it.id },
@@ -356,7 +376,10 @@ class DurableDownloadIntegrationTest {
                         _,
                         _,
                         ->
-                        Result.success(ChangesPage(emptyList<Journal>(), listOf(id), Instant.fromEpochMilliseconds(10), false))
+                        Result
+                            .success(
+                                ChangesPage(emptyList<Journal>(), listOf(id), Instant.fromEpochMilliseconds(10), false),
+                            )
                     },
                     localItem = { id -> local[id] },
                     idOf = { it.id },
@@ -431,7 +454,10 @@ class DurableDownloadIntegrationTest {
                         _,
                         _,
                         ->
-                        Result.success(ChangesPage(listOf(current), emptyList(), Instant.fromEpochMilliseconds(20), false))
+                        Result
+                            .success(
+                                ChangesPage(listOf(current), emptyList(), Instant.fromEpochMilliseconds(20), false),
+                            )
                     },
                     localItem = { id -> local[id] },
                     idOf = { it.id },
@@ -502,7 +528,8 @@ class DurableDownloadIntegrationTest {
                         _,
                         _,
                         ->
-                        Result.success(ChangesPage(listOf(remote), emptyList(), Instant.fromEpochMilliseconds(20), false))
+                        Result
+                            .success(ChangesPage(listOf(remote), emptyList(), Instant.fromEpochMilliseconds(20), false))
                     },
                     localItem = { id -> local[id] },
                     idOf = { it.id },

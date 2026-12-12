@@ -18,7 +18,8 @@ class MessageClientLinkRequesterTest {
     @Test
     fun `the watch's answer is returned`() =
         runTest {
-            every { client.sendRequest("watch", "/logdate/link/offer", any()) } returns Tasks.forResult("ok".encodeToByteArray())
+            every { client.sendRequest("watch", "/logdate/link/offer", any()) } returns
+                Tasks.forResult("ok".encodeToByteArray())
 
             val answer = MessageClientLinkRequester(client).request("watch", "/logdate/link/offer", ByteArray(0))
 
@@ -28,7 +29,8 @@ class MessageClientLinkRequesterTest {
     @Test
     fun `a failed request is a failure with its cause`() =
         runTest {
-            every { client.sendRequest(any(), any(), any()) } returns Tasks.forException(IllegalStateException("no listener"))
+            every { client.sendRequest(any(), any(), any()) } returns
+                Tasks.forException(IllegalStateException("no listener"))
 
             val answer = MessageClientLinkRequester(client).request("watch", "/logdate/link/offer", ByteArray(0))
 
@@ -40,7 +42,8 @@ class MessageClientLinkRequesterTest {
         runTest {
             every { client.sendRequest(any(), any(), any()) } returns TaskCompletionSource<ByteArray>().task
 
-            val answer = MessageClientLinkRequester(client, timeoutMs = 10).request("watch", "/logdate/link/offer", ByteArray(0))
+            val answer =
+                MessageClientLinkRequester(client, timeoutMs = 10).request("watch", "/logdate/link/offer", ByteArray(0))
 
             assertIs<TimeoutException>(answer.exceptionOrNull())
         }

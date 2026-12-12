@@ -102,18 +102,19 @@ class DbSyncRepository(
                     it[deletedAt] = null
                 }
             } else {
-                ContentSyncTable.update({ (ContentSyncTable.id eq record.id) and (ContentSyncTable.userId eq userId) }) {
-                    it[type] = record.type
-                    it[content] = record.content
-                    it[mediaUri] = record.mediaUri
-                    it[transcript] = acceptedTranscript
-                    it[durationMs] = record.durationMs
-                    it[lastUpdated] = record.lastUpdated
-                    it[ContentSyncTable.serverVersion] = serverVersion
-                    it[deviceId] = record.deviceId.value
-                    it[deleted] = false
-                    it[deletedAt] = null
-                }
+                ContentSyncTable
+                    .update({ (ContentSyncTable.id eq record.id) and (ContentSyncTable.userId eq userId) }) {
+                        it[type] = record.type
+                        it[content] = record.content
+                        it[mediaUri] = record.mediaUri
+                        it[transcript] = acceptedTranscript
+                        it[durationMs] = record.durationMs
+                        it[lastUpdated] = record.lastUpdated
+                        it[ContentSyncTable.serverVersion] = serverVersion
+                        it[deviceId] = record.deviceId.value
+                        it[deleted] = false
+                        it[deletedAt] = null
+                    }
             }
             record.copy(
                 serverVersion = serverVersion,

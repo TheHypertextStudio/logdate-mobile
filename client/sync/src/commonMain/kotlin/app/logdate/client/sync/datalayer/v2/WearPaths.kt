@@ -122,7 +122,9 @@ object WearPaths {
         context: PeerDeliveryContext,
         operationId: String,
     ): String {
-        require(CaptureIdentity.of(id.toString(), operationId) != null) { "A recording needs a valid operation identity" }
+        require(CaptureIdentity.of(id.toString(), operationId) != null) {
+            "A recording needs a valid operation identity"
+        }
         return "${recordMedia(kind, id, context)}/op/$operationId"
     }
 

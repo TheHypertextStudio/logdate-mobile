@@ -149,6 +149,13 @@ private fun Route(
     onExit: () -> Unit,
 ) {
     ResumedLifecycle {
-        FeatureRoute(FeatureFlag.PEOPLE, onExit = onExit, featureSwitches = remember(flags) { featureSwitches(flags) }) { Text(PAGE) }
+        FeatureRoute(
+            FeatureFlag.PEOPLE,
+            onExit = onExit,
+            featureSwitches =
+                remember(flags) {
+                    featureSwitches(flags)
+                },
+        ) { Text(PAGE) }
     }
 }

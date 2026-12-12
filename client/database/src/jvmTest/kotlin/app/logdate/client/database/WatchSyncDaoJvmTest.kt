@@ -56,7 +56,10 @@ class WatchSyncDaoJvmTest {
     fun `a deleted marked moment is not listed`() =
         runTest {
             val dao = database.markedMomentDao()
-            dao.upsert(moment(MarkedMomentState.OPEN, capturedAt = 2).copy(deletedAt = Instant.fromEpochMilliseconds(9)))
+            dao
+                .upsert(
+                    moment(MarkedMomentState.OPEN, capturedAt = 2).copy(deletedAt = Instant.fromEpochMilliseconds(9)),
+                )
 
             assertEquals(emptyList(), dao.observeByState(MarkedMomentState.OPEN).first())
         }

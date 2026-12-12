@@ -126,9 +126,20 @@ class NativeTransferredPublicationProbeTest : CloudArchiveWorkerFixture() {
                 putString(AndroidAccountManager.KEY_BACKEND_URL, platformOrigin)
             }
         assertTrue(platformAccounts.addAccountExplicitly(platformAccount, null, metadata))
-        platformAccounts.setAuthToken(platformAccount, AndroidAccountManager.TOKEN_TYPE_ACCESS, "synthetic-platform-access-$fixture")
-        platformAccounts.setAuthToken(platformAccount, AndroidAccountManager.TOKEN_TYPE_REFRESH, "synthetic-platform-refresh-$fixture")
-        val tokens = assertNotNull(AndroidAccountManager(context).getTokens(platformUsername, platformOrigin).getOrThrow())
+        platformAccounts
+            .setAuthToken(
+                platformAccount,
+                AndroidAccountManager.TOKEN_TYPE_ACCESS,
+                "synthetic-platform-access-$fixture",
+            )
+        platformAccounts
+            .setAuthToken(
+                platformAccount,
+                AndroidAccountManager.TOKEN_TYPE_REFRESH,
+                "synthetic-platform-refresh-$fixture",
+            )
+        val tokens =
+            assertNotNull(AndroidAccountManager(context).getTokens(platformUsername, platformOrigin).getOrThrow())
         assertEquals("synthetic-platform-access-$fixture", tokens.accessToken)
         assertEquals("synthetic-platform-refresh-$fixture", tokens.refreshToken)
     }
@@ -140,7 +151,10 @@ class NativeTransferredPublicationProbeTest : CloudArchiveWorkerFixture() {
         assertEquals(source.getString("fingerprint"), current.getString("fingerprint"))
         assertNotEquals(source.getString("device"), current.getString("device"))
         assertNull(koin.get<SessionStorage>().getSession(), "A source session must not be restored")
-        assertTrue(source.getBoolean("platformAccountTokensSeeded"), "The source must exercise Android's separate token store")
+        assertTrue(
+            source.getBoolean("platformAccountTokensSeeded"),
+            "The source must exercise Android's separate token store",
+        )
         assertTrue(
             platformAccounts.getAccountsByType(platformAccount.type).isEmpty(),
             "Package restore must not create a source OS account",
@@ -149,7 +163,11 @@ class NativeTransferredPublicationProbeTest : CloudArchiveWorkerFixture() {
         assertNull(koin.get<SecureStorage>().getString(sentinel), "The source vault must not transfer")
         val oldPeer = PeerDeliveryContext(source.getString("link"), source.getString("device"), peer, LinkMode.PAIR)
         val manifests = koin.get<WindowManifestStore>()
-        assertEquals(0L, manifests.revision(oldPeer), "Installation-local counters must not transfer to the replacement")
+        assertEquals(
+            0L,
+            manifests.revision(oldPeer),
+            "Installation-local counters must not transfer to the replacement",
+        )
         val links = koin.get<PhoneWatchLinkStore>()
         val keys = koin.get<PairKeyVault>()
         if (replay || receipt.exists()) {
@@ -224,7 +242,11 @@ class NativeTransferredPublicationProbeTest : CloudArchiveWorkerFixture() {
                     observedExporter(exportEvents),
                     transport,
                     FakeSessionStorage(
-                        UserSession("synthetic-publication-access", "synthetic-publication-refresh", current.getString("owner")),
+                        UserSession(
+                            "synthetic-publication-access",
+                            "synthetic-publication-refresh",
+                            current.getString("owner"),
+                        ),
                     ),
                     koin.get<DeviceIdProvider>(),
                     koin.get<IdentityKeyManager>(),
@@ -237,7 +259,10 @@ class NativeTransferredPublicationProbeTest : CloudArchiveWorkerFixture() {
             )
             val stages = archiveProgress.mapNotNull { it.getString(CloudBackupWorker.PROGRESS_STAGE) }
             assertTrue(CloudArchiveStage.CHECKING.name in stages, "The worker must report its actual checking progress")
-            assertTrue(CloudArchiveStage.UPLOADING.name in stages, "The worker must report its actual uploading progress")
+            assertTrue(
+                CloudArchiveStage.UPLOADING.name in stages,
+                "The worker must report its actual uploading progress",
+            )
             assertEquals(1, uploads)
             cipher.decrypt(encrypted, plaintext)
             ZipFile(plaintext).use { zip ->
@@ -308,7 +333,10 @@ class NativeTransferredPublicationProbeTest : CloudArchiveWorkerFixture() {
                     assertEquals(entry.size, bytes.size.toLong(), "Published original size changed")
                     bytes.size.toLong() to digest(bytes)
                 }.toSet()
-        assertTrue(actual.containsAll(expected), "The publication must retain every fixture original's exact size and SHA-256")
+        assertTrue(
+            actual.containsAll(expected),
+            "The publication must retain every fixture original's exact size and SHA-256",
+        )
     }
 
     private suspend fun identity(): JSONObject {
@@ -331,7 +359,8 @@ class NativeTransferredPublicationProbeTest : CloudArchiveWorkerFixture() {
         val watch = WatchLinkExchange(handshake, LinkNonceLedger())
         val started = phone.start(LinkMode.PAIR, phoneNode)
         val accepted = assertNotNull(watch.accept(started.offer, peer, phoneNode).valueOrNull())
-        val sealed = assertNotNull(phone.seal(started, accepted.reply, peer, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+        val sealed =
+            assertNotNull(phone.seal(started, accepted.reply, peer, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
         val opened = assertNotNull(watch.open(accepted, sealed.bundle).valueOrNull())
         assertTrue(phone.verify(sealed, opened.confirm))
         assertEquals(sealed.linkId, opened.linkId)
@@ -357,9 +386,18 @@ class NativeTransferredPublicationProbeTest : CloudArchiveWorkerFixture() {
             assertEquals(source.getString("pairSha256"), digest(key))
         }
         if (platformAccounts.getAccountsByType(platformAccount.type).contains(platformAccount)) {
-            assertEquals(platformUsername, platformAccounts.getUserData(platformAccount, AndroidAccountManager.KEY_USERNAME))
-            assertEquals(platformOrigin, platformAccounts.getUserData(platformAccount, AndroidAccountManager.KEY_BACKEND_URL))
-            assertTrue(platformAccounts.removeAccountExplicitly(platformAccount), "Only the owned synthetic account is removed")
+            assertEquals(
+                platformUsername,
+                platformAccounts.getUserData(platformAccount, AndroidAccountManager.KEY_USERNAME),
+            )
+            assertEquals(
+                platformOrigin,
+                platformAccounts.getUserData(platformAccount, AndroidAccountManager.KEY_BACKEND_URL),
+            )
+            assertTrue(
+                platformAccounts.removeAccountExplicitly(platformAccount),
+                "Only the owned synthetic account is removed",
+            )
         }
         assertNull(AndroidAccountManager(context).getTokens(platformUsername, platformOrigin).getOrThrow())
         koin.get<PhoneWatchLinkStore>().forget(peer)

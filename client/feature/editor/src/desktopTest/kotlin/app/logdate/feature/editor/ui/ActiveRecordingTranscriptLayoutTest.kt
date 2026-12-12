@@ -50,8 +50,14 @@ class ActiveRecordingTranscriptLayoutTest {
             waitForIdle()
             val collapsed = onNodeWithTag("recording_transcript_surface").getUnclippedBoundsInRoot()
             val focusedWaveform = onNodeWithTag("recording_waveform").getUnclippedBoundsInRoot()
-            assertTrue(collapsed.bottom - collapsed.top < transcriptHeight / 3, "Failure releases the transcript's space")
-            assertTrue(focusedWaveform.bottom - focusedWaveform.top > waveformHeight * 3, "Audio takes the released space")
+            assertTrue(
+                collapsed.bottom - collapsed.top < transcriptHeight / 3,
+                "Failure releases the transcript's space",
+            )
+            assertTrue(
+                focusedWaveform.bottom - focusedWaveform.top > waveformHeight * 3,
+                "Audio takes the released space",
+            )
             onNodeWithText("A memory worth keeping.").assertDoesNotExist()
             onNodeWithContentDescription("Show transcript").performClick()
             onNodeWithText("A memory worth keeping.").assertIsDisplayed()

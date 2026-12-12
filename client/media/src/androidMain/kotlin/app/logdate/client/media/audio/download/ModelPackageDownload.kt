@@ -99,7 +99,8 @@ private suspend fun FlowCollector<ModelDownloadStatus>.reportPackageFailure(
             }
 
             is IOException -> {
-                val storageFull = error is ModelStorageFullException || error.message?.contains("space", ignoreCase = true) == true
+                val storageFull =
+                    error is ModelStorageFullException || error.message?.contains("space", ignoreCase = true) == true
                 if (storageFull && !archiveAvailable) recordRequiredSpace(error, partial, state)
                 if (storageFull) ModelDownloadStatus.OutOfStorage else ModelDownloadStatus.UnknownError
             }
@@ -154,7 +155,11 @@ private suspend fun fetchModelPackage(
     progress: suspend (ModelDownloadStatus) -> Unit,
 ) {
     partial.parentDirectory.mkdirs()
-    if (availableBytes(partial.parentDirectory) < state.minimumFreeBytes) throw ModelStorageFullException(state.minimumFreeBytes)
+    if (availableBytes(partial.parentDirectory) <
+        state.minimumFreeBytes
+    ) {
+        throw ModelStorageFullException(state.minimumFreeBytes)
+    }
     val checkingRevision = state.awaitsRevision
     val connection =
         (URI(url).toURL().openConnection() as HttpURLConnection).apply {
@@ -186,7 +191,13 @@ private suspend fun fetchModelPackage(
         if (total != null && availableBytes(partial.parentDirectory) < total) throw ModelStorageFullException(total)
         copyModelBody(connection, partial, total, availableBytes, progress)
         try {
-            Files.move(partial.toPath(), archive.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            Files
+                .move(
+                    partial.toPath(),
+                    archive.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
         } catch (_: AtomicMoveNotSupportedException) {
             Files.move(partial.toPath(), archive.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
@@ -224,7 +235,11 @@ private suspend fun copyModelBody(
                     reported = transferred
                 }
             }
-            if (total != null && transferred != total) throw ModelTransferInterruptedException(IOException("Incomplete HTTP body"))
+            if (total != null &&
+                transferred != total
+            ) {
+                throw ModelTransferInterruptedException(IOException("Incomplete HTTP body"))
+            }
             progress(ModelDownloadStatus.Downloading(transferred, total))
         }
     }

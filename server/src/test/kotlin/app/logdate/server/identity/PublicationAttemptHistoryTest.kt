@@ -117,7 +117,8 @@ class PublicationAttemptHistoryTest {
                     ): Result<Unit> {
                         attemptedDid = did.toString()
                         observedBeforeSubmission = history.hasPublicationAttempt(did.toString())
-                        observedRowWasDurable = history.listByDid(did.toString()).singleOrNull()?.publicationAttempted == true
+                        observedRowWasDurable =
+                            history.listByDid(did.toString()).singleOrNull()?.publicationAttempted == true
                         return Result.failure(failure)
                     }
                 }
@@ -162,7 +163,8 @@ class PublicationAttemptHistoryTest {
                     override suspend fun submit(
                         did: AtprotoDid,
                         entry: PlcLogEntry,
-                    ): Result<Unit> = throw AssertionError("The directory must not be contacted without durable attempt history")
+                    ): Result<Unit> =
+                        throw AssertionError("The directory must not be contacted without durable attempt history")
                 }
             val publisher =
                 PlcIdentityService(

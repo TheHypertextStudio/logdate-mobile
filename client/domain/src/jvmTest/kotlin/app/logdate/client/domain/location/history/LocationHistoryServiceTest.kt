@@ -59,8 +59,10 @@ class LocationHistoryServiceTest {
                     true,
                     accuracyMeters = 8f,
                 )
-            val raw = (0..900).map { i -> prototype.copy(sampleId = "r$i", timestamp = start - 74.hours + (i * 5).minutes) }
-            val legacy = prototype.copy(sampleId = "legacy", userId = "default_user", timestamp = start - 74.hours - 5.minutes)
+            val raw =
+                (0..900).map { i -> prototype.copy(sampleId = "r$i", timestamp = start - 74.hours + (i * 5).minutes) }
+            val legacy =
+                prototype.copy(sampleId = "legacy", userId = "default_user", timestamp = start - 74.hours - 5.minutes)
             val fixture =
                 HistoryServiceTestFixture(
                     raw =
@@ -183,14 +185,22 @@ class LocationHistoryServiceTest {
             }
             runCurrent()
             val originalId = snapshot!!.items.single().id
-            fixture.save("observation:late", HistoryPayload.Observation(historyTestObservation("late", start - 74.hours - 5.minutes)))
+            fixture
+                .save(
+                    "observation:late",
+                    HistoryPayload.Observation(historyTestObservation("late", start - 74.hours - 5.minutes)),
+                )
             fixture.save(
                 "observation:other-owner",
-                HistoryPayload.Observation(historyTestObservation("other-owner", start - 74.hours - 10.minutes).copy(ownerId = "other")),
+                HistoryPayload
+                    .Observation(
+                        historyTestObservation("other-owner", start - 74.hours - 10.minutes).copy(ownerId = "other"),
+                    ),
             )
             fixture.save(
                 "observation:other-device",
-                HistoryPayload.Observation(historyTestObservation("other-device", start - 74.hours - 10.minutes, tablet)),
+                HistoryPayload
+                    .Observation(historyTestObservation("other-device", start - 74.hours - 10.minutes, tablet)),
             )
             runCurrent()
             assertTrue(snapshot.items.single().id != originalId)
@@ -219,7 +229,11 @@ class LocationHistoryServiceTest {
             val fixture = HistoryServiceTestFixture(notes = listOf(retrospective, unrelated))
             fixture.save("sample", HistoryPayload.Observation(historyTestObservation("sample", start + 1.hours)))
             fixture.save("link", HistoryPayload.MemoryLink(VisitMemoryLink(retrospective.uid.toString(), "sample")))
-            fixture.save("unrelated", HistoryPayload.MemoryLink(VisitMemoryLink(unrelated.uid.toString(), "unavailable-evidence")))
+            fixture
+                .save(
+                    "unrelated",
+                    HistoryPayload.MemoryLink(VisitMemoryLink(unrelated.uid.toString(), "unavailable-evidence")),
+                )
             val snapshot = fixture.snapshot()
             assertEquals(0, fixture.allNotesReads)
             assertEquals(listOf((start - 24.hours) to (start + 48.hours)), fixture.requestedRanges)
@@ -271,7 +285,10 @@ class LocationHistoryServiceTest {
                         },
                 )
             fixture.save("sample", HistoryPayload.Observation(historyTestObservation("sample", start + 1.hours)))
-            val snapshot = fixture.service.observeDay(date, zone = TimeZone.UTC).first { HistoryFailedSection.NOTES in it.failedSections }
+            val snapshot =
+                fixture.service.observeDay(date, zone = TimeZone.UTC).first {
+                    HistoryFailedSection.NOTES in it.failedSections
+                }
             assertEquals(listOf(memory), snapshot.notes)
             assertEquals(1, snapshot.items.size)
         }

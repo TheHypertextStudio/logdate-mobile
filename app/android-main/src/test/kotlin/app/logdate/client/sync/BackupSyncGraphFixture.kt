@@ -104,9 +104,11 @@ internal class BackupSyncGraphFixture(
     private val scope = CoroutineScope(job + Dispatchers.IO)
     private val config = DefaultLogDateConfigRepository(initialBackendUrl = ORIGIN)
     private val sessions = SyntheticSession()
-    private val preferenceStore = PreferenceDataStoreFactory.create(scope = scope, produceFile = { File(root, "state.preferences_pb") })
+    private val preferenceStore =
+        PreferenceDataStoreFactory.create(scope = scope, produceFile = { File(root, "state.preferences_pb") })
     private val storage = DataStoreKeyValueStorage(preferenceStore)
-    private val database = getRoomDatabase(getDatabaseBuilder(application, databaseFile = File(root, "journal.db")), driver = null)
+    private val database =
+        getRoomDatabase(getDatabaseBuilder(application, databaseFile = File(root, "journal.db")), driver = null)
     private val owner =
         DefaultCanonicalOwnerProvider(storage).also { provider ->
             runBlocking { check(provider.adoptRemoteOwnerIfUninitialized(OWNER)) }
@@ -156,7 +158,8 @@ internal class BackupSyncGraphFixture(
                             """{"drafts":[],"deletions":[],"lastTimestamp":$now,"hasMore":false}"""
                         }
 
-                        request.method == HttpMethod.Get && listOf("/contents", "/journals", "/associations").any(path::endsWith) -> {
+                        request.method == HttpMethod.Get &&
+                            listOf("/contents", "/journals", "/associations").any(path::endsWith) -> {
                             """{"changes":[],"deletions":[],"lastTimestamp":$now,"hasMore":false}"""
                         }
 
@@ -169,12 +172,14 @@ internal class BackupSyncGraphFixture(
         ) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
     private val api = LogDateCloudApiClient(config, http, sessions)
     private val account = DefaultCloudAccountRepository(api, storage, config, scope, sessions)
-    private val drafts = LocalFirstDraftRepository(storage, Json, sessions, config, metadata = metadata, transactions = transactions)
+    private val drafts =
+        LocalFirstDraftRepository(storage, Json, sessions, config, metadata = metadata, transactions = transactions)
     private val unusedLegacyRemote =
         object : RemoteJournalDataSource {
             override suspend fun observeAllJournals(): List<Journal> = error("Legacy repository transport must not run")
 
-            override suspend fun addJournal(journal: Journal): String = error("Legacy repository transport must not run")
+            override suspend fun addJournal(journal: Journal): String =
+                error("Legacy repository transport must not run")
 
             override suspend fun editJournal(journal: Journal) = error("Legacy repository transport must not run")
 
@@ -205,7 +210,8 @@ internal class BackupSyncGraphFixture(
             syncMetadataService = metadata,
             syncScope = scope,
         )
-    private val links = OfflineFirstJournalContentRepository(database.journalContentDao(), journals, notes, metadata, transactions)
+    private val links =
+        OfflineFirstJournalContentRepository(database.journalContentDao(), journals, notes, metadata, transactions)
     private val policy =
         object : DataUsagePolicy {
             override val policy = MutableStateFlow<DataUsageMode>(DataUsageMode.Conservative)
@@ -283,7 +289,12 @@ internal class BackupSyncGraphFixture(
         val builder =
             Class
                 .forName("app.logdate.client.sync.AndroidSyncRequestsKt")
-                .getDeclaredMethod("immediateSyncRequest", String::class.java, UploadScope::class.java, Boolean::class.javaPrimitiveType)
+                .getDeclaredMethod(
+                    "immediateSyncRequest",
+                    String::class.java,
+                    UploadScope::class.java,
+                    Boolean::class.javaPrimitiveType,
+                )
         val request = builder.invoke(null, AndroidLogDateSyncWorker.SYNC_TYPE_FULL, null, expedited) as OneTimeWorkRequest
         assertEquals(androidx.work.NetworkType.CONNECTED, request.workSpec.constraints.requiredNetworkType)
         assertEquals(expedited, request.workSpec.expedited)
@@ -344,7 +355,12 @@ internal class BackupSyncGraphFixture(
 
     suspend fun addText() {
         notes.create(
-            JournalNote.Text(creationTimestamp = Clock.System.now(), lastUpdated = Clock.System.now(), content = "Synthetic eligible text"),
+            JournalNote
+                .Text(
+                    creationTimestamp = Clock.System.now(),
+                    lastUpdated = Clock.System.now(),
+                    content = "Synthetic eligible text",
+                ),
         )
     }
 

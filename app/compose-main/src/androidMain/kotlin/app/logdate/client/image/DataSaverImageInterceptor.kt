@@ -63,7 +63,8 @@ private val LOCAL_PROVIDER_SCHEMES = listOf("content://", "android.resource://")
 
 internal fun Any?.isLocalMediaSource(): Boolean {
     val uriString = this?.toString() ?: return false
-    return MediaReference.parse(uriString) !is MediaReference.External || LOCAL_PROVIDER_SCHEMES.any { uriString.startsWith(it) }
+    return MediaReference.parse(uriString) !is MediaReference.External ||
+        LOCAL_PROVIDER_SCHEMES.any { uriString.startsWith(it) }
 }
 
 private fun Size.constrainTo(maxDimension: Int): Size {

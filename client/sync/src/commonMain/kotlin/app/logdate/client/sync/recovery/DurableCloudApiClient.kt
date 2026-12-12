@@ -110,8 +110,20 @@ class DurableCloudApiClient(
             handleFetchFailure(fetched, "JOURNAL", scope, pending.isNotEmpty())
             check(scope == inbox.currentScope()) { "Download scope changed" }
             JournalChangesResponse(
-                changes = decodeRows<JournalChange>(pending.filterNot { it.deleted }, "JOURNAL", scope, diagnosticSource),
-                deletions = decodeRows<JournalDeletion>(pending.filter { it.deleted }, "JOURNAL", scope, diagnosticSource),
+                changes =
+                    decodeRows<JournalChange>(
+                        pending.filterNot { it.deleted },
+                        "JOURNAL",
+                        scope,
+                        diagnosticSource,
+                    ),
+                deletions =
+                    decodeRows<JournalDeletion>(
+                        pending.filter { it.deleted },
+                        "JOURNAL",
+                        scope,
+                        diagnosticSource,
+                    ),
                 lastTimestamp = inbox.cursor("JOURNAL", scope),
                 hasMore = page?.hasMore ?: false,
             )
@@ -154,8 +166,20 @@ class DurableCloudApiClient(
             handleFetchFailure(fetched, "ASSOCIATION", scope, pending.isNotEmpty())
             check(scope == inbox.currentScope()) { "Download scope changed" }
             AssociationChangesResponse(
-                changes = decodeRows<AssociationChange>(pending.filterNot { it.deleted }, "ASSOCIATION", scope, diagnosticSource),
-                deletions = decodeRows<AssociationDeletion>(pending.filter { it.deleted }, "ASSOCIATION", scope, diagnosticSource),
+                changes =
+                    decodeRows<AssociationChange>(
+                        pending.filterNot { it.deleted },
+                        "ASSOCIATION",
+                        scope,
+                        diagnosticSource,
+                    ),
+                deletions =
+                    decodeRows<AssociationDeletion>(
+                        pending.filter { it.deleted },
+                        "ASSOCIATION",
+                        scope,
+                        diagnosticSource,
+                    ),
                 lastTimestamp = inbox.cursor("ASSOCIATION", scope),
                 hasMore = page?.hasMore ?: false,
             )
@@ -228,7 +252,15 @@ class DurableCloudApiClient(
                 readable += decoded
             } else {
                 // Persistence errors must fail the operation, not masquerade as malformed input.
-                inbox.failed(type, row.entityId, DiagnosticReason.CORRUPT_PAYLOAD.name, row.version, selected, source = diagnosticSource)
+                inbox
+                    .failed(
+                        type,
+                        row.entityId,
+                        DiagnosticReason.CORRUPT_PAYLOAD.name,
+                        row.version,
+                        selected,
+                        source = diagnosticSource,
+                    )
             }
         }
         return readable

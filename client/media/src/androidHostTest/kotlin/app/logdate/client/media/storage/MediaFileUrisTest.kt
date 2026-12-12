@@ -18,14 +18,26 @@ class MediaFileUrisTest {
 
     @Test
     fun `a reference becomes an encoded file URI`() {
-        assertEquals("file://${File(filesDir, "media/a b.jpg").toURI().rawPath}", mediaFiles.fileUri("logdate-media://library/a%20b.jpg"))
-        assertEquals("file://${filesDir.toURI().rawPath}media/a%20b.jpg", mediaFiles.playableUri("logdate-media://library/a%20b.jpg"))
+        assertEquals(
+            "file://${File(filesDir, "media/a b.jpg").toURI().rawPath}",
+            mediaFiles.fileUri("logdate-media://library/a%20b.jpg"),
+        )
+        assertEquals(
+            "file://${filesDir.toURI().rawPath}media/a%20b.jpg",
+            mediaFiles.playableUri("logdate-media://library/a%20b.jpg"),
+        )
     }
 
     @Test
     fun `strings that are not local files are left as they are`() {
         assertNull(mediaFiles.fileUri("https://cloud.logdate.app/media/abc"))
-        assertEquals("https://cloud.logdate.app/media/abc", mediaFiles.playableUri("https://cloud.logdate.app/media/abc"))
-        assertEquals("content://media/external/images/media/1", mediaFiles.playableUri("content://media/external/images/media/1"))
+        assertEquals(
+            "https://cloud.logdate.app/media/abc",
+            mediaFiles.playableUri("https://cloud.logdate.app/media/abc"),
+        )
+        assertEquals(
+            "content://media/external/images/media/1",
+            mediaFiles.playableUri("content://media/external/images/media/1"),
+        )
     }
 }

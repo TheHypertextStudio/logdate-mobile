@@ -86,7 +86,9 @@ class DeleteAccountViewModelTest {
             var erased = false
             val repository =
                 FakeAccountRepository(
-                    result = Result.failure(PasskeyApiException(PasskeyApiErrorCodes.DELETION_UNAVAILABLE, "Unavailable")),
+                    result =
+                        Result
+                            .failure(PasskeyApiException(PasskeyApiErrorCodes.DELETION_UNAVAILABLE, "Unavailable")),
                 )
             val viewModel = viewModel(repository = repository, erase = { erased = true })
 
@@ -94,7 +96,10 @@ class DeleteAccountViewModelTest {
             viewModel.delete()
 
             assertFalse(erased)
-            assertEquals(DeleteAccountUiState.Phase.Failed(DeleteAccountFailure.UNAVAILABLE), viewModel.state.value.phase)
+            assertEquals(
+                DeleteAccountUiState.Phase.Failed(DeleteAccountFailure.UNAVAILABLE),
+                viewModel.state.value.phase,
+            )
         }
 
     @Test

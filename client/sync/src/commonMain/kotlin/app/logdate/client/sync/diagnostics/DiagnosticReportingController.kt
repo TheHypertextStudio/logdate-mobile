@@ -42,7 +42,8 @@ class DiagnosticReportingController internal constructor(
 ) {
     private val settings = MutableStateFlow(DiagnosticReportingSettings())
     val state: StateFlow<DiagnosticReportingSettings> = settings
-    private val reporter = DiagnosticReporting(storage, currentScope, supported, nowMillis, { privacyEpoch.value.value }, send)
+    private val reporter =
+        DiagnosticReporting(storage, currentScope, supported, nowMillis, { privacyEpoch.value.value }, send)
 
     private data class Accepted(
         val event: SyncDiagnosticEvent,
@@ -108,7 +109,10 @@ class DiagnosticReportingController internal constructor(
         }
         return safely {
             privacyEpoch.transition(false) {
-                check(currentScope() == consent.scope && privacyEpoch.value.value == consent.epoch && supported(consent.scope))
+                check(
+                    currentScope() == consent.scope && privacyEpoch.value.value == consent.epoch &&
+                        supported(consent.scope),
+                )
                 reporter.enable(consent.scope)
                 updateState()
             }
@@ -152,7 +156,8 @@ class DiagnosticReportingController internal constructor(
             return
         }
         val status = reporter.status()
-        settings.value = DiagnosticReportingSettings(selected.serverOrigin, supported(selected), status.enabled, status.pendingCount)
+        settings.value =
+            DiagnosticReportingSettings(selected.serverOrigin, supported(selected), status.enabled, status.pendingCount)
     }
 
     private suspend fun safely(action: suspend () -> Unit): Boolean =

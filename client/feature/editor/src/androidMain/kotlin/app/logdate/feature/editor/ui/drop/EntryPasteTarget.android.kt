@@ -46,7 +46,8 @@ actual fun Modifier.entryPasteTarget(onMediaImported: (EntryMediaImport) -> Unit
         }
     }
     return onPreviewKeyEvent { event ->
-        val paste = event.type == KeyEventType.KeyDown && event.key == Key.V && (event.isCtrlPressed || event.isMetaPressed)
+        val paste =
+            event.type == KeyEventType.KeyDown && event.key == Key.V && (event.isCtrlPressed || event.isMetaPressed)
         if (paste) pasteMedia(false)
         // The text field still handles the same keys, so any text on the clipboard is pasted too.
         false
@@ -79,7 +80,8 @@ private suspend fun pastedMedia(
     publicationCustody: ManagedMediaPublicationCustody,
     reportNoMedia: Boolean,
 ): EntryMediaImport {
-    val nothing = EntryMediaImport(emptyList(), if (reportNoMedia) listOf(MediaImportProblem.Unsupported) else emptyList())
+    val nothing =
+        EntryMediaImport(emptyList(), if (reportNoMedia) listOf(MediaImportProblem.Unsupported) else emptyList())
     val clip = clipboard.getClipEntry()?.clipData ?: return nothing
     val media = routeDroppedItems(clip.droppedItems(context)).mediaUris
     if (media.isEmpty()) return nothing

@@ -109,7 +109,8 @@ actual fun rememberHealthConnectPermissionState(onRequestResult: (Boolean) -> Un
                 scope.launch {
                     permissionRequested = true
                     isRequestInFlight = false
-                    hasPermission = healthStore.authorizationStatusForType(sleepType) == HKAuthorizationStatusSharingAuthorized
+                    hasPermission =
+                        healthStore.authorizationStatusForType(sleepType) == HKAuthorizationStatusSharingAuthorized
                     requestResult(hasPermission)
                     refreshNonce += 1
                 }
@@ -181,7 +182,9 @@ actual fun rememberCalendarPermissionState(): CalendarPermissionState {
 actual fun rememberContactsPermissionState(): ContactsPermissionState {
     val contactStore = remember { CNContactStore() }
     var status by remember {
-        mutableStateOf(mapContactsStatus(CNContactStore.authorizationStatusForEntityType(CNEntityType.CNEntityTypeContacts)))
+        mutableStateOf(
+            mapContactsStatus(CNContactStore.authorizationStatusForEntityType(CNEntityType.CNEntityTypeContacts)),
+        )
     }
     var permissionRequested by remember { mutableStateOf(false) }
     var refreshNonce by remember { mutableStateOf(0) }

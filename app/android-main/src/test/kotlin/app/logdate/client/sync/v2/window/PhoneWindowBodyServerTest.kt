@@ -54,7 +54,11 @@ class PhoneWindowBodyServerTest {
             noteId = note.uid.toString(),
             contentVersion = 2,
             revision = 1,
-            body = BodyRef(MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }, bytes.size.toLong()),
+            body =
+                BodyRef(
+                    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) },
+                    bytes.size.toLong(),
+                ),
         )
     private val server = PhoneWindowBodyServer(peers, notes, manifest, directory) { now }
 
@@ -84,7 +88,8 @@ class PhoneWindowBodyServerTest {
                 mockk<app.logdate.client.repository.moments.MarkedMomentRepository> {
                     coEvery { getMark(note.uid) } answers { storedMark }
                 }
-            val typedServer = PhoneWindowBodyServer(peers, notes, manifest, directory, repository, { negotiated }) { now }
+            val typedServer =
+                PhoneWindowBodyServer(peers, notes, manifest, directory, repository, { negotiated }) { now }
             val momentBytes =
                 app.logdate.client.sync.peer.delivery.MomentEnvelopeBody
                     .envelope(
@@ -98,13 +103,19 @@ class PhoneWindowBodyServerTest {
                     kind = app.logdate.client.sync.datalayer.v2.RecordKind.MOMENT,
                     body =
                         BodyRef(
-                            MessageDigest.getInstance("SHA-256").digest(momentBytes).joinToString("") { "%02x".format(it) },
+                            MessageDigest.getInstance("SHA-256").digest(momentBytes).joinToString("") {
+                                "%02x".format(it)
+                            },
                             momentBytes.size.toLong(),
                         ),
                 )
             seed()
             assertNull(typedServer.prepare("watch", momentRequest))
-            manifest.write(peer, manifest.read(peer).copy(moments = mapOf(mark.id.toString() to PublishedItem(2, emptySet(), 1))))
+            manifest
+                .write(
+                    peer,
+                    manifest.read(peer).copy(moments = mapOf(mark.id.toString() to PublishedItem(2, emptySet(), 1))),
+                )
             val ticket = assertNotNull(typedServer.prepare("watch", momentRequest))
             assertTrue(
                 typedServer.serve("watch", ticket.channelPath) { file, _, _, current ->
@@ -112,14 +123,19 @@ class PhoneWindowBodyServerTest {
                     assertEquals(momentBytes.toList(), file.readBytes().toList())
                 },
             )
-            assertNull(typedServer.prepare("watch", momentRequest.copy(kind = app.logdate.client.sync.datalayer.v2.RecordKind.NOTE)))
+            assertNull(
+                typedServer
+                    .prepare("watch", momentRequest.copy(kind = app.logdate.client.sync.datalayer.v2.RecordKind.NOTE)),
+            )
             val changed = assertNotNull(typedServer.prepare("watch", momentRequest))
             storedMark = mark.copy(caption = "replaced at same clock")
             assertFalse(typedServer.serve("watch", changed.channelPath) { _, _, _, _ -> error("Changed mark served") })
             storedMark = mark
             val revoked = assertNotNull(typedServer.prepare("watch", momentRequest))
             negotiated = false
-            assertFalse(typedServer.serve("watch", revoked.channelPath) { _, _, _, _ -> error("Withdrawn capability served") })
+            assertFalse(
+                typedServer.serve("watch", revoked.channelPath) { _, _, _, _ -> error("Withdrawn capability served") },
+            )
             assertTrue(directory.listFiles().orEmpty().isEmpty())
         }
 

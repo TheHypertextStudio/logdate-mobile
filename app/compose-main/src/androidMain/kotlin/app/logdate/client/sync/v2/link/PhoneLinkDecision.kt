@@ -36,7 +36,9 @@ sealed interface PhoneLinkDecision {
             now: Long,
         ): PhoneLinkDecision {
             if (record == null) return Exchange
-            val planChanged = record.mode != plan.mode || record.accountId != plan.accountId || record.serverOrigin != plan.serverOrigin
+            val planChanged =
+                record.mode != plan.mode || record.accountId != plan.accountId ||
+                    record.serverOrigin != plan.serverOrigin
             // A pairing that stands in for an account link the server could not start is kept until its wait ends.
             if (planChanged && !record.waitsForAccount(plan, now)) return Exchange
             if (record.failure != null) return if (now >= record.nextAttemptAt) Exchange else Wait
@@ -46,13 +48,16 @@ sealed interface PhoneLinkDecision {
             val fresh = document != null && document.writtenAt > record.seenWatchDocAt
             val belongsToExchange = watch?.linkId == record.linkId
             val problem = watch?.linkProblem
-            if (fresh && belongsToExchange && watch.link == PeerLinkState.NEEDS_RELINK && problem == LinkProblem.SESSION_EXPIRED.name) {
+            if (fresh && belongsToExchange && watch.link == PeerLinkState.NEEDS_RELINK &&
+                problem == LinkProblem.SESSION_EXPIRED.name
+            ) {
                 return Exchange
             }
             if (fresh && belongsToExchange && watch.link == PeerLinkState.NEEDS_RELINK && problem != null) {
                 return WatchProblem(failureFor(problem))
             }
-            val watchAsks = fresh && watch != null && watch.link in RELINK_STATES && now - record.lastAttemptAt >= RELINK_GRACE_MS
+            val watchAsks =
+                fresh && watch != null && watch.link in RELINK_STATES && now - record.lastAttemptAt >= RELINK_GRACE_MS
             if (watchAsks) return Exchange
             if (fresh &&
                 belongsToExchange &&

@@ -64,7 +64,10 @@ class OAuthTokenHashMigrationPostgresTest {
     }
 
     private fun sha256Base64Url(value: String): String =
-        Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(value.toByteArray()))
+        Base64
+            .getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(MessageDigest.getInstance("SHA-256").digest(value.toByteArray()))
 
     /** The newest migration older than the one named [description], whatever number each has. */
     private fun versionBefore(description: String): String {

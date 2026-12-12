@@ -184,8 +184,14 @@ private fun CampfireStats(
                 value = campfire.runDays.takeIf { it > 0 },
                 label = stringResource(UiRes.string.campfire_stat_this_fire),
             )
-            CampfireStat(value = campfire.longestRunDays, label = stringResource(UiRes.string.campfire_stat_longest_fire))
-            CampfireStat(value = campfire.totalDaysJournaled, label = stringResource(UiRes.string.campfire_stat_days_journaled))
+            CampfireStat(
+                value = campfire.longestRunDays,
+                label = stringResource(UiRes.string.campfire_stat_longest_fire),
+            )
+            CampfireStat(
+                value = campfire.totalDaysJournaled,
+                label = stringResource(UiRes.string.campfire_stat_days_journaled),
+            )
         }
     }
 }

@@ -52,7 +52,10 @@ class EncryptedSyncPayloadDataSourceTest {
             assertTrue(upload.isSuccess)
             val uploaded = apiClient.uploadContentCalls.single().second
             assertFalse(uploaded.content == note.content, "Cloud API must not receive plaintext note content")
-            assertTrue(uploaded.content.orEmpty().startsWith("LDSE2:"), "Cloud payload should use the sync E2EE envelope")
+            assertTrue(
+                uploaded.content.orEmpty().startsWith("LDSE2:"),
+                "Cloud payload should use the sync E2EE envelope",
+            )
 
             apiClient.getContentChangesResponse =
                 Result.success(
@@ -88,7 +91,13 @@ class EncryptedSyncPayloadDataSourceTest {
             val location =
                 NoteLocation(
                     coordinates = NoteCoordinates(latitude = 37.8199, longitude = -122.4783),
-                    place = NotePlace(id = Uuid.random(), name = "Golden Gate", latitude = 37.8199, longitude = -122.4783),
+                    place =
+                        NotePlace(
+                            id = Uuid.random(),
+                            name = "Golden Gate",
+                            latitude = 37.8199,
+                            longitude = -122.4783,
+                        ),
                 )
             val note =
                 JournalNote.Text(
@@ -154,7 +163,10 @@ class EncryptedSyncPayloadDataSourceTest {
             assertTrue(upload.isSuccess)
             val uploaded = apiClient.uploadJournalCalls.single().second
             assertFalse(uploaded.title == journal.title, "Cloud API must not receive plaintext journal title")
-            assertFalse(uploaded.description == journal.description, "Cloud API must not receive plaintext journal description")
+            assertFalse(
+                uploaded.description == journal.description,
+                "Cloud API must not receive plaintext journal description",
+            )
             assertTrue(uploaded.title.startsWith("LDSE2:"))
             assertTrue(uploaded.description.startsWith("LDSE2:"))
 
@@ -270,8 +282,19 @@ class EncryptedSyncPayloadDataSourceTest {
                     id = Uuid.random(),
                     blocks =
                         listOf(
-                            SerializableTextBlock(Uuid.random(), now, locationLat = 1.5, locationLng = -2.5, content = "first"),
-                            SerializableImageBlock(Uuid.random(), now, uri = "https://server/media/image", caption = "caption"),
+                            SerializableTextBlock(
+                                Uuid.random(),
+                                now,
+                                locationLat = 1.5,
+                                locationLng = -2.5,
+                                content = "first",
+                            ),
+                            SerializableImageBlock(
+                                Uuid.random(),
+                                now,
+                                uri = "https://server/media/image",
+                                caption = "caption",
+                            ),
                             SerializableVideoBlock(
                                 Uuid.random(),
                                 now,
@@ -432,7 +455,8 @@ internal class InMemorySecureStorage : SecureStorage {
 internal class TestCryptoManager : CryptoManager {
     override suspend fun generateRecoveryPhrase(): List<String> = (1..12).map { "word-$it" }
 
-    override suspend fun deriveMasterKey(phrase: List<String>): ByteArray = pseudoHash(phrase.joinToString(",").encodeToByteArray(), 32)
+    override suspend fun deriveMasterKey(phrase: List<String>): ByteArray =
+        pseudoHash(phrase.joinToString(",").encodeToByteArray(), 32)
 
     override fun validateRecoveryPhrase(phrase: List<String>): Boolean = phrase.size == 12
 

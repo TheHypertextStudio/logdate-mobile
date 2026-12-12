@@ -45,7 +45,8 @@ private fun Throwable.isBusy(): Boolean =
     javaClass.simpleName in BUSY_TYPES ||
         message.orEmpty().lowercase().let { "database is locked" in it || "disk i/o error" in it }
 
-private val BUSY_TYPES = setOf("SQLiteDatabaseLockedException", "SQLiteDiskIOException", "SQLiteCantOpenDatabaseException")
+private val BUSY_TYPES =
+    setOf("SQLiteDatabaseLockedException", "SQLiteDiskIOException", "SQLiteCantOpenDatabaseException")
 
 private fun Throwable.causesAndSuppressed(): Sequence<Throwable> =
     sequence {

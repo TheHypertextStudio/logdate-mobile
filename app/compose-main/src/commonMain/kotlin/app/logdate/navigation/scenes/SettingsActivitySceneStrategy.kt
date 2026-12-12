@@ -86,5 +86,13 @@ class SettingsActivitySceneStrategy<T : NavKey>(
         twoPanes: Boolean,
         root: NavEntry<T>?,
         top: NavEntry<T>,
-    ): Any = if (twoPanes) Pair("SettingsActivityTwoPanes", root?.contentKey) else Pair("SettingsActivityScene", top.contentKey)
+    ): Any =
+        if (twoPanes) {
+            Pair("SettingsActivityTwoPanes", root?.contentKey)
+        } else {
+            Pair(
+                "SettingsActivityScene",
+                top.contentKey,
+            )
+        }
 }

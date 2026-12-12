@@ -177,7 +177,9 @@ private fun DateTimeChipRow(
                     ) { Text(stringResource(UiRes.string.common_ok)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { datePickerOpen = false }) { Text(stringResource(UiRes.string.common_cancel)) }
+                    TextButton(onClick = { datePickerOpen = false }) {
+                        Text(stringResource(UiRes.string.common_cancel))
+                    }
                 },
                 properties = DialogProperties(usePlatformDefaultWidth = false),
             ) {
@@ -207,7 +209,9 @@ private fun DateTimeChipRow(
                     ) { Text(stringResource(UiRes.string.common_ok)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { timePickerOpen = false }) { Text(stringResource(UiRes.string.common_cancel)) }
+                    TextButton(onClick = { timePickerOpen = false }) {
+                        Text(stringResource(UiRes.string.common_cancel))
+                    }
                 },
             ) {
                 TimePicker(state = timePickerState, modifier = Modifier.padding(Spacing.lg))

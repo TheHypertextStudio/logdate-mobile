@@ -28,7 +28,9 @@ data class StripeConfig(
             return StripeConfig(
                 secretKey = secretKey,
                 webhookSecret = webhookSecret,
-                apiBaseUrl = readEnv(API_BASE_URL_ENV)?.trim()?.trimEnd('/').takeUnless { it.isNullOrEmpty() } ?: DEFAULT_API_BASE_URL,
+                apiBaseUrl =
+                    readEnv(API_BASE_URL_ENV)?.trim()?.trimEnd('/').takeUnless { it.isNullOrEmpty() }
+                        ?: DEFAULT_API_BASE_URL,
             )
         }
     }

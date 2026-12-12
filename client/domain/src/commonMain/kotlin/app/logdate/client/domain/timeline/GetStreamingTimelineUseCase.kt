@@ -70,14 +70,24 @@ class GetStreamingTimelineUseCase(
      */
     operator fun invoke(request: StreamingTimelineRequest = StreamingTimelineRequest.RecentTimeline()): Flow<Timeline> =
         when (request) {
-            is StreamingTimelineRequest.RecentTimeline -> getRecentTimeline(request.sortOrder, request.pageSize)
-            is StreamingTimelineRequest.TimelineInRange -> getTimelineInRange(request.start, request.end, request.sortOrder)
+            is StreamingTimelineRequest.RecentTimeline -> {
+                getRecentTimeline(request.sortOrder, request.pageSize)
+            }
+
+            is StreamingTimelineRequest.TimelineInRange -> {
+                getTimelineInRange(
+                    request.start,
+                    request.end,
+                    request.sortOrder,
+                )
+            }
         }.combine(marks.onStart { emit(emptyMap()) }) { timeline, markedDays ->
             val included =
                 if (request is StreamingTimelineRequest.TimelineInRange) {
                     markedDays
-                        .mapValues { (_, rows) -> rows.filter { it.capturedAt >= request.start && it.capturedAt < request.end } }
-                        .filterValues { it.isNotEmpty() }
+                        .mapValues { (_, rows) ->
+                            rows.filter { it.capturedAt >= request.start && it.capturedAt < request.end }
+                        }.filterValues { it.isNotEmpty() }
                 } else {
                     markedDays
                 }

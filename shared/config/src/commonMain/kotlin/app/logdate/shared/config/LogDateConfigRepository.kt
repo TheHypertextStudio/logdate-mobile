@@ -119,7 +119,8 @@ class DefaultLogDateConfigRepository(
     override suspend fun resetToDefaults() =
         selectionMutex.withLock {
             changeSelection(
-                _backendUrl.value != DEFAULT_BACKEND_URL || _apiVersion.value != DEFAULT_API_VERSION || _serverDescriptor.value != null,
+                _backendUrl.value != DEFAULT_BACKEND_URL || _apiVersion.value != DEFAULT_API_VERSION ||
+                    _serverDescriptor.value != null,
             ) {
                 _serverDescriptor.value = null
                 _backendUrl.value = DEFAULT_BACKEND_URL

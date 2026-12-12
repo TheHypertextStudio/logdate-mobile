@@ -99,7 +99,10 @@ class NativeRestorePrivacyGuardTest {
             val guard = NativeRestorePrivacyGuard(context, store)
             assertFailsWith<NativeRestorePrivacyMetadataRequiredException> { guard.verifyBeforeContent { true } }
             store.data.value =
-                preferencesOf(booleanPreferencesKey("is_onboarded") to true, stringPreferencesKey("security_level") to "BIOMETRIC")
+                preferencesOf(
+                    booleanPreferencesKey("is_onboarded") to true,
+                    stringPreferencesKey("security_level") to "BIOMETRIC",
+                )
             guard.verifyBeforeContent { error("Known privacy must not query protected content") }
             assertEquals("BIOMETRIC", store.data.value[stringPreferencesKey("security_level")])
         }
@@ -116,7 +119,10 @@ class NativeRestorePrivacyGuardTest {
     fun `old unlocked preferences cannot authorize a native delivery that omitted preferences`() =
         runTest {
             store.data.value =
-                preferencesOf(booleanPreferencesKey("is_onboarded") to true, stringPreferencesKey("security_level") to "NONE")
+                preferencesOf(
+                    booleanPreferencesKey("is_onboarded") to true,
+                    stringPreferencesKey("security_level") to "NONE",
+                )
             detector.beginNativeRestoreSession()
             assertFailsWith<NativeRestorePrivacyMetadataRequiredException> {
                 NativeRestorePrivacyGuard(context, store).verifyBeforeContent { true }

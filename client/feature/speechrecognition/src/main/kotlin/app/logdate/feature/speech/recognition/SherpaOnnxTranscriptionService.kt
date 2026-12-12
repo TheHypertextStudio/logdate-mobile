@@ -73,7 +73,8 @@ class SherpaOnnxTranscriptionService(
 
     private var stream: OnlineStream? = null
 
-    override fun updatePreferredInputDevice(deviceId: String?): Boolean = audioCapture.updatePreferredInputDevice(deviceId)
+    override fun updatePreferredInputDevice(deviceId: String?): Boolean =
+        audioCapture.updatePreferredInputDevice(deviceId)
 
     private var recognitionJob: Job? = null
     private var refinementJob: Job? = null
@@ -229,7 +230,8 @@ class SherpaOnnxTranscriptionService(
                     }
                 }
 
-            Napier.d("Sherpa-ONNX recognition started (${SherpaOnnxRecognizerProvider.SAMPLE_RATE}Hz, mono, PCM 16-bit)")
+            Napier
+                .d("Sherpa-ONNX recognition started (${SherpaOnnxRecognizerProvider.SAMPLE_RATE}Hz, mono, PCM 16-bit)")
             TranscriptionStartResult.Started
         } catch (e: Exception) {
             isListening = false
@@ -347,7 +349,8 @@ class SherpaOnnxTranscriptionService(
         return stopResult
     }
 
-    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult = transcriptProcessor.transcribeAudioFile(audioUri)
+    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult =
+        transcriptProcessor.transcribeAudioFile(audioUri)
 
     override suspend fun cancelTranscription() {
         isListening = false

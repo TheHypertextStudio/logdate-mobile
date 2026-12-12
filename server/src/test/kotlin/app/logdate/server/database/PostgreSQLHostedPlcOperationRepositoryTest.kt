@@ -74,7 +74,10 @@ class PostgreSQLHostedPlcOperationRepositoryTest {
                     val byAccount = repository.listByAccountId(accountId)
                     val byDid = repository.listByDid(did)
 
-                    assertEquals(listOf(first, second).map(StoredHostedPlcOperation::id), byAccount.map(StoredHostedPlcOperation::id))
+                    assertEquals(
+                        listOf(first, second).map(StoredHostedPlcOperation::id),
+                        byAccount.map(StoredHostedPlcOperation::id),
+                    )
                     assertEquals(listOf("cid-1", "cid-2"), byDid.map(StoredHostedPlcOperation::cid))
                     assertEquals(listOf(null, "cid-1"), byDid.map(StoredHostedPlcOperation::prevCid))
 
@@ -120,7 +123,8 @@ class PostgreSQLHostedPlcOperationRepositoryTest {
 
                 kotlinx.coroutines.runBlocking {
                     repository.save(update("cid-first"))
-                    val conflict = assertFailsWith<HostedPlcOperationConflictException> { repository.save(update("cid-second")) }
+                    val conflict =
+                        assertFailsWith<HostedPlcOperationConflictException> { repository.save(update("cid-second")) }
 
                     assertEquals("cid-genesis", conflict.prevCid)
                     assertEquals(listOf("cid-first"), repository.listByDid(did).map(StoredHostedPlcOperation::cid))

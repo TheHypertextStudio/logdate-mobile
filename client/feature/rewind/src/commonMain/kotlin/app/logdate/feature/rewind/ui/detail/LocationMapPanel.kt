@@ -62,7 +62,9 @@ fun LocationMapPanel(
 ) {
     val geometry = remember(points) { rewindMapGeometry(points) }
     val density = LocalDensity.current
-    BoxWithConstraints(modifier.fillMaxSize().background(panelAccentBackground(accentSeed)).testTag("rewind-map-surface")) {
+    BoxWithConstraints(
+        modifier.fillMaxSize().background(panelAccentBackground(accentSeed)).testTag("rewind-map-surface"),
+    ) {
         var headingHeight by remember(maxWidth, maxHeight, density.fontScale) { mutableStateOf(0.dp) }
         var noticeHeight by remember(maxWidth, maxHeight, density.fontScale) { mutableStateOf(0.dp) }
         val safeInsets = LocalWorkspacePlaybackInsets.current
@@ -79,7 +81,13 @@ fun LocationMapPanel(
                 start = safePadding.calculateStartPadding(direction) + 24.dp,
                 end = safePadding.calculateEndPadding(direction) + 24.dp,
                 top = (headingHeight + 24.dp).coerceAtMost(maxHeight * 0.6f),
-                bottom = if (geometry.hasLocationsOutsideFrame) noticeHeight + 16.dp else safePadding.calculateBottomPadding() + 24.dp,
+                bottom =
+                    if (geometry.hasLocationsOutsideFrame) {
+                        noticeHeight + 16.dp
+                    } else {
+                        safePadding.calculateBottomPadding() +
+                            24.dp
+                    },
             )
         MapBackdrop(
             geometry,

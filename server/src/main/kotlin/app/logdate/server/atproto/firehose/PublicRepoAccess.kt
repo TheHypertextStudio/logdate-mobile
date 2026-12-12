@@ -127,7 +127,8 @@ class PublicRepoAccess(
      * The head of [did]'s repository whatever the account's standing, unless its record tree holds
      * something private. For the status of an account that is not shown anymore.
      */
-    suspend fun publicHeadOf(did: AtprotoDid): RepoHead? = reader.loadHead(did).getOrThrow()?.takeIf { treeIsPublic(did, it) }
+    suspend fun publicHeadOf(did: AtprotoDid): RepoHead? =
+        reader.loadHead(did).getOrThrow()?.takeIf { treeIsPublic(did, it) }
 
     /** The head of [did]'s repository when the server may show it and its tree holds nothing private, otherwise `null`. */
     suspend fun headIfShown(did: AtprotoDid): RepoHead? = if (gate.mayShow(did)) publicHeadOf(did) else null
@@ -136,7 +137,8 @@ class PublicRepoAccess(
      * The head of [did]'s repository when the server may show its public records, otherwise `null`. Unlike
      * [headIfShown] this does not look at the tree, because a record read names only the record it returns.
      */
-    suspend fun readableHead(did: AtprotoDid): RepoHead? = if (gate.mayShow(did)) reader.loadHead(did).getOrThrow() else null
+    suspend fun readableHead(did: AtprotoDid): RepoHead? =
+        if (gate.mayShow(did)) reader.loadHead(did).getOrThrow() else null
 
     /**
      * The record at [collection] and [recordKey], or `null` when it does not exist, is in a
@@ -193,7 +195,9 @@ class PublicRepoAccess(
     ): Boolean {
         val head = readableHead(did) ?: return false
         val previous = blobIndexes[did]
-        val index = previous?.takeIf { it.commitCid == head.commitCid } ?: indexBlobs(head, previous).also { blobIndexes[did] = it }
+        val index =
+            previous?.takeIf { it.commitCid == head.commitCid }
+                ?: indexBlobs(head, previous).also { blobIndexes[did] = it }
         return cid in index.referenced
     }
 

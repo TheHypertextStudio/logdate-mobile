@@ -46,7 +46,11 @@ class EditorSafeAreaAcceptanceTest {
     fun chromeFitsSystemBarsAcrossNavigationRotationAndKeyboardChanges() {
         check(Build.HARDWARE in setOf("ranchu", "goldfish"))
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val output = File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")), "editor-safe-area")
+        val output =
+            File(
+                checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")),
+                "editor-safe-area",
+            )
         output.mkdirs()
         val device = UiDevice.getInstance(instrumentation)
         ensureLogDateApplicationStarted(instrumentation.targetContext.applicationContext as Application)
@@ -77,61 +81,80 @@ class EditorSafeAreaAcceptanceTest {
                 val overlay = "com.android.internal.systemui.navbar.$mode"
                 check(overlays.contains(overlay)) { "Managed image does not offer $overlay" }
                 device.executeShellCommand("cmd overlay enable-exclusive --category $overlay")
-                ActivityScenario.launch<EditorActivity>(Intent(instrumentation.targetContext, EditorActivity::class.java)).use { scenario ->
-                    compose.waitUntil(20_000) { compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty() }
-                    for ((name, orientation) in listOf(
-                        "portrait" to ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
-                        "landscape" to ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
-                    )) {
-                        scenario.onActivity { it.requestedOrientation = orientation }
-                        compose.waitUntil(15_000) {
-                            var matches = false
-                            scenario.onActivity {
-                                matches =
-                                    (it.window.decorView.width > it.window.decorView.height) == (name == "landscape")
-                            }
-                            matches && compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty()
+                ActivityScenario
+                    .launch<EditorActivity>(Intent(instrumentation.targetContext, EditorActivity::class.java))
+                    .use { scenario ->
+                        compose.waitUntil(20_000) {
+                            compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty()
                         }
-                        compose.onNodeWithTag("editor_text_input").performClick().performTextInput("A quiet walk by the water. ")
-                        waitForIme(scenario, true)
-                        assertChromeFits(scenario, "$mode-$name-keyboard")
-                        check(device.takeScreenshot(File(output, "$mode-$name-keyboard.png")))
-                        device.pressBack()
+                        for ((name, orientation) in listOf(
+                            "portrait" to ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+                            "landscape" to ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+                        )) {
+                            scenario.onActivity { it.requestedOrientation = orientation }
+                            compose.waitUntil(15_000) {
+                                var matches = false
+                                scenario.onActivity {
+                                    matches =
+                                        (it.window.decorView.width > it.window.decorView.height) ==
+                                        (name == "landscape")
+                                }
+                                matches &&
+                                    compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty()
+                            }
+                            compose
+                                .onNodeWithTag("editor_text_input")
+                                .performClick()
+                                .performTextInput("A quiet walk by the water. ")
+                            waitForIme(scenario, true)
+                            assertChromeFits(scenario, "$mode-$name-keyboard")
+                            check(device.takeScreenshot(File(output, "$mode-$name-keyboard.png")))
+                            device.pressBack()
+                            waitForIme(scenario, false)
+                            assertChromeFits(scenario, "$mode-$name")
+                            check(device.takeScreenshot(File(output, "$mode-$name.png")))
+                        }
+                    }
+            }
+            ActivityScenario
+                .launch<EditorActivity>(Intent(instrumentation.targetContext, EditorActivity::class.java))
+                .use { scenario ->
+                    compose.waitUntil(20_000) {
+                        compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty()
+                    }
+                    compose
+                        .onNodeWithTag("editor_text_input")
+                        .performClick()
+                        .performTextInput("Keep the controls above this thought.")
+                    waitForIme(scenario, true)
+                    compose.mainClock.autoAdvance = false
+                    try {
+                        compose.onNodeWithContentDescription("Return to entry").performTouchInput { click() }
+                        compose.mainClock.advanceTimeBy(64)
+                        compose.onNodeWithContentDescription("Close").assertIsDisplayed()
+                        check(device.takeScreenshot(File(output, "return-mid-keyboard.png")))
                         waitForIme(scenario, false)
-                        assertChromeFits(scenario, "$mode-$name")
-                        check(device.takeScreenshot(File(output, "$mode-$name.png")))
+                        compose.mainClock.advanceTimeBy(1200)
+                        check(device.takeScreenshot(File(output, "overview-before-focus.png")))
+                        compose.onNodeWithText("Keep the controls above this thought.").performTouchInput { click() }
+                        compose.waitUntil(10_000) {
+                            compose.mainClock.advanceTimeByFrame()
+                            compose
+                                .onAllNodesWithContentDescription("Return to entry")
+                                .fetchSemanticsNodes()
+                                .isNotEmpty()
+                        }
+                        compose.mainClock.advanceTimeBy(64)
+                        compose.onNodeWithContentDescription("Return to entry").assertIsDisplayed()
+                        check(device.takeScreenshot(File(output, "focus-mid-interrupted.png")))
+                        compose.onNodeWithContentDescription("Return to entry").performTouchInput { click() }
+                        compose.mainClock.advanceTimeBy(64)
+                        compose.onNodeWithContentDescription("Close").assertIsDisplayed()
+                        check(device.takeScreenshot(File(output, "return-mid-interrupted.png")))
+                    } finally {
+                        compose.mainClock.autoAdvance = true
                     }
                 }
-            }
-            ActivityScenario.launch<EditorActivity>(Intent(instrumentation.targetContext, EditorActivity::class.java)).use { scenario ->
-                compose.waitUntil(20_000) { compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithTag("editor_text_input").performClick().performTextInput("Keep the controls above this thought.")
-                waitForIme(scenario, true)
-                compose.mainClock.autoAdvance = false
-                try {
-                    compose.onNodeWithContentDescription("Return to entry").performTouchInput { click() }
-                    compose.mainClock.advanceTimeBy(64)
-                    compose.onNodeWithContentDescription("Close").assertIsDisplayed()
-                    check(device.takeScreenshot(File(output, "return-mid-keyboard.png")))
-                    waitForIme(scenario, false)
-                    compose.mainClock.advanceTimeBy(1200)
-                    check(device.takeScreenshot(File(output, "overview-before-focus.png")))
-                    compose.onNodeWithText("Keep the controls above this thought.").performTouchInput { click() }
-                    compose.waitUntil(10_000) {
-                        compose.mainClock.advanceTimeByFrame()
-                        compose.onAllNodesWithContentDescription("Return to entry").fetchSemanticsNodes().isNotEmpty()
-                    }
-                    compose.mainClock.advanceTimeBy(64)
-                    compose.onNodeWithContentDescription("Return to entry").assertIsDisplayed()
-                    check(device.takeScreenshot(File(output, "focus-mid-interrupted.png")))
-                    compose.onNodeWithContentDescription("Return to entry").performTouchInput { click() }
-                    compose.mainClock.advanceTimeBy(64)
-                    compose.onNodeWithContentDescription("Close").assertIsDisplayed()
-                    check(device.takeScreenshot(File(output, "return-mid-interrupted.png")))
-                } finally {
-                    compose.mainClock.autoAdvance = true
-                }
-            }
         } finally {
             if (previousCutout != null) {
                 device.executeShellCommand("cmd overlay enable-exclusive --category $previousCutout")
@@ -160,7 +183,11 @@ class EditorSafeAreaAcceptanceTest {
             var matches = false
             scenario.onActivity {
                 matches =
-                    (ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true) == visible
+                    (
+                        ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) ==
+                            true
+                    ) ==
+                    visible
             }
             matches
         }
@@ -184,7 +211,8 @@ class EditorSafeAreaAcceptanceTest {
             val density = it.resources.displayMetrics.density
             val insets =
                 checkNotNull(ViewCompat.getRootWindowInsets(view)).getInsets(
-                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime(),
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
+                        WindowInsetsCompat.Type.ime(),
                 )
             left = insets.left / density
             top = insets.top / density

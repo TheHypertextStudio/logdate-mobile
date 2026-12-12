@@ -34,7 +34,9 @@ interface LocationHistoryDao {
     @Query("SELECT * FROM location_logs ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getRecentLocationHistory(limit: Int): List<LocationLogEntity>
 
-    @Query("SELECT * FROM location_logs WHERE timestamp >= :startTime AND timestamp <= :endTime ORDER BY timestamp DESC")
+    @Query(
+        "SELECT * FROM location_logs WHERE timestamp >= :startTime AND timestamp <= :endTime ORDER BY timestamp DESC",
+    )
     suspend fun getLocationHistoryBetween(
         startTime: Instant,
         endTime: Instant,

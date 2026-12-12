@@ -24,8 +24,22 @@ class MarkedEntrySaveFactoryTest {
     private val draftId = Uuid.random()
     private val captured = Instant.parse("2026-10-10T21:00:00Z")
     private val written = Instant.parse("2026-10-12T21:00:00Z")
-    private val mark = MarkedMoment(id, captured, "America/Los_Angeles", null, null, MarkState.OPEN, "", emptySet(), "watch", captured, 0)
-    private val note = JournalNote.Text(creationTimestamp = written, lastUpdated = written, content = "Remembered later")
+    private val mark =
+        MarkedMoment(
+            id,
+            captured,
+            "America/Los_Angeles",
+            null,
+            null,
+            MarkState.OPEN,
+            "",
+            emptySet(),
+            "watch",
+            captured,
+            0,
+        )
+    private val note =
+        JournalNote.Text(creationTimestamp = written, lastUpdated = written, content = "Remembered later")
 
     @Test
     fun `production save factory preserves original mark capture context`() =
@@ -39,7 +53,12 @@ class MarkedEntrySaveFactoryTest {
                 assertEquals(written, saved.lastUpdated)
             }
             coEvery { drafts.deleteAfterPublish(draftId) } returns Unit
-            markedEntrySaveUseCase(add, drafts, { _, _ -> }, marks)(listOf(note), emptyList(), draftId, markId = id.toString())
+            markedEntrySaveUseCase(add, drafts, { _, _ -> }, marks)(
+                listOf(note),
+                emptyList(),
+                draftId,
+                markId = id.toString(),
+            )
             coVerify(exactly = 1) { drafts.deleteAfterPublish(draftId) }
         }
 
@@ -48,7 +67,12 @@ class MarkedEntrySaveFactoryTest {
         runTest {
             coEvery { marks.getMark(id) } returns null
             assertFailsWith<IllegalStateException> {
-                markedEntrySaveUseCase(add, drafts, { _, _ -> }, marks)(listOf(note), emptyList(), draftId, markId = id.toString())
+                markedEntrySaveUseCase(add, drafts, { _, _ -> }, marks)(
+                    listOf(note),
+                    emptyList(),
+                    draftId,
+                    markId = id.toString(),
+                )
             }
             coVerify(exactly = 0) { add.invoke(any<List<JournalNote>>(), any(), any(), any()) }
             coVerify(exactly = 0) { drafts.deleteAfterPublish(any()) }
@@ -61,7 +85,12 @@ class MarkedEntrySaveFactoryTest {
             coEvery { marks.fill(id, "", setOf(note.uid), any()) } returns false
             coEvery { add.invoke(any<List<JournalNote>>(), any(), any(), any()) } returns Unit
             assertFailsWith<IllegalStateException> {
-                markedEntrySaveUseCase(add, drafts, { _, _ -> }, marks)(listOf(note), emptyList(), draftId, markId = id.toString())
+                markedEntrySaveUseCase(add, drafts, { _, _ -> }, marks)(
+                    listOf(note),
+                    emptyList(),
+                    draftId,
+                    markId = id.toString(),
+                )
             }
             coVerify(exactly = 0) { drafts.deleteAfterPublish(any()) }
         }
@@ -73,7 +102,12 @@ class MarkedEntrySaveFactoryTest {
             coEvery { marks.fill(id, "", setOf(note.uid), any()) } returns false
             coEvery { add.invoke(any<List<JournalNote>>(), any(), any(), any()) } returns Unit
             coEvery { drafts.deleteAfterPublish(draftId) } returns Unit
-            markedEntrySaveUseCase(add, drafts, { _, _ -> }, marks)(listOf(note), emptyList(), draftId, markId = id.toString())
+            markedEntrySaveUseCase(add, drafts, { _, _ -> }, marks)(
+                listOf(note),
+                emptyList(),
+                draftId,
+                markId = id.toString(),
+            )
             coVerify(exactly = 1) { drafts.deleteAfterPublish(draftId) }
         }
 }

@@ -36,14 +36,7 @@
             "state": {
               "type": "string",
               "maxLength": 32,
-              "knownValues": [
-                "created",
-                "finishing",
-                "completed",
-                "failed",
-                "aborted",
-                "expired"
-              ]
+              "knownValues": ["created", "finishing", "completed", "failed", "aborted", "expired"]
             },
             "completedJobId": {
               "type": "string",

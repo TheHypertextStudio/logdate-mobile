@@ -104,7 +104,9 @@ internal fun buildReplayTimeline(items: List<LocationDayItem>): ReplayTimeline {
                 when (item) {
                     is PlaceVisit -> {
                         if (isValidCoordinate(item.latitude, item.longitude)) {
-                            listOf(HistoryCoordinate(item.latitude, item.longitude)).also { lastKnownCoord = it.first() }
+                            listOf(HistoryCoordinate(item.latitude, item.longitude)).also {
+                                lastKnownCoord = it.first()
+                            }
                         } else {
                             emptyList()
                         }

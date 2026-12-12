@@ -122,8 +122,10 @@ private fun VideoDisplayContent(
                     },
                     modifier =
                         Modifier
-                            .background(MaterialTheme.colorScheme.mediaPaper, RoundedCornerShape(MediaFrameDefaults.PaperCorner))
-                            .padding(
+                            .background(
+                                MaterialTheme.colorScheme.mediaPaper,
+                                RoundedCornerShape(MediaFrameDefaults.PaperCorner),
+                            ).padding(
                                 start = MediaFrameDefaults.PaperBorder,
                                 top = MediaFrameDefaults.PaperBorder,
                                 end = MediaFrameDefaults.PaperBorder,
@@ -146,14 +148,23 @@ private fun FramedVideo(
     caption: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Layout(contents = listOf(player, caption), modifier = modifier) { (playerMeasurables, captionMeasurables), constraints ->
+    Layout(contents = listOf(player, caption), modifier = modifier) {
+        (playerMeasurables, captionMeasurables),
+        constraints,
+        ->
         val captionSpace = MediaFrameDefaults.CaptionSpace.roundToPx()
         val playerHeight =
             if (constraints.hasBoundedHeight) (constraints.maxHeight - captionSpace).coerceAtLeast(0) else Constraints.Infinity
-        val clip = playerMeasurables.single().measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = playerHeight))
+        val clip =
+            playerMeasurables.single().measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = playerHeight))
         val text =
             captionMeasurables.single().measure(
-                Constraints(minWidth = clip.width, maxWidth = clip.width, minHeight = captionSpace, maxHeight = captionSpace),
+                Constraints(
+                    minWidth = clip.width,
+                    maxWidth = clip.width,
+                    minHeight = captionSpace,
+                    maxHeight = captionSpace,
+                ),
             )
         layout(clip.width, clip.height + text.height) {
             clip.placeRelative(0, 0)

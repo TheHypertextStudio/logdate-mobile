@@ -48,7 +48,8 @@ class InstallTimeAudioTaggingServiceTest {
 
         override suspend fun warmUp(): Boolean = true
 
-        override fun tagAudio(audioUri: String): Flow<AudioTaggingResult> = flowOf(AudioTaggingResult.Success(emptyList(), true))
+        override fun tagAudio(audioUri: String): Flow<AudioTaggingResult> =
+            flowOf(AudioTaggingResult.Success(emptyList(), true))
 
         override val modelDownloadStatus: StateFlow<ModelDownloadStatus> =
             MutableStateFlow(ModelDownloadStatus.NotSupported)

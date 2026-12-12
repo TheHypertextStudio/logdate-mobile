@@ -66,9 +66,12 @@ class WatchTodayPreviewViewModel(
             .distinctUntilChanged()
             .flatMapLatest { (today, zone) ->
                 notes
-                    .observeNotesInRange(today.atStartOfDayIn(zone), today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone))
-                    .map { notes ->
-                        TodaySummaryCalculator.calculate(notes.filter { it.creationTimestamp.toLocalDateTime(zone).date == today })
+                    .observeNotesInRange(
+                        today.atStartOfDayIn(zone),
+                        today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone),
+                    ).map { notes ->
+                        TodaySummaryCalculator
+                            .calculate(notes.filter { it.creationTimestamp.toLocalDateTime(zone).date == today })
                             as TodaySummary?
                     }
             }.catch { failure ->

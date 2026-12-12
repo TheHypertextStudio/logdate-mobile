@@ -17,4 +17,5 @@ actual fun formatDeviceLastActive(timestamp: Instant): String? {
     return formatter.format(timestamp.toJavaTimeInstant())
 }
 
-private fun Instant.toJavaTimeInstant(): java.time.Instant = java.time.Instant.ofEpochSecond(epochSeconds, nanosecondsOfSecond.toLong())
+private fun Instant.toJavaTimeInstant(): java.time.Instant =
+    java.time.Instant.ofEpochSecond(epochSeconds, nanosecondsOfSecond.toLong())

@@ -41,7 +41,8 @@ data class LocalMediaRef(
         require(path.split('/').all(::isSafeSegment)) { "Not a path inside a collection: $path" }
     }
 
-    override fun toString(): String = "$SCHEME://${collection.id}/${path.split('/').joinToString("/", transform = ::percentEncodeSegment)}"
+    override fun toString(): String =
+        "$SCHEME://${collection.id}/${path.split('/').joinToString("/", transform = ::percentEncodeSegment)}"
 
     companion object {
         /** The URI scheme of every [LocalMediaRef]. Distinct from `logdate://`, which opens screens. */
@@ -54,7 +55,8 @@ data class LocalMediaRef(
             val rest = value.substring(prefix.length)
             if ('?' in rest || '#' in rest) return null
 
-            val collection = MediaCollection.fromId(rest.substringBefore('/', missingDelimiterValue = "")) ?: return null
+            val collection =
+                MediaCollection.fromId(rest.substringBefore('/', missingDelimiterValue = "")) ?: return null
             val segments = rest.substringAfter('/').split('/').map(::percentDecode)
             if (!segments.all(::isSafeSegment)) return null
             return LocalMediaRef(collection, segments.joinToString("/"))

@@ -129,7 +129,10 @@ class LinkedDeviceInstaller(
             read()?.let { pending ->
                 resumePending(pending)?.let { outcome ->
                     if (outcome !is InstallOutcome.Installed ||
-                        (sameOwnerId(outcome.accountId, bundle.accountId) && outcome.origin == bundle.serverOrigin?.trimEnd('/'))
+                        (
+                            sameOwnerId(outcome.accountId, bundle.accountId) &&
+                                outcome.origin == bundle.serverOrigin?.trimEnd('/')
+                        )
                     ) {
                         return@withLock outcome
                     }
@@ -213,18 +216,30 @@ class LinkedDeviceInstaller(
         config.updateServerDescriptor(moved.descriptor?.let(::descriptorFromText))
         persistConfiguration()
         journal.remove(KEY)
-        Napier.i("This device is linked to its phone's account; ${moved.leftBehind} queued change(s) stayed with its earlier owner")
+        Napier
+            .i(
+                "This device is linked to its phone's account; ${moved.leftBehind} queued change(s) stayed with its earlier owner",
+            )
         return InstallOutcome.Installed(moved.accountId, moved.origin, moved.leftBehind, moved.sessionId)
     }
 
     private suspend fun moveRows(entry: InstallJournal): InstallJournal? {
         val leftBehind =
             try {
-                mover.move(OwnerScope(entry.oldOwner, entry.oldOrigin), OwnerScope(entry.targetOwner, entry.origin), deviceId())
+                mover
+                    .move(
+                        OwnerScope(entry.oldOwner, entry.oldOrigin),
+                        OwnerScope(entry.targetOwner, entry.origin),
+                        deviceId(),
+                    )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Napier.e("Moving this device's earlier captures to its account failed; it is finished when LogDate next starts", e)
+                Napier
+                    .e(
+                        "Moving this device's earlier captures to its account failed; it is finished when LogDate next starts",
+                        e,
+                    )
                 return null
             }
         val moved = entry.copy(step = InstallStep.ROWS_MOVED, leftBehind = leftBehind)
@@ -382,7 +397,11 @@ private fun descriptorFromJson(element: JsonElement): ServerDescriptor? =
     try {
         WearJson.json.decodeFromJsonElement(ServerDescriptor.serializer(), element)
     } catch (e: IllegalArgumentException) {
-        Napier.w("The phone's server descriptor could not be read; the server's features are read again when it is next contacted", e)
+        Napier
+            .w(
+                "The phone's server descriptor could not be read; the server's features are read again when it is next contacted",
+                e,
+            )
         null
     }
 

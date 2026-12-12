@@ -176,7 +176,10 @@ class TranscriptionRoutesTest {
                 entitlement = realtimeEntitlement(),
                 provider =
                     StaticCloudTranscriptionSessionProvider(
-                        failure = CloudTranscriptionSessionUnavailableException("OpenAI realtime transcription is disabled"),
+                        failure =
+                            CloudTranscriptionSessionUnavailableException(
+                                "OpenAI realtime transcription is disabled",
+                            ),
                     ),
             )
 

@@ -18,7 +18,8 @@ import kotlin.test.assertTrue
 class DesktopMediaReferenceReadingTest {
     private val home: Path = Files.createTempDirectory("logdate-home").toRealPath()
     private val library: Path = home.resolve(".logdate/media").also { it.createDirectories() }
-    private val manager = DesktopMediaManager(MediaFileResolver(DesktopMediaDirectories(home.resolve(".logdate").toFile())))
+    private val manager =
+        DesktopMediaManager(MediaFileResolver(DesktopMediaDirectories(home.resolve(".logdate").toFile())))
 
     @AfterTest
     fun cleanUp() {
@@ -40,7 +41,10 @@ class DesktopMediaReferenceReadingTest {
             val file = library.resolve("IMG 0002.jpg").apply { writeBytes(byteArrayOf(3)) }
 
             assertContentEquals(byteArrayOf(3), manager.readMedia("file://$file").data)
-            assertContentEquals(byteArrayOf(3), manager.readMedia(file.toUri().toString().replaceFirst("file:///", "file:/")).data)
+            assertContentEquals(
+                byteArrayOf(3),
+                manager.readMedia(file.toUri().toString().replaceFirst("file:///", "file:/")).data,
+            )
         }
 
     @Test

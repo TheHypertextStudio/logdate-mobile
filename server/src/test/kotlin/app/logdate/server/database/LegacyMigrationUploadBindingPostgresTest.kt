@@ -37,7 +37,9 @@ class LegacyMigrationUploadBindingPostgresTest {
             assertEquals(1L, upload.legacyMigrationVersion)
             PostgreSQLObjectUploads().stored(upload)
             source.blueskyTransaction {
-                prepareStatement("SELECT legacy_migration_id, legacy_migration_version FROM object_upload_intents WHERE id = ?").use {
+                prepareStatement(
+                    "SELECT legacy_migration_id, legacy_migration_version FROM object_upload_intents WHERE id = ?",
+                ).use {
                     it.setString(1, upload.id)
                     it.executeQuery().use { rows ->
                         assertTrue(rows.next())
@@ -68,8 +70,17 @@ class LegacyMigrationUploadBindingPostgresTest {
     fun aSwitchedMigrationCannotAdmitEvenWithItsCurrentRevision() =
         fixture {
             val now = StoredPrecisionClock().now()
-            val switched = migration.next(now) { copy(phase = SpaceMigrationPhase.SWITCHED, switchedAt = now, switchedAtSeq = 0) }
-            assertTrue(migrations.replaceAndSwitch(migration, switched, AccountStorageMode.LEGACY, AccountStorageMode.PERSONAL_SPACE_V1))
+            val switched =
+                migration.next(now) { copy(phase = SpaceMigrationPhase.SWITCHED, switchedAt = now, switchedAtSeq = 0) }
+            assertTrue(
+                migrations
+                    .replaceAndSwitch(
+                        migration,
+                        switched,
+                        AccountStorageMode.LEGACY,
+                        AccountStorageMode.PERSONAL_SPACE_V1,
+                    ),
+            )
             assertFailsWith<IdentityWriteRefusedException> { admit(version = switched.version) }
             assertEquals(0L, intentCount())
         }
@@ -147,7 +158,9 @@ class LegacyMigrationUploadBindingPostgresTest {
                 )
             val path = storage.plannedPath(request)
             requests[path] = request
-            return runBlocking { journal.beginMigration(IdentityWriteExpectation(owner.id, 0), path, space, migrationId, version) }
+            return runBlocking {
+                journal.beginMigration(IdentityWriteExpectation(owner.id, 0), path, space, migrationId, version)
+            }
         }
 
         fun store(upload: ObjectUpload) {
@@ -197,7 +210,13 @@ class LegacyMigrationUploadBindingPostgresTest {
                 )
             assertTrue(PostgreSQLAccountRepository().create(owner))
             val migration =
-                SpaceMigration(id.toJavaUUID(), Uuid.random().toString(), SpaceMigrationPhase.UPLOADING, owner.createdAt, owner.createdAt)
+                SpaceMigration(
+                    id.toJavaUUID(),
+                    Uuid.random().toString(),
+                    SpaceMigrationPhase.UPLOADING,
+                    owner.createdAt,
+                    owner.createdAt,
+                )
             assertTrue(PostgreSQLSpaceMigrationStore().replace(null, migration))
             Fixture(source, owner, migration).block()
         }

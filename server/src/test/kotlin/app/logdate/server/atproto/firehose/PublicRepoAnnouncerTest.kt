@@ -80,7 +80,11 @@ class PublicRepoAnnouncerTest {
             val alice = wiring.h.createAccount("alice")
             DefaultRepoEngine(wiring.h.rawBlocks)
                 .putRecord(
-                    RepoRecordId(wiring.h.did(alice), Nsid.require("app.logdate.actor.profile"), RecordKey.require("self")),
+                    RepoRecordId(
+                        wiring.h.did(alice),
+                        Nsid.require("app.logdate.actor.profile"),
+                        RecordKey.require("self"),
+                    ),
                     buildJsonObject { put("\$type", "app.logdate.actor.profile") },
                 ).getOrThrow()
 
@@ -161,7 +165,12 @@ class PublicRepoAnnouncerTest {
             h.identity.setIdentityEvents(IdentityEvents { told += it })
             val saved =
                 h.accounts.save(
-                    Account(id = kotlin.uuid.Uuid.random(), username = "carol", displayName = "Carol", createdAt = h.clock.now()),
+                    Account(
+                        id = kotlin.uuid.Uuid.random(),
+                        username = "carol",
+                        displayName = "Carol",
+                        createdAt = h.clock.now(),
+                    ),
                 )
 
             val provisioned = h.identity.ensureIdentity(saved)
@@ -182,7 +191,12 @@ class PublicRepoAnnouncerTest {
             h.identity.setIdentityEvents(IdentityEvents { error("the event log is down") })
             val saved =
                 h.accounts.save(
-                    Account(id = kotlin.uuid.Uuid.random(), username = "dana", displayName = "Dana", createdAt = h.clock.now()),
+                    Account(
+                        id = kotlin.uuid.Uuid.random(),
+                        username = "dana",
+                        displayName = "Dana",
+                        createdAt = h.clock.now(),
+                    ),
                 )
 
             val provisioned = h.identity.ensureIdentity(saved)
@@ -195,7 +209,11 @@ class PublicRepoAnnouncerTest {
         events: AccountStatusEvents,
     ) = AccountDeletionService(
         accountRepository = h.accounts,
-        mediaBlobRepository = CompositeLogDateMediaBlobRepository(InMemoryLogDateMediaRepository(), InMemoryLogDateAtprotoBlobRepository()),
+        mediaBlobRepository =
+            CompositeLogDateMediaBlobRepository(
+                InMemoryLogDateMediaRepository(),
+                InMemoryLogDateAtprotoBlobRepository(),
+            ),
         backupRepository = InMemoryLogDateBackupRepository(),
         blobStorage = h.blobStorage,
         statusEvents = events,

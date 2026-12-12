@@ -85,7 +85,9 @@ internal fun JournalMergeConsequences(
         Row(Modifier.padding(Spacing.lg), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Icon(Icons.Outlined.Info, null, Modifier.size(24.dp).testTag("journal_merge_info"))
             Text(
-                stringResource(if (recovery) Res.string.journal_merge_recovery_safety else Res.string.journal_merge_safety),
+                stringResource(
+                    if (recovery) Res.string.journal_merge_recovery_safety else Res.string.journal_merge_safety,
+                ),
                 Modifier.weight(1f),
                 style = if (spacious) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Start,
@@ -117,7 +119,8 @@ internal fun JournalMergeActions(
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val density = LocalDensity.current
             val measurer = rememberTextMeasurer()
-            val mergeLabel = stringResource(if (merging) Res.string.journal_merge_merging else Res.string.journal_merge_confirm)
+            val mergeLabel =
+                stringResource(if (merging) Res.string.journal_merge_merging else Res.string.journal_merge_confirm)
             val cancelLabel = stringResource(Res.string.journal_merge_cancel)
             val style = MaterialTheme.typography.titleMedium
             val mergeWidth =

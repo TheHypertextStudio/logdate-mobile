@@ -55,7 +55,9 @@ class HistoryOwnerAdoption(
             val journal =
                 pending ?: AdoptionJournal(current, newOwner, normalizedOrigin, deviceId()).also {
                     storage.putString(JOURNAL_KEY, Json.encodeToString(it))
-                    check(storage.getString(JOURNAL_KEY) == Json.encodeToString(it)) { "Could not persist history adoption" }
+                    check(storage.getString(JOURNAL_KEY) == Json.encodeToString(it)) {
+                        "Could not persist history adoption"
+                    }
                 }
             moveRows(journal.oldOwner, journal.newOwner, journal.origin, journal.device)
             DraftDeletionOwnerAdoption(storage).transfer(
@@ -65,9 +67,13 @@ class HistoryOwnerAdoption(
                 JOURNAL_KEY,
                 Json.encodeToString(journal),
             ) {
-                check(owner.adoptRemoteOwnerIfUninitialized(journal.newOwner)) { "Could not bind the adopted history owner" }
+                check(owner.adoptRemoteOwnerIfUninitialized(journal.newOwner)) {
+                    "Could not bind the adopted history owner"
+                }
                 storage.putString(RECEIPT_KEY, Json.encodeToString(journal))
-                check(storage.getString(RECEIPT_KEY) == Json.encodeToString(journal)) { "Could not persist history adoption receipt" }
+                check(storage.getString(RECEIPT_KEY) == Json.encodeToString(journal)) {
+                    "Could not persist history adoption receipt"
+                }
             }
             storage.remove(JOURNAL_KEY)
             true

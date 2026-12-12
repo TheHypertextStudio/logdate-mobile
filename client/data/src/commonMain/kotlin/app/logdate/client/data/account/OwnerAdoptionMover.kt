@@ -24,9 +24,14 @@ class OwnerAdoptionMover(
     ): Int {
         val leftBehind = syncMetadataDao.reassignPending(from.ownerId, from.origin, to.ownerId, to.origin)
         syncMetadataDao.reassignCursors(from.ownerId, from.origin, to.ownerId, to.origin)
-        historyOwnerAdoptionDao.adopt(from.ownerId, to.ownerId, from.origin, deviceId) { it.rewriteHistoryOwner(to.ownerId) }
+        historyOwnerAdoptionDao.adopt(from.ownerId, to.ownerId, from.origin, deviceId) {
+            it.rewriteHistoryOwner(to.ownerId)
+        }
         if (leftBehind > 0) {
-            Napier.w("$leftBehind queued change(s) stayed with the earlier owner because the account already queues the same records")
+            Napier
+                .w(
+                    "$leftBehind queued change(s) stayed with the earlier owner because the account already queues the same records",
+                )
         }
         return leftBehind
     }

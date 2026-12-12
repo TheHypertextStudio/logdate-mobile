@@ -36,14 +36,16 @@ interface CanonicalOwnerProvider {
      *
      * Implementations already bound to an account must return false for a different remote owner.
      */
-    suspend fun adoptRemoteOwnerIfUninitialized(remoteOwnerId: String): Boolean = sameOwnerId(getCanonicalOwnerId(), remoteOwnerId)
+    suspend fun adoptRemoteOwnerIfUninitialized(remoteOwnerId: String): Boolean =
+        sameOwnerId(getCanonicalOwnerId(), remoteOwnerId)
 
     /**
      * Forgets this installation's owner and its account binding, as part of erasing a device removed
      * from its account. The next [getCanonicalOwnerId] creates a new, unbound owner. A provider that
      * cannot forget its owner throws instead of pretending it did.
      */
-    suspend fun resetForDeviceWipe(): Unit = throw UnsupportedOperationException("This owner provider cannot forget its owner")
+    suspend fun resetForDeviceWipe(): Unit =
+        throw UnsupportedOperationException("This owner provider cannot forget its owner")
 
     class CorruptCanonicalOwnerException : IllegalStateException("The local LogDate identity is corrupted")
 }

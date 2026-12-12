@@ -42,7 +42,9 @@ class RepoModelsTest {
             json.encodeToString(
                 RepoRecord.serializer(),
                 RepoRecord(
-                    uri = AtUri.require("at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/studio.hypertext.logdate.content/entry-1"),
+                    uri =
+                        AtUri
+                            .require("at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/studio.hypertext.logdate.content/entry-1"),
                     cid = "bafkreigh2akiscaildc3w7634dytf7dy4v6zf4a6ri7cl4g6f4ex7zt6ii",
                     value =
                         buildJsonObject {
@@ -51,7 +53,10 @@ class RepoModelsTest {
                 ),
             )
 
-        assertTrue(encoded.contains("\"uri\":\"at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/studio.hypertext.logdate.content/entry-1\""))
+        assertTrue(
+            encoded
+                .contains("\"uri\":\"at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/studio.hypertext.logdate.content/entry-1\""),
+        )
         assertTrue(encoded.contains("\"cid\":\"bafkreigh2akiscaildc3w7634dytf7dy4v6zf4a6ri7cl4g6f4ex7zt6ii\""))
         assertTrue(encoded.contains("\"type\":\"TEXT\""))
     }
@@ -62,7 +67,9 @@ class RepoModelsTest {
             json.encodeToString(
                 RepoWriteResult.serializer(),
                 RepoWriteResult(
-                    uri = AtUri.require("at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/studio.hypertext.logdate.content/entry-1"),
+                    uri =
+                        AtUri
+                            .require("at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/studio.hypertext.logdate.content/entry-1"),
                     cid = "bafkreigh2akiscaildc3w7634dytf7dy4v6zf4a6ri7cl4g6f4ex7zt6ii",
                     validationStatus = RepoValidationStatus.VALID,
                 ),

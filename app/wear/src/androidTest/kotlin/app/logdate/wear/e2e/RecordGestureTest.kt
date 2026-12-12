@@ -239,7 +239,11 @@ class RecordGestureTest {
             LogDateWearTheme(dynamicColor = false) {
                 AppScaffold {
                     // Record shows in full at the end of its list, where Today's list starts.
-                    RecordPage(rememberTransformingLazyColumnState(initialAnchorItemIndex = MOMENT_COUNT), armed, signals) {
+                    RecordPage(
+                        rememberTransformingLazyColumnState(initialAnchorItemIndex = MOMENT_COUNT),
+                        armed,
+                        signals,
+                    ) {
                         clicks += "click"
                     }
                 }
@@ -248,7 +252,8 @@ class RecordGestureTest {
     }
 
     private fun isShown(text: String): Boolean =
-        composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() && composeRule.onNodeWithText(text).isDisplayed()
+        composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() &&
+            composeRule.onNodeWithText(text).isDisplayed()
 
     private class RecordedSignals : RecordGestureListener {
         private val recorded = Collections.synchronizedList(mutableListOf<String>())

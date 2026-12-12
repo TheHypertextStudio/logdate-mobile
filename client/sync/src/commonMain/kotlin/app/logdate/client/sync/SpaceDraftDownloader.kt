@@ -107,7 +107,9 @@ internal class SpaceDraftDownloader(
 
                         else -> {
                             if (existing != draft) saveDraft(draft)
-                            downloadInbox?.takeIf { draft.hasSpaceMedia() }?.enqueueSpaceDraftMedia(id, remote.syncVersion)
+                            downloadInbox
+                                ?.takeIf { draft.hasSpaceMedia() }
+                                ?.enqueueSpaceDraftMedia(id, remote.syncVersion)
                             tally.downloadedCount++
                             RemoteOutcome.STORED
                         }

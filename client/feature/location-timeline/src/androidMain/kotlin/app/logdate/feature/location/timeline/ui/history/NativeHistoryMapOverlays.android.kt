@@ -57,7 +57,16 @@ internal fun RenderHistoryMarker(
 ) {
     val kind = if (marker.confirmedStay) MarkerVisualKind.Confirmed else MarkerVisualKind.Approximate
     val icon =
-        remember(kind, marker.ordinal, marker.category, selected, marker.memoryCount, darkTheme, primaryArgb, densityBucket) {
+        remember(
+            kind,
+            marker.ordinal,
+            marker.category,
+            selected,
+            marker.memoryCount,
+            darkTheme,
+            primaryArgb,
+            densityBucket,
+        ) {
             HistoryMarkerBitmapCache.descriptor(
                 MarkerBitmapKey(
                     kind = kind,
@@ -144,7 +153,11 @@ internal fun HistorySelectedMarkerPill(
     val label = marker.label.asString()
     val pillLabel =
         if (marker.uncertaintyRadiusMeters > 0f && !marker.confirmedStay) {
-            stringResource(Res.string.history_marker_approx_distance, label, marker.uncertaintyRadiusMeters.roundToInt())
+            stringResource(
+                Res.string.history_marker_approx_distance,
+                label,
+                marker.uncertaintyRadiusMeters.roundToInt(),
+            )
         } else {
             label
         }

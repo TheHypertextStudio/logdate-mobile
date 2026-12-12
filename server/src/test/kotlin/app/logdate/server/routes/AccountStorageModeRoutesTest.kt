@@ -42,7 +42,8 @@ import kotlin.uuid.Uuid
 @OptIn(ExperimentalUuidApi::class)
 class AccountStorageModeRoutesTest {
     private val json = Json { ignoreUnknownKeys = true }
-    private val newUserClaims = googleClaims(subject = "google-sub-new", email = "new.user@example.com", name = "New User")
+    private val newUserClaims =
+        googleClaims(subject = "google-sub-new", email = "new.user@example.com", name = "New User")
 
     @Test
     fun `with personal spaces on a passkey sign-up starts in the personal space`() =
@@ -58,7 +59,10 @@ class AccountStorageModeRoutesTest {
     @Test
     fun `with personal spaces on a Google sign-up starts in the personal space`() =
         testApplication {
-            configureAuthV1TestApp(personalSpaceEnabled = true, googleClaimsByToken = googleClaimsByToken("g-new" to newUserClaims))
+            configureAuthV1TestApp(
+                personalSpaceEnabled = true,
+                googleClaimsByToken = googleClaimsByToken("g-new" to newUserClaims),
+            )
 
             val created = signUpWithGoogle("g-new")
 
@@ -68,7 +72,10 @@ class AccountStorageModeRoutesTest {
     @Test
     fun `with personal spaces off new accounts start in legacy`() =
         testApplication {
-            configureAuthV1TestApp(personalSpaceEnabled = false, googleClaimsByToken = googleClaimsByToken("g-new" to newUserClaims))
+            configureAuthV1TestApp(
+                personalSpaceEnabled = false,
+                googleClaimsByToken = googleClaimsByToken("g-new" to newUserClaims),
+            )
 
             assertEquals("legacy", signUpWithPasskey("legacy_user").account().storageMode())
             assertEquals("legacy", signUpWithGoogle("g-new").account().storageMode())
@@ -78,7 +85,11 @@ class AccountStorageModeRoutesTest {
     fun `an account that existed before personal spaces were turned on stays in legacy`() =
         testApplication {
             val claims = googleClaims(subject = "google-sub-old", email = "old.user@example.com", name = "Old User")
-            val env = configureAuthV1TestApp(personalSpaceEnabled = true, googleClaimsByToken = googleClaimsByToken("g-old" to claims))
+            val env =
+                configureAuthV1TestApp(
+                    personalSpaceEnabled = true,
+                    googleClaimsByToken = googleClaimsByToken("g-old" to claims),
+                )
             runBlocking {
                 env.accountRepository.save(
                     Account(
@@ -170,7 +181,11 @@ class AccountStorageModeRoutesTest {
                     header(HttpHeaders.Authorization, "Bearer $token")
                     url.parameters.append("space", "at://$did/space/app.logdate.space.personal/self")
                 }
-            assertEquals(HttpStatusCode.NotImplemented, space.status, "the space answers that it is off, never that the data is missing")
+            assertEquals(
+                HttpStatusCode.NotImplemented,
+                space.status,
+                "the space answers that it is off, never that the data is missing",
+            )
             assertEquals(
                 "MethodNotImplemented",
                 json
@@ -200,7 +215,10 @@ class AccountStorageModeRoutesTest {
                     HttpStatusCode.OK,
                 )
 
-            assertEquals(AccountStorageMode.PERSONAL_SPACE_V1.wireValue, profile.getValue("data").jsonObject.storageMode())
+            assertEquals(
+                AccountStorageMode.PERSONAL_SPACE_V1.wireValue,
+                profile.getValue("data").jsonObject.storageMode(),
+            )
         }
 
     private suspend fun ApplicationTestBuilder.signUpWithPasskey(username: String): JsonObject {
@@ -237,7 +255,10 @@ class AccountStorageModeRoutesTest {
         )
 
     private suspend fun ApplicationTestBuilder.currentAccount(accessToken: String): JsonObject =
-        parse(client.get("/api/v1/auth/me") { header(HttpHeaders.Authorization, "Bearer $accessToken") }, HttpStatusCode.OK)
+        parse(
+            client.get("/api/v1/auth/me") { header(HttpHeaders.Authorization, "Bearer $accessToken") },
+            HttpStatusCode.OK,
+        )
 
     private suspend fun parse(
         response: HttpResponse,

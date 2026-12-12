@@ -82,7 +82,8 @@ class WatchMomentIngestorTest {
     private var enabled = true
     private var syncs = 0
     private val at = Instant.fromEpochMilliseconds(100)
-    private val moment = MarkedMoment(Uuid.random(), at, "UTC", null, 72, MarkState.OPEN, "", emptySet(), "watch-device", at, 0)
+    private val moment =
+        MarkedMoment(Uuid.random(), at, "UTC", null, 72, MarkState.OPEN, "", emptySet(), "watch-device", at, 0)
     private val operation = "capture-1"
     private val ingestor =
         WatchMomentIngestor(
@@ -129,7 +130,13 @@ class WatchMomentIngestorTest {
             val localNote = Uuid.random()
             val remoteNote = Uuid.random()
             moments.applyFromSync(
-                moment.copy(state = MarkState.FILLED, caption = "Resolved", resolvedNoteIds = setOf(localNote), syncVersion = 7),
+                moment
+                    .copy(
+                        state = MarkState.FILLED,
+                        caption = "Resolved",
+                        resolvedNoteIds = setOf(localNote),
+                        syncVersion = 7,
+                    ),
             )
             send(envelope(moment.copy(resolvedNoteIds = setOf(remoteNote))))
             val saved = assertNotNull(moments.getMark(moment.id))
@@ -187,7 +194,10 @@ class WatchMomentIngestorTest {
             send(removed)
             assertNotNull(rows.value[moment.id]?.deletedAt)
             assertEquals(PendingOperation.DELETE, queued[moment.id.toString()])
-            assertEquals(ReceiptState.DELETED_ON_PHONE, book.receiptFor(peer, query().copy(contentVersion = 0, removed = true))?.state)
+            assertEquals(
+                ReceiptState.DELETED_ON_PHONE,
+                book.receiptFor(peer, query().copy(contentVersion = 0, removed = true))?.state,
+            )
             send(envelope())
             assertNull(moments.getMark(moment.id))
             assertEquals(PendingOperation.DELETE, queued[moment.id.toString()])
@@ -212,7 +222,8 @@ class WatchMomentIngestorTest {
 
     @Test fun scopedListenerDispatchesMomentToDedicatedIngestor() =
         runTest {
-            val scoped = ScopedCaptureIngestion(peers, moments = ingestor) { _, _ -> error("Moment reached note ingestion") }
+            val scoped =
+                ScopedCaptureIngestion(peers, moments = ingestor) { _, _ -> error("Moment reached note ingestion") }
             scoped.onRecord("watch", path(), data(envelope()))
             assertEquals(moment, moments.getMark(moment.id))
             assertEquals(ReceiptState.ON_PHONE, book.receiptFor(peer, query())?.state)

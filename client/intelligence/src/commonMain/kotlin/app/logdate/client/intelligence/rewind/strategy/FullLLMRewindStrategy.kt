@@ -54,7 +54,10 @@ class FullLLMRewindStrategy(
                 }
 
                 is AIResult.Unavailable -> {
-                    Napier.w("FullLLMRewindStrategy: narrative unavailable (${narrativeResult.reason}); falling back to local")
+                    Napier
+                        .w(
+                            "FullLLMRewindStrategy: narrative unavailable (${narrativeResult.reason}); falling back to local",
+                        )
                     return fallback(input, narrativeResult.reason)
                 }
 

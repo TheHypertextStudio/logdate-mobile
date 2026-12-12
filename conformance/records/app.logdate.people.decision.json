@@ -21,19 +21,37 @@
   "valid": [
     {
       "name": "minimal",
-      "record": {"$type":"app.logdate.people.decision","name":"Lake house","action":"sameAs","createdAt":"2026-10-16T18:30:00.000Z"},
+      "record": {
+        "$type": "app.logdate.people.decision",
+        "name": "Lake house",
+        "action": "sameAs",
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
       "dagCbor": "a4646e616d656a4c616b6520686f757365652474797065781b6170702e6c6f67646174652e70656f706c652e6465636973696f6e66616374696f6e6673616d654173696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a",
       "cid": "bafyreibe7me3ljjnupil4elx2mu7mbm7iweycdbcwn66tqfpzlxyiribqy"
     },
     {
       "name": "every-field",
-      "record": {"$type":"app.logdate.people.decision","name":"Lake house","action":"sameAs","person":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"createdAt":"2026-10-16T18:30:00.000Z","updatedAt":"2026-10-16T18:30:00.000Z"},
+      "record": {
+        "$type": "app.logdate.people.decision",
+        "name": "Lake house",
+        "action": "sameAs",
+        "person": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "createdAt": "2026-10-16T18:30:00.000Z",
+        "updatedAt": "2026-10-16T18:30:00.000Z"
+      },
       "dagCbor": "a6646e616d656a4c616b6520686f757365652474797065781b6170702e6c6f67646174652e70656f706c652e6465636973696f6e66616374696f6e6673616d65417366706572736f6ea264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e747279696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a697570646174656441747818323032362d31302d31365431383a33303a30302e3030305a",
       "cid": "bafyreihrdp5b23fusm4zoogqoah525cjzuqgxlm5y6grmrgi453vehwxpm"
     },
     {
       "name": "unknown-field-from-a-newer-version",
-      "record": {"$type":"app.logdate.people.decision","name":"Lake house","action":"sameAs","createdAt":"2026-10-16T18:30:00.000Z","unknownFutureField":"ignored"},
+      "record": {
+        "$type": "app.logdate.people.decision",
+        "name": "Lake house",
+        "action": "sameAs",
+        "createdAt": "2026-10-16T18:30:00.000Z",
+        "unknownFutureField": "ignored"
+      },
       "dagCbor": "a5646e616d656a4c616b6520686f757365652474797065781b6170702e6c6f67646174652e70656f706c652e6465636973696f6e66616374696f6e6673616d654173696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a72756e6b6e6f776e4675747572654669656c646769676e6f726564",
       "cid": "bafyreiej7fqwsxmsidarmskyvgmbxbtutplzcy3fanxxoe27daoz6zjxva",
       "modelRoundTrip": false
@@ -42,58 +60,114 @@
   "invalid": [
     {
       "name": "wrong-record-type",
-      "record": {"$type":"app.logdate.not.this","name":"Lake house","action":"sameAs","createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"wrong-record-type","path":"/$type"}
+      "record": {
+        "$type": "app.logdate.not.this",
+        "name": "Lake house",
+        "action": "sameAs",
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "wrong-record-type", "path": "/$type" }
     },
     {
       "name": "missing-name",
-      "record": {"$type":"app.logdate.people.decision","action":"sameAs","createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"missing-required","path":"/name"}
+      "record": {
+        "$type": "app.logdate.people.decision",
+        "action": "sameAs",
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "missing-required", "path": "/name" }
     },
     {
       "name": "wrong-type-name",
-      "record": {"$type":"app.logdate.people.decision","name":42,"action":"sameAs","createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"wrong-type","path":"/name"}
+      "record": {
+        "$type": "app.logdate.people.decision",
+        "name": 42,
+        "action": "sameAs",
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "wrong-type", "path": "/name" }
     },
     {
       "name": "too-long-name",
-      "record": {"$type":"app.logdate.people.decision","name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","action":"sameAs","createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"too-long","path":"/name"}
+      "record": {
+        "$type": "app.logdate.people.decision",
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "action": "sameAs",
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "too-long", "path": "/name" }
     },
     {
       "name": "missing-action",
-      "record": {"$type":"app.logdate.people.decision","name":"Lake house","createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"missing-required","path":"/action"}
+      "record": {
+        "$type": "app.logdate.people.decision",
+        "name": "Lake house",
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "missing-required", "path": "/action" }
     },
     {
       "name": "wrong-type-person",
-      "record": {"$type":"app.logdate.people.decision","name":"Lake house","action":"sameAs","createdAt":"2026-10-16T18:30:00.000Z","person":"not the right type"},
-      "failure": {"kind":"wrong-type","path":"/person"}
+      "record": {
+        "$type": "app.logdate.people.decision",
+        "name": "Lake house",
+        "action": "sameAs",
+        "createdAt": "2026-10-16T18:30:00.000Z",
+        "person": "not the right type"
+      },
+      "failure": { "kind": "wrong-type", "path": "/person" }
     },
     {
       "name": "missing-person-collection",
-      "record": {"$type":"app.logdate.people.decision","name":"Lake house","action":"sameAs","createdAt":"2026-10-16T18:30:00.000Z","person":{"rkey":"3jzfcijpj2z2a"}},
-      "failure": {"kind":"missing-required","path":"/person/collection"}
+      "record": {
+        "$type": "app.logdate.people.decision",
+        "name": "Lake house",
+        "action": "sameAs",
+        "createdAt": "2026-10-16T18:30:00.000Z",
+        "person": { "rkey": "3jzfcijpj2z2a" }
+      },
+      "failure": { "kind": "missing-required", "path": "/person/collection" }
     },
     {
       "name": "invalid-format-person-collection",
-      "record": {"$type":"app.logdate.people.decision","name":"Lake house","action":"sameAs","createdAt":"2026-10-16T18:30:00.000Z","person":{"collection":"not an nsid","rkey":"3jzfcijpj2z2a"}},
-      "failure": {"kind":"invalid-format","path":"/person/collection"}
+      "record": {
+        "$type": "app.logdate.people.decision",
+        "name": "Lake house",
+        "action": "sameAs",
+        "createdAt": "2026-10-16T18:30:00.000Z",
+        "person": { "collection": "not an nsid", "rkey": "3jzfcijpj2z2a" }
+      },
+      "failure": { "kind": "invalid-format", "path": "/person/collection" }
     },
     {
       "name": "invalid-format-person-rkey",
-      "record": {"$type":"app.logdate.people.decision","name":"Lake house","action":"sameAs","createdAt":"2026-10-16T18:30:00.000Z","person":{"collection":"app.logdate.journal.entry","rkey":"a/b"}},
-      "failure": {"kind":"invalid-format","path":"/person/rkey"}
+      "record": {
+        "$type": "app.logdate.people.decision",
+        "name": "Lake house",
+        "action": "sameAs",
+        "createdAt": "2026-10-16T18:30:00.000Z",
+        "person": { "collection": "app.logdate.journal.entry", "rkey": "a/b" }
+      },
+      "failure": { "kind": "invalid-format", "path": "/person/rkey" }
     },
     {
       "name": "missing-createdAt",
-      "record": {"$type":"app.logdate.people.decision","name":"Lake house","action":"sameAs"},
-      "failure": {"kind":"missing-required","path":"/createdAt"}
+      "record": {
+        "$type": "app.logdate.people.decision",
+        "name": "Lake house",
+        "action": "sameAs"
+      },
+      "failure": { "kind": "missing-required", "path": "/createdAt" }
     },
     {
       "name": "invalid-format-createdAt",
-      "record": {"$type":"app.logdate.people.decision","name":"Lake house","action":"sameAs","createdAt":"yesterday afternoon"},
-      "failure": {"kind":"invalid-format","path":"/createdAt"}
+      "record": {
+        "$type": "app.logdate.people.decision",
+        "name": "Lake house",
+        "action": "sameAs",
+        "createdAt": "yesterday afternoon"
+      },
+      "failure": { "kind": "invalid-format", "path": "/createdAt" }
     }
   ]
 }

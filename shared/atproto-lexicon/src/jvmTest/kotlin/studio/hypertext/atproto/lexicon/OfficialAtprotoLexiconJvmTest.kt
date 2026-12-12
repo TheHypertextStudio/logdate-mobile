@@ -31,7 +31,10 @@ class OfficialAtprotoLexiconJvmTest {
 
         documents.forEach { document ->
             val validation = LexiconValidator.validate(document, registry)
-            assertTrue(validation.isValid, validation.issues.joinToString { issue -> "${issue.path}: ${issue.message}" })
+            assertTrue(
+                validation.isValid,
+                validation.issues.joinToString { issue -> "${issue.path}: ${issue.message}" },
+            )
 
             val expected = generatedOutputFile(document).readText().trimEnd()
             val generated = LexiconCodegen.generate(document, packageName = generatedPackageName(document)).trimEnd()
@@ -95,7 +98,9 @@ class OfficialAtprotoLexiconJvmTest {
     private fun moduleRoot(): Path {
         var current: Path? = Path.of(System.getProperty("user.dir")).toAbsolutePath()
         while (current != null) {
-            if (Files.exists(current.resolve("build.gradle.kts")) && Files.isDirectory(current.resolve("src/commonMain"))) {
+            if (Files.exists(current.resolve("build.gradle.kts")) &&
+                Files.isDirectory(current.resolve("src/commonMain"))
+            ) {
                 return current
             }
             current = current.parent
@@ -114,7 +119,9 @@ class OfficialAtprotoLexiconJvmTest {
                 .replaceFirstChar(Char::uppercaseChar) + "Lexicon.kt"
 
         fun outputDirectory(moduleRoot: Path): Path =
-            moduleRoot.resolve("src/commonMain/kotlin/studio/hypertext/atproto/lexicon/generated").resolve(outputPackagePath)
+            moduleRoot
+                .resolve("src/commonMain/kotlin/studio/hypertext/atproto/lexicon/generated")
+                .resolve(outputPackagePath)
     }
 
     private data class OfficialGenerationCase(
@@ -125,7 +132,9 @@ class OfficialAtprotoLexiconJvmTest {
         fun inputDirectory(moduleRoot: Path): Path = moduleRoot.resolve("src/commonMain/resources").resolve(inputPath)
 
         fun outputDirectory(moduleRoot: Path): Path =
-            moduleRoot.resolve("src/commonMain/kotlin/studio/hypertext/atproto/lexicon/generated").resolve(outputPackagePath)
+            moduleRoot
+                .resolve("src/commonMain/kotlin/studio/hypertext/atproto/lexicon/generated")
+                .resolve(outputPackagePath)
     }
 
     private companion object {

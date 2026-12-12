@@ -32,15 +32,15 @@ with the source identifier.
 
 ## Required Secrets
 
-| Purpose | Secret name | Required for | Notes |
-| --- | --- | --- | --- |
-| Distribution certificate | `IOS_DISTRIBUTION_CERT_P12_BASE64` | Internal + production | Base64 of the Apple Distribution `.p12` exported from Keychain. |
-| Distribution certificate password | `IOS_DISTRIBUTION_CERT_PASSWORD` | Internal + production | Password supplied at `.p12` export time. |
-| Provisioning profile | `IOS_PROVISIONING_PROFILE_BASE64` | Internal + production | Base64 of the App Store distribution `.mobileprovision`. |
-| App Store Connect API key ID | `APP_STORE_CONNECT_API_KEY_ID` | Internal + production | 10-character key identifier from App Store Connect → Users and Access → Keys. |
-| App Store Connect API issuer ID | `APP_STORE_CONNECT_API_ISSUER_ID` | Internal + production | UUID at the top of the same Keys page. |
-| App Store Connect API private key | `APP_STORE_CONNECT_API_KEY_P8` | Internal + production | Raw `.p8` private key content (one-time download). |
-| Firebase iOS configuration | `LOGDATE_IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64` | Internal + production | Base64 of `iosApp/iosApp/Firebase/GoogleService-Info-Release.plist`. Materialized by the [`setup-firebase-configs`](../../.github/actions/setup-firebase-configs/action.yml) composite action. |
+| Purpose                           | Secret name                                    | Required for          | Notes                                                                                                                                                                                          |
+| --------------------------------- | ---------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Distribution certificate          | `IOS_DISTRIBUTION_CERT_P12_BASE64`             | Internal + production | Base64 of the Apple Distribution `.p12` exported from Keychain.                                                                                                                                |
+| Distribution certificate password | `IOS_DISTRIBUTION_CERT_PASSWORD`               | Internal + production | Password supplied at `.p12` export time.                                                                                                                                                       |
+| Provisioning profile              | `IOS_PROVISIONING_PROFILE_BASE64`              | Internal + production | Base64 of the App Store distribution `.mobileprovision`.                                                                                                                                       |
+| App Store Connect API key ID      | `APP_STORE_CONNECT_API_KEY_ID`                 | Internal + production | 10-character key identifier from App Store Connect → Users and Access → Keys.                                                                                                                  |
+| App Store Connect API issuer ID   | `APP_STORE_CONNECT_API_ISSUER_ID`              | Internal + production | UUID at the top of the same Keys page.                                                                                                                                                         |
+| App Store Connect API private key | `APP_STORE_CONNECT_API_KEY_P8`                 | Internal + production | Raw `.p8` private key content (one-time download).                                                                                                                                             |
+| Firebase iOS configuration        | `LOGDATE_IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64` | Internal + production | Base64 of `iosApp/iosApp/Firebase/GoogleService-Info-Release.plist`. Materialized by the [`setup-firebase-configs`](../../.github/actions/setup-firebase-configs/action.yml) composite action. |
 
 The workflow materializes the keychain, provisioning profile, and Firebase
 plist at runtime. The keychain is per-job and lives in `$RUNNER_TEMP`, which

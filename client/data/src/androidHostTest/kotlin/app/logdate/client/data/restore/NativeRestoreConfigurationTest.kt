@@ -37,7 +37,8 @@ class NativeRestoreConfigurationTest {
 
     @Test
     fun `a valid custom server remains pinned to its advertised API`() {
-        val config = nativeRestoreConfiguration(preferencesOf(backend to origin, server to Json.encodeToString(descriptor)))
+        val config =
+            nativeRestoreConfiguration(preferencesOf(backend to origin, server to Json.encodeToString(descriptor)))
         assertEquals("$origin/api/v1", config?.getCurrentApiBaseUrl())
     }
 

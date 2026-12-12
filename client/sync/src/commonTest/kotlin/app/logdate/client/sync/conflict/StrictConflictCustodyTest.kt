@@ -88,7 +88,13 @@ class StrictConflictCustodyTest {
     private fun record(): SyncConflictRecord {
         val created = Instant.fromEpochMilliseconds(1000)
         val local = JournalNote.Text(Uuid.random(), created, created, "Original local prose", syncVersion = 1)
-        val remote = local.copy(content = "Original remote prose", lastUpdated = Instant.fromEpochMilliseconds(2000), syncVersion = 2)
+        val remote =
+            local
+                .copy(
+                    content = "Original remote prose",
+                    lastUpdated = Instant.fromEpochMilliseconds(2000),
+                    syncVersion = 2,
+                )
         return SyncConflictRecord(
             id = Uuid.random().toString(),
             entityType = "NOTE",

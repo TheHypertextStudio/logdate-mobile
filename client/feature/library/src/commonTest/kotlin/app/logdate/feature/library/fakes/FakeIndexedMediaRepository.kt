@@ -72,7 +72,8 @@ class FakeIndexedMediaRepository(
         caption: String?,
     ): IndexedMedia? = null
 
-    override fun observeAllMedia(): Flow<List<IndexedMedia>> = mediaFlow.map { it.sortedByDescending { item -> item.timestamp } }
+    override fun observeAllMedia(): Flow<List<IndexedMedia>> =
+        mediaFlow.map { it.sortedByDescending { item -> item.timestamp } }
 
     override fun getMediaCount(): Flow<Int> = mediaFlow.map { it.size }
 

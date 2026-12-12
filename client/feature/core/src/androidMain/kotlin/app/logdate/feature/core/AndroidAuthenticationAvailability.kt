@@ -12,7 +12,9 @@ internal sealed interface AndroidAuthenticationAvailability {
     ) : AndroidAuthenticationAvailability
 }
 
-internal fun resolveAndroidAuthenticationAvailability(canAuthenticate: (Int) -> Int): AndroidAuthenticationAvailability {
+internal fun resolveAndroidAuthenticationAvailability(
+    canAuthenticate: (Int) -> Int,
+): AndroidAuthenticationAvailability {
     val credential = BiometricManager.Authenticators.DEVICE_CREDENTIAL
     val combined = BiometricManager.Authenticators.BIOMETRIC_STRONG or credential
     val combinedResult = canAuthenticate(combined)

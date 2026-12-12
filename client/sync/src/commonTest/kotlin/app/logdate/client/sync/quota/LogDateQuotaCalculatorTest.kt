@@ -126,7 +126,8 @@ private class FakeStorageMetadataDao(
 
     override fun observeStorageMetadata(contentId: Uuid): Flow<StorageMetadataEntity?> = flowOf(null)
 
-    override suspend fun getStorageMetadataByType(contentType: StorageContentType): List<StorageMetadataEntity> = emptyList()
+    override suspend fun getStorageMetadataByType(contentType: StorageContentType): List<StorageMetadataEntity> =
+        emptyList()
 
     override suspend fun getStorageSummaryByType(): List<StorageSummary> = emptyList()
 

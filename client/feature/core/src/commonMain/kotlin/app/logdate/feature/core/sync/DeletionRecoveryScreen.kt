@@ -158,7 +158,11 @@ fun DeletionRecoveryContent(
     earlierIssues: Int = 0,
     onContactSupport: (() -> Unit)? = null,
 ) {
-    SettingsScaffold(title = stringResource(Res.string.sync_recovery_title), onBack = onBack, snackbarHostState = feedback) {
+    SettingsScaffold(
+        title = stringResource(Res.string.sync_recovery_title),
+        onBack = onBack,
+        snackbarHostState = feedback,
+    ) {
         if (earlierIssues > 0) item { EarlierSyncIssues(earlierIssues) }
         if (records.any { it.deletedEdit != null }) {
             item {
@@ -172,14 +176,24 @@ fun DeletionRecoveryContent(
         if (loading) item { LoadingIndicator() }
         if (error) {
             item {
-                Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Column(
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
                     Text(stringResource(Res.string.sync_recovery_error), color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.sync_recovery_retry)) }
+                    TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(Res.string.sync_recovery_retry))
+                    }
                 }
             }
         }
         if (!loading && !error && records.isEmpty() && issues.isEmpty() && earlierIssues == 0) {
-            item { Text(stringResource(Res.string.sync_recovery_empty), modifier = Modifier.padding(horizontal = Spacing.lg)) }
+            item {
+                Text(
+                    stringResource(Res.string.sync_recovery_empty),
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                )
+            }
         }
         records.forEachIndexed { index, record ->
             val audioPair = record.audioVersions
@@ -201,7 +215,9 @@ fun DeletionRecoveryContent(
                     Presence(value = edit?.journal) { journal ->
                         Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                             Text(journal.title, style = MaterialTheme.typography.titleLarge)
-                            Presence(value = journal.description.takeIf { it.isNotBlank() }) { description -> Text(description) }
+                            Presence(value = journal.description.takeIf { it.isNotBlank() }) { description ->
+                                Text(description)
+                            }
                         }
                     }
                     Presence(value = edit?.draft?.textContent()?.takeIf { it.isNotBlank() }) { text ->
@@ -209,9 +225,16 @@ fun DeletionRecoveryContent(
                     }
                     ContentSwap(targetState = record.recovered, label = "SavedEditRecovered") { recovered ->
                         if (recovered) {
-                            Text(stringResource(Res.string.sync_recovery_saved), color = MaterialTheme.colorScheme.primary)
+                            Text(
+                                stringResource(Res.string.sync_recovery_saved),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
                         } else {
-                            Button(onClick = { onSave(record.id) }, enabled = savingId == null, shapes = ButtonDefaults.shapes()) {
+                            Button(
+                                onClick = { onSave(record.id) },
+                                enabled = savingId == null,
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
                                 Text(
                                     stringResource(
                                         if (savingId ==
@@ -288,7 +311,8 @@ fun DeletionRecoveryContent(
         items(issues, key = { "issue:${it.id}" }) { issue ->
             SyncRetryIssueRow(issue, onRetryIssue)
         }
-        val needsHelp = error || records.any { it.deletedEdit != null && !it.recovered } || issues.isNotEmpty() || earlierIssues > 0
+        val needsHelp =
+            error || records.any { it.deletedEdit != null && !it.recovered } || issues.isNotEmpty() || earlierIssues > 0
         if (onContactSupport != null && !loading && needsHelp) {
             item(key = "contact-support") { SyncContactSupport(onContactSupport) }
         }
@@ -312,7 +336,10 @@ private fun RecoveryAudio(note: JournalNote.Audio) {
 
 @Composable
 private fun RecoveryNotePreview(note: JournalNote) {
-    Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+    Column(
+        modifier = Modifier.padding(horizontal = Spacing.lg),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+    ) {
         ContentSwap(targetState = note, contentKey = { it::class }, label = "RecoveryNotePreview") { shown ->
             when (shown) {
                 is JournalNote.Handwriting -> {

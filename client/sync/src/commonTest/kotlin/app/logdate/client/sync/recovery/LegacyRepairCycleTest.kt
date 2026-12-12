@@ -36,7 +36,8 @@ import kotlin.uuid.Uuid
 
 class LegacyRepairCycleTest {
     @Test
-    fun `legacy repair is downloaded and verified on the next full sync without losing local content`() = repairCycle(false)
+    fun `legacy repair is downloaded and verified on the next full sync without losing local content`() =
+        repairCycle(false)
 
     @Test
     fun `a previously queued create cannot block recovery of its existing legacy cloud record`() = repairCycle(true)
@@ -47,7 +48,11 @@ class LegacyRepairCycleTest {
                 val crypto = TestCryptoManager()
                 val identity = IdentityKeyManager(InMemorySecureStorage(), crypto)
                 identity.recoverIdentity((1..12).map { "$seed-$it" })
-                return SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
+                return SyncPayloadCipher(
+                    ContentEncryptionService(identity, KeyDerivation(crypto), crypto),
+                    identity,
+                    crypto,
+                )
             }
 
             val id = Uuid.random()
@@ -97,7 +102,8 @@ class LegacyRepairCycleTest {
                                 lastUpdated =
                                     remote.lastUpdated + 1,
                             )
-                        return Result.success(ContentUpdateResponse(contentId, remote.serverVersion, remote.lastUpdated))
+                        return Result
+                            .success(ContentUpdateResponse(contentId, remote.serverVersion, remote.lastUpdated))
                     }
                 }
             val db = DownloadInboxTest.Database()

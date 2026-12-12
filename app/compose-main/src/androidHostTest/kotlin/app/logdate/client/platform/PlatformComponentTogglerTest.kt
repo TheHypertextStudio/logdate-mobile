@@ -20,7 +20,8 @@ class PlatformComponentTogglerTest {
     fun `a component follows its flag when the toggler starts`() =
         runTest {
             store.set(FeatureFlag.QUICK_SETTINGS_TILES, true)
-            PlatformComponentToggler(store, mapOf(FeatureFlag.QUICK_SETTINGS_TILES to listOf("app.Tile")), switch).start(backgroundScope)
+            PlatformComponentToggler(store, mapOf(FeatureFlag.QUICK_SETTINGS_TILES to listOf("app.Tile")), switch)
+                .start(backgroundScope)
             runCurrent()
 
             assertEquals(listOf("app.Tile" to true), switch.changes)
@@ -41,7 +42,12 @@ class PlatformComponentTogglerTest {
             runCurrent()
 
             assertEquals(
-                listOf("app.NewEntryTile" to true, "app.RecordTile" to true, "app.NewEntryTile" to false, "app.RecordTile" to false),
+                listOf(
+                    "app.NewEntryTile" to true,
+                    "app.RecordTile" to true,
+                    "app.NewEntryTile" to false,
+                    "app.RecordTile" to false,
+                ),
                 switch.changes,
             )
         }
@@ -51,8 +57,11 @@ class PlatformComponentTogglerTest {
         runTest {
             store.set(FeatureFlag.RECORDING_BUBBLE, true)
             switch.failFor = "app.Missing"
-            PlatformComponentToggler(store, mapOf(FeatureFlag.RECORDING_BUBBLE to listOf("app.Missing", "app.Bubble")), switch)
-                .start(backgroundScope)
+            PlatformComponentToggler(
+                store,
+                mapOf(FeatureFlag.RECORDING_BUBBLE to listOf("app.Missing", "app.Bubble")),
+                switch,
+            ).start(backgroundScope)
             runCurrent()
 
             assertEquals(listOf("app.Bubble" to true), switch.changes)
@@ -61,7 +70,8 @@ class PlatformComponentTogglerTest {
     @Test
     fun `an unchanged flag does not switch components again`() =
         runTest {
-            PlatformComponentToggler(store, mapOf(FeatureFlag.APP_FUNCTIONS to listOf("app.Receiver")), switch).start(backgroundScope)
+            PlatformComponentToggler(store, mapOf(FeatureFlag.APP_FUNCTIONS to listOf("app.Receiver")), switch)
+                .start(backgroundScope)
             runCurrent()
             store.set(FeatureFlag.APP_FUNCTIONS, false)
             runCurrent()

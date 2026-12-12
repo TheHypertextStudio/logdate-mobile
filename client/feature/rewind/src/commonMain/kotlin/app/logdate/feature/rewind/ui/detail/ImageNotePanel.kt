@@ -82,7 +82,8 @@ fun ImageNotePanel(
     val captionStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 23.sp)
     val plainCaption = remember(caption) { caption?.let { parseMarkdownDocument(it).plainText }.orEmpty() }
     val headerStyle = MaterialTheme.typography.labelLarge
-    val headerHeight = with(density) { textMeasurer.measure(dateFormatted, headerStyle, maxLines = 1).size.height + 12.dp.toPx() }
+    val headerHeight =
+        with(density) { textMeasurer.measure(dateFormatted, headerStyle, maxLines = 1).size.height + 12.dp.toPx() }
     RewindMemoryStage(modifier) { availableHeight ->
         BoxWithConstraints {
             val layout =
@@ -99,7 +100,10 @@ fun ImageNotePanel(
                             .measure(
                                 plainCaption,
                                 captionStyle,
-                                constraints = Constraints(maxWidth = (width - 48.dp.toPx()).roundToInt().coerceAtLeast(1)),
+                                constraints =
+                                    Constraints(
+                                        maxWidth = (width - 48.dp.toPx()).roundToInt().coerceAtLeast(1),
+                                    ),
                             ).size.height +
                             24.dp.toPx()
                     }
@@ -112,7 +116,8 @@ fun ImageNotePanel(
             ) {
                 Column(Modifier.fillMaxWidth().testTag("rewind-media-content")) {
                     Row(
-                        with(density) { Modifier.fillMaxWidth().height(layout.headerHeight.toDp()) }.padding(horizontal = 12.dp),
+                        with(density) { Modifier.fillMaxWidth().height(layout.headerHeight.toDp()) }
+                            .padding(horizontal = 12.dp),
                         horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -141,7 +146,9 @@ fun ImageNotePanel(
                                 ?: stringResource(Res.string.cd_rewind_journal_photo, dateFormatted)
                         }
                     val imageModifier =
-                        with(density) { Modifier.fillMaxWidth().height(layout.mediaHeight.toDp()).testTag("rewind_media_$memoryId") }
+                        with(density) {
+                            Modifier.fillMaxWidth().height(layout.mediaHeight.toDp()).testTag("rewind_media_$memoryId")
+                        }
                     @StaticBranch(StaticBranchReason.Inspection)
                     if (previewPainter != null) {
                         Image(

@@ -90,7 +90,8 @@ class ContentEncryptionService(
      * AAD is not encrypted but is authenticated, preventing attackers from
      * swapping encrypted values between different content IDs.
      */
-    private fun buildAAD(contentId: String): ByteArray = "type=CONTENT|v=$ENVELOPE_VERSION|id=$contentId".encodeToByteArray()
+    private fun buildAAD(contentId: String): ByteArray =
+        "type=CONTENT|v=$ENVELOPE_VERSION|id=$contentId".encodeToByteArray()
 
     companion object {
         private const val ENVELOPE_VERSION = 1

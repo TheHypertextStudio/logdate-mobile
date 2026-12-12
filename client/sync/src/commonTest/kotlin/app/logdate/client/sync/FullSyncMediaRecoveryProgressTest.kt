@@ -58,7 +58,10 @@ class FullSyncMediaRecoveryProgressTest {
             fixture.mode.value = DataUsageMode.Unrestricted
             val held = fixture.manager.fullSync()
             assertTrue(held.success)
-            assertFalse(held.hasMorePending, "Held policy rows must not spin before their readiness wake releases backoff")
+            assertFalse(
+                held.hasMorePending,
+                "Held policy rows must not spin before their readiness wake releases backoff",
+            )
             assertNull(held.recoveredMediaScope)
             fixture.manager.releaseUploadBackoff()
             val resumed = runSyncBatches { fixture.manager.fullSync() }
@@ -174,12 +177,18 @@ class FullSyncMediaRecoveryProgressTest {
         runTest {
             val expected = SyncResult(success = true)
             var calls = 0
-            assertEquals(expected, runSyncBatches { if (++calls < 3) SyncResult(true, hasMorePending = true) else expected })
+            assertEquals(
+                expected,
+                runSyncBatches { if (++calls < 3) SyncResult(true, hasMorePending = true) else expected },
+            )
             assertEquals(3, calls)
 
             calls = 0
             val failed = SyncResult(success = false, hasMorePending = true)
-            assertEquals(failed, runSyncBatches { if (++calls == 1) SyncResult(true, hasMorePending = true) else failed })
+            assertEquals(
+                failed,
+                runSyncBatches { if (++calls == 1) SyncResult(true, hasMorePending = true) else failed },
+            )
             assertEquals(2, calls)
             calls = 0
             val pending = SyncResult(success = true, hasMorePending = true)
@@ -204,7 +213,8 @@ class FullSyncMediaRecoveryProgressTest {
         val inbox = DownloadInbox(database, database, { DownloadScope(scope.ownerId, scope.serverOrigin) }, { 1L })
         private val notes = fakeJournalNotesRepository()
         private val media = InMemoryMediaManager()
-        private val refs = KeyValueMediaSyncRefStore(InMemoryKeyValueStorage(), { scope.serverOrigin }, { scope.ownerId })
+        private val refs =
+            KeyValueMediaSyncRefStore(InMemoryKeyValueStorage(), { scope.serverOrigin }, { scope.ownerId })
         private val firstSync = InMemoryFirstSyncEnqueueStore()
         val mode = MutableStateFlow(initialMode)
         val downloads = mutableListOf<String>()

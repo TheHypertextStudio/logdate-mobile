@@ -16,7 +16,8 @@ class PeerStateStoreTest {
     @Test
     fun `a readable document from the expected role is stored`() =
         runTest {
-            val watch = StateDocument(role = PeerRole.WATCH, writtenAt = 1, watch = WatchState(features = setOf("receipts.v1")))
+            val watch =
+                StateDocument(role = PeerRole.WATCH, writtenAt = 1, watch = WatchState(features = setOf("receipts.v1")))
 
             assertEquals(watch, store.accept("watch-node", Decoded.Supported(watch), PeerRole.WATCH))
             assertEquals(setOf("receipts.v1"), store.features(PeerRole.WATCH).first())

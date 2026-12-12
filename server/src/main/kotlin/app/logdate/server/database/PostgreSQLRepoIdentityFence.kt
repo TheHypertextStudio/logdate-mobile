@@ -78,7 +78,9 @@ internal fun requireRepoBinding(
             ).use {
                 it.setString(1, repo.toString())
                 it.setString(2, repo.toString())
-                it.executeQuery().use { rows -> buildSet { while (rows.next()) add(rows.getObject(1, java.util.UUID::class.java)) } }
+                it.executeQuery().use { rows ->
+                    buildSet { while (rows.next()) add(rows.getObject(1, java.util.UUID::class.java)) }
+                }
             }
     val account = origin.accountId.toJavaUUID()
     val synthetic = repo.toString() == "did:logdate:$account"

@@ -116,7 +116,9 @@ val wearWatchWindowModule =
             WindowReconciler(
                 peers = get(),
                 supported = protocol::supports,
-                request = { peer, path, bytes -> koin.get<LinkedDataLayerTransportV2> { parametersOf(peer) }.request(path, bytes) },
+                request = { peer, path, bytes ->
+                    koin.get<LinkedDataLayerTransportV2> { parametersOf(peer) }.request(path, bytes)
+                },
                 source = get(),
                 applier = get(),
                 changes =

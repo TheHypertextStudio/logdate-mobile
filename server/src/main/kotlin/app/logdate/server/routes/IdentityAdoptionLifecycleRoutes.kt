@@ -61,7 +61,8 @@ private class IdentityAdoptionLifecycleContext(
 
     suspend fun issue(call: ApplicationCall) =
         withOperation(call) { account, operation, service ->
-            val request = call.receiveAccountRequest<IdentityAdoptionActionStartRequest>(metrics) ?: return@withOperation
+            val request =
+                call.receiveAccountRequest<IdentityAdoptionActionStartRequest>(metrics) ?: return@withOperation
             if (request.action !in ACTIONS) return@withOperation invalid(call)
             if (!matches(account, operation, request.expected) || operation.phase.name != request.phase.name) {
                 return@withOperation changed(call)
@@ -100,7 +101,13 @@ private class IdentityAdoptionLifecycleContext(
             if (!matches(account, operation, request.expected) || operation.phase.name != request.phase.name) {
                 return@withOperation changed(call)
             }
-            val challenge = IdentityAdoptionActionChallenge(id, raw.nonce, IdentityAdoptionAction.valueOf(raw.action.name), raw.bodyDigest)
+            val challenge =
+                IdentityAdoptionActionChallenge(
+                    id,
+                    raw.nonce,
+                    IdentityAdoptionAction.valueOf(raw.action.name),
+                    raw.bodyDigest,
+                )
             respond(call, service.apply(operation, challenge, request.signature))
         }
 
@@ -134,16 +141,34 @@ private class IdentityAdoptionLifecycleContext(
     ) {
         call.response.header(HttpHeaders.CacheControl, "no-store")
         if (!enabled || repository == null || lifecycle == null) {
-            return call.respondApiError(HttpStatusCode.NotFound, "FEATURE_DISABLED", "Identity changes are unavailable.", metrics)
+            return call
+                .respondApiError(
+                    HttpStatusCode.NotFound,
+                    "FEATURE_DISABLED",
+                    "Identity changes are unavailable.",
+                    metrics,
+                )
         }
         try {
             val account = resolveAuthenticatedAccount(call, accounts, tokens, metrics) ?: return
             if (account.moderation != null) {
-                return call.respondApiError(HttpStatusCode.Forbidden, "ACCOUNT_UNAVAILABLE", "This account is unavailable.", metrics)
+                return call
+                    .respondApiError(
+                        HttpStatusCode.Forbidden,
+                        "ACCOUNT_UNAVAILABLE",
+                        "This account is unavailable.",
+                        metrics,
+                    )
             }
             if (!limiter.allow("identity-adoption:lifecycle:${account.id}", SIGNIN_RATE_LIMIT)) {
                 call.response.header(HttpHeaders.RetryAfter, SIGNIN_RATE_LIMIT.windowSeconds.toString())
-                return call.respondApiError(HttpStatusCode.TooManyRequests, "RATE_LIMIT_EXCEEDED", "Too many identity requests.", metrics)
+                return call
+                    .respondApiError(
+                        HttpStatusCode.TooManyRequests,
+                        "RATE_LIMIT_EXCEEDED",
+                        "Too many identity requests.",
+                        metrics,
+                    )
             }
             val raw = call.parameters["operationId"].orEmpty()
             val id = raw.takeIf { it.length == 36 }?.let(Uuid::parseOrNull) ?: return invalid(call)
@@ -200,10 +225,17 @@ private class IdentityAdoptionLifecycleContext(
     }
 
     private suspend fun changed(call: ApplicationCall) {
-        call.respondApiError(HttpStatusCode.Conflict, "IDENTITY_ADOPTION_CHANGED", "The identity change could not continue.", metrics)
+        call
+            .respondApiError(
+                HttpStatusCode.Conflict,
+                "IDENTITY_ADOPTION_CHANGED",
+                "The identity change could not continue.",
+                metrics,
+            )
     }
 
     private companion object {
-        val ACTIONS = setOf(IdentityAdoptionActionView.HOLD, IdentityAdoptionActionView.RENEW, IdentityAdoptionActionView.CANCEL)
+        val ACTIONS =
+            setOf(IdentityAdoptionActionView.HOLD, IdentityAdoptionActionView.RENEW, IdentityAdoptionActionView.CANCEL)
     }
 }

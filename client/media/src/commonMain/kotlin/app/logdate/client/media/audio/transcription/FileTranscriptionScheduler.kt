@@ -59,7 +59,9 @@ internal class FileTranscriptionScheduler(
                 existing.audioUri == audioUri &&
                 existing.mediaRevision == mediaRevision
             ) {
-                if (priority == TranscriptionPriority.FOREGROUND && existing.priority != priority && active !== existing) {
+                if (priority == TranscriptionPriority.FOREGROUND && existing.priority != priority &&
+                    active !== existing
+                ) {
                     existing.priority = priority
                     existing.order = ++sequence
                 }
@@ -118,7 +120,9 @@ internal class FileTranscriptionScheduler(
         val next =
             jobs.values
                 .filter { it.job.isActive }
-                .minWithOrNull(compareBy({ if (it.priority == TranscriptionPriority.FOREGROUND) 0 else 1 }, { it.order }))
+                .minWithOrNull(
+                    compareBy({ if (it.priority == TranscriptionPriority.FOREGROUND) 0 else 1 }, { it.order }),
+                )
                 ?: return
         active = next
         next.ready.complete(Unit)

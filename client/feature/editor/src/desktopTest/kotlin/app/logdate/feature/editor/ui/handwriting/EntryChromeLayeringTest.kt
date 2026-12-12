@@ -61,7 +61,10 @@ class EntryChromeLayeringTest {
                                             .fillMaxWidth()
                                             .height(64.dp)
                                             .background(Color.Magenta)
-                                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                                            .clickable(
+                                                interactionSource = remember { MutableInteractionSource() },
+                                                indication = null,
+                                            ) {
                                                 selected.value =
                                                     null
                                             }.testTag("chrome"),
@@ -94,7 +97,10 @@ class EntryChromeLayeringTest {
 
             fun assertChrome() {
                 val pixel = onRoot().captureToImage().toPixelMap()[200, 32]
-                assertTrue(pixel.red > 0.95f && pixel.blue > 0.95f && pixel.green < 0.05f, "Content painted over chrome: $pixel")
+                assertTrue(
+                    pixel.red > 0.95f && pixel.blue > 0.95f && pixel.green < 0.05f,
+                    "Content painted over chrome: $pixel",
+                )
             }
             runOnIdle { selected.value = block.id }
             mainClock.advanceTimeBy(96)

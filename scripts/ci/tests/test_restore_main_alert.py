@@ -3,7 +3,9 @@ import pathlib
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-spec = importlib.util.spec_from_file_location("alert", ROOT / "scripts/ci/restore-main-alert.py")
+spec = importlib.util.spec_from_file_location(
+    "alert", ROOT / "scripts/ci/restore-main-alert.py"
+)
 alert = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(alert)
 
@@ -62,18 +64,24 @@ class RestoreMainAlertTest(unittest.TestCase):
         self.assertEqual(gh.posted(), [])
 
     def test_a_pass_counts_the_streak_since_the_last_failure(self):
-        gh = FakeGitHub(issues=[OPEN], comments=[comment("pass"), comment("fail"), comment("pass")])
+        gh = FakeGitHub(
+            issues=[OPEN], comments=[comment("pass"), comment("fail"), comment("pass")]
+        )
         self.report(gh, "success")
         [(method, _, body)] = gh.posted()
         self.assertEqual(method, "POST")
         self.assertIn("2 of 10", body["body"])
 
     def test_the_tenth_pass_in_a_row_closes_the_issue_and_says_how_to_return(self):
-        gh = FakeGitHub(issues=[OPEN], comments=[comment("fail")] + [comment("pass")] * 9)
+        gh = FakeGitHub(
+            issues=[OPEN], comments=[comment("fail")] + [comment("pass")] * 9
+        )
         self.report(gh, "success")
         posted = gh.posted()
         self.assertIn("RESTORE_GATES_QUEUE", posted[0][2]["body"])
-        self.assertEqual(posted[-1], ("PATCH", "/repos/o/r/issues/7", {"state": "closed"}))
+        self.assertEqual(
+            posted[-1], ("PATCH", "/repos/o/r/issues/7", {"state": "closed"})
+        )
 
     def test_pull_request_issues_never_count_as_the_alert(self):
         gh = FakeGitHub(issues=[dict(OPEN, pull_request={})])

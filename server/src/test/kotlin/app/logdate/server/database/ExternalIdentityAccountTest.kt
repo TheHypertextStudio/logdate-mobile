@@ -64,10 +64,22 @@ class ExternalIdentityAccountTest {
                 }
                 val future = requireNotNull(repository.findById(hosted.id))
                 assertEquals(AccountIdentityKind.UNRECOGNIZED, future.identityKind)
-                assertEquals(AccountIdentityKind.UNRECOGNIZED, repository.save(future.copy(displayName = "Renamed")).identityKind)
+                assertEquals(
+                    AccountIdentityKind.UNRECOGNIZED,
+                    repository.save(future.copy(displayName = "Renamed")).identityKind,
+                )
                 assertFalse(repository.recordPublicIdentity(future.id, requireNotNull(future.did)))
-                assertFalse(repository.updateStorageModeIfUnchanged(future.id, future.storageMode, AccountStorageMode.PERSONAL_SPACE_V1))
-                assertNull(repository.updateIdentityIfUnchanged(future, future.copy(did = "did:web:replacement.example.com")))
+                assertFalse(
+                    repository
+                        .updateStorageModeIfUnchanged(
+                            future.id,
+                            future.storageMode,
+                            AccountStorageMode.PERSONAL_SPACE_V1,
+                        ),
+                )
+                assertNull(
+                    repository.updateIdentityIfUnchanged(future, future.copy(did = "did:web:replacement.example.com")),
+                )
                 assertTrue(repository.findAccountsMissingIdentity().isEmpty())
                 org.jetbrains.exposed.v1.jdbc.transactions.transaction {
                     exec("SELECT identity_kind FROM accounts") { rows ->
@@ -136,7 +148,14 @@ class ExternalIdentityAccountTest {
         assertNull(repository.findByHandle(requireNotNull(forged.handle)))
         assertFalse(repository.recordPublicIdentity(account.id, requireNotNull(account.did)))
         assertNull(repository.updateIdentityIfUnchanged(stored, forged))
-        assertFalse(repository.updateStorageModeIfUnchanged(account.id, AccountStorageMode.PERSONAL_SPACE_V1, AccountStorageMode.LEGACY))
+        assertFalse(
+            repository
+                .updateStorageModeIfUnchanged(
+                    account.id,
+                    AccountStorageMode.PERSONAL_SPACE_V1,
+                    AccountStorageMode.LEGACY,
+                ),
+        )
         assertTrue(repository.findAccountsMissingIdentity().isEmpty())
         val hosted =
             account.copy(
@@ -147,15 +166,22 @@ class ExternalIdentityAccountTest {
                 identityKind = AccountIdentityKind.HOSTED,
             )
         assertTrue(repository.createOnly(hosted))
-        assertEquals(AccountIdentityKind.HOSTED, repository.save(hosted.copy(identityKind = AccountIdentityKind.EXTERNAL)).identityKind)
+        assertEquals(
+            AccountIdentityKind.HOSTED,
+            repository.save(hosted.copy(identityKind = AccountIdentityKind.EXTERNAL)).identityKind,
+        )
         assertEquals(listOf(hosted.id), repository.findAccountsMissingIdentity().map { it.id })
     }
 
     private suspend fun verifyCreation(repository: AccountRepository) {
         val account = external()
         assertTrue(repository.createOnly(account))
-        assertFalse(repository.createOnly(account.copy(id = Uuid.random(), username = "other", handle = "other.example.com")))
-        assertFalse(repository.create(account.copy(id = Uuid.random(), username = "third", handle = "third.example.com")))
+        assertFalse(
+            repository.createOnly(account.copy(id = Uuid.random(), username = "other", handle = "other.example.com")),
+        )
+        assertFalse(
+            repository.create(account.copy(id = Uuid.random(), username = "third", handle = "third.example.com")),
+        )
         val longHost = List(3) { "a".repeat(63) }.joinToString(".") + "." + "b".repeat(61)
         val longDid = "did:web:$longHost"
         val longAccount = account.copy(id = Uuid.random(), username = "long", did = longDid, handle = longHost)

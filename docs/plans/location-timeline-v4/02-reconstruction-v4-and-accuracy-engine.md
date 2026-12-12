@@ -109,13 +109,13 @@ Upgrade `RecordedTravelModeInferenceProvider` into `HybridTravelModeInferencePro
 1. **Primary signal:** If at least `50%` of samples in the leg carry non-`UNKNOWN`, non-`STILL` projected activity intervals, emit the dominant mode with provenance `"activity_interval"`.
 2. **Kinematic fallback:** Otherwise, filter consecutive pairs with `dt >= 2s` and `accuracy <= 100f`, compute segment speeds `d / dt`, combine with reported non-zero `speedMetersPerSecond` readings, and evaluate `p50Speed`, `p85Speed`, total path distance, and stop ratio (`fraction < 0.4 m/s`):
 
-| Condition | Inferred Mode | Confidence Band | Provenance |
-| --- | --- | --- | --- |
-| `p85Speed >= 8.5 m/s` or (`p50Speed >= 6.0 m/s` and `distance >= 500m`) | `TravelMode.VEHICLE` | `0.70–0.90` | `"kinematic_speed"` |
-| `p50Speed in 3.5..<8.5 m/s` and `p85Speed < 10.5 m/s` and `distance >= 300m` | `TravelMode.CYCLING` | `0.55–0.75` | `"kinematic_speed"` |
-| `p50Speed in 2.3..<3.8 m/s` and `stopRatio < 0.2` and `distance >= 250m` | `TravelMode.RUNNING` | `0.55–0.70` | `"kinematic_speed"` |
-| `p50Speed in 0.5..<2.3 m/s` and `p85Speed < 3.5 m/s` | `TravelMode.WALKING` | `0.60–0.80` | `"kinematic_speed"` |
-| Fewer than 3 valid pairs or ambiguous jitter (`p50Speed < 0.5 m/s`) | `TravelMode.UNKNOWN` | `0.0` | `"insufficient_kinematics"` |
+| Condition                                                                    | Inferred Mode        | Confidence Band | Provenance                  |
+| ---------------------------------------------------------------------------- | -------------------- | --------------- | --------------------------- |
+| `p85Speed >= 8.5 m/s` or (`p50Speed >= 6.0 m/s` and `distance >= 500m`)      | `TravelMode.VEHICLE` | `0.70–0.90`     | `"kinematic_speed"`         |
+| `p50Speed in 3.5..<8.5 m/s` and `p85Speed < 10.5 m/s` and `distance >= 300m` | `TravelMode.CYCLING` | `0.55–0.75`     | `"kinematic_speed"`         |
+| `p50Speed in 2.3..<3.8 m/s` and `stopRatio < 0.2` and `distance >= 250m`     | `TravelMode.RUNNING` | `0.55–0.70`     | `"kinematic_speed"`         |
+| `p50Speed in 0.5..<2.3 m/s` and `p85Speed < 3.5 m/s`                         | `TravelMode.WALKING` | `0.60–0.80`     | `"kinematic_speed"`         |
+| Fewer than 3 valid pairs or ambiguous jitter (`p50Speed < 0.5 m/s`)          | `TravelMode.UNKNOWN` | `0.0`           | `"insufficient_kinematics"` |
 
 Do not guess `TravelMode.BUS` or `TravelMode.TRAIN` from kinematics alone. Reserving transit modes for confirmed activity signals or explicit user edits keeps the timeline honest.
 

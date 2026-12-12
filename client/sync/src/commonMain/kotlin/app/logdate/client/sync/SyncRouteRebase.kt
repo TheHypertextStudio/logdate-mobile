@@ -77,7 +77,8 @@ internal suspend fun DefaultSyncManager.rebaseForRoute(scope: UploadScope) {
         Napier.i("This account now syncs through $route storage; forgetting versions from the other store")
         forgetItemVersions()
         if (route == LEGACY_ROUTE) {
-            val token = tokenRefresher.getAccessToken() ?: error("Signing in again is needed to read location history versions")
+            val token =
+                tokenRefresher.getAccessToken() ?: error("Signing in again is needed to read location history versions")
             historyEngine?.adoptLegacyVersions(token)
         }
     }

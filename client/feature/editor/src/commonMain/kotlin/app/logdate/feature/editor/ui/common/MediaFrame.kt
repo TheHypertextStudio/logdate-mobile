@@ -61,15 +61,27 @@ internal fun MediaFrame(
             when (mode) {
                 PhotoPresentation.Framed -> {
                     val width =
-                        if (unbounded) maxWidth else minOf(maxWidth, (maxHeight - framedExtra).coerceAtLeast(0.dp) * ratio + border * 2)
+                        if (unbounded) {
+                            maxWidth
+                        } else {
+                            minOf(
+                                maxWidth,
+                                (maxHeight - framedExtra).coerceAtLeast(0.dp) * ratio + border * 2,
+                            )
+                        }
                     Column(
                         Modifier
                             .width(width)
                             .testTag(MediaFrameDefaults.FRAMED_TAG)
-                            .background(MaterialTheme.colorScheme.mediaPaper, RoundedCornerShape(MediaFrameDefaults.PaperCorner))
-                            .padding(start = border, top = border, end = border),
+                            .background(
+                                MaterialTheme.colorScheme.mediaPaper,
+                                RoundedCornerShape(MediaFrameDefaults.PaperCorner),
+                            ).padding(start = border, top = border, end = border),
                     ) {
-                        Box(Modifier.fillMaxWidth().aspectRatio(ratio).testTag(MediaFrameDefaults.MEDIA_TAG), content = media)
+                        Box(
+                            Modifier.fillMaxWidth().aspectRatio(ratio).testTag(MediaFrameDefaults.MEDIA_TAG),
+                            content = media,
+                        )
                         Box(
                             Modifier
                                 .fillMaxWidth()
@@ -102,8 +114,12 @@ internal fun MediaFrame(
                                 .align(Alignment.BottomStart)
                                 .fillMaxWidth()
                                 .heightIn(max = captionMax)
-                                .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.mediaScrim)))
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                .background(
+                                    Brush
+                                        .verticalGradient(
+                                            listOf(Color.Transparent, MaterialTheme.colorScheme.mediaScrim),
+                                        ),
+                                ).padding(horizontal = 16.dp, vertical = 12.dp)
                                 .testTag(MediaFrameDefaults.CAPTION_TAG),
                         ) {
                             caption(MaterialTheme.colorScheme.onMediaScrim)

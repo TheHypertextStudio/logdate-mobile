@@ -41,14 +41,25 @@ class ObserveMarkPhotoSuggestionsUseCase(
             }
             try {
                 emitAll(
-                    media.observeMediaByDate(mark.capturedAt - 15.minutes, mark.capturedAt + 15.minutes + 1.milliseconds).map { all ->
-                        val photos = selectMarkPhotos(mark.capturedAt, all)
-                        when {
-                            media.photoLibraryAccess() == PhotoLibraryAccess.LIMITED -> MarkPhotoSuggestions.Limited(photos)
-                            photos.isEmpty() -> MarkPhotoSuggestions.None
-                            else -> MarkPhotoSuggestions.Photos(photos)
-                        }
-                    },
+                    media
+                        .observeMediaByDate(mark.capturedAt - 15.minutes, mark.capturedAt + 15.minutes + 1.milliseconds)
+                        .map { all ->
+                            val photos = selectMarkPhotos(mark.capturedAt, all)
+                            when {
+                                media.photoLibraryAccess() == PhotoLibraryAccess.LIMITED -> {
+                                    MarkPhotoSuggestions
+                                        .Limited(photos)
+                                }
+
+                                photos.isEmpty() -> {
+                                    MarkPhotoSuggestions.None
+                                }
+
+                                else -> {
+                                    MarkPhotoSuggestions.Photos(photos)
+                                }
+                            }
+                        },
                 )
             } catch (cancellation: CancellationException) {
                 throw cancellation

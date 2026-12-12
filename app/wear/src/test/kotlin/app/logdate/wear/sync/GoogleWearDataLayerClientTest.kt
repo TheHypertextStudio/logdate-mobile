@@ -108,7 +108,8 @@ class GoogleWearDataLayerClientTest {
     fun `isPhoneConnected falls back to connected nodes when capability lookup fails`() =
         runTest {
             val node = mockk<Node>()
-            every { capabilityClient.getCapability(any(), any()) } returns Tasks.forException(IllegalStateException("boom"))
+            every { capabilityClient.getCapability(any(), any()) } returns
+                Tasks.forException(IllegalStateException("boom"))
             every { nodeClient.connectedNodes } returns Tasks.forResult(listOf(node))
 
             val client = createClient(this)
@@ -119,7 +120,8 @@ class GoogleWearDataLayerClientTest {
     @Test
     fun `isPhoneConnected returns false when capability and node lookups both fail`() =
         runTest {
-            every { capabilityClient.getCapability(any(), any()) } returns Tasks.forException(IllegalStateException("boom"))
+            every { capabilityClient.getCapability(any(), any()) } returns
+                Tasks.forException(IllegalStateException("boom"))
             every { nodeClient.connectedNodes } returns Tasks.forException(IllegalStateException("boom"))
 
             val client = createClient(this)
@@ -166,7 +168,8 @@ class GoogleWearDataLayerClientTest {
                 mockk<Node>(relaxed = true) {
                     every { displayName } returns "Pixel"
                 }
-            every { capabilityClient.getCapability(any(), any()) } returns Tasks.forException(IllegalStateException("boom"))
+            every { capabilityClient.getCapability(any(), any()) } returns
+                Tasks.forException(IllegalStateException("boom"))
             every { nodeClient.connectedNodes } returns Tasks.forResult(listOf(node))
 
             val client = createClient(this)
@@ -177,7 +180,8 @@ class GoogleWearDataLayerClientTest {
     @Test
     fun `getConnectedPhoneName returns null when capability and node lookup both fail`() =
         runTest {
-            every { capabilityClient.getCapability(any(), any()) } returns Tasks.forException(IllegalStateException("boom"))
+            every { capabilityClient.getCapability(any(), any()) } returns
+                Tasks.forException(IllegalStateException("boom"))
             every { nodeClient.connectedNodes } returns Tasks.forException(IllegalStateException("boom"))
 
             val client = createClient(this)
@@ -193,7 +197,8 @@ class GoogleWearDataLayerClientTest {
                     every { id } returns "phone-node"
                 }
             every { nodeClient.connectedNodes } returns Tasks.forResult(listOf(phoneNode))
-            every { messageClient.sendMessage("phone-node", "/logdate/test", "payload".encodeToByteArray()) } returns Tasks.forResult(1)
+            every { messageClient.sendMessage("phone-node", "/logdate/test", "payload".encodeToByteArray()) } returns
+                Tasks.forResult(1)
 
             val client = createClient(this)
             val success = client.sendMessage(path = "/logdate/test", data = "payload".encodeToByteArray())
@@ -243,8 +248,10 @@ class GoogleWearDataLayerClientTest {
     fun `downloadAudioFromPhone returns false when request message cannot be sent`() =
         runTest {
             every { nodeClient.connectedNodes } returns Tasks.forResult(emptyList())
-            every { channelClient.registerChannelCallback(any<ChannelClient.ChannelCallback>()) } returns Tasks.forResult<Void>(null)
-            every { channelClient.unregisterChannelCallback(any<ChannelClient.ChannelCallback>()) } returns Tasks.forResult(false)
+            every { channelClient.registerChannelCallback(any<ChannelClient.ChannelCallback>()) } returns
+                Tasks.forResult<Void>(null)
+            every { channelClient.unregisterChannelCallback(any<ChannelClient.ChannelCallback>()) } returns
+                Tasks.forResult(false)
 
             val tempDir = createTempDirectory()
             val destination = tempDir.resolve("phone-note.m4a").toFile()
@@ -265,8 +272,10 @@ class GoogleWearDataLayerClientTest {
                     every { id } returns "phone-node"
                 }
             every { nodeClient.connectedNodes } returns Tasks.forResult(listOf(phoneNode))
-            every { channelClient.registerChannelCallback(any<ChannelClient.ChannelCallback>()) } returns Tasks.forResult<Void>(null)
-            every { channelClient.unregisterChannelCallback(any<ChannelClient.ChannelCallback>()) } returns Tasks.forResult(true)
+            every { channelClient.registerChannelCallback(any<ChannelClient.ChannelCallback>()) } returns
+                Tasks.forResult<Void>(null)
+            every { channelClient.unregisterChannelCallback(any<ChannelClient.ChannelCallback>()) } returns
+                Tasks.forResult(true)
             every { messageClient.sendMessage("phone-node", WearAudioRequestPaths.audioRequestPath(noteId), any()) } returns
                 Tasks.forResult(1)
 
@@ -300,7 +309,8 @@ class GoogleWearDataLayerClientTest {
 
             every { nodeClient.connectedNodes } returns Tasks.forResult(listOf(phoneNode))
             every { channelClient.registerChannelCallback(capture(callback)) } returns Tasks.forResult<Void>(null)
-            every { channelClient.unregisterChannelCallback(any<ChannelClient.ChannelCallback>()) } returns Tasks.forResult(true)
+            every { channelClient.unregisterChannelCallback(any<ChannelClient.ChannelCallback>()) } returns
+                Tasks.forResult(true)
             every { messageClient.sendMessage("phone-node", requestPath, any()) } answers {
                 callback.captured.onChannelOpened(channel)
                 Tasks.forResult(1)
@@ -341,13 +351,15 @@ class GoogleWearDataLayerClientTest {
 
             every { nodeClient.connectedNodes } returns Tasks.forResult(listOf(phoneNode))
             every { channelClient.registerChannelCallback(capture(callback)) } returns Tasks.forResult<Void>(null)
-            every { channelClient.unregisterChannelCallback(any<ChannelClient.ChannelCallback>()) } returns Tasks.forResult(true)
+            every { channelClient.unregisterChannelCallback(any<ChannelClient.ChannelCallback>()) } returns
+                Tasks.forResult(true)
             every { messageClient.sendMessage("phone-node", requestPath, any()) } answers {
                 callback.captured.onChannelOpened(unrelatedChannel)
                 callback.captured.onChannelOpened(matchingChannel)
                 Tasks.forResult(1)
             }
-            every { channelClient.getInputStream(matchingChannel) } returns Tasks.forResult(ByteArrayInputStream(payload))
+            every { channelClient.getInputStream(matchingChannel) } returns
+                Tasks.forResult(ByteArrayInputStream(payload))
             every { channelClient.close(matchingChannel) } returns Tasks.forResult<Void>(null)
 
             val tempDir = createTempDirectory()
@@ -387,13 +399,15 @@ class GoogleWearDataLayerClientTest {
 
             every { nodeClient.connectedNodes } returns Tasks.forResult(listOf(phoneNode))
             every { channelClient.registerChannelCallback(capture(callback)) } returns Tasks.forResult<Void>(null)
-            every { channelClient.unregisterChannelCallback(any<ChannelClient.ChannelCallback>()) } returns Tasks.forResult(true)
+            every { channelClient.unregisterChannelCallback(any<ChannelClient.ChannelCallback>()) } returns
+                Tasks.forResult(true)
             every { messageClient.sendMessage("phone-node", requestPath, any()) } answers {
                 callback.captured.onChannelOpened(unrelatedChannel)
                 callback.captured.onChannelOpened(matchingChannel)
                 Tasks.forResult(1)
             }
-            every { channelClient.getInputStream(matchingChannel) } returns Tasks.forResult(ByteArrayInputStream(payload))
+            every { channelClient.getInputStream(matchingChannel) } returns
+                Tasks.forResult(ByteArrayInputStream(payload))
             every { channelClient.close(matchingChannel) } returns Tasks.forResult<Void>(null)
 
             val tempDir = createTempDirectory()
@@ -424,7 +438,8 @@ class GoogleWearDataLayerClientTest {
 
             every { nodeClient.connectedNodes } returns Tasks.forResult(listOf(phoneNode))
             every { channelClient.registerChannelCallback(capture(callback)) } returns Tasks.forResult<Void>(null)
-            every { channelClient.unregisterChannelCallback(any<ChannelClient.ChannelCallback>()) } returns Tasks.forResult(true)
+            every { channelClient.unregisterChannelCallback(any<ChannelClient.ChannelCallback>()) } returns
+                Tasks.forResult(true)
             every { messageClient.sendMessage("phone-node", requestPath, any()) } answers {
                 callback.captured.onChannelOpened(channel)
                 Tasks.forResult(1)
@@ -558,7 +573,9 @@ class GoogleWearDataLayerClientTest {
             every { channelClient.getOutputStream(channel) } returns Tasks.forResult(ByteArrayOutputStream())
             every { channelClient.close(channel) } returns Tasks.forResult<Void>(null)
 
-            assertTrue(createClient(this).sendFile(channelPath = "/logdate/notes/1/audio", localFilePath = source.toString()))
+            assertTrue(
+                createClient(this).sendFile(channelPath = "/logdate/notes/1/audio", localFilePath = source.toString()),
+            )
             verify(exactly = 0) { channelClient.openChannel("other-node", any()) }
         }
 
@@ -588,7 +605,8 @@ class GoogleWearDataLayerClientTest {
     @Test
     fun `deleteOwnDataItem reports failure when the watch's node cannot be read`() =
         runTest {
-            every { nodeClient.localNode } returns Tasks.forException(IllegalStateException("Play services unavailable"))
+            every { nodeClient.localNode } returns
+                Tasks.forException(IllegalStateException("Play services unavailable"))
 
             assertFalse(createClient(this).deleteOwnDataItem("/logdate/notes/1"))
 

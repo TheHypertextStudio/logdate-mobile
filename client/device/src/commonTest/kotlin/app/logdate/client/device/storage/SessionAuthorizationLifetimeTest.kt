@@ -17,7 +17,8 @@ class SessionAuthorizationLifetimeTest {
                 val config = DefaultLogDateConfigRepository(initialBackendUrl = "https://first.example")
                 val settings = mutableMapOf<String, String>()
                 val policy = if (withPolicy) NativeRestorePolicy({ settings[it] }, { k, v -> settings[k] = v }) else null
-                val vault = SecureSessionStorage(FakeSecureStorage(), config, backgroundScope, nativeRestorePolicy = policy)
+                val vault =
+                    SecureSessionStorage(FakeSecureStorage(), config, backgroundScope, nativeRestorePolicy = policy)
                 val session = UserSession("access", "refresh", "owner")
                 vault.saveExplicitSession(session)
                 val retained = assertNotNull(vault.captureAuthenticationSnapshot()).guard

@@ -66,7 +66,8 @@ fun OnboardingWatchStep(
     onNext: () -> Unit,
     viewModel: OnboardingViewModel = koinViewModel(),
 ) {
-    val connection by remember(viewModel) { viewModel.watchSetup.connection() }.collectAsState(WatchConnectionState.Loading)
+    val connection by remember(viewModel) { viewModel.watchSetup.connection() }
+        .collectAsState(WatchConnectionState.Loading)
     val scope = rememberCoroutineScope()
     val currentOnNext by rememberUpdatedState(onNext)
     val actions = remember(viewModel) { WatchOnboardingActions(viewModel, scope) { currentOnNext() } }
@@ -87,7 +88,9 @@ fun OnboardingWatchStep(
         onSkip = actions::skip,
         saving = actions.saving,
         onConfirmMissing = actions::confirmMissing,
-        onOpenOnWatch = { actions.openOnWatch(checkingNodeId = (actions.state as? WatchSetupState.CheckOnWatch)?.nodeId) },
+        onOpenOnWatch = {
+            actions.openOnWatch(checkingNodeId = (actions.state as? WatchSetupState.CheckOnWatch)?.nodeId)
+        },
     )
 }
 
@@ -226,7 +229,9 @@ internal fun OnboardingWatchStepContent(
         title = stringResource(Res.string.watch_setup_title),
         supportingText = stringResource(message),
         onBack = onBack,
-        hero = { StepHeroIcon(Icons.Rounded.Watch, mark = StepMark(MaterialShapes.Cookie6Sided, StepMarkTone.Tertiary)) },
+        hero = {
+            StepHeroIcon(Icons.Rounded.Watch, mark = StepMark(MaterialShapes.Cookie6Sided, StepMarkTone.Tertiary))
+        },
         actions = {
             ContentSwap(
                 targetState = checking,
@@ -245,7 +250,10 @@ internal fun OnboardingWatchStepContent(
                     shown == null -> {
                         StepPrimaryButton(
                             onClick = onPrimary,
-                            text = stringResource(if (installed) Res.string.watch_setup_continue else Res.string.watch_setup_add),
+                            text =
+                                stringResource(
+                                    if (installed) Res.string.watch_setup_continue else Res.string.watch_setup_add,
+                                ),
                             enabled = !busy,
                             busy = busy,
                         )
@@ -276,7 +284,13 @@ internal fun OnboardingWatchStepContent(
                         StepPrimaryButton(
                             text =
                                 stringResource(
-                                    if (nodeId != null) Res.string.watch_setup_open_action else Res.string.watch_setup_try_again_action,
+                                    if (nodeId !=
+                                        null
+                                    ) {
+                                        Res.string.watch_setup_open_action
+                                    } else {
+                                        Res.string.watch_setup_try_again_action
+                                    },
                                 ),
                             onClick = if (nodeId != null) onOpenOnWatch else onPrimary,
                             enabled = !busy,

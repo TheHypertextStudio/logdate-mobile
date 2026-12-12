@@ -57,7 +57,12 @@ class BackgroundRestoreCredentialRecoveryTest {
             var persisted = false
             val other = response.copy(account = account.copy(id = Uuid.random()))
             val recover =
-                BackgroundRestoreCredentialRecovery(policy, { Result.success(other) }, { persisted = true }, { error("acknowledged") })
+                BackgroundRestoreCredentialRecovery(
+                    policy,
+                    { Result.success(other) },
+                    { persisted = true },
+                    { error("acknowledged") },
+                )
             assertFalse(recover())
             assertFalse(persisted)
         }
@@ -66,7 +71,12 @@ class BackgroundRestoreCredentialRecoveryTest {
     fun `unbound local content never consumes the credential`() =
         runTest {
             val recover =
-                BackgroundRestoreCredentialRecovery(NativeRestoreAccountPolicy(null, null, true), { error("credential consumed") }, {}, {})
+                BackgroundRestoreCredentialRecovery(
+                    NativeRestoreAccountPolicy(null, null, true),
+                    { error("credential consumed") },
+                    {},
+                    {},
+                )
             assertFalse(recover())
         }
 

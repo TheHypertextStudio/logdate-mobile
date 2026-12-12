@@ -110,7 +110,10 @@ fun PostcardsCollectionScreen(
                         title = { Text(stringResource(Res.string.postcards_selection_count, selectionCount)) },
                         navigationIcon = {
                             IconButton(onClick = { multiSelect.clear() }) {
-                                Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.postcards_clear_selection))
+                                Icon(
+                                    Icons.Filled.Close,
+                                    contentDescription = stringResource(Res.string.postcards_clear_selection),
+                                )
                             }
                         },
                         actions = {
@@ -120,7 +123,10 @@ fun PostcardsCollectionScreen(
                                 }
                                 multiSelect.clear()
                             }) {
-                                Icon(Icons.Filled.Delete, contentDescription = stringResource(Res.string.postcards_delete_selected))
+                                Icon(
+                                    Icons.Filled.Delete,
+                                    contentDescription = stringResource(Res.string.postcards_delete_selected),
+                                )
                             }
                         },
                     )

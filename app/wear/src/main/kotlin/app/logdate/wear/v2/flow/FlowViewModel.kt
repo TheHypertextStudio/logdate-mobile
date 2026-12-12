@@ -54,7 +54,10 @@ class FlowViewModel(
                                 .filter { it.creationTimestamp >= recentStart && it.creationTimestamp < today.end }
                                 .filter(LibraryWindow::isLibraryMoment)
                                 .sortedByDescending(JournalNote::creationTimestamp),
-                        earlierCount = earlier.count { it.creationTimestamp < recentStart && LibraryWindow.isLibraryMoment(it) },
+                        earlierCount =
+                            earlier.count {
+                                it.creationTimestamp < recentStart && LibraryWindow.isLibraryMoment(it)
+                            },
                     )
                 }
             }.journalRead("load the last 7 days")

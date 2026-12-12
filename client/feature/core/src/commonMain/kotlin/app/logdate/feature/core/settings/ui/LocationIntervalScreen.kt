@@ -90,7 +90,10 @@ fun LocationIntervalContent(
                     if (shownState is LocationSettingsState.Available) {
                         Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                             Text(
-                                stringResource(Res.string.location_update_frequency, shownState.settings.minimumPersistIntervalMinutes),
+                                stringResource(
+                                    Res.string.location_update_frequency,
+                                    shownState.settings.minimumPersistIntervalMinutes,
+                                ),
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                             Text(
@@ -100,7 +103,11 @@ fun LocationIntervalContent(
                             )
                         }
                     } else {
-                        LocationSettingAvailability(stringResource(Res.string.location_update_interval), shownState, onReload)
+                        LocationSettingAvailability(
+                            stringResource(Res.string.location_update_interval),
+                            shownState,
+                            onReload,
+                        )
                     }
                 }
             }
@@ -118,13 +125,23 @@ fun LocationIntervalContent(
             }
         },
         standardContent = {
-            SettingsScaffold(title = stringResource(Res.string.location_update_interval), onBack = onBack, modifier = modifier) {
+            SettingsScaffold(
+                title = stringResource(Res.string.location_update_interval),
+                onBack = onBack,
+                modifier = modifier,
+            ) {
                 item {
                     SettingsSection(
                         title = stringResource(Res.string.tracking_interval),
                         modifier = Modifier.padding(horizontal = Spacing.lg),
                     ) {
-                        LocationIntervalEditor(state, onUpdateTrackingInterval, onRetry, onReload, showBatteryNote = true)
+                        LocationIntervalEditor(
+                            state,
+                            onUpdateTrackingInterval,
+                            onRetry,
+                            onReload,
+                            showBatteryNote = true,
+                        )
                     }
                 }
             }
@@ -165,7 +182,10 @@ private fun LocationIntervalSlider(
 
     Column(Modifier.padding(Spacing.md), verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
         LocationReadFeedback(available, onReload)
-        Text(stringResource(Res.string.location_update_frequency, persistedMinutes), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(Res.string.location_update_frequency, persistedMinutes),
+            style = MaterialTheme.typography.bodyLarge,
+        )
         Slider(
             state =
                 rememberControlledSliderState(
@@ -174,7 +194,9 @@ private fun LocationIntervalSlider(
                     valueRange = 0f..intervalOptions.lastIndex.toFloat(),
                 ),
             onValueChange = { selectedIndex = it },
-            onValueChangeFinished = { onUpdate(intervalOptions[selectedIndex.toInt().coerceIn(0, intervalOptions.lastIndex)]) },
+            onValueChangeFinished = {
+                onUpdate(intervalOptions[selectedIndex.toInt().coerceIn(0, intervalOptions.lastIndex)])
+            },
             enabled = !available.isSaving(LocationSetting.INTERVAL),
             modifier = Modifier.fillMaxWidth(),
         )

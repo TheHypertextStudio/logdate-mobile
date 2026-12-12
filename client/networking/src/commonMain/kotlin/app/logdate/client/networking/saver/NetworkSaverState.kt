@@ -9,7 +9,9 @@ package app.logdate.client.networking.saver
 data class NetworkSaverState(
     val isDataSaverEnabled: Boolean,
     val connectionType: NetworkConnectionType,
-    val isMetered: Boolean = connectionType == NetworkConnectionType.CELLULAR || connectionType == NetworkConnectionType.BLUETOOTH_PROXY,
+    val isMetered: Boolean =
+        connectionType == NetworkConnectionType.CELLULAR ||
+            connectionType == NetworkConnectionType.BLUETOOTH_PROXY,
     val isValidated: Boolean = connectionType != NetworkConnectionType.NONE,
 )
 

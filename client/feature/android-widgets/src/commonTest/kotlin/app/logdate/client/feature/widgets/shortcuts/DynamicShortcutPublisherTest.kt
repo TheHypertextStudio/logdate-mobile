@@ -211,7 +211,8 @@ class DynamicShortcutPublisherTest {
             val rewind = RewindQueryResult.Success(rewindWith(uid = Uuid.random()))
 
             val descriptors =
-                publisher(draft = draft, rewind = rewind, maxShortcuts = DynamicShortcutPublisher.DEFAULT_MAX_SHORTCUTS).computeShortcuts()
+                publisher(draft = draft, rewind = rewind, maxShortcuts = DynamicShortcutPublisher.DEFAULT_MAX_SHORTCUTS)
+                    .computeShortcuts()
 
             assertEquals(
                 DynamicShortcutPublisher.LAUNCHER_VISIBLE_SHORTCUTS - DynamicShortcutPublisher.STATIC_LAUNCHER_SHORTCUTS,
@@ -223,7 +224,9 @@ class DynamicShortcutPublisherTest {
     @Test
     fun `without a fresh draft the remaining slot shows today`() =
         runTest {
-            val descriptors = publisher(draft = null, maxShortcuts = DynamicShortcutPublisher.DEFAULT_MAX_SHORTCUTS).computeShortcuts()
+            val descriptors =
+                publisher(draft = null, maxShortcuts = DynamicShortcutPublisher.DEFAULT_MAX_SHORTCUTS)
+                    .computeShortcuts()
 
             assertIs<DynamicShortcutDescriptor.TodayTimeline>(descriptors.single())
         }

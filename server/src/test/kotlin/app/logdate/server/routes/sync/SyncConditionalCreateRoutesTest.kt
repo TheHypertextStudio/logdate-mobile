@@ -203,7 +203,10 @@ class SyncConditionalCreateRoutesTest {
         post("/api/v1/associations?ifAbsent=true") {
             header(HttpHeaders.Authorization, auth)
             contentType(ContentType.Application.Json)
-            val links = contentIds.joinToString(",") { """{"journalId":"journal-1","contentId":"$it","createdAt":1,"deviceId":"watch"}""" }
+            val links =
+                contentIds.joinToString(",") {
+                    """{"journalId":"journal-1","contentId":"$it","createdAt":1,"deviceId":"watch"}"""
+                }
             setBody("""{"associations":[$links]}""")
         }
 

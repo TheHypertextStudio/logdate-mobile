@@ -33,7 +33,8 @@ class RetainedJournalMediaAdmissionTest {
             val canonicalFile = payloads.single().file
             val digest = checksum(canonicalFile)
             val canonicalPath = "files/media/objects/sha256/${digest.take(2)}/$digest.m4a"
-            val before = payloads + NativeIncomingJournal.Payload(canonicalPath, canonicalFile, true, canonicalFile.length())
+            val before =
+                payloads + NativeIncomingJournal.Payload(canonicalPath, canonicalFile, true, canonicalFile.length())
             val beforeCandidates = retainedIndependentIncomingCandidates(before)
             assertTrue(shouldReconcileRetainedMedia(beforeCandidates, before))
             val afterAcknowledgement = before.filterNot { it.path == canonicalPath }
@@ -42,7 +43,9 @@ class RetainedJournalMediaAdmissionTest {
             assertTrue(shouldReconcileRetainedMedia(remainingCandidates, afterAcknowledgement))
             assertEquals(
                 listOf(LEGACY_PATH),
-                selectNativeLegacyLateMediaCandidates(afterAcknowledgement, setOf(reference), PACKAGE, inventory).map { it.logicalPath },
+                selectNativeLegacyLateMediaCandidates(afterAcknowledgement, setOf(reference), PACKAGE, inventory).map {
+                    it.logicalPath
+                },
             )
         }
 
@@ -54,7 +57,12 @@ class RetainedJournalMediaAdmissionTest {
             val wrong = inventory.copy(files = inventory.files.map { it.copy(sha256 = "0".repeat(64)) })
             assertTrue(selectNativeLegacyLateMediaCandidates(payloads, setOf(reference), PACKAGE, wrong).isEmpty())
             assertTrue(
-                selectNativeLegacyLateMediaCandidates(payloads, setOf(reference), PACKAGE, inventory.copy(files = emptyList())).isEmpty(),
+                selectNativeLegacyLateMediaCandidates(
+                    payloads,
+                    setOf(reference),
+                    PACKAGE,
+                    inventory.copy(files = emptyList()),
+                ).isEmpty(),
             )
         }
 
@@ -70,7 +78,10 @@ class RetainedJournalMediaAdmissionTest {
                 "files/audio_notes-other/take",
             ).forEach { path ->
                 assertFalse(
-                    shouldReconcileRetainedMedia(emptyList(), listOf(NativeIncomingJournal.Payload(path, file, true, file.length()))),
+                    shouldReconcileRetainedMedia(
+                        emptyList(),
+                        listOf(NativeIncomingJournal.Payload(path, file, true, file.length())),
+                    ),
                     path,
                 )
             }
@@ -80,7 +91,9 @@ class RetainedJournalMediaAdmissionTest {
     fun `complete user media wakes worker while exact private root is required`() =
         fixture { payloads, _ ->
             val payload = payloads.single()
-            assertTrue(shouldReconcileRetainedMedia(emptyList(), listOf(payload.copy(path = "files/user_media/take.wav"))))
+            assertTrue(
+                shouldReconcileRetainedMedia(emptyList(), listOf(payload.copy(path = "files/user_media/take.wav"))),
+            )
             assertFalse(shouldReconcileRetainedMedia(emptyList(), listOf(payload.copy(path = "user_media/take.wav"))))
         }
 
@@ -88,7 +101,9 @@ class RetainedJournalMediaAdmissionTest {
     fun `authenticated library staging can reach legacy repair without admitting arbitrary library paths`() =
         fixture { payloads, _ ->
             val payload = payloads.single()
-            assertTrue(shouldReconcileRetainedMedia(emptyList(), listOf(payload.copy(path = "files/media/staging/draft.wav"))))
+            assertTrue(
+                shouldReconcileRetainedMedia(emptyList(), listOf(payload.copy(path = "files/media/staging/draft.wav"))),
+            )
             assertFalse(shouldReconcileRetainedMedia(emptyList(), listOf(payload.copy(path = "files/media/other.wav"))))
         }
 
@@ -104,7 +119,9 @@ class RetainedJournalMediaAdmissionTest {
             val inventory =
                 NativeJournalMediaInventory(
                     1,
-                    listOf(NativeJournalMediaInventory.Entry(LEGACY_PATH, payload.file.length(), checksum(payload.file))),
+                    listOf(
+                        NativeJournalMediaInventory.Entry(LEGACY_PATH, payload.file.length(), checksum(payload.file)),
+                    ),
                 )
             block(payloads, inventory)
         } finally {

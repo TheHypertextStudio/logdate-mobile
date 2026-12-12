@@ -42,7 +42,8 @@ internal class IdentityAdoptionOAuthService(
         binding: IdentityAdoptionOAuthBinding,
         attemptId: String,
         verifier: String,
-    ): IdentityAdoptionOutcome<IdentityAdoptionBrowserCancellation> = cancellations.cancel(binding, attemptId, verifier, clock.now())
+    ): IdentityAdoptionOutcome<IdentityAdoptionBrowserCancellation> =
+        cancellations.cancel(binding, attemptId, verifier, clock.now())
 
     suspend fun exchange(
         binding: IdentityAdoptionOAuthBinding,

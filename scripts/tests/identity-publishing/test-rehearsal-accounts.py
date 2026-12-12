@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """The rehearsal's test authenticator produces real P-256 keys and valid CBOR, and stays on loopback."""
+
 import hashlib
 import importlib.util
 import json
@@ -10,7 +11,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 
 def load():
-    spec = importlib.util.spec_from_file_location("rehearsal_accounts", ROOT / "scripts/identity-publishing/rehearsal-accounts.py")
+    spec = importlib.util.spec_from_file_location(
+        "rehearsal_accounts", ROOT / "scripts/identity-publishing/rehearsal-accounts.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -44,20 +47,39 @@ class RehearsalAccountsTest(unittest.TestCase):
         self.assertEqual(bytes.fromhex("a201020304"), cbor({1: 2, 3: 4}))
 
     def test_registration_answers_the_challenge_for_the_relying_party(self):
-        _, client_data, attestation = self.accounts.registration("challenge-value", "localhost", "https://localhost")
+        _, client_data, attestation = self.accounts.registration(
+            "challenge-value", "localhost", "https://localhost"
+        )
         self.assertEqual(
-            {"type": "webauthn.create", "challenge": "challenge-value", "origin": "https://localhost", "crossOrigin": False},
+            {
+                "type": "webauthn.create",
+                "challenge": "challenge-value",
+                "origin": "https://localhost",
+                "crossOrigin": False,
+            },
             json.loads(client_data),
         )
         rp_hash = hashlib.sha256(b"localhost").digest()
         self.assertIn(rp_hash, attestation)
         cbor = self.accounts.cbor
-        self.assertTrue(attestation.startswith(bytes([0xA3]) + cbor("fmt") + cbor("none") + cbor("attStmt") + cbor({})))
+        self.assertTrue(
+            attestation.startswith(
+                bytes([0xA3]) + cbor("fmt") + cbor("none") + cbor("attStmt") + cbor({})
+            )
+        )
 
     def test_only_loopback_servers_get_test_accounts(self):
-        for url in ("http://127.0.0.1:8080", "http://localhost:8080", "http://[::1]:8080"):
+        for url in (
+            "http://127.0.0.1:8080",
+            "http://localhost:8080",
+            "http://[::1]:8080",
+        ):
             self.accounts.require_loopback(url)
-        for url in ("https://cloud.logdate.app", "http://10.0.0.5:8080", "ftp://127.0.0.1"):
+        for url in (
+            "https://cloud.logdate.app",
+            "http://10.0.0.5:8080",
+            "ftp://127.0.0.1",
+        ):
             with self.assertRaises(self.accounts.RehearsalError, msg=url):
                 self.accounts.require_loopback(url)
 

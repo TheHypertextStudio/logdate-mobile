@@ -53,10 +53,29 @@ class GetExportCountsUseCaseTest {
                 )
             mockNotesRepository.testNotes =
                 listOf(
-                    JournalNote.Text(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, content = "Hello"),
-                    JournalNote.Image(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, mediaRef = "file:///img.jpg"),
-                    JournalNote.Audio(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, mediaRef = "file:///audio.m4a"),
-                    JournalNote.Video(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, mediaRef = "file:///video.mp4"),
+                    JournalNote
+                        .Text(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, content = "Hello"),
+                    JournalNote
+                        .Image(
+                            uid = Uuid.random(),
+                            creationTimestamp = now,
+                            lastUpdated = now,
+                            mediaRef = "file:///img.jpg",
+                        ),
+                    JournalNote
+                        .Audio(
+                            uid = Uuid.random(),
+                            creationTimestamp = now,
+                            lastUpdated = now,
+                            mediaRef = "file:///audio.m4a",
+                        ),
+                    JournalNote
+                        .Video(
+                            uid = Uuid.random(),
+                            creationTimestamp = now,
+                            lastUpdated = now,
+                            mediaRef = "file:///video.mp4",
+                        ),
                 )
             mockJournalRepository.testDrafts =
                 listOf(
@@ -76,7 +95,8 @@ class GetExportCountsUseCaseTest {
         runTest {
             val counting =
                 object : JournalNotesRepository by mockNotesRepository {
-                    override val allNotesObserved: Flow<List<JournalNote>> = flow { error("Export counts must not load every note") }
+                    override val allNotesObserved: Flow<List<JournalNote>> =
+                        flow { error("Export counts must not load every note") }
 
                     override suspend fun countNotes() = NoteCounts(total = 1_200, withMedia = 300)
                 }
@@ -108,11 +128,26 @@ class GetExportCountsUseCaseTest {
             val now = Clock.System.now()
             mockNotesRepository.testNotes =
                 listOf(
-                    JournalNote.Text(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, content = "Note 1"),
-                    JournalNote.Text(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, content = "Note 2"),
-                    JournalNote.Image(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, mediaRef = "file:///img.jpg"),
-                    JournalNote.Text(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, content = "Note 3"),
-                    JournalNote.Video(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, mediaRef = "file:///video.mp4"),
+                    JournalNote
+                        .Text(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, content = "Note 1"),
+                    JournalNote
+                        .Text(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, content = "Note 2"),
+                    JournalNote
+                        .Image(
+                            uid = Uuid.random(),
+                            creationTimestamp = now,
+                            lastUpdated = now,
+                            mediaRef = "file:///img.jpg",
+                        ),
+                    JournalNote
+                        .Text(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, content = "Note 3"),
+                    JournalNote
+                        .Video(
+                            uid = Uuid.random(),
+                            creationTimestamp = now,
+                            lastUpdated = now,
+                            mediaRef = "file:///video.mp4",
+                        ),
                 )
 
             val counts = useCase()
@@ -129,8 +164,20 @@ class GetExportCountsUseCaseTest {
             // Only audio notes - no image or video
             mockNotesRepository.testNotes =
                 listOf(
-                    JournalNote.Audio(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, mediaRef = "file:///a1.m4a"),
-                    JournalNote.Audio(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, mediaRef = "file:///a2.m4a"),
+                    JournalNote
+                        .Audio(
+                            uid = Uuid.random(),
+                            creationTimestamp = now,
+                            lastUpdated = now,
+                            mediaRef = "file:///a1.m4a",
+                        ),
+                    JournalNote
+                        .Audio(
+                            uid = Uuid.random(),
+                            creationTimestamp = now,
+                            lastUpdated = now,
+                            mediaRef = "file:///a2.m4a",
+                        ),
                 )
 
             val counts = useCase()
@@ -167,13 +214,25 @@ class GetExportCountsUseCaseTest {
 
             mockJournalRepository.testJournals =
                 (1..journalCount).map {
-                    Journal(id = Uuid.random(), title = "Journal $it", description = "", created = now, lastUpdated = now)
+                    Journal(
+                        id = Uuid.random(),
+                        title = "Journal $it",
+                        description = "",
+                        created = now,
+                        lastUpdated = now,
+                    )
                 }
             mockNotesRepository.testNotes =
                 (1..noteCount).map { i ->
                     when (i % 4) {
                         0 -> {
-                            JournalNote.Text(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, content = "Note $i")
+                            JournalNote
+                                .Text(
+                                    uid = Uuid.random(),
+                                    creationTimestamp = now,
+                                    lastUpdated = now,
+                                    content = "Note $i",
+                                )
                         }
 
                         1 -> {
@@ -237,7 +296,8 @@ class GetExportCountsUseCaseTest {
 
         override suspend fun delete(journalId: Uuid) {}
 
-        override fun observeJournalById(id: Uuid): Flow<Journal> = flowOf(testJournals.firstOrNull() ?: Journal(id = id))
+        override fun observeJournalById(id: Uuid): Flow<Journal> =
+            flowOf(testJournals.firstOrNull() ?: Journal(id = id))
 
         override suspend fun saveDraft(draft: EditorDraft) {}
 
@@ -261,7 +321,8 @@ class GetExportCountsUseCaseTest {
 
         override val allNotesObserved: Flow<List<JournalNote>> = notesFlow
 
-        override fun observeNotesInJournal(journalId: Uuid): Flow<List<JournalNote>> = flowOf(notesByJournal[journalId] ?: emptyList())
+        override fun observeNotesInJournal(journalId: Uuid): Flow<List<JournalNote>> =
+            flowOf(notesByJournal[journalId] ?: emptyList())
 
         override fun observeNotesInRange(
             start: Instant,

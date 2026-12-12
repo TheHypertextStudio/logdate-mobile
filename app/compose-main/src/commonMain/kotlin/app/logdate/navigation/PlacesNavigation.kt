@@ -54,7 +54,8 @@ internal fun rememberPlacesBetaNavigation(
     onboarded: Boolean,
     locked: Boolean,
 ): State<Boolean?> {
-    val enabled: State<Boolean?> = remember(flags) { flags.observe(FeatureFlag.PLACES_BETA) }.collectAsState(initial = null)
+    val enabled: State<Boolean?> =
+        remember(flags) { flags.observe(FeatureFlag.PLACES_BETA) }.collectAsState(initial = null)
     LaunchedEffect(enabled.value, stack.toList(), onboarded, locked) {
         val available = enabled.value ?: return@LaunchedEffect
         if (!onboarded || locked) return@LaunchedEffect

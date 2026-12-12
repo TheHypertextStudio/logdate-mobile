@@ -17,7 +17,13 @@ internal fun accountCredentialModule(
     if (databaseAvailable) {
         val source = checkNotNull(DatabaseConfig.initializedDataSource)
         single<AccountConnectionCleanup> {
-            PostgreSQLAtprotoAccountCleanup(get(), source, get(), PostgreSQLBlueskyOAuthSessionLock(source), bluesky?.connection?.provider)
+            PostgreSQLAtprotoAccountCleanup(
+                get(),
+                source,
+                get(),
+                PostgreSQLBlueskyOAuthSessionLock(source),
+                bluesky?.connection?.provider,
+            )
         }
     }
 }

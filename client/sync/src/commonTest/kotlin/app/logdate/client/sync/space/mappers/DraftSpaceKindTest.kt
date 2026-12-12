@@ -61,7 +61,8 @@ class DraftSpaceKindTest {
     @Test
     fun `the newest change in the space is the draft and its version`() {
         val written = SpacePartChange.Written(draft.id.toString(), SpaceDraft(draft), seq = 12)
-        val changes = SpaceItemChanges<SpaceDraft>(draft.id.toString(), mapOf("app.logdate.journal.draft" to listOf(written)))
+        val changes =
+            SpaceItemChanges<SpaceDraft>(draft.id.toString(), mapOf("app.logdate.journal.draft" to listOf(written)))
 
         assertEquals(SpaceDraft(draft, syncVersion = 12), kind.assemble(changes, null))
     }

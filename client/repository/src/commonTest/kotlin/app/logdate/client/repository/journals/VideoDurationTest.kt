@@ -15,7 +15,8 @@ class VideoDurationTest {
 
     @Test
     fun `a video keeps its length through JSON`() {
-        val video = JournalNote.Video(creationTimestamp = at, lastUpdated = at, mediaRef = "clip.mp4", durationMs = 61_250)
+        val video =
+            JournalNote.Video(creationTimestamp = at, lastUpdated = at, mediaRef = "clip.mp4", durationMs = 61_250)
 
         val encoded = json.encodeToString(JournalNote.serializer(), video)
 
@@ -30,6 +31,8 @@ class VideoDurationTest {
         val encoded = json.encodeToString(JournalNote.serializer(), video)
 
         assertFalse("durationMs" in encoded)
-        assertNull(json.decodeFromString(JournalNote.serializer(), encoded).let { (it as JournalNote.Video).durationMs })
+        assertNull(
+            json.decodeFromString(JournalNote.serializer(), encoded).let { (it as JournalNote.Video).durationMs },
+        )
     }
 }

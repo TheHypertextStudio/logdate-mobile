@@ -49,12 +49,13 @@ class PostgreSQLAccountDeviceRepository : AccountDeviceRepository {
                         (AccountDevicesTable.accountId eq owner) and (AccountDevicesTable.deviceId eq id)
                     }.forUpdate()
                     .single()
-            AccountDevicesTable.update({ (AccountDevicesTable.accountId eq owner) and (AccountDevicesTable.deviceId eq id) }) {
-                it[name] = request.name
-                it[platform] = request.platform
-                it[appVersion] = request.appVersion
-                it[lastActive] = maxOf(row[AccountDevicesTable.lastActive], now)
-            }
+            AccountDevicesTable
+                .update({ (AccountDevicesTable.accountId eq owner) and (AccountDevicesTable.deviceId eq id) }) {
+                    it[name] = request.name
+                    it[platform] = request.platform
+                    it[appVersion] = request.appVersion
+                    it[lastActive] = maxOf(row[AccountDevicesTable.lastActive], now)
+                }
             row.toDevice().copy(
                 name = request.name,
                 platform = request.platform,

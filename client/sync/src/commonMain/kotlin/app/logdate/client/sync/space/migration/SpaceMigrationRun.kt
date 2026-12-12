@@ -25,7 +25,11 @@ private const val SWITCH_ATTEMPTS = 3
 
 /** Server answers that mean checking again and switching again can succeed. */
 private val CHECK_AGAIN =
-    setOf(SpaceMigrationErrorCodes.LEGACY_CHANGED, SpaceMigrationErrorCodes.SPACE_CHANGED, SpaceMigrationErrorCodes.HOLD_NOT_READY)
+    setOf(
+        SpaceMigrationErrorCodes.LEGACY_CHANGED,
+        SpaceMigrationErrorCodes.SPACE_CHANGED,
+        SpaceMigrationErrorCodes.HOLD_NOT_READY,
+    )
 
 /**
  * One attempt at moving the journal, from wherever the saved checkpoint says it stopped:
@@ -53,7 +57,13 @@ internal class SpaceMigrationRun(
     private val checkpoints = env.deps.checkpoints
     private val migrationId = start.migrationId
     private var current = start
-    private val writer = SpaceMigrationWriter(SpaceClient(env.tokens, env.space.homes, access), access, env.space.swapStore, env.deps.wait)
+    private val writer =
+        SpaceMigrationWriter(
+            SpaceClient(env.tokens, env.space.homes, access),
+            access,
+            env.space.swapStore,
+            env.deps.wait,
+        )
     private val refs = MigrationMediaRefs(env.legacyRefs, checkpoints, scope)
     private val source = MigrationMediaSource(env.deps.api, migrationId, refs, env.deps.spaceMedia)
     private val preparer =
@@ -95,7 +105,12 @@ internal class SpaceMigrationRun(
     /** Settles this device on the personal space after the switch; see [settleAfterSwitch]. */
     suspend fun settle(status: SpaceMigrationStatus) {
         val seq = status.switchedAtSeq ?: error("The server switched the account without saying where the space stood")
-        current = current.copy(stage = SpaceMigrationStage.SWITCHED, switchedAtSeq = seq, legacyKeptUntil = status.legacyKeptUntil)
+        current =
+            current.copy(
+                stage = SpaceMigrationStage.SWITCHED,
+                switchedAtSeq = seq,
+                legacyKeptUntil = status.legacyKeptUntil,
+            )
         checkpoints.save(scope, current)
         settleAfterSwitch(env, scope, check.readBack(), seq, current)
     }
@@ -139,7 +154,12 @@ internal class SpaceMigrationRun(
             if (difference.isEmpty && redo.isEmpty()) return actual
             if (round == REPAIR_ROUNDS - 1) {
                 throw MigrationMismatchException(
-                    if (difference.isEmpty) JournalMoveProblem.CopyDiffers(JournalDataKind.MEDIA, redo.size) else difference.summary(),
+                    if (difference.isEmpty) {
+                        JournalMoveProblem.CopyDiffers(JournalDataKind.MEDIA, redo.size)
+                    } else {
+                        difference
+                            .summary()
+                    },
                 )
             }
             Napier.w("The personal space differs from this device; uploading ${redo.size} items again")

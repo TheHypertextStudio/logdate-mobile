@@ -53,7 +53,9 @@ class HistoryMapGeometryTest {
 
     @Test
     fun `projection keeps a single place centered and multiple places inside the canvas`() {
-        val single = historyMapProjection(listOf(HistoryCoordinate(36.0, -115.0)), 300f, 200f).project(HistoryCoordinate(36.0, -115.0))
+        val single =
+            historyMapProjection(listOf(HistoryCoordinate(36.0, -115.0)), 300f, 200f)
+                .project(HistoryCoordinate(36.0, -115.0))
         assertEquals(150f, single.x)
         assertEquals(100f, single.y)
 

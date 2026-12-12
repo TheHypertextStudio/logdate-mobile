@@ -15,5 +15,6 @@ internal class NativeRestoreAccountPolicy(
             if (bound == "true") ownerId != null else !hasLocalData
 
     fun accepts(accountId: String): Boolean =
-        canAttempt && runCatching { Uuid.parse(accountId) }.isSuccess && (bound != "true" || sameOwnerId(ownerId, accountId))
+        canAttempt && runCatching { Uuid.parse(accountId) }.isSuccess &&
+            (bound != "true" || sameOwnerId(ownerId, accountId))
 }

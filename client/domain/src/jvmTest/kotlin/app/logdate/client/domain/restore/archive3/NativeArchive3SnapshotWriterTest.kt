@@ -94,7 +94,8 @@ class NativeArchive3SnapshotWriterTest {
                         validateContext = {},
                     )
                 assertFailsWith<IllegalArgumentException> {
-                    NativeArchive3SnapshotWriter.write(source, StagingDirectoryArchiveContainer(FileSystem.SYSTEM, root))
+                    NativeArchive3SnapshotWriter
+                        .write(source, StagingDirectoryArchiveContainer(FileSystem.SYSTEM, root))
                 }
                 assertFalse(FileSystem.SYSTEM.exists(root))
             } finally {
@@ -126,7 +127,13 @@ class NativeArchive3SnapshotWriterTest {
                             ),
                         notes =
                             listOf(
-                                JournalNote.Text(uid = noteId, creationTimestamp = timestamp, lastUpdated = timestamp, content = "Hello"),
+                                JournalNote
+                                    .Text(
+                                        uid = noteId,
+                                        creationTimestamp = timestamp,
+                                        lastUpdated = timestamp,
+                                        content = "Hello",
+                                    ),
                             ),
                         journalIdsByNote = mapOf(noteId to listOf(journalId)),
                         drafts = emptyList(),
@@ -195,7 +202,8 @@ class NativeArchive3SnapshotWriterTest {
                         validateContext = {},
                     )
                 assertFailsWith<IllegalArgumentException> {
-                    NativeArchive3SnapshotWriter.write(source, StagingDirectoryArchiveContainer(FileSystem.SYSTEM, root))
+                    NativeArchive3SnapshotWriter
+                        .write(source, StagingDirectoryArchiveContainer(FileSystem.SYSTEM, root))
                 }
                 assertFalse(FileSystem.SYSTEM.exists(root))
             } finally {
@@ -297,7 +305,11 @@ class NativeArchive3SnapshotWriterTest {
                         locationHistory = emptyList(),
                         originals =
                             listOf(
-                                NativeArchive3Original(reference, bytes.size.toLong(), bytes.toByteString().sha256().hex()) {
+                                NativeArchive3Original(
+                                    reference,
+                                    bytes.size.toLong(),
+                                    bytes.toByteString().sha256().hex(),
+                                ) {
                                     Buffer().write(bytes)
                                 },
                             ),

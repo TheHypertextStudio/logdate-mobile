@@ -77,7 +77,8 @@ class MemoriesViewModelTest {
         runTest {
             val notes = MutableStateFlow<List<JournalNote>>(listOf(note))
             val repository = mockk<app.logdate.client.repository.journals.JournalNotesRepository>()
-            every { repository.observeEntryTimestamps() } returns notes.map { current -> current.map(JournalNote::creationTimestamp) }
+            every { repository.observeEntryTimestamps() } returns
+                notes.map { current -> current.map(JournalNote::creationTimestamp) }
             every { repository.observeNotesForDay(any()) } returns notes
             val lastYear = LocalDate(2025, 10, 10)
             val liveFinder =
@@ -103,7 +104,14 @@ class MemoriesViewModelTest {
     @Test
     fun `both cards come from today's date`() =
         runTest {
-            val onThisDay = OnThisDay(LocalDate(2025, 10, 10), yearsAgo = 1, leadMoment = note, momentCount = 1, summary = "Beach day")
+            val onThisDay =
+                OnThisDay(
+                    LocalDate(2025, 10, 10),
+                    yearsAgo = 1,
+                    leadMoment = note,
+                    momentCount = 1,
+                    summary = "Beach day",
+                )
             val rewind = WeeklyRewind("A quiet week", note)
             coEvery { finder.find(today.date) } returns onThisDay
             every { rewindSource.observe(today) } returns flowOf(rewind)

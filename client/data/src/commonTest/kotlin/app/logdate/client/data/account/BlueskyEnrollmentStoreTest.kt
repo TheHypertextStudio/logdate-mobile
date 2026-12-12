@@ -22,7 +22,12 @@ class BlueskyEnrollmentStoreTest {
             val storage = RenewalStorage()
             BlueskyEnrollmentStore(
                 storage,
-            ) { 1000 }.begin(ATTEMPT, ORIGIN, BlueskyExchangeResponse(TOKEN, BlueskyAccountNextStep.CREATE_ACCOUNT), OWNER)
+            ) { 1000 }.begin(
+                ATTEMPT,
+                ORIGIN,
+                BlueskyExchangeResponse(TOKEN, BlueskyAccountNextStep.CREATE_ACCOUNT),
+                OWNER,
+            )
             val restored = assertNotNull(BlueskyEnrollmentStore(storage) { 2000 }.read())
             assertEquals(ORIGIN, restored.backendOrigin)
             assertEquals(OWNER, restored.ownerId)
@@ -37,9 +42,17 @@ class BlueskyEnrollmentStoreTest {
         runTest {
             val storage = RenewalStorage()
             val store = BlueskyEnrollmentStore(storage) { 1000 }
-            val identity = store.begin(ATTEMPT, ORIGIN, BlueskyExchangeResponse(TOKEN, BlueskyAccountNextStep.CREATE_ACCOUNT), OWNER)
+            val identity =
+                store
+                    .begin(
+                        ATTEMPT,
+                        ORIGIN,
+                        BlueskyExchangeResponse(TOKEN, BlueskyAccountNextStep.CREATE_ACCOUNT),
+                        OWNER,
+                    )
             val profile = BlueskyEnrollmentProfile(OWNER, "alice", "Alice", "private-profile-marker")
-            val options = PasskeyRegistrationOptions("challenge", "logdate.app", "LogDate", PasskeyUser(OWNER, "alice", "Alice"))
+            val options =
+                PasskeyRegistrationOptions("challenge", "logdate.app", "LogDate", PasskeyUser(OWNER, "alice", "Alice"))
             assertNotNull(store.advance(identity, BlueskyEnrollmentStep.Registration(NEXT_TOKEN, profile, options)))
             val resumed = assertNotNull(BlueskyEnrollmentStore(storage) { 2000 }.read())
             assertEquals(OWNER, resumed.ownerId)
@@ -54,10 +67,28 @@ class BlueskyEnrollmentStoreTest {
     fun `a stale response or cancellation cannot replace or clear a newer attempt`() =
         runTest {
             val store = BlueskyEnrollmentStore(RenewalStorage()) { 1000 }
-            val old = store.begin(ATTEMPT, ORIGIN, BlueskyExchangeResponse(TOKEN, BlueskyAccountNextStep.CONFIRM_PASSKEY), OWNER)
-            store.begin(OTHER_ATTEMPT, ORIGIN, BlueskyExchangeResponse(NEXT_TOKEN, BlueskyAccountNextStep.CONFIRM_PASSKEY), OWNER)
+            val old =
+                store
+                    .begin(
+                        ATTEMPT,
+                        ORIGIN,
+                        BlueskyExchangeResponse(TOKEN, BlueskyAccountNextStep.CONFIRM_PASSKEY),
+                        OWNER,
+                    )
+            store
+                .begin(
+                    OTHER_ATTEMPT,
+                    ORIGIN,
+                    BlueskyExchangeResponse(NEXT_TOKEN, BlueskyAccountNextStep.CONFIRM_PASSKEY),
+                    OWNER,
+                )
             assertNull(
-                store.advance(old, BlueskyEnrollmentStep.Authentication(TOKEN, PasskeyAuthenticationOptions("challenge", "logdate.app"))),
+                store
+                    .advance(
+                        old,
+                        BlueskyEnrollmentStep
+                            .Authentication(TOKEN, PasskeyAuthenticationOptions("challenge", "logdate.app")),
+                    ),
             )
             store.clear(ATTEMPT)
             assertEquals(OTHER_ATTEMPT, store.read()?.attemptId)
@@ -70,11 +101,19 @@ class BlueskyEnrollmentStoreTest {
         runTest {
             val storage = RenewalStorage()
             val store = BlueskyEnrollmentStore(storage) { 1000 }
-            val initial = store.begin(ATTEMPT, ORIGIN, BlueskyExchangeResponse(TOKEN, BlueskyAccountNextStep.CREATE_ACCOUNT), OWNER)
+            val initial =
+                store
+                    .begin(
+                        ATTEMPT,
+                        ORIGIN,
+                        BlueskyExchangeResponse(TOKEN, BlueskyAccountNextStep.CREATE_ACCOUNT),
+                        OWNER,
+                    )
             assertNull(
                 store.advance(
                     initial,
-                    BlueskyEnrollmentStep.Authentication(NEXT_TOKEN, PasskeyAuthenticationOptions("challenge", "logdate.app")),
+                    BlueskyEnrollmentStep
+                        .Authentication(NEXT_TOKEN, PasskeyAuthenticationOptions("challenge", "logdate.app")),
                 ),
             )
             val expired = BlueskyEnrollmentStore(storage) { 301000 }
@@ -94,7 +133,13 @@ class BlueskyEnrollmentStoreTest {
                 }
             val store = BlueskyEnrollmentStore(storage) { 1000 }
             assertFailsWith<IllegalStateException> {
-                store.begin(ATTEMPT, ORIGIN, BlueskyExchangeResponse(TOKEN, BlueskyAccountNextStep.CREATE_ACCOUNT), OWNER)
+                store
+                    .begin(
+                        ATTEMPT,
+                        ORIGIN,
+                        BlueskyExchangeResponse(TOKEN, BlueskyAccountNextStep.CREATE_ACCOUNT),
+                        OWNER,
+                    )
             }
             assertNull(store.read())
         }
@@ -103,7 +148,14 @@ class BlueskyEnrollmentStoreTest {
     fun `only the exact current stage can finish even when the public attempt is unchanged`() =
         runTest {
             val store = BlueskyEnrollmentStore(RenewalStorage()) { 1000 }
-            val identity = store.begin(ATTEMPT, ORIGIN, BlueskyExchangeResponse(TOKEN, BlueskyAccountNextStep.CREATE_ACCOUNT), OWNER)
+            val identity =
+                store
+                    .begin(
+                        ATTEMPT,
+                        ORIGIN,
+                        BlueskyExchangeResponse(TOKEN, BlueskyAccountNextStep.CREATE_ACCOUNT),
+                        OWNER,
+                    )
             assertEquals(true, store.isCurrent(identity))
             val next = assertNotNull(store.advance(identity, registration()))
             assertFalse(store.isCurrent(identity))
@@ -117,7 +169,14 @@ class BlueskyEnrollmentStoreTest {
         runTest {
             val storage = RenewalStorage()
             val store = BlueskyEnrollmentStore(storage) { 1000 }
-            val initial = store.begin(ATTEMPT, ORIGIN, BlueskyExchangeResponse(TOKEN, BlueskyAccountNextStep.CREATE_ACCOUNT), OWNER)
+            val initial =
+                store
+                    .begin(
+                        ATTEMPT,
+                        ORIGIN,
+                        BlueskyExchangeResponse(TOKEN, BlueskyAccountNextStep.CREATE_ACCOUNT),
+                        OWNER,
+                    )
             assertNull(store.claimCompletion(initial))
             val registration = assertNotNull(store.advance(initial, registration()))
             val claimed = assertNotNull(store.claimCompletion(registration))

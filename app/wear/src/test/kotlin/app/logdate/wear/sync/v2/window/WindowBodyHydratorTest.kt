@@ -29,7 +29,10 @@ class WindowBodyHydratorTest {
     private val large = f.note.copy(content = "large text".repeat(15000))
     private val bytes = NoteEnvelopeBody.encode(large).toString().encodeToByteArray()
     private val ref =
-        BodyRef(MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }, bytes.size.toLong())
+        BodyRef(
+            MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) },
+            bytes.size.toLong(),
+        )
     private val envelope =
         NoteEnvelopeBody
             .envelope(large, RecordOrigin.PHONE, DeliveryPriority.BULK)
@@ -146,11 +149,17 @@ class WindowBodyHydratorTest {
             val hydrated = hydrator.items(f.peer).single()
             assertEquals(item.sourceNodeId, hydrated.sourceNodeId)
             assertEquals(item.path, hydrated.path)
-            assertEquals(item.data[WindowTombstoneDataMap.KEY_REVISION], hydrated.data[WindowTombstoneDataMap.KEY_REVISION])
+            assertEquals(
+                item.data[WindowTombstoneDataMap.KEY_REVISION],
+                hydrated.data[WindowTombstoneDataMap.KEY_REVISION],
+            )
             val decoded = (EnvelopeDataMap.fromDataMap(hydrated.data) as Decoded.Supported).value
             assertNull(decoded.bodyRef)
             assertEquals(large, NoteEnvelopeBody.decode(assertNotNull(decoded.body)))
-            assertEquals(WindowApplied(1, 0), f.applier.reconcile(f.peer, f.response(listOf(large), 2), listOf(hydrated)))
+            assertEquals(
+                WindowApplied(1, 0),
+                f.applier.reconcile(f.peer, f.response(listOf(large), 2), listOf(hydrated)),
+            )
             assertEquals(large, f.stored[large.uid])
             assertEquals(1, opened)
             assertEquals(opened, closed)

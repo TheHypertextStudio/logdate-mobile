@@ -32,11 +32,16 @@ class NativeModernRestoreCallbackTest {
                 "app.logdate.client.e2e.NativeBackgroundCredentialCallbackTest",
                 "app.logdate.client.e2e.NativeModernRestoreFormatTest",
             )
-        val contract = JSONObject(String(Base64.decode(checkNotNull(arguments.getString("nativeCallbackContract")), Base64.NO_WRAP)))
+        val contract =
+            JSONObject(
+                String(Base64.decode(checkNotNull(arguments.getString("nativeCallbackContract")), Base64.NO_WRAP)),
+            )
         assertEquals(classnames, contract.keys().asSequence().toSet())
         val cases =
             classnames.flatMap { classname ->
-                contract.getJSONArray(classname).let { list -> (0 until list.length()).map { classname to list.getString(it) } }
+                contract.getJSONArray(classname).let { list ->
+                    (0 until list.length()).map { classname to list.getString(it) }
+                }
             }
         assertEquals(18, cases.size)
         assertEquals(cases.size, cases.toSet().size)
@@ -49,7 +54,8 @@ class NativeModernRestoreCallbackTest {
         val output = File(checkNotNull(arguments.getString("additionalTestOutputDir")))
         check(output.isDirectory || output.mkdirs())
         val user = instrumentation.targetContext.getSystemService(UserManager::class.java)
-        val platform = JSONObject().put("sdkFull", Build.VERSION.SDK_INT_FULL).put("userUnlockedBeforeSuite", user.isUserUnlocked)
+        val platform =
+            JSONObject().put("sdkFull", Build.VERSION.SDK_INT_FULL).put("userUnlockedBeforeSuite", user.isUserUnlocked)
         val platformFile = File(output, "modern-callback-platform.json")
         platformFile.writeText(platform.toString())
         val automation = instrumentation.uiAutomation
@@ -109,7 +115,9 @@ class NativeModernRestoreCallbackTest {
     }
 
     private fun UiAutomation.shell(command: String): String =
-        ParcelFileDescriptor.AutoCloseInputStream(executeShellCommand(command)).use { input -> input.bufferedReader().readText() }
+        ParcelFileDescriptor.AutoCloseInputStream(executeShellCommand(command)).use { input ->
+            input.bufferedReader().readText()
+        }
 
     /** Returns the 10 s CPU pressure once it stays under [QUIET_CPU_PRESSURE] for three samples, or the last reading at the deadline. */
     private fun UiAutomation.awaitQuietCpu(): Double {

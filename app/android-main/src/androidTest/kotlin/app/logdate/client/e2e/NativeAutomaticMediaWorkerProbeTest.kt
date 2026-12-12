@@ -77,7 +77,14 @@ class NativeAutomaticMediaWorkerProbeTest {
                     val scope = UploadScope(credentials.owner, credentials.origin)
                     val marker = File(context.noBackupFilesDir, "native-automatic-media-$mode.json")
                     if (stage != "verify") {
-                        val expected = if (mode == "restricted") DataUsageMode.Restricted else DataUsageMode.Conservative
+                        val expected =
+                            if (mode ==
+                                "restricted"
+                            ) {
+                                DataUsageMode.Restricted
+                            } else {
+                                DataUsageMode.Conservative
+                            }
                         withTimeout(30_000) { koin.get<DataUsagePolicy>().policy.first { it == expected } }
                         if (mode == "metered") {
                             withTimeout(60_000) {
@@ -107,15 +114,20 @@ class NativeAutomaticMediaWorkerProbeTest {
                                 withTimeout(10_000) {
                                     WorkManager
                                         .getInstance(context)
-                                        .getWorkInfosForUniqueWorkFlow(AndroidLogDateSyncWorker.WORK_NAME_IMMEDIATE_SYNC)
-                                        .first { work -> work.any { it.state == WorkInfo.State.RUNNING } }
+                                        .getWorkInfosForUniqueWorkFlow(
+                                            AndroidLogDateSyncWorker.WORK_NAME_IMMEDIATE_SYNC,
+                                        ).first { work -> work.any { it.state == WorkInfo.State.RUNNING } }
                                         .single { it.state == WorkInfo.State.RUNNING }
                                 }
                             } else {
                                 null
                             }
                         report("RESTORE_MEDIA_DEFERRED")
-                        awaitUnrestrictedNativeNetwork(context, koin.get<DataUsagePolicy>(), callbackTimeoutMillis = 30_000)
+                        awaitUnrestrictedNativeNetwork(
+                            context,
+                            koin.get<DataUsagePolicy>(),
+                            callbackTimeoutMillis = 30_000,
+                        )
                         if (mode == "metered") {
                             try {
                                 requirePromptSuccessorOrCompletedOriginal(marker, requireNotNull(gated), scope)
@@ -168,13 +180,17 @@ class NativeAutomaticMediaWorkerProbeTest {
         instrumentation.sendStatus(
             0,
             Bundle().apply {
-                putString("nativeMediaLifecycleDiagnostic", "retained mode=$mode stage=$stage lifecycle=$lifecycle in $output")
+                putString(
+                    "nativeMediaLifecycleDiagnostic",
+                    "retained mode=$mode stage=$stage lifecycle=$lifecycle in $output",
+                )
             },
         )
     }
 
     private suspend fun reportFailureState(scope: UploadScope) {
-        val row = database.downloadInboxDao().get(scope.ownerId, scope.serverOrigin, "MEDIA_NATIVE_NOTE", noteId.toString())
+        val row =
+            database.downloadInboxDao().get(scope.ownerId, scope.serverOrigin, "MEDIA_NATIVE_NOTE", noteId.toString())
         val work =
             WorkManager
                 .getInstance(context)
@@ -205,7 +221,10 @@ class NativeAutomaticMediaWorkerProbeTest {
                             it.outputData.getString("recovered_media_owner") == scope.ownerId &&
                             it.outputData.getString("recovered_media_origin") == scope.serverOrigin
                     },
-                ).put("originalAvailable", media.isRecoveredOriginal(note.contentUri, koin.get<StoredMediaReferences>()))
+                ).put(
+                    "originalAvailable",
+                    media.isRecoveredOriginal(note.contentUri, koin.get<StoredMediaReferences>()),
+                )
         InstrumentationRegistry.getInstrumentation().sendStatus(
             0,
             Bundle().apply { putString("nativeMediaDiagnostic", diagnostic.toString()) },
@@ -254,10 +273,13 @@ class NativeAutomaticMediaWorkerProbeTest {
                             ?: work.single { it.id == predecessor.id && completedMediaForScope(it, scope) }
                     }
             }
-        originals.writeCheckpoint(marker, JSONObject(marker.readText()).put("completionWorkId", completion.id.toString()))
+        originals
+            .writeCheckpoint(marker, JSONObject(marker.readText()).put("completionWorkId", completion.id.toString()))
     }
 
     private fun report(marker: String) {
-        InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply { putString("nativeMediaRecovery", marker) })
+        InstrumentationRegistry
+            .getInstrumentation()
+            .sendStatus(0, Bundle().apply { putString("nativeMediaRecovery", marker) })
     }
 }

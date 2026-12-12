@@ -91,7 +91,8 @@ fun FeaturePreviewsSection(
 private fun FeatureFlag.previewText(): Pair<StringResource, StringResource> =
     when (this) {
         FeatureFlag.QUICK_SETTINGS_TILES -> {
-            Res.string.feature_preview_quick_settings_tiles_title to Res.string.feature_preview_quick_settings_tiles_description
+            Res.string.feature_preview_quick_settings_tiles_title to
+                Res.string.feature_preview_quick_settings_tiles_description
         }
 
         FeatureFlag.LIVE_UPDATES -> {
@@ -108,7 +109,8 @@ private fun FeatureFlag.previewText(): Pair<StringResource, StringResource> =
         }
 
         FeatureFlag.LOCK_SCREEN_CAPTURE_WIDGET -> {
-            Res.string.feature_preview_lock_screen_widget_title to Res.string.feature_preview_lock_screen_widget_description
+            Res.string.feature_preview_lock_screen_widget_title to
+                Res.string.feature_preview_lock_screen_widget_description
         }
 
         FeatureFlag.APP_FUNCTIONS -> {

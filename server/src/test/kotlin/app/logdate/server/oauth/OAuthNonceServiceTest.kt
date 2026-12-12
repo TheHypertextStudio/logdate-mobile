@@ -26,7 +26,8 @@ class OAuthNonceServiceTest {
             assertTrue(replica.challenge().accepts(initial))
             val verifier = OAuthDpopVerifier(clock = clock)
             val url = "https://logdate.app/oauth/token"
-            val proof = createDpopProof(generateP256KeyPair(), "POST", url, nonce = initial, iat = clock.now().epochSeconds)
+            val proof =
+                createDpopProof(generateP256KeyPair(), "POST", url, nonce = initial, iat = clock.now().epochSeconds)
             assertTrue(verifier.verify(proof, "POST", url, nonceChallenge = replica.challenge()).isSuccess)
             assertTrue(verifier.verify(proof, "POST", url, nonceChallenge = replica.challenge()).isFailure)
 

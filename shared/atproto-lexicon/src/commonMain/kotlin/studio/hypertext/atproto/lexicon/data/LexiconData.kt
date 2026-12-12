@@ -92,7 +92,8 @@ public object LexiconData {
 }
 
 internal object CidLinkSerializer : KSerializer<CidLink> {
-    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("studio.hypertext.atproto.lexicon.data.CidLink")
+    override val descriptor: SerialDescriptor =
+        buildClassSerialDescriptor("studio.hypertext.atproto.lexicon.data.CidLink")
 
     override fun serialize(
         encoder: Encoder,
@@ -105,7 +106,8 @@ internal object CidLinkSerializer : KSerializer<CidLink> {
 }
 
 internal object BytesSerializer : KSerializer<Bytes> {
-    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("studio.hypertext.atproto.lexicon.data.Bytes")
+    override val descriptor: SerialDescriptor =
+        buildClassSerialDescriptor("studio.hypertext.atproto.lexicon.data.Bytes")
 
     override fun serialize(
         encoder: Encoder,
@@ -156,28 +158,35 @@ internal object BlobSerializer : KSerializer<Blob> {
         val mimeType =
             source.string("mimeType")?.takeIf { it.isNotEmpty() }
                 ?: throw SerializationException("A blob must have a mimeType")
-        val size = (source["size"] as? JsonPrimitive)?.longOrNull ?: throw SerializationException("A blob must have a size")
+        val size =
+            (source["size"] as? JsonPrimitive)?.longOrNull ?: throw SerializationException("A blob must have a size")
         if (size < 0) throw SerializationException("A blob's size must not be negative")
         return Blob(ref = ref, mimeType = mimeType, size = size)
     }
 }
 
 private fun Encoder.json(): JsonEncoder =
-    this as? JsonEncoder ?: throw SerializationException("Lexicon data types encode only through JSON; use LexiconData for DAG-CBOR")
+    this as? JsonEncoder
+        ?: throw SerializationException("Lexicon data types encode only through JSON; use LexiconData for DAG-CBOR")
 
 private fun Decoder.json(): JsonDecoder =
-    this as? JsonDecoder ?: throw SerializationException("Lexicon data types decode only through JSON; use LexiconData for DAG-CBOR")
+    this as? JsonDecoder
+        ?: throw SerializationException("Lexicon data types decode only through JSON; use LexiconData for DAG-CBOR")
 
 private fun CidLink.toJson(): JsonObject = buildJsonObject { put(LINK_KEY, cid.toString()) }
 
 private fun JsonElement.toCidLink(): CidLink {
-    val value = singleString(LINK_KEY) ?: throw SerializationException("A content link must be an object with a single \$link string")
+    val value =
+        singleString(LINK_KEY)
+            ?: throw SerializationException("A content link must be an object with a single \$link string")
     return CidLink(Cid.require(value))
 }
 
-internal fun JsonElement.singleString(key: String): String? = (this as? JsonObject)?.takeIf { it.size == 1 }?.string(key)
+internal fun JsonElement.singleString(key: String): String? =
+    (this as? JsonObject)?.takeIf { it.size == 1 }?.string(key)
 
-internal fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+internal fun JsonObject.string(key: String): String? =
+    (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
 
 internal const val LINK_KEY = "\$link"
 internal const val BYTES_KEY = "\$bytes"

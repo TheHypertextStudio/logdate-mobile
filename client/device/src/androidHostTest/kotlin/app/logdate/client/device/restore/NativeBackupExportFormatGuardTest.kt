@@ -29,6 +29,8 @@ class NativeBackupExportFormatGuardTest {
         requireNativeAndroidExport(0)
         requireNativeAndroidExport(BackupAgent.FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED)
         requireNativeAndroidExport(BackupAgent.FLAG_DEVICE_TO_DEVICE_TRANSFER)
-        requireNativeAndroidExport(BackupAgent.FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED or BackupAgent.FLAG_DEVICE_TO_DEVICE_TRANSFER)
+        requireNativeAndroidExport(
+            BackupAgent.FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED or BackupAgent.FLAG_DEVICE_TO_DEVICE_TRANSFER,
+        )
     }
 }

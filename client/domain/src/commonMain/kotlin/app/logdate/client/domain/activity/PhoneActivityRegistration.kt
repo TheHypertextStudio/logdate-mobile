@@ -52,7 +52,9 @@ class PhoneActivityRegistration(
             val unavailable = unavailableState()
             if (unavailable != null) {
                 current.value = unavailable
-                if (previous == PhoneActivityRegistrationState.Checking || previous == PhoneActivityRegistrationState.Linked) {
+                if (previous == PhoneActivityRegistrationState.Checking ||
+                    previous == PhoneActivityRegistrationState.Linked
+                ) {
                     unregister()
                 }
                 return@withLock
@@ -67,7 +69,8 @@ class PhoneActivityRegistration(
                 current.value = changed
                 if (started) unregister()
             } else {
-                current.value = if (started) PhoneActivityRegistrationState.Linked else PhoneActivityRegistrationState.Failed
+                current.value =
+                    if (started) PhoneActivityRegistrationState.Linked else PhoneActivityRegistrationState.Failed
             }
         }
     }

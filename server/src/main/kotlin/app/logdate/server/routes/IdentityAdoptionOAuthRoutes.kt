@@ -95,7 +95,8 @@ private class IdentityAdoptionOAuthRouteContext(
 
     suspend fun cancelBrowser(call: ApplicationCall) =
         withAccount(call) { account, oauth ->
-            val request = call.receiveAccountRequest<IdentityAdoptionOAuthExchangeRequest>(metrics) ?: return@withAccount
+            val request =
+                call.receiveAccountRequest<IdentityAdoptionOAuthExchangeRequest>(metrics) ?: return@withAccount
             val proposal = request.proposalId.takeIf { it.length == 36 }?.let(Uuid::parseOrNull)
             if (proposal == null ||
                 !adoptionIdentifier.matches(request.attemptId) ||
@@ -105,7 +106,14 @@ private class IdentityAdoptionOAuthRouteContext(
                 return@withAccount invalid(call)
             }
             if (!matches(account, request.sourceDid, request.sourceEpoch)) return@withAccount changed(call)
-            val binding = IdentityAdoptionOAuthBinding(account.id, request.sourceDid, request.sourceEpoch, request.deviceId, proposal)
+            val binding =
+                IdentityAdoptionOAuthBinding(
+                    account.id,
+                    request.sourceDid,
+                    request.sourceEpoch,
+                    request.deviceId,
+                    proposal,
+                )
             when (val result = oauth.cancelBrowser(binding, request.attemptId, request.verifier)) {
                 is IdentityAdoptionOutcome.Accepted -> {
                     val canceled = result.value
@@ -135,7 +143,8 @@ private class IdentityAdoptionOAuthRouteContext(
 
     suspend fun exchange(call: ApplicationCall) =
         withAccount(call) { account, oauth ->
-            val request = call.receiveAccountRequest<IdentityAdoptionOAuthExchangeRequest>(metrics) ?: return@withAccount
+            val request =
+                call.receiveAccountRequest<IdentityAdoptionOAuthExchangeRequest>(metrics) ?: return@withAccount
             val proposal = request.proposalId.takeIf { it.length == 36 }?.let(Uuid::parseOrNull)
             if (proposal == null ||
                 !adoptionIdentifier.matches(request.attemptId) ||
@@ -145,7 +154,14 @@ private class IdentityAdoptionOAuthRouteContext(
                 return@withAccount invalid(call)
             }
             if (!matches(account, request.sourceDid, request.sourceEpoch)) return@withAccount changed(call)
-            val binding = IdentityAdoptionOAuthBinding(account.id, request.sourceDid, request.sourceEpoch, request.deviceId, proposal)
+            val binding =
+                IdentityAdoptionOAuthBinding(
+                    account.id,
+                    request.sourceDid,
+                    request.sourceEpoch,
+                    request.deviceId,
+                    proposal,
+                )
             when (val result = oauth.exchange(binding, request.attemptId, request.verifier)) {
                 is IdentityAdoptionOutcome.Accepted -> {
                     call.respond(IdentityAdoptionStatus(result.value, null).response())
@@ -166,16 +182,34 @@ private class IdentityAdoptionOAuthRouteContext(
     ) {
         call.response.header(HttpHeaders.CacheControl, "no-store")
         if (!enabled || service == null) {
-            return call.respondApiError(HttpStatusCode.NotFound, "FEATURE_DISABLED", "Identity changes are unavailable.", metrics)
+            return call
+                .respondApiError(
+                    HttpStatusCode.NotFound,
+                    "FEATURE_DISABLED",
+                    "Identity changes are unavailable.",
+                    metrics,
+                )
         }
         try {
             val account = resolveAuthenticatedAccount(call, accounts, tokens, metrics) ?: return
             if (account.moderation != null) {
-                return call.respondApiError(HttpStatusCode.Forbidden, "ACCOUNT_UNAVAILABLE", "This account is unavailable.", metrics)
+                return call
+                    .respondApiError(
+                        HttpStatusCode.Forbidden,
+                        "ACCOUNT_UNAVAILABLE",
+                        "This account is unavailable.",
+                        metrics,
+                    )
             }
             if (!limiter.allow("identity-adoption:oauth:${account.id}", SIGNIN_RATE_LIMIT)) {
                 call.response.header(HttpHeaders.RetryAfter, SIGNIN_RATE_LIMIT.windowSeconds.toString())
-                return call.respondApiError(HttpStatusCode.TooManyRequests, "RATE_LIMIT_EXCEEDED", "Too many identity requests.", metrics)
+                return call
+                    .respondApiError(
+                        HttpStatusCode.TooManyRequests,
+                        "RATE_LIMIT_EXCEEDED",
+                        "Too many identity requests.",
+                        metrics,
+                    )
             }
             block(account, service)
         } catch (canceled: CancellationException) {
@@ -208,7 +242,8 @@ private class IdentityAdoptionOAuthRouteContext(
         account: Account,
         did: String,
         epoch: Long,
-    ): Boolean = account.identityKind == AccountIdentityKind.HOSTED && account.did == did && account.identityEpoch == epoch
+    ): Boolean =
+        account.identityKind == AccountIdentityKind.HOSTED && account.did == did && account.identityEpoch == epoch
 
     private suspend fun invalid(call: ApplicationCall) {
         call.respondApiError(HttpStatusCode.BadRequest, "VALIDATION_ERROR", "Identity change is invalid.", metrics)

@@ -115,7 +115,11 @@ class NativePrivacyRepairIntentTest {
     @Test
     fun `new sidecar changed key or changed installation identity rejects the old intent`() =
         runBlocking {
-            for (name in listOf("logdate-wal", "files/db_recovery/passphrase_backup", "no-backup/.logdate_installation_id")) {
+            for (name in listOf(
+                "logdate-wal",
+                "files/db_recovery/passphrase_backup",
+                "no-backup/.logdate_installation_id",
+            )) {
                 fixture { f ->
                     f.interrupt("intent")
                     val changed =
@@ -145,7 +149,9 @@ class NativePrivacyRepairIntentTest {
     fun `a changed source after policy persistence cannot acknowledge privacy`() =
         fixture { f ->
             assertFailsWith<IllegalStateException> {
-                f.intent { if (it == "preferences") f.incomingValid = false }.record(f.identity, f.cohort, HASH, f.protected())
+                f
+                    .intent { if (it == "preferences") f.incomingValid = false }
+                    .record(f.identity, f.cohort, HASH, f.protected())
             }
             assertEquals("BIOMETRIC", f.store.data.value[f.security])
             assertTrue(f.detector.hasMissingNativePrivacyPayload())
@@ -181,7 +187,9 @@ class NativePrivacyRepairIntentTest {
                 lateinit var operation: Deferred<Boolean>
                 operation =
                     async(start = CoroutineStart.LAZY) {
-                        f.intent { if (it == "preferences") operation.cancel() }.record(f.identity, f.cohort, HASH, f.protected())
+                        f
+                            .intent { if (it == "preferences") operation.cancel() }
+                            .record(f.identity, f.cohort, HASH, f.protected())
                     }
                 operation.start()
                 assertFailsWith<CancellationException> { operation.await() }
@@ -194,7 +202,10 @@ class NativePrivacyRepairIntentTest {
     @Test
     fun `a different source owner cannot create a repair intent`() =
         fixture { f ->
-            f.incoming = f.incoming.toMutablePreferences().apply { this[stringPreferencesKey("identity.canonical_owner_id")] = "other" }
+            f.incoming =
+                f.incoming.toMutablePreferences().apply {
+                    this[stringPreferencesKey("identity.canonical_owner_id")] = "other"
+                }
             assertFalse(f.intent().record(f.identity, f.cohort, HASH, f.protected()))
             assertFalse(f.intent().resume())
             assertNull(f.store.data.value[f.security])
@@ -204,7 +215,10 @@ class NativePrivacyRepairIntentTest {
     fun `received old privacy receipt cannot expose an unfinished policy write`() =
         fixture(privacyReceived = true) { f ->
             f.interrupt("preferences")
-            assertFalse(f.detector.hasMissingNativePrivacyPayload(), "A file receipt can predate restored typed privacy fields")
+            assertFalse(
+                f.detector.hasMissingNativePrivacyPayload(),
+                "A file receipt can predate restored typed privacy fields",
+            )
             val guard = NativeRestorePrivacyGuard(f.context, f.store)
             assertFailsWith<NativeRestorePrivacyMetadataRequiredException> { guard.verifyBeforeContent { true } }
             assertTrue(f.intent().resume())
@@ -219,7 +233,10 @@ class NativePrivacyRepairIntentTest {
                     .toMutablePreferences()
                     .apply { this[f.security] = "NONE" }
             f.interrupt("intent")
-            assertTrue(f.detector.acknowledgePrivacyRepair(f.identity), "Simulate another completed authority accepting the current policy")
+            assertTrue(
+                f.detector.acknowledgePrivacyRepair(f.identity),
+                "Simulate another completed authority accepting the current policy",
+            )
             assertFailsWith<IllegalStateException> { f.intent().resume() }
             assertEquals("NONE", f.store.data.value[f.security])
             assertFalse(f.detector.hasMissingNativePrivacyPayload())
@@ -233,7 +250,10 @@ class NativePrivacyRepairIntentTest {
                 accounted++
                 assertEquals(f.identity.copy(privacyReceived = true), f.detector.capturePrivacyRepairIdentity())
                 assertEquals("BIOMETRIC", f.store.data.value[f.security])
-                assertEquals(nativePrivacyPreferenceFingerprint(f.store.data.value), acknowledgement.acceptedPreferencesSha256)
+                assertEquals(
+                    nativePrivacyPreferenceFingerprint(f.store.data.value),
+                    acknowledgement.acceptedPreferencesSha256,
+                )
                 assertEquals(f.protected(), acknowledgement.protectedInventory)
                 assertTrue(hasPendingNativePrivacyRepair(f.context))
             }
@@ -297,7 +317,13 @@ class NativePrivacyRepairIntentTest {
         val identity: NativePrivacyRepairIdentity
         val cohort = Uuid.random().toString()
         var incomingValid = true
-        val store = Store(mutablePreferencesOf(stringPreferencesKey("identity.canonical_owner_id") to "owner", device to "destination"))
+        val store =
+            Store(
+                mutablePreferencesOf(
+                    stringPreferencesKey("identity.canonical_owner_id") to "owner",
+                    device to "destination",
+                ),
+            )
         var incoming: Preferences =
             mutablePreferencesOf(
                 stringPreferencesKey("identity.canonical_owner_id") to "owner",
@@ -324,7 +350,8 @@ class NativePrivacyRepairIntentTest {
                 put("local/.logdate_installation_id", hash(File(noBackup, ".logdate_installation_id")))
             }
 
-        private fun hash(file: File) = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+        private fun hash(file: File) =
+            MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
 
         var accountSource: suspend (NativePrivacyRepairAcknowledgement) -> Unit = {}
 
@@ -336,7 +363,13 @@ class NativePrivacyRepairIntentTest {
 
         suspend fun interrupt(step: String) {
             assertFailsWith<IOException> {
-                intent { if (it == step) throw IOException("Controlled interruption") }.record(identity, cohort, HASH, protected())
+                intent {
+                    if (it ==
+                        step
+                    ) {
+                        throw IOException("Controlled interruption")
+                    }
+                }.record(identity, cohort, HASH, protected())
             }
         }
 

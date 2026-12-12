@@ -42,7 +42,8 @@ class NativeAccountRecoveryCallbackTest {
         verifyCompletionPrivacy(knownPrivacy = true)
 
     @Test
-    fun `unknown policy duplicate cannot retry account work or reset accepted delivery`() = verifyCompletionPrivacy(knownPrivacy = false)
+    fun `unknown policy duplicate cannot retry account work or reset accepted delivery`() =
+        verifyCompletionPrivacy(knownPrivacy = false)
 
     private fun verifyCompletionPrivacy(knownPrivacy: Boolean) {
         val directory = Files.createTempDirectory("native-account-callback").toFile()
@@ -51,7 +52,8 @@ class NativeAccountRecoveryCallbackTest {
                 object : ContextWrapper(ApplicationProvider.getApplicationContext<Application>()) {
                     override fun getApplicationContext(): Context = this
 
-                    override fun getApplicationInfo() = ApplicationInfo(super.getApplicationInfo()).apply { dataDir = directory.path }
+                    override fun getApplicationInfo() =
+                        ApplicationInfo(super.getApplicationInfo()).apply { dataDir = directory.path }
 
                     override fun getFilesDir() = File(directory, "files").apply { mkdirs() }
 
@@ -117,7 +119,15 @@ class NativeAccountRecoveryCallbackTest {
             }
         }
         ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY).use {
-            agent.onRestoreFile(it, source.length(), File(context.filesDir, "logdate.preferences_pb"), BackupAgent.TYPE_FILE, 384L, 0L)
+            agent
+                .onRestoreFile(
+                    it,
+                    source.length(),
+                    File(context.filesDir, "logdate.preferences_pb"),
+                    BackupAgent.TYPE_FILE,
+                    384L,
+                    0L,
+                )
         }
     }
 
@@ -146,8 +156,13 @@ class NativeAccountRecoveryCallbackTest {
                             deliveryId: String,
                         ) {
                             val generation = assertNotNull(PostRestoreDetector(context).nativeRestoreSessionId())
-                            val request = assertNotNull(nativeAccountRecoveryRequest(deliveryId, generation, preferences.data.first()))
-                            assertTrue(NativeAccountRecoveryInbox(context.noBackupFilesDir).retainFreshDelivery(request))
+                            val request =
+                                assertNotNull(
+                                    nativeAccountRecoveryRequest(deliveryId, generation, preferences.data.first()),
+                                )
+                            assertTrue(
+                                NativeAccountRecoveryInbox(context.noBackupFilesDir).retainFreshDelivery(request),
+                            )
                             assertTrue(scheduleNativeAccountRecovery(context, request))
                             if (interrupt) throw SimulatedProcessDeath()
                         }
@@ -218,7 +233,10 @@ class NativeAccountRecoveryCallbackTest {
                     ) {
                         PostRestoreDetector(context).markNativePrivacyPayloadReceived()
                         val generation = assertNotNull(PostRestoreDetector(context).nativeRestoreSessionId())
-                        val request = assertNotNull(nativeAccountRecoveryRequest(deliveryId, generation, preferences.data.first()))
+                        val request =
+                            assertNotNull(
+                                nativeAccountRecoveryRequest(deliveryId, generation, preferences.data.first()),
+                            )
                         assertTrue(NativeAccountRecoveryInbox(context.noBackupFilesDir).retainFreshDelivery(request))
                         check(scheduleNativeAccountRecovery(context, request))
                     }
@@ -310,7 +328,8 @@ class NativeAccountRecoveryCallbackTest {
                 createAndroidMainDataStore(context).edit {
                     it[stringPreferencesKey("identity.canonical_owner_id")] = owner
                     it[stringPreferencesKey("identity.canonical_owner_bound")] = "true"
-                    it[stringPreferencesKey("identity.native_restore_commit")] = nativeAccountRecoveryCommitStamp(original, owner)
+                    it[stringPreferencesKey("identity.native_restore_commit")] =
+                        nativeAccountRecoveryCommitStamp(original, owner)
                 }
             }
             File(context.noBackupFilesDir, "native-account-recovery.json").writeText("truncated")

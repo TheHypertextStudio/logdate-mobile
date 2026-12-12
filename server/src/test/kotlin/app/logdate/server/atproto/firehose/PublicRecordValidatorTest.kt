@@ -135,7 +135,8 @@ class PublicRecordValidatorTest {
         record: JsonObject,
         expectedMessage: String,
     ) {
-        val failure = assertFailsWith<InvalidPublicRecordException>(record.toString()) { validator.validate(collection, record) }
+        val failure =
+            assertFailsWith<InvalidPublicRecordException>(record.toString()) { validator.validate(collection, record) }
         assertContains(failure.message.orEmpty(), expectedMessage)
     }
 
@@ -158,7 +159,11 @@ class PublicRecordValidatorTest {
     fun `a record with only its required fields is accepted`() {
         validator.validate(profile, buildJsonObject { put("\$type", profile.toString()) })
         validator.validate(publication, validPublication().filterKeys { it in setOf("\$type", "name", "url") }.record())
-        validator.validate(document, validDocument().filterKeys { it in setOf("\$type", "site", "title", "publishedAt") }.record())
+        validator
+            .validate(
+                document,
+                validDocument().filterKeys { it in setOf("\$type", "site", "title", "publishedAt") }.record(),
+            )
     }
 
     @Test
@@ -168,9 +173,17 @@ class PublicRecordValidatorTest {
 
     @Test
     fun `a profile with the wrong kind of value is rejected with the path of the value`() {
-        rejects(profile, validProfile().record().with("displayName", JsonPrimitive(7)), "displayName: expected a string")
+        rejects(
+            profile,
+            validProfile().record().with("displayName", JsonPrimitive(7)),
+            "displayName: expected a string",
+        )
         rejects(profile, validProfile().record().with("avatar", JsonPrimitive("a photo")), "avatar: not a valid blob")
-        rejects(profile, validProfile().record().with("createdAt", JsonPrimitive("yesterday")), "createdAt: not a valid datetime")
+        rejects(
+            profile,
+            validProfile().record().with("createdAt", JsonPrimitive("yesterday")),
+            "createdAt: not a valid datetime",
+        )
     }
 
     @Test
@@ -185,8 +198,16 @@ class PublicRecordValidatorTest {
             validProfile().record().with("description", JsonPrimitive("é".repeat(1300))),
             "description: longer than 2560 bytes",
         )
-        rejects(profile, validProfile().record().with("avatar", blob(size = 1_000_001)), "avatar: 1000001 bytes is more than the maximum")
-        rejects(profile, validProfile().record().with("avatar", blob(mimeType = "image/gif")), "avatar: image/gif isn't an accepted type")
+        rejects(
+            profile,
+            validProfile().record().with("avatar", blob(size = 1_000_001)),
+            "avatar: 1000001 bytes is more than the maximum",
+        )
+        rejects(
+            profile,
+            validProfile().record().with("avatar", blob(mimeType = "image/gif")),
+            "avatar: image/gif isn't an accepted type",
+        )
     }
 
     @Test
@@ -194,8 +215,16 @@ class PublicRecordValidatorTest {
         rejects(keyDeclaration, validKeyDeclaration().without("publicKey"), "publicKey: required field is missing")
         rejects(keyDeclaration, validKeyDeclaration().without("signature"), "signature: required field is missing")
         rejects(keyDeclaration, validKeyDeclaration().without("createdAt"), "createdAt: required field is missing")
-        rejects(keyDeclaration, validKeyDeclaration().record().with("publicKey", bytes(257)), "publicKey: longer than 256 bytes")
-        rejects(keyDeclaration, validKeyDeclaration().record().with("publicKey", JsonPrimitive("not bytes")), "publicKey: not valid bytes")
+        rejects(
+            keyDeclaration,
+            validKeyDeclaration().record().with("publicKey", bytes(257)),
+            "publicKey: longer than 256 bytes",
+        )
+        rejects(
+            keyDeclaration,
+            validKeyDeclaration().record().with("publicKey", JsonPrimitive("not bytes")),
+            "publicKey: not valid bytes",
+        )
         rejects(
             keyDeclaration,
             validKeyDeclaration().record().with("algorithm", JsonPrimitive("a".repeat(65))),
@@ -208,15 +237,27 @@ class PublicRecordValidatorTest {
         rejects(document, validDocument().without("title"), "title: required field is missing")
         rejects(document, validDocument().without("site"), "site: required field is missing")
         rejects(document, validDocument().without("publishedAt"), "publishedAt: required field is missing")
-        rejects(document, validDocument().record().with("publishedAt", JsonPrimitive("2026-13-45")), "publishedAt: not a valid datetime")
+        rejects(
+            document,
+            validDocument().record().with("publishedAt", JsonPrimitive("2026-13-45")),
+            "publishedAt: not a valid datetime",
+        )
         rejects(document, validDocument().record().with("site", JsonPrimitive("not a uri")), "site: not a valid uri")
-        rejects(document, validDocument().record().with("title", JsonPrimitive("t".repeat(501))), "title: longer than 500 graphemes")
+        rejects(
+            document,
+            validDocument().record().with("title", JsonPrimitive("t".repeat(501))),
+            "title: longer than 500 graphemes",
+        )
         rejects(
             document,
             validDocument().record().with("coverImage", blob(size = 2_000_000)),
             "coverImage: 2000000 bytes is more than the maximum",
         )
-        rejects(document, validDocument().record().with("tags", JsonArray(listOf(JsonPrimitive(1)))), "tags[0]: expected a string")
+        rejects(
+            document,
+            validDocument().record().with("tags", JsonArray(listOf(JsonPrimitive(1)))),
+            "tags[0]: expected a string",
+        )
         rejects(
             document,
             validDocument().record().with(
@@ -227,15 +268,23 @@ class PublicRecordValidatorTest {
             ),
             "tags[0]: longer than 128 graphemes",
         )
-        rejects(document, validDocument().record().with("content", JsonPrimitive("plain text")), "content: expected an object")
         rejects(
             document,
-            validDocument().record().with("contributors", buildJsonArray { add(buildJsonObject { put("role", "editor") }) }),
+            validDocument().record().with("content", JsonPrimitive("plain text")),
+            "content: expected an object",
+        )
+        rejects(
+            document,
+            validDocument()
+                .record()
+                .with("contributors", buildJsonArray { add(buildJsonObject { put("role", "editor") }) }),
             "contributors[0].did: required field is missing",
         )
         rejects(
             document,
-            validDocument().record().with("contributors", buildJsonArray { add(buildJsonObject { put("did", "not a did") }) }),
+            validDocument()
+                .record()
+                .with("contributors", buildJsonArray { add(buildJsonObject { put("did", "not a did") }) }),
             "contributors[0].did: not a valid did",
         )
         rejects(
@@ -312,7 +361,11 @@ class PublicRecordValidatorTest {
     fun `every problem in a record is reported at once`() {
         val failure =
             assertFailsWith<InvalidPublicRecordException> {
-                validator.validate(document, validDocument().without("title").record().with("publishedAt", JsonPrimitive("never")))
+                validator
+                    .validate(
+                        document,
+                        validDocument().without("title").record().with("publishedAt", JsonPrimitive("never")),
+                    )
             }
 
         assertContains(failure.message.orEmpty(), "title: required field is missing")
@@ -321,7 +374,11 @@ class PublicRecordValidatorTest {
 
     @Test
     fun `a record whose type names another collection is rejected`() {
-        rejects(profile, validProfile().record().with("\$type", JsonPrimitive(document.toString())), "doesn't match the collection")
+        rejects(
+            profile,
+            validProfile().record().with("\$type", JsonPrimitive(document.toString())),
+            "doesn't match the collection",
+        )
     }
 
     @Test

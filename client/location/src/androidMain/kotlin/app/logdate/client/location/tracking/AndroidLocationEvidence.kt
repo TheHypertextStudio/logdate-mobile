@@ -12,7 +12,8 @@ import kotlin.time.Instant
 private const val MAX_CLOCK_SKEW_FUTURE_MS = -5_000L
 private const val COARSE_NULL_ISLAND_ACCURACY_THRESHOLD_METERS = 1_000f
 
-internal fun Location.observedAt(fallback: Instant): Instant = if (time > 0) Instant.fromEpochMilliseconds(time) else fallback
+internal fun Location.observedAt(fallback: Instant): Instant =
+    if (time > 0) Instant.fromEpochMilliseconds(time) else fallback
 
 internal fun Location.isValidForCapture(): Boolean =
     isValidCaptureSample(

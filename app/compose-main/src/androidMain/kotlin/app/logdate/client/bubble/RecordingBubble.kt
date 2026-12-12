@@ -44,7 +44,9 @@ class FlagRecordingBubbleSwitch(
     scope: CoroutineScope,
 ) : RecordingBubbleSwitch {
     private val state: StateFlow<Boolean> =
-        flags.observe(FeatureFlag.RECORDING_BUBBLE).stateIn(scope, SharingStarted.Eagerly, FeatureFlag.RECORDING_BUBBLE.defaultEnabled)
+        flags
+            .observe(FeatureFlag.RECORDING_BUBBLE)
+            .stateIn(scope, SharingStarted.Eagerly, FeatureFlag.RECORDING_BUBBLE.defaultEnabled)
 
     override val enabled: Boolean get() = state.value
 }

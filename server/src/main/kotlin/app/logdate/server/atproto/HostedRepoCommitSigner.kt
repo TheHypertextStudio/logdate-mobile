@@ -40,13 +40,20 @@ class HostedRepoCommitSigner(
         val account =
             accountRepository.findByDid(commit.repo.toString())
                 ?: throw unavailable(commit.repo, "no account owns this repository")
-        if (account.identityKind != AccountIdentityKind.HOSTED) throw unavailable(commit.repo, "the identity is not hosted here")
+        if (account.identityKind !=
+            AccountIdentityKind.HOSTED
+        ) {
+            throw unavailable(commit.repo, "the identity is not hosted here")
+        }
         val activeKey =
             signingKeyService.findActiveKey(account.id)
                 ?: throw unavailable(commit.repo, "the account has no active signing key")
         val curve =
             EcCurve.fromSigningKeyAlgorithm(activeKey.algorithm)
-                ?: throw unavailable(commit.repo, "the active signing key uses unsupported algorithm ${activeKey.algorithm}")
+                ?: throw unavailable(
+                    commit.repo,
+                    "the active signing key uses unsupported algorithm ${activeKey.algorithm}",
+                )
         val privateKey = signingKeyService.decryptPrivateKey(activeKey)
         val signature = EcKeySupport.signSha256(privateKey, curve, payload)
         return Base64.getUrlEncoder().withoutPadding().encodeToString(signature)
@@ -61,13 +68,19 @@ class HostedRepoCommitSigner(
         val account =
             accountRepository.findByDid(commit.repo.toString())
                 ?: throw unavailable(commit.repo, "no account owns this repository")
-        if (account.identityKind != AccountIdentityKind.HOSTED) throw unavailable(commit.repo, "the identity is not hosted here")
+        if (account.identityKind !=
+            AccountIdentityKind.HOSTED
+        ) {
+            throw unavailable(commit.repo, "the identity is not hosted here")
+        }
         val publicKeyMultibase =
             account.signingKeyPublic
                 ?: throw unavailable(commit.repo, "the account has no published signing key")
         val decoded =
             runCatching { EcKeySupport.decodePublicKey(publicKeyMultibase) }
-                .getOrElse { cause -> throw unavailable(commit.repo, "the published signing key cannot be read (${cause.message})") }
+                .getOrElse { cause ->
+                    throw unavailable(commit.repo, "the published signing key cannot be read (${cause.message})")
+                }
         // A signature that is not base64url, or not the size the curve produces, is simply not a
         // valid signature for this commit.
         return try {

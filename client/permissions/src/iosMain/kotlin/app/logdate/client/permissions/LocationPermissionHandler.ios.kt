@@ -48,7 +48,8 @@ actual fun rememberLocationPermissionState(): LocationPermissionState {
         }
     }
 
-    val granted = status == kCLAuthorizationStatusAuthorizedAlways || status == kCLAuthorizationStatusAuthorizedWhenInUse
+    val granted =
+        status == kCLAuthorizationStatusAuthorizedAlways || status == kCLAuthorizationStatusAuthorizedWhenInUse
     val rationale = status == kCLAuthorizationStatusDenied
 
     return LocationPermissionState(

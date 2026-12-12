@@ -49,7 +49,10 @@ class EditorHomePullVideoTest {
                 "global" to "window_animation_scale",
             ).associateWith { (namespace, key) -> device.executeShellCommand("settings get $namespace $key").trim() }
         val output =
-            File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")), "editor-home-pull-real-time")
+            File(
+                checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")),
+                "editor-home-pull-real-time",
+            )
         output.mkdirs()
         try {
             settings.keys.forEach { (namespace, key) ->
@@ -82,16 +85,26 @@ class EditorHomePullVideoTest {
                             assertTrue(ui.description("Return to entry") == null)
                             pull.perform(retreat = false) { ui.assertArmedHomePull(output, "armed-before-commit") }
                             val memory = ui.memoryOwner(ui.awaitInput())
-                            ui.await("Mode bar follows committed route") { ui.description("Handwrite")?.isEnabled == true }
+                            ui.await("Mode bar follows committed route") {
+                                ui.description("Handwrite")?.isEnabled == true
+                            }
                             SystemClock.sleep(400)
                             ui.tapDescription("Handwrite")
-                            ui.await("Actual handwriting input") { ui.input() == null && ui.text("Add handwriting") != null }
+                            ui.await("Actual handwriting input") {
+                                ui.input() == null && ui.text("Add handwriting") != null
+                            }
                             ui.tapDescription("Write")
                             ui.awaitInput()
                             ui.tapDescription("Handwrite")
-                            ui.await("Interrupted switch reaches handwriting") { ui.input() == null && ui.text("Add handwriting") != null }
+                            ui.await("Interrupted switch reaches handwriting") {
+                                ui.input() == null && ui.text("Add handwriting") != null
+                            }
                             ui.tapDescription("Write")
-                            assertEquals(memory, ui.memoryOwner(ui.awaitInput()), "Empty mode reversal retains the actual memory owner")
+                            assertEquals(
+                                memory,
+                                ui.memoryOwner(ui.awaitInput()),
+                                "Empty mode reversal retains the actual memory owner",
+                            )
                             ui.tap(ui.awaitInput())
                             windows.ime(true)
                             for (word in listOf("A", "%squiet", "%smoment.")) {
@@ -129,7 +142,9 @@ class EditorHomePullVideoTest {
                             assertEquals(field, ui.awaitInput(), "Cancelled Back retains public accessibility identity")
                             ui.assertText()
                             back.perform(cancel = false) { ui.assertPartialBack(full, output) }
-                            ui.await("Committed Back returns the same text to overview") { ui.text("Add to entry") != null }
+                            ui.await("Committed Back returns the same text to overview") {
+                                ui.text("Add to entry") != null
+                            }
                             assertEquals(field, ui.awaitInput(), "Committed Back keeps the same attached input")
                             ui.assertText()
                             recording.assertStillRecording()

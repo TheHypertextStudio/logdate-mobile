@@ -57,7 +57,9 @@ class CloudTranscriptionApiClient(
                 }
             val body = response.bodyAsText()
             if (!response.status.isSuccess()) {
-                throw CloudTranscriptionApiException("Cloud transcription session request failed: ${response.status} $body")
+                throw CloudTranscriptionApiException(
+                    "Cloud transcription session request failed: ${response.status} $body",
+                )
             }
             json.decodeFromString<CloudTranscriptionSessionResponse>(body)
         }.onFailure { error ->

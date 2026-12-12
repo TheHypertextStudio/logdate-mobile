@@ -26,7 +26,10 @@ class PeriodicSyncDueWorkTest {
             repeat(827) { metadata.enqueuePending("old-media-$it", EntityType.MEDIA, PendingOperation.CREATE) }
             repeat(3) {
                 val manager = testDefaultSyncManager(syncMetadataService = metadata, syncScope = backgroundScope)
-                assertFalse(manager.hasDueWork(), "Unchanged retained rows must not trigger another full sync after restart")
+                assertFalse(
+                    manager.hasDueWork(),
+                    "Unchanged retained rows must not trigger another full sync after restart",
+                )
             }
             kotlin.test.assertEquals(827, metadata.getPendingUploads(EntityType.MEDIA).size)
             val notes = FakeJournalNotesRepository()
@@ -52,7 +55,11 @@ class PeriodicSyncDueWorkTest {
 
             for (metadata in listOf(malformed, missing)) {
                 val manager =
-                    testDefaultSyncManager(syncMetadataService = metadata, journalNotesRepository = notes, syncScope = backgroundScope)
+                    testDefaultSyncManager(
+                        syncMetadataService = metadata,
+                        journalNotesRepository = notes,
+                        syncScope = backgroundScope,
+                    )
                 assertTrue(manager.hasDueWork(), "Only a pass can move the row out of the pending queue")
             }
         }
@@ -65,7 +72,8 @@ class PeriodicSyncDueWorkTest {
             val inbox = DownloadInbox(db, db, { DownloadScope("owner", "origin") }, { clock })
             inbox.stage("NOTE", 2, listOf(WireDownload("flaky", 1, false, "ciphertext")))
             inbox.failed("NOTE", "flaky", DiagnosticReason.OFFLINE.name)
-            val manager = testDefaultSyncManager(downloadInbox = inbox, transactionManager = db, syncScope = backgroundScope)
+            val manager =
+                testDefaultSyncManager(downloadInbox = inbox, transactionManager = db, syncScope = backgroundScope)
 
             assertFalse(manager.hasDueWork())
 
@@ -108,7 +116,8 @@ class PeriodicSyncDueWorkTest {
             val inbox = DownloadInbox(db, db, { DownloadScope("owner", "origin") }, { clock })
             inbox.stage("NOTE", 2, listOf(WireDownload("newer", 1, false, "ciphertext")))
             inbox.failed("NOTE", "newer", DiagnosticReason.UNSUPPORTED_FORMAT.name)
-            val manager = testDefaultSyncManager(downloadInbox = inbox, transactionManager = db, syncScope = backgroundScope)
+            val manager =
+                testDefaultSyncManager(downloadInbox = inbox, transactionManager = db, syncScope = backgroundScope)
 
             clock = db.rows.single().nextAttemptAt
             assertFalse(manager.hasDueWork(), "Retrying cannot finish it, so its backoff ending is not work")
@@ -120,7 +129,8 @@ class PeriodicSyncDueWorkTest {
             val db = DownloadInboxTest.Database()
             val inbox = DownloadInbox(db, db, { DownloadScope("owner", "origin") }, { 1_000L })
             inbox.stage("NOTE", 2, listOf(WireDownload("waiting", 1, false, "ciphertext")))
-            val manager = testDefaultSyncManager(downloadInbox = inbox, transactionManager = db, syncScope = backgroundScope)
+            val manager =
+                testDefaultSyncManager(downloadInbox = inbox, transactionManager = db, syncScope = backgroundScope)
 
             assertTrue(manager.hasDueWork())
         }

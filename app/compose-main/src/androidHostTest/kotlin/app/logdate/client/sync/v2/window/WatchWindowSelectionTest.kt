@@ -22,7 +22,8 @@ class WatchWindowSelectionTest {
     @Test
     fun `encodes only the notes that can enter the window`() {
         val recent = (0 until 5).map { day -> text("Recent $day", now - day.days) }
-        val archived = (0 until 300).map { hour -> text("Archived $hour", Instant.parse("2020-03-15T00:00:00Z") + hour.hours) }
+        val archived =
+            (0 until 300).map { hour -> text("Archived $hour", Instant.parse("2020-03-15T00:00:00Z") + hour.hours) }
         val starred = archived[42]
         var encoded = 0
 
@@ -56,7 +57,8 @@ class WatchWindowSelectionTest {
         val policy = WatchWindowPolicy(budget = budget)
         val extras = WindowExtraIds()
 
-        val window = selectWindow(notes, policy, extras, now, zone, 0, preferences) { note -> JsonPrimitive(note.content()) }
+        val window =
+            selectWindow(notes, policy, extras, now, zone, 0, preferences) { note -> JsonPrimitive(note.content()) }
         val everyNoteSized =
             policy.choose(
                 notes.map { WindowCandidate(it.uid, it.creationTimestamp, JsonPrimitive(it.content()).sizeBytes()) },

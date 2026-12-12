@@ -97,7 +97,8 @@ class EditorVisitLifecycleTest {
                 assertNotSame(recording, other)
                 other.shouldExit = true
                 RecordingEditorDestination.bind("current-draft", route)
-                RecordingEditorDestination.open(stack, EntryEditorRoute(draftId = "current-draft", resumeRecording = true))
+                RecordingEditorDestination
+                    .open(stack, EntryEditorRoute(draftId = "current-draft", resumeRecording = true))
             }
             onNodeWithTag("editor").assertIsDisplayed()
             runOnIdle {

@@ -42,7 +42,9 @@ class StripeWebhookHandler(
         val verification = verifier.verify(rawBody, signatureHeader, clock.now().epochSeconds)
         if (verification is StripeSignatureVerifier.Verification.Rejected) return Outcome.Rejected(verification.reason)
 
-        val event = runCatching { json.parseToJsonElement(rawBody).jsonObject }.getOrNull() ?: return Outcome.Rejected("Body is not JSON")
+        val event =
+            runCatching { json.parseToJsonElement(rawBody).jsonObject }.getOrNull()
+                ?: return Outcome.Rejected("Body is not JSON")
         val eventId = event.string("id") ?: return Outcome.Rejected("Event has no id")
         val type = event.string("type") ?: return Outcome.Rejected("Event has no type")
         if (store.eventHandled(eventId)) return Outcome.Handled

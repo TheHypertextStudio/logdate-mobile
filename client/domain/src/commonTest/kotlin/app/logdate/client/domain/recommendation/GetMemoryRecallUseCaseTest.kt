@@ -96,7 +96,8 @@ class GetMemoryRecallUseCaseTest {
 
             val first = useCase(recallMode = RecallMode.REDISCOVER, rotationDay = today).first()
             val repeat = useCase(recallMode = RecallMode.REDISCOVER, rotationDay = today).first()
-            val next = useCase(recallMode = RecallMode.REDISCOVER, rotationDay = today.plus(1, DateTimeUnit.DAY)).first()
+            val next =
+                useCase(recallMode = RecallMode.REDISCOVER, rotationDay = today.plus(1, DateTimeUnit.DAY)).first()
 
             assertNotNull(first)
             assertNotNull(repeat)

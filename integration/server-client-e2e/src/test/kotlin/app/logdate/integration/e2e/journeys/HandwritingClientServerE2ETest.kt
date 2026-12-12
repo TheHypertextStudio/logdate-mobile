@@ -42,7 +42,10 @@ class HandwritingClientServerE2ETest {
                                             "pen",
                                             "#263044",
                                             3.5f,
-                                            listOf(HandwritingPoint(12.25f, 1400.5f, 0.2f), HandwritingPoint(400.75f, 1500.25f, 0.9f)),
+                                            listOf(
+                                                HandwritingPoint(12.25f, 1400.5f, 0.2f),
+                                                HandwritingPoint(400.75f, 1500.25f, 0.9f),
+                                            ),
                                         ),
                                     ),
                             ),

@@ -37,7 +37,14 @@ class PostcardDocumentSerializationTest {
                             id = Uuid.parse("110e8400-e29b-41d4-a716-446655440000"),
                             momentRef = Uuid.parse("660e8400-e29b-41d4-a716-446655440000"),
                             mediaUri = "content://media/external/images/123",
-                            transform = ElementTransform(x = 100f, y = 200f, rotation = -5f, scaleX = 1.2f, scaleY = 1.2f),
+                            transform =
+                                ElementTransform(
+                                    x = 100f,
+                                    y = 200f,
+                                    rotation = -5f,
+                                    scaleX = 1.2f,
+                                    scaleY = 1.2f,
+                                ),
                             zIndex = 0,
                             parallaxDepth = 0.3f,
                         ),
@@ -76,7 +83,14 @@ class PostcardDocumentSerializationTest {
                         CanvasElement.Sticker(
                             id = Uuid.parse("550e8400-e29b-41d4-a716-446655440001"),
                             stickerRef = Uuid.parse("770e8400-e29b-41d4-a716-446655440000"),
-                            transform = ElementTransform(x = 300f, y = 100f, rotation = 12f, scaleX = 0.8f, scaleY = 0.8f),
+                            transform =
+                                ElementTransform(
+                                    x = 300f,
+                                    y = 100f,
+                                    rotation = 12f,
+                                    scaleX = 0.8f,
+                                    scaleY = 0.8f,
+                                ),
                             zIndex = 5,
                         ),
                     ),

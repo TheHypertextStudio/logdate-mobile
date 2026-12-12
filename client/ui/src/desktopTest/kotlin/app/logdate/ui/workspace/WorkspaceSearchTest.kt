@@ -208,7 +208,8 @@ class WorkspaceSearchTest {
         }
         val search = onNodeWithTag("workspace_search")
         assertTrue(
-            search.fetchSemanticsNode().boundsInRoot.bottom <= onNodeWithTag("working_panel").fetchSemanticsNode().boundsInRoot.top,
+            search.fetchSemanticsNode().boundsInRoot.bottom <=
+                onNodeWithTag("working_panel").fetchSemanticsNode().boundsInRoot.top,
         )
         search.performClick()
         onNodeWithText("Locations").performClick()

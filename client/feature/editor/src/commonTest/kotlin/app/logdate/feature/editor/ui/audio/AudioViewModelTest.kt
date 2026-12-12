@@ -75,7 +75,8 @@ class AudioViewModelTest {
     fun `cancellation while validating a finalized recording retains its recovery path`() =
         runTest(dispatcher) {
             val manager = FakeAudioRecordingManager("file:///test/audio.m4a", 12.seconds, 0.5f)
-            val model = buildViewModel(manager, AudioDurationResolver { throw CancellationException("Duration cancelled") })
+            val model =
+                buildViewModel(manager, AudioDurationResolver { throw CancellationException("Duration cancelled") })
             model.startRecording(Uuid.random())
             advanceUntilIdle()
             model.stopRecording()
@@ -138,11 +139,15 @@ class AudioViewModelTest {
             val state = MutableStateFlow(EditorState(blocks = listOf(block)))
             val gate = EditorAudioCaptureStartGate(state)
             val ready = CompletableDeferred<Unit>()
-            val manager = FakeAudioRecordingManager(null, Duration.ZERO, 0f, startSucceeds = false).apply { targetGate = ready }
+            val manager =
+                FakeAudioRecordingManager(null, Duration.ZERO, 0f, startSucceeds = false).apply { targetGate = ready }
             val model = buildViewModel(manager)
             val job = assertNotNull(startReservedAudioCapture(gate, block.id) { model.startRecording(block.id) })
             assertNotNull(state.value.audioCaptureStartReservations[block.id])
-            assertFalse(model.uiState.value.isStartingRecording, "Reservation must precede the scheduled AudioVM admission")
+            assertFalse(
+                model.uiState.value.isStartingRecording,
+                "Reservation must precede the scheduled AudioVM admission",
+            )
             dispatcher.scheduler.runCurrent()
             assertTrue(model.uiState.value.isStartingRecording)
             assertEquals(0, manager.startCalls)
@@ -173,7 +178,10 @@ class AudioViewModelTest {
             assertTrue(state.value.audioCaptureStartReservations.isEmpty())
             assertEquals(AudioCaptureState.Empty, (state.value.blocks.single() as AudioBlockUiState).captureState)
             assertFalse(model.uiState.value.isStartingRecording)
-            assertNull(model.uiState.value.failedRecordingTargetNoteId, "Cleanup cannot depend on failed-target emission")
+            assertNull(
+                model.uiState.value.failedRecordingTargetNoteId,
+                "Cleanup cannot depend on failed-target emission",
+            )
             assertEquals(0, manager.startCalls)
             assertNotNull(gate.claim(block.id), "The same empty block must allow a deliberate retry")
         }
@@ -185,7 +193,8 @@ class AudioViewModelTest {
             val state = MutableStateFlow(EditorState(blocks = listOf(block)))
             val gate = EditorAudioCaptureStartGate(state)
             val ready = CompletableDeferred<Unit>()
-            val manager = FakeAudioRecordingManager("file:///test/audio.m4a", Duration.ZERO, 0f).apply { startGate = ready }
+            val manager =
+                FakeAudioRecordingManager("file:///test/audio.m4a", Duration.ZERO, 0f).apply { startGate = ready }
             val model = buildViewModel(manager)
             val job =
                 assertNotNull(
@@ -199,7 +208,8 @@ class AudioViewModelTest {
                 )
             dispatcher.scheduler.runCurrent()
             assertNotNull(state.value.audioCaptureStartReservations[block.id])
-            val target = assertIs<AudioCaptureState.Recording>((state.value.blocks.single() as AudioBlockUiState).captureState)
+            val target =
+                assertIs<AudioCaptureState.Recording>((state.value.blocks.single() as AudioBlockUiState).captureState)
             assertEquals("/test/audio.m4a", target.filePath)
             assertFalse(manager.isRecording)
             ready.complete(Unit)
@@ -274,7 +284,8 @@ class AudioViewModelTest {
     fun `restart interrupted during duration lookup keeps the recording recoverable`() =
         runTest(dispatcher) {
             val manager = FakeAudioRecordingManager("file:///test/audio.m4a", 12.seconds, 0.5f)
-            val model = buildViewModel(manager, AudioDurationResolver { throw CancellationException("Duration cancelled") })
+            val model =
+                buildViewModel(manager, AudioDurationResolver { throw CancellationException("Duration cancelled") })
             model.startRecording(Uuid.random())
             advanceUntilIdle()
             model.restartRecording()
@@ -1422,7 +1433,8 @@ private class FakeTranscriptionService : TranscriptionService {
 
     override suspend fun stopLiveTranscription(): TranscriptionResult = TranscriptionResult.Cancelled
 
-    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult = TranscriptionResult.Success("Test transcription")
+    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult =
+        TranscriptionResult.Success("Test transcription")
 
     override suspend fun cancelTranscription() = Unit
 

@@ -120,7 +120,10 @@ val wearCloudSyncModule =
             val flags = get<FeatureFlagStore>()
             val config = get<LogDateConfigRepository>()
             MomentSyncConfig(
-                DefaultCloudMomentDataSource(get<DurableCloudApiClient>(WatchCloud), MarkedMomentPayloadCodec(get(WatchCloud))),
+                DefaultCloudMomentDataSource(
+                    get<DurableCloudApiClient>(WatchCloud),
+                    MarkedMomentPayloadCodec(get(WatchCloud)),
+                ),
                 get(),
             ) {
                 flags.isEnabled(FeatureFlag.WATCH_EXPERIENCE_V2) &&
@@ -148,7 +151,10 @@ val wearCloudSyncModule =
                     SpaceTransportGate(
                         enabledInThisBuild = { flags.isEnabled(FeatureFlag.PERSONAL_SPACE) },
                         serverOffersPersonalSpace = {
-                            config.getCurrentServerDescriptor()?.hasProtocolFeature(ServerProtocolFeature.PERSONAL_SPACE_V1) == true
+                            config.getCurrentServerDescriptor()?.hasProtocolFeature(
+                                ServerProtocolFeature.PERSONAL_SPACE_V1,
+                            ) ==
+                                true
                         },
                         storageMode = get<ServerAccountStorageMode>()::currentMode,
                     ),
@@ -176,7 +182,9 @@ private fun Scope.watchCloudEngine(): DefaultSyncManager {
             SpaceRoutingMediaDataSource(
                 legacy = DefaultCloudMediaDataSource(get(WatchCloud), get()),
                 space = SpaceMediaDataSource(space.homes, get(), spaceLocation(sessions, space.accountDid)),
-                uploadsToSpace = { space.registry.forEntityType(EntityType.NOTE) != null && space.gate.route() == SpaceRoute.Space },
+                uploadsToSpace = {
+                    space.registry.forEntityType(EntityType.NOTE) != null && space.gate.route() == SpaceRoute.Space
+                },
             ),
         cloudDraftDataSource = DefaultCloudDraftDataSource(durable, cipher),
         cloudAccountRepository = get(WatchCloud),
@@ -212,7 +220,9 @@ private fun Scope.watchCloudEngine(): DefaultSyncManager {
         downloadInbox = get(WatchCloud),
         momentSyncConfig = get(WatchCloud),
         deviceSessionRevocationListener =
-            WatchSessionEndHandler(get<WatchLinkStore>()) { get<app.logdate.wear.sync.v2.removal.WatchDataWiper>().wipe() },
+            WatchSessionEndHandler(get<WatchLinkStore>()) {
+                get<app.logdate.wear.sync.v2.removal.WatchDataWiper>().wipe()
+            },
         profile = SyncProfile.LinkedWatch(RecentCaptureFilter(RECENT_CAPTURES)),
         spaceSync = space,
     )

@@ -19,7 +19,8 @@ enum class HapticsPreference(
 
     companion object {
         /** The preference saved as [storedName], or [ALL] when nothing valid was saved. */
-        fun fromStored(storedName: String?): HapticsPreference = entries.firstOrNull { it.storedName == storedName } ?: ALL
+        fun fromStored(storedName: String?): HapticsPreference =
+            entries.firstOrNull { it.storedName == storedName } ?: ALL
     }
 }
 

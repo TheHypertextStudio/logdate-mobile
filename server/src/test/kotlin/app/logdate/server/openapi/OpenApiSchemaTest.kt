@@ -35,7 +35,8 @@ class OpenApiSchemaTest {
         entries.singleOrNull { (key, _) -> key == simpleName || key.endsWith(".$simpleName") }?.value
             ?: fail("No schema named $simpleName in ${keys.sorted()}")
 
-    private fun JsonObject.properties(): JsonObject = assertNotNull(this["properties"]?.jsonObject, "schema has no properties: $this")
+    private fun JsonObject.properties(): JsonObject =
+        assertNotNull(this["properties"]?.jsonObject, "schema has no properties: $this")
 
     @Test
     fun `sealed version constraints carry the type discriminator clients must send`() =

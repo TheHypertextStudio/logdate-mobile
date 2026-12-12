@@ -87,13 +87,17 @@ class MomentDeleteE2ETest {
             waitFor { composeRule.onAllNodesWithTag(MomentTags.PLAYER) }
             composeRule.onNodeWithTag(MomentTags.SCREEN).performTouchInput { swipeUp() }
             waitFor { composeRule.onAllNodesWithTag(MomentTags.DETAILS) }
-            composeRule.onNodeWithTag(MomentTags.DETAILS).performRotaryScrollInput { rotateToScrollVertically(LONG_SCROLL) }
+            composeRule.onNodeWithTag(MomentTags.DETAILS).performRotaryScrollInput {
+                rotateToScrollVertically(LONG_SCROLL)
+            }
             waitFor { composeRule.onAllNodesWithTag(MomentTags.DELETE) }
             composeRule.onNodeWithTag(MomentTags.DELETE).performClick()
             waitFor { composeRule.onAllNodesWithTag(MomentTags.CONFIRM_DELETE) }
             composeRule.onNodeWithTag(MomentTags.CONFIRM_DELETE).performClick()
 
-            composeRule.waitUntil(TIMEOUT_MS) { composeRule.onAllNodesWithTag(MomentTags.SCREEN).fetchSemanticsNodes().isEmpty() }
+            composeRule.waitUntil(TIMEOUT_MS) {
+                composeRule.onAllNodesWithTag(MomentTags.SCREEN).fetchSemanticsNodes().isEmpty()
+            }
             waitFor { composeRule.onAllNodesWithTag(TodayTags.PAGE) }
             assertNull(runBlocking { notes.getNoteById(note.uid) })
             assertFalse(audio.exists(), "the audio file is still on the watch")

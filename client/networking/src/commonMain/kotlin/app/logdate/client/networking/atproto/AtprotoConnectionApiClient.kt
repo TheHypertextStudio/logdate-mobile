@@ -62,7 +62,10 @@ class AtprotoConnectionApiClient(
                 json.encodeToString(AtprotoDisconnectBeginRequest(expectedRevision)),
             ).also {
                 require(it.expectedRevision == expectedRevision && IDENTIFIER.matches(it.decisionId))
-                require(IDENTIFIER.matches(it.authenticationOptions.challenge) && it.authenticationOptions.rpId == "logdate.app")
+                require(
+                    IDENTIFIER.matches(it.authenticationOptions.challenge) &&
+                        it.authenticationOptions.rpId == "logdate.app",
+                )
                 require(it.authenticationOptions.allowCredentials.isNotEmpty())
                 Instant.parse(it.expiresAt)
             }
@@ -229,9 +232,14 @@ class AtprotoConnectionApiClient(
         }
 
         fun validAuthorizationUrl(value: String): Boolean {
-            if (value.length > 8192 || '#' in value || value.any { it.isWhitespace() || it.isISOControl() }) return false
+            if (value.length > 8192 || '#' in value ||
+                value.any { it.isWhitespace() || it.isISOControl() }
+            ) {
+                return false
+            }
             val url = Url(value)
-            return url.protocol == URLProtocol.HTTPS && url.host.isNotBlank() && url.user.isNullOrEmpty() && url.password.isNullOrEmpty()
+            return url.protocol == URLProtocol.HTTPS && url.host.isNotBlank() && url.user.isNullOrEmpty() &&
+                url.password.isNullOrEmpty()
         }
     }
 }

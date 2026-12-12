@@ -64,7 +64,9 @@ class RetainedJournalWorkspace(
             if (!stateFile.exists()) {
                 null
             } else {
-                json.decodeFromString<Session>(retainedJournalReadBounded(stateFile, MAX_SESSION_BYTES)).also(::validate)
+                json
+                    .decodeFromString<Session>(retainedJournalReadBounded(stateFile, MAX_SESSION_BYTES))
+                    .also(::validate)
             }
         }
 
@@ -227,13 +229,22 @@ class RetainedJournalWorkspace(
             val session = current() ?: return
             check(session.phase == Phase.WORKING) { "Retained journal activation must commit before native backup" }
             check(deviceTransfer) { "Retained journal custody must be preserved before replacing native cloud backup" }
-            check(Files.isRegularFile(workingDatabase.toPath(), LinkOption.NOFOLLOW_LINKS) && workingDatabase.length() > 0)
-            check(Files.isRegularFile(workingPassphrase.toPath(), LinkOption.NOFOLLOW_LINKS) && workingPassphrase.length() > 0)
+            check(
+                Files.isRegularFile(workingDatabase.toPath(), LinkOption.NOFOLLOW_LINKS) && workingDatabase.length() > 0,
+            )
+            check(
+                Files.isRegularFile(workingPassphrase.toPath(), LinkOption.NOFOLLOW_LINKS) &&
+                    workingPassphrase.length() > 0,
+            )
             incomingPayloads()
             readAnchoredManifest(session.id, checkNotNull(session.manifestSha256), session)
             session.priorGenerations.forEach { (id, hash) ->
                 val manifest = readAnchoredManifest(id, hash)
-                check(manifest.priorGenerations.all { (ancestor, digest) -> session.priorGenerations[ancestor] == digest }) {
+                check(
+                    manifest.priorGenerations.all { (ancestor, digest) ->
+                        session.priorGenerations[ancestor] == digest
+                    },
+                ) {
                     "Retained journal ancestry changed"
                 }
             }
@@ -250,7 +261,9 @@ class RetainedJournalWorkspace(
         if (session.phase == Phase.PREPARING) {
             if (!File(retainedDirectory, session.id).exists()) {
                 val inventory = existingSources().keys
-                check(inventory.any { it in databasePaths }) { "The original database must remain available until retention commits" }
+                check(inventory.any { it in databasePaths }) {
+                    "The original database must remain available until retention commits"
+                }
                 if (!matchesInventory(session, inventory)) {
                     session =
                         session.copy(
@@ -261,14 +274,20 @@ class RetainedJournalWorkspace(
                 }
             }
             val directory = snapshot(session)
-            session = session.copy(phase = Phase.DETACHING, manifestSha256 = retainedJournalChecksum(File(directory, "manifest.json")))
+            session =
+                session.copy(
+                    phase = Phase.DETACHING,
+                    manifestSha256 = retainedJournalChecksum(File(directory, "manifest.json")),
+                )
             writeSession(session)
             afterDurableStep("detaching-committed")
         }
         if (session.phase == Phase.DETACHING) {
             val directory = File(retainedDirectory, session.id)
             val manifestFile = File(directory, "manifest.json")
-            check(retainedJournalChecksum(manifestFile) == session.manifestSha256) { "Retained journal manifest changed" }
+            check(retainedJournalChecksum(manifestFile) == session.manifestSha256) {
+                "Retained journal manifest changed"
+            }
             val manifest = readVerifiedManifest(directory, session)
             val current = sources()
             val database = manifest.entries.filter { it.path in databasePaths }
@@ -391,7 +410,9 @@ class RetainedJournalWorkspace(
         session: Session? = null,
     ): Manifest {
         val directory = File(retainedDirectory, id)
-        check(retainedJournalChecksum(File(directory, "manifest.json")) == expectedHash) { "Retained journal manifest changed" }
+        check(retainedJournalChecksum(File(directory, "manifest.json")) == expectedHash) {
+            "Retained journal manifest changed"
+        }
         return readVerifiedManifest(directory, session)
     }
 
@@ -420,7 +441,9 @@ class RetainedJournalWorkspace(
             check(matchesInventory(session, paths) && manifest.priorGenerations == session.priorGenerations)
             check(manifest.incomingCohorts.all { (id, hash) -> session.incomingCohorts[id] == hash })
         }
-        manifest.entries.forEach { check(matches(safeFile(directory, it.path), it)) { "Retained journal bytes changed" } }
+        manifest.entries.forEach {
+            check(matches(safeFile(directory, it.path), it)) { "Retained journal bytes changed" }
+        }
         return manifest
     }
 
@@ -428,7 +451,9 @@ class RetainedJournalWorkspace(
         sources().filterValues(File::exists).also { files ->
             files.forEach { (name, file) ->
                 safeFile(retainedDirectory, name)
-                check(Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS)) { "Recovery source must be a regular file" }
+                check(Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+                    "Recovery source must be a regular file"
+                }
             }
         }
 
@@ -469,13 +494,23 @@ class RetainedJournalWorkspace(
         root: File,
         relative: String,
     ): File {
-        check(relative.length in 1..1024 && !relative.startsWith('/') && relative.split('/').none { it == ".." || it.isEmpty() })
+        check(
+            relative.length in 1..1024 && !relative.startsWith('/') &&
+                relative.split('/').none { it == ".." || it.isEmpty() },
+        )
         return File(root, relative).also { check(it.canonicalFile.toPath().startsWith(root.canonicalFile.toPath())) }
     }
 
     private fun serializeSession(session: Session): ByteArray {
         validate(session)
-        val reserved = session.copy(incomingCohorts = session.incomingCohorts.mapValues { (_, hash) -> hash.ifEmpty { "0".repeat(64) } })
+        val reserved =
+            session
+                .copy(
+                    incomingCohorts =
+                        session.incomingCohorts.mapValues { (_, hash) ->
+                            hash.ifEmpty { "0".repeat(64) }
+                        },
+                )
         check(json.encodeToString(reserved).encodeToByteArray().size <= MAX_SESSION_BYTES)
         val serialized = json.encodeToString(session).encodeToByteArray()
         check(serialized.size in 1..MAX_SESSION_BYTES) { "Retained journal state exceeds its readable size" }

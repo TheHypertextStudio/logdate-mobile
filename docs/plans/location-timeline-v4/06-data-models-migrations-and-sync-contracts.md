@@ -77,13 +77,13 @@ Store `category` as a nullable `String?` mapped via `PlaceCategory.entries.first
 
 Older clients decode `HistoryPayload.Correction` using `kotlinx.serialization`'s default enum serializer, which throws on unknown enum names and causes `decode(record)` to silently drop the payload—or worse, causes `LocationHistorySyncEngine` to fail a page if strict checks apply. Prevent crashes by wrapping `HistoryField` in a custom serializer or adding an `UNKNOWN` fallback (`HistoryCorrection.fieldKey: String` or `@Serializable(with = SafeHistoryFieldSerializer::class)`) and rolling out the decoder update in Stage 1B before any writer emits the five new correction types:
 
-| Field Key | Target Prefix | Value Format | Semantics |
-| --- | --- | --- | --- |
-| `SUGGESTED_PLACE` | Visit anchor ID | `SemanticPlace.id` | Unconfirmed enrichment link; yields to any explicit `PLACE` correction |
-| `RADIUS` | `place:<id>` | Double string (`"150.0"`) | Updates `SemanticPlace.radiusMeters` via immutable correction log |
-| `CATEGORY` | `place:<id>` | Category name (`"HOME"`) | Updates `SemanticPlace.category` |
-| `MERGE_WITH` | Visit anchor ID | Target visit anchor ID | Combines two adjacent fragmented stays into one visit spanning `[minStart, maxEnd]` |
-| `SPLIT_AT` | Visit anchor ID | ISO-8601 `Instant` | Splits one reconstructed stay into two visits at the chosen wall time |
+| Field Key         | Target Prefix   | Value Format              | Semantics                                                                           |
+| ----------------- | --------------- | ------------------------- | ----------------------------------------------------------------------------------- |
+| `SUGGESTED_PLACE` | Visit anchor ID | `SemanticPlace.id`        | Unconfirmed enrichment link; yields to any explicit `PLACE` correction              |
+| `RADIUS`          | `place:<id>`    | Double string (`"150.0"`) | Updates `SemanticPlace.radiusMeters` via immutable correction log                   |
+| `CATEGORY`        | `place:<id>`    | Category name (`"HOME"`)  | Updates `SemanticPlace.category`                                                    |
+| `MERGE_WITH`      | Visit anchor ID | Target visit anchor ID    | Combines two adjacent fragmented stays into one visit spanning `[minStart, maxEnd]` |
+| `SPLIT_AT`        | Visit anchor ID | ISO-8601 `Instant`        | Splits one reconstructed stay into two visits at the chosen wall time               |
 
 ## Room Migration `52 -> 53` (`client/database`)
 
@@ -137,13 +137,35 @@ Each fixture file (`01_desk_wifi_drift.json` through `12_multi_device_fusion.jso
   "schemaVersion": 4,
   "zoneId": "America/Los_Angeles",
   "places": [
-    { "id": "place-cafe", "name": "Cedar Street Coffee", "latitude": 37.7749, "longitude": -122.4194, "radiusMeters": 60.0, "userConfirmed": true }
+    {
+      "id": "place-cafe",
+      "name": "Cedar Street Coffee",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "radiusMeters": 60.0,
+      "userConfirmed": true
+    }
   ],
   "activities": [
-    { "id": "act-1", "ownerId": "user-1", "deviceId": "phone-1", "timestamp": "2026-10-12T15:00:00Z", "activityType": "STILL", "transitionType": "ENTER" }
+    {
+      "id": "act-1",
+      "ownerId": "user-1",
+      "deviceId": "phone-1",
+      "timestamp": "2026-10-12T15:00:00Z",
+      "activityType": "STILL",
+      "transitionType": "ENTER"
+    }
   ],
   "observations": [
-    { "id": "obs-1", "ownerId": "user-1", "deviceId": "phone-1", "timestamp": "2026-10-12T15:02:00Z", "latitude": 37.77491, "longitude": -122.41941, "accuracyMeters": 14.0 }
+    {
+      "id": "obs-1",
+      "ownerId": "user-1",
+      "deviceId": "phone-1",
+      "timestamp": "2026-10-12T15:02:00Z",
+      "latitude": 37.77491,
+      "longitude": -122.41941,
+      "accuracyMeters": 14.0
+    }
   ],
   "corrections": [],
   "expected": {

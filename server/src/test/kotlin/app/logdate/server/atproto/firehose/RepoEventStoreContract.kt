@@ -134,13 +134,19 @@ internal object RepoEventStoreContract {
             store.deleteBefore(Clock.System.now() - 1.hours)
 
             assertNull(store.earliestSeq())
-            assertTrue(store.hasEvents(alice), "followers were told about this repository, so deleting its events must not make it unknown")
+            assertTrue(
+                store.hasEvents(alice),
+                "followers were told about this repository, so deleting its events must not make it unknown",
+            )
             assertFalse(store.hasEvents(bob))
         }
 
     fun concurrentAppendsGetDistinctNumbersWithoutGaps(store: RepoEventStore) =
         runTest {
-            val stored = coroutineScope { (1..24).map { async { store.append(draft(if (it % 2 == 0) alice else bob)) } }.awaitAll() }
+            val stored =
+                coroutineScope {
+                    (1..24).map { async { store.append(draft(if (it % 2 == 0) alice else bob)) } }.awaitAll()
+                }
 
             assertEquals((1L..24L).toList(), stored.map { it.seq }.sorted())
             assertEquals((1L..24L).toList(), store.read(0, 100).map { it.seq })

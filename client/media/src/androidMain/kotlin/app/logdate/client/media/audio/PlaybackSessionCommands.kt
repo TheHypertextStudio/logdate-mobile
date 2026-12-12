@@ -80,7 +80,11 @@ fun interface SkipSilenceCommand {
                         PlaybackSessionCommands.skipSilenceArgs(enabled),
                     )
                 result.addListener(
-                    { onResult(runCatching { result.get().resultCode == SessionResult.RESULT_SUCCESS }.getOrDefault(false)) },
+                    {
+                        onResult(
+                            runCatching { result.get().resultCode == SessionResult.RESULT_SUCCESS }.getOrDefault(false),
+                        )
+                    },
                     MoreExecutors.directExecutor(),
                 )
             }

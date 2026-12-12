@@ -29,7 +29,12 @@ internal fun writeNativePrivacyRepairAccounting(
     val marker = File(directory, ACCOUNTING_MARKER)
     if (Files.exists(marker.toPath(), LinkOption.NOFOLLOW_LINKS)) {
         check(isAccountedNativePrivacyRepairCohort(directory))
-        check(Json.decodeFromString<NativePrivacyRepairAccounting>(retainedJournalReadBounded(marker, MAX_ACCOUNTING_BYTES)) == receipt)
+        check(
+            Json.decodeFromString<NativePrivacyRepairAccounting>(
+                retainedJournalReadBounded(marker, MAX_ACCOUNTING_BYTES),
+            ) ==
+                receipt,
+        )
         return
     }
     retainedJournalWriteAtomic(marker, Json.encodeToString(receipt))
@@ -41,7 +46,8 @@ internal fun isAccountedNativePrivacyRepairCohort(directory: File): Boolean {
     val marker = File(directory, ACCOUNTING_MARKER)
     if (!Files.exists(marker.toPath(), LinkOption.NOFOLLOW_LINKS)) return false
     check(Files.isDirectory(directory.toPath(), LinkOption.NOFOLLOW_LINKS))
-    val receipt = Json.decodeFromString<NativePrivacyRepairAccounting>(retainedJournalReadBounded(marker, MAX_ACCOUNTING_BYTES))
+    val receipt =
+        Json.decodeFromString<NativePrivacyRepairAccounting>(retainedJournalReadBounded(marker, MAX_ACCOUNTING_BYTES))
     requireAccountingBinding(directory, receipt)
     return true
 }
@@ -52,7 +58,9 @@ private fun requireAccountingBinding(
 ) {
     check(Files.isDirectory(directory.toPath(), LinkOption.NOFOLLOW_LINKS))
     check(receipt.version == 1 && receipt.cohortId == directory.name)
-    check(listOf(receipt.generation, receipt.accountDeliveryId, receipt.cohortId).all { Uuid.parse(it).toString() == it })
+    check(
+        listOf(receipt.generation, receipt.accountDeliveryId, receipt.cohortId).all { Uuid.parse(it).toString() == it },
+    )
     check(
         listOf(receipt.manifestSha256, receipt.protectedInventorySha256, receipt.acceptedPreferencesSha256).all {
             ACCOUNTING_SHA.matches(it)

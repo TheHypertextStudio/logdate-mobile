@@ -103,7 +103,10 @@ fun JournalStorageSection(
             onDismiss = { confirmingSwitchBack = false },
         )
     }
-    SettingsSection(title = stringResource(Res.string.journal_storage_title), modifier = modifier.testTag(JournalStorageTags.SECTION)) {
+    SettingsSection(
+        title = stringResource(Res.string.journal_storage_title),
+        modifier = modifier.testTag(JournalStorageTags.SECTION),
+    ) {
         // The status row swaps as the upgrade moves on; each follow-up action is its own row beneath it.
         ContentSwap(targetState = state, contentKey = { it::class }) { shownState ->
             when (shownState) {
@@ -120,7 +123,12 @@ fun JournalStorageSection(
                 is JournalMoveState.Uploading -> {
                     SimpleSettingsItem(
                         title = stringResource(Res.string.journal_storage_upgrading_title),
-                        description = stringResource(Res.string.journal_storage_uploading, shownState.done, shownState.total),
+                        description =
+                            stringResource(
+                                Res.string.journal_storage_uploading,
+                                shownState.done,
+                                shownState.total,
+                            ),
                         action = {},
                     )
                 }
@@ -224,15 +232,30 @@ private fun SwitchBackDialog(
 private fun problemText(problem: JournalMoveProblem): String =
     when (problem) {
         is JournalMoveProblem.MissingOnThisDevice -> {
-            pluralStringResource(Res.plurals.journal_storage_problem_missing_here, problem.count, problem.count, kindName(problem.kind))
+            pluralStringResource(
+                Res.plurals.journal_storage_problem_missing_here,
+                problem.count,
+                problem.count,
+                kindName(problem.kind),
+            )
         }
 
         is JournalMoveProblem.NotOnServer -> {
-            pluralStringResource(Res.plurals.journal_storage_problem_not_on_server, problem.count, problem.count, kindName(problem.kind))
+            pluralStringResource(
+                Res.plurals.journal_storage_problem_not_on_server,
+                problem.count,
+                problem.count,
+                kindName(problem.kind),
+            )
         }
 
         is JournalMoveProblem.CopyDiffers -> {
-            pluralStringResource(Res.plurals.journal_storage_problem_copy_differs, problem.count, problem.count, kindName(problem.kind))
+            pluralStringResource(
+                Res.plurals.journal_storage_problem_copy_differs,
+                problem.count,
+                problem.count,
+                kindName(problem.kind),
+            )
         }
 
         is JournalMoveProblem.MediaUnavailable -> {

@@ -383,7 +383,11 @@ class WearRecordingViewModel(
     private fun observeUndoWindow() {
         viewModelScope.launch {
             afterSave.window.collect { window ->
-                if (window == null && _uiState.value.phase == RecordingPhase.SAVED) _uiState.update { RecordingUiState() }
+                if (window == null &&
+                    _uiState.value.phase == RecordingPhase.SAVED
+                ) {
+                    _uiState.update { RecordingUiState() }
+                }
             }
         }
     }

@@ -6,13 +6,13 @@ This view would combine data from the rewind table with counts of different cont
 
 ```kotlin
 @DatabaseView("""
-    SELECT 
-        r.*, 
-        (SELECT COUNT(*) FROM rewind_text_content 
+    SELECT
+        r.*,
+        (SELECT COUNT(*) FROM rewind_text_content
          WHERE rewindId = r.uid) AS textCount,
-        (SELECT COUNT(*) FROM rewind_image_content 
+        (SELECT COUNT(*) FROM rewind_image_content
          WHERE rewindId = r.uid) AS imageCount,
-        (SELECT COUNT(*) FROM rewind_video_content 
+        (SELECT COUNT(*) FROM rewind_video_content
          WHERE rewindId = r.uid) AS videoCount
     FROM rewinds r
 """)
@@ -51,4 +51,5 @@ data class RewindWithContentView(...)
 - Consider adding more views for other specialized queries
 
 ## Priority: Medium
+
 Should be implemented after the core rewind functionality is complete and stable.

@@ -184,7 +184,9 @@ private val SUPPORTED_MIME_TYPES =
 private val SUPPORTED_FILE_EXTENSIONS =
     buildMap {
         // An extension both a video and an audio type use (3gp) means the video, as before.
-        SUPPORTED_MIME_TYPES.values.forEach { mediaType -> if (mediaType.extension !in this) put(mediaType.extension, mediaType) }
+        SUPPORTED_MIME_TYPES.values.forEach { mediaType ->
+            if (mediaType.extension !in this) put(mediaType.extension, mediaType)
+        }
         put("jpeg", checkNotNull(SUPPORTED_MIME_TYPES["image/jpeg"]))
         put("jpg", checkNotNull(SUPPORTED_MIME_TYPES["image/jpeg"]))
         put("mpeg", checkNotNull(SUPPORTED_MIME_TYPES["video/mpeg"]))

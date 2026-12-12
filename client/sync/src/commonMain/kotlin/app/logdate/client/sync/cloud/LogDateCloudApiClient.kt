@@ -97,17 +97,22 @@ class LogDateCloudApiClient(
     override suspend fun checkUsernameAvailability(username: String): Result<CheckUsernameAvailabilityResponse> =
         requestCheckUsernameAvailability(username)
 
-    override suspend fun beginAccountCreation(request: BeginAccountCreationRequest): Result<BeginAccountCreationResponse> =
-        requestBeginAccountCreation(request)
+    override suspend fun beginAccountCreation(
+        request: BeginAccountCreationRequest,
+    ): Result<BeginAccountCreationResponse> = requestBeginAccountCreation(request)
 
-    override suspend fun completeAccountCreation(request: CompleteAccountCreationRequest): Result<CompleteAccountCreationResponse> =
-        requestCompleteAccountCreation(request)
+    override suspend fun completeAccountCreation(
+        request: CompleteAccountCreationRequest,
+    ): Result<CompleteAccountCreationResponse> = requestCompleteAccountCreation(request)
 
-    override suspend fun refreshAccessToken(refreshToken: String): Result<String> = requestRefreshAccessToken(refreshToken)
+    override suspend fun refreshAccessToken(refreshToken: String): Result<String> =
+        requestRefreshAccessToken(refreshToken)
 
-    override suspend fun refreshSession(refreshToken: String): Result<RefreshedSession> = requestRefreshSession(refreshToken)
+    override suspend fun refreshSession(refreshToken: String): Result<RefreshedSession> =
+        requestRefreshSession(refreshToken)
 
-    override suspend fun getAccountInfo(accessToken: String): Result<LogDateAccount> = requestGetAccountInfo(accessToken)
+    override suspend fun getAccountInfo(accessToken: String): Result<LogDateAccount> =
+        requestGetAccountInfo(accessToken)
 
     override suspend fun uploadContent(
         accessToken: String,
@@ -211,7 +216,8 @@ class LogDateCloudApiClient(
     ): Result<AssociationUploadResponse> = requestUploadAssociationsIfAbsent(accessToken, associations)
 
     internal fun supportsConditionalCreate(): Boolean =
-        configRepository.getCurrentServerDescriptor()?.hasProtocolFeature(ServerProtocolFeature.CONDITIONAL_CREATE_V1) == true
+        configRepository.getCurrentServerDescriptor()?.hasProtocolFeature(ServerProtocolFeature.CONDITIONAL_CREATE_V1) ==
+            true
 
     override suspend fun getAssociationChanges(
         accessToken: String,

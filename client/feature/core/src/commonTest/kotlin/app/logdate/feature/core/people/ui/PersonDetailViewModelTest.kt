@@ -23,7 +23,8 @@ import kotlin.time.Instant
 
 private val writtenAt = Instant.fromEpochSeconds(0)
 
-private suspend fun eventsFlags(enabled: Boolean) = FakeFeatureFlagStore().apply { setEnabled(FeatureFlag.EVENTS, enabled) }
+private suspend fun eventsFlags(enabled: Boolean) =
+    FakeFeatureFlagStore().apply { setEnabled(FeatureFlag.EVENTS, enabled) }
 
 /**
  * A person's page lists every linked entry and is the only place a person can be removed from the

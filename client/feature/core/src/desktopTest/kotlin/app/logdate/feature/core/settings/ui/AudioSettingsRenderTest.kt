@@ -65,8 +65,17 @@ class AudioSettingsRenderTest {
             listOf(
                 Scene("overview-phone", overview = true, status = ModelDownloadStatus.Completed),
                 Scene("recognition-phone", status = ModelDownloadStatus.Idle),
-                Scene("transcription-ready", capability = AudioSettingsCapability.Transcription, status = ModelDownloadStatus.Completed),
-                Scene("download-tablet", width = 1000, height = 800, status = ModelDownloadStatus.Downloading(125_000_000, 400_000_000)),
+                Scene(
+                    "transcription-ready",
+                    capability = AudioSettingsCapability.Transcription,
+                    status = ModelDownloadStatus.Completed,
+                ),
+                Scene(
+                    "download-tablet",
+                    width = 1000,
+                    height = 800,
+                    status = ModelDownloadStatus.Downloading(125_000_000, 400_000_000),
+                ),
                 Scene("check-failed-dark", dark = true, status = ModelDownloadStatus.CheckFailed),
                 Scene(
                     "system-large-text",
@@ -76,7 +85,13 @@ class AudioSettingsRenderTest {
                     status = ModelDownloadStatus.ManagedBySystem,
                 ),
                 Scene("recognition-rtl", rtl = true, status = ModelDownloadStatus.Completed),
-                Scene("recognition-book", width = 1000, height = 800, fold = book(), status = ModelDownloadStatus.AwaitingUpdate),
+                Scene(
+                    "recognition-book",
+                    width = 1000,
+                    height = 800,
+                    fold = book(),
+                    status = ModelDownloadStatus.AwaitingUpdate,
+                ),
                 Scene(
                     "recognition-tabletop",
                     width = 800,

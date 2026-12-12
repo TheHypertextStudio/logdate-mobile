@@ -41,9 +41,19 @@ internal suspend fun ensureLogDateSessionIdentity(
         return account.takeIf { it.moderation == null }
     }
     return when (account.identityKind) {
-        AccountIdentityKind.HOSTED -> hostedIdentities.ensureIdentity(account).takeIf { it.hasSupportedSessionIdentity() }
-        AccountIdentityKind.EXTERNAL -> account
-        AccountIdentityKind.UNRECOGNIZED -> null
+        AccountIdentityKind.HOSTED -> {
+            hostedIdentities.ensureIdentity(account).takeIf {
+                it.hasSupportedSessionIdentity()
+            }
+        }
+
+        AccountIdentityKind.EXTERNAL -> {
+            account
+        }
+
+        AccountIdentityKind.UNRECOGNIZED -> {
+            null
+        }
     }
 }
 

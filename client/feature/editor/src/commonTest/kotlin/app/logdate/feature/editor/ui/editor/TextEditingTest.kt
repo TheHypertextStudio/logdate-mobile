@@ -161,7 +161,13 @@ class TextEditingTest {
             val noteId = Uuid.random()
             val timestamp = Instant.parse("2020-01-01T00:00:00Z")
             journalNotesRepository.seedExternally(
-                JournalNote.Text(uid = noteId, content = "Stored memory", creationTimestamp = timestamp, lastUpdated = timestamp),
+                JournalNote
+                    .Text(
+                        uid = noteId,
+                        content = "Stored memory",
+                        creationTimestamp = timestamp,
+                        lastUpdated = timestamp,
+                    ),
             )
             val defaultJournal = Journal(id = Uuid.random(), title = "Recent journal")
             journalContentRepository.journalsByContent[noteId] = listOf(defaultJournal)
@@ -197,7 +203,8 @@ class TextEditingTest {
             val noteId = Uuid.random()
             val timestamp = Instant.parse("2020-01-01T00:00:00Z")
             journalNotesRepository.create(
-                JournalNote.Text(uid = noteId, content = "Stored", creationTimestamp = timestamp, lastUpdated = timestamp),
+                JournalNote
+                    .Text(uid = noteId, content = "Stored", creationTimestamp = timestamp, lastUpdated = timestamp),
             )
             val gate = CompletableDeferred<Unit>()
             journalNotesRepository.getNoteGates[noteId] = gate
@@ -818,7 +825,12 @@ class TextEditingTest {
     fun `stale ready audio caption update preserves newer transcript`() =
         testScope.runTest {
             val initial = viewModel.createNewBlock(BlockType.AUDIO) as AudioBlockUiState
-            val base = initial.copy(captureState = AudioCaptureState.Ready("file:///recording.m4a", 1000L), transcription = "Draft")
+            val base =
+                initial
+                    .copy(
+                        captureState = AudioCaptureState.Ready("file:///recording.m4a", 1000L),
+                        transcription = "Draft",
+                    )
             viewModel.updateBlock(base)
             viewModel.updateBlock(base.copy(transcription = "Final transcript"), base)
             viewModel.updateBlock(base.copy(caption = "Edited caption"), base)

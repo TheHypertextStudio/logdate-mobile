@@ -95,10 +95,20 @@ internal object AuthDocs {
                 "Registration can proceed. Keep `sessionToken` for the next step and pass `registrationOptions` to the authenticator.",
                 SignupPasskeyBeginResponse(
                     success = true,
-                    data = SignupPasskeyBeginData(sessionToken = SESSION_TOKEN, registrationOptions = DocExamples.registrationOptions),
+                    data =
+                        SignupPasskeyBeginData(
+                            sessionToken = SESSION_TOKEN,
+                            registrationOptions = DocExamples.registrationOptions,
+                        ),
                 ),
             )
-            apiError(HttpStatusCode.BadRequest, usernameRules, ownerIdRequired, ownerIdInvalid, DocExamples.apiInvalidRequest)
+            apiError(
+                HttpStatusCode.BadRequest,
+                usernameRules,
+                ownerIdRequired,
+                ownerIdInvalid,
+                DocExamples.apiInvalidRequest,
+            )
             apiError(
                 HttpStatusCode.Conflict,
                 ErrorCase(
@@ -288,7 +298,10 @@ internal object AuthDocs {
             """,
         )
         request {
-            jsonBody(SigninPasskeyBeginRequest(username = DocExamples.USERNAME), "Optionally, the username of the account signing in.")
+            jsonBody(
+                SigninPasskeyBeginRequest(username = DocExamples.USERNAME),
+                "Optionally, the username of the account signing in.",
+            )
         }
         response {
             ok(
@@ -301,7 +314,10 @@ internal object AuthDocs {
                             rpId = "logdate.app",
                             allowCredentials =
                                 listOf(
-                                    PasskeyAllowCredentialDto(id = DocExamples.CREDENTIAL_ID, transports = listOf("internal")),
+                                    PasskeyAllowCredentialDto(
+                                        id = DocExamples.CREDENTIAL_ID,
+                                        transports = listOf("internal"),
+                                    ),
                                 ),
                             timeout = 300_000,
                             userVerification = "required",

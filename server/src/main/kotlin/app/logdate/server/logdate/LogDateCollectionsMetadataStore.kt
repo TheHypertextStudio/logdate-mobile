@@ -176,7 +176,10 @@ internal class InMemoryLogDateCollectionsMetadataStore : LogDateCollectionsMetad
         userId: UUID,
         collection: LogDateCollectionKind,
         recordKey: String,
-    ): Long? = metadataForUser(userId)[LogDateCollectionKey(collection, recordKey)]?.takeIf { it.deleted }?.let { it.deletedAt ?: 0L }
+    ): Long? =
+        metadataForUser(userId)[LogDateCollectionKey(collection, recordKey)]?.takeIf { it.deleted }?.let {
+            it.deletedAt ?: 0L
+        }
 
     override suspend fun changes(
         userId: UUID,
@@ -314,7 +317,8 @@ internal class InMemoryLogDateCollectionsMetadataStore : LogDateCollectionsMetad
         olderThan: Long,
     ) {
         rows.entries.removeIf { (_, row) ->
-            row.collection == LogDateCollectionKind.MOMENT && row.deleted && (row.deletedAt ?: Long.MAX_VALUE) < olderThan
+            row.collection == LogDateCollectionKind.MOMENT && row.deleted &&
+                (row.deletedAt ?: Long.MAX_VALUE) < olderThan
         }
     }
 
@@ -345,7 +349,10 @@ internal class InMemoryLogDateCollectionsMetadataStore : LogDateCollectionsMetad
                 }
 
                 else -> {
-                    Napier.w("Preserving canonical repo DID ${existing.repoDid} for $userId instead of replacing it with $repoDid")
+                    Napier
+                        .w(
+                            "Preserving canonical repo DID ${existing.repoDid} for $userId instead of replacing it with $repoDid",
+                        )
                     existing.copy(lastVersion = version)
                 }
             }

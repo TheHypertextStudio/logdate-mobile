@@ -194,7 +194,11 @@ class NativePrivacyRepairCoverageTest {
         val preferencesHash = sha("authorized typed preferences")
 
         init {
-            for ((path, contents) in listOf(DB to "accepted database", KEY to "portable key", DRAFT to "unfinished draft")) {
+            for ((path, contents) in listOf(
+                DB to "accepted database",
+                KEY to "portable key",
+                DRAFT to "unfinished draft",
+            )) {
                 add(path, contents)
                 protected[path] = sha(contents)
             }
@@ -247,6 +251,7 @@ class NativePrivacyRepairCoverageTest {
 
         fun sha(value: String) = sha(value.encodeToByteArray())
 
-        fun sha(value: ByteArray) = MessageDigest.getInstance("SHA-256").digest(value).joinToString("") { "%02x".format(it) }
+        fun sha(value: ByteArray) =
+            MessageDigest.getInstance("SHA-256").digest(value).joinToString("") { "%02x".format(it) }
     }
 }

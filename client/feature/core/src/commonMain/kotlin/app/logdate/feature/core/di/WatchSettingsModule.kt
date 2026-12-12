@@ -33,7 +33,9 @@ val watchSettingsModule: Module =
             app.logdate.feature.core.settings.ui.watch.v2
                 .WatchRemovalViewModel(get())
         }
-        viewModel { WatchReadyOfferViewModel(get<KeyValueStorage>(named("deviceKeyValueStorage")), get(), get(), get()) }
+        viewModel {
+            WatchReadyOfferViewModel(get<KeyValueStorage>(named("deviceKeyValueStorage")), get(), get(), get())
+        }
         viewModel {
             WatchSettingsViewModel(
                 connectionManager = get(),

@@ -127,7 +127,10 @@ internal class NativeJournalTransferStaging(
     ) {
         for ((path, hash) in expected) {
             val source = File(original, path)
-            check(Files.isRegularFile(source.toPath(), LinkOption.NOFOLLOW_LINKS) && nativeSnapshotChecksum(source) == hash)
+            check(
+                Files.isRegularFile(source.toPath(), LinkOption.NOFOLLOW_LINKS) &&
+                    nativeSnapshotChecksum(source) == hash,
+            )
             source.inputStream().use {
                 custody.captureInCohort(
                     cohort,
@@ -169,7 +172,8 @@ internal class NativeJournalTransferStaging(
         check(
             intent.files.all { (path, hash) ->
                 custody.sealedPayloadsInCohort(activeIntent.cohorts.getValue(path)).any {
-                    it.complete && it.path == NATIVE_JOURNAL_TRANSFER_PREFIX + path && nativeSnapshotChecksum(it.file) == hash
+                    it.complete && it.path == NATIVE_JOURNAL_TRANSFER_PREFIX + path &&
+                        nativeSnapshotChecksum(it.file) == hash
                 }
             },
         )
@@ -204,7 +208,9 @@ internal class NativeJournalTransferStaging(
             oldIds.distinct().forEach { old ->
                 retireInterruptedGroup(
                     old,
-                    paths.associateWith { path -> File(originalForRetirement(intent), path) to intent.files.getValue(path) },
+                    paths.associateWith { path ->
+                        File(originalForRetirement(intent), path) to intent.files.getValue(path)
+                    },
                 )
             }
         }
@@ -260,12 +266,19 @@ internal class NativeJournalTransferStaging(
                 it.write(Json.encodeToString(intent).encodeToByteArray())
                 it.fd.sync()
             }
-            Files.move(temporary.toPath(), marker.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            Files
+                .move(
+                    temporary.toPath(),
+                    marker.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
             sync(context.noBackupFilesDir)
         } finally {
             temporary.delete()
         }
     }
 
-    private fun sync(directory: File) = FileChannel.open(directory.toPath(), StandardOpenOption.READ).use { it.force(true) }
+    private fun sync(directory: File) =
+        FileChannel.open(directory.toPath(), StandardOpenOption.READ).use { it.force(true) }
 }

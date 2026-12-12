@@ -110,7 +110,8 @@ class DataSettingsViewModelTest {
         runTest {
             val fixture = DataSettingsFixture()
             val viewModel = fixture.create()
-            val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+            val collector =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
             runCurrent()
             collector.cancel()
             advanceTimeBy(6000)
@@ -191,7 +192,8 @@ class DataSettingsViewModelTest {
     @Test
     fun archiveObserverFailureStaysInTheArchiveRegion() =
         runTest {
-            val fixture = DataSettingsFixture(archiveFlow = flow { throw IllegalStateException("private archive detail") })
+            val fixture =
+                DataSettingsFixture(archiveFlow = flow { throw IllegalStateException("private archive detail") })
             val viewModel = fixture.create()
             fixture.quota.emit(CloudStorageQuota(100, 25, emptyList()))
             runCurrent()

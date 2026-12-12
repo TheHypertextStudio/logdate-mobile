@@ -101,7 +101,8 @@ class ShareReceiverE2ETest {
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 
         assertEquals(Intent.ACTION_CHOOSER, startedActivityIntent.action)
-        val shareIntent = IntentCompat.getParcelableExtra(startedActivityIntent, Intent.EXTRA_INTENT, Intent::class.java)
+        val shareIntent =
+            IntentCompat.getParcelableExtra(startedActivityIntent, Intent.EXTRA_INTENT, Intent::class.java)
         assertNotNull(shareIntent)
         assertEquals(Intent.ACTION_SEND, shareIntent.action)
         assertEquals(qrCodeUri, IntentCompat.getParcelableExtra(shareIntent, Intent.EXTRA_STREAM, Uri::class.java))

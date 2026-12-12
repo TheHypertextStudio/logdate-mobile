@@ -63,10 +63,12 @@ class WatchWindowRuntimeTest {
             },
         )
     private var active = true
-    private val peers = WatchDeliveryPeer(links, koin.get<SessionStorage>(), koin.get(), { "isolated-test-watch" }, { active })
+    private val peers =
+        WatchDeliveryPeer(links, koin.get<SessionStorage>(), koin.get(), { "isolated-test-watch" }, { active })
     private val members = WindowMembershipStore(storage)
     private val transaction = koin.get<SyncTransactionManager>(WatchCloud)
-    private val applier = WindowApplier(peers, notes, koin.get(), members, transaction, {}, koin.get(), koin.get<WindowPlaces>()::ensure)
+    private val applier =
+        WindowApplier(peers, notes, koin.get(), members, transaction, {}, koin.get(), koin.get<WindowPlaces>()::ensure)
 
     @Test fun phoneAudioKeepsCaptionAndStructuredTranscriptThroughRoomAndEviction() =
         runBlocking {
@@ -78,12 +80,17 @@ class WatchWindowRuntimeTest {
                     mediaRef = "logdate-media://recordings/window-test.m4a",
                     creationTimestamp = Instant.fromEpochMilliseconds(1),
                     lastUpdated = Instant.fromEpochSeconds(0, 5_123_456),
-                    location = NoteLocation(NoteCoordinates(36.1, -115.1), NotePlace(Uuid.random(), "Phone place", 36.1, -115.1)),
+                    location =
+                        NoteLocation(
+                            NoteCoordinates(36.1, -115.1),
+                            NotePlace(Uuid.random(), "Phone place", 36.1, -115.1),
+                        ),
                     timeZoneId = "America/Los_Angeles",
                     caption = "phone caption",
                     transcript = TranscriptDocument.fromPlainText("A saved phone transcript"),
                 )
-            val envelope = NoteEnvelopeBody.envelope(note, RecordOrigin.PHONE, DeliveryPriority.BULK).copy(context = peer)
+            val envelope =
+                NoteEnvelopeBody.envelope(note, RecordOrigin.PHONE, DeliveryPriority.BULK).copy(context = peer)
             val item =
                 WindowItem(
                     peer.phoneNode,
@@ -129,7 +136,8 @@ class WatchWindowRuntimeTest {
                     lastUpdated = Instant.fromEpochMilliseconds(5),
                     content = "preserve on relink",
                 )
-            val envelope = NoteEnvelopeBody.envelope(note, RecordOrigin.PHONE, DeliveryPriority.BULK).copy(context = peer)
+            val envelope =
+                NoteEnvelopeBody.envelope(note, RecordOrigin.PHONE, DeliveryPriority.BULK).copy(context = peer)
             val item =
                 WindowItem(
                     peer.phoneNode,
@@ -151,7 +159,16 @@ class WatchWindowRuntimeTest {
                     }
                 }
             val guarded =
-                WindowApplier(peers, interrupted, koin.get(), members, transaction, {}, koin.get(), koin.get<WindowPlaces>()::ensure)
+                WindowApplier(
+                    peers,
+                    interrupted,
+                    koin.get(),
+                    members,
+                    transaction,
+                    {},
+                    koin.get(),
+                    koin.get<WindowPlaces>()::ensure,
+                )
             try {
                 assertNotNull(applier.reconcile(peer, response, listOf(item)))
                 val removal =
@@ -205,7 +222,8 @@ class WatchWindowRuntimeTest {
                     publishedAt = 9,
                     revision = 1,
                 )
-            val directory = java.io.File(koin.get<android.content.Context>().cacheDir, "window-body-test-" + Uuid.random())
+            val directory =
+                java.io.File(koin.get<android.content.Context>().cacheDir, "window-body-test-" + Uuid.random())
             var bodyBytes = bytes
             var opens = 0
             var closes = 0

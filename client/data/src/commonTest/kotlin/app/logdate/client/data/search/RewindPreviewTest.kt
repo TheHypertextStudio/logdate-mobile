@@ -65,7 +65,8 @@ class RewindPreviewTest {
         assertNull(preview.place)
     }
 
-    private fun quote(text: String) = HighlightedQuote(text = text, whyItHits = "", sourceEntryId = Uuid.random().toString())
+    private fun quote(text: String) =
+        HighlightedQuote(text = text, whyItHits = "", sourceEntryId = Uuid.random().toString())
 
     private fun metadata(
         people: List<String> = emptyList(),

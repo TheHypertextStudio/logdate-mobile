@@ -126,7 +126,8 @@ internal class PendingAudioResolutionCoordinator(
         if (!initial.isRecording) return null
         stopRecording(true)
         val after = state.value
-        val uri = after.recordedAudioUri ?: return AudioCaptureState.Failed(Res.string.editor_error_recording_not_finalized)
+        val uri =
+            after.recordedAudioUri ?: return AudioCaptureState.Failed(Res.string.editor_error_recording_not_finalized)
         state.update { it.copy(recordedAudioUri = null) }
         return AudioCaptureState.Ready(uri = uri, durationMs = after.duration.inWholeMilliseconds)
     }

@@ -80,9 +80,17 @@ internal fun EarlierEntryContent(
             is JournalNote.Video -> {
                 ContentSwap(targetState = expanded) { reading ->
                     if (reading) {
-                        VideoPlayerContent(current.mediaRef, Modifier.fillMaxWidth().heightIn(min = 160.dp, max = mediaMaxHeight))
+                        VideoPlayerContent(
+                            current.mediaRef,
+                            Modifier.fillMaxWidth().heightIn(min = 160.dp, max = mediaMaxHeight),
+                        )
                     } else {
-                        EarlierNoteMedia(current.mediaRef, NoteMediaKind.Video, current.mediaDescription(), mediaMaxHeight)
+                        EarlierNoteMedia(
+                            current.mediaRef,
+                            NoteMediaKind.Video,
+                            current.mediaDescription(),
+                            mediaMaxHeight,
+                        )
                     }
                 }
             }

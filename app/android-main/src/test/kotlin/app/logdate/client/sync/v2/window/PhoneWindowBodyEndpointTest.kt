@@ -61,7 +61,11 @@ class PhoneWindowBodyEndpointTest {
             noteId = note.uid.toString(),
             contentVersion = 2,
             revision = 1,
-            body = BodyRef(MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }, bytes.size.toLong()),
+            body =
+                BodyRef(
+                    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) },
+                    bytes.size.toLong(),
+                ),
         )
     private val server = PhoneWindowBodyServer(peers, notes, manifest, directory) { now }
 

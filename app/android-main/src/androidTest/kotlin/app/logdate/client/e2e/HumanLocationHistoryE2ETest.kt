@@ -79,7 +79,8 @@ class HumanLocationHistoryE2ETest {
         composeRule.onNodeWithContentDescription("See details").performClick()
         composeRule.onNodeWithContentDescription("Close").performScrollTo().performClick()
         composeRule.runOnIdle {
-            state.value = state.value.copy(recoveryMessage = UiText.Raw("Location is paused. Your saved day is still here."))
+            state.value =
+                state.value.copy(recoveryMessage = UiText.Raw("Location is paused. Your saved day is still here."))
         }
         composeRule.onNodeWithText("Change place").assertDoesNotExist()
         composeRule.onNodeWithText("Location is paused. Your saved day is still here.").assertIsDisplayed()
@@ -123,7 +124,11 @@ class HumanLocationHistoryE2ETest {
                                     title = UiText.Raw("Mothership Coffee again"),
                                     memories =
                                         listOf(
-                                            HistoryMemoryUi(returnMemoryId, UiText.Raw("Back for a second cup"), HistoryMemoryKind.Text),
+                                            HistoryMemoryUi(
+                                                returnMemoryId,
+                                                UiText.Raw("Back for a second cup"),
+                                                HistoryMemoryKind.Text,
+                                            ),
                                         ),
                                 )
                             } else {

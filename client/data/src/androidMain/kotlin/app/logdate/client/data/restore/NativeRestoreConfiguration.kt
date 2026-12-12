@@ -15,7 +15,8 @@ private val restoredDescriptorJson = Json { ignoreUnknownKeys = true }
 /** Rejects incomplete or cross-origin restored configuration before contacting any server. */
 internal fun nativeRestoreConfiguration(preferences: Preferences): PinnedLogDateConfigRepository? =
     runCatching {
-        val origin = preferences[stringPreferencesKey("backend_url")] ?: DefaultLogDateConfigRepository.DEFAULT_BACKEND_URL
+        val origin =
+            preferences[stringPreferencesKey("backend_url")] ?: DefaultLogDateConfigRepository.DEFAULT_BACKEND_URL
         val parsed = URI(origin)
         require(parsed.scheme == "https" && !parsed.host.isNullOrBlank())
         require(parsed.rawUserInfo == null && parsed.rawQuery == null && parsed.rawFragment == null)
@@ -35,7 +36,8 @@ internal fun nativeRestoreConfiguration(preferences: Preferences): PinnedLogDate
         } else {
             require(canonical == DefaultLogDateConfigRepository.DEFAULT_BACKEND_URL)
         }
-        val version = preferences[stringPreferencesKey("api_version")] ?: DefaultLogDateConfigRepository.DEFAULT_API_VERSION
+        val version =
+            preferences[stringPreferencesKey("api_version")] ?: DefaultLogDateConfigRepository.DEFAULT_API_VERSION
         require(version.matches(Regex("[A-Za-z0-9_-]+")))
         PinnedLogDateConfigRepository(canonical, descriptor, version)
     }.getOrNull()

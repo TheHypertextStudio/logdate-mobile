@@ -53,7 +53,11 @@ internal suspend fun exportArchiveToFile(
             }
         }
         val completed = summary
-        if (failure != null || completed == null) return ArchiveFileOutcome.Failed(failure ?: Res.string.export_error_not_completed)
+        if (failure != null ||
+            completed == null
+        ) {
+            return ArchiveFileOutcome.Failed(failure ?: Res.string.export_error_not_completed)
+        }
 
         moveOver(partial, target)
         replaced = true

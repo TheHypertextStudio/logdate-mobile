@@ -53,7 +53,12 @@ class ServerTransportTest {
                         .version(HttpClient.Version.HTTP_2)
                         .connectTimeout(Duration.ofSeconds(5))
                         .build()
-                val ready = client.send(HttpRequest.newBuilder(URI("$origin/health")).GET().build(), HttpResponse.BodyHandlers.ofString())
+                val ready =
+                    client
+                        .send(
+                            HttpRequest.newBuilder(URI("$origin/health")).GET().build(),
+                            HttpResponse.BodyHandlers.ofString(),
+                        )
                 assertEquals(HttpClient.Version.HTTP_2, ready.version())
                 val payload = ByteArray(33 * 1024 * 1024) { 7 }
                 val transfer =

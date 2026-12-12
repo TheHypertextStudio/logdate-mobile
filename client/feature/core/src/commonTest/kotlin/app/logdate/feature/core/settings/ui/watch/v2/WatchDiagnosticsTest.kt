@@ -67,8 +67,14 @@ class WatchDiagnosticsTest {
 
     @Test
     fun `missing watch node exposes no dependent checks`() {
-        assertEquals(emptyList(), WatchDiagnostics.evaluate(snapshot.copy(connection = WatchConnectionState.NoPairedWatch)))
-        assertEquals(emptyList(), WatchDiagnostics.evaluate(snapshot.copy(connection = WatchConnectionState.Connected("Watch"))))
+        assertEquals(
+            emptyList(),
+            WatchDiagnostics.evaluate(snapshot.copy(connection = WatchConnectionState.NoPairedWatch)),
+        )
+        assertEquals(
+            emptyList(),
+            WatchDiagnostics.evaluate(snapshot.copy(connection = WatchConnectionState.Connected("Watch"))),
+        )
     }
 
     @Test
@@ -76,7 +82,10 @@ class WatchDiagnosticsTest {
         val checks = WatchDiagnostics.evaluate(snapshot)
         assertEquals(WatchDiagnosticCheck.entries, checks.map { it.check })
         assertEquals(List(4) { WatchDiagnosticOutcome.PASSED }, checks.map { it.outcome })
-        assertEquals(WatchDiagnosticDetail.VersionSame("0.2.0"), checks.single { it.check == WatchDiagnosticCheck.APP_VERSION }.detail)
+        assertEquals(
+            WatchDiagnosticDetail.VersionSame("0.2.0"),
+            checks.single { it.check == WatchDiagnosticCheck.APP_VERSION }.detail,
+        )
     }
 
     @Test
@@ -105,7 +114,10 @@ class WatchDiagnosticsTest {
         val appStep = watchOutdated.single { it.check == WatchDiagnosticCheck.APP_VERSION }
         assertEquals(WatchDiagnosticOutcome.NEEDS_ACTION, appStep.outcome)
         assertEquals(WatchDiagnosticFix.UPDATE_WATCH, appStep.fix)
-        assertEquals(WatchDiagnosticOutcome.WAITING, watchOutdated.single { it.check == WatchDiagnosticCheck.CONNECTION }.outcome)
+        assertEquals(
+            WatchDiagnosticOutcome.WAITING,
+            watchOutdated.single { it.check == WatchDiagnosticCheck.CONNECTION }.outcome,
+        )
 
         val phoneOutdated =
             WatchDiagnostics.evaluate(
@@ -128,7 +140,10 @@ class WatchDiagnosticsTest {
                 ),
             )
         assertEquals(WatchDiagnosticFix.SYNC, checks.single { it.check == WatchDiagnosticCheck.SYNC }.fix)
-        assertEquals(WatchDiagnosticFix.OPEN_WATCH, checks.single { it.check == WatchDiagnosticCheck.NOTIFICATIONS }.fix)
+        assertEquals(
+            WatchDiagnosticFix.OPEN_WATCH,
+            checks.single { it.check == WatchDiagnosticCheck.NOTIFICATIONS }.fix,
+        )
     }
 
     @Test
@@ -170,7 +185,10 @@ class WatchDiagnosticsTest {
             val ready = assertIs<WatchDiagnosticsState.Ready>(viewModel.state.value)
             val appStep = ready.steps.single { it.check == WatchDiagnosticCheck.APP_VERSION }
             assertEquals(WatchDiagnosticFix.INSTALL, appStep.fix)
-            assertEquals(WatchDiagnosticOutcome.WAITING, ready.steps.single { it.check == WatchDiagnosticCheck.CONNECTION }.outcome)
+            assertEquals(
+                WatchDiagnosticOutcome.WAITING,
+                ready.steps.single { it.check == WatchDiagnosticCheck.CONNECTION }.outcome,
+            )
 
             viewModel.fix(WatchDiagnosticFix.INSTALL)
             // Refreshing in place must never blow away Ready back into Checking.

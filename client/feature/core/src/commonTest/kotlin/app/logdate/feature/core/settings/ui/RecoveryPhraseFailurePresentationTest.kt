@@ -16,7 +16,10 @@ class RecoveryPhraseFailurePresentationTest {
         val failure = IllegalArgumentException("Invalid recovery phrase")
 
         assertEquals(RecoveryPhraseFailure.INVALID_WORDS, classifyRecoveryPhraseFailure(failure))
-        assertEquals(RecoveryPhraseFailure.RETRYABLE, classifyRecoveryPhraseFailure(IllegalArgumentException("Storage rejected key")))
+        assertEquals(
+            RecoveryPhraseFailure.RETRYABLE,
+            classifyRecoveryPhraseFailure(IllegalArgumentException("Storage rejected key")),
+        )
     }
 
     @Test
@@ -30,19 +33,37 @@ class RecoveryPhraseFailurePresentationTest {
     fun accountProofFailuresRemainDistinctFromInvalidWords() {
         assertEquals(
             RecoveryPhraseFailure.MISMATCH,
-            classifyRecoveryPhraseFailure(RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.MISMATCH)),
+            classifyRecoveryPhraseFailure(
+                RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.MISMATCH),
+            ),
         )
         assertEquals(
             RecoveryPhraseFailure.UNAVAILABLE,
-            classifyRecoveryPhraseFailure(RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.UNAVAILABLE)),
+            classifyRecoveryPhraseFailure(
+                RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.UNAVAILABLE),
+            ),
         )
         assertEquals(
             RecoveryPhraseFailure.NO_PROOF,
-            classifyRecoveryPhraseFailure(RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.NO_PROOF)),
+            classifyRecoveryPhraseFailure(
+                RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.NO_PROOF),
+            ),
         )
-        assertEquals(Res.string.recovery_phrase_entry_settings_error, RecoveryPhraseFailure.INVALID_WORDS.messageResource())
-        assertEquals(Res.string.recovery_phrase_entry_settings_mismatch_error, RecoveryPhraseFailure.MISMATCH.messageResource())
-        assertEquals(Res.string.recovery_phrase_entry_settings_unavailable_error, RecoveryPhraseFailure.UNAVAILABLE.messageResource())
-        assertEquals(Res.string.recovery_phrase_entry_settings_no_proof_error, RecoveryPhraseFailure.NO_PROOF.messageResource())
+        assertEquals(
+            Res.string.recovery_phrase_entry_settings_error,
+            RecoveryPhraseFailure.INVALID_WORDS.messageResource(),
+        )
+        assertEquals(
+            Res.string.recovery_phrase_entry_settings_mismatch_error,
+            RecoveryPhraseFailure.MISMATCH.messageResource(),
+        )
+        assertEquals(
+            Res.string.recovery_phrase_entry_settings_unavailable_error,
+            RecoveryPhraseFailure.UNAVAILABLE.messageResource(),
+        )
+        assertEquals(
+            Res.string.recovery_phrase_entry_settings_no_proof_error,
+            RecoveryPhraseFailure.NO_PROOF.messageResource(),
+        )
     }
 }

@@ -152,7 +152,11 @@ fun TodayPage(
     val ambient = currentAmbientMode()
     @StaticBranch(StaticBranchReason.Platform)
     if (recorderState is RecorderState.Live && ambient is AmbientMode.Ambient) {
-        AmbientRecordingFace(elapsed = recorderState.elapsed, burnInProtection = ambient.isBurnInProtectionRequired, modifier = modifier)
+        AmbientRecordingFace(
+            elapsed = recorderState.elapsed,
+            burnInProtection = ambient.isBurnInProtectionRequired,
+            modifier = modifier,
+        )
         return
     }
     val timeText: @Composable () -> Unit = { TodayTimeText(state = state, timeSource = timeSource) }
@@ -255,12 +259,21 @@ private fun TodayList(
 
             is TodayUiState.Ready -> {
                 voiceFirst?.let { ready ->
-                    item { VoiceFirstButton(ready, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) }
+                    item {
+                        VoiceFirstButton(ready, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec))
+                    }
                 }
                 state.campfire?.let { campfire -> item { TodayCampfire(campfire) } }
                 item { DaySummary(state.summary, state.feeling, Modifier.testTag(TodayTags.SUMMARY)) }
                 state.summary.latestMoment?.let { latest ->
-                    item { LatestMoment(latest, state.timeZone, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) }
+                    item {
+                        LatestMoment(
+                            latest,
+                            state.timeZone,
+                            Modifier.transformedHeight(this, spec),
+                            SurfaceTransformation(spec),
+                        )
+                    }
                 }
                 activityItems(state.activity, onUseActivity, onDismissActivity, spec)
                 if (state.phoneCard is PhoneCard.MoreSpace) {
@@ -317,7 +330,9 @@ private fun startsWithCampfire(state: TodayUiState): Boolean = state is TodayUiS
 private fun leadsWithVoice(
     state: TodayUiState,
     recorder: TodayRecorder,
-): Boolean = state is TodayUiState.Ready && state.activity.voiceFirst && recorder.state.recordButton().action == RecordButtonAction.START
+): Boolean =
+    state is TodayUiState.Ready && state.activity.voiceFirst &&
+        recorder.state.recordButton().action == RecordButtonAction.START
 
 /** Starts a locked recording, the same as a tap on Record, at the top of Today while the person is moving. */
 @Composable
@@ -368,9 +383,17 @@ private fun TransformingLazyColumnScope.activityItems(
             title = stringResource(R.string.wear_today_activity_title)
             body =
                 if (suggestion.activity.kind == ActivityKind.IN_VEHICLE) {
-                    pluralStringResource(R.plurals.wear_today_activity_trip_body, suggestion.minutes, suggestion.minutes)
+                    pluralStringResource(
+                        R.plurals.wear_today_activity_trip_body,
+                        suggestion.minutes,
+                        suggestion.minutes,
+                    )
                 } else {
-                    pluralStringResource(R.plurals.wear_today_activity_moving_body, suggestion.minutes, suggestion.minutes)
+                    pluralStringResource(
+                        R.plurals.wear_today_activity_moving_body,
+                        suggestion.minutes,
+                        suggestion.minutes,
+                    )
                 }
             tag = TodayTags.ACTIVITY_SUGGESTION
         } else {

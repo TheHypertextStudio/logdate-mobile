@@ -100,7 +100,9 @@ class WebAuthnPasskeyServiceAndroidOriginTest {
      * Drives a full strict-mode registration against [service], producing a real EC P-256
      * attestation whose `clientDataJSON.origin` is [origin].
      */
-    private suspend fun WebAuthnPasskeyService.registerWithOrigin(origin: String): WebAuthnPasskeyService.RegistrationResult {
+    private suspend fun WebAuthnPasskeyService.registerWithOrigin(
+        origin: String,
+    ): WebAuthnPasskeyService.RegistrationResult {
         val userId = Uuid.random()
         val options = generateRegistrationOptions(userId, "android_user", "Android User")
 

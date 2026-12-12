@@ -24,7 +24,11 @@ class NativeArchive3TranscriptsTest {
     @Test
     fun `a final transcript of the current recording travels on its note without work`() {
         val note = recording()
-        val carried = carry(note, row(note, TranscriptionStatus.COMPLETED, document(TranscriptDocumentStatus.FINAL, revision = 3)))
+        val carried =
+            carry(
+                note,
+                row(note, TranscriptionStatus.COMPLETED, document(TranscriptDocumentStatus.FINAL, revision = 3)),
+            )
         assertEquals(document(TranscriptDocumentStatus.FINAL, revision = 3), audio(carried).transcript)
         assertTrue(carried.work.isEmpty())
         assertTrue(carried.unsupported.isEmpty())
@@ -47,9 +51,21 @@ class NativeArchive3TranscriptsTest {
                 Triple(TranscriptionStatus.PENDING, null, work(note, Phase.QUEUED, null, 0)),
                 Triple(TranscriptionStatus.IN_PROGRESS, null, work(note, Phase.RUNNING, null, 0)),
                 Triple(TranscriptionStatus.FAILED, null, work(note, Phase.RETRY, null, 1)),
-                Triple(TranscriptionStatus.IN_PROGRESS, document(TranscriptDocumentStatus.REFINING, 4), work(note, Phase.REFINING, 4, 0)),
-                Triple(TranscriptionStatus.PENDING, document(TranscriptDocumentStatus.LISTENING, 2), work(note, Phase.REFINING, 2, 0)),
-                Triple(TranscriptionStatus.FAILED, document(TranscriptDocumentStatus.REFINING, 5), work(note, Phase.RETRY, 5, 1)),
+                Triple(
+                    TranscriptionStatus.IN_PROGRESS,
+                    document(TranscriptDocumentStatus.REFINING, 4),
+                    work(note, Phase.REFINING, 4, 0),
+                ),
+                Triple(
+                    TranscriptionStatus.PENDING,
+                    document(TranscriptDocumentStatus.LISTENING, 2),
+                    work(note, Phase.REFINING, 2, 0),
+                ),
+                Triple(
+                    TranscriptionStatus.FAILED,
+                    document(TranscriptDocumentStatus.REFINING, 5),
+                    work(note, Phase.RETRY, 5, 1),
+                ),
             )
         for ((status, document, expected) in cases) {
             val carried = carry(note, row(note, status, document))
@@ -73,7 +89,8 @@ class NativeArchive3TranscriptsTest {
     fun `a transcript of an earlier recording stays behind and its job starts over`() {
         val note = recording()
         val final = document(TranscriptDocumentStatus.FINAL, revision = 2)
-        val replaced = carry(note, row(note, TranscriptionStatus.COMPLETED, final).copy(mediaUri = "file:///private/older.m4a"))
+        val replaced =
+            carry(note, row(note, TranscriptionStatus.COMPLETED, final).copy(mediaUri = "file:///private/older.m4a"))
         assertNull(audio(replaced).transcript)
         assertEquals(listOf(work(note, Phase.COMPLETED, null, 0)), replaced.work)
         val trimmed = carry(note, row(note, TranscriptionStatus.IN_PROGRESS, final).copy(mediaDurationMs = 1_000))
@@ -96,7 +113,10 @@ class NativeArchive3TranscriptsTest {
         assertEquals(setOf("transcriptUnreadable"), carry(note, unreadable).unsupported)
         val repeated =
             document(TranscriptDocumentStatus.FINAL, 1).let { it.copy(segments = it.segments + it.segments) }
-        assertEquals(setOf("transcriptInvalid"), carry(note, row(note, TranscriptionStatus.COMPLETED, repeated)).unsupported)
+        assertEquals(
+            setOf("transcriptInvalid"),
+            carry(note, row(note, TranscriptionStatus.COMPLETED, repeated)).unsupported,
+        )
         val orphan = row(note, TranscriptionStatus.PENDING, null).copy(noteId = Uuid.random())
         assertEquals(setOf("transcriptionWithoutRecording"), carry(note, orphan).unsupported)
     }

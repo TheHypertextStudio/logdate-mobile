@@ -103,7 +103,13 @@ internal class DraftDownloader(
         }
 
     private suspend fun saveDraft(draft: EditorDraft) {
-        if (syncableDraftRepository != null) syncableDraftRepository.saveDraftFromSync(draft) else journalRepository.saveDraft(draft)
+        if (syncableDraftRepository !=
+            null
+        ) {
+            syncableDraftRepository.saveDraftFromSync(draft)
+        } else {
+            journalRepository.saveDraft(draft)
+        }
     }
 
     private suspend fun recordPendingConflict(
@@ -146,13 +152,24 @@ internal class DraftDownloader(
             EntityType.DRAFT,
             "draft",
             result.unreadable,
-            if (result.unreadable.isEmpty()) emptySet() else journalRepository.getAllDraftsForSync().map { it.id }.toSet(),
+            if (result.unreadable.isEmpty()) {
+                emptySet()
+            } else {
+                journalRepository
+                    .getAllDraftsForSync()
+                    .map { it.id }
+                    .toSet()
+            },
             downloadScope,
             result.unreadableVersions,
         )
 
         if (result.incompatible.isNotEmpty()) {
-            errors += SyncError(SyncErrorType.SERVER_ERROR, "One or more drafts use an unsupported or damaged encrypted format")
+            errors +=
+                SyncError(
+                    SyncErrorType.SERVER_ERROR,
+                    "One or more drafts use an unsupported or damaged encrypted format",
+                )
         }
 
         page.settleApplied(downloadScope)
@@ -227,7 +244,8 @@ internal class DraftDownloader(
         result: DraftSyncResult,
         downloadScope: DownloadScope?,
     ): DraftDownloadPage {
-        val stagedRows = downloadScope?.let { downloadInbox?.pending("DRAFT", it)?.associateBy { row -> row.entityId } }.orEmpty()
+        val stagedRows =
+            downloadScope?.let { downloadInbox?.pending("DRAFT", it)?.associateBy { row -> row.entityId } }.orEmpty()
         val capturedSource = downloadScope?.let { downloadInbox?.captureDiagnosticSource(it) }
         val applyAttempts =
             (result.changes.map { it.id.toString() } + result.deletions.map { it.toString() })
@@ -272,13 +290,21 @@ internal class DraftDownloader(
         try {
             checkScope(downloadScope)
             val existingDraft = journalRepository.getDraft(remoteDraft.id)
-            val pending = syncMetadataService.getPendingUploads(EntityType.DRAFT).firstOrNull { it.entityId == remoteDraft.id.toString() }
+            val pending =
+                syncMetadataService.getPendingUploads(EntityType.DRAFT).firstOrNull {
+                    it.entityId == remoteDraft.id.toString()
+                }
             if (pending != null) {
                 // A lost response is settled only by the complete authenticated plaintext, never by ID or time alone.
                 if (pending.operation != PendingOperation.DELETE &&
                     remoteDraft.richDraft != null &&
                     existingDraft == remoteDraft.richDraft &&
-                    syncMetadataService.settleIfCurrent(EntityType.DRAFT, pending, remoteDraft.lastUpdated, remoteDraft.serverVersion)
+                    syncMetadataService.settleIfCurrent(
+                        EntityType.DRAFT,
+                        pending,
+                        remoteDraft.lastUpdated,
+                        remoteDraft.serverVersion,
+                    )
                 ) {
                     page.appliedIds += remoteDraft.id.toString() to remoteDraft.serverVersion
                     return
@@ -367,7 +393,10 @@ internal class DraftDownloader(
         try {
             checkScope(downloadScope)
             val version = page.result.deletionVersions[draftId] ?: page.stagedRows[draftId.toString()]?.version ?: 0L
-            val pending = syncMetadataService.getPendingUploads(EntityType.DRAFT).firstOrNull { it.entityId == draftId.toString() }
+            val pending =
+                syncMetadataService.getPendingUploads(EntityType.DRAFT).firstOrNull {
+                    it.entityId == draftId.toString()
+                }
             if (pending != null && pending.operation != PendingOperation.DELETE) {
                 downloadEngine.preserveDeletionConflict(EntityType.DRAFT, draftId.toString())
                 tally.conflictsResolved++
@@ -408,7 +437,8 @@ internal class DraftDownloader(
         for (failure in failures) {
             if (isScopeChanged(downloadScope)) throw CancellationException("Download scope changed")
             if (downloadScope != null) {
-                downloadInbox?.failed("DRAFT", failure.entityId, failure.reason.name, failure.serverVersion, downloadScope)
+                downloadInbox
+                    ?.failed("DRAFT", failure.entityId, failure.reason.name, failure.serverVersion, downloadScope)
             }
             errors += SyncError(SyncErrorType.UNKNOWN_ERROR, "Remote draft remains queued for recovery")
         }
@@ -424,7 +454,13 @@ internal class DraftDownloader(
         downloadScope: DownloadScope?,
     ): Boolean =
         downloadScope != null &&
-            downloadInbox?.isAppliedVersion("DRAFT", remoteDraft.id.toString(), remoteDraft.serverVersion, downloadScope) == true
+            downloadInbox?.isAppliedVersion(
+                "DRAFT",
+                remoteDraft.id.toString(),
+                remoteDraft.serverVersion,
+                downloadScope,
+            ) ==
+            true
 
     private fun isScopeChanged(downloadScope: DownloadScope?): Boolean =
         downloadScope != null && downloadScope != downloadInbox?.currentScope()

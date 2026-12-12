@@ -93,7 +93,12 @@ class SpaceDeletionTest {
             val keys = testKeys()
 
             home.deleteAndPurge(SealedRecordCodec.sealedRkey(keys, JOURNAL_COLLECTION, waiting.toString()))
-            home.putFromAnotherDevice(JOURNAL_COLLECTION, kept.toString(), journalRecord("Kept and renamed", "2026-10-19T10:00:00Z"))
+            home
+                .putFromAnotherDevice(
+                    JOURNAL_COLLECTION,
+                    kept.toString(),
+                    journalRecord("Kept and renamed", "2026-10-19T10:00:00Z"),
+                )
             journals.failCreateOf = null
             device.now = later
             val result = device.manager.downloadRemoteChanges()

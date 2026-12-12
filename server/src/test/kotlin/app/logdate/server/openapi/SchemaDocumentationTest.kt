@@ -45,7 +45,11 @@ class SchemaDocumentationTest {
                         gaps += "$name.$property"
                     }
                 }
-                if (schema.containsKey("enum") && !schema.containsKey("x-enumDescriptions")) gaps += "$name (enum values)"
+                if (schema.containsKey("enum") &&
+                    !schema.containsKey("x-enumDescriptions")
+                ) {
+                    gaps += "$name (enum values)"
+                }
             }
             assertTrue(gaps.isEmpty(), "undocumented schemas or fields:\n" + gaps.joinToString("\n"))
         }

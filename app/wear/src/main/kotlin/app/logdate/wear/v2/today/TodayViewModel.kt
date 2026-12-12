@@ -74,7 +74,9 @@ class TodayViewModel(
             ),
         ) { day, campfire, phone, link, (needsLink, almostFull) ->
             readyState(day, campfire, phoneCardOf(phone, link, needsLink, almostFull))
-        }.combine((activity?.state ?: flowOf()).onStart { emit(ActivityUiState()) }.orElse(ActivityUiState(), "activity")) { state, doing ->
+        }.combine(
+            (activity?.state ?: flowOf()).onStart { emit(ActivityUiState()) }.orElse(ActivityUiState(), "activity"),
+        ) { state, doing ->
             if (state is TodayUiState.Ready) state.copy(activity = doing) else state
         }.journalRead("load today")
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), TodayUiState.Loading)
@@ -159,7 +161,8 @@ internal fun phoneCardOf(
 ): PhoneCard {
     val state = link.peerLinkState()
     if (phone is PhoneLink.Connected) {
-        val broken = needsLink || state == PeerLinkState.NEEDS_RELINK || (link != null && link.phoneNode != phone.nodeId)
+        val broken =
+            needsLink || state == PeerLinkState.NEEDS_RELINK || (link != null && link.phoneNode != phone.nodeId)
         if (broken) return PhoneCard.SetUp(phone.nodeId)
     }
     // A phone that can't run LogDate can't give more space, so it isn't offered.

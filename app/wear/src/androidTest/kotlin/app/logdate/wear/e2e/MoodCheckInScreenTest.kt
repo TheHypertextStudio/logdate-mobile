@@ -243,7 +243,8 @@ class MoodCheckInScreenTest {
         composeRule.onNodeWithText("Saved").assertIsDisplayed()
     }
 
-    private fun label(feeling: Feeling): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(feeling.labelRes)
+    private fun label(feeling: Feeling): String =
+        InstrumentationRegistry.getInstrumentation().targetContext.getString(feeling.labelRes)
 
     private fun optionText(feeling: Feeling): String = "${feeling.emoji} ${label(feeling)}"
 

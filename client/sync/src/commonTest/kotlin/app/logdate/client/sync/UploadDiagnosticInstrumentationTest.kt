@@ -75,9 +75,20 @@ class UploadDiagnosticInstrumentationTest {
             val first = coordinator()
             assertEquals(null, first.beginUpload(EntityType.NOTE, pending))
             currentSource = secondSource
-            first.handleRetryFailure(EntityType.NOTE, pending, CloudApiException("UNAVAILABLE", "private server address", 503))
-            val started = events.single { it.first.phase == DiagnosticPhase.UPLOAD && it.first.outcome == DiagnosticOutcome.STARTED }
-            val retry = events.single { it.first.phase == DiagnosticPhase.UPLOAD && it.first.outcome == DiagnosticOutcome.RETRY_SCHEDULED }
+            first
+                .handleRetryFailure(
+                    EntityType.NOTE,
+                    pending,
+                    CloudApiException("UNAVAILABLE", "private server address", 503),
+                )
+            val started =
+                events.single {
+                    it.first.phase == DiagnosticPhase.UPLOAD && it.first.outcome == DiagnosticOutcome.STARTED
+                }
+            val retry =
+                events.single {
+                    it.first.phase == DiagnosticPhase.UPLOAD && it.first.outcome == DiagnosticOutcome.RETRY_SCHEDULED
+                }
             assertTrue(started.second === firstSource)
             assertTrue(retry.second === firstSource, "a consent change during upload reattributed its failure")
             assertEquals(pending.operationId, started.first.operationId)
@@ -90,7 +101,10 @@ class UploadDiagnosticInstrumentationTest {
             val next = coordinator()
             assertEquals(null, next.beginUpload(EntityType.NOTE, pending.copy(retryCount = 1)))
             next.markUploadSettled(EntityType.NOTE, pending.copy(retryCount = 1), Instant.fromEpochMilliseconds(10), 2)
-            val success = events.single { it.first.phase == DiagnosticPhase.UPLOAD && it.first.outcome == DiagnosticOutcome.SUCCEEDED }
+            val success =
+                events.single {
+                    it.first.phase == DiagnosticPhase.UPLOAD && it.first.outcome == DiagnosticOutcome.SUCCEEDED
+                }
             assertTrue(success.second === secondSource)
             assertEquals(pending.operationId, success.first.operationId)
             assertNotNull(success.first.attemptId)
@@ -148,7 +162,8 @@ class UploadDiagnosticInstrumentationTest {
                 )
 
             coordinator.beginUpload(EntityType.NOTE, pending)
-            coordinator.handleRetryFailure(EntityType.NOTE, pending, MediaTooLargeException("too large"), permanent = true)
+            coordinator
+                .handleRetryFailure(EntityType.NOTE, pending, MediaTooLargeException("too large"), permanent = true)
 
             val failure = events.single { it.outcome == DiagnosticOutcome.PAUSED }
             assertEquals(DiagnosticReason.MEDIA_TOO_LARGE, failure.reason)

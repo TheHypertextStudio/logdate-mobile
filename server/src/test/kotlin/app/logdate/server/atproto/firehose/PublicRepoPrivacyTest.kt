@@ -176,7 +176,11 @@ class PublicRepoPrivacyTest {
             val seen = whatAStrangerCanSee(alice)
 
             assertNoMarker(seen)
-            assertEquals(0, h.eventStore.read(0, 100).size, "no event is stored for a repository that holds private records")
+            assertEquals(
+                0,
+                h.eventStore.read(0, 100).size,
+                "no event is stored for a repository that holds private records",
+            )
         }
 
     @Test
@@ -209,7 +213,11 @@ class PublicRepoPrivacyTest {
             val seen = whatAStrangerCanSee(alice)
 
             assertNoMarker(seen)
-            assertEquals(announcedBefore, h.eventStore.read(0, 100).size, "nothing is announced once the tree holds a private record")
+            assertEquals(
+                announcedBefore,
+                h.eventStore.read(0, 100).size,
+                "nothing is announced once the tree holds a private record",
+            )
         }
 
     @Test
@@ -226,7 +234,10 @@ class PublicRepoPrivacyTest {
 
             assertNoMarker(seen)
             assertTrue(h.eventStore.read(0, 100).isEmpty())
-            assertTrue(seen.none { "Alice" in it.decodeToString() }, "even the public-looking profile of a legacy account stays closed")
+            assertTrue(
+                seen.none { "Alice" in it.decodeToString() },
+                "even the public-looking profile of a legacy account stays closed",
+            )
         }
 
     @Test
@@ -239,8 +250,32 @@ class PublicRepoPrivacyTest {
             val owner = alice.id.toJavaUuid()
             val personal = "at://${alice.did}/space/app.logdate.space.personal/self"
             val circle = "at://${alice.did}/space/app.logdate.space.circle/MARKERCIRCLEKEY"
-            spaces.put(SpaceRecordWrite(owner, personal, alice.did!!, "MARKERPERSONALREC", sealedEnvelope(), emptyList(), null, false))
-            spaces.put(SpaceRecordWrite(owner, circle, alice.did, "MARKERCIRCLEREC", sealedEnvelope(), emptyList(), null, false))
+            spaces
+                .put(
+                    SpaceRecordWrite(
+                        owner,
+                        personal,
+                        alice.did!!,
+                        "MARKERPERSONALREC",
+                        sealedEnvelope(),
+                        emptyList(),
+                        null,
+                        false,
+                    ),
+                )
+            spaces
+                .put(
+                    SpaceRecordWrite(
+                        owner,
+                        circle,
+                        alice.did,
+                        "MARKERCIRCLEREC",
+                        sealedEnvelope(),
+                        emptyList(),
+                        null,
+                        false,
+                    ),
+                )
             val blobPath =
                 h.blobStorage.putBlob(
                     LogDateBlobWriteRequest(
@@ -271,7 +306,10 @@ class PublicRepoPrivacyTest {
 
             assertNoMarker(seen)
             assertNoMarker(h.crawlRequests.map { it.encodeToByteArray() })
-            assertTrue(seen.any { "A story I chose to publish" in it.decodeToString() }, "the public story is announced")
+            assertTrue(
+                seen.any { "A story I chose to publish" in it.decodeToString() },
+                "the public story is announced",
+            )
             assertEquals(1, spaces.changes(personal, alice.did, 0, 10).changes.size, "the space still holds its record")
         }
 
@@ -288,7 +326,10 @@ class PublicRepoPrivacyTest {
 
             assertTrue(h.crawlRequests.isNotEmpty())
             h.crawlRequests.forEach { request ->
-                assertEquals("https://relay.example.com/xrpc/com.atproto.sync.requestCrawl {\"hostname\":\"logdate.app\"}", request)
+                assertEquals(
+                    "https://relay.example.com/xrpc/com.atproto.sync.requestCrawl {\"hostname\":\"logdate.app\"}",
+                    request,
+                )
             }
         }
 

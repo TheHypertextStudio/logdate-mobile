@@ -72,7 +72,11 @@ class JournalNotePaginationBoundsTest {
             val page = queries.observeNotesPage(pageSize = 20, offset = 600).first()
 
             assertEquals(20, page.size)
-            assertEquals(0, observeAllCalls, "Paged query should scope caption lookup to pageSize instead of scanning all captions")
+            assertEquals(
+                0,
+                observeAllCalls,
+                "Paged query should scope caption lookup to pageSize instead of scanning all captions",
+            )
             assertEquals(listOf(20), observedBatchSizes)
         }
 

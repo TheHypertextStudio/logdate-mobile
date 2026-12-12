@@ -68,7 +68,10 @@ class LocationReadingRecorderTest {
             recorder.record(listOf(fix(2)))
             runCurrent()
 
-            assertEquals(listOf(listOf(2L)), tracker.batches.map { batch -> batch.map { it.timestamp.toEpochMilliseconds() } })
+            assertEquals(
+                listOf(listOf(2L)),
+                tracker.batches.map { batch -> batch.map { it.timestamp.toEpochMilliseconds() } },
+            )
         }
 
     private fun fix(millis: Long) =

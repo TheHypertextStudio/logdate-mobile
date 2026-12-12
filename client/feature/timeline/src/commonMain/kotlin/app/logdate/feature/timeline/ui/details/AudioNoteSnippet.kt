@@ -40,7 +40,11 @@ fun AudioNoteSnippet(
             CapturedOnWatchGlyph()
         }
         Presence(value = captureActivityText(uiState.capturedDuring)) { activity ->
-            Text(text = activity, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = activity,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         MomentAudioCard(
             audio =

@@ -88,7 +88,10 @@ class SpaceMediaLargeFileTest {
                     .createHashFunction()
             SystemFileSystem.source(file.path).use { outputDigest.update(it) }
             assertContentEquals(plainDigest.hashToByteArray(), outputDigest.hashToByteArray())
-            assertTrue(measured.largestGap <= 256 * 1024, "Decryption read ${measured.largestGap} bytes ahead of its output")
+            assertTrue(
+                measured.largestGap <= 256 * 1024,
+                "Decryption read ${measured.largestGap} bytes ahead of its output",
+            )
         }
 
     /** [size] bytes of a repeating pattern, produced as they are read. */

@@ -67,7 +67,9 @@ class SyncJournalMergeTest {
                 client.put("/api/v1/journals/$source") {
                     header(HttpHeaders.Authorization, authorization)
                     contentType(ContentType.Application.Json)
-                    setBody("""{"id":"$source","title":"Old","description":"Old","createdAt":1,"lastUpdated":1,"deviceId":"test"}""")
+                    setBody(
+                        """{"id":"$source","title":"Old","description":"Old","createdAt":1,"lastUpdated":1,"deviceId":"test"}""",
+                    )
                 }
             assertEquals(HttpStatusCode.Conflict, resurrection.status)
             assertTrue(resurrection.bodyAsText().contains("JOURNAL_MERGED"))

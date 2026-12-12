@@ -44,7 +44,9 @@ class DesktopSecureStorageFileTest {
         Files.write(plain, "existing journal".encodeToByteArray())
         DesktopSecureStorage(Files.createTempDirectory("other-key")).encryptFile(plain, sealed)
 
-        assertFailsWith<Exception> { DesktopSecureStorage(directory).decryptFile(sealed, directory.resolve("restored.db")) }
+        assertFailsWith<Exception> {
+            DesktopSecureStorage(directory).decryptFile(sealed, directory.resolve("restored.db"))
+        }
     }
 
     @Test

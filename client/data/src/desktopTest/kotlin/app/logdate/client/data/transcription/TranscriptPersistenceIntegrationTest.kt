@@ -71,7 +71,10 @@ class TranscriptPersistenceIntegrationTest {
                 notes.updateMediaRef(note.uid, "/local/audio.m4a")
                 runCurrent()
                 assertEquals(document, (notes.getNoteById(note.uid) as JournalNote.Audio).transcript)
-                assertEquals("/local/audio.m4a", database.transcriptionDao().getTranscriptionByNoteId(note.uid)?.mediaUri)
+                assertEquals(
+                    "/local/audio.m4a",
+                    database.transcriptionDao().getTranscriptionByNoteId(note.uid)?.mediaUri,
+                )
                 assertEquals(0, manager.enqueueCount)
             } finally {
                 backgroundScope.coroutineContext[Job]?.cancelAndJoin()
@@ -102,7 +105,15 @@ class TranscriptPersistenceIntegrationTest {
                                 text = "Coastal adventures",
                                 startMs = 1200,
                                 endMs = 2800,
-                                words = listOf(TranscriptWord(text = "Coastal", normalizedText = "coastal", startMs = 1200, endMs = 1800)),
+                                words =
+                                    listOf(
+                                        TranscriptWord(
+                                            text = "Coastal",
+                                            normalizedText = "coastal",
+                                            startMs = 1200,
+                                            endMs = 1800,
+                                        ),
+                                    ),
                                 speakerId = "speaker-1",
                                 confidence = 0.9f,
                                 source = TranscriptSource.LOCAL_REFINEMENT,

@@ -109,7 +109,8 @@ class EntryCreationDockSurfaceTest {
             var editor by mutableStateOf(EditorState(blocks = listOf(block), expandedBlockId = block.id))
             setContent {
                 MaterialTheme(colorScheme = colors) {
-                    EntryPageChrome(editor, EntryPageOverviewState(false), EntryStartMode.TEXT, {}, {}, {}, header = {}) {}
+                    EntryPageChrome(editor, EntryPageOverviewState(false), EntryStartMode.TEXT, {}, {}, {}, header = {}) {
+                    }
                 }
             }
             val surface = onNodeWithTag("entry_creation_actions")
@@ -120,7 +121,11 @@ class EntryCreationDockSurfaceTest {
             mainClock.advanceTimeByFrame()
             mainClock.advanceTimeBy(96)
             val middle = surface.getUnclippedBoundsInRoot()
-            assertEquals(initial.bottom - initial.top, middle.bottom - middle.top, "A role swap must not collapse the shared surface")
+            assertEquals(
+                initial.bottom - initial.top,
+                middle.bottom - middle.top,
+                "A role swap must not collapse the shared surface",
+            )
             val color =
                 onRoot().captureToImage().toPixelMap()[
                     (middle.left.value + 4).toInt(), (
@@ -128,7 +133,10 @@ class EntryCreationDockSurfaceTest {
                             2
                     ).toInt(),
                 ]
-            assertTrue(color.red > .05f && color.green > .05f, "Container color must interpolate between mode and Add roles: $color")
+            assertTrue(
+                color.red > .05f && color.green > .05f,
+                "Container color must interpolate between mode and Add roles: $color",
+            )
             runOnIdle { editor = editor.copy(expandedBlockId = block.id) }
             mainClock.advanceTimeBy(48)
             assertEquals(identity, surface.fetchSemanticsNode().id)
@@ -137,7 +145,12 @@ class EntryCreationDockSurfaceTest {
             val end = surface.getUnclippedBoundsInRoot()
             assertEquals(
                 modes,
-                onRoot().captureToImage().toPixelMap()[(end.left.value + 4).toInt(), ((end.top.value + end.bottom.value) / 2).toInt()],
+                onRoot().captureToImage().toPixelMap()[
+                    (end.left.value + 4).toInt(), (
+                        (end.top.value + end.bottom.value) /
+                            2
+                    ).toInt(),
+                ],
             )
             mainClock.autoAdvance = true
         }
@@ -149,11 +162,29 @@ class EntryCreationDockSurfaceTest {
             var focusRequests = 0
             val page = EntryPageOverviewState(false)
             setContent {
-                val ui = rememberBlocksUiState(EditorState(blocks = listOf(block)), {}, { focusRequests++ }, { _, _ -> block }, {}, {})
+                val ui =
+                    rememberBlocksUiState(
+                        EditorState(blocks = listOf(block)),
+                        {},
+                        { focusRequests++ },
+                        { _, _ -> block },
+                        {},
+                        {},
+                    )
                 val host = rememberRetainedEditorBlocks(ui) { _, _ -> }
-                CompositionLocalProvider(LocalEditorBlockContinuity provides EditorBlockContinuity(host, null, emptyMap())) {
+                CompositionLocalProvider(
+                    LocalEditorBlockContinuity provides EditorBlockContinuity(host, null, emptyMap()),
+                ) {
                     MaterialTheme(colorScheme = colors) {
-                        EntryPageChrome(EditorState(blocks = listOf(block)), page, EntryStartMode.TEXT, {}, {}, {}, header = {}) {
+                        EntryPageChrome(
+                            EditorState(blocks = listOf(block)),
+                            page,
+                            EntryStartMode.TEXT,
+                            {},
+                            {},
+                            {},
+                            header = {},
+                        ) {
                             EntryPageOverview(ui, emptyList(), page)
                         }
                     }
@@ -163,7 +194,11 @@ class EntryCreationDockSurfaceTest {
             val identity = input.fetchSemanticsNode().id
             val dock = onNodeWithTag("entry_creation_actions").getUnclippedBoundsInRoot()
             val pixels = onRoot().captureToImage().toPixelMap()
-            assertEquals(canvas, pixels[180, (dock.top.value - 8).toInt()], "A readable canvas gap must separate memory and dock")
+            assertEquals(
+                canvas,
+                pixels[180, (dock.top.value - 8).toInt()],
+                "A readable canvas gap must separate memory and dock",
+            )
             assertEquals(
                 canvas,
                 pixels[180, (dock.bottom.value + 8).toInt()],
@@ -257,9 +292,19 @@ class EntryCreationDockSurfaceTest {
             setContent {
                 val ui = rememberBlocksUiState(EditorState(blocks = listOf(block)), {}, {}, { _, _ -> block }, {}, {})
                 val host = rememberRetainedEditorBlocks(ui) { _, _ -> }
-                CompositionLocalProvider(LocalEditorBlockContinuity provides EditorBlockContinuity(host, null, emptyMap())) {
+                CompositionLocalProvider(
+                    LocalEditorBlockContinuity provides EditorBlockContinuity(host, null, emptyMap()),
+                ) {
                     MaterialTheme(colorScheme = colors) {
-                        EntryPageChrome(EditorState(blocks = listOf(block)), page, EntryStartMode.TEXT, {}, {}, {}, header = {}) {
+                        EntryPageChrome(
+                            EditorState(blocks = listOf(block)),
+                            page,
+                            EntryStartMode.TEXT,
+                            {},
+                            {},
+                            {},
+                            header = {},
+                        ) {
                             EntryPageOverview(ui, notes, page)
                         }
                     }
@@ -304,11 +349,16 @@ class EntryCreationDockSurfaceTest {
                         blockPresentations =
                             mapOf(
                                 first.id to
-                                    EditorBlockPresentation(inline = { Box(Modifier.fillMaxWidth().height(firstHeight)) }, focused = {}),
+                                    EditorBlockPresentation(
+                                        inline = { Box(Modifier.fillMaxWidth().height(firstHeight)) },
+                                        focused = {},
+                                    ),
                             ),
                     )
                 val host = rememberRetainedEditorBlocks(ui) { _, _ -> }
-                CompositionLocalProvider(LocalEditorBlockContinuity provides EditorBlockContinuity(host, null, emptyMap())) {
+                CompositionLocalProvider(
+                    LocalEditorBlockContinuity provides EditorBlockContinuity(host, null, emptyMap()),
+                ) {
                     MaterialTheme(colorScheme = colors) {
                         EntryPageChrome(
                             editor,
@@ -338,6 +388,10 @@ class EntryCreationDockSurfaceTest {
             runOnIdle { runBlocking { page.scroll.scrollTo(250) } }
             waitForIdle()
             field.assertIsDisplayed()
-            assertEquals(original, field.fetchSemanticsNode().id, "Hiding a fully occluded memory must not remount its input")
+            assertEquals(
+                original,
+                field.fetchSemanticsNode().id,
+                "Hiding a fully occluded memory must not remount its input",
+            )
         }
 }

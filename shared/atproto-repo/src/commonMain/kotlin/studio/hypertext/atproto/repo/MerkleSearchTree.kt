@@ -112,7 +112,14 @@ public class MerkleSearchTree private constructor(
      * "com.example.app" sorts before "com.example.app.two".
      */
     public fun entries(collection: Nsid? = null): List<MerkleSearchTreeEntry> {
-        val range = if (collection == null) leaves else leaves.subList(collectionStart(collection), collectionEnd(collection))
+        val range =
+            if (collection ==
+                null
+            ) {
+                leaves
+            } else {
+                leaves.subList(collectionStart(collection), collectionEnd(collection))
+            }
         return range.map(MstLeaf::toEntry)
     }
 
@@ -179,7 +186,14 @@ public class MerkleSearchTree private constructor(
         val encoder = MstEncoder(memo = memo, changedKeys = changedKeys)
         val root = encoder.encode(leaves)
         val carried = memo.filterKeys { id -> !encoder.changedWithin(id.firstKey, id.lastKey) }
-        val remembered = if (carried.size > leaves.size * MAX_MEMO_PER_LEAF) encoder.encoded else carried + encoder.encoded
+        val remembered =
+            if (carried.size >
+                leaves.size * MAX_MEMO_PER_LEAF
+            ) {
+                encoder.encoded
+            } else {
+                carried + encoder.encoded
+            }
         val next = MerkleSearchTree(leaves, remembered, emptyList()).also { it.cachedRoot = root }
         return MstChanges(root = root, blocks = encoder.blocks.values.toList(), tree = next)
     }
@@ -290,7 +304,8 @@ private data class MstLeaf(
     val value: Cid,
     val layer: Int,
 ) {
-    fun toEntry(): MerkleSearchTreeEntry = MerkleSearchTreeEntry(collection = collection, recordKey = recordKey, cid = value)
+    fun toEntry(): MerkleSearchTreeEntry =
+        MerkleSearchTreeEntry(collection = collection, recordKey = recordKey, cid = value)
 }
 
 private data class MstNode(

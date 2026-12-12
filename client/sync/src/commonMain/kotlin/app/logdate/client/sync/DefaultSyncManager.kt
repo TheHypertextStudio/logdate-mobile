@@ -296,7 +296,10 @@ class DefaultSyncManager(
         if (!isEnabled) {
             SyncResult(success = false, errors = listOf(SyncError(SyncErrorType.UNKNOWN_ERROR, "Sync is disabled")))
         } else if (!tokenRefresher.isAuthenticated()) {
-            SyncResult(success = false, errors = listOf(SyncError(SyncErrorType.AUTHENTICATION_ERROR, "Not authenticated")))
+            SyncResult(
+                success = false,
+                errors = listOf(SyncError(SyncErrorType.AUTHENTICATION_ERROR, "Not authenticated")),
+            )
         } else {
             null
         }
@@ -345,7 +348,11 @@ class DefaultSyncManager(
                     success = false,
                     errors =
                         listOf(
-                            SyncError(SyncErrorType.UNKNOWN_ERROR, "Draft sync failed: ${e.message ?: e::class.simpleName}", cause = e),
+                            SyncError(
+                                SyncErrorType.UNKNOWN_ERROR,
+                                "Draft sync failed: ${e.message ?: e::class.simpleName}",
+                                cause = e,
+                            ),
                         ),
                 )
             },
@@ -379,7 +386,8 @@ class DefaultSyncManager(
         return statusPublisher.syncStatusFlow.value
     }
 
-    override fun observeDeadLetters(): Flow<List<SyncDeadLetterRecord>> = deadLetterStore.observeQueued(syncMetadataService)
+    override fun observeDeadLetters(): Flow<List<SyncDeadLetterRecord>> =
+        deadLetterStore.observeQueued(syncMetadataService)
 
     /** Reconsider transient work after connectivity returns or an immediate backup is requested. */
     suspend fun releaseUploadBackoff() {
@@ -431,10 +439,13 @@ class DefaultSyncManager(
             errors = listOf(SyncError(SyncErrorType.AUTHENTICATION_ERROR, "No access token")),
         )
 
-    internal val tokenRefresher = SyncTokenRefresher(sessionStorage, cloudAccountRepository, deviceSessionRevocationListener)
+    internal val tokenRefresher =
+        SyncTokenRefresher(sessionStorage, cloudAccountRepository, deviceSessionRevocationListener)
 
     private val accountRefresher =
-        serverAccounts?.let { store -> cloudApiClient?.let { api -> ServerAccountRefresher(api, tokenRefresher, sessionStorage, store) } }
+        serverAccounts?.let { store ->
+            cloudApiClient?.let { api -> ServerAccountRefresher(api, tokenRefresher, sessionStorage, store) }
+        }
 
     /**
      * Reads the signed-in account from `/auth/me` and saves its DID and storage mode, or null when this
@@ -494,13 +505,21 @@ class DefaultSyncManager(
 
     internal val space =
         spaceSync?.let {
-            SpaceSync(it, tokenRefresher, syncMetadataService, retryCoordinator, downloadInbox, statusPublisher::recordProgress)
+            SpaceSync(
+                it,
+                tokenRefresher,
+                syncMetadataService,
+                retryCoordinator,
+                downloadInbox,
+                statusPublisher::recordProgress,
+            )
         }
 
     /** Location history syncing through the personal space, when this device syncs location history at all. */
     internal val locationHistorySpace =
         space?.let { sync ->
-            historyEngine?.forSpace(sync, syncMetadataService, transactionManager, downloadInbox, profile.uploadsUpdates)
+            historyEngine
+                ?.forSpace(sync, syncMetadataService, transactionManager, downloadInbox, profile.uploadsUpdates)
         }
 
     internal val downloader =

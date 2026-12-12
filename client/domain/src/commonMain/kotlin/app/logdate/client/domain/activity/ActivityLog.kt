@@ -57,6 +57,9 @@ data class ActivityLog(
         endedAt: Instant,
     ): ActivityLog {
         val counted = endedAt - open.startedAt >= open.kind.minimum
-        return ActivityLog(open = null, lastEnded = if (counted) Activity(open.kind, open.startedAt, endedAt) else lastEnded)
+        return ActivityLog(
+            open = null,
+            lastEnded = if (counted) Activity(open.kind, open.startedAt, endedAt) else lastEnded,
+        )
     }
 }

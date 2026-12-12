@@ -21,7 +21,8 @@ import kotlin.uuid.Uuid
 
 class ArchiveAuxiliaryReceiptTest {
     private val directory = Files.createTempDirectory("archive-auxiliary-")
-    private val database = getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(directory.resolve("aux.db").toString()))
+    private val database =
+        getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(directory.resolve("aux.db").toString()))
     private val scope = JournalMergeScope("owner", "https://example.test")
     private val transaction = RoomSyncTransactionManager(database)
     private val receipts = RoomArchiveRecoveryReceipts(database.downloadInboxDao())

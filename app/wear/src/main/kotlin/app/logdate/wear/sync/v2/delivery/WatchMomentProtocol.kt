@@ -26,7 +26,9 @@ class WatchMomentProtocol(
             if (!enabled() || !peers.isCurrent(peer)) return false
             if (storage.getString(KEY) != identity) storage.putString(KEY, identity)
             val latest = states.documents(PeerRole.PHONE).first()[peer.phoneNode]?.phone
-            if (latest != null && (WearFeatures.MOMENTS !in latest.features || WearFeatures.OPERATION_RECEIPTS !in latest.features)) {
+            if (latest != null &&
+                (WearFeatures.MOMENTS !in latest.features || WearFeatures.OPERATION_RECEIPTS !in latest.features)
+            ) {
                 if (storage.getString(KEY) == identity) storage.remove(KEY)
                 return false
             }

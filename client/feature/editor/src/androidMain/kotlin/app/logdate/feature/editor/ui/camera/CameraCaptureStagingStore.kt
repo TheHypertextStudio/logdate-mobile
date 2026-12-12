@@ -46,7 +46,8 @@ internal class CameraCaptureStagingStore(
 
     private companion object {
         const val TEMP_SUFFIX = "tmp"
-        val CAPTURE_PATTERN = Regex("^(.+\\.(?:jpg|jpeg|heic|heif|png|webp|mp4|mov|mkv))\\.[0-9a-fA-F-]{36}\\.$TEMP_SUFFIX$")
+        val CAPTURE_PATTERN =
+            Regex("^(.+\\.(?:jpg|jpeg|heic|heif|png|webp|mp4|mov|mkv))\\.[0-9a-fA-F-]{36}\\.$TEMP_SUFFIX$")
     }
 }
 

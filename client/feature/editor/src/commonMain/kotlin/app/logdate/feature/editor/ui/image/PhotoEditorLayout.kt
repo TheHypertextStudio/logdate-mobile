@@ -47,9 +47,19 @@ internal fun PhotoEditorLayout(
             )
         val pane =
             when (split) {
-                is FoldableSplitLayout.Vertical -> split.leftPane
-                is FoldableSplitLayout.Horizontal -> split.topPane.takeIf { fold.hinge?.occlusionType == FoldableOcclusionType.Full }
-                FoldableSplitLayout.None -> null
+                is FoldableSplitLayout.Vertical -> {
+                    split.leftPane
+                }
+
+                is FoldableSplitLayout.Horizontal -> {
+                    split.topPane.takeIf {
+                        fold.hinge?.occlusionType == FoldableOcclusionType.Full
+                    }
+                }
+
+                FoldableSplitLayout.None -> {
+                    null
+                }
             }
         Box(
             Modifier.size(pane?.width ?: maxWidth, pane?.height ?: maxHeight).padding(16.dp),

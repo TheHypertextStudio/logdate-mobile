@@ -30,7 +30,8 @@ class HandwritingPrototypeTest {
     fun `paper focus expands through intermediate bounds and returns to its original block`() = checkPaperMotion(360)
 
     @Test
-    fun `paper focus keeps ink aligned with retained tablet entry context`() = checkPaperMotion(1280, withContext = true)
+    fun `paper focus keeps ink aligned with retained tablet entry context`() =
+        checkPaperMotion(1280, withContext = true)
 
     private fun checkPaperMotion(
         width: Int,
@@ -83,7 +84,10 @@ class HandwritingPrototypeTest {
         assertEquals(1, inkBands(), "Opening must not show a second ghost stroke")
         mainClock.advanceTimeBy(144)
         val opening = onNodeWithTag("handwriting_focus_surface").getBoundsInRoot()
-        assertTrue(opening.top.value > 1f && opening.top < source.top, "Paper should travel from its block: $opening / $source")
+        assertTrue(
+            opening.top.value > 1f && opening.top < source.top,
+            "Paper should travel from its block: $opening / $source",
+        )
         assertTrue((opening.bottom - opening.top).value in 260f..780f, "Paper should grow continuously: $opening")
         mainClock.advanceTimeBy(800)
         val focused = onNodeWithTag("handwriting_focus_surface").getBoundsInRoot()
@@ -130,7 +134,9 @@ class HandwritingPrototypeTest {
                         ),
                 )
             setContent {
-                LogDateTheme(dynamicColor = false) { HandwritingEntryPrototype(initialPage = page, initiallyFocused = true) }
+                LogDateTheme(dynamicColor = false) {
+                    HandwritingEntryPrototype(initialPage = page, initiallyFocused = true)
+                }
             }
             onNodeWithTag("handwriting_drawing_area").performTouchInput {
                 swipe(Offset(180f, 300f), Offset(180f, 650f))
@@ -165,7 +171,8 @@ class HandwritingPrototypeTest {
             listOf("Pen", "Highlight", "Erase").forEach { selectedTool ->
                 onNodeWithContentDescription(selectedTool).performClick()
                 waitForIdle()
-                listOf("Pen", "Highlight", "Erase", "Undo", "Redo", "Ink and stroke width", "Drawing options").forEach { action ->
+                listOf("Pen", "Highlight", "Erase", "Undo", "Redo", "Ink and stroke width", "Drawing options").forEach {
+                    action ->
                     val bounds = onNodeWithContentDescription(action).getBoundsInRoot()
                     val touch = onNodeWithContentDescription(action).fetchSemanticsNode().touchBoundsInRoot
                     assertTrue(touch.width >= 48f, "$action touch width: $touch")
@@ -334,7 +341,10 @@ class HandwritingPrototypeTest {
             waitForIdle()
             val bounds = onNodeWithTag("handwriting_canvas").getBoundsInRoot()
             assertTrue((bounds.right - bounds.left).value >= 350f, "Canvas should meet the mobile editor edges")
-            assertTrue((bounds.bottom - bounds.top).value >= 760f, "Drawing chrome should overlay the full-height canvas")
+            assertTrue(
+                (bounds.bottom - bounds.top).value >= 760f,
+                "Drawing chrome should overlay the full-height canvas",
+            )
             onNodeWithText("Everyday").assertDoesNotExist()
         }
 
@@ -395,9 +405,15 @@ class HandwritingPrototypeTest {
                             ),
                         ),
                 )
-            setContent { LogDateTheme(dynamicColor = false) { HandwritingEntryPrototype(initialPage = page, initiallyFocused = true) } }
+            setContent {
+                LogDateTheme(dynamicColor = false) {
+                    HandwritingEntryPrototype(initialPage = page, initiallyFocused = true)
+                }
+            }
             repeat(2) {
-                onNodeWithTag("handwriting_drawing_area").performTouchInput { swipe(Offset(500f, 620f), Offset(500f, 120f)) }
+                onNodeWithTag("handwriting_drawing_area").performTouchInput {
+                    swipe(Offset(500f, 620f), Offset(500f, 120f))
+                }
             }
             waitForIdle()
             val area = onNodeWithTag("handwriting_drawing_area")

@@ -54,7 +54,11 @@ class UnclaimedDraftUploadTest {
             assertEquals(1, result.uploadedItems)
             assertEquals(listOf(draft.id.toString()), api.uploadDraftCalls.map { it.second.id })
             val remaining = metadata.getPendingUploads(EntityType.DRAFT)
-            assertEquals(listOf(unknown.toString()), remaining.map { it.entityId }, "Unclaimed local data must retain its queued mutation")
+            assertEquals(
+                listOf(unknown.toString()),
+                remaining.map { it.entityId },
+                "Unclaimed local data must retain its queued mutation",
+            )
             val retained = remaining.single()
             assertEquals(unknown.toString(), retained.entityId)
             assertEquals(PendingOperation.UPDATE, retained.operation)

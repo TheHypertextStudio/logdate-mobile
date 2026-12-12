@@ -22,7 +22,9 @@ internal fun AudioRecordingService.monitorRecording(captureFile: File) {
         try {
             while (mutableRecordingState.value.isRecording && sessionGeneration == generation) {
                 if (!isPaused) {
-                    if (options.holdWakeLock && android.os.SystemClock.elapsedRealtime() - wakeLockAcquiredAt >= 15 * 60_000L) {
+                    if (options.holdWakeLock &&
+                        android.os.SystemClock.elapsedRealtime() - wakeLockAcquiredAt >= 15 * 60_000L
+                    ) {
                         acquireWakeLock()
                     }
                     val level = readAudioLevel()
@@ -40,7 +42,11 @@ internal fun AudioRecordingService.monitorRecording(captureFile: File) {
                         }
                     ) {
                         synchronized(recorderLock) {
-                            if (sessionGeneration != generation || !mutableRecordingState.value.isRecording || isPaused) return@launch
+                            if (sessionGeneration != generation || !mutableRecordingState.value.isRecording ||
+                                isPaused
+                            ) {
+                                return@launch
+                            }
                             mutableRecordingState.update { it.copy(quietSaveTriggered = true) }
                             stopRecordingLocked()
                         }
@@ -70,7 +76,9 @@ private fun AudioRecordingService.readAudioLevel(): Float? =
     try {
         synchronized(recorderLock) {
             val recorder = mediaRecorder
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && recorder?.activeRecordingConfiguration?.isClientSilenced == true) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                recorder?.activeRecordingConfiguration?.isClientSilenced == true
+            ) {
                 null
             } else {
                 recorder?.maxAmplitude?.let { (it / MAX_AMPLITUDE).coerceIn(0f, 1f) }
@@ -121,7 +129,9 @@ internal fun AudioRecordingService.createRecorder(
         }
     return recorder.apply {
         setAudioSource(MediaRecorder.AudioSource.MIC)
-        setOutputFormat(if (options.crashSafe) MediaRecorder.OutputFormat.AAC_ADTS else MediaRecorder.OutputFormat.MPEG_4)
+        setOutputFormat(
+            if (options.crashSafe) MediaRecorder.OutputFormat.AAC_ADTS else MediaRecorder.OutputFormat.MPEG_4,
+        )
         setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
         setOutputFile(file.absolutePath)
         setAudioEncodingBitRate(128000)
@@ -145,7 +155,10 @@ internal fun AudioRecordingService.createRecorder(
 
 internal fun AudioRecordingService.publishInputRoute(recorder: MediaRecorder) {
     try {
-        val deviceId = recorder.routedDevice?.let { AndroidAudioRouteDevices.deviceKey(it, MediaDeviceKind.AUDIO_INPUT) }
+        val deviceId =
+            recorder.routedDevice?.let {
+                AndroidAudioRouteDevices.deviceKey(it, MediaDeviceKind.AUDIO_INPUT)
+            }
         mutableRecordingState.update { state ->
             state.copy(routedInputDeviceId = deviceId ?: state.routedInputDeviceId.takeIf { state.isPaused })
         }

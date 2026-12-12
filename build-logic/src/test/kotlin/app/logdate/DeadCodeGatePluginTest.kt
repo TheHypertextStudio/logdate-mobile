@@ -112,7 +112,10 @@ class DeadCodeGatePluginTest {
     fun `a deprecated call fails the compilation that makes it`() {
         val output = runner(":legacy:compileKotlin").buildAndFail().output
 
-        assertContains(output, Regex("""e: \S+/Legacy\.kt:4:24 'fun hello\(\): String' is deprecated\. Use welcome\."""))
+        assertContains(
+            output,
+            Regex("""e: \S+/Legacy\.kt:4:24 'fun hello\(\): String' is deprecated\. Use welcome\."""),
+        )
     }
 
     @Test

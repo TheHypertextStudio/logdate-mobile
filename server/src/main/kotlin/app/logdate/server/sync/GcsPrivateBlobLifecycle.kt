@@ -68,9 +68,14 @@ internal class GcsPrivateBlobLifecycle(
         requirePrivateBlobOwner(owner)
         privateBlobId(path) ?: return null
         val blob = storage.get(BlobId.of(bucket, path)) ?: return null
-        if (blob.metadata?.get(PRIVATE_BLOB_OWNER) != owner || blob.metadata?.get(PRIVATE_BLOB_STATE) != "live") return null
+        if (blob.metadata?.get(PRIVATE_BLOB_OWNER) != owner ||
+            blob.metadata?.get(PRIVATE_BLOB_STATE) != "live"
+        ) {
+            return null
+        }
         val generation = blob.generation ?: return null
-        val channel = storage.reader(BlobId.of(bucket, path, generation), Storage.BlobSourceOption.generationMatch(generation))
+        val channel =
+            storage.reader(BlobId.of(bucket, path, generation), Storage.BlobSourceOption.generationMatch(generation))
         return LogDateBlobStream(blob.size, Channels.newInputStream(channel))
     }
 

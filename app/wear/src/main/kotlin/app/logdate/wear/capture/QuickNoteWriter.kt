@@ -82,7 +82,11 @@ class QuickNoteWriter(
                     location =
                         extraOrNull(
                             "place",
-                        ) { withTimeoutOrNull(LOCATION_TIMEOUT_MS) { locationCaptureCoordinator.captureForJournalEntry() } },
+                        ) {
+                            withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
+                                locationCaptureCoordinator.captureForJournalEntry()
+                            }
+                        },
                     timeZoneId = SystemCaptureTimeZone.currentTimeZoneId(),
                     capturedDuring = extraOrNull("activity") { captureActivity.now() },
                 )

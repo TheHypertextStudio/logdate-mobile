@@ -57,13 +57,21 @@ class PostgreSQLBlueskyAccountHandoffStoreTest {
                 val token = store.issue(value, clock.now() + 5.minutes)
                 source.connection.use { connection ->
                     connection.createStatement().use { statement ->
-                        statement.executeQuery("SELECT handoff_key, encrypted_payload FROM bluesky_account_handoffs").use { rows ->
-                            assertTrue(rows.next())
-                            assertNotEquals(token, rows.getString(1))
-                            for (privateValue in listOf(did.toString(), "private-name", "private bio", "passkey-challenge", token)) {
-                                assertFalse(rows.getString(2).contains(privateValue))
+                        statement
+                            .executeQuery("SELECT handoff_key, encrypted_payload FROM bluesky_account_handoffs")
+                            .use { rows ->
+                                assertTrue(rows.next())
+                                assertNotEquals(token, rows.getString(1))
+                                for (privateValue in listOf(
+                                    did.toString(),
+                                    "private-name",
+                                    "private bio",
+                                    "passkey-challenge",
+                                    token,
+                                )) {
+                                    assertFalse(rows.getString(2).contains(privateValue))
+                                }
                             }
-                        }
                     }
                 }
                 assertEquals(value, store.take(token))
@@ -114,7 +122,12 @@ class PostgreSQLBlueskyAccountHandoffStoreTest {
         withBlueskyOAuthDatabase { source ->
             val old = PostgreSQLBlueskyAccountHandoffStore(source, cipher, clock)
             val oldToken = old.issue(identity, clock.now() + 5.minutes)
-            val rotated = PostgreSQLBlueskyAccountHandoffStore(source, AtRestKeyCipher("new-handoff-key", listOf("old-handoff-key")), clock)
+            val rotated =
+                PostgreSQLBlueskyAccountHandoffStore(
+                    source,
+                    AtRestKeyCipher("new-handoff-key", listOf("old-handoff-key")),
+                    clock,
+                )
             assertEquals(identity, rotated.take(oldToken))
             val token = rotated.issue(identity, clock.now() + 5.minutes)
             assertFailsWith<IllegalArgumentException> { old.take(token) }

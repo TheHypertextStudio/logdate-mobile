@@ -90,7 +90,11 @@ class UserDataRestoreViewModel(
 
                 is RestoreOutcome.Failure -> {
                     _restoreState.update {
-                        RestoreState.Failed(outcome.error, recoveryId = outcome.recoveryId ?: recoveryIdentity(selectionRecoveryState))
+                        RestoreState
+                            .Failed(
+                                outcome.error,
+                                recoveryId = outcome.recoveryId ?: recoveryIdentity(selectionRecoveryState),
+                            )
                     }
                     _isSheetVisible.value = true
                 }
@@ -108,7 +112,11 @@ class UserDataRestoreViewModel(
                 val preview = previewArchiveUseCase.preview(metadataJson)
                 if (!RestoreArchiveReader.canRestore(preview.version)) {
                     _restoreState.update {
-                        RestoreState.Failed(RestoreError.UNSUPPORTED_VERSION, recoveryId = recoveryIdentity(selectionRecoveryState))
+                        RestoreState
+                            .Failed(
+                                RestoreError.UNSUPPORTED_VERSION,
+                                recoveryId = recoveryIdentity(selectionRecoveryState),
+                            )
                     }
                     return@setFileSelectedCallback
                 }
@@ -121,7 +129,8 @@ class UserDataRestoreViewModel(
             } catch (e: Exception) {
                 Napier.e("Failed to parse archive metadata")
                 _restoreState.update {
-                    RestoreState.Failed(RestoreError.INVALID_ARCHIVE, recoveryId = recoveryIdentity(selectionRecoveryState))
+                    RestoreState
+                        .Failed(RestoreError.INVALID_ARCHIVE, recoveryId = recoveryIdentity(selectionRecoveryState))
                 }
             }
         }

@@ -56,7 +56,10 @@ class HandoffDraftReceiverTest {
                 )
 
             assertEquals(
-                listOf(HandoffDraftArrival.Waiting, HandoffDraftArrival.Missing(HandoffDraftMissingReason.BackupUnavailable)),
+                listOf(
+                    HandoffDraftArrival.Waiting,
+                    HandoffDraftArrival.Missing(HandoffDraftMissingReason.BackupUnavailable),
+                ),
                 receiver.arrival(draftId).toList(),
             )
             assertEquals(1, fetches)
@@ -93,7 +96,8 @@ class HandoffDraftReceiverTest {
             assertEquals(
                 listOf(
                     HandoffDraftArrival.Waiting,
-                    HandoffDraftArrival.Missing(HandoffDraftMissingReason.FetchFailed("The server could not be reached")),
+                    HandoffDraftArrival
+                        .Missing(HandoffDraftMissingReason.FetchFailed("The server could not be reached")),
                 ),
                 receiver.arrival(draftId).toList(),
             )

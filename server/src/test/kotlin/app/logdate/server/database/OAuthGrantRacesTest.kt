@@ -56,9 +56,15 @@ class OAuthGrantRacesTest {
             repository.revokeRefreshTokensForSubject(subject, now)
 
             assertFalse(repository.rotateRefreshToken("live", refreshToken("next", subject, now - 1.minutes, now), now))
-            assertFalse(repository.saveGrantedRefreshToken(refreshToken("late", subject, grantedAt = now - 1.minutes, now = now)))
+            assertFalse(
+                repository
+                    .saveGrantedRefreshToken(refreshToken("late", subject, grantedAt = now - 1.minutes, now = now)),
+            )
             assertNull(repository.takeAuthorizationCode("pending"), "unredeemed codes are deleted")
-            assertTrue(repository.saveGrantedRefreshToken(refreshToken("fresh", subject, grantedAt = now + 1.seconds, now = now)))
+            assertTrue(
+                repository
+                    .saveGrantedRefreshToken(refreshToken("fresh", subject, grantedAt = now + 1.seconds, now = now)),
+            )
         }
 
     @Test
@@ -94,16 +100,27 @@ class OAuthGrantRacesTest {
 
                 val rotate =
                     async(Dispatchers.IO) {
-                        repository.rotateRefreshToken("$subject-old", refreshToken("$subject-new", subject, grantedAt, now), now)
+                        repository
+                            .rotateRefreshToken(
+                                "$subject-old",
+                                refreshToken("$subject-new", subject, grantedAt, now),
+                                now,
+                            )
                     }
-                val revoke = async(Dispatchers.IO) { repository.revokeRefreshTokensForSubject(subject, Clock.System.now()) }
+                val revoke =
+                    async(Dispatchers.IO) { repository.revokeRefreshTokensForSubject(subject, Clock.System.now()) }
                 rotate.await()
                 revoke.await()
 
                 val later = Clock.System.now()
                 listOf("$subject-old", "$subject-new").forEach { survivor ->
                     assertFalse(
-                        repository.rotateRefreshToken(survivor, refreshToken("$subject-after-$survivor", subject, grantedAt, later), later),
+                        repository
+                            .rotateRefreshToken(
+                                survivor,
+                                refreshToken("$subject-after-$survivor", subject, grantedAt, later),
+                                later,
+                            ),
                         "round $round: $survivor is still usable after the revocation",
                     )
                 }
@@ -121,9 +138,11 @@ class OAuthGrantRacesTest {
                 val exchange =
                     async(Dispatchers.IO) {
                         val approved = repository.takeAuthorizationCode("$subject-code") ?: return@async false
-                        repository.saveGrantedRefreshToken(refreshToken("$subject-token", subject, approved.grantedAt, now))
+                        repository
+                            .saveGrantedRefreshToken(refreshToken("$subject-token", subject, approved.grantedAt, now))
                     }
-                val revoke = async(Dispatchers.IO) { repository.revokeRefreshTokensForSubject(subject, Clock.System.now()) }
+                val revoke =
+                    async(Dispatchers.IO) { repository.revokeRefreshTokensForSubject(subject, Clock.System.now()) }
                 exchange.await()
                 revoke.await()
 
@@ -146,7 +165,8 @@ class OAuthGrantRacesTest {
             val subject = subject()
             repository.saveAuthorizationCode(code("$subject-code", subject, now, now))
 
-            val redeemed = (1..12).map { async(Dispatchers.IO) { repository.takeAuthorizationCode("$subject-code") } }.awaitAll()
+            val redeemed =
+                (1..12).map { async(Dispatchers.IO) { repository.takeAuthorizationCode("$subject-code") } }.awaitAll()
 
             assertEquals(1, redeemed.count { it != null })
         }

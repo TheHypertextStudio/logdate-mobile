@@ -98,7 +98,9 @@ object ReleaseSigningResolver {
         val storePassword = value("storePassword")
         val keyAlias = value("keyAlias")
         val keyPassword = value("keyPassword")
-        if (storeFile.isNullOrBlank() || storePassword.isNullOrBlank() || keyAlias.isNullOrBlank() || keyPassword.isNullOrBlank()) {
+        if (storeFile.isNullOrBlank() || storePassword.isNullOrBlank() || keyAlias.isNullOrBlank() ||
+            keyPassword.isNullOrBlank()
+        ) {
             return null
         }
         return ReleaseSigning(storeFile, storePassword, keyAlias, keyPassword)

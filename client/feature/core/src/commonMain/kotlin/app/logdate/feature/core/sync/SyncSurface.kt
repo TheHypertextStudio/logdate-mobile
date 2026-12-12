@@ -134,16 +134,33 @@ fun SyncStatusButton(
         is SyncPresentation.Pending -> {
             description =
                 when (presentation.requestState) {
-                    BackupRequestState.QUEUED -> stringResource(Res.string.sync_status_queued)
-                    BackupRequestState.RETRYING -> stringResource(Res.string.sync_status_retry_scheduled)
-                    else -> pluralStringResource(Res.plurals.sync_status_waiting, presentation.pendingCount, presentation.pendingCount)
+                    BackupRequestState.QUEUED -> {
+                        stringResource(Res.string.sync_status_queued)
+                    }
+
+                    BackupRequestState.RETRYING -> {
+                        stringResource(Res.string.sync_status_retry_scheduled)
+                    }
+
+                    else -> {
+                        pluralStringResource(
+                            Res.plurals.sync_status_waiting,
+                            presentation.pendingCount,
+                            presentation.pendingCount,
+                        )
+                    }
                 }
             glyph = { Icon(Icons.Filled.CloudUpload, contentDescription = null, tint = scheme.onSurfaceVariant) }
             badgeCount = presentation.pendingCount
         }
 
         is SyncPresentation.Recovering -> {
-            description = pluralStringResource(Res.plurals.sync_status_recovering, presentation.pendingCount, presentation.pendingCount)
+            description =
+                pluralStringResource(
+                    Res.plurals.sync_status_recovering,
+                    presentation.pendingCount,
+                    presentation.pendingCount,
+                )
             glyph = { Icon(Icons.Filled.CloudDownload, contentDescription = null, tint = scheme.primary) }
             badgeCount = presentation.pendingCount
         }
@@ -358,7 +375,11 @@ private fun SyncPresentation.toBannerVisual(): BannerVisual? {
                                 }
 
                                 pendingCount > 0 -> {
-                                    pluralStringResource(Res.plurals.sync_banner_storage_full_items, pendingCount, pendingCount)
+                                    pluralStringResource(
+                                        Res.plurals.sync_banner_storage_full_items,
+                                        pendingCount,
+                                        pendingCount,
+                                    )
                                 }
 
                                 else -> {

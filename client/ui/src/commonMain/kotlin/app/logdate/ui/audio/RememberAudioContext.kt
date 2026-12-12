@@ -26,7 +26,9 @@ fun rememberAudioContext(
             }
         val context by produceState(initial, processor, audioUri, durationMs, recordedAt, latitude, longitude) {
             try {
-                processor.processProgressively(audioUri, durationMs, recordedAt, latitude, longitude).collect { value = it }
+                processor.processProgressively(audioUri, durationMs, recordedAt, latitude, longitude).collect {
+                    value = it
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -49,7 +51,12 @@ fun rememberWaveform(
 ): List<Float> {
     if (processor == null) return emptyList()
     return key(processor, audioUri, durationMs) {
-        val samples by produceState(processor.cachedAmplitudes(audioUri, durationMs).orEmpty(), processor, audioUri, durationMs) {
+        val samples by produceState(
+            processor.cachedAmplitudes(audioUri, durationMs).orEmpty(),
+            processor,
+            audioUri,
+            durationMs,
+        ) {
             if (value.isNotEmpty()) return@produceState
             try {
                 value = processor.amplitudes(audioUri, durationMs)

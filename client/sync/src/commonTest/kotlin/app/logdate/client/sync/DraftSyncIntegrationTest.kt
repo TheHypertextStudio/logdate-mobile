@@ -77,7 +77,11 @@ class DraftSyncIntegrationTest {
             manager.syncDrafts()
             assertEquals(1, api.uploadDraftCalls.size, "Backoff must continue to prevent another request")
             assertEquals(1, metadata.getPendingUploads(EntityType.DRAFT).size, "Pending content must be preserved")
-            assertEquals(null, manager.syncStatusFlow.value.totalForRun, "A held retry is not an active upload denominator")
+            assertEquals(
+                null,
+                manager.syncStatusFlow.value.totalForRun,
+                "A held retry is not an active upload denominator",
+            )
             retryExpired = true
             api.uploadDraftResponse = null
             assertTrue(manager.syncDrafts().success)
@@ -227,7 +231,8 @@ class DraftSyncIntegrationTest {
                     createdAt = timestamp,
                     lastModifiedAt = timestamp,
                 )
-            val local = remote.copy(blocks = listOf(SerializableImageBlock(blockId, timestamp, uri = "file:///local/image")))
+            val local =
+                remote.copy(blocks = listOf(SerializableImageBlock(blockId, timestamp, uri = "file:///local/image")))
             val drafts = FakeJournalRepository()
             drafts.saveDraftFromSync(local)
             val wire =
@@ -304,7 +309,12 @@ class DraftSyncIntegrationTest {
             val payloadCipher = cipher()
             val manager =
                 testDefaultSyncManager(
-                    cloudDraftDataSource = DefaultCloudDraftDataSource(api, payloadCipher, supportsRichDrafts = { true }),
+                    cloudDraftDataSource =
+                        DefaultCloudDraftDataSource(
+                            api,
+                            payloadCipher,
+                            supportsRichDrafts = { true },
+                        ),
                     cloudMediaDataSource = DefaultCloudMediaDataSource(api),
                     mediaManager = media,
                     journalRepository = drafts,
@@ -317,7 +327,8 @@ class DraftSyncIntegrationTest {
             assertTrue(result.success)
             assertTrue(api.methodCalls.indexOf("uploadMedia") < api.methodCalls.indexOf("uploadDraft"))
             val wire = api.uploadDraftCalls.single().second
-            val plaintext = payloadCipher.decryptString("sync:draft:${draft.id}:blocks", requireNotNull(wire.encryptedBlocks))
+            val plaintext =
+                payloadCipher.decryptString("sync:draft:${draft.id}:blocks", requireNotNull(wire.encryptedBlocks))
             val uploadedDraft = Json.decodeFromString<EditorDraft>(plaintext)
             assertEquals("https://example.com/media", (uploadedDraft.blocks.single() as SerializableImageBlock).uri)
         }
@@ -379,7 +390,12 @@ class DraftSyncIntegrationTest {
                 }
             val syncManager =
                 testDefaultSyncManager(
-                    cloudDraftDataSource = DefaultCloudDraftDataSource(apiClient, cipher(), supportsRichDrafts = { true }),
+                    cloudDraftDataSource =
+                        DefaultCloudDraftDataSource(
+                            apiClient,
+                            cipher(),
+                            supportsRichDrafts = { true },
+                        ),
                     supportsRichDrafts = { true },
                 )
 
@@ -412,7 +428,12 @@ class DraftSyncIntegrationTest {
             syncMetadataService.enqueuePending(draft.id.toString(), EntityType.DRAFT, PendingOperation.CREATE)
             val syncManager =
                 testDefaultSyncManager(
-                    cloudDraftDataSource = DefaultCloudDraftDataSource(apiClient, cipher(), supportsRichDrafts = { true }),
+                    cloudDraftDataSource =
+                        DefaultCloudDraftDataSource(
+                            apiClient,
+                            cipher(),
+                            supportsRichDrafts = { true },
+                        ),
                     journalRepository = journalRepository,
                     syncMetadataService = syncMetadataService,
                     deviceIdProvider = provider,
@@ -463,7 +484,12 @@ class DraftSyncIntegrationTest {
                 )
             val syncManager =
                 testDefaultSyncManager(
-                    cloudDraftDataSource = DefaultCloudDraftDataSource(apiClient, cipher(), supportsRichDrafts = { true }),
+                    cloudDraftDataSource =
+                        DefaultCloudDraftDataSource(
+                            apiClient,
+                            cipher(),
+                            supportsRichDrafts = { true },
+                        ),
                     journalRepository = journalRepository,
                     syncMetadataService = syncMetadataService,
                     supportsRichDrafts = { true },
@@ -510,7 +536,12 @@ class DraftSyncIntegrationTest {
                 )
             val syncManager =
                 testDefaultSyncManager(
-                    cloudDraftDataSource = DefaultCloudDraftDataSource(apiClient, cipher(), supportsRichDrafts = { true }),
+                    cloudDraftDataSource =
+                        DefaultCloudDraftDataSource(
+                            apiClient,
+                            cipher(),
+                            supportsRichDrafts = { true },
+                        ),
                     journalRepository = journalRepository,
                     syncMetadataService = syncMetadataService,
                     supportsRichDrafts = { true },

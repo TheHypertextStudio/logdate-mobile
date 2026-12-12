@@ -64,7 +64,9 @@ internal class NativeLateMediaRepair(
                 if (original == null) {
                     if (retainedCanonicalMediaDigest(canonical(reference)) != null) pending++
                 } else {
-                    if (original.reference != canonical(reference) && !UnavailableMediaReferences.isUnavailable(reference)) {
+                    if (original.reference != canonical(reference) &&
+                        !UnavailableMediaReferences.isUnavailable(reference)
+                    ) {
                         // This readable working reference is not authority to replace its bytes
                         // or attach the incoming revision to the same row without user choice.
                         original.source?.let { blockedSources += it.path to it.file }
@@ -72,7 +74,10 @@ internal class NativeLateMediaRepair(
                         continue
                     }
                     recovered += original
-                    if (UnavailableMediaReferences.isUnavailable(reference)) replacements[reference] = original.reference
+                    if (UnavailableMediaReferences.isUnavailable(reference)) {
+                        replacements[reference] =
+                            original.reference
+                    }
                 }
             }
             if (replacements.isNotEmpty()) {
@@ -94,7 +99,8 @@ internal class NativeLateMediaRepair(
             val asset = source.resolve(reference) ?: continue
             if (authorizeUnreferenced(reference, asset)) recover(reference)?.let(admitted::add)
         }
-        val accepted = admitted.filter { it.source?.let { source -> (source.path to source.file) !in blockedSources } ?: true }
+        val accepted =
+            admitted.filter { it.source?.let { source -> (source.path to source.file) !in blockedSources } ?: true }
         return Result(
             repaired,
             pending,
@@ -104,7 +110,8 @@ internal class NativeLateMediaRepair(
         )
     }
 
-    private fun canonical(reference: String): String = canonicalReference(UnavailableMediaReferences.nativeSource(reference) ?: reference)
+    private fun canonical(reference: String): String =
+        canonicalReference(UnavailableMediaReferences.nativeSource(reference) ?: reference)
 
     private suspend fun recover(reference: String): Recovered? {
         val original = canonical(reference)
@@ -115,7 +122,9 @@ internal class NativeLateMediaRepair(
             requireCurrent()
             val imported = importOriginal(asset)
             requireCurrent()
-            check(retainedCanonicalMediaDigest(imported) == retainedCanonicalMediaDigest(original) && available(imported)) {
+            check(
+                retainedCanonicalMediaDigest(imported) == retainedCanonicalMediaDigest(original) && available(imported),
+            ) {
                 "Imported native original does not match its canonical digest"
             }
             return Recovered(imported, asset)

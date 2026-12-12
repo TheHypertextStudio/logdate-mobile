@@ -14,7 +14,8 @@ internal object DatePatterns {
     private const val YEAR_FIELDS = "yuY"
 
     /** Whether [pattern] shows hours on a 24-hour clock. */
-    fun usesTwentyFourHour(pattern: String): Boolean = tokenize(pattern).any { it is Token.Field && it.letter in TWENTY_FOUR_HOUR_FIELDS }
+    fun usesTwentyFourHour(pattern: String): Boolean =
+        tokenize(pattern).any { it is Token.Field && it.letter in TWENTY_FOUR_HOUR_FIELDS }
 
     /**
      * Returns [pattern] with its hours on [hourCycle]. Converting to 24 hours drops the AM/PM
@@ -97,7 +98,8 @@ internal object DatePatterns {
         }
     }
 
-    private fun Token.isSpace(): Boolean = this is Token.Literal && !quoted && text.isNotEmpty() && text.all { it.isWhitespace() }
+    private fun Token.isSpace(): Boolean =
+        this is Token.Literal && !quoted && text.isNotEmpty() && text.all { it.isWhitespace() }
 
     private sealed interface Token {
         val text: String

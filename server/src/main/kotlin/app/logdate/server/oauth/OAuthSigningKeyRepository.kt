@@ -117,7 +117,9 @@ class InMemoryOAuthSigningKeyRepository : OAuthSigningKeyRepository {
         replacement: String,
     ): Boolean {
         fun StoredOAuthSigningKey?.replaced() =
-            this?.takeIf { it.keyId == id && it.privateKeyEncrypted == expected }?.copy(privateKeyEncrypted = replacement)
+            this
+                ?.takeIf { it.keyId == id && it.privateKeyEncrypted == expected }
+                ?.copy(privateKeyEncrypted = replacement)
         val updated =
             OAuthSigningKeySet(
                 active = keys.active.replaced() ?: keys.active,

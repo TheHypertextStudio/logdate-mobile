@@ -83,7 +83,9 @@ fun DevicesScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val flags = koinInject<FeatureFlagStore>()
-    val watchEnabled by remember(flags) { flags.observe(FeatureFlag.WATCH_EXPERIENCE_V2) }.collectAsStateWithLifecycle(false)
+    val watchEnabled by remember(flags) {
+        flags.observe(FeatureFlag.WATCH_EXPERIENCE_V2)
+    }.collectAsStateWithLifecycle(false)
     val companionStatus: WatchStatus? =
         if (watchEnabled && onNavigateToWatch != null) {
             val watchModel = koinViewModel<WatchSettingsViewModel>()
@@ -193,7 +195,9 @@ fun DevicesScreenContent(
                 DeviceAction.ResetIdentity -> Unit
             }
         }
-        if (resetOperation is DeviceOperationState.Succeeded && resetOperation.action == DeviceAction.ResetIdentity && showResetDialog) {
+        if (resetOperation is DeviceOperationState.Succeeded && resetOperation.action == DeviceAction.ResetIdentity &&
+            showResetDialog
+        ) {
             onDismissResetDialog()
         }
     }
@@ -243,7 +247,14 @@ fun DevicesScreenContent(
             .mapNotNull { device ->
                 uiState.operations[device.id]
                     ?.takeUnless {
-                        it.isReportedByDialog(device, selectedDevice, showRenameDialog, showDeleteDialog, showResetDialog)
+                        it
+                            .isReportedByDialog(
+                                device,
+                                selectedDevice,
+                                showRenameDialog,
+                                showDeleteDialog,
+                                showResetDialog,
+                            )
                     }?.let { device.id to it }
             }.toMap()
 
@@ -281,7 +292,9 @@ fun DevicesScreenContent(
                         modifier =
                             Modifier
                                 .padding(horizontal = Spacing.lg)
-                                .then(if (uiState.linked.isShown()) Modifier.testTag(LinkedDevicesTags.SECTION) else Modifier),
+                                .then(
+                                    if (uiState.linked.isShown()) Modifier.testTag(LinkedDevicesTags.SECTION) else Modifier,
+                                ),
                     ) {
                         uiState.devices.forEach { device ->
                             val operation = uiState.operations[device.id]
@@ -319,12 +332,17 @@ fun DevicesScreenContent(
                             verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
                         ) {
                             failures.forEach { failure ->
-                                DeviceOperationFeedback(failure, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                                DeviceOperationFeedback(
+                                    failure,
+                                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                )
                             }
                             Presence(value = linkedNotice) { notice ->
                                 LinkedDeviceNoticeMessage(
                                     notice = notice,
-                                    onRetryRemove = { id -> confirmingLinkedRemoval = linkedDevices.firstOrNull { it.id == id } },
+                                    onRetryRemove = { id ->
+                                        confirmingLinkedRemoval = linkedDevices.firstOrNull { it.id == id }
+                                    },
                                     onDismiss = onDismissLinkedDeviceNotice,
                                 )
                             }
@@ -367,7 +385,9 @@ private fun CompanionDeviceInDevices(
 private fun DeviceLoadFailure(onRetry: () -> Unit) {
     Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Text(stringResource(Res.string.device_state_load_failed), color = MaterialTheme.colorScheme.error)
-        TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.device_state_retry)) }
+        TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
+            Text(stringResource(Res.string.device_state_retry))
+        }
     }
 }
 
@@ -423,7 +443,9 @@ private fun DeviceItem(
                 modifier = Modifier.testTag("device-supplemental-row"),
             )
         },
-        leadingContent = { Icon(Icons.Outlined.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        leadingContent = {
+            Icon(Icons.Outlined.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        },
         trailingContent =
             when {
                 running -> {

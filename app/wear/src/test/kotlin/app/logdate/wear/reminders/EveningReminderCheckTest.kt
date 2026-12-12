@@ -17,7 +17,8 @@ class EveningReminderCheckTest {
     private var active = true
     private var reads = 0
     private val notifier = FakeNudgeNotifier()
-    private val dispatcher = WatchReminderDispatcher(FakeReminderPreferences(), notifier, FixedClock(berlin(10, 20, 30)), { REMINDER_ZONE })
+    private val dispatcher =
+        WatchReminderDispatcher(FakeReminderPreferences(), notifier, FixedClock(berlin(10, 20, 30)), { REMINDER_ZONE })
 
     @Test
     fun `unreachable phone and empty day posts an evening reminder`() =

@@ -51,7 +51,8 @@ class AuthIdentityEpochContractTest {
                 val accounts = mockk<AccountRepository>(relaxed = true)
                 coEvery { accounts.findById(account.id) } returns account
                 configureAuthV1TestApp(accountRepository = accounts, tokenService = tokens(account))
-                val response = client.get("/api/v1/auth/me") { header(HttpHeaders.Authorization, "Bearer synthetic-token") }
+                val response =
+                    client.get("/api/v1/auth/me") { header(HttpHeaders.Authorization, "Bearer synthetic-token") }
                 assertEquals(HttpStatusCode.OK, response.status)
                 val data =
                     json
@@ -132,7 +133,8 @@ class AuthIdentityEpochContractTest {
         mockk<JwtTokenService>(relaxed = true).also {
             every { it.validateAccessToken("synthetic-token") } returns account.id.toString()
             every { it.decodeAccessToken(any()) } returns null
-            every { it.decodeAccessToken("synthetic-token") } returns AccessTokenClaims.full(account.id.toString(), account.did)
+            every { it.decodeAccessToken("synthetic-token") } returns
+                AccessTokenClaims.full(account.id.toString(), account.did)
             every { it.decodeRefreshToken(any()) } returns null
         }
 }

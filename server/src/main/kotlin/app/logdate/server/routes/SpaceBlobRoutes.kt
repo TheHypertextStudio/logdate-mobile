@@ -72,7 +72,11 @@ internal fun Route.uploadBlob(
                     ?.takeIf { it >= 0 }
                     ?: return@post call.respondLengthRequired()
             val intent = call.request.headers["X-LogDate-Upload-Intent"]
-            if (intent != null && !isSpaceUploadIntent(intent)) return@post call.respondInvalid("Invalid upload identity")
+            if (intent != null &&
+                !isSpaceUploadIntent(intent)
+            ) {
+                return@post call.respondInvalid("Invalid upload identity")
+            }
             if (intent != null) {
                 if (!gate.spend(call, account, SpaceBudget.READS)) return@post
                 objects.confirmedReceipt(space.uri, intent)?.let { stored ->
@@ -81,7 +85,8 @@ internal fun Route.uploadBlob(
                 }
             }
             if (declared > maxBlobBytes) return@post call.respondBlobTooLarge(maxBlobBytes)
-            val slot = objects.transfers.tryStreamedUpload() ?: return@post call.respondServerBusy(objects.transfers.limits)
+            val slot =
+                objects.transfers.tryStreamedUpload() ?: return@post call.respondServerBusy(objects.transfers.limits)
             try {
                 if (!gate.spend(call, account, SpaceBudget.BLOB_UPLOADS)) return@post
                 val ownerId = account.id.toJavaUUID()
@@ -95,7 +100,17 @@ internal fun Route.uploadBlob(
                         }
                     }
                 try {
-                    call.receiveAndStoreBlob(objects, ownerId, account.identityEpoch, space.uri, declared, limit, reservation, intent)
+                    call
+                        .receiveAndStoreBlob(
+                            objects,
+                            ownerId,
+                            account.identityEpoch,
+                            space.uri,
+                            declared,
+                            limit,
+                            reservation,
+                            intent,
+                        )
                 } finally {
                     reservation?.let { held ->
                         withContext(NonCancellable) {
@@ -135,8 +150,10 @@ private suspend fun ApplicationCall.receiveAndStoreBlob(
     intent: String?,
 ) {
     val idleTimeout = objects.transfers.limits.idleTimeout
-    val request = LogDateBlobStreamRequest(ownerId, LogDateBlobNamespace.SPACE, Uuid.random().toString(), SPACE_BLOB_MIME_TYPE)
-    val upload = withContext(Dispatchers.IO) { objects.uploads.begin(ownerId, identityEpoch, space, objects.storage, request) }
+    val request =
+        LogDateBlobStreamRequest(ownerId, LogDateBlobNamespace.SPACE, Uuid.random().toString(), SPACE_BLOB_MIME_TYPE)
+    val upload =
+        withContext(Dispatchers.IO) { objects.uploads.begin(ownerId, identityEpoch, space, objects.storage, request) }
     val writer = withContext(Dispatchers.IO) { objects.storage.openBlobWriter(request) }
     check(upload == null || writer.storagePath == upload.path) { "The provider wrote an unexpected object path" }
     val received =
@@ -146,7 +163,8 @@ private suspend fun ApplicationCall.receiveAndStoreBlob(
                 .also { if (it != null) withContext(Dispatchers.IO) { writer.commit() } }
         } catch (error: Throwable) {
             withContext(NonCancellable + Dispatchers.IO) {
-                val cleanupFailure = runCatching { objects.uploads.discard(upload, writer, objects.storage) }.exceptionOrNull()
+                val cleanupFailure =
+                    runCatching { objects.uploads.discard(upload, writer, objects.storage) }.exceptionOrNull()
                 cleanupFailure?.let(error::addSuppressed)
             }
             if (error is SpaceTransferStalledException) return respondUploadStalled()
@@ -158,14 +176,29 @@ private suspend fun ApplicationCall.receiveAndStoreBlob(
     }
     val path = writer.storagePath
     val blob =
-        SpaceBlob(cid = received.cid, mimeType = SPACE_BLOB_MIME_TYPE, size = received.size, storagePath = path, uploadIntent = intent)
+        SpaceBlob(
+            cid = received.cid,
+            mimeType = SPACE_BLOB_MIME_TYPE,
+            size = received.size,
+            storagePath = path,
+            uploadIntent = intent,
+        )
     val stored =
         try {
             objects.uploads.register(upload, objects.storage) {
                 if (upload == null) {
                     objects.store.putBlob(ownerId, space, blob, quota, reservation, identityEpoch)
                 } else {
-                    objects.store.putAdmittedBlob(ownerId, space, blob, upload.id, quota, reservation, upload.origin.identityEpoch)
+                    objects.store
+                        .putAdmittedBlob(
+                            ownerId,
+                            space,
+                            blob,
+                            upload.id,
+                            quota,
+                            reservation,
+                            upload.origin.identityEpoch,
+                        )
                 }
             }
         } catch (error: Throwable) {
@@ -180,7 +213,11 @@ private suspend fun ApplicationCall.receiveAndStoreBlob(
             }
             throw error
         }
-    if (upload == null && stored.storagePath != path) withContext(Dispatchers.IO) { objects.storage.deleteBlobIfExists(path) }
+    if (upload == null &&
+        stored.storagePath != path
+    ) {
+        withContext(Dispatchers.IO) { objects.storage.deleteBlobIfExists(path) }
+    }
     respond(stored.uploadOutput())
 }
 
@@ -189,7 +226,8 @@ private fun SpaceBlob.uploadOutput() =
         blob = Blob(ref = CidLink(cid = Cid.require(cid)), mimeType = mimeType, size = size),
     )
 
-private fun isSpaceUploadIntent(value: String): Boolean = runCatching { UUID.fromString(value).toString() == value }.getOrDefault(false)
+private fun isSpaceUploadIntent(value: String): Boolean =
+    runCatching { UUID.fromString(value).toString() == value }.getOrDefault(false)
 
 /** A missing or unreadable backing object is not permission to replay an acknowledged payload. */
 private suspend fun SpaceObjects.confirmedReceipt(
@@ -230,7 +268,9 @@ internal fun Route.getBlob(
     get("/app.logdate.space.getBlob", XrpcSpaceDocs.getBlob) {
         val (account, objects) = gate.authorize(call, blobs) ?: return@get
         val space = call.ownSpace(call.request.queryParameters["space"], account, BLOB_NOT_FOUND) ?: return@get
-        val cid = call.request.queryParameters["cid"]?.takeIf(::isCid) ?: return@get call.respondInvalid("cid must be CID-shaped")
+        val cid =
+            call.request.queryParameters["cid"]?.takeIf(::isCid)
+                ?: return@get call.respondInvalid("cid must be CID-shaped")
         val slot = objects.transfers.tryDownload() ?: return@get call.respondServerBusy(objects.transfers.limits)
         val stream =
             try {
@@ -277,10 +317,16 @@ private suspend fun LogDateBlobStorage.deleteUnsavedUpload(
 }
 
 private suspend fun ApplicationCall.respondBlobTooLarge(maxBlobBytes: Long) =
-    respond(HttpStatusCode.PayloadTooLarge, PdsErrorResponse("BlobTooLarge", "Blobs can be at most $maxBlobBytes bytes"))
+    respond(
+        HttpStatusCode.PayloadTooLarge,
+        PdsErrorResponse("BlobTooLarge", "Blobs can be at most $maxBlobBytes bytes"),
+    )
 
 private suspend fun ApplicationCall.respondUploadStalled() =
-    respond(HttpStatusCode.RequestTimeout, PdsErrorResponse(UPLOAD_STALLED, "The upload sent nothing for too long; send it again"))
+    respond(
+        HttpStatusCode.RequestTimeout,
+        PdsErrorResponse(UPLOAD_STALLED, "The upload sent nothing for too long; send it again"),
+    )
 
 /** The error an upload whose client stopped sending answers. */
 internal const val UPLOAD_STALLED = "UploadStalled"

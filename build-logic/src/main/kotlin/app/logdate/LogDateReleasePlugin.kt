@@ -80,7 +80,9 @@ abstract class VerifyReleaseSigning : DefaultTask() {
 
     @TaskAction
     fun verify() {
-        ReleaseSigningPolicy.releaseBlocker(hasUploadKey.get(), allowDebugReleaseSigning.get())?.let { throw GradleException(it) }
+        ReleaseSigningPolicy.releaseBlocker(hasUploadKey.get(), allowDebugReleaseSigning.get())?.let {
+            throw GradleException(it)
+        }
     }
 }
 

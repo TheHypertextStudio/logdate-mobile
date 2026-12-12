@@ -50,7 +50,11 @@ class AtprotoServiceProxy(
             throw ProxyException(HttpStatusCode.TooManyRequests, "RateLimitExceeded", "Too many service requests.")
         }
         if (!inFlight.tryAcquire()) {
-            throw ProxyException(HttpStatusCode.ServiceUnavailable, "TemporarilyUnavailable", "Service forwarding is busy.")
+            throw ProxyException(
+                HttpStatusCode.ServiceUnavailable,
+                "TemporarilyUnavailable",
+                "Service forwarding is busy.",
+            )
         }
         try {
             // Authorize before resolving a caller-selected service.
@@ -122,7 +126,8 @@ class AtprotoServiceProxy(
                     did.toString().startsWith("did:plc:") -> plc.urlFor(did)
                     else -> null
                 }
-            }.getOrNull() ?: throw ProxyException(HttpStatusCode.BadRequest, "InvalidRequest", "The service DID is unsupported.")
+            }.getOrNull()
+                ?: throw ProxyException(HttpStatusCode.BadRequest, "InvalidRequest", "The service DID is unsupported.")
         return ServiceReference(did, fragment, documentUrl)
     }
 
@@ -173,9 +178,11 @@ internal class ProxyException(
     override val message: String,
 ) : IllegalArgumentException(message)
 
-private fun oversizedRequest() = ProxyException(HttpStatusCode.PayloadTooLarge, "PayloadTooLarge", "The service request is too large.")
+private fun oversizedRequest() =
+    ProxyException(HttpStatusCode.PayloadTooLarge, "PayloadTooLarge", "The service request is too large.")
 
-private fun unavailable() = ProxyException(HttpStatusCode.BadGateway, "UpstreamFailure", "The service could not complete the request.")
+private fun unavailable() =
+    ProxyException(HttpStatusCode.BadGateway, "UpstreamFailure", "The service could not complete the request.")
 
 private suspend fun ByteReadChannel.readProxyBytes(limit: Long): ByteArray? =
     readBuffer(limit + 1).readByteArray().takeIf { it.size <= limit }

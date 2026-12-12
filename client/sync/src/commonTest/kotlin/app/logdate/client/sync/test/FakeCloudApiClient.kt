@@ -87,10 +87,28 @@ open class FakeCloudApiClient : CloudApiClient {
     val contentStateCalls = mutableListOf<String>()
 
     var uploadMediaResponse: Result<MediaUploadResponse> =
-        Result.success(MediaUploadResponse("content-id", "media-id", "https://example.com/media", Clock.System.now().toEpochMilliseconds()))
+        Result
+            .success(
+                MediaUploadResponse(
+                    "content-id",
+                    "media-id",
+                    "https://example.com/media",
+                    Clock.System.now().toEpochMilliseconds(),
+                ),
+            )
 
     var downloadMediaResponse: Result<MediaDownloadResponse> =
-        Result.success(MediaDownloadResponse("content-id", "test.jpg", "image/jpeg", 1024, byteArrayOf(), "https://example.com/test.jpg"))
+        Result
+            .success(
+                MediaDownloadResponse(
+                    "content-id",
+                    "test.jpg",
+                    "image/jpeg",
+                    1024,
+                    byteArrayOf(),
+                    "https://example.com/test.jpg",
+                ),
+            )
 
     var uploadDraftResponse: Result<DraftUploadResponse>? = null
 
@@ -127,12 +145,16 @@ open class FakeCloudApiClient : CloudApiClient {
         return Result.failure(NotImplementedError("Use for sync testing only"))
     }
 
-    override suspend fun beginAccountCreation(request: BeginAccountCreationRequest): Result<BeginAccountCreationResponse> {
+    override suspend fun beginAccountCreation(
+        request: BeginAccountCreationRequest,
+    ): Result<BeginAccountCreationResponse> {
         methodCalls.add("beginAccountCreation")
         return Result.failure(NotImplementedError("Use for sync testing only"))
     }
 
-    override suspend fun completeAccountCreation(request: CompleteAccountCreationRequest): Result<CompleteAccountCreationResponse> {
+    override suspend fun completeAccountCreation(
+        request: CompleteAccountCreationRequest,
+    ): Result<CompleteAccountCreationResponse> {
         methodCalls.add("completeAccountCreation")
         return Result.failure(NotImplementedError("Use for sync testing only"))
     }

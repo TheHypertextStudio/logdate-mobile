@@ -41,13 +41,35 @@ internal class ArchiveManifestBuilder(
     fun scope(): ArchiveScope {
         val omitted =
             buildList {
-                if (!options.includeJournals) add(ArchiveOmission(ArchiveCategory.JOURNALS, ArchiveOmissionReason.NOT_REQUESTED))
-                if (!options.includeNotes) add(ArchiveOmission(ArchiveCategory.NOTES, ArchiveOmissionReason.NOT_REQUESTED))
-                if (!options.includeDrafts) add(ArchiveOmission(ArchiveCategory.DRAFTS, ArchiveOmissionReason.NOT_REQUESTED))
-                if (!options.includeMedia) add(ArchiveOmission(ArchiveCategory.MEDIA, ArchiveOmissionReason.NOT_REQUESTED))
+                if (!options.includeJournals) {
+                    add(
+                        ArchiveOmission(ArchiveCategory.JOURNALS, ArchiveOmissionReason.NOT_REQUESTED),
+                    )
+                }
+                if (!options.includeNotes) {
+                    add(
+                        ArchiveOmission(ArchiveCategory.NOTES, ArchiveOmissionReason.NOT_REQUESTED),
+                    )
+                }
+                if (!options.includeDrafts) {
+                    add(
+                        ArchiveOmission(ArchiveCategory.DRAFTS, ArchiveOmissionReason.NOT_REQUESTED),
+                    )
+                }
+                if (!options.includeMedia) {
+                    add(
+                        ArchiveOmission(ArchiveCategory.MEDIA, ArchiveOmissionReason.NOT_REQUESTED),
+                    )
+                }
                 snapshot.unreadable.forEach { add(ArchiveOmission(it, ArchiveOmissionReason.UNREADABLE)) }
-                if (resolution?.hasOmittedFiles == true) add(ArchiveOmission(ArchiveCategory.MEDIA, ArchiveOmissionReason.UNREADABLE))
-                ArchiveCoverage.notYetSupported.forEach { add(ArchiveOmission(it, ArchiveOmissionReason.NOT_YET_SUPPORTED)) }
+                if (resolution?.hasOmittedFiles ==
+                    true
+                ) {
+                    add(ArchiveOmission(ArchiveCategory.MEDIA, ArchiveOmissionReason.UNREADABLE))
+                }
+                ArchiveCoverage.notYetSupported.forEach {
+                    add(ArchiveOmission(it, ArchiveOmissionReason.NOT_YET_SUPPORTED))
+                }
             }
         return ArchiveScope(
             complete = omitted.isEmpty() && !options.isFiltered,

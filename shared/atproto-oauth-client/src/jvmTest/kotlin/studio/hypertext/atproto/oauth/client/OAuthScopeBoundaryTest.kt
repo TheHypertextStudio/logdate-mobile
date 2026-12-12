@@ -22,7 +22,9 @@ class OAuthScopeBoundaryTest {
             try {
                 val redirect = harness.client.authorize(atmosphere.alice.handle)
                 val pending = assertNotNull(harness.stateStore.take(redirect.state))
-                val fields = Json.encodeToJsonElement(OAuthAuthorizationState.serializer(), pending).jsonObject - "requestedScope"
+                val fields =
+                    Json.encodeToJsonElement(OAuthAuthorizationState.serializer(), pending).jsonObject -
+                        "requestedScope"
                 val legacy = Json.decodeFromJsonElement(OAuthAuthorizationState.serializer(), JsonObject(fields))
                 assertNull(legacy.requestedScope)
                 harness.stateStore.save(legacy, atmosphere.clock.now() + 1.minutes)
@@ -43,7 +45,9 @@ class OAuthScopeBoundaryTest {
             atmosphere.grantedScopeOverride = "atproto transition:generic"
             val second = harness.newClientInstance()
             try {
-                assertFailsWith<OAuthInvalidTokenResponseException> { second.callback(atmosphere.approve(redirect.url)) }
+                assertFailsWith<OAuthInvalidTokenResponseException> {
+                    second.callback(atmosphere.approve(redirect.url))
+                }
                 assertNull(harness.sessionStore.get(AtprotoDid.require(atmosphere.alice.did)))
                 assertTrue(atmosphere.grantsFor(atmosphere.alice.did).single().revoked)
             } finally {
@@ -61,9 +65,12 @@ class OAuthScopeBoundaryTest {
             try {
                 val did = harness.signIn().session.did
                 val original = harness.sessionStore.get(did)
-                val redirect = harness.client.authorize(atmosphere.alice.handle, OAuthAuthorizeOptions(scope = "atproto"))
+                val redirect =
+                    harness.client.authorize(atmosphere.alice.handle, OAuthAuthorizeOptions(scope = "atproto"))
                 atmosphere.grantedScopeOverride = "atproto transition:generic"
-                assertFailsWith<OAuthInvalidTokenResponseException> { harness.client.callback(atmosphere.approve(redirect.url)) }
+                assertFailsWith<OAuthInvalidTokenResponseException> {
+                    harness.client.callback(atmosphere.approve(redirect.url))
+                }
                 assertEquals(original, harness.sessionStore.get(did))
                 assertEquals(listOf(false, true), atmosphere.grantsFor(did.toString()).map { it.revoked })
             } finally {

@@ -92,7 +92,12 @@ class LayeredIdentityKeyBackupStoreTest {
             val damaged =
                 object : IdentityKeyBackupStore by mirror {
                     override suspend fun readAccountIdentity(): AccountIdentityBackup? =
-                        if (corrupt) error("The identity backup mirror could not be read") else mirror.readAccountIdentity()
+                        if (corrupt) {
+                            error("The identity backup mirror could not be read")
+                        } else {
+                            mirror
+                                .readAccountIdentity()
+                        }
 
                     override suspend fun writePhrase(phrase: String) {
                         mirror.writePhrase(phrase)
@@ -113,7 +118,8 @@ class LayeredIdentityKeyBackupStoreTest {
                 object : IdentityKeyBackupStore by mirror {
                     override suspend fun readPhrase(): String = error("Play services unavailable")
 
-                    override suspend fun readAccountIdentity(): AccountIdentityBackup = error("Play services unavailable")
+                    override suspend fun readAccountIdentity(): AccountIdentityBackup =
+                        error("Play services unavailable")
 
                     override suspend fun writePhrase(phrase: String) = error("Play services unavailable")
                 }

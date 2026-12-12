@@ -37,7 +37,8 @@ fun writeNativeJournalSourceReceipt(
     entryDraftsFile: File? = null,
 ) {
     require(
-        databaseFiles.keys.isNotEmpty() && "database/logdate" in databaseFiles && databaseFiles.keys.all { it in NATIVE_DATABASE_PATHS },
+        databaseFiles.keys.isNotEmpty() && "database/logdate" in databaseFiles &&
+            databaseFiles.keys.all { it in NATIVE_DATABASE_PATHS },
     )
     check(preferences[stringPreferencesKey("identity.pending_history_owner_adoption.v1")] == null) {
         "Native source owner adoption must finish before capture"
@@ -82,7 +83,9 @@ fun verifyNativeJournalSourceReceipt(
     check(databaseFiles.keys == receipt.databaseSha256.keys) { "Native source database inventory changed" }
     check(nativeSourceChecksum(preferencesFile) == receipt.preferencesSha256) { "Native source preferences changed" }
     databaseFiles.forEach { (path, file) ->
-        check(nativeSourceChecksum(file) == receipt.databaseSha256.getValue(path)) { "Native source database bytes changed" }
+        check(nativeSourceChecksum(file) == receipt.databaseSha256.getValue(path)) {
+            "Native source database bytes changed"
+        }
     }
     return receipt
 }
@@ -169,14 +172,17 @@ private fun nativeSourceFromReceipt(
             }.orEmpty()
     val accepted =
         databases + ("files/logdate.preferences_pb" to preferences) + ("source_scope.json" to payload.file) +
-            listOfNotNull(entryDrafts?.let { "files/datastore/entry_drafts.preferences_pb" to it }).toMap() + cameraFiles
+            listOfNotNull(entryDrafts?.let { "files/datastore/entry_drafts.preferences_pb" to it }).toMap() +
+            cameraFiles
     return id to if (inventory == null) accepted else accepted + (NATIVE_MEDIA_INVENTORY_PATH to inventory)
 }
 
 private fun readNativeJournalSourceReceipt(file: File): NativeJournalSourceReceipt {
     val encoded = retainedJournalReadBounded(file, 8192)
     return Json.decodeFromString<NativeJournalSourceReceipt>(encoded).also {
-        check(Json.encodeToString(it) == encoded) { "Native source receipt must have one explicit canonical interpretation" }
+        check(Json.encodeToString(it) == encoded) {
+            "Native source receipt must have one explicit canonical interpretation"
+        }
         validateNativeSourceReceiptMetadata(it)
     }
 }
@@ -197,10 +203,17 @@ private fun validateNativeSourceReceiptMetadata(receipt: NativeJournalSourceRece
     check(receipt.canonicalOwnerBound in setOf("true", "false"))
     check(receipt.originProvenance in setOf("stored-backend-url", "default-at-capture"))
     val origin = URI(receipt.backendOrigin)
-    check(origin.scheme?.lowercase() in setOf("http", "https") && !origin.host.isNullOrBlank() && origin.port in -1..65535)
-    check(origin.rawUserInfo == null && origin.rawQuery == null && origin.rawFragment == null && origin.path in listOf(null, "", "/"))
+    check(
+        origin.scheme?.lowercase() in setOf("http", "https") && !origin.host.isNullOrBlank() && origin.port in -1..65535,
+    )
+    check(
+        origin.rawUserInfo == null && origin.rawQuery == null && origin.rawFragment == null &&
+            origin.path in listOf(null, "", "/"),
+    )
     check(receipt.preferencesSha256.matches(NATIVE_SOURCE_DIGEST))
-    check("database/logdate" in receipt.databaseSha256 && receipt.databaseSha256.keys.all { it in NATIVE_DATABASE_PATHS })
+    check(
+        "database/logdate" in receipt.databaseSha256 && receipt.databaseSha256.keys.all { it in NATIVE_DATABASE_PATHS },
+    )
     check(receipt.databaseSha256.values.all { it.matches(NATIVE_SOURCE_DIGEST) })
 }
 
@@ -212,4 +225,5 @@ private fun nativeSourceChecksum(file: File): String {
 const val NATIVE_SOURCE_RECEIPT_PATH = "files/db_recovery/native_source_scope.json"
 const val NATIVE_JOURNAL_TRANSFER_PREFIX = "files/native_journal_transfer/current/"
 private val NATIVE_SOURCE_DIGEST = Regex("[a-f0-9]{64}")
-private val NATIVE_DATABASE_PATHS = setOf("database/logdate", "database/logdate-wal", "database/logdate-shm", "database/logdate-journal")
+private val NATIVE_DATABASE_PATHS =
+    setOf("database/logdate", "database/logdate-wal", "database/logdate-shm", "database/logdate-journal")

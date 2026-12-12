@@ -25,7 +25,8 @@ public enum class RepoOperationAction(
 
     public companion object {
         /** The action named [wireName], or `null` when the name is not one the protocol defines. */
-        public fun fromWireName(wireName: String): RepoOperationAction? = entries.firstOrNull { it.wireName == wireName }
+        public fun fromWireName(wireName: String): RepoOperationAction? =
+            entries.firstOrNull { it.wireName == wireName }
     }
 }
 

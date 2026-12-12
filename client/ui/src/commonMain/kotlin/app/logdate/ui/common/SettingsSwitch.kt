@@ -31,7 +31,13 @@ fun SettingsSwitch(
         enabled = enabled,
         thumbContent =
             if (checked) {
-                { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
+                {
+                    Icon(
+                        Icons.Rounded.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                    )
+                }
             } else {
                 null
             },

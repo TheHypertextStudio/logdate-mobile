@@ -17,14 +17,23 @@ class EntryDisplayMappingTest {
 
     @Test
     fun `a note captured on the watch is marked`() {
-        val audio = JournalNote.Audio(mediaRef = "voice.m4a", creationTimestamp = at, lastUpdated = at, capturedOn = CaptureDevice.WATCH)
+        val audio =
+            JournalNote
+                .Audio(
+                    mediaRef = "voice.m4a",
+                    creationTimestamp = at,
+                    lastUpdated = at,
+                    capturedOn = CaptureDevice.WATCH,
+                )
 
         assertTrue(audio.toEntryDisplayData().capturedOnWatch)
     }
 
     @Test
     fun `a note from the phone or from before devices were recorded is not marked`() {
-        val fromPhone = JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Typed", capturedOn = CaptureDevice.PHONE)
+        val fromPhone =
+            JournalNote
+                .Text(creationTimestamp = at, lastUpdated = at, content = "Typed", capturedOn = CaptureDevice.PHONE)
         val unrecorded = JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Older")
 
         assertFalse(fromPhone.toEntryDisplayData().capturedOnWatch)
@@ -44,7 +53,10 @@ class EntryDisplayMappingTest {
         assertEquals(CaptureActivity.IN_VEHICLE, video.toEntryDisplayData().capturedDuring)
         assertEquals(
             null,
-            JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Older").toEntryDisplayData().capturedDuring,
+            JournalNote
+                .Text(creationTimestamp = at, lastUpdated = at, content = "Older")
+                .toEntryDisplayData()
+                .capturedDuring,
         )
     }
 

@@ -101,7 +101,10 @@ internal suspend fun verifyMissingRecoveryKeys(
     koin: org.koin.core.Koin,
 ) {
     val databaseFile = context.getDatabasePath("logdate")
-    assertTrue(databaseFile.isFile && databaseFile.length() > 0, "Native restore did not retain the encrypted journal database")
+    assertTrue(
+        databaseFile.isFile && databaseFile.length() > 0,
+        "Native restore did not retain the encrypted journal database",
+    )
     val originalDatabaseDigest = MessageDigest.getInstance("SHA-256").digest(databaseFile.readBytes())
     val passphraseBackup = PassphraseBackupStore(context)
     val identityBackup = AndroidIdentityKeyBackupStore(context)
@@ -124,13 +127,22 @@ internal suspend fun verifyMissingRecoveryKeys(
             device.wait(Until.hasObject(By.text("Finish restoring your journal")), 15_000),
             "Missing-key recovery must be reachable before the database-backed application graph",
         )
-        assertTrue(device.hasObject(By.textContains("original device")), "Recovery must explain how to obtain the original key")
+        assertTrue(
+            device.hasObject(By.textContains("original device")),
+            "Recovery must explain how to obtain the original key",
+        )
         activity.recreate()
         assertTrue(device.wait(Until.hasObject(By.text("Finish restoring your journal")), 15_000))
     }
     assertNull(koin.get<SecureStorage>().getString("db_encryption_key"), "Startup persisted a replacement database key")
-    assertFalse(koin.get<IdentityKeyManager>().hasIdentityKey(), "Failed startup created a replacement journal identity")
-    assertNull(koin.get<SecureStorage>().getString("media_payload_key_v1"), "Failed startup created a replacement media key")
+    assertFalse(
+        koin.get<IdentityKeyManager>().hasIdentityKey(),
+        "Failed startup created a replacement journal identity",
+    )
+    assertNull(
+        koin.get<SecureStorage>().getString("media_payload_key_v1"),
+        "Failed startup created a replacement media key",
+    )
     assertFalse(passphraseBackup.hasBackup(), "Failed startup created portable database recovery material")
     assertFalse(identityBackup.hasRootBackup(), "Failed startup created portable identity recovery material")
     assertFalse(identityBackup.hasMediaBackup(), "Failed startup created portable media recovery material")
@@ -205,7 +217,10 @@ internal suspend fun verifyRecordingTransferFixture(
         assertFalse(final.exists(), "Cloud backup unexpectedly delivered an original recording")
         val koin = GlobalContext.get()
         val note = assertIs<JournalNote.Audio>(koin.get<JournalNotesRepository>().getNoteById(nativeRecordingFixtureId))
-        assertFalse(koin.get<MediaManager>().exists(note.mediaRef), "Cloud backup unexpectedly delivered the recording's original")
+        assertFalse(
+            koin.get<MediaManager>().exists(note.mediaRef),
+            "Cloud backup unexpectedly delivered the recording's original",
+        )
     } else {
         val expectedRecording =
             if (inPlace && expectation == RecordingTransferExpectation.DEVICE_TRANSFER) {
@@ -226,7 +241,8 @@ internal suspend fun verifyRecordingTransferFixture(
                 try {
                     withTimeout(30_000) {
                         while (true) {
-                            val reference = assertIs<JournalNote.Audio>(notes.getNoteById(nativeRecordingFixtureId)).mediaRef
+                            val reference =
+                                assertIs<JournalNote.Audio>(notes.getNoteById(nativeRecordingFixtureId)).mediaRef
                             observedReference = reference
                             if (media.exists(reference)) break
                             delay(50)
@@ -263,7 +279,10 @@ internal suspend fun verifyRecordingTransferFixture(
         assertFalse(remux.exists(), "Startup recovery must clear the interrupted remux output")
     } else {
         assertFalse(inFlight.exists(), "An interrupted raw recording must not transfer as committed audio")
-        assertFalse(File(inFlight.parentFile, "${inFlight.name}.ready").exists(), "An interrupted recording marker must not transfer")
+        assertFalse(
+            File(inFlight.parentFile, "${inFlight.name}.ready").exists(),
+            "An interrupted recording marker must not transfer",
+        )
         assertFalse(remux.exists(), "An unfinished remux temporary must not transfer")
     }
 }
@@ -299,7 +318,9 @@ private fun recordingRecoveryObservation(
     val jobId = 0x4e4a5235
     val scheduler = context.getSystemService(JobScheduler::class.java)
     field("jobPendingObserved") { scheduler.getPendingJob(jobId) != null }
-    field("jobReasonObserved") { if (Build.VERSION.SDK_INT >= 34) scheduler.getPendingJobReason(jobId) else "unsupported" }
+    field("jobReasonObserved") {
+        if (Build.VERSION.SDK_INT >= 34) scheduler.getPendingJobReason(jobId) else "unsupported"
+    }
     field("deliveryComplete") { PostRestoreDetector(context).isNativeRestoreDeliveryComplete() }
     field("privacyMissing") { PostRestoreDetector(context).hasMissingNativePrivacyPayload() }
     val authority = NativeJournalRestoreAuthority(context)
@@ -315,11 +336,15 @@ private fun recordingRecoveryObservation(
     val custodyRoot = File(context.noBackupFilesDir, "native-journal-replay-custody")
     val cohorts =
         runCatching {
-            observedFiles(custodyRoot).filter { Files.isDirectory(it.toPath(), LinkOption.NOFOLLOW_LINKS) && !it.name.startsWith('.') }
+            observedFiles(custodyRoot).filter {
+                Files.isDirectory(it.toPath(), LinkOption.NOFOLLOW_LINKS) && !it.name.startsWith('.')
+            }
         }
     field("custodyDirectoriesObserved") { cohorts.getOrThrow().size }
     field("sealedDirectoriesObservedMax128") {
-        cohorts.getOrThrow().take(128).count { Files.isRegularFile(File(it, "manifest.json").toPath(), LinkOption.NOFOLLOW_LINKS) }
+        cohorts.getOrThrow().take(128).count {
+            Files.isRegularFile(File(it, "manifest.json").toPath(), LinkOption.NOFOLLOW_LINKS)
+        }
     }
     field("stagedAdmissionsObservedMax128") {
         observedFiles(File(context.noBackupFilesDir, "native-journal-staged-sources")).take(128).count {

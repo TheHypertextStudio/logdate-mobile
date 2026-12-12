@@ -86,8 +86,10 @@ fun WorkspaceAccountAction(
                                 modifier =
                                     Modifier
                                         .size(16.dp)
-                                        .background(MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Canvas), CircleShape)
-                                        .padding(2.dp),
+                                        .background(
+                                            MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Canvas),
+                                            CircleShape,
+                                        ).padding(2.dp),
                             )
                         }
                     }

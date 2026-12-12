@@ -31,13 +31,15 @@ class ReminderClaimResponder(
         request: ByteArray,
     ): ByteArray? {
         if (request.size > WearProtocol.MAX_STATE_BYTES) return null
-        val decoded = WearJson.decode(request, 1, ReminderClaimRequest.serializer()) as? Decoded.Supported ?: return null
+        val decoded =
+            WearJson.decode(request, 1, ReminderClaimRequest.serializer()) as? Decoded.Supported ?: return null
         val claim = decoded.value.claim
         if (claim.role == role) return null
         val source = if (claim.role == PeerRole.PHONE) claim.context.phoneNode else claim.context.watchNode
         if (sourceNode != source) return null
         val granted = claims.grant(claim)
-        return WearJson.encodeToBytes(ReminderClaimResponse.serializer(), ReminderClaimResponse(claim = claim, granted = granted))
+        return WearJson
+            .encodeToBytes(ReminderClaimResponse.serializer(), ReminderClaimResponse(claim = claim, granted = granted))
     }
 }
 
@@ -59,7 +61,8 @@ class WireReminderClaimPeer(
                 null
             } ?: return null
         if (bytes.size > WearProtocol.MAX_STATE_BYTES) return false
-        val decoded = WearJson.decode(bytes, 1, ReminderClaimResponse.serializer()) as? Decoded.Supported ?: return false
+        val decoded =
+            WearJson.decode(bytes, 1, ReminderClaimResponse.serializer()) as? Decoded.Supported ?: return false
         return decoded.value.claim == claim && decoded.value.granted
     }
 }

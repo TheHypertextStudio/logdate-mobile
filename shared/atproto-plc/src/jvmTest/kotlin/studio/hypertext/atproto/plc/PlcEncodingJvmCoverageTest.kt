@@ -29,7 +29,10 @@ class PlcEncodingJvmCoverageTest {
         assertContentEquals(byteArrayOf(0x01, 0x02), invokeByteArrayMethod("encodeBigEndian", 0x0102L, 2))
         assertContentEquals(byteArrayOf(0x0a), invokeByteArrayMethod("encodeLong", 10L))
         assertContentEquals(byteArrayOf(0x24), invokeByteArrayMethod("encodeLong", -5L))
-        assertContentEquals(byteArrayOf(0x63, 0x61, 0x62, 0x63), invokeByteArrayMethod("encodePrimitive", JsonPrimitive("abc")))
+        assertContentEquals(
+            byteArrayOf(0x63, 0x61, 0x62, 0x63),
+            invokeByteArrayMethod("encodePrimitive", JsonPrimitive("abc")),
+        )
         assertContentEquals(byteArrayOf(0xf5.toByte()), invokeByteArrayMethod("encodePrimitive", JsonPrimitive(true)))
         assertContentEquals(byteArrayOf(0x0a), invokeByteArrayMethod("encodePrimitive", JsonPrimitive(10)))
         assertFailsWith<IllegalStateException> { invokeByteArrayMethod("encodePrimitive", JsonPrimitive(1.5)) }

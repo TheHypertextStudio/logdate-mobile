@@ -35,7 +35,9 @@ import kotlin.test.assertTrue
  */
 class RecordConformanceTest {
     private val validator =
-        LexiconRecordValidator(LexiconRegistry(LexiconSchemaFixtures.names.map { LexiconParser.parse(LexiconSchemaFixtures.text(it)) }))
+        LexiconRecordValidator(
+            LexiconRegistry(LexiconSchemaFixtures.names.map { LexiconParser.parse(LexiconSchemaFixtures.text(it)) }),
+        )
     private val manifest = readJson("manifest.json")
     private val recordFiles =
         manifest
@@ -56,7 +58,10 @@ class RecordConformanceTest {
 
         assertEquals(generated.sorted(), listed.sorted())
         assertEquals(listed.map { "records/$it.json" }.sorted(), recordFiles.sorted())
-        assertEquals(recordFiles.sorted(), RecordConformanceFixtures.names.filter { it.startsWith("records/") }.sorted())
+        assertEquals(
+            recordFiles.sorted(),
+            RecordConformanceFixtures.names.filter { it.startsWith("records/") }.sorted(),
+        )
     }
 
     @Test
@@ -65,12 +70,20 @@ class RecordConformanceTest {
             suite.cases("valid").forEach { case ->
                 val label = "$collection ${case.name}"
                 val record = case.record
-                assertEquals(emptyList(), validator.issuesFor(collection, record).map { "${it.path}: ${it.message}" }, "$label: validation")
+                assertEquals(
+                    emptyList(),
+                    validator.issuesFor(collection, record).map { "${it.path}: ${it.message}" },
+                    "$label: validation",
+                )
 
                 val bytes = DagCborCodec.encode(record)
                 assertEquals(case.string("dagCbor"), bytes.toHex(), "$label: DAG-CBOR")
                 assertEquals(case.string("cid"), Cid.sha256(DAG_CBOR_CODEC, bytes).value, "$label: CID")
-                assertEquals(record, DagCborCodec.decode(case.string("dagCbor").hexToBytes()), "$label: decoding the DAG-CBOR")
+                assertEquals(
+                    record,
+                    DagCborCodec.decode(case.string("dagCbor").hexToBytes()),
+                    "$label: decoding the DAG-CBOR",
+                )
             }
         }
     }
@@ -85,7 +98,11 @@ class RecordConformanceTest {
                 val label = "$collection ${case.name}"
 
                 assertEquals(case.record, LexiconData.json.encodeToJsonElement(serializer, decoded), "$label: JSON")
-                assertEquals(case.string("dagCbor"), LexiconData.encodeToDagCbor(serializer, decoded).toHex(), "$label: DAG-CBOR")
+                assertEquals(
+                    case.string("dagCbor"),
+                    LexiconData.encodeToDagCbor(serializer, decoded).toHex(),
+                    "$label: DAG-CBOR",
+                )
             }
         }
     }
@@ -95,10 +112,17 @@ class RecordConformanceTest {
         forEachSuite { collection, suite ->
             suite.cases("invalid").forEach { case ->
                 val failure = case.value.getValue("failure").jsonObject
-                val expected = Failure(failure.getValue("kind").jsonPrimitive.content, failure.getValue("path").jsonPrimitive.content)
+                val expected =
+                    Failure(
+                        failure.getValue("kind").jsonPrimitive.content,
+                        failure.getValue("path").jsonPrimitive.content,
+                    )
                 val actual = validator.issuesFor(collection, case.record).map { classify(it) }
 
-                assertTrue(expected in actual, "$collection ${case.name}: expected $expected, the validator reported $actual")
+                assertTrue(
+                    expected in actual,
+                    "$collection ${case.name}: expected $expected, the validator reported $actual",
+                )
             }
         }
     }
@@ -216,7 +240,8 @@ class RecordConformanceTest {
             }
         }
 
-        fun readJson(name: String): JsonObject = Json.parseToJsonElement(RecordConformanceFixtures.text(name)).jsonObject
+        fun readJson(name: String): JsonObject =
+            Json.parseToJsonElement(RecordConformanceFixtures.text(name)).jsonObject
 
         fun ByteArray.toHex(): String = joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 

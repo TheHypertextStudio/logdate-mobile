@@ -9,7 +9,8 @@ class NativeJournalCustodyStatusReader(
     private val stagedMediaInventories: () -> List<NativeJournalMediaInventory> = { emptyList() },
     private val isRecoverableStagedAuxiliary: (NativeIncomingJournal.Payload) -> Boolean = { false },
 ) {
-    fun read(): NativeRestoreCustodyStatus = runBlocking { AndroidNativeRestoreDeliveryGate.withLock { readAfterDelivery() } }
+    fun read(): NativeRestoreCustodyStatus =
+        runBlocking { AndroidNativeRestoreDeliveryGate.withLock { readAfterDelivery() } }
 
     private fun readAfterDelivery(): NativeRestoreCustodyStatus {
         return runCatching {
@@ -18,8 +19,11 @@ class NativeJournalCustodyStatusReader(
             val payloads = custody.sealedPayloads()
             val authority = NativeJournalRestoreAuthority(context)
             val inventories = listOfNotNull(authority.completedMediaInventory()) + stagedMediaInventories()
-            val recoverableAuxiliary = payloads.filterTo(mutableSetOf()) { it.complete && isRecoverableStagedAuxiliary(it) }
-            if (payloads.isEmpty() || payloads.any { !it.complete || !knownPath(it, inventories, it in recoverableAuxiliary) }) {
+            val recoverableAuxiliary =
+                payloads.filterTo(mutableSetOf()) { it.complete && isRecoverableStagedAuxiliary(it) }
+            if (payloads.isEmpty() ||
+                payloads.any { !it.complete || !knownPath(it, inventories, it in recoverableAuxiliary) }
+            ) {
                 return@runCatching NativeRestoreCustodyStatus.NEEDS_TRANSFER
             }
             if (verifiedNativeJournalSources(payloads).isNotEmpty() ||
@@ -73,6 +77,9 @@ class NativeJournalCustodyStatusReader(
                 "files/db_recovery/working_passphrase_backup",
             )
         val CANONICAL_MEDIA =
-            Regex("files/media/objects/sha256/[a-f0-9]{2}/[a-f0-9]{64}(?:\\.retained-[1-9][0-9]*)?\\.[^/.]+", RegexOption.IGNORE_CASE)
+            Regex(
+                "files/media/objects/sha256/[a-f0-9]{2}/[a-f0-9]{64}(?:\\.retained-[1-9][0-9]*)?\\.[^/.]+",
+                RegexOption.IGNORE_CASE,
+            )
     }
 }

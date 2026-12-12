@@ -67,7 +67,8 @@ class RepoBackedDeletionRacesTest {
                     recordKeys: List<String>,
                 ): List<LogDateCollectionMetadata> {
                     // A different server deletes just the first link after both canonical writes.
-                    otherInstance.deleteAssociations(userId, listOf(LogDateAssociationRef(first.journalId, first.entryId)), 100)
+                    otherInstance
+                        .deleteAssociations(userId, listOf(LogDateAssociationRef(first.journalId, first.entryId)), 100)
                     if (publishNewerSurvivor) {
                         otherInstance.upsertAssociations(userId, listOf(survivor.copy(createdAt = 5)))
                         expected = assertNotNull(otherInstance.repoEngine.getRecord(survivorId).getOrThrow())
@@ -82,8 +83,13 @@ class RepoBackedDeletionRacesTest {
         val restored = assertNotNull(writer.repoEngine.getRecord(survivorId).getOrThrow())
         assertEquals(expected.cid, restored.cid)
         assertEquals(expected.value, restored.value)
-        assertEquals(if (publishNewerSurvivor) 5L else survivor.createdAt, otherInstance.listAssociations(fixture.user).single().createdAt)
-        assertNull(writer.repoEngine.getRecord(associationRecordId(repoDid, first.journalId, first.entryId)).getOrThrow())
+        assertEquals(
+            if (publishNewerSurvivor) 5L else survivor.createdAt,
+            otherInstance.listAssociations(fixture.user).single().createdAt,
+        )
+        assertNull(
+            writer.repoEngine.getRecord(associationRecordId(repoDid, first.journalId, first.entryId)).getOrThrow(),
+        )
     }
 
     @Test
@@ -124,7 +130,10 @@ class RepoBackedDeletionRacesTest {
                 assertTrue(rejected, "A deletion fence must exist before the canonical removal for $kind")
                 val did = writer.canonicalRepoDid(fixture.user)
                 val id = recordId(did, kind)
-                assertNull(writer.repoEngine.getRecord(id).getOrThrow(), "No canonical body may survive deletion for $kind")
+                assertNull(
+                    writer.repoEngine.getRecord(id).getOrThrow(),
+                    "No canonical body may survive deletion for $kind",
+                )
             }
         }
 
@@ -198,11 +207,26 @@ class RepoBackedDeletionRacesTest {
         kind: LogDateCollectionKind,
     ) {
         when (kind) {
-            LogDateCollectionKind.ENTRY -> repository.deleteEntry(user, "entry", 100)
-            LogDateCollectionKind.JOURNAL -> repository.deleteJournal(user, "journal", 100)
-            LogDateCollectionKind.ASSOCIATION -> repository.deleteAssociations(user, listOf(LogDateAssociationRef("journal", "entry")), 100)
-            LogDateCollectionKind.DRAFT -> repository.deleteDraft(user, "draft", 100)
-            LogDateCollectionKind.MOMENT -> error("Moments use their own repository")
+            LogDateCollectionKind.ENTRY -> {
+                repository.deleteEntry(user, "entry", 100)
+            }
+
+            LogDateCollectionKind.JOURNAL -> {
+                repository.deleteJournal(user, "journal", 100)
+            }
+
+            LogDateCollectionKind.ASSOCIATION -> {
+                repository
+                    .deleteAssociations(user, listOf(LogDateAssociationRef("journal", "entry")), 100)
+            }
+
+            LogDateCollectionKind.DRAFT -> {
+                repository.deleteDraft(user, "draft", 100)
+            }
+
+            LogDateCollectionKind.MOMENT -> {
+                error("Moments use their own repository")
+            }
         }
     }
 
@@ -230,7 +254,12 @@ class RepoBackedDeletionRacesTest {
         val account =
             identity.ensureIdentity(
                 accounts.save(
-                    Account(id = Uuid.random(), username = "deletion-race", displayName = "Race", createdAt = Clock.System.now()),
+                    Account(
+                        id = Uuid.random(),
+                        username = "deletion-race",
+                        displayName = "Race",
+                        createdAt = Clock.System.now(),
+                    ),
                 ),
             )
         return Fixture(account.id.toJavaUUID(), accounts, signing, identity)

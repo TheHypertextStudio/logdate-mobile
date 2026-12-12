@@ -63,8 +63,10 @@ private class IdentityAdoptionSourceContext(
 
     suspend fun issue(call: ApplicationCall) =
         withOperation(call) { account, current, service ->
-            val request = call.receiveAccountRequest<IdentityAdoptionSourceStartRequest>(metrics) ?: return@withOperation
-            val operation = operation(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
+            val request =
+                call.receiveAccountRequest<IdentityAdoptionSourceStartRequest>(metrics) ?: return@withOperation
+            val operation =
+                operation(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
             val challenge = service.issue(operation, request.query.domain()) ?: return@withOperation changed(call)
             val status = repository?.status(account.id, operation.id)
             if (status?.operation != operation) return@withOperation changed(call)
@@ -87,13 +89,18 @@ private class IdentityAdoptionSourceContext(
     suspend fun read(call: ApplicationCall) =
         withOperation(call) { account, current, service ->
             val request = call.receiveAccountRequest<IdentityAdoptionSourceReadRequest>(metrics) ?: return@withOperation
-            val operation = operation(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
+            val operation =
+                operation(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
             val challenge =
                 finalizationChallenge(request.challenge, IdentityAdoptionAction.READ_STAGED, request.signature)
                     ?: return@withOperation invalid(call)
-            val page = service.read(operation, request.query.domain(), challenge, request.signature) ?: return@withOperation changed(call)
+            val page =
+                service.read(operation, request.query.domain(), challenge, request.signature)
+                    ?: return@withOperation changed(call)
             val status = repository?.status(account.id, operation.id)
-            if (status?.operation != operation || page.operationId != operation.id || page.revision != operation.revision) {
+            if (status?.operation != operation || page.operationId != operation.id ||
+                page.revision != operation.revision
+            ) {
                 return@withOperation changed(call)
             }
             call.respond(
@@ -114,7 +121,11 @@ private class IdentityAdoptionSourceContext(
         phase: IdentityAdoptionPhaseView,
     ): IdentityAdoptionOperation? {
         if (phase !in
-            setOf(IdentityAdoptionPhaseView.PREPARING, IdentityAdoptionPhaseView.FENCED, IdentityAdoptionPhaseView.VERIFIED)
+            setOf(
+                IdentityAdoptionPhaseView.PREPARING,
+                IdentityAdoptionPhaseView.FENCED,
+                IdentityAdoptionPhaseView.VERIFIED,
+            )
         ) {
             return null
         }
@@ -134,16 +145,34 @@ private class IdentityAdoptionSourceContext(
     ) {
         call.response.header(HttpHeaders.CacheControl, "no-store")
         if (!enabled || repository == null || service == null) {
-            return call.respondApiError(HttpStatusCode.NotFound, "FEATURE_DISABLED", "Identity changes are unavailable.", metrics)
+            return call
+                .respondApiError(
+                    HttpStatusCode.NotFound,
+                    "FEATURE_DISABLED",
+                    "Identity changes are unavailable.",
+                    metrics,
+                )
         }
         try {
             val account = resolveAuthenticatedAccount(call, accounts, tokens, metrics) ?: return
             if (account.moderation != null) {
-                return call.respondApiError(HttpStatusCode.Forbidden, "ACCOUNT_UNAVAILABLE", "This account is unavailable.", metrics)
+                return call
+                    .respondApiError(
+                        HttpStatusCode.Forbidden,
+                        "ACCOUNT_UNAVAILABLE",
+                        "This account is unavailable.",
+                        metrics,
+                    )
             }
             if (!limiter.allow("identity-adoption:source:${account.id}", policy)) {
                 call.response.header(HttpHeaders.RetryAfter, policy.windowSeconds.toString())
-                return call.respondApiError(HttpStatusCode.TooManyRequests, "RATE_LIMIT_EXCEEDED", "Too many identity requests.", metrics)
+                return call
+                    .respondApiError(
+                        HttpStatusCode.TooManyRequests,
+                        "RATE_LIMIT_EXCEEDED",
+                        "Too many identity requests.",
+                        metrics,
+                    )
             }
             val id =
                 call.parameters["operationId"]
@@ -178,6 +207,12 @@ private class IdentityAdoptionSourceContext(
     }
 
     private suspend fun changed(call: ApplicationCall) {
-        call.respondApiError(HttpStatusCode.Conflict, "IDENTITY_ADOPTION_CHANGED", "The identity change could not continue.", metrics)
+        call
+            .respondApiError(
+                HttpStatusCode.Conflict,
+                "IDENTITY_ADOPTION_CHANGED",
+                "The identity change could not continue.",
+                metrics,
+            )
     }
 }

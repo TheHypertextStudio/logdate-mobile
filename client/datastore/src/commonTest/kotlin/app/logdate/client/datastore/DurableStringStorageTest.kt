@@ -15,7 +15,8 @@ class DurableStringStorageTest {
         runTest {
             val store =
                 object : DataStore<Preferences> {
-                    override val data: Flow<Preferences> = flow { throw IllegalStateException("Unavailable preferences") }
+                    override val data: Flow<Preferences> =
+                        flow { throw IllegalStateException("Unavailable preferences") }
 
                     override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
                         transform(emptyPreferences())
@@ -33,7 +34,9 @@ class DurableStringStorageTest {
                     override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
                         throw IllegalStateException("Preferences write failed")
                 }
-            assertFailsWith<IllegalStateException> { DataStoreKeyValueStorage(store).putStringOrThrow("editor_drafts", "retained") }
+            assertFailsWith<IllegalStateException> {
+                DataStoreKeyValueStorage(store).putStringOrThrow("editor_drafts", "retained")
+            }
         }
 
     @Test

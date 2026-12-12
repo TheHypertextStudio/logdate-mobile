@@ -77,7 +77,9 @@ class StepScaffoldLayoutTest {
                             onBack = null,
                             footer = if (footer) ({ Text("You can change this later.") }) else null,
                             actions = {
-                                Button(onClick = {}, modifier = Modifier.fillMaxWidth().testTag(PRIMARY_ACTION_TAG)) { Text("Continue") }
+                                Button(onClick = {}, modifier = Modifier.fillMaxWidth().testTag(PRIMARY_ACTION_TAG)) {
+                                    Text("Continue")
+                                }
                                 if (second) TextButton(onClick = {}) { Text("Not now") }
                             },
                         )
@@ -103,7 +105,10 @@ class StepScaffoldLayoutTest {
 
             val last = bounds(LAST_CONTENT_TAG)
             val action = bounds(PRIMARY_ACTION_TAG)
-            assertTrue(last.bottom <= action.top, "last content (bottom ${last.bottom}) is under the actions (top ${action.top})")
+            assertTrue(
+                last.bottom <= action.top,
+                "last content (bottom ${last.bottom}) is under the actions (top ${action.top})",
+            )
         }
 
     @Test
@@ -116,7 +121,9 @@ class StepScaffoldLayoutTest {
         ): DpRect {
             lateinit var bounds: DpRect
             runDesktopComposeUiTest(width = 411, height = 891) {
-                setContent { LogDateTheme { SampleStep(contentItems, onBack, withHero, supportingText = supportingText) } }
+                setContent {
+                    LogDateTheme { SampleStep(contentItems, onBack, withHero, supportingText = supportingText) }
+                }
                 bounds = onNodeWithTag(STEP_TITLE_TAG).getBoundsInRoot()
             }
             return bounds
@@ -126,7 +133,10 @@ class StepScaffoldLayoutTest {
         assertEquals(bare, title(contentItems = 1, onBack = {}, withHero = false))
         assertEquals(bare, title(contentItems = 1, onBack = {}, withHero = true))
         assertEquals(bare, title(contentItems = 30, onBack = null, withHero = true))
-        assertEquals(bare, title(contentItems = 3, onBack = {}, withHero = false, supportingText = LONG_SUPPORTING_TEXT))
+        assertEquals(
+            bare,
+            title(contentItems = 3, onBack = {}, withHero = false, supportingText = LONG_SUPPORTING_TEXT),
+        )
     }
 
     @Test
@@ -146,14 +156,23 @@ class StepScaffoldLayoutTest {
 
             val title = onNodeWithTag(STEP_TITLE_TAG).getBoundsInRoot()
             val action = bounds(PRIMARY_ACTION_TAG)
-            assertTrue(action.top >= title.bottom, "actions (top ${action.top}) are not under the title (bottom ${title.bottom})")
+            assertTrue(
+                action.top >= title.bottom,
+                "actions (top ${action.top}) are not under the title (bottom ${title.bottom})",
+            )
             val center = (action.left + action.right) / 2
-            assertTrue(abs((center - 640.dp).value) <= 1f, "the step is not in the middle of the window (centered on $center)")
+            assertTrue(
+                abs((center - 640.dp).value) <= 1f,
+                "the step is not in the middle of the window (centered on $center)",
+            )
             assertTrue(
                 action.left >= title.left && action.right <= title.right,
                 "the title and the actions are not in one column",
             )
-            assertTrue(action.bottom <= 800.dp - StepScaffoldDefaults.PanelWindowMargin, "actions run into the window margin")
+            assertTrue(
+                action.bottom <= 800.dp - StepScaffoldDefaults.PanelWindowMargin,
+                "actions run into the window margin",
+            )
             assertCapped(action)
         }
 
@@ -183,7 +202,10 @@ class StepScaffoldLayoutTest {
 
             val title = onNodeWithText(TITLE).getBoundsInRoot()
             val action = bounds(PRIMARY_ACTION_TAG)
-            assertTrue(action.top >= title.bottom, "actions (top ${action.top}) are not under the header (bottom ${title.bottom})")
+            assertTrue(
+                action.top >= title.bottom,
+                "actions (top ${action.top}) are not under the header (bottom ${title.bottom})",
+            )
             assertTrue(action.left < title.right && title.left < action.right, "actions are not in the header's column")
         }
 
@@ -207,7 +229,10 @@ class StepScaffoldLayoutTest {
 
             val title = onNodeWithText(TITLE).getBoundsInRoot()
             val action = bounds(PRIMARY_ACTION_TAG)
-            assertTrue(action.left >= title.right, "actions (left ${action.left}) are not beside the body (right ${title.right})")
+            assertTrue(
+                action.left >= title.right,
+                "actions (left ${action.left}) are not beside the body (right ${title.right})",
+            )
         }
 
     @Test
@@ -265,7 +290,10 @@ class StepScaffoldLayoutTest {
 
             val last = bounds(LAST_CONTENT_TAG)
             val action = bounds(PRIMARY_ACTION_TAG)
-            assertTrue(action.left >= last.right, "actions (left ${action.left}) are not beside the content (right ${last.right})")
+            assertTrue(
+                action.left >= last.right,
+                "actions (left ${action.left}) are not beside the content (right ${last.right})",
+            )
             val lastBottom = unclippedBottom(LAST_CONTENT_TAG)
             assertTrue(lastBottom <= 900.dp, "content (bottom $lastBottom) needs scrolling in a two-column pane")
         }
@@ -273,10 +301,17 @@ class StepScaffoldLayoutTest {
     @Test
     fun `progress stays within the content column on a wide window`() =
         runDesktopComposeUiTest(width = 1440, height = 900) {
-            setContent { LogDateTheme { SampleStep(contentItems = 1, onBack = {}, withHero = false, progress = StepProgress(1, 2)) } }
+            setContent {
+                LogDateTheme {
+                    SampleStep(contentItems = 1, onBack = {}, withHero = false, progress = StepProgress(1, 2))
+                }
+            }
 
             val bar = onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.5f, 0f..1f))).getBoundsInRoot()
-            assertTrue(bar.right - bar.left <= StepScaffoldDefaults.ContentMaxWidth, "progress spans ${bar.right - bar.left}")
+            assertTrue(
+                bar.right - bar.left <= StepScaffoldDefaults.ContentMaxWidth,
+                "progress spans ${bar.right - bar.left}",
+            )
         }
 
     @Test
@@ -394,7 +429,15 @@ private val bookPosture =
                 orientation = FoldableHingeOrientation.Vertical,
                 state = FoldableHingeState.HalfOpened,
                 occlusionType = FoldableOcclusionType.Full,
-                bounds = FoldableHingeBounds(left = 708.dp, top = 0.dp, right = 732.dp, bottom = 900.dp, width = 24.dp, height = 900.dp),
+                bounds =
+                    FoldableHingeBounds(
+                        left = 708.dp,
+                        top = 0.dp,
+                        right = 732.dp,
+                        bottom = 900.dp,
+                        width = 24.dp,
+                        height = 900.dp,
+                    ),
                 isSeparating = true,
             ),
     )
@@ -408,7 +451,15 @@ private val tabletopPosture =
                 orientation = FoldableHingeOrientation.Horizontal,
                 state = FoldableHingeState.HalfOpened,
                 occlusionType = FoldableOcclusionType.Full,
-                bounds = FoldableHingeBounds(left = 0.dp, top = 438.dp, right = 1440.dp, bottom = 462.dp, width = 1440.dp, height = 24.dp),
+                bounds =
+                    FoldableHingeBounds(
+                        left = 0.dp,
+                        top = 438.dp,
+                        right = 1440.dp,
+                        bottom = 462.dp,
+                        width = 1440.dp,
+                        height = 24.dp,
+                    ),
                 isSeparating = true,
             ),
     )

@@ -81,7 +81,10 @@ fun JournalDetailScreen(
     val mergeEnabled by remember(flags, config) { journalMergeAvailability(flags, config) }.collectAsState(false)
     val snackbarHostState = remember { SnackbarHostState() }
     val destinationTitle = (state as? JournalDetailUiState.Success)?.title
-    val mergedMessage = destinationTitle?.let { stringResource(Res.string.journal_merge_success, mergedSourceTitle.orEmpty(), it) }
+    val mergedMessage =
+        destinationTitle?.let {
+            stringResource(Res.string.journal_merge_success, mergedSourceTitle.orEmpty(), it)
+        }
     var mergeNoticeShown by rememberSaveable(mergedSourceTitle) { mutableStateOf(false) }
     LaunchedEffect(mergedSourceTitle, mergedMessage) {
         if (!mergeNoticeShown && mergedSourceTitle != null && mergedMessage != null) {
@@ -157,7 +160,9 @@ fun JournalDetailScreenContent(
                 WorkspacePanel(modifier) {
                     Column(Modifier.padding(Spacing.lg)) {
                         Text(stringResource(Res.string.journal_detail_load_error))
-                        TextButton(onClick = onGoBack) { Text(stringResource(Res.string.journal_detail_back_to_journals)) }
+                        TextButton(onClick = onGoBack) {
+                            Text(stringResource(Res.string.journal_detail_back_to_journals))
+                        }
                     }
                 }
             }
@@ -193,7 +198,9 @@ fun JournalDetailScreenContent(
                                         Icon(Icons.Rounded.MoreVert, stringResource(Res.string.cd_journal_options))
                                     }
                                     DropdownMenu(showOverflowMenu, { showOverflowMenu = false }) {
-                                        DropdownMenuItem(text = { Text(stringResource(Res.string.journal_change_order)) }, onClick = {
+                                        DropdownMenuItem(text = {
+                                            Text(stringResource(Res.string.journal_change_order))
+                                        }, onClick = {
                                             showOverflowMenu = false
                                             onToggleSortOrder()
                                         })
@@ -201,18 +208,24 @@ fun JournalDetailScreenContent(
                                             showOverflowMenu = false
                                             onNavigateToShare(state.journalId)
                                         })
-                                        DropdownMenuItem(text = { Text(stringResource(Res.string.journal_settings_label)) }, onClick = {
+                                        DropdownMenuItem(text = {
+                                            Text(stringResource(Res.string.journal_settings_label))
+                                        }, onClick = {
                                             showOverflowMenu = false
                                             onNavigateToSettings(state.journalId)
                                         })
                                         AddToHomeScreenItem(state) { showOverflowMenu = false }
                                         Presence(visible = mergeEnabled) {
-                                            DropdownMenuItem(text = { Text(stringResource(Res.string.journal_merge_action)) }, onClick = {
+                                            DropdownMenuItem(text = {
+                                                Text(stringResource(Res.string.journal_merge_action))
+                                            }, onClick = {
                                                 showOverflowMenu = false
                                                 onNavigateToMerge(state.journalId)
                                             })
                                         }
-                                        DropdownMenuItem(text = { Text(stringResource(Res.string.journal_delete_label)) }, onClick = {
+                                        DropdownMenuItem(text = {
+                                            Text(stringResource(Res.string.journal_delete_label))
+                                        }, onClick = {
                                             showOverflowMenu = false
                                             onRequestDelete()
                                         })

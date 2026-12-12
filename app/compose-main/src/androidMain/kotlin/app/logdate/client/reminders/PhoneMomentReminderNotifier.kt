@@ -49,7 +49,9 @@ class PhoneMomentReminderNotifier(
                 append(context.getString(message))
                 if (openMarks > 0) {
                     append("\n")
-                    append(context.resources.getQuantityString(R.plurals.moment_reminder_open_marks, openMarks, openMarks))
+                    append(
+                        context.resources.getQuantityString(R.plurals.moment_reminder_open_marks, openMarks, openMarks),
+                    )
                 }
             }
         val notification =

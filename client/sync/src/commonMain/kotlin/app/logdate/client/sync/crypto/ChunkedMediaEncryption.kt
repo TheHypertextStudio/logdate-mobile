@@ -44,7 +44,8 @@ private const val SALT_SIZE_BYTES = 16
 private const val NONCE_PREFIX_SIZE_BYTES = 7
 private const val TAG_SIZE_BYTES = 16
 private const val FILE_KEY_SIZE_BYTES = 32
-private val HEADER_SIZE_BYTES = CHUNKED_MEDIA_PREFIX_BYTES.size + Int.SIZE_BYTES + SALT_SIZE_BYTES + NONCE_PREFIX_SIZE_BYTES
+private val HEADER_SIZE_BYTES =
+    CHUNKED_MEDIA_PREFIX_BYTES.size + Int.SIZE_BYTES + SALT_SIZE_BYTES + NONCE_PREFIX_SIZE_BYTES
 private val FILE_KEY_INFO = "LDCE2 media".encodeToByteArray()
 
 internal fun ByteArray.hasChunkedMediaPrefix(): Boolean = startsWith(CHUNKED_MEDIA_PREFIX_BYTES)
@@ -155,7 +156,9 @@ internal fun decryptChunkedMediaStream(
 ): Long {
     val header = Buffer()
     while (header.size < HEADER_SIZE_BYTES) {
-        require(source.readAtMostTo(header, HEADER_SIZE_BYTES - header.size) != -1L) { "Encrypted media payload is too short." }
+        require(source.readAtMostTo(header, HEADER_SIZE_BYTES - header.size) != -1L) {
+            "Encrypted media payload is too short."
+        }
     }
     val headerBytes = header.readByteArray()
     require(headerBytes.hasChunkedMediaPrefix()) { "Encrypted media payload isn't LDCE2." }
@@ -283,4 +286,5 @@ private fun chunkNonce(
             writeByte(if (last) 1 else 0)
         }.readByteArray()
 
-private fun ByteArray.readIntAt(offset: Int): Int = Buffer().apply { write(this@readIntAt, offset, offset + Int.SIZE_BYTES) }.readInt()
+private fun ByteArray.readIntAt(offset: Int): Int =
+    Buffer().apply { write(this@readIntAt, offset, offset + Int.SIZE_BYTES) }.readInt()

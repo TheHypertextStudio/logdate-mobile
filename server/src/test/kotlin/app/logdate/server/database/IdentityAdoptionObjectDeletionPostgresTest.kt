@@ -133,7 +133,8 @@ class IdentityAdoptionObjectDeletionPostgresTest {
             assertTrue(
                 media.deleteMediaWithObject(id, original.mediaId, 99) {
                     assertFailsWith<IdentityWriteRefusedException> {
-                        PostgreSQLLogDateMediaRepository().upsertMedia(id, original.copy(storagePath = "synthetic/new-copy"))
+                        PostgreSQLLogDateMediaRepository()
+                            .upsertMedia(id, original.copy(storagePath = "synthetic/new-copy"))
                     }
                     true
                 },
@@ -220,7 +221,10 @@ class IdentityAdoptionObjectDeletionPostgresTest {
                 backups.deleteBackupWithObject(id, backup.id) { throw CancellationException("synthetic cancellation") }
             }
             val operation = begin()
-            assertEquals(IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.MUTATION_PENDING), attemptHold(operation))
+            assertEquals(
+                IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.MUTATION_PENDING),
+                attemptHold(operation),
+            )
             assertTrue(backups.deleteBackupWithObject(id, backup.id) { true })
             assertIs<IdentityAdoptionOutcome.Accepted<*>>(attemptHold(operation))
         }
@@ -249,7 +253,12 @@ class IdentityAdoptionObjectDeletionPostgresTest {
         withFixture {
             assertFalse(media.deleteMediaWithObject(id, original.mediaId, 99) { false })
             assertFailsWith<IdentityWriteRefusedException> {
-                backups.createBackup(id, backup.copy(id = Uuid.random().toJavaUUID(), storagePath = requireNotNull(original.storagePath)))
+                backups
+                    .createBackup(
+                        id,
+                        backup
+                            .copy(id = Uuid.random().toJavaUUID(), storagePath = requireNotNull(original.storagePath)),
+                    )
             }
             assertEquals(listOf(backup), backups.listBackups(id))
         }
@@ -302,7 +311,12 @@ class IdentityAdoptionObjectDeletionPostgresTest {
                     DeviceId("device"),
                 ),
             )
-        val backup = backups.createBackup(id, LogDateBackup(Uuid.random().toJavaUUID(), id, "device", "{}", "synthetic/backup", 1, 1))
+        val backup =
+            backups
+                .createBackup(
+                    id,
+                    LogDateBackup(Uuid.random().toJavaUUID(), id, "device", "{}", "synthetic/backup", 1, 1),
+                )
 
         suspend fun begin() =
             assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(
@@ -314,7 +328,14 @@ class IdentityAdoptionObjectDeletionPostgresTest {
 
         fun attemptHold(operation: IdentityAdoptionOperation) =
             runBlocking {
-                adoption.transition(owner.id, operation.id, operation.revision, IdentityAdoptionPhase.FENCED, Clock.System.now())
+                adoption
+                    .transition(
+                        owner.id,
+                        operation.id,
+                        operation.revision,
+                        IdentityAdoptionPhase.FENCED,
+                        Clock.System.now(),
+                    )
             }
 
         suspend fun hold() {
@@ -369,7 +390,11 @@ class IdentityAdoptionObjectDeletionPostgresTest {
                             mediaStorage = storage,
                             metrics = SyncMetricsRegistry(),
                             collectionsRepository = InMemorySyncRepository().asLogDateCollectionsRepository(),
-                            mediaBlobRepository = CompositeLogDateMediaBlobRepository(media, PostgreSQLLogDateAtprotoBlobRepository()),
+                            mediaBlobRepository =
+                                CompositeLogDateMediaBlobRepository(
+                                    media,
+                                    PostgreSQLLogDateAtprotoBlobRepository(),
+                                ),
                             backupRepository = backups,
                         )
                     }

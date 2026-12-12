@@ -82,7 +82,12 @@ class MarkedMomentConflictResolverTest {
             assertEquals(a, resolver.merge(a, a))
             for (b in variants) {
                 assertEquals(resolver.merge(a, b), resolver.merge(b, a))
-                for (c in variants) assertEquals(resolver.merge(resolver.merge(a, b), c), resolver.merge(a, resolver.merge(b, c)))
+                for (c in variants) {
+                    assertEquals(
+                        resolver.merge(resolver.merge(a, b), c),
+                        resolver.merge(a, resolver.merge(b, c)),
+                    )
+                }
             }
         }
     }

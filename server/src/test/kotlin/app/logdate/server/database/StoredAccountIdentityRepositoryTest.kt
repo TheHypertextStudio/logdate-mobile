@@ -122,7 +122,9 @@ class StoredAccountIdentityRepositoryTest {
                     repository.encryptedPrivateKeys(),
                 )
                 assertFalse(repository.replaceEncryptedPrivateKey(stored.id.toString(), "stale", "encrypted-new"))
-                assertTrue(repository.replaceEncryptedPrivateKey(stored.id.toString(), "encrypted-old", "encrypted-new"))
+                assertTrue(
+                    repository.replaceEncryptedPrivateKey(stored.id.toString(), "encrypted-old", "encrypted-new"),
+                )
                 assertEquals("encrypted-new", repository.findActiveByAccountId(accountId)?.privateKeyEncrypted)
 
                 repository.revokeActiveKeys(accountId)

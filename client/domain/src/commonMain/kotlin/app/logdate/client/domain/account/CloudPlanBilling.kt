@@ -95,9 +95,11 @@ class ServerCloudPlanBilling(
     /** Renews the session's access token and says whether it worked. */
     private val refreshSession: suspend () -> Boolean,
 ) : CloudPlanBilling {
-    override suspend fun overview(): CloudPlanResult<CloudPlanOverview> = authenticated { billing.subscription(it) }.withPlans()
+    override suspend fun overview(): CloudPlanResult<CloudPlanOverview> =
+        authenticated { billing.subscription(it) }.withPlans()
 
-    override suspend fun refresh(): CloudPlanResult<CloudPlanOverview> = authenticated { billing.refreshSubscription(it) }.withPlans()
+    override suspend fun refresh(): CloudPlanResult<CloudPlanOverview> =
+        authenticated { billing.refreshSubscription(it) }.withPlans()
 
     override suspend fun startCheckout(selection: CloudPlanSelection): CloudPlanResult<String> =
         authenticated { billing.startCheckout(it, selection) }.map { it.url }
@@ -109,7 +111,8 @@ class ServerCloudPlanBilling(
 
     override suspend fun keep(): CloudPlanResult<CloudPlanOverview> = authenticated { billing.keep(it) }.withPlans()
 
-    override suspend fun paymentDetails(): CloudPlanResult<String> = authenticated { billing.paymentDetails(it) }.map { it.url }
+    override suspend fun paymentDetails(): CloudPlanResult<String> =
+        authenticated { billing.paymentDetails(it) }.map { it.url }
 
     /** Runs [call] with the session's token, refreshing the session once if the server rejects it. */
     private suspend fun <T> authenticated(call: suspend (accessToken: String) -> Result<T>): CloudPlanResult<T> {
@@ -131,8 +134,14 @@ class ServerCloudPlanBilling(
 
     private suspend fun CloudPlanResult<CloudSubscription>.withPlans(): CloudPlanResult<CloudPlanOverview> =
         when (this) {
-            is CloudPlanResult.Failed -> this
-            is CloudPlanResult.Done -> CloudPlanResult.Done(CloudPlanOverview(value, catalog.fetchPlans().getOrDefault(emptyList())))
+            is CloudPlanResult.Failed -> {
+                this
+            }
+
+            is CloudPlanResult.Done -> {
+                CloudPlanResult
+                    .Done(CloudPlanOverview(value, catalog.fetchPlans().getOrDefault(emptyList())))
+            }
         }
 
     private fun <T, R> CloudPlanResult<T>.map(transform: (T) -> R): CloudPlanResult<R> =
@@ -171,7 +180,13 @@ class ServerCloudPlanBilling(
             "STORAGE_EXCEEDS_PLAN" -> {
                 val used = failure.details["usedBytes"]?.toLongOrNull()
                 val included = failure.details["includedBytes"]?.toLongOrNull()
-                if (used != null && included != null) CloudPlanProblem.StorageExceedsPlan(used, included) else CloudPlanProblem.Unknown
+                if (used != null &&
+                    included != null
+                ) {
+                    CloudPlanProblem.StorageExceedsPlan(used, included)
+                } else {
+                    CloudPlanProblem.Unknown
+                }
             }
 
             else -> {

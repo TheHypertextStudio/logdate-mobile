@@ -106,7 +106,8 @@ class DefaultAccountIdentityRepository(
                 runCatching {
                     json.decodeFromString<ExportedIdentitySigningKeyPayload>(exportedKeyJson.trim())
                 }.getOrElse { error ->
-                    return@runWithAccessToken Result.failure(IllegalArgumentException("Invalid signing key JSON", error))
+                    return@runWithAccessToken Result
+                        .failure(IllegalArgumentException("Invalid signing key JSON", error))
                 }
             apiClient
                 .importSigningKey(
@@ -132,7 +133,8 @@ class DefaultAccountIdentityRepository(
                 runCatching {
                     json.decodeFromString<ExportedIdentitySigningKeyPayload>(exportedKeyJson.trim())
                 }.getOrElse { error ->
-                    return@runWithAccessToken Result.failure(IllegalArgumentException("Invalid signing key JSON", error))
+                    return@runWithAccessToken Result
+                        .failure(IllegalArgumentException("Invalid signing key JSON", error))
                 }
             val recoveryWords = recoveryPhrase.trim().split(WHITESPACE_REGEX).filter(String::isNotBlank)
             apiClient
@@ -196,7 +198,11 @@ class DefaultAccountIdentityRepository(
                             "Registering the recovery key needs a passkey confirmation",
                         )
                     }
-            AccountRegisteredPlcRecoveryKey(did = payload.did, handle = payload.handle, recoveryDidKey = payload.recoveryDidKey)
+            AccountRegisteredPlcRecoveryKey(
+                did = payload.did,
+                handle = payload.handle,
+                recoveryDidKey = payload.recoveryDidKey,
+            )
         }
 
     /**
@@ -225,7 +231,11 @@ class DefaultAccountIdentityRepository(
         runRecoveryRequest("replace the recovery key") { token ->
             val recoveryDidKey = deriveOnDevice { plcRecoveryKeyManager.deriveDidKey(recoveryPhrase) }
             val payload = apiClient.replacePlcRecoveryKey(token, recoveryDidKey, stepUp.confirm(token)).getOrThrow()
-            AccountRegisteredPlcRecoveryKey(did = payload.did, handle = payload.handle, recoveryDidKey = payload.recoveryDidKey)
+            AccountRegisteredPlcRecoveryKey(
+                did = payload.did,
+                handle = payload.handle,
+                recoveryDidKey = payload.recoveryDidKey,
+            )
         }
 
     override suspend fun recoverIdentity(recoveryPhrase: List<String>): Result<AccountImportedSigningKey> =
@@ -240,7 +250,11 @@ class DefaultAccountIdentityRepository(
             }
             val payload =
                 runCatching { decodeBase64Url(prepared.signingPayloadBase64Url) }.getOrElse {
-                    throw IdentityRecoveryException(IdentityRecoveryFailure.UNEXPECTED_CHANGE, "The bytes to sign could not be read", it)
+                    throw IdentityRecoveryException(
+                        IdentityRecoveryFailure.UNEXPECTED_CHANGE,
+                        "The bytes to sign could not be read",
+                        it,
+                    )
                 }
             RecoveryOperationCheck.requireExpected(
                 unsignedOperationJson = prepared.unsignedOperationJson,
@@ -251,8 +265,15 @@ class DefaultAccountIdentityRepository(
                 handle = apiClient.getIdentityStatus(token).getOrThrow().handle,
             )
             val signature = deriveOnDevice { plcRecoveryKeyManager.signPayload(recoveryPhrase, payload) }
-            val completed = apiClient.completeIdentityRecovery(token, prepared.preparedKey, signature, stepUp.confirm(token)).getOrThrow()
-            AccountImportedSigningKey(did = completed.did, handle = completed.handle, publicKeyDidKey = completed.publicKeyDidKey)
+            val completed =
+                apiClient
+                    .completeIdentityRecovery(token, prepared.preparedKey, signature, stepUp.confirm(token))
+                    .getOrThrow()
+            AccountImportedSigningKey(
+                did = completed.did,
+                handle = completed.handle,
+                publicKeyDidKey = completed.publicKeyDidKey,
+            )
         }
 
     /**
@@ -265,7 +286,8 @@ class DefaultAccountIdentityRepository(
     ): Result<T> {
         val accessToken =
             sessionStorage.getSession()?.accessToken
-                ?: return Result.failure(IdentityRecoveryException(IdentityRecoveryFailure.SIGNED_OUT, "No active session"))
+                ?: return Result
+                    .failure(IdentityRecoveryException(IdentityRecoveryFailure.SIGNED_OUT, "No active session"))
         return try {
             Result.success(block(accessToken))
         } catch (error: CancellationException) {
@@ -279,7 +301,8 @@ class DefaultAccountIdentityRepository(
             Result.failure(IdentityRecoveryException(failure, error.message ?: "Could not $operationName", error))
         } catch (error: Exception) {
             Napier.e("Could not $operationName", error)
-            Result.failure(IdentityRecoveryException(IdentityRecoveryFailure.REFUSED, "Could not $operationName", error))
+            Result
+                .failure(IdentityRecoveryException(IdentityRecoveryFailure.REFUSED, "Could not $operationName", error))
         }
     }
 
@@ -289,7 +312,11 @@ class DefaultAccountIdentityRepository(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            throw IdentityRecoveryException(IdentityRecoveryFailure.DEVICE_ERROR, "Could not use the recovery phrase on this device", error)
+            throw IdentityRecoveryException(
+                IdentityRecoveryFailure.DEVICE_ERROR,
+                "Could not use the recovery phrase on this device",
+                error,
+            )
         }
 
     private suspend fun <T> runWithAccessToken(

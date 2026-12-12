@@ -46,7 +46,14 @@ fun VoiceNotesSettingsScreen(
     viewModel: VoiceNotesSettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    AudioNotesSettingsContent(state, onOpenTranscription, onOpenSoundRecognition, onBack, modifier, viewModel::setQuietSaveEnabled)
+    AudioNotesSettingsContent(
+        state,
+        onOpenTranscription,
+        onOpenSoundRecognition,
+        onBack,
+        modifier,
+        viewModel::setQuietSaveEnabled,
+    )
 }
 
 @Composable
@@ -123,7 +130,11 @@ private fun CapabilityRow(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 AudioCapabilityEmblem(capability)
                 Surface(shape = RoundedCornerShape(50), color = audioCapabilityContainer(capability)) {
                     Icon(
@@ -136,7 +147,11 @@ private fun CapabilityRow(
             }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(title, style = MaterialTheme.typography.headlineSmall)
-                Text(description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             AudioModelStateLabel(status)
         }

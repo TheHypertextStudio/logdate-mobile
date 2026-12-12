@@ -91,7 +91,11 @@ class OfflineFirstSearchResultDetailsRepository(
     private suspend fun placePreview(id: Uuid): SearchResultPreview.Place? {
         if (detailsDao.placeNames(listOf(id.toString())).isEmpty()) return null
         return SearchResultPreview.Place(
-            activity = summarizeEntryTimes(detailsDao.placeEntryTimes(id.toString()).map(Instant::fromEpochMilliseconds), zone()),
+            activity =
+                summarizeEntryTimes(
+                    detailsDao.placeEntryTimes(id.toString()).map(Instant::fromEpochMilliseconds),
+                    zone(),
+                ),
             recentEntries = detailsDao.latestPlaceEntries(id.toString(), RECENT_ENTRIES).map { it.toPreviewEntry() },
         )
     }
@@ -99,8 +103,15 @@ class OfflineFirstSearchResultDetailsRepository(
     private suspend fun personPreview(id: Uuid): SearchResultPreview.Person? {
         if (personDao.getById(id) == null) return null
         return SearchResultPreview.Person(
-            activity = summarizeEntryTimes(detailsDao.personEntryTimes(id.toString()).map(Instant::fromEpochMilliseconds), zone()),
-            recentMentions = detailsDao.latestPersonEntries(id.toString(), RECENT_ENTRIES).map { it.toPreviewEntry() },
+            activity =
+                summarizeEntryTimes(
+                    detailsDao.personEntryTimes(id.toString()).map(Instant::fromEpochMilliseconds),
+                    zone(),
+                ),
+            recentMentions =
+                detailsDao.latestPersonEntries(id.toString(), RECENT_ENTRIES).map {
+                    it.toPreviewEntry()
+                },
         )
     }
 
@@ -162,7 +173,8 @@ class OfflineFirstSearchResultDetailsRepository(
         detailsDao.postcardDetails(ids.map(Uuid::toString)).forEach {
             put(
                 key(SearchContentType.POSTCARD, it.id),
-                SearchResultDetail.Postcard(coverUri = it.coverUri, modifiedAt = Instant.fromEpochMilliseconds(it.modifiedAt)),
+                SearchResultDetail
+                    .Postcard(coverUri = it.coverUri, modifiedAt = Instant.fromEpochMilliseconds(it.modifiedAt)),
             )
         }
     }
@@ -192,7 +204,8 @@ class OfflineFirstSearchResultDetailsRepository(
 private const val RECENT_ENTRIES = 5
 private const val REWIND_PREVIEW_HIGHLIGHTS = 3
 
-private fun JournalEntryRow.toPreviewEntry() = SearchPreviewEntry(Uuid.parse(uid), content, Instant.fromEpochMilliseconds(created))
+private fun JournalEntryRow.toPreviewEntry() =
+    SearchPreviewEntry(Uuid.parse(uid), content, Instant.fromEpochMilliseconds(created))
 
 /** Counts entries, the local days they fall on, the first and latest, and entries per local year. */
 internal fun summarizeEntryTimes(

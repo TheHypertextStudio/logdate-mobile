@@ -25,16 +25,27 @@ internal class PostgreSQLIdentityAdoptionVerification(
     ): IdentityAdoptionVerifiedCopy? {
         val prepared = prepareIdentityAdoptionVerification(request)
         stagingCheck(limitBytes >= 0, IdentityAdoptionStagingFailure.INVALID_REQUEST)
-        if (challenge.action != IdentityAdoptionAction.VERIFY || challenge.bodyDigest != prepared.bodyDigest) return null
+        if (challenge.action != IdentityAdoptionAction.VERIFY ||
+            challenge.bodyDigest != prepared.bodyDigest
+        ) {
+            return null
+        }
         val now = clock.now()
         val actions = PostgreSQLIdentityAdoptionActions(source, clock)
         return actions.consume(operation, challenge, signature, now) {
             val key = with(actions) { currentKey(operation, now) }
-            stagingCheck(key != null && operation.phase == IdentityAdoptionPhase.FENCED, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
+            stagingCheck(
+                key != null && operation.phase == IdentityAdoptionPhase.FENCED,
+                IdentityAdoptionStagingFailure.SOURCE_CHANGED,
+            )
             requireIdentityAdoptionManifestBinding(operation, requireNotNull(key).origin, prepared.manifest)
             val coverage = PostgreSQLIdentityAdoptionCoverage(source).readLocked(this, operation, now)
-            stagingCheck(coverage != null && coverage.digest == prepared.coverageDigest, IdentityAdoptionStagingFailure.CONFLICT)
-            val inventory = IdentityAdoptionManifestInventory(this, operation, requireNotNull(coverage).source.generation)
+            stagingCheck(
+                coverage != null && coverage.digest == prepared.coverageDigest,
+                IdentityAdoptionStagingFailure.CONFLICT,
+            )
+            val inventory =
+                IdentityAdoptionManifestInventory(this, operation, requireNotNull(coverage).source.generation)
             stagingCheck(
                 prepared.manifest.binding.sourceSequence == inventory.sourceSequence(),
                 IdentityAdoptionStagingFailure.SOURCE_CHANGED,
@@ -43,11 +54,18 @@ internal class PostgreSQLIdentityAdoptionVerification(
                 sameIdentityAdoptionRecords(prepared.manifest.records, inventory.records()),
                 IdentityAdoptionStagingFailure.CONFLICT,
             )
-            stagingCheck(sameIdentityAdoptionBlobs(prepared.manifest.blobs, inventory.blobs()), IdentityAdoptionStagingFailure.CONFLICT)
+            stagingCheck(
+                sameIdentityAdoptionBlobs(prepared.manifest.blobs, inventory.blobs()),
+                IdentityAdoptionStagingFailure.CONFLICT,
+            )
             val finished = clock.now()
-            stagingCheck(with(actions) { currentKey(operation, finished) } != null, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
+            stagingCheck(
+                with(actions) { currentKey(operation, finished) } != null,
+                IdentityAdoptionStagingFailure.SOURCE_CHANGED,
+            )
             requireIdentityAdoptionStagingRoom(operation, prepared.bytes.size.toLong(), limitBytes, finished)
-            IdentityAdoptionVerificationRows(this, operation).insert(prepared, coverage.source.generation, challenge, finished)
+            IdentityAdoptionVerificationRows(this, operation)
+                .insert(prepared, coverage.source.generation, challenge, finished)
         }
     }
 

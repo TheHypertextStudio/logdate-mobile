@@ -91,7 +91,20 @@ class MarkedMomentEditingJourneyTest {
 
 private class RetainedMarks : MarkedMomentRepository {
     private val at = Instant.parse("2026-05-04T17:35:00Z")
-    var value = MarkedMoment(Uuid.random(), at, "America/Los_Angeles", null, null, MarkState.OPEN, "", emptySet(), "watch", at, 0)
+    var value =
+        MarkedMoment(
+            Uuid.random(),
+            at,
+            "America/Los_Angeles",
+            null,
+            null,
+            MarkState.OPEN,
+            "",
+            emptySet(),
+            "watch",
+            at,
+            0,
+        )
     var allowSave = true
 
     override fun observeOpenMarks() = flowOf(listOf(value))

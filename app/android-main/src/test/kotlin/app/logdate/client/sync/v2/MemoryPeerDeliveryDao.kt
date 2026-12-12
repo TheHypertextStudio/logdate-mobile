@@ -28,8 +28,9 @@ class MemoryPeerDeliveryDao : PeerDeliveryDao {
         limit: Int,
     ): List<PeerDeliveryEntity> =
         rows.value.values
-            .filter { it.peerScope == peerScope && it.direction == direction && (it.nextAttemptAt ?: Long.MAX_VALUE) <= now }
-            .sortedBy { it.nextAttemptAt }
+            .filter {
+                it.peerScope == peerScope && it.direction == direction && (it.nextAttemptAt ?: Long.MAX_VALUE) <= now
+            }.sortedBy { it.nextAttemptAt }
             .take(limit)
 
     override suspend fun delete(
@@ -49,7 +50,8 @@ class MemoryPeerDeliveryDao : PeerDeliveryDao {
     override fun observeAll(
         peerScope: String,
         direction: String,
-    ): Flow<List<PeerDeliveryEntity>> = rows.map { all -> all.values.filter { it.peerScope == peerScope && it.direction == direction } }
+    ): Flow<List<PeerDeliveryEntity>> =
+        rows.map { all -> all.values.filter { it.peerScope == peerScope && it.direction == direction } }
 
     private fun key(
         peerScope: String,

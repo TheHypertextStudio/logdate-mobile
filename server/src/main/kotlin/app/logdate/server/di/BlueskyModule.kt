@@ -16,7 +16,15 @@ internal fun blueskyModule(runtime: BlueskyOAuthRuntime?): Module =
             single { runtime }
             single { runtime.signIn }
             single { BlueskyAccountContinuationService(runtime.signIn, get(), runtime.handoffs) }
-            single { BlueskyPasskeyAccountService(get(), runtime.handoffs, runtime.enrollments, get(), claimsLock = runtime.sessionLock) }
+            single {
+                BlueskyPasskeyAccountService(
+                    get(),
+                    runtime.handoffs,
+                    runtime.enrollments,
+                    get(),
+                    claimsLock = runtime.sessionLock,
+                )
+            }
             runtime.connection?.let { connection ->
                 single { AtprotoReconnectService(get(), connection.attempts, connection.authorization, get()) }
                 single {

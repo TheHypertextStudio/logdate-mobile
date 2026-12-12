@@ -36,11 +36,14 @@ class ObserveUserIdentityUseCaseTest {
         val profileFlow = MutableStateFlow(initialProfile)
         override val currentProfile: Flow<LogDateProfile> = profileFlow
 
-        override suspend fun updateDisplayName(displayName: String): Result<LogDateProfile> = Result.success(profileFlow.value)
+        override suspend fun updateDisplayName(displayName: String): Result<LogDateProfile> =
+            Result.success(profileFlow.value)
 
-        override suspend fun updateBirthday(birthday: Instant?): Result<LogDateProfile> = Result.success(profileFlow.value)
+        override suspend fun updateBirthday(birthday: Instant?): Result<LogDateProfile> =
+            Result.success(profileFlow.value)
 
-        override suspend fun updateProfilePhoto(profilePhotoUri: String?): Result<LogDateProfile> = Result.success(profileFlow.value)
+        override suspend fun updateProfilePhoto(profilePhotoUri: String?): Result<LogDateProfile> =
+            Result.success(profileFlow.value)
 
         override suspend fun updateBio(
             bio: String?,
@@ -80,7 +83,8 @@ class ObserveUserIdentityUseCaseTest {
 
         override suspend fun refreshAccount(): Result<LogDateAccount> = Result.failure(UnsupportedOperationException())
 
-        override suspend fun checkUsernameAvailability(username: String): Result<Boolean> = Result.failure(UnsupportedOperationException())
+        override suspend fun checkUsernameAvailability(username: String): Result<Boolean> =
+            Result.failure(UnsupportedOperationException())
     }
 
     private class FakeSessionStorage(

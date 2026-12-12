@@ -32,7 +32,9 @@ fun StoragePreviewsSection(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
-    val personalSpace by store.observe(FeatureFlag.PERSONAL_SPACE).collectAsState(initial = FeatureFlag.PERSONAL_SPACE.defaultEnabled)
+    val personalSpace by store
+        .observe(FeatureFlag.PERSONAL_SPACE)
+        .collectAsState(initial = FeatureFlag.PERSONAL_SPACE.defaultEnabled)
     val move by store
         .observe(FeatureFlag.PERSONAL_SPACE_MIGRATION)
         .collectAsState(initial = FeatureFlag.PERSONAL_SPACE_MIGRATION.defaultEnabled)

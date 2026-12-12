@@ -64,7 +64,13 @@ fun Route.authV1Routes(
         )
 
         route("/token") {
-            registerTokenRefreshRoute(accountRepository, tokenService, refreshTokenRevocationRepository, metrics, deviceLinkService)
+            registerTokenRefreshRoute(
+                accountRepository,
+                tokenService,
+                refreshTokenRevocationRepository,
+                metrics,
+                deviceLinkService,
+            )
         }
 
         registerLogoutRoute(refreshTokenRevocationRepository, metrics)
@@ -103,9 +109,21 @@ fun Route.authV1Routes(
 
         registerDeleteAccountRoute(accountRepository, tokenService, metrics, accountDeletionService)
 
-        registerEmailVerificationBeginRoute(accountRepository, tokenService, metrics, entitlementService, emailVerificationService)
+        registerEmailVerificationBeginRoute(
+            accountRepository,
+            tokenService,
+            metrics,
+            entitlementService,
+            emailVerificationService,
+        )
 
-        registerEmailVerificationCompleteRoute(accountRepository, tokenService, metrics, entitlementService, emailVerificationService)
+        registerEmailVerificationCompleteRoute(
+            accountRepository,
+            tokenService,
+            metrics,
+            entitlementService,
+            emailVerificationService,
+        )
 
         registerEntitlementRoute(accountRepository, tokenService, metrics, entitlementService)
 

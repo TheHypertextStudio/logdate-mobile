@@ -103,7 +103,13 @@ class IdentityAdoptionSourceRoutesPostgresTest {
                 }
                 val expected =
                     current.binding.let {
-                        IdentityAdoptionExpectedOperation(it.deviceId, it.sourceDid, it.targetDid, it.sourceEpoch, current.revision)
+                        IdentityAdoptionExpectedOperation(
+                            it.deviceId,
+                            it.sourceDid,
+                            it.targetDid,
+                            it.sourceEpoch,
+                            current.revision,
+                        )
                     }
 
                 suspend fun send(
@@ -115,7 +121,8 @@ class IdentityAdoptionSourceRoutesPostgresTest {
                     setBody(body)
                 }
                 for (kind in IdentityAdoptionSourceKindView.entries) {
-                    val query = IdentityAdoptionSourceQueryView(kind, limit = if (scenario == Scenario.LIMIT) 33 else 32)
+                    val query =
+                        IdentityAdoptionSourceQueryView(kind, limit = if (scenario == Scenario.LIMIT) 33 else 32)
                     val challengeResponse =
                         send(
                             "/source-challenge",
@@ -138,7 +145,10 @@ class IdentityAdoptionSourceRoutesPostgresTest {
                     assertEquals(expectedStatus, challengeResponse.status)
                     assertEquals("no-store", challengeResponse.headers[HttpHeaders.CacheControl])
                     if (expectedStatus != HttpStatusCode.OK) return@testApplication
-                    val challenge = Json.decodeFromString<IdentityAdoptionActionResponse>(challengeResponse.bodyAsText()).data.challenge
+                    val challenge =
+                        Json
+                            .decodeFromString<IdentityAdoptionActionResponse>(challengeResponse.bodyAsText())
+                            .data.challenge
                     assertEquals("READ_STAGED", challenge.action.name)
                     val domain =
                         IdentityAdoptionActionChallenge(

@@ -28,7 +28,10 @@ internal class SafeCloudTransport(
     private val client: HttpClient,
     private val record: (SyncDiagnosticEvent) -> Unit = {},
     private val source: suspend () -> app.logdate.client.sync.diagnostics.DiagnosticSource? = { null },
-    private val scopedRecord: (SyncDiagnosticEvent, app.logdate.client.sync.diagnostics.DiagnosticSource?) -> Unit = { _, _ -> },
+    private val scopedRecord: (
+        SyncDiagnosticEvent,
+        app.logdate.client.sync.diagnostics.DiagnosticSource?,
+    ) -> Unit = { _, _ -> },
 ) {
     suspend fun get(
         url: String,

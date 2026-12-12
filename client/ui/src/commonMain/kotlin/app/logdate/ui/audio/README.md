@@ -46,9 +46,9 @@ fun MyApp() {
 fun AudioPlayerComponent(audioId: Uuid, audioUri: String) {
     val playbackState = LocalAudioPlaybackState.current
     val isThisPlaying = playbackState.currentlyPlayingId == audioId && playbackState.isPlaying
-    
+
     IconButton(
-        onClick = { 
+        onClick = {
             if (isThisPlaying) {
                 playbackState.pause()
             } else {

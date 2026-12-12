@@ -9,6 +9,7 @@ interface MediaClaimFence {
     object Disabled : MediaClaimFence {
         override suspend fun <T> withClaim(block: suspend () -> T): T = block()
 
-        override suspend fun <T> withExclusiveReclamation(block: suspend () -> T): T = error("Media reclamation is disabled")
+        override suspend fun <T> withExclusiveReclamation(block: suspend () -> T): T =
+            error("Media reclamation is disabled")
     }
 }

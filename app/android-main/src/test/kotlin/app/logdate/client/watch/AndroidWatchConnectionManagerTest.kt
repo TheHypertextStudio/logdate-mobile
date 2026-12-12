@@ -78,7 +78,10 @@ class AndroidWatchConnectionManagerTest {
             every { remoteActivityHelper.startRemoteActivity(linkIntent, any()) } returns accepted
             val prepared = mutableListOf<String>()
 
-            assertEquals(WatchRequestResult.Sent, manager(prepareWatch = { prepared += it }).openAppOnWatch("watch-without-logdate"))
+            assertEquals(
+                WatchRequestResult.Sent,
+                manager(prepareWatch = { prepared += it }).openAppOnWatch("watch-without-logdate"),
+            )
             assertEquals(listOf("watch-without-logdate"), prepared)
         }
 
@@ -86,7 +89,10 @@ class AndroidWatchConnectionManagerTest {
     fun `an unconfirmed advertisement never opens the store`() =
         runTest {
             connected(withoutLogDate)
-            assertEquals(WatchRequestResult.Failed(WatchRequestFailure.INSTALLATION_UNKNOWN), manager().installAppOnWatch())
+            assertEquals(
+                WatchRequestResult.Failed(WatchRequestFailure.INSTALLATION_UNKNOWN),
+                manager().installAppOnWatch(),
+            )
             verify(exactly = 0) { remoteActivityHelper.startRemoteActivity(any(), any()) }
         }
 
@@ -107,7 +113,10 @@ class AndroidWatchConnectionManagerTest {
             connected(withLogDate)
             val manager = manager()
             assertEquals(WatchRequestResult.Failed(WatchRequestFailure.ALREADY_INSTALLED), manager.installAppOnWatch())
-            assertEquals(WatchRequestResult.Failed(WatchRequestFailure.ALREADY_INSTALLED), manager.installAppOnWatch("watch-with-logdate"))
+            assertEquals(
+                WatchRequestResult.Failed(WatchRequestFailure.ALREADY_INSTALLED),
+                manager.installAppOnWatch("watch-with-logdate"),
+            )
             assertEquals(
                 WatchRequestResult.Failed(WatchRequestFailure.ALREADY_INSTALLED),
                 manager.confirmMissingAppAndInstall("watch-with-logdate"),
@@ -153,7 +162,10 @@ class AndroidWatchConnectionManagerTest {
             val refused =
                 mockk<ListenableFuture<Void>> {
                     every { get(any(), any()) } throws
-                        ExecutionException(RemoteActivityHelper.RemoteIntentException("There was an error while starting remote activity."))
+                        ExecutionException(
+                            RemoteActivityHelper
+                                .RemoteIntentException("There was an error while starting remote activity."),
+                        )
                 }
             every { remoteActivityHelper.startRemoteActivity(linkIntent, any()) } returns refused
 
@@ -163,7 +175,8 @@ class AndroidWatchConnectionManagerTest {
     @Test
     fun `a Wearable API failure never claims no watch exists`() =
         runTest {
-            every { nodeClient.connectedNodes } returns Tasks.forException(IllegalStateException("Wearable API unavailable"))
+            every { nodeClient.connectedNodes } returns
+                Tasks.forException(IllegalStateException("Wearable API unavailable"))
 
             assertEquals(WatchRequestResult.Failed(WatchRequestFailure.LOOKUP_UNAVAILABLE), manager().openAppOnWatch())
         }
@@ -190,15 +203,22 @@ class AndroidWatchConnectionManagerTest {
     fun `an actual remote timeout stays distinct from a refused open`() =
         runTest {
             connected(withLogDate)
-            val silent = mockk<ListenableFuture<Void>> { every { get(any(), any()) } throws java.util.concurrent.TimeoutException() }
+            val silent =
+                mockk<ListenableFuture<Void>> {
+                    every { get(any(), any()) } throws java.util.concurrent.TimeoutException()
+                }
             every { remoteActivityHelper.startRemoteActivity(linkIntent, any()) } returns silent
-            assertEquals(WatchRequestResult.Failed(WatchRequestFailure.WATCH_DID_NOT_RESPOND), manager().openAppOnWatch())
+            assertEquals(
+                WatchRequestResult.Failed(WatchRequestFailure.WATCH_DID_NOT_RESPOND),
+                manager().openAppOnWatch(),
+            )
         }
 
     private fun connected(vararg watches: Node) {
         every { nodeClient.connectedNodes } returns Tasks.forResult(watches.toList())
         val withApp = mockk<CapabilityInfo> { every { nodes } returns watches.filter { it === withLogDate }.toSet() }
-        every { capabilityClient.getCapability("logdate_watch_app", CapabilityClient.FILTER_ALL) } returns Tasks.forResult(withApp)
+        every { capabilityClient.getCapability("logdate_watch_app", CapabilityClient.FILTER_ALL) } returns
+            Tasks.forResult(withApp)
     }
 
     @Test
@@ -235,7 +255,10 @@ class AndroidWatchConnectionManagerTest {
                     "Pixel Watch",
                     "watch-with-logdate",
                     WatchLinking(WatchLinkProblem.RETRYING),
-                    availableWatches = listOf(DiscoveredWatch("watch-with-logdate", "Pixel Watch", isNearby = true, appInstalled = true)),
+                    availableWatches =
+                        listOf(
+                            DiscoveredWatch("watch-with-logdate", "Pixel Watch", isNearby = true, appInstalled = true),
+                        ),
                 )
             assertEquals(expected, first)
             assertEquals(expected, again)
@@ -279,7 +302,10 @@ class AndroidWatchConnectionManagerTest {
             val state = manager.observeConnectionState().first()
             runCurrent()
 
-            assertEquals(WatchLinking(WatchLinkProblem.REMOVED), (state as WatchConnectionState.NeedsAssociation).linking)
+            assertEquals(
+                WatchLinking(WatchLinkProblem.REMOVED),
+                (state as WatchConnectionState.NeedsAssociation).linking,
+            )
             assertTrue(retried.isEmpty())
         }
 
@@ -364,7 +390,8 @@ class AndroidWatchConnectionManagerTest {
 
             assertEquals(
                 // Still linked, so the Watch page says LogDate isn't answering instead of starting setup over.
-                WatchConnectionState.AppNotResponding(watchName = "Pixel Watch", nodeId = withLogDate.id, isNearby = true),
+                WatchConnectionState
+                    .AppNotResponding(watchName = "Pixel Watch", nodeId = withLogDate.id, isNearby = true),
                 manager.observeConnectionState().first(),
             )
             assertEquals(WatchRequestResult.Sent, manager.confirmMissingAppAndInstall(withLogDate.id))
@@ -411,7 +438,8 @@ class AndroidWatchConnectionManagerTest {
 
             assertEquals(
                 // Still linked, so the Watch page says LogDate isn't answering instead of starting setup over.
-                WatchConnectionState.AppNotResponding(watchName = "Pixel Watch", nodeId = withLogDate.id, isNearby = true),
+                WatchConnectionState
+                    .AppNotResponding(watchName = "Pixel Watch", nodeId = withLogDate.id, isNearby = true),
                 states.last(),
             )
             collector.cancel()

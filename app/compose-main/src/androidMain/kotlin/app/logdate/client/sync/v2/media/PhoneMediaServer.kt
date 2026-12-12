@@ -50,10 +50,21 @@ class PhoneMediaServer(
         node: String,
         request: PhoneMediaRangeRequest,
     ): PhoneMediaRangeTicket? {
-        if (request.schema != 1 || request.media.schema != 1 || request.offset !in 0..request.media.sizeBytes) return null
+        if (request.schema != 1 || request.media.schema != 1 ||
+            request.offset !in 0..request.media.sizeBytes
+        ) {
+            return null
+        }
         val media = request.media
         val published =
-            snapshot(node, PhoneMediaInfoRequest(context = media.context, noteId = media.noteId, contentVersion = media.contentVersion))
+            snapshot(
+                node,
+                PhoneMediaInfoRequest(
+                    context = media.context,
+                    noteId = media.noteId,
+                    contentVersion = media.contentVersion,
+                ),
+            )
                 ?: return null
         if (published.media != media) return null
         return lock.withLock {
@@ -80,9 +91,18 @@ class PhoneMediaServer(
         if (nowMs() - ticket.issuedAt > TICKET_LIFETIME_MS || !current(ticket.published)) return false
         val media = ticket.request.media
         val latest =
-            snapshot(node, PhoneMediaInfoRequest(context = media.context, noteId = media.noteId, contentVersion = media.contentVersion))
+            snapshot(
+                node,
+                PhoneMediaInfoRequest(
+                    context = media.context,
+                    noteId = media.noteId,
+                    contentVersion = media.contentVersion,
+                ),
+            )
         if (latest != ticket.published) return false
-        send(ticket.published.file, ticket.request.offset, media.sizeBytes - ticket.request.offset) { current(ticket.published) }
+        send(ticket.published.file, ticket.request.offset, media.sizeBytes - ticket.request.offset) {
+            current(ticket.published)
+        }
         return current(ticket.published)
     }
 
@@ -133,7 +153,8 @@ class PhoneMediaServer(
     }
 
     private suspend fun current(published: Published): Boolean =
-        sameNote(published.media.context, published.note) && published.file.isFile && published.file.length() == published.media.sizeBytes
+        sameNote(published.media.context, published.note) && published.file.isFile &&
+            published.file.length() == published.media.sizeBytes
 
     private suspend fun sameNote(
         peer: PeerDeliveryContext,

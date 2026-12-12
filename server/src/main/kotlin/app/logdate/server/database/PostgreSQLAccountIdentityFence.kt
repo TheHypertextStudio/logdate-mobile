@@ -72,7 +72,13 @@ internal class PostgreSQLAccountIdentityFence(
                         return@accountRows IdentityFenceOutcome.CHANGED
                     }
                     val did = rows.getString("did")
-                    if (did != null && connection.identityRetired(did)) IdentityFenceOutcome.CHANGED else IdentityFenceOutcome.ALLOWED
+                    if (did != null &&
+                        connection.identityRetired(did)
+                    ) {
+                        IdentityFenceOutcome.CHANGED
+                    } else {
+                        IdentityFenceOutcome.ALLOWED
+                    }
                 }
             }
 }

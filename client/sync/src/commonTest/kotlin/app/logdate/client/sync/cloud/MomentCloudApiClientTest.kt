@@ -49,8 +49,15 @@ class MomentCloudApiClientTest {
     @Test
     fun `strict create reads existing and deleted outcomes without overwriting`() =
         runTest {
-            val existing = client(HttpStatusCode.PreconditionFailed, """{"code":"MOMENT_EXISTS","details":{"serverVersion":"8"}}""")
-            assertEquals(ConditionalCreateResult.AlreadyExists(8), existing.createMomentIfAbsent("token", upload).getOrThrow())
+            val existing =
+                client(
+                    HttpStatusCode.PreconditionFailed,
+                    """{"code":"MOMENT_EXISTS","details":{"serverVersion":"8"}}""",
+                )
+            assertEquals(
+                ConditionalCreateResult.AlreadyExists(8),
+                existing.createMomentIfAbsent("token", upload).getOrThrow(),
+            )
             val deleted = client(HttpStatusCode.Gone, """{"code":"MOMENT_DELETED","details":{"deletedAt":"40"}}""")
             assertIs<ConditionalCreateResult.Deleted>(deleted.createMomentIfAbsent("token", upload).getOrThrow())
         }
@@ -165,7 +172,12 @@ class MomentCloudApiClientTest {
             assertTrue(requests.isEmpty())
         }
 
-    private fun update() = MomentUpdateRequest(payload = "LDSE2:encrypted", lastUpdated = 2, versionConstraint = VersionConstraint.Known(7))
+    private fun update() =
+        MomentUpdateRequest(
+            payload = "LDSE2:encrypted",
+            lastUpdated = 2,
+            versionConstraint = VersionConstraint.Known(7),
+        )
 
     private suspend fun client(
         status: HttpStatusCode,

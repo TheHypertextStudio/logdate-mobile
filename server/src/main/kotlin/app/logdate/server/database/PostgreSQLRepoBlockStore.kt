@@ -193,7 +193,9 @@ class PostgreSQLRepoBlockStore :
         val generation = blockCache.generation()
         val immutable = RepoBlock(block.cid, block.bytes.copyOf())
         return runCatching {
-            require(immutable.cid == Cid.sha256(0x71, immutable.bytes) || immutable.cid == Cid.rawSha256(immutable.bytes)) {
+            require(
+                immutable.cid == Cid.sha256(0x71, immutable.bytes) || immutable.cid == Cid.rawSha256(immutable.bytes),
+            ) {
                 "Repository block bytes do not match their CID"
             }
             ownedRepoMutation(repo) {
@@ -202,7 +204,8 @@ class PostgreSQLRepoBlockStore :
                     it[cid] = cidValue
                     it[bytes] = immutable.bytes
                 }
-                val stored = AtprotoRepoBlocksTable.selectAll().where { AtprotoRepoBlocksTable.cid eq cidValue }.single()
+                val stored =
+                    AtprotoRepoBlocksTable.selectAll().where { AtprotoRepoBlocksTable.cid eq cidValue }.single()
                 if (!stored[AtprotoRepoBlocksTable.bytes].contentEquals(immutable.bytes)) {
                     throw IdentityLifecycleConflictException("Stored repository block requires reconciliation")
                 }

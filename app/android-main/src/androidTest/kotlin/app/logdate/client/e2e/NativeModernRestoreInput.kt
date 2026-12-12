@@ -26,8 +26,17 @@ internal fun nativeModernRestoreInput(
             java.lang.Long.TYPE,
             Integer.TYPE,
             String::class.java,
-        ).newInstance(descriptor, size, destination, BackupAgent.TYPE_FILE, mode, 1L, 1L, transportFlags, contentVersion)
-        .also { input ->
+        ).newInstance(
+            descriptor,
+            size,
+            destination,
+            BackupAgent.TYPE_FILE,
+            mode,
+            1L,
+            1L,
+            transportFlags,
+            contentVersion,
+        ).also { input ->
             assertEquals(8, BackupAgent::class.java.getField("FLAG_CROSS_PLATFORM_DATA_TRANSFER_IOS").getInt(null))
             assertEquals(transportFlags, inputType.getMethod("getTransportFlags").invoke(input))
             assertEquals(contentVersion, inputType.getMethod("getContentVersion").invoke(input))

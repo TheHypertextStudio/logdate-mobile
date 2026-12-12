@@ -38,7 +38,12 @@ class MarkdownCaptionTest {
     @Test
     fun `memory caption preserves editable source and applies parsed emphasis`() =
         captionEditor { caption, update ->
-            MemoryCaptionField(ImageBlockUiState(caption = caption), {}, { update((it as ImageBlockUiState).caption) }, 0)
+            MemoryCaptionField(
+                ImageBlockUiState(caption = caption),
+                {},
+                { update((it as ImageBlockUiState).caption) },
+                0,
+            )
         }
 
     @Test
@@ -53,7 +58,10 @@ class MarkdownCaptionTest {
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     MemoryCaptionField(
-                        AudioBlockUiState(captureState = AudioCaptureState.Ready("file:///clip.wav", 5000), caption = CAPTION_SOURCE),
+                        AudioBlockUiState(
+                            captureState = AudioCaptureState.Ready("file:///clip.wav", 5000),
+                            caption = CAPTION_SOURCE,
+                        ),
                         {},
                         {},
                         0,
@@ -68,7 +76,12 @@ class MarkdownCaptionTest {
         runSkikoComposeUiTest {
             setContent {
                 LogDateTheme(dynamicColor = false) {
-                    EntryContextPreview(listOf(TextBlockUiState(content = CAPTION_SOURCE), VideoBlockUiState(caption = "A *quiet* walk")))
+                    EntryContextPreview(
+                        listOf(
+                            TextBlockUiState(content = CAPTION_SOURCE),
+                            VideoBlockUiState(caption = "A *quiet* walk"),
+                        ),
+                    )
                 }
             }
             onNodeWithText("A bold caption").assertExists()

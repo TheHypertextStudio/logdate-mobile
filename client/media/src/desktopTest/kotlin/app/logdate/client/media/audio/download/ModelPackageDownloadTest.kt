@@ -143,7 +143,8 @@ class ModelPackageDownloadTest {
         try {
             val url = "http://127.0.0.1:${server.address.port}/model"
 
-            fun attempt() = runBlocking { downloadModelPackage(url, installation(destination, "valid")).toList() }.last()
+            fun attempt() =
+                runBlocking { downloadModelPackage(url, installation(destination, "valid")).toList() }.last()
             assertEquals(ModelDownloadStatus.ArchiveCorrupt, attempt())
             assertEquals(ModelDownloadStatus.AwaitingUpdate, attempt())
             assertEquals(ModelDownloadStatus.AwaitingUpdate, attempt())
@@ -198,7 +199,11 @@ class ModelPackageDownloadTest {
         { destination.resolve("model.bin").isFile },
         { it.length() },
         { archive, staging ->
-            if (expectedBody != null && archive.readText() != expectedBody) throw InvalidModelArchiveException("Bad fixture")
+            if (expectedBody != null &&
+                archive.readText() != expectedBody
+            ) {
+                throw InvalidModelArchiveException("Bad fixture")
+            }
             staging.mkdirs()
             archive.copyTo(staging.resolve("model.bin"))
         },

@@ -22,7 +22,8 @@ class NativeSourceSessionOwnershipTest {
     fun rejectedSetupPreservesAnUnrelatedSession() =
         runBlocking {
             val sessions = mockk<SessionStorage>()
-            val other = OriginBoundSession("https://example.test", UserSession("other-access", "other-refresh", "other-owner"))
+            val other =
+                OriginBoundSession("https://example.test", UserSession("other-access", "other-refresh", "other-owner"))
             every { sessions.getOriginBoundSession() } returns other
             assertFailsWith<IllegalStateException> {
                 clearNativeSourceSession(sessions, nativeSourceSession(Uuid.random().toString(), "fixture-owner"))
@@ -37,7 +38,9 @@ class NativeSourceSessionOwnershipTest {
             val sessions = mockk<SessionStorage>()
             every { sessions.getOriginBoundSession() } returns null
             every { sessions.getSession() } returns null
-            assertFalse(clearNativeSourceSession(sessions, nativeSourceSession(Uuid.random().toString(), "fixture-owner")))
+            assertFalse(
+                clearNativeSourceSession(sessions, nativeSourceSession(Uuid.random().toString(), "fixture-owner")),
+            )
             coVerify(exactly = 0) { sessions.clearSessionIfCurrent(any(), any()) }
         }
 

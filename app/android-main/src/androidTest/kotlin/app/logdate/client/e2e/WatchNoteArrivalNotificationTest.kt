@@ -58,7 +58,10 @@ class WatchNoteArrivalNotificationTest {
 
         val posted = postedNotification()
         assertEquals(LogDateNotificationChannelKey.WATCH_SYNC.id, posted.channelId)
-        assertTrue(posted.flags and Notification.FLAG_LOCAL_ONLY != 0, "The watch must not be alerted about its own note")
+        assertTrue(
+            posted.flags and Notification.FLAG_LOCAL_ONLY != 0,
+            "The watch must not be alerted about its own note",
+        )
         assertEquals(NotificationResources.drawable.ic_notification_watch, posted.smallIcon.resId)
         assertEquals("Voice note from your watch", posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         assertNotNull(posted.contentIntent, "Tapping the notification opens the note in the editor")

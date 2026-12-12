@@ -34,7 +34,11 @@ class AccountBoundIdentityKeyReadTest {
                 val before = storage.observeAll().first()
                 val identity = IdentityKeyManager(storage, FakeCryptoManager())
                 assertFailsWith<IllegalStateException> { identity.getAccountIdentityKey(OWNER) }
-                assertEquals(before, storage.observeAll().first(), "A refused read must preserve offline keys and ownership")
+                assertEquals(
+                    before,
+                    storage.observeAll().first(),
+                    "A refused read must preserve offline keys and ownership",
+                )
             }
         }
 

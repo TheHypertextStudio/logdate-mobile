@@ -37,7 +37,9 @@ class PostgreSQLBlueskyOAuthStateStore(
                 it.setTimestamp(1, clock.now().timestamp())
                 it.executeUpdate()
             }
-            prepareStatement("INSERT INTO bluesky_oauth_states(state_key, encrypted_payload, expires_at) VALUES (?, ?, ?)").use {
+            prepareStatement(
+                "INSERT INTO bluesky_oauth_states(state_key, encrypted_payload, expires_at) VALUES (?, ?, ?)",
+            ).use {
                 it.setString(1, key)
                 it.setString(2, encrypted)
                 it.setTimestamp(3, expiresAt.timestamp())
@@ -118,7 +120,9 @@ class PostgreSQLBlueskyOAuthSessionStore(
             val activity =
                 prepareStatement("DELETE FROM bluesky_oauth_sessions WHERE did = ? RETURNING updated_at").use {
                     it.setString(1, did.toString())
-                    it.executeQuery().use { rows -> if (rows.next()) rows.getTimestamp(1).connectionInstant() else null }
+                    it.executeQuery().use { rows ->
+                        if (rows.next()) rows.getTimestamp(1).connectionInstant() else null
+                    }
                 } ?: return@atprotoStateTransaction
             val state =
                 when (reason) {
@@ -150,6 +154,7 @@ internal suspend fun <T> DataSource.blueskyTransaction(block: Connection.() -> T
         }
     }
 
-internal fun Instant.javaInstant(): java.time.Instant = java.time.Instant.ofEpochSecond(epochSeconds, nanosecondsOfSecond.toLong())
+internal fun Instant.javaInstant(): java.time.Instant =
+    java.time.Instant.ofEpochSecond(epochSeconds, nanosecondsOfSecond.toLong())
 
 internal fun Instant.timestamp(): Timestamp = Timestamp.from(javaInstant())

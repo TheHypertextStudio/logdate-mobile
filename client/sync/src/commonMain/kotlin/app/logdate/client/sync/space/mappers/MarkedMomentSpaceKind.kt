@@ -25,7 +25,10 @@ fun markedMomentSpaceKind(
     marks: SyncableMarkedMomentRepository,
     resolver: MarkedMomentConflictResolver = MarkedMomentConflictResolver(),
 ): SpaceKind<MarkedMoment> =
-    SpaceKind.single(EntityType.MOMENT, MarkedMomentRecordMapper, StoredMarkedMoments(marks, resolver)) { mark, version ->
+    SpaceKind.single(EntityType.MOMENT, MarkedMomentRecordMapper, StoredMarkedMoments(marks, resolver)) {
+        mark,
+        version,
+        ->
         mark.copy(syncVersion = version)
     }
 

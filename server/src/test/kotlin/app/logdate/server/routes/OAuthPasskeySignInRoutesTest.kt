@@ -68,7 +68,8 @@ class OAuthPasskeySignInRoutesTest {
             val requestUri = pushAuthorizationRequest(loginHint = null).requestUri
 
             val page = client.get("/oauth/authorize?client_id=$CLIENT_ID&request_uri=$requestUri") { acceptHtml() }
-            val options = postJson("/oauth/authorize/passkey/options", buildJsonObject { put("request_uri", requestUri) })
+            val options =
+                postJson("/oauth/authorize/passkey/options", buildJsonObject { put("request_uri", requestUri) })
 
             assertFalse(page.status.isSuccess(), page.status.toString())
             assertFalse(page.contentType()?.match(ContentType.Text.Html) == true)
@@ -108,7 +109,10 @@ class OAuthPasskeySignInRoutesTest {
             configureApp(clientName = "<script>alert(1)</script>", trusted = true)
             val requestUri = pushAuthorizationRequest(loginHint = null).requestUri
 
-            val body = client.get("/oauth/authorize?client_id=$CLIENT_ID&request_uri=$requestUri") { acceptHtml() }.bodyAsText()
+            val body =
+                client
+                    .get("/oauth/authorize?client_id=$CLIENT_ID&request_uri=$requestUri") { acceptHtml() }
+                    .bodyAsText()
 
             assertFalse("<script>alert(1)</script>" in body, body)
             assertTrue("&lt;script&gt;alert(1)&lt;/script&gt;" in body, body)
@@ -120,7 +124,10 @@ class OAuthPasskeySignInRoutesTest {
             configureApp(trusted = true)
             val requestUri = pushAuthorizationRequest(loginHint = null).requestUri
 
-            val body = client.get("/oauth/authorize?client_id=$CLIENT_ID&request_uri=$requestUri") { acceptHtml() }.bodyAsText()
+            val body =
+                client
+                    .get("/oauth/authorize?client_id=$CLIENT_ID&request_uri=$requestUri") { acceptHtml() }
+                    .bodyAsText()
 
             assertTrue("<h1>Sign in to Journal Viewer</h1>" in body, body)
             assertTrue("viewer.example.com" in body, body)
@@ -132,7 +139,10 @@ class OAuthPasskeySignInRoutesTest {
             configureApp()
             val requestUri = pushAuthorizationRequest(loginHint = null, scope = "atproto transition:generic").requestUri
 
-            val body = client.get("/oauth/authorize?client_id=$CLIENT_ID&request_uri=$requestUri") { acceptHtml() }.bodyAsText()
+            val body =
+                client
+                    .get("/oauth/authorize?client_id=$CLIENT_ID&request_uri=$requestUri") { acceptHtml() }
+                    .bodyAsText()
 
             assertTrue("learns which LogDate account you are" in body, body)
             assertFalse("upload" in body, body)
@@ -152,7 +162,10 @@ class OAuthPasskeySignInRoutesTest {
 
             assertEquals(HttpStatusCode.Unauthorized, crossed.status)
             val ownChallenge = passkeyOptions(second).getValue("challenge").jsonPrimitive.content
-            assertEquals(HttpStatusCode.OK, approveWithPasskey(second, ownChallenge, passkey.assert(ownChallenge)).status)
+            assertEquals(
+                HttpStatusCode.OK,
+                approveWithPasskey(second, ownChallenge, passkey.assert(ownChallenge)).status,
+            )
         }
 
     @Test
@@ -221,7 +234,10 @@ class OAuthPasskeySignInRoutesTest {
 
             val delete =
                 client.delete("/api/v1/auth/me/passkeys/${spare.credentialIdB64}") {
-                    header(HttpHeaders.Authorization, "Bearer ${env.base.tokenService.generateAccessToken(alice.id.toString())}")
+                    header(
+                        HttpHeaders.Authorization,
+                        "Bearer ${env.base.tokenService.generateAccessToken(alice.id.toString())}",
+                    )
                 }
             assertEquals(HttpStatusCode.NoContent, delete.status, delete.bodyAsText())
 
@@ -238,7 +254,10 @@ class OAuthPasskeySignInRoutesTest {
 
             val delete =
                 client.delete("/api/v1/auth/me") {
-                    header(HttpHeaders.Authorization, "Bearer ${env.base.tokenService.generateAccessToken(alice.id.toString())}")
+                    header(
+                        HttpHeaders.Authorization,
+                        "Bearer ${env.base.tokenService.generateAccessToken(alice.id.toString())}",
+                    )
                 }
             assertEquals(HttpStatusCode.NoContent, delete.status, delete.bodyAsText())
 
@@ -258,14 +277,18 @@ class OAuthPasskeySignInRoutesTest {
         val redirect =
             Url(
                 json
-                    .parseToJsonElement(approveWithPasskey(pushed.requestUri, challenge, passkey.assert(challenge)).bodyAsText())
-                    .jsonObject
+                    .parseToJsonElement(
+                        approveWithPasskey(pushed.requestUri, challenge, passkey.assert(challenge)).bodyAsText(),
+                    ).jsonObject
                     .getValue("redirect_uri")
                     .jsonPrimitive.content,
             )
         val token =
             client.post("/oauth/token") {
-                header("DPoP", createDpopProof(pushed.dpopKey, "POST", "https://logdate.app/oauth/token", nonce = pushed.nonce))
+                header(
+                    "DPoP",
+                    createDpopProof(pushed.dpopKey, "POST", "https://logdate.app/oauth/token", nonce = pushed.nonce),
+                )
                 setBody(
                     FormDataContent(
                         Parameters.build {
@@ -291,7 +314,15 @@ class OAuthPasskeySignInRoutesTest {
     private suspend fun ApplicationTestBuilder.assertRefreshRefused(grant: AppGrant) {
         val refresh =
             client.post("/oauth/token") {
-                header("DPoP", createDpopProof(grant.pushed.dpopKey, "POST", "https://logdate.app/oauth/token", nonce = grant.nonce))
+                header(
+                    "DPoP",
+                    createDpopProof(
+                        grant.pushed.dpopKey,
+                        "POST",
+                        "https://logdate.app/oauth/token",
+                        nonce = grant.nonce,
+                    ),
+                )
                 setBody(
                     FormDataContent(
                         Parameters.build {
@@ -331,7 +362,11 @@ class OAuthPasskeySignInRoutesTest {
             val spoofed = options("198.51.100.77, 203.0.113.5")
             val otherClient = options("203.0.113.6")
 
-            assertEquals(HttpStatusCode.TooManyRequests, spoofed.status, "an invented leading address must not reset the limit")
+            assertEquals(
+                HttpStatusCode.TooManyRequests,
+                spoofed.status,
+                "an invented leading address must not reset the limit",
+            )
             assertEquals(HttpStatusCode.OK, otherClient.status, "another client has its own limit")
         }
 
@@ -361,7 +396,9 @@ class OAuthPasskeySignInRoutesTest {
             val requestUri = pushAuthorizationRequest(loginHint = null).requestUri
 
             val page =
-                client.get("/oauth/authorize?client_id=https://other.example.com/client.json&request_uri=$requestUri") { acceptHtml() }
+                client.get("/oauth/authorize?client_id=https://other.example.com/client.json&request_uri=$requestUri") {
+                    acceptHtml()
+                }
 
             assertEquals(HttpStatusCode.BadRequest, page.status)
             assertEquals(ContentType.Text.Html, page.contentType()?.withoutParameters())
@@ -373,7 +410,8 @@ class OAuthPasskeySignInRoutesTest {
         testApplication {
             configureApp()
 
-            val page = client.get("/oauth/authorize?request_uri=urn:ietf:params:oauth:request_uri:missing") { acceptHtml() }
+            val page =
+                client.get("/oauth/authorize?request_uri=urn:ietf:params:oauth:request_uri:missing") { acceptHtml() }
 
             assertEquals(HttpStatusCode.BadRequest, page.status)
             assertTrue("expired" in page.bodyAsText(), page.bodyAsText())
@@ -424,7 +462,10 @@ class OAuthPasskeySignInRoutesTest {
 
             val token =
                 client.post("/oauth/token") {
-                    header("DPoP", createDpopProof(pushed.dpopKey, "POST", "https://logdate.app/oauth/token", nonce = pushed.nonce))
+                    header(
+                        "DPoP",
+                        createDpopProof(pushed.dpopKey, "POST", "https://logdate.app/oauth/token", nonce = pushed.nonce),
+                    )
                     setBody(
                         FormDataContent(
                             Parameters.build {
@@ -481,7 +522,8 @@ class OAuthPasskeySignInRoutesTest {
             val requestUri = pushAuthorizationRequest(loginHint = null).requestUri
 
             val firstChallenge = passkeyOptions(requestUri).getValue("challenge").jsonPrimitive.content
-            val rejected = approveWithPasskey(requestUri, firstChallenge, passkey.assert(firstChallenge, tamperSignature = true))
+            val rejected =
+                approveWithPasskey(requestUri, firstChallenge, passkey.assert(firstChallenge, tamperSignature = true))
             assertEquals(HttpStatusCode.Unauthorized, rejected.status)
             assertEquals(
                 "access_denied",
@@ -564,7 +606,11 @@ class OAuthPasskeySignInRoutesTest {
     fun `turning the page on without strict passkey verification fails at startup`() {
         val failure =
             assertFailsWith<IllegalStateException> {
-                createPasskeySignInService(issuer = "https://logdate.app", relyingPartyId = "logdate.app", strict = false)
+                createPasskeySignInService(
+                    issuer = "https://logdate.app",
+                    relyingPartyId = "logdate.app",
+                    strict = false,
+                )
             }
 
         assertTrue("WEBAUTHN_STRICT_VERIFICATION" in assertNotNull(failure.message), failure.message)
@@ -574,7 +620,10 @@ class OAuthPasskeySignInRoutesTest {
     fun `turning the page on for an issuer outside the relying party fails at startup`() {
         val failure =
             assertFailsWith<IllegalStateException> {
-                createPasskeySignInService(issuer = "https://cloud-staging.logdate.app", relyingPartyId = "staging.logdate.app")
+                createPasskeySignInService(
+                    issuer = "https://cloud-staging.logdate.app",
+                    relyingPartyId = "staging.logdate.app",
+                )
             }
 
         val message = assertNotNull(failure.message)
@@ -671,7 +720,12 @@ class OAuthPasskeySignInRoutesTest {
         runBlocking {
             val saved =
                 env.base.accountRepository.save(
-                    Account(id = Uuid.random(), username = username, displayName = username, createdAt = Clock.System.now()),
+                    Account(
+                        id = Uuid.random(),
+                        username = username,
+                        displayName = username,
+                        createdAt = Clock.System.now(),
+                    ),
                 )
             env.base.atprotoIdentityService.ensureIdentity(saved)
         }

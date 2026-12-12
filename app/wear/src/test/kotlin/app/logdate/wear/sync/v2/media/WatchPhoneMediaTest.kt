@@ -112,7 +112,9 @@ class WatchPhoneMediaTest {
     @Test fun `prefetch cannot download for a stale exchange or an ineligible note`() =
         runTest {
             val repo = repository()
-            assertFailsWith<IOException> { repo.download(note, peer.copy(linkId = LinkWire.encodeKey(ByteArray(32) { 2 }))) }
+            assertFailsWith<IOException> {
+                repo.download(note, peer.copy(linkId = LinkWire.encodeKey(ByteArray(32) { 2 })))
+            }
             assertFailsWith<IOException> { repo.download(note, peer) { false } }
             assertEquals(0, requested)
         }
@@ -174,9 +176,16 @@ class WatchPhoneMediaTest {
                     ),
             ),
         )
-        val outbox = mockk<app.logdate.client.sync.metadata.SyncMetadataService> { coEvery { hasPending(any(), any()) } returns false }
+        val outbox =
+            mockk<app.logdate.client.sync.metadata.SyncMetadataService> {
+                coEvery { hasPending(any(), any()) } returns false
+            }
         val repo = repository()
-        return WatchMediaPrefetcher(peers, members, notes, outbox, { active }, { supported }, { audio, captured, allowed ->
+        return WatchMediaPrefetcher(peers, members, notes, outbox, { active }, { supported }, {
+            audio,
+            captured,
+            allowed,
+            ->
             repo.download(audio, captured, allowed)
         })
     }

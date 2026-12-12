@@ -79,8 +79,14 @@ class WatchMomentDeliveryRoomTest {
             f.delivery.deliverIfActive()
             assertNotEquals(original.operationId, f.pending().operationId)
             assertEquals(72, koin.get<MarkedMomentDao>().getById(f.mark.id)?.heartRateBpm)
-            assertEquals(listOf(WearPaths.watchRecord(RecordKind.MOMENT, f.mark.id, f.peer, original.operationId!!)), f.transport.deleted)
-            assertTrue(WearPaths.watchRecord(RecordKind.MOMENT, f.mark.id, f.peer, f.pending().operationId!!) !in f.transport.deleted)
+            assertEquals(
+                listOf(WearPaths.watchRecord(RecordKind.MOMENT, f.mark.id, f.peer, original.operationId!!)),
+                f.transport.deleted,
+            )
+            assertTrue(
+                WearPaths.watchRecord(RecordKind.MOMENT, f.mark.id, f.peer, f.pending().operationId!!) !in
+                    f.transport.deleted,
+            )
         }
 
     private suspend fun fixture(): Fixture {
@@ -140,7 +146,9 @@ class WatchMomentDeliveryRoomTest {
                 koin.get(),
                 ledger,
                 { transport },
-                { _, _ -> RouteConditions(PhoneReach.NEARBY, CloudPresence.NO_ACCOUNT, false, false, WatchNetwork.NONE, false) },
+                { _, _ ->
+                    RouteConditions(PhoneReach.NEARBY, CloudPresence.NO_ACCOUNT, false, false, WatchNetwork.NONE, false)
+                },
                 WatchReceiptApplier(ledger, peers),
                 ReleasedToCloud(ledger, peers, isolated),
                 CloudRelease { error("Pair-only marks never use direct cloud") },
@@ -192,7 +200,9 @@ class WatchMomentDeliveryRoomTest {
             payload: ByteArray,
         ): Result<ByteArray> {
             assertEquals(WearPaths.RECEIPTS, path)
-            val query = (WearJson.decode(payload, WearProtocol.RECEIPTS_SCHEMA, ReceiptsRequest.serializer()) as Decoded.Supported).value
+            val query =
+                (WearJson.decode(payload, WearProtocol.RECEIPTS_SCHEMA, ReceiptsRequest.serializer()) as Decoded.Supported)
+                    .value
             beforeAnswer()
             val receipts =
                 if (prove) {

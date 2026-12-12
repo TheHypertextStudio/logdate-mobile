@@ -63,7 +63,12 @@ class RecordEnvelopeCodecTest {
     @Test
     fun `an envelope with both an inline body and a reference is refused`() {
         val both = envelope.copy(bodyRef = BodyRef(sha256 = "ab".repeat(32), sizeBytes = 10))
-        val wire = GOLDEN.replace("\"media\":[]", "\"bodyRef\":{\"sha256\":\"${"ab".repeat(32)}\",\"sizeBytes\":10},\"media\":[]")
+        val wire =
+            GOLDEN
+                .replace(
+                    "\"media\":[]",
+                    "\"bodyRef\":{\"sha256\":\"${"ab".repeat(32)}\",\"sizeBytes\":10},\"media\":[]",
+                )
 
         assertFailsWith<IllegalArgumentException> { RecordEnvelopeCodec.encode(both) }
         assertIs<Decoded.Malformed>(RecordEnvelopeCodec.decode(wire))

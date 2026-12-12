@@ -136,9 +136,7 @@ class NativeBackupPolicyTest(unittest.TestCase):
                         included("file", path, modern=modern, transfer=True)
                     )
                     self.assertFalse(
-                        included(
-                            "file", path + ".part", modern=modern, transfer=True
-                        )
+                        included("file", path + ".part", modern=modern, transfer=True)
                     )
 
     def test_direct_transfer_requires_agent_selection_for_original_media(self):
@@ -235,7 +233,6 @@ class NativeBackupPolicyTest(unittest.TestCase):
                         self.assertFalse(
                             included("file", path, modern=modern, transfer=transfer)
                         )
-
 
 
 class WearBackupPolicyTest(unittest.TestCase):

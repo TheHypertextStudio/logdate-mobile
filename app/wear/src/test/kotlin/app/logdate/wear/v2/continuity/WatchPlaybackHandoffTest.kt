@@ -47,7 +47,11 @@ class WatchPlaybackHandoffTest {
 
             launch {
                 delay(6_000)
-                reply.setResult(WearJson.encodeToBytes(PlaybackHandoffResult.serializer(), PlaybackHandoffResult(accepted = true)))
+                reply
+                    .setResult(
+                        WearJson
+                            .encodeToBytes(PlaybackHandoffResult.serializer(), PlaybackHandoffResult(accepted = true)),
+                    )
             }
 
             val outcome = handoff.playOnPhone(id)

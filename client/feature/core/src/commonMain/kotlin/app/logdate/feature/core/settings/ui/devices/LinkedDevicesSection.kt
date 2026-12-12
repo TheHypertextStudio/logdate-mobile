@@ -91,7 +91,9 @@ fun LinkedDeviceRows(
     }
     Presence(value = state as? LinkedDevicesUiState.Failed) { failed ->
         SimpleSettingsItem(title = loadFailureMessage(failed.failure), description = null) {
-            TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_try_again)) }
+            TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(UiRes.string.common_try_again))
+            }
         }
     }
     // The rows arrive and leave together; the column keeps the container's spacing between them.
@@ -136,7 +138,9 @@ fun LinkedDeviceNoticeMessage(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ContentSwap(targetState = notice, modifier = modifier.testTag(LinkedDevicesTags.NOTICE), contentKey = { it::class }) { shownNotice ->
+    ContentSwap(targetState = notice, modifier = modifier.testTag(LinkedDevicesTags.NOTICE), contentKey = {
+        it::class
+    }) { shownNotice ->
         when (shownNotice) {
             is LinkedDeviceNotice.ErasesOnNextConnect -> {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
@@ -145,7 +149,9 @@ fun LinkedDeviceNoticeMessage(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
-                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_dismiss)) }
+                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(UiRes.string.common_dismiss))
+                    }
                 }
             }
 
@@ -154,12 +160,19 @@ fun LinkedDeviceNoticeMessage(
                     Text(
                         text =
                             shownNotice.count?.let {
-                                pluralStringResource(Res.plurals.linked_device_cleared_unsent, it, it, shownNotice.deviceName)
+                                pluralStringResource(
+                                    Res.plurals.linked_device_cleared_unsent,
+                                    it,
+                                    it,
+                                    shownNotice.deviceName,
+                                )
                             } ?: stringResource(Res.string.linked_device_cleared_unknown, shownNotice.deviceName),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
-                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_dismiss)) }
+                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(UiRes.string.common_dismiss))
+                    }
                 }
             }
 
@@ -202,7 +215,9 @@ private fun LinkedDeviceRow(
                 },
             )
         },
-        leadingContent = { Icon(Icons.Outlined.Watch, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        leadingContent = {
+            Icon(Icons.Outlined.Watch, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        },
         trailingContent = {
             ContentSwap(targetState = removing) { shownRemoving ->
                 if (shownRemoving) {

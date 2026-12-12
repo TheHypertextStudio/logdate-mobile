@@ -29,7 +29,8 @@ class NativePrivacyRepairRuntimeTest {
                 val key = stringPreferencesKey("security_level")
                 val job = SupervisorJob()
                 try {
-                    val store = PreferenceDataStoreFactory.create(scope = CoroutineScope(job + Dispatchers.IO)) { staged }
+                    val store =
+                        PreferenceDataStoreFactory.create(scope = CoroutineScope(job + Dispatchers.IO)) { staged }
                     store.edit { it[key] = "BIOMETRIC" }
                 } finally {
                     job.cancelAndJoin()

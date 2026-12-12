@@ -60,7 +60,14 @@ internal class BlueskyEnrollmentStore(
                     BlueskyAccountNextStep.CONFIRM_PASSKEY -> step is BlueskyEnrollmentStep.Authentication
                 }
             if (!allowed) return@withLock null
-            val updated = BlueskyEnrollment(current.attemptId, current.backendOrigin, step, nowMillis() + LIFETIME_MILLIS, current.ownerId)
+            val updated =
+                BlueskyEnrollment(
+                    current.attemptId,
+                    current.backendOrigin,
+                    step,
+                    nowMillis() + LIFETIME_MILLIS,
+                    current.ownerId,
+                )
             require(valid(updated)) { "The sign-in response is invalid" }
             write(updated)
             updated
@@ -118,7 +125,8 @@ internal class BlueskyEnrollmentStore(
         }
     }
 
-    private fun fresh(enrollment: BlueskyEnrollment): Boolean = enrollment.expiresAtMillis - nowMillis() in 1..LIFETIME_MILLIS
+    private fun fresh(enrollment: BlueskyEnrollment): Boolean =
+        enrollment.expiresAtMillis - nowMillis() in 1..LIFETIME_MILLIS
 
     private suspend fun <T> safely(block: suspend () -> T): T =
         try {
@@ -148,14 +156,21 @@ internal class BlueskyEnrollmentStore(
             if (enrollment.completionStarted && step is BlueskyEnrollmentStep.Identity) return false
             if (!IDENTIFIER.matches(step.token)) return false
             return when (step) {
-                is BlueskyEnrollmentStep.Identity -> true
-                is BlueskyEnrollmentStep.Registration ->
+                is BlueskyEnrollmentStep.Identity -> {
+                    true
+                }
+
+                is BlueskyEnrollmentStep.Registration -> {
                     step.profile.ownerId == enrollment.ownerId &&
                         step.profile.username.isNotBlank() &&
                         step.profile.displayName.isNotBlank() &&
                         step.options.challenge.isNotBlank() &&
                         step.options.rpId.isNotBlank()
-                is BlueskyEnrollmentStep.Authentication -> step.options.challenge.isNotBlank() && step.options.rpId.isNotBlank()
+                }
+
+                is BlueskyEnrollmentStep.Authentication -> {
+                    step.options.challenge.isNotBlank() && step.options.rpId.isNotBlank()
+                }
             }
         }
     }

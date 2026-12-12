@@ -62,7 +62,9 @@ class HistoryRecordStoreTest {
                             ),
                         ).getOrThrow()
                 }
-                val other = HistoryPayload.Observation(LocationObservation("other", owner, "another-device", time, 36.0, -115.0))
+                val other =
+                    HistoryPayload
+                        .Observation(LocationObservation("other", owner, "another-device", time, 36.0, -115.0))
                 store.put(
                     owner,
                     origin,
@@ -77,10 +79,19 @@ class HistoryRecordStoreTest {
                     listOf("observation:c", "observation:b"),
                     store.observationsBefore(owner, origin, "phone", 1001, "", 2).map { it.id },
                 )
-                assertEquals(listOf("observation:a"), store.observationsBefore(owner, origin, "phone", 1000, "b", 2).map { it.id })
+                assertEquals(
+                    listOf("observation:a"),
+                    store.observationsBefore(owner, origin, "phone", 1000, "b", 2).map { it.id },
+                )
                 assertTrue(store.observationsBefore("another-owner", origin, "phone", 1001, "", 2).isEmpty())
-                assertEquals(listOf("c", "b"), samples.getLocationHistoryBefore(owner, "phone", time, "deleted", 2).map { it.sampleId })
-                assertEquals(listOf("a"), samples.getLocationHistoryBefore(owner, "phone", time, "b", 2).map { it.sampleId })
+                assertEquals(
+                    listOf("c", "b"),
+                    samples.getLocationHistoryBefore(owner, "phone", time, "deleted", 2).map { it.sampleId },
+                )
+                assertEquals(
+                    listOf("a"),
+                    samples.getLocationHistoryBefore(owner, "phone", time, "b", 2).map { it.sampleId },
+                )
                 assertTrue(samples.getLocationHistoryBefore(owner, "another-device", time, "deleted", 2).isEmpty())
             }
         }
@@ -230,7 +241,13 @@ class HistoryRecordStoreTest {
             withStore { _, store ->
                 val tombstone = record(version = 2, server = 4).copy(deleted = true, payload = null)
                 store.put(owner, origin, tombstone)
-                store.applyPage(owner, origin, listOf(record(version = 8, server = 5).copy(deleted = true, payload = null)), 5)
+                store
+                    .applyPage(
+                        owner,
+                        origin,
+                        listOf(record(version = 8, server = 5).copy(deleted = true, payload = null)),
+                        5,
+                    )
                 assertEquals(tombstone.copy(serverVersion = 5, dirty = false), store.record(owner, origin, "id"))
                 assertTrue(store.pending(owner, origin, 10).isEmpty())
             }
@@ -258,7 +275,18 @@ class HistoryRecordStoreTest {
 
                         override fun get(index: Int): HistoryRecordEntity {
                             check(index == 0) { "Interrupted page" }
-                            return HistoryRecordEntity(owner, origin, "first", "place", "payload", "phone", 1, 5, false, false)
+                            return HistoryRecordEntity(
+                                owner,
+                                origin,
+                                "first",
+                                "place",
+                                "payload",
+                                "phone",
+                                1,
+                                5,
+                                false,
+                                false,
+                            )
                         }
                     }
                 assertFailsWith<IllegalStateException> { database.historyRecordDao().applyPage(owner, origin, rows, 5) }
@@ -295,14 +323,25 @@ class HistoryRecordStoreTest {
                 val start = Instant.parse("2026-10-19T14:00:00Z").toEpochMilliseconds()
                 val end = start + 3_600_000
 
-                store.put(owner, origin, HistoryRecord("observation:a", "observation", null, "phone", deviceVersion = 2, deleted = true))
+                store
+                    .put(
+                        owner,
+                        origin,
+                        HistoryRecord("observation:a", "observation", null, "phone", deviceVersion = 2, deleted = true),
+                    )
 
                 val found = store.recordsBetween(owner, origin, "observation", "phone", start, end)
                 assertEquals(listOf("observation:a"), found.map { it.id })
                 assertTrue(found.single().deleted)
                 assertEquals(at.toEpochMilliseconds(), found.single().observedAtMillis)
-                assertEquals(emptyList(), store.recordsBetween(owner, origin, "observation", "phone", end, end + 3_600_000))
-                assertEquals(listOf("observation:b"), store.recordsBetween(owner, origin, "observation", "other", start, end).map { it.id })
+                assertEquals(
+                    emptyList(),
+                    store.recordsBetween(owner, origin, "observation", "phone", end, end + 3_600_000),
+                )
+                assertEquals(
+                    listOf("observation:b"),
+                    store.recordsBetween(owner, origin, "observation", "other", start, end).map { it.id },
+                )
             }
         }
 
@@ -350,7 +389,10 @@ class HistoryRecordStoreTest {
                 store.put(owner, origin, HistoryRecord("two", "correction", null, "phone", deleted = true))
                 store.put(owner, origin, HistoryRecord("three", "place", "p", "phone"))
 
-                assertEquals(setOf("one", "two"), store.recordsOfType(owner, origin, "correction").map { it.id }.toSet())
+                assertEquals(
+                    setOf("one", "two"),
+                    store.recordsOfType(owner, origin, "correction").map { it.id }.toSet(),
+                )
             }
         }
 

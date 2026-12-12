@@ -157,7 +157,10 @@ class ExportImportE2ETest {
                 locationHistoryRepository = InMemoryLocationHistoryRepository(),
                 userStateRepository = InMemoryUserStateRepository(),
                 appInfoProvider = FixedAppInfoProvider(),
-                mediaSourceOpener = MediaSourceOpener { reference -> sourceMedia[reference]?.let { Buffer().write(it) as Source } },
+                mediaSourceOpener =
+                    MediaSourceOpener { reference ->
+                        sourceMedia[reference]?.let { Buffer().write(it) as Source }
+                    },
             )
 
         // Destination-side wiring
@@ -234,7 +237,9 @@ class ExportImportE2ETest {
         try {
             ZipOutputStream(FileOutputStream(file)).use { zip ->
                 val progress = exportUseCase.export(ArchiveExportOptions(), ZipStreamArchiveContainer(zip)).last()
-                check(progress is ArchiveExportProgress.Completed) { "Export should complete successfully but was $progress" }
+                check(progress is ArchiveExportProgress.Completed) {
+                    "Export should complete successfully but was $progress"
+                }
             }
             return ZipFile(file).use { zip ->
                 val text = { name: String ->
@@ -266,7 +271,8 @@ class ExportImportE2ETest {
         }
     }
 
-    private fun jpeg() = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + "jpeg".encodeToByteArray()
+    private fun jpeg() =
+        byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + "jpeg".encodeToByteArray()
 
     private fun mp4() = byteArrayOf(0, 0, 0, 0x18) + "ftypisom".encodeToByteArray() + ByteArray(12)
 

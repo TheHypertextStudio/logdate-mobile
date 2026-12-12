@@ -29,7 +29,13 @@ class LocationHistoryStagerTest {
                 LocationHistoryStager(
                     locationPage = { owner, device, after, _, limit ->
                         queries += owner to device
-                        if (owner != "owner") emptyList() else samples.filter { it.loggedAt > after }.sortedBy { it.loggedAt }.take(limit)
+                        if (owner !=
+                            "owner"
+                        ) {
+                            emptyList()
+                        } else {
+                            samples.filter { it.loggedAt > after }.sortedBy { it.loggedAt }.take(limit)
+                        }
                     },
                     activityPage = { _, _, _, _, _ -> emptyList() },
                     store = store,
@@ -165,8 +171,9 @@ class LocationHistoryStagerTest {
                         } else {
                             rows
                                 .filter { it.userId == owner && it.deviceId == device }
-                                .filter { it.ingestionSeq > afterSeq || (it.ingestionSeq == afterSeq && it.sampleId > afterId) }
-                                .sortedWith(compareBy({ it.ingestionSeq }, { it.sampleId }))
+                                .filter {
+                                    it.ingestionSeq > afterSeq || (it.ingestionSeq == afterSeq && it.sampleId > afterId)
+                                }.sortedWith(compareBy({ it.ingestionSeq }, { it.sampleId }))
                                 .take(limit)
                         }
                     },

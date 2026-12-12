@@ -47,7 +47,8 @@ class AutomaticDiagnosticReportingViewModel internal constructor(
                     mutableState.update {
                         it.copy(
                             availability =
-                                lastKnown?.let { ReportingAvailability.Available(it) } ?: ReportingAvailability.NotLoaded,
+                                lastKnown?.let { ReportingAvailability.Available(it) }
+                                    ?: ReportingAvailability.NotLoaded,
                         )
                     }
                     throw cancelled
@@ -96,7 +97,9 @@ class AutomaticDiagnosticReportingViewModel internal constructor(
                     if (request ==
                         generation
                     ) {
-                        mutableState.update { it.copy(toggle = ReportingToggleOperation.Failed(true, ReportingToggleFailure.PREPARE)) }
+                        mutableState.update {
+                            it.copy(toggle = ReportingToggleOperation.Failed(true, ReportingToggleFailure.PREPARE))
+                        }
                     }
                 }
             }
@@ -196,7 +199,9 @@ class AutomaticDiagnosticReportingViewModel internal constructor(
                     if (request ==
                         generation
                     ) {
-                        mutableState.update { it.copy(deletion = ReportingDeleteOperation.Failed(ReportingDeleteFailure.PREPARE)) }
+                        mutableState.update {
+                            it.copy(deletion = ReportingDeleteOperation.Failed(ReportingDeleteFailure.PREPARE))
+                        }
                     }
                 }
             }
@@ -233,7 +238,9 @@ class AutomaticDiagnosticReportingViewModel internal constructor(
                     if (request ==
                         generation
                     ) {
-                        mutableState.update { it.copy(deletion = ReportingDeleteOperation.Failed(ReportingDeleteFailure.DELETE)) }
+                        mutableState.update {
+                            it.copy(deletion = ReportingDeleteOperation.Failed(ReportingDeleteFailure.DELETE))
+                        }
                     }
                 }
             }
@@ -263,7 +270,11 @@ class AutomaticDiagnosticReportingViewModel internal constructor(
     ) {
         if (settings.storageFailed) {
             // StateFlow may deliver the controller's owned failure after the action has finished.
-            if (!finishRefresh && (state.value.isTogglePending || state.value.isDeletePending || settings == ownedStorageFailure)) return
+            if (!finishRefresh &&
+                (state.value.isTogglePending || state.value.isDeletePending || settings == ownedStorageFailure)
+            ) {
+                return
+            }
             mutableState.update { it.copy(availability = ReportingAvailability.Unavailable(lastKnown)) }
             return
         }
@@ -271,7 +282,9 @@ class AutomaticDiagnosticReportingViewModel internal constructor(
             generation++
             toggleJob?.cancel()
             deleteJob?.cancel()
-            mutableState.update { it.copy(toggle = ReportingToggleOperation.Idle, deletion = ReportingDeleteOperation.Idle) }
+            mutableState.update {
+                it.copy(toggle = ReportingToggleOperation.Idle, deletion = ReportingDeleteOperation.Idle)
+            }
         }
         ownedStorageFailure = null
         lastKnown = settings

@@ -22,7 +22,9 @@ class AssociateVisitMemories {
             val explicitTargets = explicitLinksByNoteId[note.uid].orEmpty()
             val chosen =
                 if (explicitTargets.isNotEmpty()) {
-                    visits.filter { visit -> explicitTargets.any { targetId -> targetId in visit.evidenceIds } }.singleOrNull()
+                    visits
+                        .filter { visit -> explicitTargets.any { targetId -> targetId in visit.evidenceIds } }
+                        .singleOrNull()
                 } else {
                     scoreBestVisit(visits, note)
                 }
@@ -42,7 +44,8 @@ class AssociateVisitMemories {
 
         val scored =
             visits.mapNotNull { visit ->
-                val spatialTolerance = maxOf(BASE_SPATIAL_TOLERANCE_METERS, visit.uncertaintyRadiusMeters.toDouble() + 35.0)
+                val spatialTolerance =
+                    maxOf(BASE_SPATIAL_TOLERANCE_METERS, visit.uncertaintyRadiusMeters.toDouble() + 35.0)
                 val dist = geographicDistance(visit.latitude, visit.longitude, lat, lon)
                 if (dist > spatialTolerance) return@mapNotNull null
 

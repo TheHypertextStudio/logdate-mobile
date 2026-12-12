@@ -42,7 +42,8 @@ internal data class IdentityAdoptionMediaUploadRow(
         "application/octet-stream",
     )
 
-    fun receipt(generation: Long) = IdentityAdoptionPrivateMediaReceipt(upload.uploadId, generation, upload.cid, upload.size, phase)
+    fun receipt(generation: Long) =
+        IdentityAdoptionPrivateMediaReceipt(upload.uploadId, generation, upload.cid, upload.size, phase)
 }
 
 internal fun Connection.mediaUpload(
@@ -86,7 +87,9 @@ internal fun Connection.requireMediaUploadSource(
     upload: IdentityAdoptionMediaUpload,
     now: Instant,
 ) {
-    val item = PostgreSQLIdentityAdoptionSourceInventory(source).itemLocked(this, operation, upload.source.kind, upload.source.key, now)
+    val item =
+        PostgreSQLIdentityAdoptionSourceInventory(source)
+            .itemLocked(this, operation, upload.source.kind, upload.source.key, now)
     stagingCheck(item != null, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
     val digest = HexFormat.of().formatHex(IdentityAdoptionSourceEvidence.item(upload.source.kind, requireNotNull(item)))
     stagingCheck(digest == upload.sourceDigest, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
@@ -94,14 +97,17 @@ internal fun Connection.requireMediaUploadSource(
 
 internal fun Connection.mediaUploadGeneration(operation: IdentityAdoptionOperation): Long {
     if (operation.phase == IdentityAdoptionPhase.PREPARING) return operation.revision
-    return prepareStatement("SELECT hold_generation FROM identity_adoption_operations WHERE id=? AND account_id=?").use {
-        it.setString(1, operation.id)
-        it.setObject(2, operation.binding.accountId.toJavaUUID())
-        it.executeQuery().use { rows ->
-            check(rows.next())
-            rows.getLong(1).also { generation -> stagingCheck(generation > 0, IdentityAdoptionStagingFailure.SOURCE_CHANGED) }
+    return prepareStatement("SELECT hold_generation FROM identity_adoption_operations WHERE id=? AND account_id=?")
+        .use {
+            it.setString(1, operation.id)
+            it.setObject(2, operation.binding.accountId.toJavaUUID())
+            it.executeQuery().use { rows ->
+                check(rows.next())
+                rows.getLong(1).also { generation ->
+                    stagingCheck(generation > 0, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
+                }
+            }
         }
-    }
 }
 
 internal fun Connection.mediaUploadPhase(
@@ -126,7 +132,11 @@ internal fun Connection.identityAdoptionUploadedBlob(
     now: Instant,
 ): Boolean {
     val row = mediaUpload(operation, admission.id) ?: return false
-    if (row.phase !in setOf("VERIFIED", "PROMOTED") || row.admission(operation, admission.generation) != admission) return false
+    if (row.phase !in setOf("VERIFIED", "PROMOTED") ||
+        row.admission(operation, admission.generation) != admission
+    ) {
+        return false
+    }
     requireMediaUploadSource(source, operation, row.upload, now)
     return true
 }
@@ -167,9 +177,10 @@ internal fun Connection.touchMediaUpload(
     id: String,
     now: Instant,
 ) {
-    prepareStatement("UPDATE identity_adoption_media_uploads SET last_used_at=GREATEST(last_used_at,?) WHERE id=?").use {
-        it.setTimestamp(1, now.timestamp())
-        it.setString(2, id)
-        check(it.executeUpdate() == 1)
-    }
+    prepareStatement("UPDATE identity_adoption_media_uploads SET last_used_at=GREATEST(last_used_at,?) WHERE id=?")
+        .use {
+            it.setTimestamp(1, now.timestamp())
+            it.setString(2, id)
+            check(it.executeUpdate() == 1)
+        }
 }

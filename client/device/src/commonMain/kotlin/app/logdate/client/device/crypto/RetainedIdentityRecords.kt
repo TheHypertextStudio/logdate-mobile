@@ -45,7 +45,12 @@ internal object RetainedIdentityRecords {
             check((stored.version == 1 && media == null) || (stored.version == 2 && media?.size == 32)) {
                 "Invalid paired media recovery key"
             }
-            check(constantTimeEquals(Base64.decode(stored.checksum), checksum(stored.accountId, key + (media ?: byteArrayOf())))) {
+            check(
+                constantTimeEquals(
+                    Base64.decode(stored.checksum),
+                    checksum(stored.accountId, key + (media ?: byteArrayOf())),
+                ),
+            ) {
                 "Account identity backup integrity check failed"
             }
             AccountIdentityBackup(stored.accountId, key, media)
@@ -57,7 +62,9 @@ internal object RetainedIdentityRecords {
         try {
             check(encoded.size in 1..MAX_MEDIA_BYTES) { "Invalid media recovery backup size" }
             val stored = Json.decodeFromString<StoredMediaIdentities>(encoded.decodeToString())
-            check(stored.version == 1 && stored.identities.size in 1..MAX_MEDIA_IDENTITIES) { "Unsupported media recovery backup" }
+            check(stored.version == 1 && stored.identities.size in 1..MAX_MEDIA_IDENTITIES) {
+                "Unsupported media recovery backup"
+            }
             check(
                 stored.identities
                     .map { it.identityBinding }
@@ -99,7 +106,11 @@ internal object RetainedIdentityRecords {
     fun encodeMedia(identities: List<MediaIdentityBackup>): ByteArray {
         val stored =
             identities.map {
-                StoredMediaIdentity(it.identityBinding, Base64.encode(it.key), Base64.encode(checksum(it.identityBinding, it.key)))
+                StoredMediaIdentity(
+                    it.identityBinding,
+                    Base64.encode(it.key),
+                    Base64.encode(checksum(it.identityBinding, it.key)),
+                )
             }
         return Json.encodeToString(StoredMediaIdentities(1, stored)).encodeToByteArray()
     }

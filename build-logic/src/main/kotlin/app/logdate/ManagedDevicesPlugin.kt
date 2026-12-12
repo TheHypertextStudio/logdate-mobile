@@ -113,8 +113,15 @@ private val phoneMatrix =
                 "phoneDevices" to listOf("oldestSupportedPhoneApi30", "flagshipPhoneApi37"),
                 "tabletDevices" to listOf("largeScreenTabletApi37"),
                 "deviceMatrix" to
-                    listOf("oldestSupportedPhoneApi30", "flagshipPhoneApi37", "foldableApi37", "largeScreenTabletApi37", "desktopApi34"),
-                "apiMatrix" to listOf("oldestSupportedPhoneApi30", "phoneApi31", "phoneApi33", "phoneApi34", "flagshipPhoneApi37"),
+                    listOf(
+                        "oldestSupportedPhoneApi30",
+                        "flagshipPhoneApi37",
+                        "foldableApi37",
+                        "largeScreenTabletApi37",
+                        "desktopApi34",
+                    ),
+                "apiMatrix" to
+                    listOf("oldestSupportedPhoneApi30", "phoneApi31", "phoneApi33", "phoneApi34", "flagshipPhoneApi37"),
             ),
     )
 
@@ -140,7 +147,11 @@ private val recoveryAcceptanceMatrix =
         groups =
             mapOf(
                 "recoveryAcceptanceDevices" to
-                    listOf("recoveryAcceptanceDeviceAApi35", "recoveryAcceptanceTabletApi35", "recoveryAcceptanceRestartApi35"),
+                    listOf(
+                        "recoveryAcceptanceDeviceAApi35",
+                        "recoveryAcceptanceTabletApi35",
+                        "recoveryAcceptanceRestartApi35",
+                    ),
             ),
     )
 
@@ -168,6 +179,15 @@ private val nativeRestoreMatrix =
 
 private val wearMatrix =
     DeviceMatrix(
-        devices = listOf(DeviceConfig("wearSmallRoundApi34", "Wear OS Small Round", 34, "android-wear", pageAlignment = fourKbPages)),
+        devices =
+            listOf(
+                DeviceConfig(
+                    "wearSmallRoundApi34",
+                    "Wear OS Small Round",
+                    34,
+                    "android-wear",
+                    pageAlignment = fourKbPages,
+                ),
+            ),
         groups = mapOf("wearDevices" to listOf("wearSmallRoundApi34")),
     )

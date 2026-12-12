@@ -89,7 +89,11 @@ class SyncTriggerIntegrationTest {
 
             // Then: Both content and association sync should have been triggered
             assertEquals(1, mockSyncManager.syncContentCalls, "Content sync should be called for note creation")
-            assertEquals(1, mockSyncManager.syncAssociationsCalls, "Association sync should be called for journal linking")
+            assertEquals(
+                1,
+                mockSyncManager.syncAssociationsCalls,
+                "Association sync should be called for journal linking",
+            )
         }
 
     @Test
@@ -114,7 +118,11 @@ class SyncTriggerIntegrationTest {
             repository.delete(journal.id)
 
             // Then: Journal sync should have been triggered for each operation
-            assertEquals(3, mockSyncManager.syncJournalsCalls, "Journal sync should be called for create, update, and delete")
+            assertEquals(
+                3,
+                mockSyncManager.syncJournalsCalls,
+                "Journal sync should be called for create, update, and delete",
+            )
         }
 
     @Test
@@ -128,7 +136,14 @@ class SyncTriggerIntegrationTest {
             // When: Performing multiple operations
             val note1 = JournalNote.Text(Uuid.random(), Clock.System.now(), Clock.System.now(), "Note 1")
             val note2 = JournalNote.Text(Uuid.random(), Clock.System.now(), Clock.System.now(), "Note 2")
-            val journal = Journal(Uuid.random(), "Journal", "Description", created = Clock.System.now(), lastUpdated = Clock.System.now())
+            val journal =
+                Journal(
+                    Uuid.random(),
+                    "Journal",
+                    "Description",
+                    created = Clock.System.now(),
+                    lastUpdated = Clock.System.now(),
+                )
 
             notesRepository.create(note1)
             notesRepository.create(note2)
@@ -136,7 +151,11 @@ class SyncTriggerIntegrationTest {
             notesRepository.removeById(note1.uid)
 
             // Then: Each operation should have triggered appropriate sync calls
-            assertEquals(3, mockSyncManager.syncContentCalls, "Content sync should be called 3 times (2 creates + 1 remove)")
+            assertEquals(
+                3,
+                mockSyncManager.syncContentCalls,
+                "Content sync should be called 3 times (2 creates + 1 remove)",
+            )
             assertEquals(1, mockSyncManager.syncJournalsCalls, "Journal sync should be called 1 time (1 create)")
         }
 }
@@ -310,7 +329,8 @@ private class TestJournalRepositoryWithSyncTriggers(
 
     override val allJournalsObserved: Flow<List<Journal>> = journalsStateFlow.asStateFlow()
 
-    override fun observeJournalById(id: Uuid): Flow<Journal> = journalsStateFlow.map { list -> list.find { it.id == id } }.filterNotNull()
+    override fun observeJournalById(id: Uuid): Flow<Journal> =
+        journalsStateFlow.map { list -> list.find { it.id == id } }.filterNotNull()
 
     override suspend fun getJournalById(id: Uuid): Journal? = journals.find { it.id == id }
 

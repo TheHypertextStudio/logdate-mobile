@@ -6,7 +6,12 @@
     "title": "Summers at the lake",
     "description": "Every trip up north, from the first one.",
     "cover": {
-      "blob": { "$type": "blob", "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" }, "mimeType": "application/octet-stream", "size": 262144 },
+      "blob": {
+        "$type": "blob",
+        "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" },
+        "mimeType": "application/octet-stream",
+        "size": 262144
+      },
       "mimeType": "image/jpeg",
       "aspectRatio": { "width": 3, "height": 4 }
     },

@@ -109,7 +109,8 @@ class ReminderOnboardingChoiceTest {
 
     @Test fun cancellationIsNotConvertedIntoASaveError() =
         runTest {
-            val cancelled = ReminderOnboardingChoice(ReminderPreferences(shared, flags)) { throw CancellationException("Stopped") }
+            val cancelled =
+                ReminderOnboardingChoice(ReminderPreferences(shared, flags)) { throw CancellationException("Stopped") }
             assertFailsWith<CancellationException> { cancelled.choose(true, true) }
         }
 }

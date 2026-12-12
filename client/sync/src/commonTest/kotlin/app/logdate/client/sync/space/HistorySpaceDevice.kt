@@ -72,7 +72,12 @@ internal class HistorySpaceDevice(
     val metadata = FakeSyncMetadataService()
     val database = DownloadInboxTest.Database()
     val inbox =
-        DownloadInbox(database, database, { DownloadScope(sessions.getSession()?.accountId.orEmpty(), sessions.currentOrigin) }, { 0L })
+        DownloadInbox(
+            database,
+            database,
+            { DownloadScope(sessions.getSession()?.accountId.orEmpty(), sessions.currentOrigin) },
+            { 0L },
+        )
     val store = SpaceHistoryStore(localOwner)
     val savedPlaces = InMemoryUserPlaces()
     val marks = SpaceMarks(metadata)
@@ -106,7 +111,12 @@ internal class HistorySpaceDevice(
             LocationHistorySyncEngine(
                 apiFactory = { UnusedHistoryApi },
                 store = store,
-                cipher = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto),
+                cipher =
+                    SyncPayloadCipher(
+                        ContentEncryptionService(identity, KeyDerivation(crypto), crypto),
+                        identity,
+                        crypto,
+                    ),
                 sessions = sessions,
                 config = DefaultLogDateConfigRepository(initialBackendUrl = sessions.currentOrigin),
                 enabled = { true },
@@ -215,7 +225,8 @@ internal class HistorySpaceDevice(
         )
     }
 
-    suspend fun sampleRecord(sampleId: String): HistoryRecord? = store.record(localOwner, sessions.currentOrigin, "observation:$sampleId")
+    suspend fun sampleRecord(sampleId: String): HistoryRecord? =
+        store.record(localOwner, sessions.currentOrigin, "observation:$sampleId")
 
     /** Every live sample of [device] in the hour of [at], as the device stores them. */
     suspend fun liveSamples(
@@ -231,8 +242,9 @@ internal class HistorySpaceDevice(
                 LocationHour.hourOf(at).toEpochMilliseconds(),
                 LocationHour.hourOf(at).toEpochMilliseconds() + 3_600_000,
             ).filter { !it.deleted }
-            .map { (Json.decodeFromString(HistoryPayload.serializer(), it.payload!!) as HistoryPayload.Observation).value }
-            .sortedBy { it.timestamp }
+            .map {
+                (Json.decodeFromString(HistoryPayload.serializer(), it.payload!!) as HistoryPayload.Observation).value
+            }.sortedBy { it.timestamp }
 
     suspend fun pending(type: EntityType) = metadata.getPendingUploads(type)
 }
@@ -291,7 +303,8 @@ internal class SpaceMarks(
     val rows = mutableMapOf<Uuid, MarkedMoment>()
     val deleted = mutableMapOf<Uuid, Instant>()
 
-    override fun observeOpenMarks(): Flow<List<MarkedMoment>> = flowOf(rows.values.filter { it.state == MarkState.OPEN })
+    override fun observeOpenMarks(): Flow<List<MarkedMoment>> =
+        flowOf(rows.values.filter { it.state == MarkState.OPEN })
 
     override suspend fun getMark(id: Uuid): MarkedMoment? = rows[id]
 
@@ -377,7 +390,8 @@ internal class InMemoryUserPlaces : UserPlaceDao {
         maxLatitude: Double,
         minLongitude: Double,
         maxLongitude: Double,
-    ): List<UserPlaceEntity> = rows.values.filter { it.latitude in minLatitude..maxLatitude && it.longitude in minLongitude..maxLongitude }
+    ): List<UserPlaceEntity> =
+        rows.values.filter { it.latitude in minLatitude..maxLatitude && it.longitude in minLongitude..maxLongitude }
 
     override suspend fun searchPlaces(query: String): List<UserPlaceEntity> = rows.values.filter { query in it.name }
 

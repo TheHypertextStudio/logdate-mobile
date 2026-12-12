@@ -43,6 +43,9 @@ class WorkspaceRtlTest {
             val support = onNodeWithTag("supporting_content").fetchSemanticsNode().boundsInRoot
             assertTrue(focus.width > 600, "Visual focus is clipped: $focus")
             assertTrue(support.width >= 280, "Supporting content is clipped: $support")
-            assertTrue(focus.right <= support.left || support.right <= focus.left, "Physical regions overlap in RTL: $focus $support")
+            assertTrue(
+                focus.right <= support.left || support.right <= focus.left,
+                "Physical regions overlap in RTL: $focus $support",
+            )
         }
 }

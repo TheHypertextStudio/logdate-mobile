@@ -65,7 +65,9 @@ class RecordLaunchTest {
             screen.discard()
         }
         if (recorder.isRecording.value) runBlocking { recorder.discard() }
-        composeRule.waitUntil(TIMEOUT_MS) { screen.state.value !is RecorderState.Live && screen.state.value !is RecorderState.Saving }
+        composeRule.waitUntil(TIMEOUT_MS) {
+            screen.state.value !is RecorderState.Live && screen.state.value !is RecorderState.Saving
+        }
         InstrumentationRegistry.getInstrumentation().runOnMainSync { screen.dismiss() }
         // onNewIntent replaces the activity's intent, so ActivityScenario.close() could wait forever.
         scenario?.onActivity { it.finish() }
@@ -107,7 +109,8 @@ class RecordLaunchTest {
     }
 
     private fun recordIntent(): Intent =
-        Intent(context, MainActivity::class.java).putExtra(WearLaunchRequest.EXTRA_ROUTE, WearLaunchIntents.ROUTE_RECORD)
+        Intent(context, MainActivity::class.java)
+            .putExtra(WearLaunchRequest.EXTRA_ROUTE, WearLaunchIntents.ROUTE_RECORD)
 
     private fun setNewWatchApp(enabled: Boolean) =
         runBlocking {

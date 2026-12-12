@@ -178,7 +178,8 @@ class SettingsUiContractTest {
 
     @Test
     fun `archive option sheets retain the contract outside settings packages`() {
-        listOf("ExportOptionsBottomSheet.kt" to "export", "RestoreBottomSheet.kt" to "restore").forEach { (fileName, feature) ->
+        listOf("ExportOptionsBottomSheet.kt" to "export", "RestoreBottomSheet.kt" to "restore").forEach {
+            (fileName, feature) ->
             val source =
                 """
                 package app.logdate.feature.core.$feature

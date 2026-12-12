@@ -24,7 +24,8 @@ class EncryptedTranscriptSyncTest {
             val crypto = TestCryptoManager()
             val identity = IdentityKeyManager(InMemorySecureStorage(), crypto)
             identity.setupNewIdentity()
-            val cipher = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
+            val cipher =
+                SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
             val api = FakeCloudApiClient()
             val source = DefaultCloudContentDataSource(api, cipher)
             val id = Uuid.random()
@@ -53,7 +54,10 @@ class EncryptedTranscriptSyncTest {
                 assertFalse(payload.orEmpty().contains(document.plainText))
                 assertEquals(
                     document,
-                    Json.decodeFromString<TranscriptDocument>(cipher.decryptString("sync:note:$id:transcript", payload.orEmpty())),
+                    Json
+                        .decodeFromString<TranscriptDocument>(
+                            cipher.decryptString("sync:note:$id:transcript", payload.orEmpty()),
+                        ),
                 )
             }
             val upload = api.uploadContentCalls.single().second
@@ -94,7 +98,8 @@ class EncryptedTranscriptSyncTest {
             val source = DefaultCloudContentDataSource(api)
             val now = Clock.System.now()
             val document = TranscriptDocument(status = TranscriptDocumentStatus.FINAL)
-            val note = JournalNote.Audio("silent.m4a", creationTimestamp = now, lastUpdated = now, transcript = document)
+            val note =
+                JournalNote.Audio("silent.m4a", creationTimestamp = now, lastUpdated = now, transcript = document)
             source.uploadNote("token", note).getOrThrow()
             assertEquals(
                 document,

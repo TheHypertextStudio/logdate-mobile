@@ -36,12 +36,19 @@ import kotlin.uuid.Uuid
 class HandwritingRecoveryPreviewTest {
     @Test
     fun `an offline handwritten note shows its original ink for recovery`() =
-        verifyPreview(DeletedEdit(note = JournalNote.Handwriting(creationTimestamp = at, lastUpdated = at, document = document())))
+        verifyPreview(
+            DeletedEdit(note = JournalNote.Handwriting(creationTimestamp = at, lastUpdated = at, document = document())),
+        )
 
     @Test
     fun `an offline handwritten draft shows its original ink for recovery`() =
         verifyPreview(
-            DeletedEdit(draft = EditorDraft(blocks = listOf(SerializableHandwritingBlock(Uuid.random(), at, document = document())))),
+            DeletedEdit(
+                draft =
+                    EditorDraft(
+                        blocks = listOf(SerializableHandwritingBlock(Uuid.random(), at, document = document())),
+                    ),
+            ),
         )
 
     @Test
@@ -56,7 +63,12 @@ class HandwritingRecoveryPreviewTest {
     @Test
     fun `a retained handwritten draft fits RTL and large text`() =
         verifyPreview(
-            DeletedEdit(draft = EditorDraft(blocks = listOf(SerializableHandwritingBlock(Uuid.random(), at, document = document())))),
+            DeletedEdit(
+                draft =
+                    EditorDraft(
+                        blocks = listOf(SerializableHandwritingBlock(Uuid.random(), at, document = document())),
+                    ),
+            ),
             rtl = true,
             scale = 2f,
         )
@@ -88,7 +100,9 @@ class HandwritingRecoveryPreviewTest {
                 LocalDensity provides Density(1f, scale),
                 LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             ) {
-                LogDateTheme(darkTheme = dark) { DeletionRecoveryContent(listOf(record), null, false, false, {}, {}, {}) }
+                LogDateTheme(darkTheme = dark) {
+                    DeletionRecoveryContent(listOf(record), null, false, false, {}, {}, {})
+                }
             }
         }
         val preview = onNodeWithContentDescription("Original handwriting").performScrollTo()
@@ -120,7 +134,9 @@ class HandwritingRecoveryPreviewTest {
         assertTrue(inkPixels > 50, "The preview must render the strokes, not an empty surface")
         val image = BufferedImage(pixels.width, pixels.height, BufferedImage.TYPE_INT_ARGB)
         for (y in 0 until pixels.height) for (x in 0 until pixels.width) image.setRGB(x, y, pixels[x, y].toArgb())
-        val output = System.getenv("DISK_JANITOR_ARTIFACT_ROOT")?.let { File(it, "renders") } ?: File("build/reports/sync-renders")
+        val output =
+            System.getenv("DISK_JANITOR_ARTIFACT_ROOT")?.let { File(it, "renders") }
+                ?: File("build/reports/sync-renders")
         output.mkdirs()
         val kind = if (edit.note != null) "note" else "draft"
         ImageIO.write(image, "png", File(output, "handwriting-recovery-$kind-$width-dark$dark-rtl$rtl-scale$scale.png"))

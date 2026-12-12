@@ -45,7 +45,10 @@ class PlatformKeyBackupE2ETest {
     /** These tests replace and clear LogDate's Block Store entry, so they run only on an emulator. */
     private val onEmulator = Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish"
 
-    @Before fun requireManagedDevice() = check(onEmulator) { "Run on a Gradle Managed Device; this test clears the key backup" }
+    @Before fun requireManagedDevice() =
+        check(onEmulator) {
+            "Run on a Gradle Managed Device; this test clears the key backup"
+        }
 
     @After fun clearMirror() =
         runBlocking {
@@ -69,7 +72,10 @@ class PlatformKeyBackupE2ETest {
             val layered = LayeredIdentityKeyBackupStore(emptyPrimary, mirror)
             val restored = checkNotNull(layered.readAccountIdentity()) { "The mirror did not restore the root" }
             assertSame(identity, restored)
-            assertSame(identity, checkNotNull(emptyPrimary.readAccountIdentity()) { "The restored root was not written back" })
+            assertSame(
+                identity,
+                checkNotNull(emptyPrimary.readAccountIdentity()) { "The restored root was not written back" },
+            )
 
             val e2ee = bytes.isEndToEndEncryptionAvailable()
             assertEquals(listOf(e2ee), bytes.cloudRequests)

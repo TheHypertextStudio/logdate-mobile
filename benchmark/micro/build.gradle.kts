@@ -20,7 +20,8 @@ android {
     defaultConfig {
         minSdk = 30
         testInstrumentationRunner = "androidx.benchmark.junit4.AndroidBenchmarkRunner"
-        testInstrumentationRunnerArguments["androidx.test.runner.monitoringInstrumentation.activityLaunchTimeoutMillis"] = "120000"
+        testInstrumentationRunnerArguments["androidx.test.runner.monitoringInstrumentation.activityLaunchTimeoutMillis"] =
+            "120000"
         testInstrumentationRunnerArguments["androidx.benchmark.suppressErrors"] = "EMULATOR"
     }
 

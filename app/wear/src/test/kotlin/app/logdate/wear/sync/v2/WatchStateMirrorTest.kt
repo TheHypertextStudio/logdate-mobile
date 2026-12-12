@@ -128,7 +128,9 @@ class WatchStateMirrorTest {
                     PeerStateStore(),
                     StateMerger(FixedClock(1_000)),
                     sharedPreferences = shared,
-                    initializeShared = { shared.value = mapOf("reminders.enabled" to Stamped(JsonPrimitive(true), 900)) },
+                    initializeShared = {
+                        shared.value = mapOf("reminders.enabled" to Stamped(JsonPrimitive(true), 900))
+                    },
                 )
             mirror.start(backgroundScope)
             runCurrent()
@@ -251,7 +253,10 @@ class WatchStateMirrorTest {
             runCurrent()
 
             assertEquals(listOf(true), flags.writes)
-            assertEquals(listOf(StateDocument(role = PeerRole.WATCH, writtenAt = 1_000, watch = WatchState())), channel.published)
+            assertEquals(
+                listOf(StateDocument(role = PeerRole.WATCH, writtenAt = 1_000, watch = WatchState())),
+                channel.published,
+            )
             assertEquals(listOf("add $WATCH_V2"), capabilities.calls)
         }
 
@@ -272,7 +277,15 @@ class WatchStateMirrorTest {
     fun `a link change publishes the watch state without toggling the flag`() =
         runTest {
             val own = MutableStateFlow(WatchState())
-            val mirror = WatchStateMirror(flags, channel, capabilities, PeerStateStore(), StateMerger(FixedClock(1_000)), ownState = own)
+            val mirror =
+                WatchStateMirror(
+                    flags,
+                    channel,
+                    capabilities,
+                    PeerStateStore(),
+                    StateMerger(FixedClock(1_000)),
+                    ownState = own,
+                )
             mirror.start(backgroundScope)
             runCurrent()
             own.value = WatchState(link = PeerLinkState.PAIRED)
@@ -296,7 +309,8 @@ class WatchStateMirrorTest {
         val activity = MutableStateFlow(false)
         val activityWrites = mutableListOf<Boolean>()
 
-        override fun observe(flag: FeatureFlag): Flow<Boolean> = if (flag == FeatureFlag.ACTIVITY_AWARENESS) activity else value
+        override fun observe(flag: FeatureFlag): Flow<Boolean> =
+            if (flag == FeatureFlag.ACTIVITY_AWARENESS) activity else value
 
         override suspend fun setEnabled(
             flag: FeatureFlag,

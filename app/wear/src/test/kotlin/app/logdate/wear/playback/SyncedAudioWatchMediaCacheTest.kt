@@ -72,7 +72,8 @@ class SyncedAudioWatchMediaCacheTest {
     @Test
     fun `download stops before crossing the recording reserve and removes its part`() =
         runTest {
-            val cache = SyncedAudioWatchMediaCache(SyncedAudioCache(directory), freeBytes = { 210L }, reserveBytes = 200L)
+            val cache =
+                SyncedAudioWatchMediaCache(SyncedAudioCache(directory), freeBytes = { 210L }, reserveBytes = 200L)
             assertFailsWith<NoRoomForAudioException> {
                 cache.store(noteId, "m4a") { path, beforeWrite ->
                     File(path).outputStream().use { output ->
@@ -92,7 +93,8 @@ class SyncedAudioWatchMediaCacheTest {
     fun `other disk use during download also protects the reserve`() =
         runTest {
             var free = 220L
-            val cache = SyncedAudioWatchMediaCache(SyncedAudioCache(directory), freeBytes = { free }, reserveBytes = 200L)
+            val cache =
+                SyncedAudioWatchMediaCache(SyncedAudioCache(directory), freeBytes = { free }, reserveBytes = 200L)
             assertFailsWith<NoRoomForAudioException> {
                 cache.store(noteId, "m4a") { _, beforeWrite ->
                     free = 202L
@@ -213,5 +215,6 @@ class SyncedAudioWatchMediaCacheTest {
             assertTrue(directory.listFiles().orEmpty().isEmpty())
         }
 
-    private fun cache(freeBytes: Long) = SyncedAudioWatchMediaCache(SyncedAudioCache(directory), freeBytes = { freeBytes })
+    private fun cache(freeBytes: Long) =
+        SyncedAudioWatchMediaCache(SyncedAudioCache(directory), freeBytes = { freeBytes })
 }

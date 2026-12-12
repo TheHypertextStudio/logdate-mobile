@@ -82,7 +82,11 @@ class MediaStreamClient(
                         val count =
                             try {
                                 readWithProgress(connection, buffer).also {
-                                    if (it == -1 && received != identity.sizeBytes) throw IOException("The media stream ended early")
+                                    if (it == -1 &&
+                                        received != identity.sizeBytes
+                                    ) {
+                                        throw IOException("The media stream ended early")
+                                    }
                                 }
                             } catch (e: IOException) {
                                 if (e is SocketTimeoutException || resumes++ >= maxResumes) throw e
@@ -92,7 +96,11 @@ class MediaStreamClient(
                         checkCurrent(identity)
                         if (count == -1) {
                             val actual = digest.digest().joinToString("") { "%02x".format(it) }
-                            if (actual != identity.sha256) throw InvalidMedia("The media digest does not match its publication")
+                            if (actual !=
+                                identity.sha256
+                            ) {
+                                throw InvalidMedia("The media digest does not match its publication")
+                            }
                             return true
                         }
                         if (count !in 1..buffer.size || count.toLong() > identity.sizeBytes - received) {

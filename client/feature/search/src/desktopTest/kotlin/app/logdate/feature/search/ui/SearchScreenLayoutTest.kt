@@ -24,7 +24,12 @@ import kotlin.uuid.Uuid
 @OptIn(ExperimentalTestApi::class)
 class SearchScreenLayoutTest {
     private val note =
-        SearchResult(Uuid.random(), "Paddled out on the lake", Instant.parse("2025-07-19T15:00:00Z"), SearchContentType.TEXT_NOTE)
+        SearchResult(
+            Uuid.random(),
+            "Paddled out on the lake",
+            Instant.parse("2025-07-19T15:00:00Z"),
+            SearchContentType.TEXT_NOTE,
+        )
 
     @Test
     fun `results show under the search field without expanding anything`() =
@@ -122,8 +127,15 @@ class SearchScreenLayoutTest {
     @Test
     fun `journal and person rows show what is known about them`() =
         runComposeUiTest {
-            val journal = SearchResult(Uuid.random(), "Lake Days", Instant.parse("2025-07-01T12:00:00Z"), SearchContentType.JOURNAL)
-            val person = SearchResult(Uuid.random(), "Sam", Instant.parse("2025-07-02T12:00:00Z"), SearchContentType.PERSON)
+            val journal =
+                SearchResult(
+                    Uuid.random(),
+                    "Lake Days",
+                    Instant.parse("2025-07-01T12:00:00Z"),
+                    SearchContentType.JOURNAL,
+                )
+            val person =
+                SearchResult(Uuid.random(), "Sam", Instant.parse("2025-07-02T12:00:00Z"), SearchContentType.PERSON)
             setContent {
                 LogDateTheme {
                     SearchScreenContent(

@@ -158,7 +158,8 @@ class SearchViewModelRestorationTest {
     }
 
     private class NoDetails : SearchResultDetailsRepository {
-        override suspend fun describe(results: List<SearchResult>): Map<SearchResultKey, SearchResultDetail> = emptyMap()
+        override suspend fun describe(results: List<SearchResult>): Map<SearchResultKey, SearchResultDetail> =
+            emptyMap()
 
         override suspend fun labelFacets(
             personIds: Collection<Uuid>,

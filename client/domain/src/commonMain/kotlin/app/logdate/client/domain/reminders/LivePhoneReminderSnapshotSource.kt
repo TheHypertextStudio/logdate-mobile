@@ -53,16 +53,25 @@ class LivePhoneReminderSnapshotSource(
                 activity = doing,
             )
         if (environment() != initial ||
-            started.toStreakDay(initial.zone, initial.dayStartHour) != clock.now().toStreakDay(initial.zone, initial.dayStartHour)
+            started.toStreakDay(initial.zone, initial.dayStartHour) !=
+            clock.now().toStreakDay(initial.zone, initial.dayStartHour)
         ) {
             return PhoneReminderSnapshot(decisionClock.copy(now = clock.now()), ReminderSignals(false, false), "")
         }
         val decision = ReminderOrchestrator.decide(decisionClock.copy(now = clock.now()), signals)
-        val candidate = if (decision == ReminderDecision.Skip(SkipReason.NOTHING_TO_REMIND)) supplemental(clock.now()) else null
+        val candidate =
+            if (decision ==
+                ReminderDecision.Skip(SkipReason.NOTHING_TO_REMIND)
+            ) {
+                supplemental(clock.now())
+            } else {
+                null
+            }
         val current = environment()
         val finalClock = decisionClock.copy(now = clock.now())
         if (current != initial ||
-            started.toStreakDay(initial.zone, initial.dayStartHour) != finalClock.now.toStreakDay(initial.zone, initial.dayStartHour)
+            started.toStreakDay(initial.zone, initial.dayStartHour) !=
+            finalClock.now.toStreakDay(initial.zone, initial.dayStartHour)
         ) {
             return PhoneReminderSnapshot(finalClock, ReminderSignals(false, false), "")
         }

@@ -6,10 +6,7 @@
     "recordRef": {
       "type": "object",
       "description": "A reference to another LogDate record in the same space. Records in personal, circle and group spaces aren't publicly addressable, so they point at each other by type and key instead of by AT URI and CID.",
-      "required": [
-        "collection",
-        "rkey"
-      ],
+      "required": ["collection", "rkey"],
       "properties": {
         "collection": {
           "type": "string",
@@ -26,10 +23,7 @@
     "media": {
       "type": "object",
       "description": "A photo, video or audio file attached to a record.",
-      "required": [
-        "blob",
-        "mimeType"
-      ],
+      "required": ["blob", "mimeType"],
       "properties": {
         "blob": {
           "type": "blob",
@@ -61,10 +55,7 @@
     "aspectRatio": {
       "type": "object",
       "description": "Width and height of visual media, as a ratio. Used to lay out media before it loads.",
-      "required": [
-        "width",
-        "height"
-      ],
+      "required": ["width", "height"],
       "properties": {
         "width": {
           "type": "integer",
@@ -105,10 +96,7 @@
     "placeDetails": {
       "type": "object",
       "description": "A copy of a place's name and center, as they were when the record referring to the place was last written.",
-      "required": [
-        "name",
-        "geo"
-      ],
+      "required": ["name", "geo"],
       "properties": {
         "name": {
           "type": "string",

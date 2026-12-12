@@ -122,7 +122,9 @@ interface VideoNoteDao {
      * Notes whose media reference is still a local file path or `file:` URI rather than a
      * `logdate-media://` reference, so a migration can rewrite them.
      */
-    @Query("SELECT uid, contentUri FROM video_notes WHERE contentUri LIKE 'file:%' OR contentUri LIKE '/%' OR contentUri LIKE '_:%'")
+    @Query(
+        "SELECT uid, contentUri FROM video_notes WHERE contentUri LIKE 'file:%' OR contentUri LIKE '/%' OR contentUri LIKE '_:%'",
+    )
     suspend fun localFileContentUris(): List<NoteContentUri>
 
     @Query("UPDATE video_notes SET contentUri = :contentUri WHERE uid = :noteId")

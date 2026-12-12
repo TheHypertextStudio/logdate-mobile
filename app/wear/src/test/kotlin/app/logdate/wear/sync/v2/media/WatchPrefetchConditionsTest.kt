@@ -20,7 +20,8 @@ class WatchPrefetchConditionsTest {
 
     @Test fun unvalidatedConnectivityNeverDownloadsEvenWhileCharging() =
         runTest {
-            coEvery { network.getCurrentDataSaverState() } returns NetworkSaverState(false, NetworkConnectionType.WIFI, false, false)
+            coEvery { network.getCurrentDataSaverState() } returns
+                NetworkSaverState(false, NetworkConnectionType.WIFI, false, false)
             coEvery { battery.getCurrentBatteryState() } returns BatteryState(90, true, false)
             assertFalse(conditions.permits(WatchAudioDownloadPolicy.WIFI_OR_CHARGING))
         }
@@ -29,7 +30,8 @@ class WatchPrefetchConditionsTest {
         runTest {
             var charging = true
             var dataSaver = false
-            coEvery { network.getCurrentDataSaverState() } coAnswers { NetworkSaverState(dataSaver, NetworkConnectionType.CELLULAR) }
+            coEvery { network.getCurrentDataSaverState() } coAnswers
+                { NetworkSaverState(dataSaver, NetworkConnectionType.CELLULAR) }
             coEvery { battery.getCurrentBatteryState() } coAnswers { BatteryState(80, charging, false) }
             assertTrue(conditions.permits(WatchAudioDownloadPolicy.WIFI_OR_CHARGING))
             charging = false

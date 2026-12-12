@@ -19,7 +19,8 @@ import kotlin.test.assertTrue
 class DidPlcResolverTest {
     @Test
     fun `builds plc directory url`() {
-        val resolver = DidPlcResolver(mockHttpClient { _ -> HttpStatusCode.OK to """{"id":"did:plc:ewvi7nxzyoun6zhxrhs64oiz"}""" })
+        val resolver =
+            DidPlcResolver(mockHttpClient { _ -> HttpStatusCode.OK to """{"id":"did:plc:ewvi7nxzyoun6zhxrhs64oiz"}""" })
 
         assertEquals(
             "https://plc.directory/did:plc:ewvi7nxzyoun6zhxrhs64oiz",

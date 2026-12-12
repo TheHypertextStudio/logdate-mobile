@@ -39,24 +39,28 @@ We've implemented comprehensive tests for the GetDayBoundsUseCase and its reposi
 ## Key Test Scenarios
 
 ### Basic Functionality
+
 - Default day bounds (5am to midnight) when no sleep data is available
 - Time zone handling across different time zones
 - Error handling and propagation
 - Parameter validation
 
 ### Sleep Pattern Analysis
+
 - Calculation of average wake and sleep times
 - Early riser detection using 15th percentile
 - Handling of inconsistent sleep data
 - Enforcement of minimum wake time (4am)
 
 ### Platform Integration
+
 - Health Connect API integration on Android
 - HealthKit integration on iOS
 - Fallback behavior on Desktop and when platform APIs are unavailable
 - Permission handling
 
 ### Edge Cases
+
 - Leap year dates
 - Year boundary transitions
 - Extreme early/late sleep patterns
@@ -65,6 +69,7 @@ We've implemented comprehensive tests for the GetDayBoundsUseCase and its reposi
 ## Coverage Statistics
 
 The test suite provides approximately:
+
 - 95% line coverage for GetDayBoundsUseCase
 - 90% line coverage for DefaultHealthConnectRepository
 - 85% line coverage for AndroidHealthConnectRepository (simulated)
@@ -73,6 +78,7 @@ The test suite provides approximately:
 ## Running the Tests
 
 Tests can be run using the Gradle test task:
+
 ```
 ./gradlew :client:domain:testDebugUnitTest --tests "app.logdate.client.domain.timeline.*"
 ```

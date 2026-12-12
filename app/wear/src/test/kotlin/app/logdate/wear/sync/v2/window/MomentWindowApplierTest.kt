@@ -77,7 +77,8 @@ class MomentWindowApplierTest {
             override suspend fun <T> withTransaction(block: suspend () -> T): T = block()
         }
     private val moments = MomentWindowApplier(f.peers, repository, outbox, momentMembers, transactions, { supported })
-    private val combined = WindowApplier(f.peers, f.notes, f.outbox, f.members, f.transactions, {}, momentWindow = moments)
+    private val combined =
+        WindowApplier(f.peers, f.notes, f.outbox, f.members, f.transactions, {}, momentWindow = moments)
 
     private fun ref(
         value: MarkedMoment = mark,
@@ -87,7 +88,12 @@ class MomentWindowApplierTest {
     private fun response(
         value: MarkedMoment = mark,
         revision: Long = 1,
-    ) = WindowResyncResponse(context = f.peer, members = listOf(ref(value, revision)), publishedAt = 9, revision = revision)
+    ) = WindowResyncResponse(
+        context = f.peer,
+        members = listOf(ref(value, revision)),
+        publishedAt = 9,
+        revision = revision,
+    )
 
     private fun item(
         value: MarkedMoment = mark,
@@ -163,9 +169,16 @@ class MomentWindowApplierTest {
                 listOf(
                     valid.copy(sourceNodeId = "foreign"),
                     valid.copy(path = f.item().path),
-                    valid.copy(data = EnvelopeDataMap.toDataMap(envelope.copy(context = f.peer.copy(phoneNode = "foreign")), 1)),
+                    valid
+                        .copy(
+                            data =
+                                EnvelopeDataMap
+                                    .toDataMap(envelope.copy(context = f.peer.copy(phoneNode = "foreign")), 1),
+                        ),
                     valid.copy(
-                        data = EnvelopeDataMap.toDataMap(envelope.copy(body = kotlinx.serialization.json.JsonPrimitive("future")), 1),
+                        data =
+                            EnvelopeDataMap
+                                .toDataMap(envelope.copy(body = kotlinx.serialization.json.JsonPrimitive("future")), 1),
                     ),
                 )
             for (copy in bad) assertNull(combined.reconcile(f.peer, response(), listOf(copy)))
@@ -202,7 +215,12 @@ class MomentWindowApplierTest {
 
     @Test fun repeatedMergedProjectionKeepsTheFreshPendingIdentityAndLocalContributionsReturnToPhone() =
         runTest {
-            stored[mark.id] = mark.copy(state = MarkState.FILLED, caption = "watch resolution", resolvedNoteIds = setOf(Uuid.random()))
+            stored[mark.id] =
+                mark.copy(
+                    state = MarkState.FILLED,
+                    caption = "watch resolution",
+                    resolvedNoteIds = setOf(Uuid.random()),
+                )
             assertNotNull(combined.reconcile(f.peer, response(), listOf(item())))
             assertEquals(PendingOperation.UPDATE, pending?.operation)
             val first = pending

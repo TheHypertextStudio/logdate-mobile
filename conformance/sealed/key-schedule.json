@@ -77,11 +77,5 @@
       ]
     }
   ],
-  "refusedIdentityKeyLengths": [
-    0,
-    16,
-    31,
-    33,
-    64
-  ]
+  "refusedIdentityKeyLengths": [0, 16, 31, 33, 64]
 }

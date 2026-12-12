@@ -103,7 +103,10 @@ class OfflineFirstPeopleRepositoryMediaFenceTest {
                 }
             val repository = OfflineFirstPeopleRepository(dao, mediaClaimFence = fence)
 
-            repository.updatePerson(Person(uid = existing.id, name = "Avery", photoUri = "logdate-media://library/objects/new.jpg"))
+            repository
+                .updatePerson(
+                    Person(uid = existing.id, name = "Avery", photoUri = "logdate-media://library/objects/new.jpg"),
+                )
 
             assertTrue(readInsideFence, "The read-modify-write sequence must be serialized with reclamation")
             assertEquals("logdate-media://library/objects/new.jpg", updated?.photoUri)

@@ -162,7 +162,9 @@ class JournalMergeE2ETest {
                         database.journalContentDao().getContentForJournal(journalId),
                         database.textNoteDao().getAllNotes(),
                     ) { ids, notes ->
-                        notes.filter { it.uid in ids }.map { JournalNote.Text(it.uid, it.created, it.lastUpdated, it.content) }
+                        notes.filter { it.uid in ids }.map {
+                            JournalNote.Text(it.uid, it.created, it.lastUpdated, it.content)
+                        }
                     }
 
                 override fun observeJournalsForContents(contentIds: Set<Uuid>) = flowOf(emptyMap<Uuid, List<Journal>>())
@@ -219,11 +221,18 @@ class JournalMergeE2ETest {
                             ),
                         entryProvider =
                             entryProvider {
-                                taggedEntry<JournalsOverviewRoute>(ActivityPresentation.Collection("journals").asMetadata()) {
+                                taggedEntry<JournalsOverviewRoute>(
+                                    ActivityPresentation.Collection("journals").asMetadata(),
+                                ) {
                                     val journals by repository.allJournalsObserved.collectAsState(emptyList())
-                                    JournalsList(journals, onJournalClick = { stack.add(JournalDetailsRoute(it.id.toString())) })
+                                    JournalsList(
+                                        journals,
+                                        onJournalClick = { stack.add(JournalDetailsRoute(it.id.toString())) },
+                                    )
                                 }
-                                taggedEntry<JournalDetailsRoute>(ActivityPresentation.Detail("journals", "journal").asMetadata()) { route ->
+                                taggedEntry<JournalDetailsRoute>(
+                                    ActivityPresentation.Detail("journals", "journal").asMetadata(),
+                                ) { route ->
                                     JournalDetailScreen(
                                         Uuid.parse(route.journalId),
                                         onGoBack = { stack.removeAt(stack.lastIndex) },
@@ -260,10 +269,14 @@ class JournalMergeE2ETest {
                 }
             }
         }
-        composeRule.waitUntil(10_000) { composeRule.onAllNodes(hasText(source.title)).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodes(hasText(source.title)).fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithContentDescription("Journal options").performClick()
         composeRule.onNode(hasText("Merge into…") and hasAnyAncestor(isPopup())).performClick()
-        composeRule.waitUntil(10_000) { composeRule.onAllNodes(hasText(destination.title)).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodes(hasText(destination.title)).fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onAllNodesWithTag("workspace_search").assertCountEquals(0)
         composeRule.onNodeWithTag("journal_merge_activity").assertIsDisplayed()
         composeRule.onNodeWithTag("journal_merge_search").performTextInput("Life")
@@ -279,9 +292,15 @@ class JournalMergeE2ETest {
         awaitReview(merge)
         composeRule.onNodeWithText("Details").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("3 items after merging").performScrollTo().assertIsDisplayed()
-        val output = File(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: composeRule.activity.filesDir.path)
+        val output =
+            File(
+                InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
+                    ?: composeRule.activity.filesDir.path,
+            )
         output.mkdirs()
-        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).takeScreenshot(File(output, "merge-e2e-count-review.png"))
+        UiDevice
+            .getInstance(InstrumentationRegistry.getInstrumentation())
+            .takeScreenshot(File(output, "merge-e2e-count-review.png"))
         composeRule.onNodeWithContentDescription("1 item in both journals").performScrollTo().assertIsDisplayed()
         composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeRule.onNodeWithTag("journal_merge_search").assertTextContains("Life")
@@ -313,7 +332,9 @@ class JournalMergeE2ETest {
         val message = "Merged ‘${source.title}’ into ‘${destination.title}’."
         composeRule.waitUntil(10_000) { composeRule.onAllNodes(hasText(message)).fetchSemanticsNodes().isNotEmpty() }
         composeRule.onNodeWithText(message).assertIsDisplayed()
-        composeRule.waitUntil(10_000) { composeRule.onAllNodes(hasText(incoming.content)).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodes(hasText(incoming.content)).fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText(incoming.content).performScrollTo().assertIsDisplayed()
         runBlocking {
             assertNull(database.journalDao().getJournalById(source.id))
@@ -345,7 +366,10 @@ class JournalMergeE2ETest {
             viewModel.uiState.value.stage is JournalMergeStage.Review || viewModel.uiState.value.error != null
         }
         composeRule.runOnIdle {
-            assertTrue("Review failed: ${viewModel.uiState.value.error}", viewModel.uiState.value.stage is JournalMergeStage.Review)
+            assertTrue(
+                "Review failed: ${viewModel.uiState.value.error}",
+                viewModel.uiState.value.stage is JournalMergeStage.Review,
+            )
         }
     }
 
@@ -356,7 +380,8 @@ class JournalMergeE2ETest {
         ViewModelProvider(
             stores,
             object : ViewModelProvider.Factory {
-                override fun <VM : ViewModel> create(modelClass: Class<VM>): VM = requireNotNull(modelClass.cast(build()))
+                override fun <VM : ViewModel> create(modelClass: Class<VM>): VM =
+                    requireNotNull(modelClass.cast(build()))
             },
         ).get(key, T::class.java)
 

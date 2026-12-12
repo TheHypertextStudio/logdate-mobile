@@ -44,7 +44,8 @@ class LocationHistorySyncEngine(
         transactions: SyncTransactionManager,
         inbox: DownloadInbox?,
         uploadsUpdates: Boolean,
-    ): LocationHistorySpaceSync = LocationHistorySpaceSync(space, store, metadata, transactions, inbox, uploadsUpdates, savedPlaceIds)
+    ): LocationHistorySpaceSync =
+        LocationHistorySpaceSync(space, store, metadata, transactions, inbox, uploadsUpdates, savedPlaceIds)
 
     /** Stages the samples captured here, then uploads what changed to the personal space instead of the location history endpoints. */
     internal suspend fun uploadToSpace(
@@ -73,7 +74,13 @@ class LocationHistorySyncEngine(
             repeat(MAX_PAGES_PER_RUN) {
                 ensureCurrent(namespace)
                 val pending = store.pending(namespace.owner, namespace.origin, PAGE_SIZE)
-                if (pending.isEmpty()) return@runPhase SyncResult(success = true, uploadedItems = uploaded, hasMorePending = moreToStage)
+                if (pending.isEmpty()) {
+                    return@runPhase SyncResult(
+                        success = true,
+                        uploadedItems = uploaded,
+                        hasMorePending = moreToStage,
+                    )
+                }
                 val uploads =
                     pending.map { record ->
                         LocationHistoryUpload(
@@ -107,7 +114,14 @@ class LocationHistorySyncEngine(
                             record.recordType == sent.recordType &&
                             record.serverVersion > 0,
                     )
-                    store.acknowledge(namespace.owner, namespace.origin, record.id, sent.deviceVersion, record.serverVersion)
+                    store
+                        .acknowledge(
+                            namespace.owner,
+                            namespace.origin,
+                            record.id,
+                            sent.deviceVersion,
+                            record.serverVersion,
+                        )
                 }
                 uploaded += accepted.size
             }
@@ -132,7 +146,10 @@ class LocationHistorySyncEngine(
                 check(!page.hasMore || page.nextCursor > cursor)
                 val decoded =
                     page.records.map { record ->
-                        check(record.payloadSchemaVersion == 1 && record.serverVersion > cursor && record.serverVersion <= page.nextCursor)
+                        check(
+                            record.payloadSchemaVersion == 1 && record.serverVersion > cursor &&
+                                record.serverVersion <= page.nextCursor,
+                        )
                         val payload =
                             if (record.deleted) {
                                 check(record.payload == null)
@@ -292,7 +309,9 @@ class LocationHistorySyncEngine(
     }
 
     private suspend fun ensureCurrent(namespace: Namespace) {
-        check(sessions.getSession() == namespace.session && config.getCurrentBackendUrl().trimEnd('/') == namespace.origin)
+        check(
+            sessions.getSession() == namespace.session && config.getCurrentBackendUrl().trimEnd('/') == namespace.origin,
+        )
         localScopes?.let { check(it.current() == HistoryScope(namespace.owner, namespace.origin)) }
     }
 

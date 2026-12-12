@@ -28,7 +28,8 @@ internal class SyncRunDiagnostics(
         work: suspend () -> SyncResult,
     ): SyncResult {
         val started = TimeSource.Monotonic.markNow()
-        val event = SyncDiagnosticEvent(phase, DiagnosticOutcome.STARTED, runId = runId, attemptId = Uuid.random().toString())
+        val event =
+            SyncDiagnosticEvent(phase, DiagnosticOutcome.STARTED, runId = runId, attemptId = Uuid.random().toString())
         record(event)
         try {
             val result = withContext(DiagnosticCorrelation(runId)) { work() }

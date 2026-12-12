@@ -26,7 +26,10 @@ internal class RepoBlockReadCache(
                         .toMutableMap()
             }
         val missing = cids.distinct().filterNot(cached::containsKey)
-        if (missing.isEmpty()) return Result.success(cids.map { cid -> cached[cid]?.let { RepoBlock(cid, it.copyOf()) } })
+        if (missing.isEmpty()) {
+            return Result
+                .success(cids.map { cid -> cached[cid]?.let { RepoBlock(cid, it.copyOf()) } })
+        }
         return load(missing).map { loaded ->
             missing.forEach { cid ->
                 loaded[cid]?.let { block ->

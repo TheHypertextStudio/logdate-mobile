@@ -207,7 +207,8 @@ class MoodCheckInViewModelTest {
     @Test
     fun `a retry after a failed save clears the failure and saves`() =
         runTest {
-            coEvery { notesRepository.create(any()) } throws IllegalStateException("The database is closed") andThen Uuid.random()
+            coEvery { notesRepository.create(any()) } throws IllegalStateException("The database is closed") andThen
+                Uuid.random()
             viewModel.selectMood(Feeling.GOOD)
             viewModel.attachVoice()
 

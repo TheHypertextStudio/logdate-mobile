@@ -34,7 +34,10 @@ class PostgreSQLBlueskySignInAttemptStoreTest {
             assertNull(two.consume(id, "wrong-app-proof-that-is-long-enough-to-be-valid-123"))
             assertFalse(two.complete(id, did))
             assertFalse(two.fail(id, BlueskySignInFailureKind.UNAVAILABLE))
-            assertEquals(BlueskySignInFailureKind.DECLINED, assertFailsWith<BlueskySignInFailure> { two.consume(id, verifier) }.kind)
+            assertEquals(
+                BlueskySignInFailureKind.DECLINED,
+                assertFailsWith<BlueskySignInFailure> { two.consume(id, verifier) }.kind,
+            )
             assertNull(one.consume(id, verifier))
         }
 
@@ -112,11 +115,13 @@ class PostgreSQLBlueskySignInAttemptStoreTest {
             source.connection.use { connection ->
                 val payload =
                     connection.createStatement().use { statement ->
-                        statement.executeQuery("SELECT encrypted_payload FROM bluesky_sign_in_attempts ORDER BY attempt_key").use { rows ->
-                            val values = mutableListOf<String>()
-                            while (rows.next()) values += rows.getString(1)
-                            values
-                        }
+                        statement
+                            .executeQuery("SELECT encrypted_payload FROM bluesky_sign_in_attempts ORDER BY attempt_key")
+                            .use { rows ->
+                                val values = mutableListOf<String>()
+                                while (rows.next()) values += rows.getString(1)
+                                values
+                            }
                     }
                 assertEquals(2, payload.size)
                 payload.forEach {
@@ -183,9 +188,13 @@ class PostgreSQLBlueskySignInAttemptStoreTest {
     private fun cipher() = AtRestKeyCipher("test-only-attempt-encryption-key")
 
     private fun challenge(value: String) =
-        Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray()))
+        Base64
+            .getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray()))
 
-    private fun lookupKey(value: String) = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray()))
+    private fun lookupKey(value: String) =
+        HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray()))
 
     private val id = "a".repeat(43)
     private val verifier = "app-proof-verifier-that-is-long-enough-for-pkce-123456789"

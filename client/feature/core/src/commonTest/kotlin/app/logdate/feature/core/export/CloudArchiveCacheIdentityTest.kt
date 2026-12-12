@@ -15,7 +15,10 @@ class CloudArchiveCacheIdentityTest {
     @Test
     fun `current export progress reaches archive status`() {
         val progress = CloudArchiveProgress(CloudArchiveStage.EXPORTING, 0.5f)
-        assertEquals(progress, resolveCloudArchiveStatus(true, ArchiveWorkState.RUNNING, null, false, progress).progress)
+        assertEquals(
+            progress,
+            resolveCloudArchiveStatus(true, ArchiveWorkState.RUNNING, null, false, progress).progress,
+        )
     }
 
     @Test

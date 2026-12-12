@@ -83,7 +83,11 @@ internal class AtprotoAppPasswordStore(
                     statement.setString(3, identifier)
                     statement.executeQuery().use { rows ->
                         if (rows.next()) {
-                            Match(Uuid.parse(rows.getString("account_id")), Uuid.parse(rows.getString("id")), rows.getString("did"))
+                            Match(
+                                Uuid.parse(rows.getString("account_id")),
+                                Uuid.parse(rows.getString("id")),
+                                rows.getString("did"),
+                            )
                         } else {
                             null
                         }

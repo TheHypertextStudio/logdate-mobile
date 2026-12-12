@@ -27,6 +27,7 @@ so an operator runs these steps once for each environment, staging first.
    Leave the explicit `cloud-staging.logdate.app` record as it is: DNS-only and pointing at Cloud
    Run. The new wildcard record doesn't override it, because an explicit record always takes
    precedence over a wildcard.
+
 3. Create a staging canary account, set the repository variables
    `LOGDATE_STAGING_RESOLUTION_HANDLE` and `LOGDATE_STAGING_RESOLUTION_DID` to its handle and DID,
    and run the **Check Handle Resolution** workflow once by hand to confirm that it passes.

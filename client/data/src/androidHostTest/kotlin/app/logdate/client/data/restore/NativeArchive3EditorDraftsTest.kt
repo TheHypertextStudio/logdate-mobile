@@ -21,7 +21,8 @@ class NativeArchive3EditorDraftsTest {
         val preferences =
             mutablePreferencesOf(
                 stringPreferencesKey(scope) to ArchiveDraftStorageState(drafts = listOf(draft)).encode(Json),
-                stringPreferencesKey("editor_drafts_anonymous") to ArchiveDraftStorageState(drafts = listOf(draft)).encode(Json),
+                stringPreferencesKey("editor_drafts_anonymous") to
+                    ArchiveDraftStorageState(drafts = listOf(draft)).encode(Json),
             )
         assertEquals(listOf(draft), NativeArchive3EditorDrafts.read(preferences, owner, true, origin))
     }
@@ -31,7 +32,8 @@ class NativeArchive3EditorDraftsTest {
         val foreign = EditorDraft(id = Uuid.parse("33333333-3333-3333-3333-333333333333"))
         val preferences =
             mutablePreferencesOf(
-                stringPreferencesKey("editor_drafts_scope_foreign") to ArchiveDraftStorageState(drafts = listOf(foreign)).encode(Json),
+                stringPreferencesKey("editor_drafts_scope_foreign") to
+                    ArchiveDraftStorageState(drafts = listOf(foreign)).encode(Json),
             )
         assertFailsWith<IllegalStateException> { NativeArchive3EditorDrafts.read(preferences, owner, true, origin) }
     }
@@ -41,7 +43,9 @@ class NativeArchive3EditorDraftsTest {
         val preferences =
             mutablePreferencesOf(
                 stringPreferencesKey("editor_drafts_anonymous") to
-                    ArchiveDraftStorageState(localDeletionIds = setOf("22222222-2222-2222-2222-222222222222")).encode(Json),
+                    ArchiveDraftStorageState(localDeletionIds = setOf("22222222-2222-2222-2222-222222222222")).encode(
+                        Json,
+                    ),
             )
         assertFailsWith<IllegalStateException> { NativeArchive3EditorDrafts.read(preferences, owner, false, origin) }
     }
@@ -49,7 +53,8 @@ class NativeArchive3EditorDraftsTest {
     @Test
     fun `legacy editor draft remains in the source census`() {
         val draft = EditorDraft(id = Uuid.parse("44444444-4444-4444-4444-444444444444"))
-        val preferences = mutablePreferencesOf(stringPreferencesKey("entry_drafts") to Json.encodeToString(listOf(draft)))
+        val preferences =
+            mutablePreferencesOf(stringPreferencesKey("entry_drafts") to Json.encodeToString(listOf(draft)))
         assertEquals(listOf(draft), NativeArchive3EditorDrafts.read(preferences, owner, false, origin))
     }
 }

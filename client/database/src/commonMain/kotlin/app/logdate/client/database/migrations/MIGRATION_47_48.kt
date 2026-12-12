@@ -30,7 +30,8 @@ val MIGRATION_47_48 =
                 )
                 """.trimIndent(),
             )
-            connection.execSQL("CREATE INDEX IF NOT EXISTS index_location_activity_timestamp ON location_activity(timestamp)")
+            connection
+                .execSQL("CREATE INDEX IF NOT EXISTS index_location_activity_timestamp ON location_activity(timestamp)")
             connection.execSQL(
                 "CREATE INDEX IF NOT EXISTS index_location_logs_user_id_device_id_logged_at_sample_id ON location_logs(user_id,device_id,logged_at,sample_id)",
             )

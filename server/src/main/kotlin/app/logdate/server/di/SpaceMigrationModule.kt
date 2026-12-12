@@ -35,7 +35,9 @@ import studio.hypertext.atproto.repo.RepoBlockStore
  */
 internal fun Module.spaceMigrationDefinitions(isDatabaseAvailable: Boolean) {
     single { SpaceMigrationConfig.fromEnvironment() }
-    single<SpaceMigrationStore> { if (isDatabaseAvailable) PostgreSQLSpaceMigrationStore() else InMemorySpaceMigrationStore(get()) }
+    single<SpaceMigrationStore> {
+        if (isDatabaseAvailable) PostgreSQLSpaceMigrationStore() else InMemorySpaceMigrationStore(get())
+    }
     single { SpaceMigrationHolds(get(), get()) }
     single {
         LegacyInventoryReader(

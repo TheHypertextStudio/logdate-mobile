@@ -92,7 +92,11 @@ class UpsertExistenceProbeTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = signingKeyService,
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.test", pdsServiceEndpoint = "https://logdate.test"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.test",
+                            pdsServiceEndpoint = "https://logdate.test",
+                        ),
                 )
             val account =
                 identityService.ensureIdentity(

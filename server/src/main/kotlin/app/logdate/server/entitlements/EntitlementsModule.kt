@@ -73,7 +73,9 @@ fun entitlementsModule(
                     )
                 }
             }
-            single<PlanCatalogService> { StoredPlanCatalogService(database = get(), prices = getOrNull(), launch = launch) }
+            single<PlanCatalogService> {
+                StoredPlanCatalogService(database = get(), prices = getOrNull(), launch = launch)
+            }
             single {
                 CloudBillingService(
                     store = get(),
@@ -92,7 +94,9 @@ fun entitlementsModule(
 
 /** The address of the page a browser lands on after a Stripe page, on this server's public origin. */
 private fun billingReturnUrl(readEnv: (String) -> String? = System::getenv): String {
-    val origin = readEnv("LOGDATE_PUBLIC_ORIGIN")?.trim()?.trimEnd('/').takeUnless { it.isNullOrEmpty() } ?: "http://localhost:8080"
+    val origin =
+        readEnv("LOGDATE_PUBLIC_ORIGIN")?.trim()?.trimEnd('/').takeUnless { it.isNullOrEmpty() }
+            ?: "http://localhost:8080"
     return "$origin/api/v1$BILLING_RETURN_PATH"
 }
 

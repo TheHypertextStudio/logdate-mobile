@@ -54,7 +54,11 @@ class SearchNarrowingOptionsTest {
         val counts = SearchFacetCounts(byPlace = mapOf(lake to 3, unknown to 2))
 
         val plain = buildNarrowingOptions(SearchNarrowingState(counts, labels), showPeople = true)
-        val chosen = buildNarrowingOptions(SearchNarrowingState(counts, labels, SearchFilters(placeId = unknown)), showPeople = true)
+        val chosen =
+            buildNarrowingOptions(
+                SearchNarrowingState(counts, labels, SearchFilters(placeId = unknown)),
+                showPeople = true,
+            )
 
         assertEquals(listOf(lake), plain.places.map { it.value })
         assertEquals(listOf(lake, unknown), chosen.places.map { it.value })
@@ -66,7 +70,11 @@ class SearchNarrowingOptionsTest {
         val counts = SearchFacetCounts(byPlace = mapOf(lake to 0, home to 2))
 
         val plain = buildNarrowingOptions(SearchNarrowingState(counts, labels), showPeople = true)
-        val chosen = buildNarrowingOptions(SearchNarrowingState(counts, labels, SearchFilters(placeId = lake)), showPeople = true)
+        val chosen =
+            buildNarrowingOptions(
+                SearchNarrowingState(counts, labels, SearchFilters(placeId = lake)),
+                showPeople = true,
+            )
 
         assertEquals(listOf(home), plain.places.map { it.value })
         assertEquals(listOf(home, lake), chosen.places.map { it.value })
@@ -78,7 +86,10 @@ class SearchNarrowingOptionsTest {
         val counts = SearchFacetCounts(byPerson = mapOf(sam to 2, maya to 1), byPlace = mapOf(lake to 3, home to 1))
 
         val options =
-            buildNarrowingOptions(SearchNarrowingState(counts, labels, SearchFilters(personId = sam, placeId = home)), showPeople = true)
+            buildNarrowingOptions(
+                SearchNarrowingState(counts, labels, SearchFilters(personId = sam, placeId = home)),
+                showPeople = true,
+            )
 
         assertEquals(listOf(true, false), options.people.map { it.selected })
         assertEquals(listOf(false, true), options.places.map { it.selected })
@@ -141,7 +152,8 @@ class SearchNarrowingOptionsTest {
     fun `the chosen year stays on the strip when it has no results`() {
         val counts = SearchFacetCounts(byMonth = mapOf(MonthBucket(2025, 7) to 3))
 
-        val options = buildNarrowingOptions(SearchNarrowingState(counts, labels, SearchFilters(year = 2022)), showPeople = true)
+        val options =
+            buildNarrowingOptions(SearchNarrowingState(counts, labels, SearchFilters(year = 2022)), showPeople = true)
 
         assertEquals(listOf(2022, 2023, 2024, 2025), options.years.map { it.year })
         assertTrue(options.years.first().selected)

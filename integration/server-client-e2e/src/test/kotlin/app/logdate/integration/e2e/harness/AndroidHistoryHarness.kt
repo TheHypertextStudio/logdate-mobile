@@ -23,7 +23,10 @@ object AndroidHistoryHarness {
             val control = Path.of(args.single())
             Files.createDirectories(control)
             withServerClientHarness(serverPort = 18880) {
-                val account = apiClient.createAccountWithSyntheticPasskey("android_history_${Random.nextInt(100000, 999999)}").data
+                val account =
+                    apiClient
+                        .createAccountWithSyntheticPasskey("android_history_${Random.nextInt(100000, 999999)}")
+                        .data
                 val words = DesktopCryptoManager().generateRecoveryPhrase()
                 val fixture =
                     buildJsonObject {
@@ -45,13 +48,26 @@ object AndroidHistoryHarness {
                     val phase = exchange.requestURI.query
                     val valid =
                         when (phase) {
-                            "source" -> sourceInstallation == null && installation.isNotBlank()
-                            "restore" -> sourceInstallation != null && installation != sourceInstallation && installation.isNotBlank()
-                            else -> false
+                            "source" -> {
+                                sourceInstallation == null && installation.isNotBlank()
+                            }
+
+                            "restore" -> {
+                                sourceInstallation != null && installation != sourceInstallation &&
+                                    installation.isNotBlank()
+                            }
+
+                            else -> {
+                                false
+                            }
                         }
                     if (valid) {
                         if (phase == "source") sourceInstallation = installation
-                        Files.writeString(control.resolve("$phase.complete"), "Verified separate installation: $installation\n")
+                        Files
+                            .writeString(
+                                control.resolve("$phase.complete"),
+                                "Verified separate installation: $installation\n",
+                            )
                     }
                     exchange.sendResponseHeaders(if (valid) 204 else 409, -1)
                     exchange.close()

@@ -43,7 +43,13 @@ internal fun retainedJournalWriteAtomic(
             output.write(value)
             output.fd.sync()
         }
-        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        Files
+            .move(
+                temporary.toPath(),
+                file.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
         retainedJournalSyncDirectory(checkNotNull(file.parentFile))
     } finally {
         temporary.delete()

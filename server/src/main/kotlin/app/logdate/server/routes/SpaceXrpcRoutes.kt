@@ -129,7 +129,10 @@ fun Route.spaceXrpcRoutes(
     objectUploads: SpaceObjectUploads = SpaceObjectUploads.Direct,
 ) {
     val records = store?.takeIf { enabled }
-    val blobs = records?.let { recordStore -> blobStorage?.let { SpaceObjects(recordStore, it, transfers, objectUploads) } }
+    val blobs =
+        records?.let { recordStore ->
+            blobStorage?.let { SpaceObjects(recordStore, it, transfers, objectUploads) }
+        }
     val gate = SpaceGate(auth, rateLimiter, rateLimits, migrationHolds)
     route("/xrpc") {
         putRecord(records, gate, entitlementEnforcer)
@@ -202,7 +205,10 @@ internal class SpaceGate(
             SpaceWriteRefusal.StorageChanged -> {
                 call.respond(
                     HttpStatusCode.Conflict,
-                    PdsErrorResponse(ACCOUNT_STORAGE_CHANGED, "This account's journal is no longer kept in its personal space"),
+                    PdsErrorResponse(
+                        ACCOUNT_STORAGE_CHANGED,
+                        "This account's journal is no longer kept in its personal space",
+                    ),
                 )
             }
         }
@@ -229,12 +235,21 @@ private fun Route.putRecord(
         if (!gate.writable(call, account)) return@post
         val bytes =
             call.receiveBytesUpTo(MAX_SPACE_RECORD_REQUEST_BYTES)
-                ?: return@post call.respond(HttpStatusCode.PayloadTooLarge, PdsErrorResponse("RecordTooLarge", "The record is too large"))
-        val input = decodeOrNull<SpacePutRecordInput>(bytes) ?: return@post call.respondInvalid("Invalid putRecord input")
+                ?: return@post call
+                    .respond(
+                        HttpStatusCode.PayloadTooLarge,
+                        PdsErrorResponse("RecordTooLarge", "The record is too large"),
+                    )
+        val input =
+            decodeOrNull<SpacePutRecordInput>(bytes) ?: return@post call.respondInvalid("Invalid putRecord input")
         val space = call.ownSpace(input.space, account, RECORD_NOT_FOUND) ?: return@post
         if (!isRecordKey(input.rkey)) return@post call.respondInvalid("rkey must be a record key")
         val blobs = input.blobs.orEmpty()
-        if (blobs.size > MAX_RECORD_BLOBS) return@post call.respondInvalid("A record can refer to at most $MAX_RECORD_BLOBS blobs")
+        if (blobs.size >
+            MAX_RECORD_BLOBS
+        ) {
+            return@post call.respondInvalid("A record can refer to at most $MAX_RECORD_BLOBS blobs")
+        }
         if (!blobs.all(::isCid) ||
             input.swapCid?.let(::isCid) == false
         ) {
@@ -283,14 +298,27 @@ private fun Route.deleteRecord(
         if (!gate.writable(call, account)) return@post
         val bytes =
             call.receiveBytesUpTo(MAX_SPACE_DELETE_REQUEST_BYTES)
-                ?: return@post call.respond(HttpStatusCode.PayloadTooLarge, PdsErrorResponse("RecordTooLarge", "The request is too large"))
-        val input = decodeOrNull<SpaceDeleteRecordInput>(bytes) ?: return@post call.respondInvalid("Invalid deleteRecord input")
+                ?: return@post call
+                    .respond(
+                        HttpStatusCode.PayloadTooLarge,
+                        PdsErrorResponse("RecordTooLarge", "The request is too large"),
+                    )
+        val input =
+            decodeOrNull<SpaceDeleteRecordInput>(bytes) ?: return@post call.respondInvalid("Invalid deleteRecord input")
         val space = call.ownSpace(input.space, account, RECORD_NOT_FOUND) ?: return@post
         if (!isRecordKey(input.rkey)) return@post call.respondInvalid("rkey must be a record key")
         if (input.swapCid?.let(::isCid) == false) return@post call.respondInvalid("swapCid must be CID-shaped")
         val seq =
             try {
-                store.delete(account.id.toJavaUUID(), space.uri, space.authority, input.rkey, input.swapCid, account.identityEpoch)
+                store
+                    .delete(
+                        account.id.toJavaUUID(),
+                        space.uri,
+                        space.authority,
+                        input.rkey,
+                        input.swapCid,
+                        account.identityEpoch,
+                    )
             } catch (e: IdentityWriteRefusedException) {
                 val refused = blobFailureResponse(e)
                 return@post call.respond(refused.status, refused.body)
@@ -325,7 +353,8 @@ private fun Route.listRepoOps(
         val space = call.ownSpace(call.request.queryParameters["space"], account, RECORD_NOT_FOUND) ?: return@get
         val since =
             call.request.queryParameters["since"]?.let { param ->
-                param.toLongOrNull()?.takeIf { it >= 0 } ?: return@get call.respondInvalid("since must be a whole number, 0 or more")
+                param.toLongOrNull()?.takeIf { it >= 0 }
+                    ?: return@get call.respondInvalid("since must be a whole number, 0 or more")
             } ?: 0L
         val limit =
             call.request.queryParameters["limit"]?.let { param ->
@@ -343,7 +372,13 @@ private fun Route.listRepoOps(
             }
         val ops =
             page.changes.map {
-                ListRepoOpsChange(cid = it.cid, deleted = it.deleted, rkey = it.rkey, seq = it.seq, value = it.record?.toSealed())
+                ListRepoOpsChange(
+                    cid = it.cid,
+                    deleted = it.deleted,
+                    rkey = it.rkey,
+                    seq = it.seq,
+                    value = it.record?.toSealed(),
+                )
             }
         call.respond(ListRepoOpsOutput(cursor = page.cursor, hasMore = page.hasMore, ops = ops))
     }
@@ -372,7 +407,8 @@ internal suspend fun ApplicationCall.ownSpace(
 }
 
 /** Lowercase base32 multibase is all [Cid.parse] checks, so this is a shape check, not a full parse. */
-internal fun isCid(value: String): Boolean = value.length <= MAX_CID_LENGTH && value == value.trim() && Cid.parse(value).isSuccess
+internal fun isCid(value: String): Boolean =
+    value.length <= MAX_CID_LENGTH && value == value.trim() && Cid.parse(value).isSuccess
 
 private fun isRecordKey(value: String): Boolean = RecordKey.parse(value).isSuccess
 
@@ -397,9 +433,13 @@ private inline fun <reified T> decodeOrNull(bytes: ByteArray): T? =
 private fun JsonObject.toSealed(): Sealed = spaceJson.decodeFromJsonElement(this)
 
 private suspend fun ApplicationCall.respondNotImplemented() =
-    respond(HttpStatusCode.NotImplemented, PdsErrorResponse("MethodNotImplemented", "Personal spaces aren't enabled on this server"))
+    respond(
+        HttpStatusCode.NotImplemented,
+        PdsErrorResponse("MethodNotImplemented", "Personal spaces aren't enabled on this server"),
+    )
 
-internal suspend fun ApplicationCall.respondMissing(code: String) = respond(HttpStatusCode.BadRequest, PdsErrorResponse(code, "Not found"))
+internal suspend fun ApplicationCall.respondMissing(code: String) =
+    respond(HttpStatusCode.BadRequest, PdsErrorResponse(code, "Not found"))
 
 internal suspend fun ApplicationCall.respondInvalid(message: String) =
     respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", message))

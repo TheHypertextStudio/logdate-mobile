@@ -113,7 +113,10 @@ val coreFeatureModule: Module =
                             ),
                     ),
                 loadPhrase = { get<IdentityKeyManager>().getStoredRecoveryPhrase()?.words },
-                signedInAccount = get<app.logdate.client.datastore.SessionStorage>().getSessionFlow().map { it?.accountId },
+                signedInAccount =
+                    get<app.logdate.client.datastore.SessionStorage>().getSessionFlow().map {
+                        it?.accountId
+                    },
                 passkeyConfirmations = get<PasskeyConfirmations>().latest,
                 scope = get(),
             )
@@ -197,7 +200,9 @@ val coreFeatureModule: Module =
             val androidAssistants =
                 if (getOrNull<Boolean>(named("supportsAndroidAssistants")) == true) {
                     val enabled = get<FeatureFlagStore>().observe(FeatureFlag.APP_FUNCTIONS)
-                    combine(enabled, get<DeviceAssistantAccessStore>().observe()) { on, access -> access.capabilities.takeIf { on } }
+                    combine(enabled, get<DeviceAssistantAccessStore>().observe()) { on, access ->
+                        access.capabilities.takeIf { on }
+                    }
                 } else {
                     flowOf(null)
                 }
@@ -261,7 +266,22 @@ val coreFeatureModule: Module =
                 userStateRepository = get(),
             )
         }
-        viewModel { CloudAccountOnboardingViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+        viewModel {
+            CloudAccountOnboardingViewModel(
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+                get(),
+            )
+        }
         viewModel { LocationSettingsViewModel(get()) }
         viewModel { MemoriesSettingsViewModel(get(), get(), get()) }
         viewModel { VoiceNotesSettingsViewModel(get(), get(), getOrNull(), getOrNull()) }

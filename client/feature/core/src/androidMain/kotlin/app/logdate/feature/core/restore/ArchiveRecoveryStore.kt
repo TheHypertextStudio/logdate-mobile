@@ -133,7 +133,10 @@ internal class ArchiveRecoveryStore(
     ) {
         val record = requireNotNull(read(id))
         val pending =
-            record.pending.filterNot { it.entityId == asset.entityId && it.blockId == asset.blockId && it.role == asset.role } + asset
+            record.pending.filterNot {
+                it.entityId == asset.entityId && it.blockId == asset.blockId && it.role == asset.role
+            } +
+                asset
         save(record.copy(pending = pending))
     }
 
@@ -185,7 +188,9 @@ internal class ArchiveRecoveryStore(
 
     private fun save(record: ArchiveRecoveryRecord) =
         synchronized(recordLock) {
-            val paused = records.resolve("${record.id}.paused").exists() || (read(record.id)?.pausedByUser ?: record.pausedByUser)
+            val paused =
+                records.resolve("${record.id}.paused").exists() ||
+                    (read(record.id)?.pausedByUser ?: record.pausedByUser)
             writeRecord(record.copy(pausedByUser = paused))
         }
 
@@ -205,7 +210,13 @@ internal class ArchiveRecoveryStore(
         if (destination.parentFile?.mkdirs() != true && destination.parentFile?.isDirectory != true) return false
         return try {
             FileOutputStream(source, true).use { it.fd.sync() }
-            Files.move(source.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            Files
+                .move(
+                    source.toPath(),
+                    destination.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
             true
         } catch (_: java.io.IOException) {
             false
@@ -224,7 +235,13 @@ internal class ArchiveRecoveryStore(
                 write(output)
                 output.fd.sync()
             }
-            Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            Files
+                .move(
+                    temporary.toPath(),
+                    destination.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
         } finally {
             temporary.delete()
         }

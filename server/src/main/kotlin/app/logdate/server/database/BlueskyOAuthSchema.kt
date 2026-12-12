@@ -19,7 +19,9 @@ internal fun requireAtprotoConnectionSchema(source: DataSource) {
                 }
         }
     } catch (_: Exception) {
-        throw IllegalStateException("Atmosphere connection proof storage is unavailable; apply its migrations before enabling it")
+        throw IllegalStateException(
+            "Atmosphere connection proof storage is unavailable; apply its migrations before enabling it",
+        )
     }
 }
 
@@ -44,6 +46,8 @@ internal fun requireBlueskyOAuthSchema(source: DataSource) {
             }
         }
     } catch (_: Exception) {
-        throw IllegalStateException("Bluesky sign-in storage is unavailable; apply its migrations before enabling sign-in")
+        throw IllegalStateException(
+            "Bluesky sign-in storage is unavailable; apply its migrations before enabling sign-in",
+        )
     }
 }

@@ -108,7 +108,11 @@ fun MomentScreen(
             when (shown) {
                 MomentUiState.Loading -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        LoadingMark(tone = MarkTone.Primary, size = LOADING_MARK_SIZE, modifier = Modifier.testTag(MomentTags.LOADING))
+                        LoadingMark(
+                            tone = MarkTone.Primary,
+                            size = LOADING_MARK_SIZE,
+                            modifier = Modifier.testTag(MomentTags.LOADING),
+                        )
                     }
                 }
 
@@ -144,9 +148,16 @@ fun MomentDetailsPage(
     val body = momentBody(note)
     val place = note.location?.displayName
     ScreenScaffold(scrollState = listState, timeText = { TimeText(timeSource = timeSource) }) { contentPadding ->
-        TransformingLazyColumn(state = listState, contentPadding = contentPadding, modifier = modifier.testTag(MomentTags.DETAILS)) {
+        TransformingLazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            modifier = modifier.testTag(MomentTags.DETAILS),
+        ) {
             item {
-                ListHeader(modifier = Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                ListHeader(
+                    modifier = Modifier.transformedHeight(this, spec),
+                    transformation = SurfaceTransformation(spec),
+                ) {
                     Text(momentDayAndTime(note.creationTimestamp, state.timeZone))
                 }
             }
@@ -276,7 +287,8 @@ private fun MomentPlayerPage(
     val durationMs = active?.durationMs?.takeIf { it > 0L } ?: note.durationMs
     val fraction = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val dayAndTime = momentDayAndTime(note.creationTimestamp, state.timeZone)
-    val dayAndTimeStyle = CurvedTextStyle(MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+    val dayAndTimeStyle =
+        CurvedTextStyle(MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
     ScreenScaffold(timeText = {}) { _ ->
         Box(
             modifier =
@@ -323,8 +335,11 @@ private fun MomentPlayerPage(
                             modifier = Modifier.testTag(MomentTags.POSITION),
                         )
                     }
-                    val canChooseOutput = state.playback !is PlaybackState.Failed || state.playback.reason != PlaybackFailure.NO_OUTPUT
-                    Presence(value = actions.onPlayOn?.takeIf { canChooseOutput }, axis = PresenceAxis.Horizontal) { onPlayOn ->
+                    val canChooseOutput =
+                        state.playback !is PlaybackState.Failed || state.playback.reason != PlaybackFailure.NO_OUTPUT
+                    Presence(value = actions.onPlayOn?.takeIf { canChooseOutput }, axis = PresenceAxis.Horizontal) {
+                        onPlayOn,
+                        ->
                         AudioOutputButton(onPlayOn)
                     }
                 }
@@ -365,7 +380,10 @@ private fun PlayerControls(
             ContentSwap(targetState = playing, contentAlignment = Alignment.Center) { shownPlaying ->
                 Icon(
                     imageVector = if (shownPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = stringResource(if (shownPlaying) R.string.wear_moment_pause else R.string.wear_moment_play),
+                    contentDescription =
+                        stringResource(
+                            if (shownPlaying) R.string.wear_moment_pause else R.string.wear_moment_play,
+                        ),
                 )
             }
         }
@@ -379,7 +397,10 @@ private fun PlayerControls(
                 modifier = Modifier.size(IconButtonDefaults.SmallButtonSize).testTag(MomentTags.SKIP_SILENCE),
                 shapes = IconToggleButtonDefaults.animatedShapes(),
             ) {
-                Icon(imageVector = Icons.Filled.FastForward, contentDescription = stringResource(R.string.wear_moment_skip_silence))
+                Icon(
+                    imageVector = Icons.Filled.FastForward,
+                    contentDescription = stringResource(R.string.wear_moment_skip_silence),
+                )
             }
         }
     }
@@ -410,7 +431,11 @@ private fun PlayOnDialog(
     val listState = rememberTransformingLazyColumnState()
     Dialog(visible = visible, onDismissRequest = onDismiss) {
         ScreenScaffold(scrollState = listState) { contentPadding ->
-            TransformingLazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
+            TransformingLazyColumn(
+                state = listState,
+                contentPadding = contentPadding,
+                modifier = Modifier.fillMaxSize(),
+            ) {
                 item { ListHeader { Text(stringResource(R.string.wear_moment_play_on)) } }
                 if (onWatch != null) {
                     item {
@@ -453,7 +478,9 @@ private fun PlayerLine(
     handoffMessage: String?,
 ) {
     val failed = playback is PlaybackState.Failed && handoffMessage == null
-    val text = handoffMessage ?: if (playback is PlaybackState.Failed) failureMessage(playback.reason) else captionAt(note, positionMs)
+    val text =
+        handoffMessage
+            ?: if (playback is PlaybackState.Failed) failureMessage(playback.reason) else captionAt(note, positionMs)
     if (text == null) return
     Text(
         text = text,
@@ -462,7 +489,10 @@ private fun PlayerLine(
         textAlign = TextAlign.Center,
         maxLines = if (failed) FAILURE_LINES else CAPTION_LINES,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth(if (failed) FAILURE_WIDTH_FRACTION else CAPTION_WIDTH_FRACTION).testTag(MomentTags.CAPTION),
+        modifier =
+            Modifier
+                .fillMaxWidth(if (failed) FAILURE_WIDTH_FRACTION else CAPTION_WIDTH_FRACTION)
+                .testTag(MomentTags.CAPTION),
     )
 }
 
@@ -491,7 +521,10 @@ private fun speedLabel(speed: PlaybackSpeed): String {
 @Composable
 private fun MissingMoment(timeSource: TimeSource) {
     ScreenScaffold(timeText = { TimeText(timeSource = timeSource) }) { _ ->
-        Box(modifier = Modifier.fillMaxSize().padding(horizontal = MESSAGE_PADDING), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.fillMaxSize().padding(horizontal = MESSAGE_PADDING),
+            contentAlignment = Alignment.Center,
+        ) {
             StatusMessage(
                 text = stringResource(R.string.wear_moment_missing),
                 icon = Icons.Rounded.HideSource,

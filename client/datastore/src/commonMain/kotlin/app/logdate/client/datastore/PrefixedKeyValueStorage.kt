@@ -88,7 +88,8 @@ class PrefixedKeyValueStorage(
 
     override suspend fun contains(key: String): Boolean = delegate.contains(prefix + key)
 
-    override suspend fun clear(): Unit = throw UnsupportedOperationException("A prefixed store cannot clear the store it shares")
+    override suspend fun clear(): Unit =
+        throw UnsupportedOperationException("A prefixed store cannot clear the store it shares")
 
     override fun observeString(key: String): Flow<String?> = delegate.observeString(prefix + key)
 

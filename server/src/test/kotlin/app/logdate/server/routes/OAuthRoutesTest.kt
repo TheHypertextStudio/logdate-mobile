@@ -97,13 +97,22 @@ class OAuthRoutesTest {
             val jwksPayload = json.parseToJsonElement(jwks.bodyAsText()).jsonObject
 
             assertEquals("https://logdate.app", authorizationPayload["issuer"]?.jsonPrimitive?.content)
-            assertEquals("https://logdate.app/oauth/authorize", authorizationPayload["authorization_endpoint"]?.jsonPrimitive?.content)
-            assertEquals("https://logdate.app/oauth/token", authorizationPayload["token_endpoint"]?.jsonPrimitive?.content)
+            assertEquals(
+                "https://logdate.app/oauth/authorize",
+                authorizationPayload["authorization_endpoint"]?.jsonPrimitive?.content,
+            )
+            assertEquals(
+                "https://logdate.app/oauth/token",
+                authorizationPayload["token_endpoint"]?.jsonPrimitive?.content,
+            )
             assertEquals(
                 "https://logdate.app/oauth/par",
                 authorizationPayload["pushed_authorization_request_endpoint"]?.jsonPrimitive?.content,
             )
-            assertEquals("https://logdate.app/oauth/revoke", authorizationPayload["revocation_endpoint"]?.jsonPrimitive?.content)
+            assertEquals(
+                "https://logdate.app/oauth/revoke",
+                authorizationPayload["revocation_endpoint"]?.jsonPrimitive?.content,
+            )
             assertEquals("https://logdate.app/oauth/jwks", authorizationPayload["jwks_uri"]?.jsonPrimitive?.content)
             assertEquals(
                 listOf("none", "private_key_jwt"),
@@ -297,7 +306,10 @@ class OAuthRoutesTest {
 
             val token =
                 client.post("/oauth/token") {
-                    header("DPoP", createDpopProof(clientKeyPair, "POST", "https://logdate.app/oauth/token", nonce = nonce))
+                    header(
+                        "DPoP",
+                        createDpopProof(clientKeyPair, "POST", "https://logdate.app/oauth/token", nonce = nonce),
+                    )
                     setBody(
                         FormDataContent(
                             Parameters.build {
@@ -322,7 +334,15 @@ class OAuthRoutesTest {
 
             val refresh =
                 client.post("/oauth/token") {
-                    header("DPoP", createDpopProof(clientKeyPair, "POST", "https://logdate.app/oauth/token", nonce = refreshedNonce))
+                    header(
+                        "DPoP",
+                        createDpopProof(
+                            clientKeyPair,
+                            "POST",
+                            "https://logdate.app/oauth/token",
+                            nonce = refreshedNonce,
+                        ),
+                    )
                     setBody(
                         FormDataContent(
                             Parameters.build {
@@ -342,7 +362,12 @@ class OAuthRoutesTest {
                 client.post("/oauth/revoke") {
                     header(
                         "DPoP",
-                        createDpopProof(clientKeyPair, "POST", "https://logdate.app/oauth/revoke", nonce = refresh.headers["DPoP-Nonce"]),
+                        createDpopProof(
+                            clientKeyPair,
+                            "POST",
+                            "https://logdate.app/oauth/revoke",
+                            nonce = refresh.headers["DPoP-Nonce"],
+                        ),
                     )
                     setBody(
                         FormDataContent(
@@ -534,7 +559,10 @@ class OAuthRoutesTest {
                 }
             val missingAccount =
                 client.get("/oauth/authorize?request_uri=urn:good") {
-                    header(HttpHeaders.Authorization, "Bearer ${tokenService.generateAccessToken(Uuid.random().toString())}")
+                    header(
+                        HttpHeaders.Authorization,
+                        "Bearer ${tokenService.generateAccessToken(Uuid.random().toString())}",
+                    )
                 }
             val invalidPrompt =
                 client.get("/oauth/authorize?request_uri=urn:bad") {
@@ -624,11 +652,19 @@ class OAuthRoutesTest {
             val parMissingClientId =
                 client.post("/oauth/par") {
                     header("DPoP", createDpopProof(generateP256KeyPair(), "POST", "https://logdate.app/oauth/par"))
-                    setBody(FormDataContent(Parameters.build { append("redirect_uri", "https://viewer.example.com/callback") }))
+                    setBody(
+                        FormDataContent(
+                            Parameters.build { append("redirect_uri", "https://viewer.example.com/callback") },
+                        ),
+                    )
                 }
             val parMissingDpop =
                 client.post("/oauth/par") {
-                    setBody(FormDataContent(Parameters.build { append("client_id", "https://viewer.example.com/client.json") }))
+                    setBody(
+                        FormDataContent(
+                            Parameters.build { append("client_id", "https://viewer.example.com/client.json") },
+                        ),
+                    )
                 }
             val parNonceRetry =
                 client.post("/oauth/par") {
@@ -661,7 +697,11 @@ class OAuthRoutesTest {
             val revokeMissingToken =
                 client.post("/oauth/revoke") {
                     header("DPoP", createDpopProof(generateP256KeyPair(), "POST", "https://logdate.app/oauth/revoke"))
-                    setBody(FormDataContent(Parameters.build { append("client_id", "https://viewer.example.com/client.json") }))
+                    setBody(
+                        FormDataContent(
+                            Parameters.build { append("client_id", "https://viewer.example.com/client.json") },
+                        ),
+                    )
                 }
             val revokeMissingDpop =
                 client.post("/oauth/revoke") {
@@ -698,7 +738,11 @@ class OAuthRoutesTest {
                     HttpClient(
                         MockEngine { request ->
                             respond(
-                                content = clientMetadataJson(clientId = request.url.toString(), redirectUri = redirectUri),
+                                content =
+                                    clientMetadataJson(
+                                        clientId = request.url.toString(),
+                                        redirectUri = redirectUri,
+                                    ),
                                 status = HttpStatusCode.OK,
                                 headers = headersOf("Content-Type", ContentType.Application.Json.toString()),
                             )

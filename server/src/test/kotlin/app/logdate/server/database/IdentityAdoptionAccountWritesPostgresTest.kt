@@ -88,7 +88,9 @@ class IdentityAdoptionAccountWritesPostgresTest {
     fun staleProfileSaveCannotRecreateDeletedAccount() =
         withFixture {
             assertTrue(accounts.deleteAccount(owner.id))
-            assertFailsWith<AccountIdentityClaimConflictException> { accounts.save(owner.copy(displayName = "Stale profile")) }
+            assertFailsWith<AccountIdentityClaimConflictException> {
+                accounts.save(owner.copy(displayName = "Stale profile"))
+            }
             assertNull(accounts.findById(owner.id))
         }
 
@@ -141,7 +143,9 @@ class IdentityAdoptionAccountWritesPostgresTest {
                 coroutineScope {
                     listOf(
                         async(Dispatchers.IO) { accounts.create(candidate) },
-                        async(Dispatchers.IO) { adoption.begin(binding(), Clock.System.now()) is IdentityAdoptionOutcome.Accepted<*> },
+                        async(Dispatchers.IO) {
+                            adoption.begin(binding(), Clock.System.now()) is IdentityAdoptionOutcome.Accepted<*>
+                        },
                     ).awaitAll()
                 }
             assertEquals(1, results.count { it })
@@ -226,7 +230,9 @@ class IdentityAdoptionAccountWritesPostgresTest {
     @Test
     fun hostedCasRejectsAnUpdatedObjectFromAnotherAccount() =
         withFixture {
-            assertNull(accounts.updateIdentityIfUnchanged(owner, owner.copy(id = Uuid.random(), signingKeyPublic = "zNext")))
+            assertNull(
+                accounts.updateIdentityIfUnchanged(owner, owner.copy(id = Uuid.random(), signingKeyPublic = "zNext")),
+            )
             assertEquals(owner, accounts.findById(owner.id))
         }
 
@@ -236,10 +242,12 @@ class IdentityAdoptionAccountWritesPostgresTest {
             coroutineScope {
                 source.connection.use { control ->
                     control.autoCommit = false
-                    control.prepareStatement("SELECT id FROM hosted_plc_operations WHERE account_id = ? FOR UPDATE").use {
-                        it.setObject(1, owner.id.toJavaUUID())
-                        it.executeQuery().close()
-                    }
+                    control
+                        .prepareStatement("SELECT id FROM hosted_plc_operations WHERE account_id = ? FOR UPDATE")
+                        .use {
+                            it.setObject(1, owner.id.toJavaUUID())
+                            it.executeQuery().close()
+                        }
                     val deleting = async(Dispatchers.IO) { accounts.deleteAccount(owner.id) }
                     try {
                         withTimeout(5_000) {
@@ -304,7 +312,9 @@ class IdentityAdoptionAccountWritesPostgresTest {
         fun binding() = IdentityAdoptionBinding(owner.id, requireNotNull(owner.did), TARGET_DID, "device", 0)
 
         suspend fun begin(): IdentityAdoptionOperation =
-            assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(adoption.begin(binding(), Clock.System.now())).value
+            assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(
+                adoption.begin(binding(), Clock.System.now()),
+            ).value
 
         suspend fun hold(operation: IdentityAdoptionOperation) {
             assertIs<IdentityAdoptionOutcome.Accepted<*>>(

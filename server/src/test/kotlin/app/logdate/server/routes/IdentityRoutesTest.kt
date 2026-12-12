@@ -113,7 +113,8 @@ class IdentityRoutesTest {
 
             runBlocking {
                 assertNotNull(
-                    env.accountRepository.updateIdentityIfUnchanged(account, account.copy(handle = "dana-renamed.logdate.app")),
+                    env.accountRepository
+                        .updateIdentityIfUnchanged(account, account.copy(handle = "dana-renamed.logdate.app")),
                 )
             }
 
@@ -190,7 +191,12 @@ class IdentityRoutesTest {
             val legacy =
                 runBlocking {
                     env.accountRepository.save(
-                        Account(id = Uuid.random(), username = "legacy", displayName = "Legacy", createdAt = Clock.System.now()),
+                        Account(
+                            id = Uuid.random(),
+                            username = "legacy",
+                            displayName = "Legacy",
+                            createdAt = Clock.System.now(),
+                        ),
                     )
                 }
 

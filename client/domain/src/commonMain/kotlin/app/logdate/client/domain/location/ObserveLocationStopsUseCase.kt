@@ -47,7 +47,8 @@ class ObserveLocationStopsUseCase(
      * Reconstruction is heavy over long history, so it never runs on the collector's (often main)
      * thread, and fixes that arrive while it runs are folded into one more pass.
      */
-    operator fun invoke(): Flow<List<LocationStop>> = observeLocationHistoryUseCase().conflate().map(::aggregateStops).flowOn(dispatcher)
+    operator fun invoke(): Flow<List<LocationStop>> =
+        observeLocationHistoryUseCase().conflate().map(::aggregateStops).flowOn(dispatcher)
 
     /**
      * Stops that end at or after [since], reconstructed from only the recent history. Samples from
@@ -65,8 +66,11 @@ class ObserveLocationStopsUseCase(
         val samples = history.filter { item -> item.countsTowardActivityStops() }
         val samplesById = samples.associateBy { it.sampleId }
         val owners = ownersByDevice(samples)
-        return reconstruct(samples.map { it.toObservation(if (it.userId == LEGACY_OWNER) owners[it.deviceId] ?: it.userId else it.userId) })
-            .filterIsInstance<PlaceVisit>()
+        return reconstruct(
+            samples.map {
+                it.toObservation(if (it.userId == LEGACY_OWNER) owners[it.deviceId] ?: it.userId else it.userId)
+            },
+        ).filterIsInstance<PlaceVisit>()
             .map { visit -> toStop(visit, visit.evidenceIds.mapNotNull(samplesById::get).sortedBy { it.timestamp }) }
             .sortedByDescending { it.endTime }
     }

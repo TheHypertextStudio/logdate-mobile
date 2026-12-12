@@ -180,7 +180,12 @@ class BlueskySignInControllerTest {
                 BlueskyEnrollmentStep.Registration(
                     "u".repeat(43),
                     BlueskyEnrollmentProfile(OWNER, "alice", "Alice", "saved biography"),
-                    PasskeyRegistrationOptions("challenge", "logdate.app", "LogDate", PasskeyUser(OWNER, "alice", "Alice")),
+                    PasskeyRegistrationOptions(
+                        "challenge",
+                        "logdate.app",
+                        "LogDate",
+                        PasskeyUser(OWNER, "alice", "Alice"),
+                    ),
                 ),
             )
             val controller = f.controller()
@@ -241,12 +246,14 @@ class BlueskySignInControllerTest {
                             .beginRegistration(
                                 BeginAccountCreationRequest("alice", "Alice", requestedOwnerId = OWNER),
                             ).getOrThrow()
-                    val credential = DefaultPasskeyAccountRepositoryTest.FakePasskeyManager().registerPasskeyResponse.getOrThrow()
+                    val credential =
+                        DefaultPasskeyAccountRepositoryTest.FakePasskeyManager().registerPasskeyResponse.getOrThrow()
                     ceremony
                         .completeRegistration(
                             CompleteAccountCreationRequest(
                                 begin.sessionToken,
-                                PasskeyCredentialCodec(Json { ignoreUnknownKeys = true }).parseCredentialResponse(credential),
+                                PasskeyCredentialCodec(Json { ignoreUnknownKeys = true })
+                                    .parseCredentialResponse(credential),
                             ),
                         ).getOrThrow()
                     Result.failure(failure)
@@ -272,13 +279,18 @@ class BlueskySignInControllerTest {
         runTest {
             val f = Fixture()
             f.registerAction = { ceremony ->
-                val begin = ceremony.beginRegistration(BeginAccountCreationRequest("alice", "Alice", requestedOwnerId = OWNER)).getOrThrow()
-                val credential = DefaultPasskeyAccountRepositoryTest.FakePasskeyManager().registerPasskeyResponse.getOrThrow()
+                val begin =
+                    ceremony
+                        .beginRegistration(BeginAccountCreationRequest("alice", "Alice", requestedOwnerId = OWNER))
+                        .getOrThrow()
+                val credential =
+                    DefaultPasskeyAccountRepositoryTest.FakePasskeyManager().registerPasskeyResponse.getOrThrow()
                 ceremony
                     .completeRegistration(
                         CompleteAccountCreationRequest(
                             begin.sessionToken,
-                            PasskeyCredentialCodec(Json { ignoreUnknownKeys = true }).parseCredentialResponse(credential),
+                            PasskeyCredentialCodec(Json { ignoreUnknownKeys = true })
+                                .parseCredentialResponse(credential),
                         ),
                     ).getOrThrow()
                 error("Completion should be interrupted")
@@ -290,7 +302,9 @@ class BlueskySignInControllerTest {
             val controller = f.controller()
             controller.start("alice.test").getOrThrow()
             controller.resume(RETURN)
-            assertFailsWith<CancellationException> { controller.createAccount(AccountCreationRequest("alice", "Alice")) }
+            assertFailsWith<CancellationException> {
+                controller.createAccount(AccountCreationRequest("alice", "Alice"))
+            }
             val restarted = f.controller()
             restarted.restore()
             assertIs<BlueskySignInState.Failed>(restarted.state.value)
@@ -372,15 +386,24 @@ class BlueskySignInControllerTest {
             return Result.success(BlueskyExchangeResponse("t".repeat(43), BlueskyAccountNextStep.CREATE_ACCOUNT))
         }
 
-        override suspend fun beginRegistration(request: BlueskyRegistrationBeginRequest): Result<BlueskyRegistrationBeginResponse> =
+        override suspend fun beginRegistration(
+            request: BlueskyRegistrationBeginRequest,
+        ): Result<BlueskyRegistrationBeginResponse> =
             Result.success(
                 BlueskyRegistrationBeginResponse(
                     "u".repeat(43),
-                    PasskeyRegistrationOptions("challenge", "logdate.app", "LogDate", PasskeyUser(OWNER, "alice", "Alice")),
+                    PasskeyRegistrationOptions(
+                        "challenge",
+                        "logdate.app",
+                        "LogDate",
+                        PasskeyUser(OWNER, "alice", "Alice"),
+                    ),
                 ),
             )
 
-        override suspend fun completeRegistration(request: BlueskyRegistrationCompleteRequest): Result<CompleteAuthenticationData> {
+        override suspend fun completeRegistration(
+            request: BlueskyRegistrationCompleteRequest,
+        ): Result<CompleteAuthenticationData> {
             beforeRegistrationComplete()
             return Result.success(
                 CompleteAuthenticationData(
@@ -397,11 +420,13 @@ class BlueskySignInControllerTest {
             )
         }
 
-        override suspend fun beginAuthentication(request: BlueskyAuthenticationBeginRequest): Result<BlueskyAuthenticationBeginResponse> =
-            error("Unused")
+        override suspend fun beginAuthentication(
+            request: BlueskyAuthenticationBeginRequest,
+        ): Result<BlueskyAuthenticationBeginResponse> = error("Unused")
 
-        override suspend fun completeAuthentication(request: BlueskyAuthenticationCompleteRequest): Result<CompleteAuthenticationData> =
-            error("Unused")
+        override suspend fun completeAuthentication(
+            request: BlueskyAuthenticationCompleteRequest,
+        ): Result<CompleteAuthenticationData> = error("Unused")
     }
 
     private companion object {

@@ -221,7 +221,10 @@ class DigitalCredentialVerifierTest {
     ) {
         assertTrue(result.isFailure, "expected failure with reason $expectedReason but got success")
         val ex = result.exceptionOrNull()
-        assertTrue(ex is VerificationException, "expected VerificationException, got ${ex?.javaClass?.simpleName}: ${ex?.message}")
+        assertTrue(
+            ex is VerificationException,
+            "expected VerificationException, got ${ex?.javaClass?.simpleName}: ${ex?.message}",
+        )
         assertEquals(expectedReason, ex.message)
     }
 
@@ -380,7 +383,8 @@ class DigitalCredentialVerifierTest {
 
     private fun base64UrlNoPad(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 
-    private fun sha256Base64UrlNoPad(bytes: ByteArray): String = base64UrlNoPad(MessageDigest.getInstance("SHA-256").digest(bytes))
+    private fun sha256Base64UrlNoPad(bytes: ByteArray): String =
+        base64UrlNoPad(MessageDigest.getInstance("SHA-256").digest(bytes))
 
     /** Tiny converter from Nimbus's `Map<String, Any?>` JWK JSON to a kotlinx JsonObject. */
     private fun Map<String, Any?>.toJsonObject(): JsonObject =

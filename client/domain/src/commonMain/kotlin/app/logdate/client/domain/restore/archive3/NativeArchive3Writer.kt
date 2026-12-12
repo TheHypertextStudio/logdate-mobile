@@ -129,7 +129,9 @@ internal object NativeArchive3Writer {
                 }.toString(),
             )
         }
-        source.profile?.let { writer.text(path("data/profile.json"), buildJsonObject { put("profile", it) }.toString()) }
+        source.profile?.let {
+            writer.text(path("data/profile.json"), buildJsonObject { put("profile", it) }.toString())
+        }
         if (source.locationSamples.isNotEmpty()) {
             writer.text(path("data/location-history.jsonl"), source.locationSamples.joinToString("\n", postfix = "\n"))
         }
@@ -181,7 +183,8 @@ internal object NativeArchive3Writer {
         }
         return JsonArray(
             source.transcriptionWork.sortedBy { it.entryId.toString() }.map { work ->
-                val original = requireNotNull(recordings[work.entryId.toString()]) { "Transcription work without its recording" }
+                val original =
+                    requireNotNull(recordings[work.entryId.toString()]) { "Transcription work without its recording" }
                 val sha256 = requireNotNull(writer.ledger[path(original)]).sha256
                 buildJsonObject {
                     put("id", work.id.toString())
@@ -222,14 +225,22 @@ internal object NativeArchive3Writer {
                         content("checksums", "SHA256SUMS", null),
                     ),
                 )
-                if (source.places.isNotEmpty() || source.semanticPlaces.isNotEmpty()) add(content("places", "data/places.json", "places"))
+                if (source.places.isNotEmpty() ||
+                    source.semanticPlaces.isNotEmpty()
+                ) {
+                    add(content("places", "data/places.json", "places"))
+                }
                 if (source.profile != null) add(content("profile", "data/profile.json", "profile"))
                 if (source.locationSamples.isNotEmpty()) {
                     add(
                         content("locationHistory", "data/location-history.jsonl", "location-sample"),
                     )
                 }
-                if (source.transcriptionWork.isNotEmpty()) add(content("transcriptionWork", TRANSCRIPTION_WORK, "transcription-work"))
+                if (source.transcriptionWork.isNotEmpty()) {
+                    add(
+                        content("transcriptionWork", TRANSCRIPTION_WORK, "transcription-work"),
+                    )
+                }
             }
         return buildJsonObject {
             put("format", "logdate-export")

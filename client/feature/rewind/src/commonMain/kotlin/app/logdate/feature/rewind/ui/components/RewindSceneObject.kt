@@ -83,7 +83,11 @@ internal fun RewindSceneObject(
                             modifier = Modifier.padding(24.dp),
                         )
                     }
-                    Presence(visible = shown.isVideo, modifier = Modifier.align(Alignment.BottomEnd), axis = PresenceAxis.None) {
+                    Presence(
+                        visible = shown.isVideo,
+                        modifier = Modifier.align(Alignment.BottomEnd),
+                        axis = PresenceAxis.None,
+                    ) {
                         Icon(
                             PlatformIcons.play(),
                             contentDescription = null,
@@ -100,7 +104,11 @@ internal fun RewindSceneObject(
                     Modifier
                         .fillMaxSize()
                         .background(
-                            lerp(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.tertiaryContainer, .2f),
+                            lerp(
+                                MaterialTheme.colorScheme.surfaceContainerHigh,
+                                MaterialTheme.colorScheme.tertiaryContainer,
+                                .2f,
+                            ),
                         ).padding(28.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
@@ -121,13 +129,18 @@ internal fun RewindSceneObject(
                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiaryContainer).padding(20.dp),
                     verticalArrangement = PresenceArrangement.spacedBy(12.dp, Alignment.CenterVertically),
                 ) {
-                    Row(horizontalArrangement = PresenceArrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        horizontalArrangement = PresenceArrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Icon(
                             PlatformIcons.mic(),
                             stringResource(Res.string.rewind_recording_memory),
                             tint = MaterialTheme.colorScheme.onTertiaryContainer,
                         )
-                        Presence(value = shown.durationMs.takeIf { it > 0 }, axis = PresenceAxis.Horizontal) { durationMs ->
+                        Presence(value = shown.durationMs.takeIf { it > 0 }, axis = PresenceAxis.Horizontal) {
+                            durationMs,
+                            ->
                             val seconds = durationMs / 1000
                             Text(
                                 "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",

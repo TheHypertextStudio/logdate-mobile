@@ -82,7 +82,10 @@ internal class PlcPublicationWrites(
                                                     did = rows.getString("did"),
                                                     handle = rows.getString("handle"),
                                                     operations =
-                                                        operationJson.decodeFromString<List<PlcOperation>>(rows.getString("operations")),
+                                                        operationJson
+                                                            .decodeFromString<List<PlcOperation>>(
+                                                                rows.getString("operations"),
+                                                            ),
                                                 ),
                                         ),
                                     )
@@ -137,7 +140,9 @@ internal class PlcPublicationWrites(
                                 SavedPlcPublicationReview(
                                     did = rows.getString("did"),
                                     handle = rows.getString("handle"),
-                                    operations = operationJson.decodeFromString<List<PlcOperation>>(rows.getString("operations")),
+                                    operations =
+                                        operationJson
+                                            .decodeFromString<List<PlcOperation>>(rows.getString("operations")),
                                 )
                             }
                         }
@@ -159,7 +164,8 @@ internal class PlcPublicationWrites(
                     connection.autoCommit = false
                     try {
                         val acquired =
-                            connection.prepareStatement("SELECT pg_try_advisory_xact_lock(271392, hashtext(?))").use { statement ->
+                            connection.prepareStatement("SELECT pg_try_advisory_xact_lock(271392, hashtext(?))").use {
+                                statement ->
                                 statement.setString(1, accountId.toString())
                                 statement.executeQuery().use { rows -> rows.next() && rows.getBoolean(1) }
                             }
@@ -276,7 +282,8 @@ internal class PlcPublicationWrites(
                 connection.autoCommit = false
                 try {
                     // Take the lock before the update so the update sees a fresh snapshot after a concurrent authorization.
-                    connection.prepareStatement("SELECT id FROM accounts WHERE id = ?::uuid FOR UPDATE").use { statement ->
+                    connection.prepareStatement("SELECT id FROM accounts WHERE id = ?::uuid FOR UPDATE").use {
+                        statement ->
                         statement.setString(1, accountId.toString())
                         statement.executeQuery().close()
                     }

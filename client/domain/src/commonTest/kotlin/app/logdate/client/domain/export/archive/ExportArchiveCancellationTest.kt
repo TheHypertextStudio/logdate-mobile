@@ -34,7 +34,8 @@ class ExportArchiveCancellationTest : ArchiveExportFixture() {
             val container = InMemoryArchiveContainer()
             val emissions = mutableListOf<ArchiveExportProgress>()
 
-            val export = launch { useCase(hanging).export(ArchiveExportOptions(), container).collect { emissions += it } }
+            val export =
+                launch { useCase(hanging).export(ArchiveExportOptions(), container).collect { emissions += it } }
             opening.await()
             export.cancelAndJoin()
 
@@ -60,12 +61,18 @@ class ExportArchiveCancellationTest : ArchiveExportFixture() {
             val container = InMemoryArchiveContainer()
             val emissions = mutableListOf<ArchiveExportProgress>()
 
-            export = launch { useCase(cancellingOnCopy).export(ArchiveExportOptions(), container).collect { emissions += it } }
+            export =
+                launch {
+                    useCase(cancellingOnCopy).export(ArchiveExportOptions(), container).collect { emissions += it }
+                }
             export.join()
 
             assertTrue(!finished(emissions), "cancellation is neither a completion nor a failure: $emissions")
             assertTrue("SHA256SUMS" !in container.paths, "an interrupted export must not look finished")
-            assertTrue(interrupted.isNotEmpty() && interrupted.all { it.closed }, "the interrupted source must be closed")
+            assertTrue(
+                interrupted.isNotEmpty() && interrupted.all { it.closed },
+                "the interrupted source must be closed",
+            )
         }
 
     private class CancelsOnFirstRead(

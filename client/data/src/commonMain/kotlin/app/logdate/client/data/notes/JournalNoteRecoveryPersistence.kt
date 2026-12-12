@@ -69,7 +69,9 @@ internal class JournalNoteRecoveryPersistence(
                     return@withTransaction false
                 }
                 val current = getNoteById(replacement.uid)
-                if (current != expected || (current != null && current.type != replacement.type) || expected == replacement) {
+                if (current != expected || (current != null && current.type != replacement.type) ||
+                    expected == replacement
+                ) {
                     recordDecision(scope, recoveryId, replacement.uid)
                     return@withTransaction current == expected && expected == replacement
                 }
@@ -163,7 +165,11 @@ internal class JournalNoteRecoveryPersistence(
 
             is JournalNote.Audio -> {
                 val previous = (expected as JournalNote.Audio).mediaRef
-                if (previous != note.mediaRef) transcriptionRepository?.rebindMediaReference(note.uid, previous, note.mediaRef)
+                if (previous !=
+                    note.mediaRef
+                ) {
+                    transcriptionRepository?.rebindMediaReference(note.uid, previous, note.mediaRef)
+                }
                 mediaCaptionDao.upsertCaption(MediaCaptionEntity(note.uid, note.caption))
                 if (!retainedSource || expected.transcript != note.transcript) {
                     note.persistTranscript(transcriptionRepository)
@@ -251,10 +257,22 @@ internal class JournalNoteRecoveryPersistence(
         syncedAt: Instant,
     ) {
         when (note) {
-            is JournalNote.Text, is JournalNote.Handwriting -> textNoteDao.updateSyncMetadata(note.uid, syncVersion, syncedAt)
-            is JournalNote.Image -> imageNoteDao.updateSyncMetadata(note.uid, syncVersion, syncedAt)
-            is JournalNote.Audio -> audioNoteDao.updateSyncMetadata(note.uid, syncVersion, syncedAt)
-            is JournalNote.Video -> videoNoteDao.updateSyncMetadata(note.uid, syncVersion, syncedAt)
+            is JournalNote.Text, is JournalNote.Handwriting -> {
+                textNoteDao
+                    .updateSyncMetadata(note.uid, syncVersion, syncedAt)
+            }
+
+            is JournalNote.Image -> {
+                imageNoteDao.updateSyncMetadata(note.uid, syncVersion, syncedAt)
+            }
+
+            is JournalNote.Audio -> {
+                audioNoteDao.updateSyncMetadata(note.uid, syncVersion, syncedAt)
+            }
+
+            is JournalNote.Video -> {
+                videoNoteDao.updateSyncMetadata(note.uid, syncVersion, syncedAt)
+            }
         }
     }
 

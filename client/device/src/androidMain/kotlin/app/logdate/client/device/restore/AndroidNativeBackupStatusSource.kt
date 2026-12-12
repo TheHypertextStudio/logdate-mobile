@@ -20,7 +20,8 @@ class AndroidNativeBackupStatusSource(
     private val custodyDirectory = File(directory, "native-journal-replay-custody")
     private val recoveryDirectory = File(context.filesDir, "db_recovery")
     private val store = NativeBackupQuotaStore(directory)
-    private val custodyStatus = NativeJournalCustodyStatusReader(context, stagedMediaInventories, isRecoverableStagedAuxiliary)
+    private val custodyStatus =
+        NativeJournalCustodyStatusReader(context, stagedMediaInventories, isRecoverableStagedAuxiliary)
 
     override fun retryRecovery() = retryRecoveryAction()
 

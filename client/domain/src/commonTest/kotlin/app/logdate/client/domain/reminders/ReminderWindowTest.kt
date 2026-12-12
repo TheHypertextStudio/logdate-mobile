@@ -30,7 +30,12 @@ class ReminderWindowTest {
         dayStartHour: Int = 4,
         lastReminderAt: Instant? = null,
         enabled: Boolean = true,
-    ) = ReminderCase(name, clock(now, wakingHours, dayStartHour, lastReminderAt), workoutJustEnded(now).copy(enabled = enabled), expected)
+    ) = ReminderCase(
+        name,
+        clock(now, wakingHours, dayStartHour, lastReminderAt),
+        workoutJustEnded(now).copy(enabled = enabled),
+        expected,
+    )
 
     private val wakingHoursTable =
         listOf(
@@ -48,11 +53,38 @@ class ReminderWindowTest {
 
     private val dailyLimitTable =
         listOf(
-            case("a reminder earlier in the streak day blocks another", at(15, 0), alreadyReminded, lastReminderAt = at(9, 0)),
-            case("a reminder before the day start belongs to the day before", at(9, 0), deliverWorkout, lastReminderAt = at(3, 0)),
-            case("a reminder yesterday evening does not block today", at(9, 0), deliverWorkout, lastReminderAt = at(21, 0, yesterday)),
-            case("a later day start moves the boundary", at(10, 30), deliverWorkout, dayStartHour = 10, lastReminderAt = at(9, 30)),
-            case("after midnight is still the same streak day", nextDay(0, 30), alreadyReminded, lateRiser, lastReminderAt = at(23, 0)),
+            case(
+                "a reminder earlier in the streak day blocks another",
+                at(15, 0),
+                alreadyReminded,
+                lastReminderAt = at(9, 0),
+            ),
+            case(
+                "a reminder before the day start belongs to the day before",
+                at(9, 0),
+                deliverWorkout,
+                lastReminderAt = at(3, 0),
+            ),
+            case(
+                "a reminder yesterday evening does not block today",
+                at(9, 0),
+                deliverWorkout,
+                lastReminderAt = at(21, 0, yesterday),
+            ),
+            case(
+                "a later day start moves the boundary",
+                at(10, 30),
+                deliverWorkout,
+                dayStartHour = 10,
+                lastReminderAt = at(9, 30),
+            ),
+            case(
+                "after midnight is still the same streak day",
+                nextDay(0, 30),
+                alreadyReminded,
+                lateRiser,
+                lastReminderAt = at(23, 0),
+            ),
             case("reminders off", at(12, 0), skip(SkipReason.REMINDERS_OFF), enabled = false),
             case("reminders off outside waking hours", at(3, 0), skip(SkipReason.REMINDERS_OFF), enabled = false),
             case("outside waking hours comes before the daily limit", at(23, 0), outside, lastReminderAt = at(9, 0)),

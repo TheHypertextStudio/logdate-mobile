@@ -67,7 +67,10 @@ class BackgroundSyncFailureTest {
                 owner.cancel()
                 runCurrent()
 
-                assertTrue(warnings.none { it.contains("SyncDebouncer action failed") }, "Cancellation was reported as $warnings")
+                assertTrue(
+                    warnings.none { it.contains("SyncDebouncer action failed") },
+                    "Cancellation was reported as $warnings",
+                )
             } finally {
                 Napier.takeLogarithm()
             }

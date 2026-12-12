@@ -25,5 +25,6 @@ interface MediaSignalExtractor {
  * cross-platform signals (people / journal / time clustering) are what's being verified.
  */
 class NoSignalsExtractor : MediaSignalExtractor {
-    override suspend fun extract(media: List<IndexedMedia>): Map<Uuid, MediaSignals> = media.associate { it.uid to MediaSignals() }
+    override suspend fun extract(media: List<IndexedMedia>): Map<Uuid, MediaSignals> =
+        media.associate { it.uid to MediaSignals() }
 }

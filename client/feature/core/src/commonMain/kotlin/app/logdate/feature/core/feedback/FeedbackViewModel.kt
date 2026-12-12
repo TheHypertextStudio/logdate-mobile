@@ -86,7 +86,8 @@ class FeedbackViewModel(
                             } else {
                                 null
                             }
-                        val message = FeedbackMessages.compose(topic, context, composer.deviceName, bundle != null, prompt)
+                        val message =
+                            FeedbackMessages.compose(topic, context, composer.deviceName, bundle != null, prompt)
                         composer.open(message, bundle)
                     } catch (cancelled: CancellationException) {
                         throw cancelled

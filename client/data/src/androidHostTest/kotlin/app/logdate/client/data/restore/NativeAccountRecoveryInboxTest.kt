@@ -91,7 +91,12 @@ class NativeAccountRecoveryInboxTest {
             assertTrue(inbox.retain(first))
             java.io.File(directory, "native-account-recovery.json").writeText("truncated")
             assertFails { inbox.retain(first) }
-            val next = first.copy(delivery = "347c6231-19f4-49fa-bd1d-58ed34b9be03", generation = "a63ab31e-7f38-4d71-9925-ed033d658661")
+            val next =
+                first
+                    .copy(
+                        delivery = "347c6231-19f4-49fa-bd1d-58ed34b9be03",
+                        generation = "a63ab31e-7f38-4d71-9925-ed033d658661",
+                    )
             assertTrue(inbox.retainFreshDelivery(next))
             assertEquals(next, NativeAccountRecoveryInbox(directory).pending())
             assertTrue(directory.listFiles()!!.any { it.readText() == "truncated" })
@@ -121,7 +126,8 @@ class NativeAccountRecoveryInboxTest {
         try {
             val inbox = NativeAccountRecoveryInbox(directory)
             assertTrue(inbox.retain(first))
-            val temporary = java.io.File(directory, "native-account-target-${first.generation}-${first.delivery}.json.part")
+            val temporary =
+                java.io.File(directory, "native-account-target-${first.generation}-${first.delivery}.json.part")
             assertTrue(temporary.mkdir())
             assertFails { inbox.acceptTarget(first, "347c6231-19f4-49fa-bd1d-58ed34b9be03") }
             assertNull(inbox.acceptedTarget(first))

@@ -22,10 +22,25 @@ internal fun PeopleMetadataChip(people: List<String>) {
     // e.g. If there are four people (Lane, Anna, Alice, and Jake), the text should be "Lane, Anna, and 2 others".
     val label =
         when (people.size) {
-            0 -> stringResource(Res.string.people_chip_just_you)
-            1 -> people.first()
-            2 -> stringResource(Res.string.people_chip_two_names, people.first(), people.last())
-            else -> stringResource(Res.string.people_chip_names_and_others, people.take(2).joinToString(), people.size - 2)
+            0 -> {
+                stringResource(Res.string.people_chip_just_you)
+            }
+
+            1 -> {
+                people.first()
+            }
+
+            2 -> {
+                stringResource(Res.string.people_chip_two_names, people.first(), people.last())
+            }
+
+            else -> {
+                stringResource(
+                    Res.string.people_chip_names_and_others,
+                    people.take(2).joinToString(),
+                    people.size - 2,
+                )
+            }
         }
     MetadataChip(
         label = label,

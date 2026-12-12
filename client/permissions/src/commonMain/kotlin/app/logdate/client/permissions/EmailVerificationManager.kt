@@ -70,5 +70,6 @@ sealed interface EmailVerificationOutcome {
 class UnavailableEmailVerificationManager : EmailVerificationManager {
     override val isSupported: Boolean get() = false
 
-    override suspend fun verifyEmail(accessToken: String): EmailVerificationOutcome = EmailVerificationOutcome.Unsupported
+    override suspend fun verifyEmail(accessToken: String): EmailVerificationOutcome =
+        EmailVerificationOutcome.Unsupported
 }

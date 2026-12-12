@@ -31,11 +31,19 @@ internal class PostgreSQLAtprotoAccountCleanup(
     ): T =
         credentials.withLock(accountId) {
             val account = accounts.findById(accountId)
-            val did = account?.takeIf { it.identityKind == AccountIdentityKind.EXTERNAL }?.did?.let { AtprotoDid.parse(it).getOrNull() }
+            val did =
+                account
+                    ?.takeIf {
+                        it.identityKind == AccountIdentityKind.EXTERNAL
+                    }?.did
+                    ?.let { AtprotoDid.parse(it).getOrNull() }
             if (did == null) return@withLock removeAccount()
 
             suspend fun matches(): Boolean =
-                accounts.findById(accountId)?.let { it.identityKind == AccountIdentityKind.EXTERNAL && it.did == did.toString() } == true
+                accounts.findById(accountId)?.let {
+                    it.identityKind == AccountIdentityKind.EXTERNAL && it.did == did.toString()
+                } ==
+                    true
 
             suspend fun remove(): T {
                 if (!matches()) throw ConnectionChanged()

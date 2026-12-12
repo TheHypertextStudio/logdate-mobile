@@ -235,7 +235,10 @@ class EditorStateTest {
     fun `Back leaves a new entry the person has not started`() {
         val writing = TextBlockUiState()
         assertTrue(EditorState().leavesUntouchedOnBack())
-        assertTrue(EditorState(blocks = listOf(writing), expandedBlockId = writing.id, isModified = true).leavesUntouchedOnBack())
+        assertTrue(
+            EditorState(blocks = listOf(writing), expandedBlockId = writing.id, isModified = true)
+                .leavesUntouchedOnBack(),
+        )
         assertTrue(EditorState(blocks = listOf(CameraBlockUiState()), isModified = true).leavesUntouchedOnBack())
     }
 
@@ -243,8 +246,14 @@ class EditorStateTest {
     fun `Back keeps an entry that has something in it`() {
         val typed = TextBlockUiState(content = "Porch coffee")
         assertFalse(EditorState(blocks = listOf(typed), isModified = true).leavesUntouchedOnBack())
-        assertFalse(EditorState(blocks = listOf(CameraBlockUiState(uri = "file:///shot.jpg")), isModified = true).leavesUntouchedOnBack())
-        assertFalse(EditorState(blocks = listOf(TextBlockUiState()), draftState = DraftState.Active(Uuid.random())).leavesUntouchedOnBack())
+        assertFalse(
+            EditorState(blocks = listOf(CameraBlockUiState(uri = "file:///shot.jpg")), isModified = true)
+                .leavesUntouchedOnBack(),
+        )
+        assertFalse(
+            EditorState(blocks = listOf(TextBlockUiState()), draftState = DraftState.Active(Uuid.random()))
+                .leavesUntouchedOnBack(),
+        )
         assertFalse(EditorState(blocks = listOf(TextBlockUiState(), TextBlockUiState())).leavesUntouchedOnBack())
     }
 }

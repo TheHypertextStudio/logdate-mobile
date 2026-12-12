@@ -226,7 +226,8 @@ class AtprotoPublishedModulePlugin : Plugin<Project> {
                                 }
                                 root.appendNodeIfMissing("licenses").appendNodeIfMissing("license").apply {
                                     appendNodeIfMissing("name").setValue("Apache-2.0")
-                                    appendNodeIfMissing("url").setValue("https://www.apache.org/licenses/LICENSE-2.0.txt")
+                                    appendNodeIfMissing("url")
+                                        .setValue("https://www.apache.org/licenses/LICENSE-2.0.txt")
                                 }
                                 root.appendNodeIfMissing("developers").appendNodeIfMissing("developer").apply {
                                     appendNodeIfMissing("id").setValue("thehypertextstudio")
@@ -290,5 +291,6 @@ class AtprotoPublishedModulePlugin : Plugin<Project> {
      * The POM customization hooks may be invoked repeatedly by Gradle during publication
      * configuration. This helper keeps the generated XML stable and avoids duplicate nodes.
      */
-    private fun Node.appendNodeIfMissing(name: String): Node = (get(name) as? List<*>)?.firstOrNull() as? Node ?: appendNode(name)
+    private fun Node.appendNodeIfMissing(name: String): Node =
+        (get(name) as? List<*>)?.firstOrNull() as? Node ?: appendNode(name)
 }

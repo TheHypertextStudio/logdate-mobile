@@ -346,7 +346,8 @@ fun registerSpeechBundleVerification(variantName: String) =
                     "The speechrecognition feature must use install-time delivery"
                 }
 
-                val featureDexEntries = entries.values.filter { it.name.matches(Regex("speechrecognition/dex/classes\\d*\\.dex")) }
+                val featureDexEntries =
+                    entries.values.filter { it.name.matches(Regex("speechrecognition/dex/classes\\d*\\.dex")) }
                 check(
                     featureDexEntries.any { dexEntry ->
                         bundle

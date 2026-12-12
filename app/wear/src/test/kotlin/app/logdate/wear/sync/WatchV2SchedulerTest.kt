@@ -49,7 +49,8 @@ class WatchV2SchedulerTest {
     fun `legacy notes cannot replace an active receipt wait with an immediate retry`() =
         runTest {
             coEvery { layer.isPhoneConnected(any()) } returns true
-            coEvery { metadata.getPendingUploads(EntityType.NOTE) } returns listOf(PendingUpload("note", PendingOperation.CREATE))
+            coEvery { metadata.getPendingUploads(EntityType.NOTE) } returns
+                listOf(PendingUpload("note", PendingOperation.CREATE))
             scheduler.scheduleNext()
             assertEquals(listOf(10_000L), times)
         }
@@ -58,7 +59,8 @@ class WatchV2SchedulerTest {
     fun `no ledger deadline does not schedule phone away legacy collections`() =
         runTest {
             noteSchedule = NoteSchedule.Ledger(null)
-            coEvery { metadata.getPendingUploads(EntityType.JOURNAL) } returns listOf(PendingUpload("journal", PendingOperation.CREATE))
+            coEvery { metadata.getPendingUploads(EntityType.JOURNAL) } returns
+                listOf(PendingUpload("journal", PendingOperation.CREATE))
             scheduler.scheduleNext()
             assertEquals(emptyList(), times)
         }
@@ -68,7 +70,8 @@ class WatchV2SchedulerTest {
         runTest {
             noteSchedule = NoteSchedule.Ledger(null)
             coEvery { layer.isPhoneConnected(any()) } returns true
-            coEvery { metadata.getPendingUploads(EntityType.JOURNAL) } returns listOf(PendingUpload("journal", PendingOperation.CREATE))
+            coEvery { metadata.getPendingUploads(EntityType.JOURNAL) } returns
+                listOf(PendingUpload("journal", PendingOperation.CREATE))
             scheduler.scheduleNext()
             assertEquals(listOf(0L), times)
         }

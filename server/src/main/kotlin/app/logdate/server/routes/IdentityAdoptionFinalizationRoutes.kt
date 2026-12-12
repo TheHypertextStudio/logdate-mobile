@@ -59,7 +59,8 @@ private class IdentityAdoptionFinalizationContext(
 
     suspend fun issue(call: ApplicationCall) =
         withOperation(call) { account, current, service ->
-            val request = call.receiveAccountRequest<IdentityAdoptionFinalizationStartRequest>(metrics) ?: return@withOperation
+            val request =
+                call.receiveAccountRequest<IdentityAdoptionFinalizationStartRequest>(metrics) ?: return@withOperation
             val phase =
                 when (request.action) {
                     IdentityAdoptionActionView.VERIFY -> IdentityAdoptionPhase.FENCED
@@ -69,7 +70,8 @@ private class IdentityAdoptionFinalizationContext(
             if (request.phase.name != phase.name || !validDigests(request.manifestDigest, request.coverageDigest)) {
                 return@withOperation invalid(call)
             }
-            val operation = finalizationOperation(account, current, request.expected, phase) ?: return@withOperation changed(call)
+            val operation =
+                finalizationOperation(account, current, request.expected, phase) ?: return@withOperation changed(call)
             val challenge =
                 service.issue(
                     operation,
@@ -83,7 +85,12 @@ private class IdentityAdoptionFinalizationContext(
                     true,
                     IdentityAdoptionActionData(
                         status.response().data.operation,
-                        IdentityAdoptionActionChallengeView(challenge.id.toString(), challenge.nonce, request.action, challenge.bodyDigest),
+                        IdentityAdoptionActionChallengeView(
+                            challenge.id.toString(),
+                            challenge.nonce,
+                            request.action,
+                            challenge.bodyDigest,
+                        ),
                     ),
                 ),
             )
@@ -116,7 +123,13 @@ private class IdentityAdoptionFinalizationContext(
         withOperation(call) { account, current, service ->
             val request = call.receiveAccountRequest<CommitWireRequest>(metrics) ?: return@withOperation
             val operation =
-                finalizationOperation(account, current, request.expected, IdentityAdoptionPhase.VERIFIED, replayCommit = true)
+                finalizationOperation(
+                    account,
+                    current,
+                    request.expected,
+                    IdentityAdoptionPhase.VERIFIED,
+                    replayCommit = true,
+                )
                     ?: return@withOperation changed(call)
             val challenge =
                 finalizationChallenge(request.challenge, IdentityAdoptionAction.COMMIT, request.signature)
@@ -130,7 +143,11 @@ private class IdentityAdoptionFinalizationContext(
                     IdentityAdoptionCommitRequest(request.manifestDigest, request.coverageDigest),
                 ) ?: return@withOperation changed(call)
             val status = repository?.status(account.id, operation.id)
-            if (status?.receipt != receipt || status.operation.phase != IdentityAdoptionPhase.COMMITTED) return@withOperation changed(call)
+            if (status?.receipt != receipt ||
+                status.operation.phase != IdentityAdoptionPhase.COMMITTED
+            ) {
+                return@withOperation changed(call)
+            }
             call.respond(status.response())
         }
 
@@ -140,16 +157,34 @@ private class IdentityAdoptionFinalizationContext(
     ) {
         call.response.header(HttpHeaders.CacheControl, "no-store")
         if (!enabled || repository == null || service == null) {
-            return call.respondApiError(HttpStatusCode.NotFound, "FEATURE_DISABLED", "Identity changes are unavailable.", metrics)
+            return call
+                .respondApiError(
+                    HttpStatusCode.NotFound,
+                    "FEATURE_DISABLED",
+                    "Identity changes are unavailable.",
+                    metrics,
+                )
         }
         try {
             val account = resolveAuthenticatedAccount(call, accounts, tokens, metrics) ?: return
             if (account.moderation != null) {
-                return call.respondApiError(HttpStatusCode.Forbidden, "ACCOUNT_UNAVAILABLE", "This account is unavailable.", metrics)
+                return call
+                    .respondApiError(
+                        HttpStatusCode.Forbidden,
+                        "ACCOUNT_UNAVAILABLE",
+                        "This account is unavailable.",
+                        metrics,
+                    )
             }
             if (!limiter.allow("identity-adoption:finalize:${account.id}", SIGNIN_RATE_LIMIT)) {
                 call.response.header(HttpHeaders.RetryAfter, SIGNIN_RATE_LIMIT.windowSeconds.toString())
-                return call.respondApiError(HttpStatusCode.TooManyRequests, "RATE_LIMIT_EXCEEDED", "Too many identity requests.", metrics)
+                return call
+                    .respondApiError(
+                        HttpStatusCode.TooManyRequests,
+                        "RATE_LIMIT_EXCEEDED",
+                        "Too many identity requests.",
+                        metrics,
+                    )
             }
             val id =
                 call.parameters["operationId"]
@@ -186,6 +221,12 @@ private class IdentityAdoptionFinalizationContext(
     }
 
     private suspend fun changed(call: ApplicationCall) {
-        call.respondApiError(HttpStatusCode.Conflict, "IDENTITY_ADOPTION_CHANGED", "The identity change could not continue.", metrics)
+        call
+            .respondApiError(
+                HttpStatusCode.Conflict,
+                "IDENTITY_ADOPTION_CHANGED",
+                "The identity change could not continue.",
+                metrics,
+            )
     }
 }

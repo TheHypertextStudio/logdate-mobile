@@ -58,8 +58,11 @@ internal object AccountStorageTotals {
         if (!exists) return null
         AccountStorageUsageTable.insertIgnore { it[AccountStorageUsageTable.accountId] = accountId }
         return AccountStorageUsageTable
-            .select(AccountStorageUsageTable.spaceBytes, AccountStorageUsageTable.mediaBytes, AccountStorageUsageTable.backupBytes)
-            .where { AccountStorageUsageTable.accountId eq accountId }
+            .select(
+                AccountStorageUsageTable.spaceBytes,
+                AccountStorageUsageTable.mediaBytes,
+                AccountStorageUsageTable.backupBytes,
+            ).where { AccountStorageUsageTable.accountId eq accountId }
             .forUpdate()
             .single()
             .let {
@@ -101,6 +104,9 @@ internal fun nonNegativeTotal(
 ): Long {
     val next = current + delta
     if (next >= 0) return next
-    Napier.e("Storage total would go below zero: account=$accountId kind=${kind.name} current=$current delta=$delta; stored 0")
+    Napier
+        .e(
+            "Storage total would go below zero: account=$accountId kind=${kind.name} current=$current delta=$delta; stored 0",
+        )
     return 0L
 }

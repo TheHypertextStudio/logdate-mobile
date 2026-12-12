@@ -48,7 +48,12 @@ class OAuthTokenStorageTest {
                 OAuthAuthorizationService(
                     clientMetadataResolver = OAuthClientMetadataResolver(httpClient = HttpClient(engine), clock = clock),
                     dpopVerifier = OAuthDpopVerifier(clock = clock),
-                    accessTokenService = OAuthAccessTokenService(OAuthConfig(issuer = "https://logdate.app"), OAuthKeyService(), clock),
+                    accessTokenService =
+                        OAuthAccessTokenService(
+                            OAuthConfig(issuer = "https://logdate.app"),
+                            OAuthKeyService(),
+                            clock,
+                        ),
                     nonceService = OAuthNonceService(clock = clock),
                     authorizationServerIssuer = "https://logdate.app",
                     runtimeStateRepository = repository,
@@ -57,7 +62,13 @@ class OAuthTokenStorageTest {
             val key = generateP256KeyPair()
 
             fun proof(path: String) =
-                createDpopProof(key, "POST", "https://logdate.app$path", nonce = service.nonce(), iat = clock.now().epochSeconds)
+                createDpopProof(
+                    key,
+                    "POST",
+                    "https://logdate.app$path",
+                    nonce = service.nonce(),
+                    iat = clock.now().epochSeconds,
+                )
 
             val par =
                 service.createPushedAuthorizationRequest(
@@ -69,7 +80,13 @@ class OAuthTokenStorageTest {
                     codeChallengeMethod = "S256",
                     state = null,
                     loginHint = null,
-                    dpopProof = createDpopProof(key, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                    dpopProof =
+                        createDpopProof(
+                            key,
+                            "POST",
+                            "https://logdate.app/oauth/par",
+                            iat = clock.now().epochSeconds,
+                        ),
                     htu = "https://logdate.app/oauth/par",
                 )
             val redirect =
@@ -115,7 +132,10 @@ class OAuthTokenStorageTest {
         }
 
     private fun sha256(value: String): String =
-        Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(value.toByteArray()))
+        Base64
+            .getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(MessageDigest.getInstance("SHA-256").digest(value.toByteArray()))
 
     private fun challengeFor(verifier: String): String = sha256(verifier)
 }

@@ -50,7 +50,8 @@ internal abstract class PeopleInferenceJournal {
             featureFlags = featureFlags,
         )
 
-    protected fun openSuggestions(): List<InferredPersonClusterEntity> = daos.clustersWithStatus(InferredPersonClusterStatus.OPEN.name)
+    protected fun openSuggestions(): List<InferredPersonClusterEntity> =
+        daos.clustersWithStatus(InferredPersonClusterStatus.OPEN.name)
 
     protected fun onlyPerson(): PersonEntity = daos.people.values.single()
 
@@ -68,7 +69,13 @@ internal abstract class PeopleInferenceJournal {
         transcript: String,
         deletedAt: Instant? = null,
     ): Uuid {
-        val note = AudioNoteEntity(contentUri = "file:///voice-note.m4a", lastUpdated = firstDay, created = firstDay, deletedAt = deletedAt)
+        val note =
+            AudioNoteEntity(
+                contentUri = "file:///voice-note.m4a",
+                lastUpdated = firstDay,
+                created = firstDay,
+                deletedAt = deletedAt,
+            )
         audioNotes.addNote(note)
         transcriptions.insertTranscription(
             TranscriptionEntity(

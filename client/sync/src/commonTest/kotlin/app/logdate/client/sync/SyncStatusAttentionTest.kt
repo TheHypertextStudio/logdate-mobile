@@ -18,7 +18,8 @@ class SyncStatusAttentionTest {
             val db = DownloadInboxTest.Database()
             val inbox = DownloadInbox(db, db, { DownloadScope("owner", "origin") }, { 1_000L })
             inbox.stage("NOTE", 2, listOf(WireDownload("waiting", 1, false, "ciphertext")))
-            val manager = testDefaultSyncManager(downloadInbox = inbox, transactionManager = db, syncScope = backgroundScope)
+            val manager =
+                testDefaultSyncManager(downloadInbox = inbox, transactionManager = db, syncScope = backgroundScope)
 
             assertFalse(manager.getSyncStatus().hasErrors)
         }
@@ -30,7 +31,8 @@ class SyncStatusAttentionTest {
             val inbox = DownloadInbox(db, db, { DownloadScope("owner", "origin") }, { 1_000L })
             inbox.stage("NOTE", 2, listOf(WireDownload("broken", 1, false, "ciphertext")))
             repeat(DownloadInbox.MAX_ATTEMPTS) { inbox.failed("NOTE", "broken", DiagnosticReason.CORRUPT_PAYLOAD.name) }
-            val manager = testDefaultSyncManager(downloadInbox = inbox, transactionManager = db, syncScope = backgroundScope)
+            val manager =
+                testDefaultSyncManager(downloadInbox = inbox, transactionManager = db, syncScope = backgroundScope)
 
             assertTrue(manager.getSyncStatus().hasErrors)
         }
@@ -41,7 +43,8 @@ class SyncStatusAttentionTest {
             val db = DownloadInboxTest.Database()
             val inbox = DownloadInbox(db, db, { DownloadScope("owner", "origin") }, { 1_000L })
             inbox.stage("NOTE", 2, listOf(WireDownload("waiting", 1, false, "ciphertext")))
-            val manager = testDefaultSyncManager(downloadInbox = inbox, transactionManager = db, syncScope = backgroundScope)
+            val manager =
+                testDefaultSyncManager(downloadInbox = inbox, transactionManager = db, syncScope = backgroundScope)
             assertTrue(manager.fullSync().success)
             assertFalse(manager.getSyncStatus().hasErrors)
             assertTrue(inbox.count() > 0)

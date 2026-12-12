@@ -52,7 +52,9 @@ class AutomaticDownloadIntegrationTest {
                         accessToken: String,
                         mediaId: String,
                     ): Result<MediaDownloadResponse> =
-                        super.downloadMedia(accessToken, mediaId).map { it.copy(contentId = requireNotNull(mediaOwners[mediaId])) }
+                        super.downloadMedia(accessToken, mediaId).map {
+                            it.copy(contentId = requireNotNull(mediaOwners[mediaId]))
+                        }
                 }
             val notesRepository = FakeJournalNotesRepository()
             val now = Clock.System.now()
@@ -309,7 +311,10 @@ class AutomaticDownloadIntegrationTest {
 
             // Then: The download should succeed with conflict resolution
             assertTrue(result.success, "Download should succeed")
-            assertTrue(result.conflictsResolved > 0 || result.downloadedItems > 0, "Should have resolved conflicts or downloaded items")
+            assertTrue(
+                result.conflictsResolved > 0 || result.downloadedItems > 0,
+                "Should have resolved conflicts or downloaded items",
+            )
         }
 
     @Test

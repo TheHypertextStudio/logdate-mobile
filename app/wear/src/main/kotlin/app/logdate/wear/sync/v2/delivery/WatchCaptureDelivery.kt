@@ -25,6 +25,9 @@ class WatchCaptureDelivery(
         val note = notes.schedule()
         if (note is NoteSchedule.Outbox) return note
         val moment = moments.schedule()
-        return NoteSchedule.Ledger(listOfNotNull((note as NoteSchedule.Ledger).dueAt, (moment as? NoteSchedule.Ledger)?.dueAt).minOrNull())
+        return NoteSchedule
+            .Ledger(
+                listOfNotNull((note as NoteSchedule.Ledger).dueAt, (moment as? NoteSchedule.Ledger)?.dueAt).minOrNull(),
+            )
     }
 }

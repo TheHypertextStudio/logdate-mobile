@@ -54,7 +54,11 @@ fun parseStripeCatalogArgs(args: List<String>): StripeCatalogInvocation {
             "--webhook-url" -> {
                 if (!rest.hasNext()) throw StripeCatalogUsageException("--webhook-url needs an address")
                 webhookUrl = rest.next()
-                if (!webhookUrl.startsWith("https://")) throw StripeCatalogUsageException("--webhook-url must be an https:// address")
+                if (!webhookUrl.startsWith("https://")) {
+                    throw StripeCatalogUsageException(
+                        "--webhook-url must be an https:// address",
+                    )
+                }
             }
 
             "--report-file" -> {
@@ -71,7 +75,8 @@ fun parseStripeCatalogArgs(args: List<String>): StripeCatalogInvocation {
 }
 
 /** Whether a run left nothing to do: nothing is missing and nothing differs. */
-fun catalogIsReady(steps: List<CatalogStep>): Boolean = steps.none { it is CatalogStep.Missing || it is CatalogStep.Differs }
+fun catalogIsReady(steps: List<CatalogStep>): Boolean =
+    steps.none { it is CatalogStep.Missing || it is CatalogStep.Differs }
 
 /** One line per step, for the person running the command. */
 fun describeCatalogSteps(steps: List<CatalogStep>): List<String> =
@@ -125,8 +130,11 @@ private fun runStripeCatalogCommand(
         )
     val http = HttpClient(OkHttp)
     return try {
-        val steps = runBlocking { StripeCatalogSetup(HttpStripeApi(http, config)).run(invocation.apply, invocation.webhookUrl) }
-        invocation.reportFile?.let { Files.writeString(it, describeCatalogSteps(steps).joinToString(separator = "\n", postfix = "\n")) }
+        val steps =
+            runBlocking { StripeCatalogSetup(HttpStripeApi(http, config)).run(invocation.apply, invocation.webhookUrl) }
+        invocation.reportFile?.let {
+            Files.writeString(it, describeCatalogSteps(steps).joinToString(separator = "\n", postfix = "\n"))
+        }
         if (catalogIsReady(steps)) {
             Napier.i(BillingNotices.CATALOG_READY)
             EXIT_OK

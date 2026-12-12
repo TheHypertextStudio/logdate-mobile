@@ -166,7 +166,10 @@ fun CloudAccountOnboardingScreen(
             title = { Text(stringResource(Res.string.account_adopt_local_data_title)) },
             text = { Text(stringResource(Res.string.account_adopt_local_data_body)) },
             confirmButton = {
-                TextButton(onClick = { viewModel.signInAdoptingLocalData(pendingUsername) }, shapes = ButtonDefaults.shapes()) {
+                TextButton(
+                    onClick = { viewModel.signInAdoptingLocalData(pendingUsername) },
+                    shapes = ButtonDefaults.shapes(),
+                ) {
                     Text(stringResource(Res.string.account_adopt_local_data_confirm))
                 }
             },
@@ -322,7 +325,11 @@ fun CloudAccountOnboardingScreen(
                                     viewModel.createAccount()
                                 } else {
                                     creationOverride.create(
-                                        AccountCreationRequest(state.username, state.displayName, state.bio.takeIf { it.isNotBlank() }),
+                                        AccountCreationRequest(
+                                            state.username,
+                                            state.displayName,
+                                            state.bio.takeIf { it.isNotBlank() },
+                                        ),
                                     )
                                 }
                             },
@@ -542,7 +549,8 @@ private fun app.logdate.feature.core.settings.ui.ServerSelectionState.toPresenta
     val isProduction = selectedPreset == ServerPreset.PRODUCTION
     return ServerPresentation(
         displayName = descriptor.displayNameOrFallback(isProduction, productionDisplayName, customDisplayName),
-        handleDomain = descriptor?.handleDomain ?: if (isProduction) FALLBACK_HANDLE_DOMAIN else "your-server.example.com",
+        handleDomain =
+            descriptor?.handleDomain ?: if (isProduction) FALLBACK_HANDLE_DOMAIN else "your-server.example.com",
         privacyPolicyUrl = descriptor?.privacyPolicyUrl ?: if (isProduction) FALLBACK_PRIVACY_POLICY_URL else null,
         termsOfServiceUrl = descriptor?.termsOfServiceUrl ?: if (isProduction) FALLBACK_TERMS_OF_SERVICE_URL else null,
     )

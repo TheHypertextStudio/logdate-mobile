@@ -61,7 +61,8 @@ internal fun RewindMapGeometry.zoomForSize(
     val latitude = center?.latitude ?: return 1f
 
     fun mercator(value: Double) = ln(tan(kotlin.math.PI / 4 + value.coerceIn(-85.0, 85.0) * kotlin.math.PI / 360))
-    val latFraction = (mercator(latitude + latitudeSpan / 2) - mercator(latitude - latitudeSpan / 2)) / (2 * kotlin.math.PI)
+    val latFraction =
+        (mercator(latitude + latitudeSpan / 2) - mercator(latitude - latitudeSpan / 2)) / (2 * kotlin.math.PI)
     // Camera zoom uses a 256dp world; bitmap dimensions remain in physical pixels.
     val tileSize = 256 * density.coerceAtLeast(0.1f)
     val xScale = (width - padding * 2).coerceAtLeast(1) / (tileSize * longitudeSpan / 360)
@@ -76,6 +77,7 @@ private fun distanceKm(
     val radians = kotlin.math.PI / 180.0
     val lat = (second.latitude - first.latitude) * radians / 2
     val lon = longitudeDelta(second.longitude - first.longitude) * radians / 2
-    val haversine = sin(lat) * sin(lat) + cos(first.latitude * radians) * cos(second.latitude * radians) * sin(lon) * sin(lon)
+    val haversine =
+        sin(lat) * sin(lat) + cos(first.latitude * radians) * cos(second.latitude * radians) * sin(lon) * sin(lon)
     return 6371.0 * 2 * asin(sqrt(haversine.coerceIn(0.0, 1.0)))
 }

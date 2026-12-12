@@ -13,7 +13,8 @@ internal fun createArchiveMediaImporter(
     importFile: suspend (String) -> String?,
 ): MediaImporter =
     object : MediaImporter {
-        override suspend fun isAvailable(reference: String): Boolean = mediaManager.isRecoveredOriginal(reference, references)
+        override suspend fun isAvailable(reference: String): Boolean =
+            mediaManager.isRecoveredOriginal(reference, references)
 
         override fun containsMedia(exportPath: String): Boolean = contains(exportPath)
 

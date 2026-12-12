@@ -30,12 +30,27 @@ internal class MediaReferences(
 ) {
     fun refFor(reference: String): ArchiveMediaRef =
         when (val resolved = resolution?.get(reference)) {
-            is ResolvedMedia.Included -> ArchiveMediaRef(ArchiveMediaStatus.INCLUDED, resolved.path, resolved.type.mimeType)
-            is ResolvedMedia.Omitted -> omitted(resolved.reason)
-            null -> omitted(if (resolution == null) ArchiveOmissionReason.NOT_REQUESTED else ArchiveOmissionReason.UNREADABLE)
+            is ResolvedMedia.Included -> {
+                ArchiveMediaRef(
+                    ArchiveMediaStatus.INCLUDED,
+                    resolved.path,
+                    resolved.type.mimeType,
+                )
+            }
+
+            is ResolvedMedia.Omitted -> {
+                omitted(resolved.reason)
+            }
+
+            null -> {
+                omitted(
+                    if (resolution == null) ArchiveOmissionReason.NOT_REQUESTED else ArchiveOmissionReason.UNREADABLE,
+                )
+            }
         }
 
-    private fun omitted(reason: ArchiveOmissionReason) = ArchiveMediaRef(ArchiveMediaStatus.OMITTED, omittedReason = reason)
+    private fun omitted(reason: ArchiveOmissionReason) =
+        ArchiveMediaRef(ArchiveMediaStatus.OMITTED, omittedReason = reason)
 }
 
 /** Every media file the snapshot refers to, in the order they should be filed. */
@@ -43,13 +58,20 @@ internal fun ArchiveSnapshot.mediaRequests(exportZone: TimeZone): List<MediaRequ
     val fromNotes =
         notes.mapNotNull { note ->
             val reference = note.mediaRefOrNull() ?: return@mapNotNull null
-            MediaRequest(reference, note.mediaKind(), note.creationTimestamp, note.captureTimeZoneOrNull() ?: exportZone)
+            MediaRequest(
+                reference,
+                note.mediaKind(),
+                note.creationTimestamp,
+                note.captureTimeZoneOrNull() ?: exportZone,
+            )
         }
     val fromDrafts =
         drafts.flatMap { draft ->
             draft.blocks.flatMap { block ->
                 buildList {
-                    block.mediaReference()?.let { add(MediaRequest(it, block.mediaKind(), block.timestamp, exportZone)) }
+                    block.mediaReference()?.let {
+                        add(MediaRequest(it, block.mediaKind(), block.timestamp, exportZone))
+                    }
                     if (block is SerializableVideoBlock) {
                         block.thumbnailUri?.let { add(MediaRequest(it, MediaKind.PHOTO, block.timestamp, exportZone)) }
                     }
@@ -182,8 +204,16 @@ internal fun EditorDraft.toArchiveDraft(media: MediaReferences) =
 private fun SerializableEntryBlock.toArchiveBlock(media: MediaReferences): ArchiveDraftBlock {
     val latitude = locationLat
     val longitude = locationLng
-    val location = if (latitude != null && longitude != null) ArchiveLocation(latitude, longitude, altitudeMeters = altitude) else null
-    val base = ArchiveDraftBlock(id = id.toString(), type = ArchiveBlockType.TEXT, timestamp = timestamp, location = location)
+    val location =
+        if (latitude != null &&
+            longitude != null
+        ) {
+            ArchiveLocation(latitude, longitude, altitudeMeters = altitude)
+        } else {
+            null
+        }
+    val base =
+        ArchiveDraftBlock(id = id.toString(), type = ArchiveBlockType.TEXT, timestamp = timestamp, location = location)
     return when (this) {
         is SerializableTextBlock -> {
             base.copy(text = content)
@@ -213,7 +243,13 @@ private fun SerializableEntryBlock.toArchiveBlock(media: MediaReferences): Archi
         }
 
         is SerializableAudioBlock -> {
-            base.copy(type = ArchiveBlockType.AUDIO, media = uri?.let(media::refFor), durationMs = duration, transcription = transcription)
+            base
+                .copy(
+                    type = ArchiveBlockType.AUDIO,
+                    media = uri?.let(media::refFor),
+                    durationMs = duration,
+                    transcription = transcription,
+                )
         }
 
         is SerializableCameraBlock -> {

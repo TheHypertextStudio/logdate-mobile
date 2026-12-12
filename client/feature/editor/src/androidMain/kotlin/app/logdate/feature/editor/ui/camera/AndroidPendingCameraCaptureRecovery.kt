@@ -56,7 +56,10 @@ private fun decodableCameraCapture(
             val retriever = MediaMetadataRetriever()
             try {
                 retriever.setDataSource(file.absolutePath)
-                retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.let { it >= 0L } == true
+                retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.let {
+                    it >= 0L
+                } ==
+                    true
             } finally {
                 retriever.release()
             }

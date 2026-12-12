@@ -110,12 +110,18 @@ class AudioWaveformStabilityTest {
                     repeat(4) {
                         compose.runOnIdle { heartbeat.value++ }
                         compose.waitForIdle()
-                        assertPixels(before, compose.onNodeWithTag("moment-audio-card").captureToImage().asAndroidBitmap())
+                        assertPixels(
+                            before,
+                            compose.onNodeWithTag("moment-audio-card").captureToImage().asAndroidBitmap(),
+                        )
                         compose.runOnIdle { visible.value = false }
                         compose.waitForIdle()
                         compose.runOnIdle { visible.value = true }
                         SystemClock.sleep(80)
-                        assertPixels(before, compose.onNodeWithTag("moment-audio-card").captureToImage().asAndroidBitmap())
+                        assertPixels(
+                            before,
+                            compose.onNodeWithTag("moment-audio-card").captureToImage().asAndroidBitmap(),
+                        )
                         SystemClock.sleep(400)
                     }
                     device.takeScreenshot(File(output, "$label.png"))
@@ -128,7 +134,10 @@ class AudioWaveformStabilityTest {
                 "Emissions: ${snapshots.size}\nPublished buckets: $publishedBuckets\n" +
                     audibleSnapshots.joinToString("\n") { it.joinToString(",") },
             )
-            assertTrue(audibleSnapshots.size >= 2, "Expected progressive PCM decoding; published buckets: $publishedBuckets")
+            assertTrue(
+                audibleSnapshots.size >= 2,
+                "Expected progressive PCM decoding; published buckets: $publishedBuckets",
+            )
             assertTrue(publishedBuckets.first() < publishedBuckets.last(), "The waveform never gained buckets")
             audibleSnapshots.zipWithNext().forEach { (earlier, later) ->
                 earlier.forEachIndexed { index, level ->

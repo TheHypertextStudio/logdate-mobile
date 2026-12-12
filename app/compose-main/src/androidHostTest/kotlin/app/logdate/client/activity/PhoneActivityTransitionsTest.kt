@@ -16,7 +16,12 @@ class PhoneActivityTransitionsTest {
 
     @Test
     fun `walking running and cycling are all moving`() {
-        listOf(DetectedActivity.WALKING, DetectedActivity.RUNNING, DetectedActivity.ON_FOOT, DetectedActivity.ON_BICYCLE).forEach {
+        listOf(
+            DetectedActivity.WALKING,
+            DetectedActivity.RUNNING,
+            DetectedActivity.ON_FOOT,
+            DetectedActivity.ON_BICYCLE,
+        ).forEach {
             assertEquals(ActivityKind.MOVING, activityKindOf(it))
         }
     }
@@ -33,11 +38,23 @@ class PhoneActivityTransitionsTest {
 
         assertEquals(
             ActivityTransition(ActivityKind.IN_VEHICLE, entered = true, at = now - 30.seconds),
-            activityTransitionOf(DetectedActivity.IN_VEHICLE, PlayTransition.ACTIVITY_TRANSITION_ENTER, thirtySecondsAgo, now, elapsedNow),
+            activityTransitionOf(
+                DetectedActivity.IN_VEHICLE,
+                PlayTransition.ACTIVITY_TRANSITION_ENTER,
+                thirtySecondsAgo,
+                now,
+                elapsedNow,
+            ),
         )
         assertEquals(
             ActivityTransition(ActivityKind.MOVING, entered = false, at = now),
-            activityTransitionOf(DetectedActivity.WALKING, PlayTransition.ACTIVITY_TRANSITION_EXIT, elapsedNow, now, elapsedNow),
+            activityTransitionOf(
+                DetectedActivity.WALKING,
+                PlayTransition.ACTIVITY_TRANSITION_EXIT,
+                elapsedNow,
+                now,
+                elapsedNow,
+            ),
         )
     }
 

@@ -87,8 +87,16 @@ class EntryAddSurfaceTest {
             onNodeWithTag("add_to_entry").performTouchInput { up() }
             waitForIdle()
             val releasedPixels = onNodeWithTag("add_memory_surface").captureToImage().toPixelMap()
-            assertEquals(resting, releasedPixels[releasedPixels.width / 2, 1], "Expanded header must not retain the press highlight")
-            assertEquals(resting, releasedPixels[releasedPixels.width - 20, 24], "Released header must not retain ripple feedback")
+            assertEquals(
+                resting,
+                releasedPixels[releasedPixels.width / 2, 1],
+                "Expanded header must not retain the press highlight",
+            )
+            assertEquals(
+                resting,
+                releasedPixels[releasedPixels.width - 20, 24],
+                "Released header must not retain ripple feedback",
+            )
             assertEquals(1, expandedCalls)
             onNodeWithTag("add_memory_AUDIO").performClick()
             assertEquals(listOf(BlockType.AUDIO), added)
@@ -107,7 +115,11 @@ class EntryAddSurfaceTest {
                 down(Offset(width / 2f, 4.dp.toPx()))
                 up()
             }
-            assertEquals(1, expandedCalls, "The rounded surface, including its top edge, must be the interaction target")
+            assertEquals(
+                1,
+                expandedCalls,
+                "The rounded surface, including its top edge, must be the interaction target",
+            )
         }
 
     @Test
@@ -149,12 +161,22 @@ class EntryAddSurfaceTest {
                     pressedColor = MaterialTheme.colorScheme.surfaceContainerHighest
                     val progress by animateFloatAsState(if (expanded) 1f else 0f, tween(400))
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        EndOfEntryAddControl(progress, expanded, { expanded = true }, { expanded = false }, {}, Modifier.padding(8.dp))
+                        EndOfEntryAddControl(
+                            progress,
+                            expanded,
+                            { expanded = true },
+                            { expanded = false },
+                            {},
+                            Modifier.padding(8.dp),
+                        )
                     }
                 }
             }
             waitForIdle()
-            saveScreenshot("add-surface-$name-resting.png", Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()))
+            saveScreenshot(
+                "add-surface-$name-resting.png",
+                Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()),
+            )
             onNodeWithTag("add_to_entry").performTouchInput { down(center) }
             mainClock.advanceTimeBy(160)
             waitForIdle()
@@ -169,16 +191,29 @@ class EntryAddSurfaceTest {
             mainClock.advanceTimeByFrame()
             waitForIdle()
             val released = onNodeWithTag("add_memory_surface").captureToImage().toPixelMap()
-            assertEquals(restingColor, released[released.width / 2, 1], "Released screenshot must show the neutral surface")
-            saveScreenshot("add-surface-$name-released.png", Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()))
+            assertEquals(
+                restingColor,
+                released[released.width / 2, 1],
+                "Released screenshot must show the neutral surface",
+            )
+            saveScreenshot(
+                "add-surface-$name-released.png",
+                Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()),
+            )
             mainClock.advanceTimeBy(120)
             waitForIdle()
-            saveScreenshot("add-surface-$name-mid-expansion.png", Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()))
+            saveScreenshot(
+                "add-surface-$name-mid-expansion.png",
+                Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()),
+            )
             mainClock.advanceTimeBy(500)
             waitForIdle()
             onNodeWithTag("add_close").assertIsDisplayed()
             onNodeWithTag("add_memory_AUDIO").assertIsDisplayed()
-            saveScreenshot("add-surface-$name-expanded.png", Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()))
+            saveScreenshot(
+                "add-surface-$name-expanded.png",
+                Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()),
+            )
         }
 
     private fun saveScreenshot(

@@ -17,7 +17,8 @@ class RewindSceneMemoryTest {
             listOf(
                 RewindContent.TextNote(time, Uuid.random(), "What I actually wrote."),
                 RewindContent.Image(time, Uuid.random(), "file://journal/photo.jpg", "The photograph's own caption."),
-                RewindContent.AudioNote(time, Uuid.random(), "file://journal/voice.m4a", 42000, "My actual transcript."),
+                RewindContent
+                    .AudioNote(time, Uuid.random(), "file://journal/voice.m4a", 42000, "My actual transcript."),
             ).toSceneMemories()
         assertEquals(3, memories.size)
         assertEquals("The photograph's own caption.", assertIs<RewindSceneMemory.Visual>(memories[0]).caption)
@@ -29,7 +30,9 @@ class RewindSceneMemoryTest {
 
     @Test
     fun aVideoOnlyWeekKeepsItsRealVideoResource() {
-        val scene = listOf(RewindContent.Video(time, Uuid.random(), "file://journal/clip.mp4", duration = 10.seconds)).toSceneMemories()
+        val scene =
+            listOf(RewindContent.Video(time, Uuid.random(), "file://journal/clip.mp4", duration = 10.seconds))
+                .toSceneMemories()
         val video = assertIs<RewindSceneMemory.Visual>(scene.single())
         assertEquals("file://journal/clip.mp4", video.uri)
         assertEquals(true, video.isVideo)
@@ -39,6 +42,9 @@ class RewindSceneMemoryTest {
     fun samplingIsBoundedAndDoesNotInventARecordingOrTranscript() {
         val scene = List(12) { index -> RewindContent.TextNote(time, Uuid.random(), "Memory $index") }.toSceneMemories()
         assertEquals(3, scene.size)
-        assertEquals(listOf("Memory 0", "Memory 1", "Memory 2"), scene.map { assertIs<RewindSceneMemory.Writing>(it).text })
+        assertEquals(
+            listOf("Memory 0", "Memory 1", "Memory 2"),
+            scene.map { assertIs<RewindSceneMemory.Writing>(it).text },
+        )
     }
 }

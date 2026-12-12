@@ -38,7 +38,14 @@ class ObjectUploadRecoveryRacePostgresTest {
                     "application/octet-stream",
                     byteArrayOf(1, 2, 3),
                 )
-            val upload = uploads.begin(IdentityWriteExpectation(owner, 0), null, storage.plannedPath(request), ObjectUploadKind.BACKUP)
+            val upload =
+                uploads
+                    .begin(
+                        IdentityWriteExpectation(owner, 0),
+                        null,
+                        storage.plannedPath(request),
+                        ObjectUploadKind.BACKUP,
+                    )
             storage.putBlob(request)
             uploads.stored(upload)
             clock.time += 3.minutes

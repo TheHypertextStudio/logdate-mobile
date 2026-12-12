@@ -33,7 +33,11 @@ data class MergedPlace(
     val updatedAt: Instant? = null,
 ) {
     init {
-        if (savedAt != null && !userConfirmed) throw SpaceRecordMappingException("Place: a saved place is always confirmed")
+        if (savedAt != null &&
+            !userConfirmed
+        ) {
+            throw SpaceRecordMappingException("Place: a saved place is always confirmed")
+        }
     }
 
     /**
@@ -55,7 +59,8 @@ data class MergedPlace(
     }
 
     /** The place as location history sees it. Every place has this view, saved or not. */
-    fun historyPlace(): SemanticPlace = SemanticPlace(id, name, latitude, longitude, locality, externalId, userConfirmed)
+    fun historyPlace(): SemanticPlace =
+        SemanticPlace(id, name, latitude, longitude, locality, externalId, userConfirmed)
 
     companion object {
         /** The radius the app gives a saved place when none was chosen. */

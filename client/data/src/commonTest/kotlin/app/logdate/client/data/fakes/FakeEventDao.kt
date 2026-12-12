@@ -46,9 +46,11 @@ class FakeEventDao : EventDao {
 
     override fun observeById(id: Uuid): Flow<EventEntity?> = eventsFlow.map { list -> list.find { it.id == id } }
 
-    override fun observeAll(): Flow<List<EventEntity>> = eventsFlow.map { list -> list.sortedByDescending { it.startTime } }
+    override fun observeAll(): Flow<List<EventEntity>> =
+        eventsFlow.map { list -> list.sortedByDescending { it.startTime } }
 
-    override suspend fun getAll(): List<EventEntity> = events.values.filter { it.deletedAt == null }.sortedByDescending { it.startTime }
+    override suspend fun getAll(): List<EventEntity> =
+        events.values.filter { it.deletedAt == null }.sortedByDescending { it.startTime }
 
     override fun observeForDateRange(
         start: Instant,

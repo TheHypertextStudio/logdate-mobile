@@ -94,7 +94,9 @@ class SearchNarrowingTest {
     fun `clear appears only when something is chosen and clears it`() =
         runComposeUiTest {
             var cleared = false
-            setContent { LogDateTheme { Narrowing(options, SearchNarrowingLayout.Panel, onClear = { cleared = true }) } }
+            setContent {
+                LogDateTheme { Narrowing(options, SearchNarrowingLayout.Panel, onClear = { cleared = true }) }
+            }
 
             onNodeWithTag(SEARCH_NARROWING_CLEAR_TAG).performClick()
 

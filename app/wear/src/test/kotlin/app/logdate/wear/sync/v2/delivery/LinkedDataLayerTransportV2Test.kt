@@ -62,9 +62,10 @@ class LinkedDataLayerTransportV2Test {
 
     init {
         coEvery { peers.isCurrent(any()) } answers { current && firstArg<PeerDeliveryContext>() == peer }
-        every { capabilities.getCapability(WearProtocol.PHONE_CAPABILITY_V2, CapabilityClient.FILTER_REACHABLE) } answers {
-            Tasks.forResult(mockk<CapabilityInfo> { every { nodes } answers { reachable } })
-        }
+        every { capabilities.getCapability(WearProtocol.PHONE_CAPABILITY_V2, CapabilityClient.FILTER_REACHABLE) } answers
+            {
+                Tasks.forResult(mockk<CapabilityInfo> { every { nodes } answers { reachable } })
+            }
         every { messages.sendRequest("phone", WearPaths.RECEIPTS, any()) } returns Tasks.forResult(byteArrayOf(9))
         every { channels.openChannel("phone", mediaPath) } returns Tasks.forResult(channel)
         every { channels.getOutputStream(channel) } returns Tasks.forResult(output)
@@ -181,7 +182,8 @@ class LinkedDataLayerTransportV2Test {
     @Test
     fun `a silent phone times out without switching recipients`() =
         runTest {
-            every { messages.sendRequest("phone", WearPaths.RECEIPTS, any()) } returns TaskCompletionSource<ByteArray>().task
+            every { messages.sendRequest("phone", WearPaths.RECEIPTS, any()) } returns
+                TaskCompletionSource<ByteArray>().task
             assertTrue(transport.request(WearPaths.RECEIPTS, byteArrayOf()).isFailure)
             verify(exactly = 1) { messages.sendRequest("phone", WearPaths.RECEIPTS, any()) }
         }

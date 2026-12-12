@@ -81,7 +81,8 @@ class EditorInputGenerationViewModelTest {
         testScope.runTest {
             val block = TextBlockUiState(content = "Retain")
             val token = Uuid.random()
-            val initial = EditorState(blocks = listOf(block), creationInputTokens = mapOf(block.id to token), contentRevision = 4)
+            val initial =
+                EditorState(blocks = listOf(block), creationInputTokens = mapOf(block.id to token), contentRevision = 4)
             viewModel.mutableEditorState.value = initial
             advanceUntilIdle()
             assertEquals(null, viewModel.commitTextInput(block.id, Uuid.random(), "Stale"))
@@ -98,7 +99,12 @@ class EditorInputGenerationViewModelTest {
             val block = TextBlockUiState()
             val old = Uuid.random()
             val current = Uuid.random()
-            val state = EditorState(blocks = listOf(block), expandedBlockId = block.id, creationInputTokens = mapOf(block.id to current))
+            val state =
+                EditorState(
+                    blocks = listOf(block),
+                    expandedBlockId = block.id,
+                    creationInputTokens = mapOf(block.id to current),
+                )
             viewModel.mutableEditorState.value = state
             assertFalse(viewModel.dismissOwnedEditorFocus(block.id, old))
             assertSame(state, viewModel.mutableEditorState.value)

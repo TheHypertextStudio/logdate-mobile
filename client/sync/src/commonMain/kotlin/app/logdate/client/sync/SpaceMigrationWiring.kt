@@ -73,7 +73,9 @@ internal fun DefaultSyncManager.createJournalMove(deps: SpaceMigrationDependenci
             legacyRefs = mediaSyncRefStore,
             legacyMedia = cloudMediaDataSource,
             history = historyEngine,
-            legacyDownloadFinished = { scope -> firstSyncEnqueueStore.hasAuditedLegacyScope(scope.ownerId, scope.serverOrigin) },
+            legacyDownloadFinished = { scope ->
+                firstSyncEnqueueStore.hasAuditedLegacyScope(scope.ownerId, scope.serverOrigin)
+            },
             hasIdentityKey = { identityKeyManager?.hasIdentityKey() ?: true },
             kinds = { preparer -> movedKinds(spaceDependencies.registry, deps, preparer) },
             legacyChecks = legacyChecks(spaceDependencies, deps),
@@ -124,7 +126,13 @@ private suspend fun DefaultSyncManager.movedKinds(
                 }
 
                 EntityType.MOMENT -> {
-                    if (momentSyncConfig?.enabled?.invoke() == true) ({ deps.liveMomentIds() }) else return@mapNotNull null
+                    if (momentSyncConfig?.enabled?.invoke() ==
+                        true
+                    ) {
+                        ({ deps.liveMomentIds() })
+                    } else {
+                        return@mapNotNull null
+                    }
                 }
 
                 else -> {
@@ -200,7 +208,12 @@ private fun DefaultSyncManager.legacyChecks(
         outboxCheck(LegacyRecordKinds.JOURNALS, EntityType.JOURNAL, { registered(EntityType.JOURNAL) }) {
             journalRepository.allJournalsObserved.first().map { it.id.toString() }
         },
-        outboxCheck(LegacyRecordKinds.ASSOCIATIONS, EntityType.ASSOCIATION, { registered(EntityType.ASSOCIATION) }, ::legacyMembershipId) {
+        outboxCheck(
+            LegacyRecordKinds.ASSOCIATIONS,
+            EntityType.ASSOCIATION,
+            { registered(EntityType.ASSOCIATION) },
+            ::legacyMembershipId,
+        ) {
             membershipIds().map(::legacyMembershipId)
         },
         outboxCheck(LegacyRecordKinds.DRAFTS, EntityType.DRAFT, { profile.syncsDrafts && registered(EntityType.DRAFT) }) {
@@ -259,7 +272,9 @@ private fun DefaultSyncManager.outboxCheck(
             .flatMap { pendingType ->
                 syncMetadataService
                     .getPendingUploads(pendingType)
-                    .filter { (it.operation == PendingOperation.DELETE || pendingType == EntityType.JOURNAL_MERGE) == deletes }
+                    .filter {
+                        (it.operation == PendingOperation.DELETE || pendingType == EntityType.JOURNAL_MERGE) == deletes
+                    }
             }.map { toLegacy(it.entityId) }
             .toSet()
     }
@@ -317,8 +332,10 @@ private suspend fun DefaultSyncManager.requeueForLegacy(
             EntityType.JOURNAL to journalRepository.allJournalsObserved.first().map { it.id.toString() },
             EntityType.NOTE to journalNotesRepository.allNotesObserved.first().map { it.uid.toString() },
             EntityType.ASSOCIATION to membershipIds(),
-            EntityType.DRAFT to if (profile.syncsDrafts) journalRepository.getAllDraftsForSync().map { it.id.toString() } else emptyList(),
-            EntityType.MOMENT to if (momentSyncConfig?.enabled?.invoke() == true) deps.liveMomentIds().toList() else emptyList(),
+            EntityType.DRAFT to
+                if (profile.syncsDrafts) journalRepository.getAllDraftsForSync().map { it.id.toString() } else emptyList(),
+            EntityType.MOMENT to
+                if (momentSyncConfig?.enabled?.invoke() == true) deps.liveMomentIds().toList() else emptyList(),
         )
     for ((type, ids) in local) ids.forEach { syncMetadataService.enqueueRepairIfAbsent(it, type) }
     for ((type, legacyKind) in OUTBOX_KINDS) {

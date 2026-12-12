@@ -209,8 +209,13 @@ internal fun ColumnScope.HistoryTimeEditSection(
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             HorizontalDivider()
             Text(stringResource(Res.string.history_visit_structure), style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = PresenceArrangement.spacedBy(8.dp), verticalArrangement = PresenceArrangement.spacedBy(8.dp)) {
-                Presence(value = previousVisit?.evidenceIds?.firstOrNull(), axis = PresenceAxis.Horizontal) { prevAnchor ->
+            FlowRow(
+                horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
+                verticalArrangement = PresenceArrangement.spacedBy(8.dp),
+            ) {
+                Presence(value = previousVisit?.evidenceIds?.firstOrNull(), axis = PresenceAxis.Horizontal) {
+                    prevAnchor,
+                    ->
                     OutlinedButton(onClick = {
                         viewModel.mergeVisits(anchor, prevAnchor)
                         onDismiss()
@@ -228,9 +233,15 @@ internal fun ColumnScope.HistoryTimeEditSection(
                         Text(stringResource(Res.string.history_merge_next), Modifier.padding(start = 6.dp))
                     }
                 }
-                Presence(visible = (editedVisit.end - editedVisit.start).inWholeMinutes >= 10, axis = PresenceAxis.Horizontal) {
+                Presence(
+                    visible = (editedVisit.end - editedVisit.start).inWholeMinutes >= 10,
+                    axis = PresenceAxis.Horizontal,
+                ) {
                     val midpoint =
-                        Instant.fromEpochMilliseconds((editedVisit.start.toEpochMilliseconds() + editedVisit.end.toEpochMilliseconds()) / 2)
+                        Instant
+                            .fromEpochMilliseconds(
+                                (editedVisit.start.toEpochMilliseconds() + editedVisit.end.toEpochMilliseconds()) / 2,
+                            )
                     OutlinedButton(onClick = {
                         viewModel.splitVisit(anchor, midpoint)
                         onDismiss()
@@ -317,7 +328,10 @@ internal fun ColumnScope.HistoryPlaceEditSection(
     }
     Presence(visible = action == HistoryEditAction.ChangePlace) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
-            Text(stringResource(Res.string.history_nearby_suggestions_heading), style = MaterialTheme.typography.labelLarge)
+            Text(
+                stringResource(Res.string.history_nearby_suggestions_heading),
+                style = MaterialTheme.typography.labelLarge,
+            )
             ContentSwap(
                 targetState = loadingNearby to filteredNearby,
                 contentKey = { (loading, suggestions) -> loading to suggestions.isEmpty() },
@@ -325,7 +339,10 @@ internal fun ColumnScope.HistoryPlaceEditSection(
             ) { (loading, suggestions) ->
                 when {
                     loading -> {
-                        Text(stringResource(Res.string.history_looking_nearby), style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            stringResource(Res.string.history_looking_nearby),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
 
                     suggestions.isEmpty() -> {
@@ -338,7 +355,13 @@ internal fun ColumnScope.HistoryPlaceEditSection(
                     else -> {
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                             suggestions.take(5).forEach { suggestion ->
-                                val distText = formatDistanceAwayText(anchorLat, anchorLon, suggestion.latitude, suggestion.longitude)
+                                val distText =
+                                    formatDistanceAwayText(
+                                        anchorLat,
+                                        anchorLon,
+                                        suggestion.latitude,
+                                        suggestion.longitude,
+                                    )
                                 val supporting =
                                     listOfNotNull(distText, suggestion.locality?.takeIf { it.isNotBlank() }?.toUiText())
                                         .takeIf { it.isNotEmpty() }
@@ -347,7 +370,10 @@ internal fun ColumnScope.HistoryPlaceEditSection(
                                     headlineContent = { Text(suggestion.name) },
                                     supportingContent = supporting?.let { text -> { Text(text.asString()) } },
                                     leadingContent = { Icon(categoryIcon(suggestion.category), null) },
-                                    modifier = Modifier.clickable { onSelectPlace(suggestion.copy(userConfirmed = true)) },
+                                    modifier =
+                                        Modifier.clickable {
+                                            onSelectPlace(suggestion.copy(userConfirmed = true))
+                                        },
                                 )
                             }
                         }

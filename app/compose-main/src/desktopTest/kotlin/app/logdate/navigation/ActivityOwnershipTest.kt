@@ -43,9 +43,14 @@ class ActivityOwnershipTest {
                         entryProvider =
                             entryProvider {
                                 taggedEntry<JournalDetailsRoute>(
-                                    metadata = ActivityPresentation.Detail("journals", childContext = "journal").asMetadata(),
+                                    metadata =
+                                        ActivityPresentation
+                                            .Detail("journals", childContext = "journal")
+                                            .asMetadata(),
                                 ) { Box(Modifier.fillMaxSize().testTag("journal")) }
-                                taggedEntry<NoteDetailRoute>(metadata = ActivityPresentation.Detail("journal").asMetadata()) {
+                                taggedEntry<NoteDetailRoute>(
+                                    metadata = ActivityPresentation.Detail("journal").asMetadata(),
+                                ) {
                                     Box(Modifier.fillMaxSize().testTag("note"))
                                 }
                             },
@@ -70,10 +75,14 @@ class ActivityOwnershipTest {
                         sceneStrategies = listOf(RelatedContentSceneStrategy<NavKey>(supportsDualPane = { true })),
                         entryProvider =
                             entryProvider {
-                                taggedEntry<JournalsOverviewRoute>(metadata = ActivityPresentation.Collection("other").asMetadata()) {
+                                taggedEntry<JournalsOverviewRoute>(
+                                    metadata = ActivityPresentation.Collection("other").asMetadata(),
+                                ) {
                                     Box(Modifier.fillMaxSize().testTag("unrelated_collection"))
                                 }
-                                taggedEntry<JournalDetailsRoute>(metadata = ActivityPresentation.Detail("journals").asMetadata()) {
+                                taggedEntry<JournalDetailsRoute>(
+                                    metadata = ActivityPresentation.Detail("journals").asMetadata(),
+                                ) {
                                     Box(Modifier.fillMaxSize().testTag("journal"))
                                 }
                             },

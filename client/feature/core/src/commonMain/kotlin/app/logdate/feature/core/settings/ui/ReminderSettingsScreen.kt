@@ -47,7 +47,8 @@ internal fun ReminderSettingsScreen(
     val locations = koinInject<LocationTrackingSettingsRepository>()
     val state by remember(preferences) { preferences.observe() }.collectAsState(ReminderPreferencesState())
     val streaksEnabled by remember(streaks) { streaks.observeStreakEnabled() }.collectAsState(false)
-    val locationSettings by remember(locations) { locations.observeSettings() }.collectAsState(LocationTrackingSettings())
+    val locationSettings by remember(locations) { locations.observeSettings() }
+        .collectAsState(LocationTrackingSettings())
     val access = rememberReminderSettingsAccess()
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -104,7 +105,10 @@ internal fun ReminderSettingsScreen(
                 Column {
                     Text(stringResource(Res.string.phone_reminders_places_consent_body))
                     Presence(visible = failed) {
-                        Text(stringResource(Res.string.phone_reminders_save_failed), color = MaterialTheme.colorScheme.error)
+                        Text(
+                            stringResource(Res.string.phone_reminders_save_failed),
+                            color = MaterialTheme.colorScheme.error,
+                        )
                     }
                 }
             },
@@ -114,7 +118,9 @@ internal fun ReminderSettingsScreen(
                         placesConsent = false
                         setUpPlaces()
                     }
-                }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.phone_reminders_places_consent_confirm)) }
+                }, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(Res.string.phone_reminders_places_consent_confirm))
+                }
             },
             dismissButton = {
                 TextButton(

@@ -58,7 +58,11 @@ class ContentDownloadReconciliationTest {
             val conflictStore =
                 preservingStore(recoveryStorage) { record ->
                     val snapshot = assertNotNull(record.deletedEdit?.note)
-                    assertEquals(snapshot, mockNotesRepository.getNoteById(snapshot.uid), "Snapshot must be saved before original deletion")
+                    assertEquals(
+                        snapshot,
+                        mockNotesRepository.getNoteById(snapshot.uid),
+                        "Snapshot must be saved before original deletion",
+                    )
                     assertTrue(
                         syncMetadataService
                             .getPendingUploads(EntityType.NOTE)
@@ -122,7 +126,10 @@ class ContentDownloadReconciliationTest {
             val retained = KeyValueSyncConflictStore(recoveryStorage).list().single()
             assertEquals("DELETION_CONFLICT", retained.reason)
             assertEquals(localNote, retained.deletedEdit?.note, "A fresh store must recover the complete local edit")
-            assertTrue(syncMetadataService.getPendingUploads(EntityType.NOTE).isEmpty(), "The rejected edit must stop uploading")
+            assertTrue(
+                syncMetadataService.getPendingUploads(EntityType.NOTE).isEmpty(),
+                "The rejected edit must stop uploading",
+            )
             assertEquals(1, result.conflictsResolved, "The preserved edit must be visible as one recovery conflict")
         }
 
@@ -138,7 +145,11 @@ class ContentDownloadReconciliationTest {
             val conflictStore =
                 preservingStore(recoveryStorage) { record ->
                     val snapshot = assertNotNull(record.deletedEdit?.note)
-                    assertEquals(snapshot, mockNotesRepository.getNoteById(snapshot.uid), "Snapshot must be saved before original deletion")
+                    assertEquals(
+                        snapshot,
+                        mockNotesRepository.getNoteById(snapshot.uid),
+                        "Snapshot must be saved before original deletion",
+                    )
                     assertTrue(
                         syncMetadataService
                             .getPendingUploads(EntityType.NOTE)
@@ -223,7 +234,10 @@ class ContentDownloadReconciliationTest {
             val retained = KeyValueSyncConflictStore(recoveryStorage).list().single()
             assertEquals("DELETION_CONFLICT", retained.reason)
             assertEquals(localNote, retained.deletedEdit?.note, "A fresh store must recover the complete local edit")
-            assertTrue(syncMetadataService.getPendingUploads(EntityType.NOTE).isEmpty(), "The rejected edit must stop uploading")
+            assertTrue(
+                syncMetadataService.getPendingUploads(EntityType.NOTE).isEmpty(),
+                "The rejected edit must stop uploading",
+            )
             assertEquals(1, result.conflictsResolved, "The preserved edit must be visible as one recovery conflict")
         }
 

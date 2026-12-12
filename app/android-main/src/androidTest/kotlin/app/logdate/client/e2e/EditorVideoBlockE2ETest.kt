@@ -70,7 +70,8 @@ class EditorVideoBlockE2ETest {
     }
 
     private fun assertBlockMenuLeavesPictureInPictureReachable() {
-        val menu = composeRule.onAllNodesWithTag("block_menu_$videoBlockId").fetchSemanticsNodes().firstOrNull() ?: return
+        val menu =
+            composeRule.onAllNodesWithTag("block_menu_$videoBlockId").fetchSemanticsNodes().firstOrNull() ?: return
         val pip = composeRule.onNodeWithTag(VideoPlayerTags.PIP_BUTTON).fetchSemanticsNode().boundsInRoot
         val overlaps = menu.boundsInRoot.overlaps(pip)
         assertFalse(overlaps, "The block menu at ${menu.boundsInRoot} covers picture-in-picture at $pip")

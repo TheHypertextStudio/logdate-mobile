@@ -132,8 +132,14 @@ fun ReminderSettingsContent(
                         Res.string.phone_reminders_wind_down_fix,
                         icon = Icons.Rounded.NightsStay,
                     ) { onFix(ReminderSettingsFix.SLEEP) }
-                    ReminderAvailabilityRow(Res.string.phone_reminders_supplements_title, Res.string.phone_reminders_supplements_body)
-                    ReminderAvailabilityRow(Res.string.phone_reminders_workout_title, Res.string.phone_reminders_workout_unavailable)
+                    ReminderAvailabilityRow(
+                        Res.string.phone_reminders_supplements_title,
+                        Res.string.phone_reminders_supplements_body,
+                    )
+                    ReminderAvailabilityRow(
+                        Res.string.phone_reminders_workout_title,
+                        Res.string.phone_reminders_workout_unavailable,
+                    )
                 }
             }
         }

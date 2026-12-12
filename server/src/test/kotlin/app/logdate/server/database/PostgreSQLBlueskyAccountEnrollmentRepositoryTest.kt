@@ -38,13 +38,18 @@ class PostgreSQLBlueskyAccountEnrollmentRepositoryTest {
             assertNull(stored.signingKeyPublic)
             assertNull(stored.plcRecoveryDidKey)
             assertNull(stored.publicIdentityDid)
-            val (owner, key) = assertNotNull(PostgreSQLPasskeyRepository().getPasskeyByCredentialId(passkey.credentialId))
+            val (owner, key) =
+                assertNotNull(
+                    PostgreSQLPasskeyRepository().getPasskeyByCredentialId(passkey.credentialId),
+                )
             assertEquals(account.id, owner)
             assertContentEquals(passkey.publicKey, key.publicKey)
             assertEquals(passkey.passkey.nickname, key.info.nickname)
             assertEquals(
                 account.id,
-                PostgreSQLAccountIdentityRepository().findByProviderSubject(IdentityProvider.PASSKEY, passkey.credentialId)?.accountId,
+                PostgreSQLAccountIdentityRepository()
+                    .findByProviderSubject(IdentityProvider.PASSKEY, passkey.credentialId)
+                    ?.accountId,
             )
             source.connection.use { connection ->
                 for (table in listOf("signing_keys", "hosted_plc_operations", "atproto_repo_heads")) {
@@ -67,7 +72,10 @@ class PostgreSQLBlueskyAccountEnrollmentRepositoryTest {
                         .map { name ->
                             async(
                                 Dispatchers.IO,
-                            ) { PostgreSQLBlueskyAccountEnrollmentRepository(source).create(account(name), passkey(name)) }
+                            ) {
+                                PostgreSQLBlueskyAccountEnrollmentRepository(source)
+                                    .create(account(name), passkey(name))
+                            }
                         }.awaitAll()
                 }
             assertEquals(1, results.count { it })
@@ -80,7 +88,10 @@ class PostgreSQLBlueskyAccountEnrollmentRepositoryTest {
             val original = account("original").copy(did = "did:web:original.example.com")
             assertTrue(PostgreSQLAccountRepository().create(original))
             val key = passkey("same-credential")
-            assertTrue(PostgreSQLPasskeyRepository().storePasskey(original.id, key.credentialId, key.publicKey, key.signCount, key.passkey))
+            assertTrue(
+                PostgreSQLPasskeyRepository()
+                    .storePasskey(original.id, key.credentialId, key.publicKey, key.signCount, key.passkey),
+            )
             val incoming = account("incoming")
             assertFalse(
                 PostgreSQLBlueskyAccountEnrollmentRepository(
@@ -89,7 +100,9 @@ class PostgreSQLBlueskyAccountEnrollmentRepositoryTest {
             )
             assertNull(PostgreSQLAccountRepository().findById(incoming.id))
             assertEquals(original.id, PostgreSQLPasskeyRepository().getPasskeyByCredentialId(key.credentialId)?.first)
-            assertNull(PostgreSQLAccountIdentityRepository().findByProviderSubject(IdentityProvider.PASSKEY, key.credentialId))
+            assertNull(
+                PostgreSQLAccountIdentityRepository().findByProviderSubject(IdentityProvider.PASSKEY, key.credentialId),
+            )
         }
 
     @Test
@@ -113,7 +126,9 @@ class PostgreSQLBlueskyAccountEnrollmentRepositoryTest {
             assertNull(PostgreSQLPasskeyRepository().getPasskeyByCredentialId(key.credentialId))
             assertEquals(
                 original.id,
-                PostgreSQLAccountIdentityRepository().findByProviderSubject(IdentityProvider.PASSKEY, key.credentialId)?.accountId,
+                PostgreSQLAccountIdentityRepository()
+                    .findByProviderSubject(IdentityProvider.PASSKEY, key.credentialId)
+                    ?.accountId,
             )
         }
 
@@ -152,7 +167,9 @@ class PostgreSQLBlueskyAccountEnrollmentRepositoryTest {
             assertTrue(PostgreSQLBlueskyAccountEnrollmentRepository(source).create(account, passkey(credential)))
             assertEquals(
                 account.id,
-                PostgreSQLAccountIdentityRepository().findByProviderSubject(IdentityProvider.PASSKEY, credential)?.accountId,
+                PostgreSQLAccountIdentityRepository()
+                    .findByProviderSubject(IdentityProvider.PASSKEY, credential)
+                    ?.accountId,
             )
         }
 

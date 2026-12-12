@@ -71,7 +71,9 @@ class PrivateModalLockTest {
                 LogDateTheme {
                     LockableContent(locked, "Alex", { locked = false }) {
                         TooltipBox(
-                            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
+                            positionProvider =
+                                TooltipDefaults
+                                    .rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
                             tooltip = { PlainTooltip { Text(PRIVATE_TEXT) } },
                             state = rememberTooltipState(initialIsVisible = true, isPersistent = true),
                         ) {

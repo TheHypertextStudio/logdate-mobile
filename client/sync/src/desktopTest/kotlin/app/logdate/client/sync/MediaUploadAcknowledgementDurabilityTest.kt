@@ -94,7 +94,11 @@ class MediaUploadAcknowledgementDurabilityTest {
                 f.reopen()
                 f.engine.releaseUploadBackoff()
                 assertTrue(f.engine.uploadPendingChanges().success)
-                assertEquals(2048L, f.bytes(), "Already accepted media must be reconciled before sending its full body again")
+                assertEquals(
+                    2048L,
+                    f.bytes(),
+                    "Already accepted media must be reconciled before sending its full body again",
+                )
             }
         }
 
@@ -226,7 +230,9 @@ class MediaUploadAcknowledgementDurabilityTest {
                 assertTrue(first.uploadMedia("token", id, source).isFailure)
                 f.reopen()
                 data = ByteArray(128) { 2 }
-                DefaultCloudMediaDataSource(f.api, uploadIntents = f.intents).uploadMedia("token", id, source).getOrThrow()
+                DefaultCloudMediaDataSource(f.api, uploadIntents = f.intents)
+                    .uploadMedia("token", id, source)
+                    .getOrThrow()
                 assertEquals(2, f.api.acceptedMedia, "Changed bytes require their own upload")
                 val cryptoA =
                     app.logdate.client.sync.crypto
@@ -234,7 +240,8 @@ class MediaUploadAcknowledgementDurabilityTest {
                 val cryptoB =
                     app.logdate.client.sync.crypto
                         .AesGcmMediaPayloadCrypto(ByteArray(32) { 4 })
-                kotlin.test.assertNotEquals(cryptoA.streamEncryptor().receiptContext, cryptoB.streamEncryptor().receiptContext)
+                kotlin.test
+                    .assertNotEquals(cryptoA.streamEncryptor().receiptContext, cryptoB.streamEncryptor().receiptContext)
                 DefaultCloudMediaDataSource(f.api, cryptoA, f.intents).uploadMedia("token", id, source).getOrThrow()
                 DefaultCloudMediaDataSource(f.api, cryptoB, f.intents).uploadMedia("token", id, source).getOrThrow()
                 assertEquals(4, f.api.acceptedMedia, "Changed encryption keys require distinct encrypted receipts")
@@ -252,16 +259,23 @@ class MediaUploadAcknowledgementDurabilityTest {
                     }
                 val id = kotlin.uuid.Uuid.random()
                 f.api.loseNextMediaAcknowledgement = true
-                assertTrue(DefaultCloudMediaDataSource(f.api, uploadIntents = f.intents).uploadMedia("token", id, source).isFailure)
+                assertTrue(
+                    DefaultCloudMediaDataSource(f.api, uploadIntents = f.intents)
+                        .uploadMedia("token", id, source)
+                        .isFailure,
+                )
                 f.reopen()
                 f.api.beforeReceiptLookup = {
                     data = ByteArray(128) { 2 }
                     f.api.beforeReceiptLookup = null
                 }
-                val retry = DefaultCloudMediaDataSource(f.api, uploadIntents = f.intents).uploadMedia("token", id, source)
+                val retry =
+                    DefaultCloudMediaDataSource(f.api, uploadIntents = f.intents).uploadMedia("token", id, source)
                 assertTrue(retry.isFailure, "Receipt belongs to the earlier bytes, not the changed file")
                 assertEquals(1, f.api.acceptedMedia)
-                DefaultCloudMediaDataSource(f.api, uploadIntents = f.intents).uploadMedia("token", id, source).getOrThrow()
+                DefaultCloudMediaDataSource(f.api, uploadIntents = f.intents)
+                    .uploadMedia("token", id, source)
+                    .getOrThrow()
                 assertEquals(2, f.api.acceptedMedia)
             }
         }
@@ -281,8 +295,14 @@ class MediaUploadAcknowledgementDurabilityTest {
                         .value
                 f.intents.getOrCreate(id.toString(), fingerprint)
                 f.api.pauseUpload = true
-                val first = async { DefaultCloudMediaDataSource(f.api, uploadIntents = f.intents).uploadMedia("token", id, source) }
-                val second = async { DefaultCloudMediaDataSource(f.api, uploadIntents = f.intents).uploadMedia("token", id, source) }
+                val first =
+                    async {
+                        DefaultCloudMediaDataSource(f.api, uploadIntents = f.intents).uploadMedia("token", id, source)
+                    }
+                val second =
+                    async {
+                        DefaultCloudMediaDataSource(f.api, uploadIntents = f.intents).uploadMedia("token", id, source)
+                    }
                 first.await().getOrThrow()
                 second.await().getOrThrow()
                 assertEquals(1, f.api.acceptedMedia)
@@ -301,7 +321,11 @@ class MediaUploadAcknowledgementDurabilityTest {
                 f.api.receiptsUnsupported = true
                 f.engine.releaseUploadBackoff()
                 assertTrue(!f.engine.uploadPendingChanges().success)
-                assertEquals(2048L, f.bytes(), "A missing previously supported receipt API is an error, not permission to retransmit")
+                assertEquals(
+                    2048L,
+                    f.bytes(),
+                    "A missing previously supported receipt API is an error, not permission to retransmit",
+                )
                 f.api.receiptsUnsupported = false
                 f.engine.releaseUploadBackoff()
                 assertTrue(f.engine.uploadPendingChanges().success)
@@ -348,7 +372,9 @@ class MediaUploadAcknowledgementDurabilityTest {
 
         private fun open() {
             storeJob = SupervisorJob()
-            val disk = PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + storeJob), produceFile = { file })
+            val disk =
+                PreferenceDataStoreFactory
+                    .create(scope = CoroutineScope(Dispatchers.IO + storeJob), produceFile = { file })
             storage = DataStoreKeyValueStorage(disk)
             intents =
                 app.logdate.client.sync.metadata.MediaUploadIntentStore(storage) {
@@ -419,7 +445,9 @@ class MediaUploadAcknowledgementDurabilityTest {
             val stored = super.uploadMedia(accessToken, media)
             if (stored.isSuccess) {
                 acceptedMedia++
-                media.uploadIntentId?.let { receipts[it] = stored.getOrThrow().copy(contentId = media.contentId, uploadIntentId = it) }
+                media.uploadIntentId?.let {
+                    receipts[it] = stored.getOrThrow().copy(contentId = media.contentId, uploadIntentId = it)
+                }
             }
             if (loseNextMediaAcknowledgement) {
                 loseNextMediaAcknowledgement = false

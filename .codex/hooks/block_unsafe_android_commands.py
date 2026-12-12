@@ -27,14 +27,18 @@ HEREDOC = re.compile(
 
 
 def emit_deny(reason: str) -> int:
-    print(json.dumps({
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": reason,
-        },
-        "systemMessage": reason,
-    }))
+    print(
+        json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "deny",
+                    "permissionDecisionReason": reason,
+                },
+                "systemMessage": reason,
+            }
+        )
+    )
     return 0
 
 
@@ -64,9 +68,12 @@ def read_only_adb(args: list[str]) -> bool:
             return False
         if len(args) == 3 and args[1] == "pidof":
             return args[2] in PACKAGES
-        return len(args) == 4 and args[1] == "dumpsys" and args[2] in {
-            "package", "jobscheduler"
-        } and args[3] in PACKAGES
+        return (
+            len(args) == 4
+            and args[1] == "dumpsys"
+            and args[2] in {"package", "jobscheduler"}
+            and args[3] in PACKAGES
+        )
     if args[0] != "logcat" or "-d" not in args:
         return False
     options = args[1:]
@@ -92,9 +99,10 @@ def read_only_adb(args: list[str]) -> bool:
 def command_reason(tokens: list[str], cwd: Path, depth: int) -> str | None:
     if not tokens:
         return None
-    while tokens and (tokens[0] in {"command", "exec", "env"} or re.fullmatch(
-        r"[A-Za-z_][A-Za-z_0-9]*=[^;]*", tokens[0]
-    )):
+    while tokens and (
+        tokens[0] in {"command", "exec", "env"}
+        or re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*=[^;]*", tokens[0])
+    ):
         tokens = tokens[1:]
     if not tokens:
         return None
@@ -109,7 +117,12 @@ def command_reason(tokens: list[str], cwd: Path, depth: int) -> str | None:
     ):
         return "Connected Android tests and Gradle install/uninstall tasks are blocked; use a Gradle Managed Device."
     if executable in SHELL_BASENAMES:
-        if args and "c" in args[0].lstrip("-") and args[0].startswith("-") and len(args) > 1:
+        if (
+            args
+            and "c" in args[0].lstrip("-")
+            and args[0].startswith("-")
+            and len(args) > 1
+        ):
             return check_command(args[1], cwd, depth + 1)
         if args and not args[0].startswith("-"):
             return script_reason(args[0], cwd, depth)
@@ -140,16 +153,18 @@ def prepare_heredocs(command: str) -> tuple[str, list[str]]:
             continue
         delimiter = match["delimiter"].strip("'\"")
         indentation = r"\t*" if match["tabs"] else ""
-        closing = re.search(rf"(?m)^{indentation}{re.escape(delimiter)}\r?$", command[match.end():])
+        closing = re.search(
+            rf"(?m)^{indentation}{re.escape(delimiter)}\r?$", command[match.end() :]
+        )
         if closing is None:
             raise ValueError("Unterminated heredoc")
         body_end = match.end() + closing.start()
-        body = command[match.end():body_end]
+        body = command[match.end() : body_end]
         executes_input = any(Path(token).name in SHELL_BASENAMES for token in header)
         expands_input = match["delimiter"] == delimiter and re.search(r"\$\(|`", body)
         if executes_input or expands_input:
             shell_inputs.append(body)
-        command = command[:match.end()] + command[match.end() + closing.end():]
+        command = command[: match.end()] + command[match.end() + closing.end() :]
         position = match.end()
     return command, shell_inputs
 

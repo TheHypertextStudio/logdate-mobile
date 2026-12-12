@@ -9,10 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "device",
-          "startsAt"
-        ],
+        "required": ["device", "startsAt"],
         "properties": {
           "device": {
             "type": "string",
@@ -73,12 +70,7 @@
     "point": {
       "type": "object",
       "description": "One location sample.",
-      "required": [
-        "id",
-        "at",
-        "latitude",
-        "longitude"
-      ],
+      "required": ["id", "at", "latitude", "longitude"],
       "properties": {
         "id": {
           "type": "string",
@@ -169,12 +161,7 @@
     "transition": {
       "type": "object",
       "description": "The moment the device detected that the person started or stopped an activity, such as walking or riding in a vehicle. LogDate uses these to find where visits begin and end.",
-      "required": [
-        "id",
-        "at",
-        "activity",
-        "transition"
-      ],
+      "required": ["id", "at", "activity", "transition"],
       "properties": {
         "id": {
           "type": "string",
@@ -203,10 +190,7 @@
         "transition": {
           "type": "string",
           "maxLength": 16,
-          "knownValues": [
-            "enter",
-            "exit"
-          ],
+          "knownValues": ["enter", "exit"],
           "description": "Whether the person started (enter) or stopped (exit) the activity."
         },
         "timeZone": {

@@ -133,7 +133,9 @@ private const val MEDIA_MULTIPART_FIELDS_BYTES = 64L * 1024
  * request whose `Content-Length` already says so is refused before anything is read, and the
  * file part is never read past the limit.
  */
-internal suspend fun ApplicationCall.receiveMediaMultipartUpload(maxDataBytes: Long = MAX_SPACE_BLOB_BYTES): ParsedMediaMultipartUpload? {
+internal suspend fun ApplicationCall.receiveMediaMultipartUpload(
+    maxDataBytes: Long = MAX_SPACE_BLOB_BYTES,
+): ParsedMediaMultipartUpload? {
     val declaredLength = request.contentLength()
     if (declaredLength != null && declaredLength > maxDataBytes + MEDIA_MULTIPART_FIELDS_BYTES) {
         respondMediaTooLarge(maxDataBytes)
@@ -273,7 +275,12 @@ internal suspend fun extractUserId(
     val accountId = tokenService.validateAccessToken(token)
     if (accountId == null) {
         if (tokenService.decodeAccessToken(token)?.scope == TokenScope.SYNC) {
-            return call.rejectAccess(HttpStatusCode.Forbidden, DeviceLinkErrorCodes.DEVICE_SCOPE_DENIED, DEVICE_SCOPE_DENIED_MESSAGE)
+            return call
+                .rejectAccess(
+                    HttpStatusCode.Forbidden,
+                    DeviceLinkErrorCodes.DEVICE_SCOPE_DENIED,
+                    DEVICE_SCOPE_DENIED_MESSAGE,
+                )
         }
         return call.rejectAccess(HttpStatusCode.Unauthorized, "UNAUTHORIZED", "Invalid or expired token")
     }
@@ -306,7 +313,12 @@ internal suspend fun extractSyncUserId(
             }
 
             AccessCheck.Missing -> {
-                return call.rejectAccess(HttpStatusCode.Unauthorized, "UNAUTHORIZED", "Missing or invalid Authorization header")
+                return call
+                    .rejectAccess(
+                        HttpStatusCode.Unauthorized,
+                        "UNAUTHORIZED",
+                        "Missing or invalid Authorization header",
+                    )
             }
 
             AccessCheck.Invalid -> {
@@ -322,7 +334,12 @@ internal suspend fun extractSyncUserId(
             }
 
             AccessCheck.ScopeDenied -> {
-                return call.rejectAccess(HttpStatusCode.Forbidden, DeviceLinkErrorCodes.DEVICE_SCOPE_DENIED, DEVICE_SCOPE_DENIED_MESSAGE)
+                return call
+                    .rejectAccess(
+                        HttpStatusCode.Forbidden,
+                        DeviceLinkErrorCodes.DEVICE_SCOPE_DENIED,
+                        DEVICE_SCOPE_DENIED_MESSAGE,
+                    )
             }
         }
     return call.parseAccountId(claims.accountId)?.let { call.requireLegacyStorage(it, storageModes) }
@@ -352,7 +369,12 @@ internal suspend fun extractFullAccessUserId(
             }
 
             AccessCheck.Missing -> {
-                return call.rejectAccess(HttpStatusCode.Unauthorized, "UNAUTHORIZED", "Missing or invalid Authorization header")
+                return call
+                    .rejectAccess(
+                        HttpStatusCode.Unauthorized,
+                        "UNAUTHORIZED",
+                        "Missing or invalid Authorization header",
+                    )
             }
 
             AccessCheck.Invalid, AccessCheck.SessionRevoked -> {
@@ -360,7 +382,12 @@ internal suspend fun extractFullAccessUserId(
             }
 
             AccessCheck.ScopeDenied -> {
-                return call.rejectAccess(HttpStatusCode.Forbidden, DeviceLinkErrorCodes.DEVICE_SCOPE_DENIED, DEVICE_SCOPE_DENIED_MESSAGE)
+                return call
+                    .rejectAccess(
+                        HttpStatusCode.Forbidden,
+                        DeviceLinkErrorCodes.DEVICE_SCOPE_DENIED,
+                        DEVICE_SCOPE_DENIED_MESSAGE,
+                    )
             }
         }
     return call.parseAccountId(claims.accountId)?.let { call.requireLegacyStorage(it, storageModes) }
@@ -390,12 +417,24 @@ internal suspend fun ApplicationCall.requireLegacyStorage(
     if (mode == AccountStorageMode.LEGACY) {
         if (request.httpMethod == HttpMethod.Get || !storageModes.legacyWritesHeld(accountId)) return accountId
         response.header(HttpHeaders.RetryAfter, MIGRATION_HOLD_RETRY_AFTER_SECONDS.toString())
-        return rejectAccess(HttpStatusCode.ServiceUnavailable, StorageModeErrorCodes.SYNC_MIGRATION_IN_PROGRESS, MIGRATION_HOLD_MESSAGE)
+        return rejectAccess(
+            HttpStatusCode.ServiceUnavailable,
+            StorageModeErrorCodes.SYNC_MIGRATION_IN_PROGRESS,
+            MIGRATION_HOLD_MESSAGE,
+        )
     }
     if (mode == AccountStorageMode.PERSONAL_SPACE_V1 && storageModes.movedByMigration(accountId)) {
-        return rejectAccess(HttpStatusCode.Forbidden, StorageModeErrorCodes.SYNC_FORMAT_UPGRADE_REQUIRED, FORMAT_UPGRADE_MESSAGE)
+        return rejectAccess(
+            HttpStatusCode.Forbidden,
+            StorageModeErrorCodes.SYNC_FORMAT_UPGRADE_REQUIRED,
+            FORMAT_UPGRADE_MESSAGE,
+        )
     }
-    return rejectAccess(HttpStatusCode.Forbidden, StorageModeErrorCodes.SYNC_STORAGE_MODE_MISMATCH, STORAGE_MODE_MISMATCH_MESSAGE)
+    return rejectAccess(
+        HttpStatusCode.Forbidden,
+        StorageModeErrorCodes.SYNC_STORAGE_MODE_MISMATCH,
+        STORAGE_MODE_MISMATCH_MESSAGE,
+    )
 }
 
 private const val STORAGE_MODE_MISMATCH_MESSAGE = "This account's data isn't kept in legacy sync storage; read the account again"
@@ -464,7 +503,8 @@ internal suspend inline fun <T, reified R : Any> ApplicationCall.respondConditio
         }
 
         is ConditionalCreate.Deleted -> {
-            val details = mapOf("deletedAt" to outcome.deletedAt.toString(), "serverVersion" to outcome.serverVersion.toString())
+            val details =
+                mapOf("deletedAt" to outcome.deletedAt.toString(), "serverVersion" to outcome.serverVersion.toString())
             respond(HttpStatusCode.Gone, error("${code}_DELETED", "$label was deleted", details))
         }
     }
@@ -563,7 +603,9 @@ internal suspend fun resolveMediaDownloadUrl(
 ): String {
     if (accessPolicy.useSignedUrls && mediaStorage != null && record.storagePath != null) {
         return runCatching {
-            withContext(Dispatchers.IO) { mediaStorage.getSignedDownloadUrl(record.storagePath, accessPolicy.signedUrlTtlHours) }
+            withContext(Dispatchers.IO) {
+                mediaStorage.getSignedDownloadUrl(record.storagePath, accessPolicy.signedUrlTtlHours)
+            }
         }.getOrElse { error ->
             if (error is CancellationException) throw error
             Napier.e(DownloadUrlSigningNotices.MEDIA_SIGNING_FAILED)
@@ -581,7 +623,9 @@ internal suspend fun resolveBackupDownloadUrl(
 ): String {
     if (accessPolicy.useSignedUrls && mediaStorage != null) {
         return runCatching {
-            withContext(Dispatchers.IO) { mediaStorage.getSignedDownloadUrl(record.storagePath, accessPolicy.signedUrlTtlHours) }
+            withContext(Dispatchers.IO) {
+                mediaStorage.getSignedDownloadUrl(record.storagePath, accessPolicy.signedUrlTtlHours)
+            }
         }.getOrElse { error ->
             if (error is CancellationException) throw error
             Napier.e(DownloadUrlSigningNotices.BACKUP_SIGNING_FAILED)
@@ -613,11 +657,15 @@ internal fun SyncMetricsSnapshot.toPrometheus(): String {
         val label = escapeLabelValue(operation.name)
         builder.appendLine("logdate_sync_operation_success_total{operation=\"$label\"} ${operation.successCount}")
         builder.appendLine("logdate_sync_operation_error_total{operation=\"$label\"} ${operation.errorCount}")
-        builder.appendLine("logdate_sync_operation_duration_ms_total{operation=\"$label\"} ${operation.totalDurationMs}")
+        builder
+            .appendLine("logdate_sync_operation_duration_ms_total{operation=\"$label\"} ${operation.totalDurationMs}")
         builder.appendLine("logdate_sync_operation_bytes_total{operation=\"$label\"} ${operation.totalBytes}")
         operation.durationBuckets.forEach { bucket ->
             val bound = if (bucket.upperBoundMs == Long.MAX_VALUE) "+Inf" else bucket.upperBoundMs.toString()
-            builder.appendLine("logdate_sync_operation_duration_ms_bucket{operation=\"$label\",le=\"$bound\"} ${bucket.count}")
+            builder
+                .appendLine(
+                    "logdate_sync_operation_duration_ms_bucket{operation=\"$label\",le=\"$bound\"} ${bucket.count}",
+                )
         }
         builder.appendLine("logdate_sync_operation_duration_ms_sum{operation=\"$label\"} ${operation.totalDurationMs}")
         builder.appendLine(

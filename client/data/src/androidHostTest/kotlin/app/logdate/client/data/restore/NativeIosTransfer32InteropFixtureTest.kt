@@ -66,7 +66,11 @@ class NativeIosTransfer32InteropFixtureTest {
                                     tool = "pen",
                                     color = "#1B1B1F",
                                     width = 4.5f,
-                                    points = listOf(HandwritingPoint(40f, 80f, 0.4f), HandwritingPoint(200.5f, 96.25f, 0.8f)),
+                                    points =
+                                        listOf(
+                                            HandwritingPoint(40f, 80f, 0.4f),
+                                            HandwritingPoint(200.5f, 96.25f, 0.8f),
+                                        ),
                                 ),
                                 HandwritingStroke(
                                     id = Uuid.parse("77777777-7777-7777-7777-777777777777"),
@@ -90,7 +94,13 @@ class NativeIosTransfer32InteropFixtureTest {
                             creationTimestamp = timestamp,
                             lastUpdated = timestamp,
                         ),
-                        JournalNote.Handwriting(uid = inkId, creationTimestamp = timestamp, lastUpdated = timestamp, document = ink),
+                        JournalNote
+                            .Handwriting(
+                                uid = inkId,
+                                creationTimestamp = timestamp,
+                                lastUpdated = timestamp,
+                                document = ink,
+                            ),
                     )
                 val sample =
                     LocationHistoryItem(
@@ -110,17 +120,32 @@ class NativeIosTransfer32InteropFixtureTest {
                 NativeArchive3SnapshotWriter.write(
                     NativeArchive3SnapshotInput(
                         exportedAt = timestamp.toString(),
-                        journals = listOf(Journal(id = journalId, title = "Trail", created = timestamp, lastUpdated = timestamp)),
+                        journals =
+                            listOf(
+                                Journal(id = journalId, title = "Trail", created = timestamp, lastUpdated = timestamp),
+                            ),
                         notes = notes,
                         journalIdsByNote = notes.associate { it.uid to listOf(journalId) },
                         drafts = emptyList(),
                         profile = LogDateProfile(),
                         places =
                             listOf(
-                                Place.UserDefined(placeId, "Trailhead cafe", 36.1, -115.2, radiusMeters = 75.0, category = "cafe"),
+                                Place
+                                    .UserDefined(
+                                        placeId,
+                                        "Trailhead cafe",
+                                        36.1,
+                                        -115.2,
+                                        radiusMeters = 75.0,
+                                        category = "cafe",
+                                    ),
                             ),
                         placeSourceTimes = mapOf(placeId to (1_000L to 2_000L)),
-                        locationHistory = listOf(sample, sample.copy(sampleId = "sample-2", provider = null, elapsedRealtimeNanos = null)),
+                        locationHistory =
+                            listOf(
+                                sample,
+                                sample.copy(sampleId = "sample-2", provider = null, elapsedRealtimeNanos = null),
+                            ),
                         originals = emptyList(),
                         unsupportedPopulatedCategories = emptySet(),
                         validateContext = {},

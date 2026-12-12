@@ -168,7 +168,12 @@ class BillingStore(
                 .selectAll()
                 .where { StorageMeterReportsTable.accountId eq accountId }
                 .singleOrNull()
-                ?.let { MeterReport(units = it[StorageMeterReportsTable.reportedUnits], at = it[StorageMeterReportsTable.reportedAt]) }
+                ?.let {
+                    MeterReport(
+                        units = it[StorageMeterReportsTable.reportedUnits],
+                        at = it[StorageMeterReportsTable.reportedAt],
+                    )
+                }
         }
 
     suspend fun saveMeterReport(
@@ -188,8 +193,9 @@ class BillingStore(
         dbQuery(database) {
             BillingEventsTable
                 .selectAll()
-                .where { (BillingEventsTable.provider eq PROVIDER_STRIPE) and (BillingEventsTable.externalEventId eq eventId) }
-                .any()
+                .where {
+                    (BillingEventsTable.provider eq PROVIDER_STRIPE) and (BillingEventsTable.externalEventId eq eventId)
+                }.any()
         }
 
     /** Records a handled webhook event. Only its identifier and type are kept, never its body. */

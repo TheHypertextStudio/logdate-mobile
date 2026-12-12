@@ -60,14 +60,20 @@ data class RetainedJournalMergeCheckpoint(
             return Plan(this, key, previous.targetId, Decision.ALREADY_PRESENT)
         }
         if (currentTargetSha256 == sourceSha256 || currentTargetSha256 == expectedTargetSha256) {
-            val retained = Entry(generationId, entityType, sourceId, sourceSha256, sourceId, sourceSha256, applied = true)
+            val retained =
+                Entry(generationId, entityType, sourceId, sourceSha256, sourceId, sourceSha256, applied = true)
             return Plan(copy(entries = entries + (key to retained)), key, sourceId, Decision.ALREADY_PRESENT)
         }
         if (previous?.targetId == sourceId &&
             currentTargetSha256 != null &&
             currentTargetSha256 == previous.targetSha256
         ) {
-            return Plan(copy(entries = entries + (key to previous.copy(applied = true))), key, sourceId, Decision.ALREADY_PRESENT)
+            return Plan(
+                copy(entries = entries + (key to previous.copy(applied = true))),
+                key,
+                sourceId,
+                Decision.ALREADY_PRESENT,
+            )
         }
         val chosen =
             previous ?: Entry(
@@ -75,7 +81,14 @@ data class RetainedJournalMergeCheckpoint(
                 entityType = entityType,
                 sourceId = sourceId,
                 sourceSha256 = sourceSha256,
-                targetId = if (currentTargetSha256 == null) sourceId else stableVariantId(generationId, entityType, sourceId),
+                targetId =
+                    if (currentTargetSha256 ==
+                        null
+                    ) {
+                        sourceId
+                    } else {
+                        stableVariantId(generationId, entityType, sourceId)
+                    },
                 targetSha256 = expectedTargetSha256,
             )
         val current = currentTargetSha256
@@ -87,7 +100,12 @@ data class RetainedJournalMergeCheckpoint(
         }
         if (target != sourceId && currentMappedTargetSha256 != null) {
             if (currentMappedTargetSha256 == chosen.targetSha256) {
-                return Plan(copy(entries = entries + (key to chosen.copy(applied = true))), key, target, Decision.ALREADY_PRESENT)
+                return Plan(
+                    copy(entries = entries + (key to chosen.copy(applied = true))),
+                    key,
+                    target,
+                    Decision.ALREADY_PRESENT,
+                )
             }
             return Plan(this, key, null, Decision.TARGET_CONFLICT)
         }
@@ -100,7 +118,9 @@ data class RetainedJournalMergeCheckpoint(
     ): RetainedJournalMergeCheckpoint {
         val entry = entries[key] ?: error("Merge identity must be persisted before applying a row")
         require(targetSha256 == null || targetSha256.matches(SHA256))
-        return copy(entries = entries + (key to entry.copy(targetSha256 = targetSha256 ?: entry.targetSha256, applied = true)))
+        return copy(
+            entries = entries + (key to entry.copy(targetSha256 = targetSha256 ?: entry.targetSha256, applied = true)),
+        )
     }
 
     companion object {

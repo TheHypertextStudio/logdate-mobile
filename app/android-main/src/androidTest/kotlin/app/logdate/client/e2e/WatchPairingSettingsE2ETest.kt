@@ -246,7 +246,8 @@ private class FakeWatchSettingsRepository : WatchSettingsRepository {
         notificationSettings.value = WatchNotificationSettings()
     }
 
-    override fun observeNotificationSettings(): StateFlow<WatchNotificationSettings> = notificationSettings.asStateFlow()
+    override fun observeNotificationSettings(): StateFlow<WatchNotificationSettings> =
+        notificationSettings.asStateFlow()
 
     override suspend fun setShowEntryNotifications(enabled: Boolean) {
         notificationSettings.value = notificationSettings.value.copy(showEntryNotifications = enabled)

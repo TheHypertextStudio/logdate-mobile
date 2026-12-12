@@ -42,7 +42,9 @@ class DeviceApprovalCodeTest {
             code.verify(request.copy(publicKey = Base64.UrlSafe.encode(ByteArray(32) { 8 }).trimEnd('=')), account)
         }
         assertFailsWith<IllegalArgumentException> { code.verify(request.copy(confirmationCode = "654321"), account) }
-        assertFailsWith<IllegalArgumentException> { code.verify(request.copy(deviceName = "Someone else's Mac"), account) }
+        assertFailsWith<IllegalArgumentException> {
+            code.verify(request.copy(deviceName = "Someone else's Mac"), account)
+        }
         assertFailsWith<IllegalArgumentException> { code.verify(request.copy(id = account), account) }
         assertFailsWith<IllegalArgumentException> { code.verify(request, id) }
     }

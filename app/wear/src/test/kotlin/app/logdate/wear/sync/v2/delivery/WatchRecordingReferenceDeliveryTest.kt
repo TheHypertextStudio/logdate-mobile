@@ -50,7 +50,10 @@ class WatchRecordingReferenceDeliveryTest {
             assertTrue(assertNotNull(capture.delivery.deliverIfActive()).success)
             val envelope = (EnvelopeDataMap.fromDataMap(capture.transport.records.single()) as Decoded.Supported).value
             assertEquals(3L, envelope.media.single().sizeBytes)
-            assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", envelope.media.single().sha256)
+            assertEquals(
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                envelope.media.single().sha256,
+            )
             assertEquals(listOf(file.absolutePath), capture.transport.files)
             assertEquals(listOf("abc"), capture.transport.contents)
             assertEquals(DeliveryState.SENT, capture.row()?.state)
@@ -133,7 +136,14 @@ class WatchRecordingReferenceDeliveryTest {
                         _,
                         _,
                         ->
-                        RouteConditions(PhoneReach.NEARBY, CloudPresence.SIGNED_IN, true, true, WatchNetwork.UNMETERED, false)
+                        RouteConditions(
+                            PhoneReach.NEARBY,
+                            CloudPresence.SIGNED_IN,
+                            true,
+                            true,
+                            WatchNetwork.UNMETERED,
+                            false,
+                        )
                     },
                     receipts = WatchReceiptApplier(ledger, peers),
                     released = ReleasedToCloud(ledger, peers, outbox),
@@ -142,7 +152,8 @@ class WatchRecordingReferenceDeliveryTest {
                 )
         }
 
-        suspend fun row() = ledger.get(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, "${note.uid}@capture")
+        suspend fun row() =
+            ledger.get(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, "${note.uid}@capture")
     }
 
     private class RecordingTransport : DataLayerTransportV2 {

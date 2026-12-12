@@ -44,7 +44,8 @@ class OfflineFirstPeopleRepositoryContactImportTest {
             assertEquals(removed.id, patelRow.id)
         }
 
-    private fun TestScope.repository() = OfflineFirstPeopleRepository(daos.personDao, dispatcher = StandardTestDispatcher(testScheduler))
+    private fun TestScope.repository() =
+        OfflineFirstPeopleRepository(daos.personDao, dispatcher = StandardTestDispatcher(testScheduler))
 
     private suspend fun listedNames(): List<String> = daos.personDao.getAll().map { it.name }
 }

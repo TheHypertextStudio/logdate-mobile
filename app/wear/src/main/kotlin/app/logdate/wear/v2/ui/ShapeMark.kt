@@ -125,7 +125,11 @@ fun LoadingMark(
         transition.animateFloat(
             initialValue = 0f,
             targetValue = if (settled) 0f else shapes.size.toFloat(),
-            animationSpec = infiniteRepeatable(tween(LOADING_STEP_MILLIS * shapes.size, easing = LinearEasing), RepeatMode.Restart),
+            animationSpec =
+                infiniteRepeatable(
+                    tween(LOADING_STEP_MILLIS * shapes.size, easing = LinearEasing),
+                    RepeatMode.Restart,
+                ),
             label = "loadingCycle",
         )
     val morphs = remember { shapes.indices.map { index -> Morph(shapes[index], shapes[(index + 1) % shapes.size]) } }

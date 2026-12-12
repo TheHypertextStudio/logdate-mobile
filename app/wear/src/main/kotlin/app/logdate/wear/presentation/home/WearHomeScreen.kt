@@ -294,9 +294,18 @@ private fun ReadyStatus(
                 ) { badge ->
                     val (text, color) =
                         when (badge) {
-                            SyncBadge.SYNCING -> stringResource(R.string.wear_home_syncing) to secondary
-                            SyncBadge.ERROR -> stringResource(R.string.wear_home_sync_issue) to MaterialTheme.colorScheme.error
-                            SyncBadge.NONE -> "" to secondary
+                            SyncBadge.SYNCING -> {
+                                stringResource(R.string.wear_home_syncing) to secondary
+                            }
+
+                            SyncBadge.ERROR -> {
+                                stringResource(R.string.wear_home_sync_issue) to
+                                    MaterialTheme.colorScheme.error
+                            }
+
+                            SyncBadge.NONE -> {
+                                "" to secondary
+                            }
                         }
                     Text(text = text, style = MaterialTheme.typography.labelSmall, color = color)
                 }
@@ -428,14 +437,24 @@ private fun RecorderControls(
                         icon = if (phase == RecordingPhase.PAUSED) Icons.Default.PlayArrow else Icons.Default.Pause,
                         description =
                             stringResource(
-                                if (phase == RecordingPhase.PAUSED) R.string.wear_recording_resume else R.string.wear_recording_pause,
+                                if (phase ==
+                                    RecordingPhase.PAUSED
+                                ) {
+                                    R.string.wear_recording_resume
+                                } else {
+                                    R.string.wear_recording_pause
+                                },
                             ),
                         onClick = onPauseToggle,
                     )
                 }
 
                 SideSlot.Idle -> {
-                    SideControl(Icons.Default.Headphones, stringResource(R.string.wear_home_memories), onNavigateToMemories)
+                    SideControl(
+                        Icons.Default.Headphones,
+                        stringResource(R.string.wear_home_memories),
+                        onNavigateToMemories,
+                    )
                 }
 
                 SideSlot.Empty -> {
@@ -467,7 +486,11 @@ private fun RecorderControls(
                 }
 
                 SideSlot.Idle -> {
-                    SideControl(Icons.Default.Mood, stringResource(R.string.wear_home_mood_checkin), onNavigateToMoodCheckIn)
+                    SideControl(
+                        Icons.Default.Mood,
+                        stringResource(R.string.wear_home_mood_checkin),
+                        onNavigateToMoodCheckIn,
+                    )
                 }
 
                 SideSlot.Empty -> {
@@ -521,11 +544,13 @@ private fun RecorderFollowUp(
                     FollowUp.Undo
                 }
 
-                recordingState.phase == RecordingPhase.ERROR && recordingState.error == RecordingError.NOT_ENOUGH_STORAGE -> {
+                recordingState.phase == RecordingPhase.ERROR &&
+                    recordingState.error == RecordingError.NOT_ENOUGH_STORAGE -> {
                     FollowUp.Storage
                 }
 
-                recordingState.phase == RecordingPhase.ERROR && recordingState.error == RecordingError.MICROPHONE_PERMISSION_DENIED -> {
+                recordingState.phase == RecordingPhase.ERROR &&
+                    recordingState.error == RecordingError.MICROPHONE_PERMISSION_DENIED -> {
                     FollowUp.Microphone
                 }
 
@@ -548,11 +573,17 @@ private fun RecorderFollowUp(
                 }
 
                 FollowUp.Storage -> {
-                    CompactButton(onClick = onOpenStorageSettings, label = { Text(stringResource(R.string.wear_recorder_open_storage)) })
+                    CompactButton(
+                        onClick = onOpenStorageSettings,
+                        label = { Text(stringResource(R.string.wear_recorder_open_storage)) },
+                    )
                 }
 
                 FollowUp.Microphone -> {
-                    CompactButton(onClick = onAllowMicrophone, label = { Text(stringResource(R.string.wear_onboarding_permissions_allow)) })
+                    CompactButton(
+                        onClick = onAllowMicrophone,
+                        label = { Text(stringResource(R.string.wear_onboarding_permissions_allow)) },
+                    )
                 }
 
                 null -> {}

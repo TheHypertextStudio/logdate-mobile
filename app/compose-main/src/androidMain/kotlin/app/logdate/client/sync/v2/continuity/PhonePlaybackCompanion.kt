@@ -134,6 +134,7 @@ class PhonePlaybackCompanion(
                         WearJson.encodeToBytes(LivePlaybackCommand.serializer(), command),
                     ).await()
             } ?: return null
-        return (WearJson.decode(bytes, WearProtocol.LIVE_SCHEMA, PlaybackHandoffResult.serializer()) as? Decoded.Supported)?.value
+        return (WearJson.decode(bytes, WearProtocol.LIVE_SCHEMA, PlaybackHandoffResult.serializer()) as? Decoded.Supported)
+            ?.value
     }
 }

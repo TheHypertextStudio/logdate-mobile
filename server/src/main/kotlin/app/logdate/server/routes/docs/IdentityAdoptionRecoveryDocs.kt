@@ -59,7 +59,11 @@ internal object IdentityAdoptionRecoveryDocs {
                     "Sync-only device sessions cannot read account authority.",
                     "A linked device cannot do this",
                 ),
-                ErrorCase("ACCOUNT_UNAVAILABLE", "The account is moderated or unavailable.", "This account is unavailable."),
+                ErrorCase(
+                    "ACCOUNT_UNAVAILABLE",
+                    "The account is moderated or unavailable.",
+                    "This account is unavailable.",
+                ),
             )
             apiError(
                 HttpStatusCode.NotFound,

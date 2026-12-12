@@ -60,7 +60,10 @@ class CompletedAudioTransitionTest {
             mainClock.advanceTimeByFrame()
             mainClock.advanceTimeBy(64)
             waitForIdle()
-            assertTrue(requireNotNull(sharedScope).isTransitionActive, "Expansion must animate shared playback and waveform bounds")
+            assertTrue(
+                requireNotNull(sharedScope).isTransitionActive,
+                "Expansion must animate shared playback and waveform bounds",
+            )
             mainClock.advanceTimeBy(2000)
             waitForIdle()
             assertFalse(requireNotNull(sharedScope).isTransitionActive)
@@ -68,7 +71,10 @@ class CompletedAudioTransitionTest {
             mainClock.advanceTimeByFrame()
             mainClock.advanceTimeBy(64)
             waitForIdle()
-            assertTrue(requireNotNull(sharedScope).isTransitionActive, "Collapse must animate the same shared elements back")
+            assertTrue(
+                requireNotNull(sharedScope).isTransitionActive,
+                "Collapse must animate the same shared elements back",
+            )
             mainClock.advanceTimeBy(2000)
             waitForIdle()
             assertFalse(requireNotNull(sharedScope).isTransitionActive)

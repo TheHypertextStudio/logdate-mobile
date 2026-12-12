@@ -51,7 +51,8 @@ fun SyncSettingsScreen(
     appUpdates: AppUpdateController = koinInject(),
 ) {
     val appUpdateState by appUpdates.uiState.collectAsStateWithLifecycle()
-    val mergeIssues by remember(mergeJournals) { mergeJournals.observeIssues() }.collectAsStateWithLifecycle(emptyList())
+    val mergeIssues by remember(mergeJournals) { mergeJournals.observeIssues() }
+        .collectAsStateWithLifecycle(emptyList())
     val journalMove by journalStorage.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     LaunchedEffect(journalStorage) { journalStorage.refresh() }
@@ -155,7 +156,9 @@ fun SyncSettingsContent(
                 reviewableIssueCount = reviewableIssueCount,
             )
         }
-        if (isAuthenticated == true && backupOverviewState(syncStatus, cloudArchiveStatus, reviewableIssueCount).hasDetails) {
+        if (isAuthenticated == true &&
+            backupOverviewState(syncStatus, cloudArchiveStatus, reviewableIssueCount).hasDetails
+        ) {
             item {
                 BackupDetailsSection(
                     syncStatus = syncStatus,

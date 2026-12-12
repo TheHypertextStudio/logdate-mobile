@@ -47,12 +47,14 @@ class WatchSyncTablesMigrationJvmTest {
         }
 
         helper.runMigrationsAndValidate(53, listOf(MIGRATION_52_53)).use { connection ->
-            connection.prepare("SELECT operation, retryCount, operationId FROM pending_uploads WHERE entityId = 'note-1'").use { row ->
-                assertTrue(row.step(), "the queued upload is gone after the migration")
-                assertEquals("CREATE", row.getText(0))
-                assertEquals(2L, row.getLong(1))
-                assertEquals("operation-1", row.getText(2))
-            }
+            connection
+                .prepare("SELECT operation, retryCount, operationId FROM pending_uploads WHERE entityId = 'note-1'")
+                .use { row ->
+                    assertTrue(row.step(), "the queued upload is gone after the migration")
+                    assertEquals("CREATE", row.getText(0))
+                    assertEquals(2L, row.getLong(1))
+                    assertEquals("operation-1", row.getText(2))
+                }
             connection.prepare("SELECT lastSyncTimestamp FROM sync_cursors WHERE entityType = 'NOTE'").use { row ->
                 assertTrue(row.step(), "the download cursor is gone after the migration")
                 assertEquals(500L, row.getLong(0))

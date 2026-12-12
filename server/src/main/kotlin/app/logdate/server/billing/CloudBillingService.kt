@@ -107,7 +107,8 @@ class CloudBillingService(
             throw BillingRefused(BillingRefusal.StorageExceedsPlan(usedBytes = used, includedBytes = included))
         }
         val current = stripe.subscription(stored.subscriptionId) ?: throw BillingRefused(BillingRefusal.NoSubscription)
-        val fixedItem = current.items.firstOrNull { !it.price.metered } ?: throw BillingRefused(BillingRefusal.NoSubscription)
+        val fixedItem =
+            current.items.firstOrNull { !it.price.metered } ?: throw BillingRefused(BillingRefusal.NoSubscription)
         val price = prices.fixedPrice(target.id, selection.interval) ?: throw BillingRefused(BillingRefusal.NotOnSale)
         if (fixedItem.price.id != price.id) {
             val updated =
@@ -189,7 +190,8 @@ class CloudBillingService(
     }
 
     private fun requireStripeAndPrices(): Pair<StripeApi, StripePlanPrices> =
-        (stripe ?: throw BillingRefused(BillingRefusal.NotOnSale)) to (prices ?: throw BillingRefused(BillingRefusal.NotOnSale))
+        (stripe ?: throw BillingRefused(BillingRefusal.NotOnSale)) to
+            (prices ?: throw BillingRefused(BillingRefusal.NotOnSale))
 
     private fun requireStripe(): StripeApi = stripe ?: throw BillingRefused(BillingRefusal.NotOnSale)
 
@@ -239,7 +241,10 @@ sealed class BillingRefusal(
     data object UnknownPlan : BillingRefusal("UNKNOWN_PLAN", "That plan does not exist.")
 
     /** The account already pays for a plan; it changes that one rather than buying a second. */
-    data object AlreadySubscribed : BillingRefusal("ALREADY_SUBSCRIBED", "This account already has a plan. Change it instead.")
+    data object AlreadySubscribed : BillingRefusal(
+        "ALREADY_SUBSCRIBED",
+        "This account already has a plan. Change it instead.",
+    )
 
     data object NoSubscription : BillingRefusal("NO_SUBSCRIPTION", "This account has no paid plan.")
 

@@ -30,7 +30,8 @@ class MediaRecoveryTest {
             val ref = "https://example.invalid/media/file"
             val notes = FakeJournalNotesRepository()
             notes.createFromSync(
-                JournalNote.Image(id, Instant.fromEpochMilliseconds(1), Instant.fromEpochMilliseconds(1), ref, syncVersion = 4),
+                JournalNote
+                    .Image(id, Instant.fromEpochMilliseconds(1), Instant.fromEpochMilliseconds(1), ref, syncVersion = 4),
             )
             inbox.stage(
                 "NOTE",
@@ -41,7 +42,14 @@ class MediaRecoveryTest {
                         4,
                         false,
                         Json.encodeToString(
-                            ContentChange(id.toString(), "IMAGE", mediaUri = ref, createdAt = 1, lastUpdated = 1, serverVersion = 4),
+                            ContentChange(
+                                id.toString(),
+                                "IMAGE",
+                                mediaUri = ref,
+                                createdAt = 1,
+                                lastUpdated = 1,
+                                serverVersion = 4,
+                            ),
                         ),
                     ),
                 ),
@@ -60,7 +68,9 @@ class MediaRecoveryTest {
             manager.downloadRemoteChanges()
             assertTrue(manager.getSyncStatus().hasErrors, "Unresolved media must not look like completed recovery")
             api.downloadMediaResponse =
-                Result.success(MediaDownloadResponse(id.toString(), "image.bin", "image/png", 3, byteArrayOf(1, 2, 3), ref))
+                Result.success(
+                    MediaDownloadResponse(id.toString(), "image.bin", "image/png", 3, byteArrayOf(1, 2, 3), ref),
+                )
             inbox.release()
             manager.downloadRemoteChanges()
             assertEquals(0, inbox.count())
@@ -108,7 +118,14 @@ class MediaRecoveryTest {
                         4,
                         false,
                         Json.encodeToString(
-                            ContentChange(id.toString(), "IMAGE", mediaUri = ref, createdAt = 1, lastUpdated = 1, serverVersion = 4),
+                            ContentChange(
+                                id.toString(),
+                                "IMAGE",
+                                mediaUri = ref,
+                                createdAt = 1,
+                                lastUpdated = 1,
+                                serverVersion = 4,
+                            ),
                         ),
                     ),
                 ),
@@ -123,7 +140,9 @@ class MediaRecoveryTest {
             assertEquals(1, inbox.count())
             now += 10000
             api.downloadMediaResponse =
-                Result.success(MediaDownloadResponse(id.toString(), "image.bin", "image/png", 3, byteArrayOf(1, 2, 3), ref))
+                Result.success(
+                    MediaDownloadResponse(id.toString(), "image.bin", "image/png", 3, byteArrayOf(1, 2, 3), ref),
+                )
             val restarted = DownloadInbox(db, db, scope, { now })
             SyncMediaRecovery(restarted, notes, transfer, refs, db).recover("token")
             assertEquals(0, restarted.count())
@@ -142,7 +161,8 @@ class MediaRecoveryTest {
             val ref = "https://example.invalid/media/file"
             val notes = FakeJournalNotesRepository()
             notes.createFromSync(
-                JournalNote.Image(id, Instant.fromEpochMilliseconds(1), Instant.fromEpochMilliseconds(1), ref, syncVersion = 4),
+                JournalNote
+                    .Image(id, Instant.fromEpochMilliseconds(1), Instant.fromEpochMilliseconds(1), ref, syncVersion = 4),
             )
             inbox.stage(
                 "NOTE",
@@ -153,14 +173,23 @@ class MediaRecoveryTest {
                         4,
                         false,
                         Json.encodeToString(
-                            ContentChange(id.toString(), "IMAGE", mediaUri = ref, createdAt = 1, lastUpdated = 1, serverVersion = 4),
+                            ContentChange(
+                                id.toString(),
+                                "IMAGE",
+                                mediaUri = ref,
+                                createdAt = 1,
+                                lastUpdated = 1,
+                                serverVersion = 4,
+                            ),
                         ),
                     ),
                 ),
             )
             inbox.applied("NOTE", id.toString(), 4)
             val source =
-                object : app.logdate.client.sync.cloud.CloudMediaDataSource by DefaultCloudMediaDataSource(fakeCloudApiClient()) {
+                object : app.logdate.client.sync.cloud.CloudMediaDataSource by DefaultCloudMediaDataSource(
+                    fakeCloudApiClient(),
+                ) {
                     override suspend fun downloadMedia(
                         accessToken: String,
                         mediaId: String,
@@ -173,7 +202,8 @@ class MediaRecoveryTest {
                     }
                 }
             val refs = InMemoryMediaSyncRefStore()
-            SyncMediaRecovery(inbox, notes, SyncMediaTransfer(InMemoryMediaManager(), refs, source), refs, db).recover("token")
+            SyncMediaRecovery(inbox, notes, SyncMediaTransfer(InMemoryMediaManager(), refs, source), refs, db)
+                .recover("token")
             assertEquals(null, notes.getNoteById(id))
             assertEquals(null, refs.get(id))
             assertEquals(0, inbox.count())
@@ -188,7 +218,8 @@ class MediaRecoveryTest {
             val ref = "https://example.invalid/media/file"
             val notes = FakeJournalNotesRepository()
             notes.createFromSync(
-                JournalNote.Image(id, Instant.fromEpochMilliseconds(1), Instant.fromEpochMilliseconds(1), ref, syncVersion = 4),
+                JournalNote
+                    .Image(id, Instant.fromEpochMilliseconds(1), Instant.fromEpochMilliseconds(1), ref, syncVersion = 4),
             )
             inbox.stage(
                 "NOTE",
@@ -199,14 +230,23 @@ class MediaRecoveryTest {
                         4,
                         false,
                         Json.encodeToString(
-                            ContentChange(id.toString(), "IMAGE", mediaUri = ref, createdAt = 1, lastUpdated = 1, serverVersion = 4),
+                            ContentChange(
+                                id.toString(),
+                                "IMAGE",
+                                mediaUri = ref,
+                                createdAt = 1,
+                                lastUpdated = 1,
+                                serverVersion = 4,
+                            ),
                         ),
                     ),
                 ),
             )
             inbox.applied("NOTE", id.toString(), 4)
             val source =
-                object : app.logdate.client.sync.cloud.CloudMediaDataSource by DefaultCloudMediaDataSource(fakeCloudApiClient()) {
+                object : app.logdate.client.sync.cloud.CloudMediaDataSource by DefaultCloudMediaDataSource(
+                    fakeCloudApiClient(),
+                ) {
                     override suspend fun downloadMedia(
                         accessToken: String,
                         mediaId: String,
@@ -219,7 +259,8 @@ class MediaRecoveryTest {
                     }
                 }
             val refs = InMemoryMediaSyncRefStore()
-            SyncMediaRecovery(inbox, notes, SyncMediaTransfer(InMemoryMediaManager(), refs, source), refs, db).recover("token")
+            SyncMediaRecovery(inbox, notes, SyncMediaTransfer(InMemoryMediaManager(), refs, source), refs, db)
+                .recover("token")
             assertEquals(ref, notes.getNoteById(id)?.mediaRefOrNull())
             assertEquals(null, refs.get(id))
             assertEquals(1, inbox.count())

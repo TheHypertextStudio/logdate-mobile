@@ -44,7 +44,8 @@ class PlcPublicationRoutesTest {
             val accountId = Uuid.random()
             val reviewId = Uuid.random()
             val username = "alex.logdate.app"
-            val account = Account(id = accountId, username = "alex", displayName = "Alex", createdAt = Clock.System.now())
+            val account =
+                Account(id = accountId, username = "alex", displayName = "Alex", createdAt = Clock.System.now())
             val accounts = mockk<AccountRepository>()
             val tokens = mockk<TokenService>()
             val consent = mockk<PlcPublicationConsent>()

@@ -30,13 +30,21 @@ class NovelPlaceArrivalDetectorTest {
     private val familiarity = DefaultPlaceFamiliarityRepository(storage)
     private var latest = listOf(stop())
     private var fix =
-        LocationHistoryItem(userId = "user", deviceId = "device", timestamp = now, location = location, confidence = 1.0f, isGenuine = true)
+        LocationHistoryItem(
+            userId = "user",
+            deviceId = "device",
+            timestamp = now,
+            location = location,
+            confidence = 1.0f,
+            isGenuine = true,
+        )
     private var place: PlaceResolutionResult =
         PlaceResolutionResult.ExternalSuggestion(
             PlaceSuggestion("Park", "Park address", 37.0, -122.0, 100, externalId = "park"),
         )
 
-    private fun detector() = NovelPlaceArrivalDetector(storage, familiarity, { LocationStopSnapshot(latest, fix) }, { place })
+    private fun detector() =
+        NovelPlaceArrivalDetector(storage, familiarity, { LocationStopSnapshot(latest, fix) }, { place })
 
     @Test
     fun `latest movement away from the stay suppresses arrival even if the old stay is recent`() =

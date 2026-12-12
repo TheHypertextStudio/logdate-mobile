@@ -23,7 +23,8 @@ internal class AccountSignInMethods(
             identity.accountId == accountId &&
                 identity.provider == IdentityProvider.GOOGLE &&
                 identity.providerSubject.isNotBlank() &&
-                identities.findByProviderSubject(IdentityProvider.GOOGLE, identity.providerSubject)?.accountId == accountId
+                identities.findByProviderSubject(IdentityProvider.GOOGLE, identity.providerSubject)?.accountId ==
+                accountId
         }
     }
 }

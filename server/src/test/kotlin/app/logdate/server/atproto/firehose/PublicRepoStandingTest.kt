@@ -187,7 +187,11 @@ class PublicRepoStandingTest {
             h.put(client, other, profile, "self", profileRecord())
             DefaultRepoEngine(h.rawBlocks)
                 .putRecord(
-                    RepoRecordId(h.did(alice), Nsid.require("studio.hypertext.logdate.content"), RecordKey.require("entry-1")),
+                    RepoRecordId(
+                        h.did(alice),
+                        Nsid.require("studio.hypertext.logdate.content"),
+                        RecordKey.require("entry-1"),
+                    ),
                     buildJsonObject { put("content", "diary") },
                 ).getOrThrow()
             val head = h.rawBlocks.readHead(h.did(alice)).getOrThrow()!!
@@ -211,7 +215,11 @@ class PublicRepoStandingTest {
             val alice = h.createAccount("alice")
             DefaultRepoEngine(h.rawBlocks)
                 .putRecord(
-                    RepoRecordId(h.did(alice), Nsid.require("studio.hypertext.logdate.content"), RecordKey.require("entry-1")),
+                    RepoRecordId(
+                        h.did(alice),
+                        Nsid.require("studio.hypertext.logdate.content"),
+                        RecordKey.require("entry-1"),
+                    ),
                     buildJsonObject { put("content", "diary") },
                 ).getOrThrow()
             h.accounts.setModeration(alice.id, AccountModeration.SUSPENDED)

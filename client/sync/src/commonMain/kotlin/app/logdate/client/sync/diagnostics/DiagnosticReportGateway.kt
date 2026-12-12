@@ -81,7 +81,14 @@ internal class DiagnosticReportGateway(
                                     setBody(body)
                                 }
                             }
-                            val statement = if (body == null) transport.prepareDelete(url, request) else transport.preparePost(url, request)
+                            val statement =
+                                if (body ==
+                                    null
+                                ) {
+                                    transport.prepareDelete(url, request)
+                                } else {
+                                    transport.preparePost(url, request)
+                                }
                             statement.execute { response ->
                                 if (response.status.value == 401) {
                                     Result.failure(CloudApiException("UNAUTHORIZED", "SIGN_IN_REQUIRED", 401))

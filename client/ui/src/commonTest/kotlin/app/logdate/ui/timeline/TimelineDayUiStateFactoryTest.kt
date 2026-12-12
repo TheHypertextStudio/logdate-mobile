@@ -245,7 +245,12 @@ class TimelineDayUiStateFactoryTest {
                 moments = emptyList(),
                 notes =
                     fromWatch.mapIndexed { index, captured ->
-                        TextNoteUiState(noteId = Uuid.random(), text = "Note $index", timestamp = at, capturedOnWatch = captured)
+                        TextNoteUiState(
+                            noteId = Uuid.random(),
+                            text = "Note $index",
+                            timestamp = at,
+                            capturedOnWatch = captured,
+                        )
                     },
             )
 

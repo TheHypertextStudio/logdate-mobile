@@ -105,7 +105,8 @@ internal fun JournalMergeDestinationPicker(
         color = MaterialTheme.colorScheme.surface,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val minimumCoverWidth = (if (maxWidth >= 760.dp) 208.dp else 156.dp) * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
+            val minimumCoverWidth =
+                (if (maxWidth >= 760.dp) 208.dp else 156.dp) * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
             val availableWidth = maxWidth - Spacing.lg * 2
             val singleColumn = availableWidth < minimumCoverWidth * 2 + Spacing.lg
             val coverWidth = if (singleColumn) minimumCoverWidth.coerceAtMost(256.dp) else 256.dp
@@ -177,7 +178,9 @@ internal fun JournalMergeDestinationPicker(
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             Column {
                                 Text(stringResource(Res.string.journal_merge_no_matches))
-                                TextButton(onClick = { onQueryChange("") }) { Text(stringResource(Res.string.journal_merge_clear_search)) }
+                                TextButton(onClick = { onQueryChange("") }) {
+                                    Text(stringResource(Res.string.journal_merge_clear_search))
+                                }
                             }
                         }
                     }

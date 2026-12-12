@@ -55,19 +55,30 @@ internal actual fun rememberHistoryRecordingAccess(): HistoryRecordingAccess {
     }
     return remember(revision, captureStatus) {
         fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
-        val motion = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        val motion =
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         val settings = {
-            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+            context
+                .startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
+                )
         }
         val access =
             when {
-                !granted(Manifest.permission.ACCESS_FINE_LOCATION) && !granted(Manifest.permission.ACCESS_COARSE_LOCATION) -> {
+                !granted(Manifest.permission.ACCESS_FINE_LOCATION) &&
+                    !granted(Manifest.permission.ACCESS_COARSE_LOCATION) -> {
                     HistoryRecordingAccess(
                         message = UiText.Resource(Res.string.history_access_need_location_message),
                         actionLabel = UiText.Resource(Res.string.history_access_need_location_action),
                         reducedMotion = motion,
                         resolve = {
-                            request.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                            request
+                                .launch(
+                                    arrayOf(
+                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                                    ),
+                                )
                         },
                     )
                 }

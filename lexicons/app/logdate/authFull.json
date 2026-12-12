@@ -11,18 +11,13 @@
         {
           "type": "permission",
           "resource": "repo",
-          "collection": [
-            "app.logdate.actor.profile",
-            "app.logdate.crypto.keyDeclaration"
-          ]
+          "collection": ["app.logdate.actor.profile", "app.logdate.crypto.keyDeclaration"]
         },
         {
           "type": "permission",
           "resource": "space",
           "spaceType": "app.logdate.space.personal",
-          "manage": [
-            "create"
-          ]
+          "manage": ["create"]
         },
         {
           "type": "permission",
@@ -34,11 +29,7 @@
           "type": "permission",
           "resource": "space",
           "spaceType": "app.logdate.space.circle",
-          "manage": [
-            "create",
-            "update",
-            "delete"
-          ]
+          "manage": ["create", "update", "delete"]
         },
         {
           "type": "permission",
@@ -50,11 +41,7 @@
           "type": "permission",
           "resource": "space",
           "spaceType": "app.logdate.space.group",
-          "manage": [
-            "create",
-            "update",
-            "delete"
-          ]
+          "manage": ["create", "update", "delete"]
         }
       ]
     }

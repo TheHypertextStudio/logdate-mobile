@@ -126,7 +126,9 @@ val wearAudioModule =
         single { AndroidAudioPlaybackManager(get(), get(), mediaFiles = get()) }
         single<AudioPlaybackManager> { get<AndroidAudioPlaybackManager>() }
         single<AudioPlaybackStatusProvider> { get<AndroidAudioPlaybackManager>() }
-        single<WearPlaybackEngine> { AndroidWearPlaybackEngine(get<AndroidAudioPlaybackManager>(), get<CoroutineScope>()) }
+        single<WearPlaybackEngine> {
+            AndroidWearPlaybackEngine(get<AndroidAudioPlaybackManager>(), get<CoroutineScope>())
+        }
         single<AudioRouteRepository> { AndroidAudioRouteRepository(get()) }
         single<CoroutineDispatcher>(wearIoDispatcherQualifier) { Dispatchers.IO }
         // One player for every screen: they share one playback engine, so a second player would never

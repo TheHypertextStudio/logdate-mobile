@@ -31,6 +31,7 @@ def portable(text):
     text = text.replace(str(pathlib.Path(tempfile.gettempdir()).resolve()), "<tmp>")
     return re.sub(r"<tmp>/tlc-\d+/", "<tmp>/", text)
 
+
 # Released TLC writes a trace specification only on request; newer builds write one unless told not to.
 tlc_help = subprocess.run(
     ["java", "-cp", str(jar), "tlc2.TLC", "-h"],

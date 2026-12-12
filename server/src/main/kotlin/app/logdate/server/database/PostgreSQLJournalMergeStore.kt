@@ -29,7 +29,8 @@ class PostgreSQLJournalMergeStore(
     dataSource: DataSource? = null,
 ) : JournalMergeStore {
     private val source: DataSource by lazy {
-        dataSource ?: checkNotNull(DatabaseConfig.initializedDataSource) { "Journal merge database has not been initialized" }
+        dataSource
+            ?: checkNotNull(DatabaseConfig.initializedDataSource) { "Journal merge database has not been initialized" }
     }
     private val locks = ConcurrentHashMap<UUID, Mutex>()
 
@@ -73,7 +74,8 @@ class PostgreSQLJournalMergeStore(
                         statement.executeQuery().use { rows ->
                             buildList {
                                 while (rows.next()) {
-                                    val version = rows.getLong("tombstone_version").let { if (rows.wasNull()) null else it }
+                                    val version =
+                                        rows.getLong("tombstone_version").let { if (rows.wasNull()) null else it }
                                     add(
                                         Json
                                             .decodeFromString<JournalMergeOperation>(
@@ -197,7 +199,9 @@ class PostgreSQLJournalMergeStore(
                             "WHERE completed = TRUE AND deleted_at < ? AND tombstone_version IS NOT NULL ORDER BY account_id",
                     ).use {
                         it.setLong(1, olderThan)
-                        it.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getObject(1, UUID::class.java)) } }
+                        it.executeQuery().use { rows ->
+                            buildList { while (rows.next()) add(rows.getObject(1, UUID::class.java)) }
+                        }
                     }
             }
         }
@@ -216,7 +220,9 @@ class PostgreSQLJournalMergeStore(
                 connection.autoCommit = false
                 connection.transactionIsolation = Connection.TRANSACTION_READ_COMMITTED
                 try {
-                    val outcome = connection.lockIdentityWrite(IdentityWriteExpectation(userId.toKotlinUuid(), 0), Clock.System.now())
+                    val outcome =
+                        connection
+                            .lockIdentityWrite(IdentityWriteExpectation(userId.toKotlinUuid(), 0), Clock.System.now())
                     if (outcome != IdentityFenceOutcome.ALLOWED) throw IdentityWriteRefusedException(outcome)
                     action(connection)
                     connection.commit()

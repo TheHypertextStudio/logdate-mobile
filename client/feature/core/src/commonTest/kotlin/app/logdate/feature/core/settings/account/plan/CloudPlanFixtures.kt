@@ -23,7 +23,11 @@ internal object CloudPlanFixtures {
                 tier = EntitlementTierWire.STANDARD,
                 storageBytesLimit = 50 * GIB,
                 backupCountLimit = null,
-                prices = listOf(PlanPrice(BillingInterval.MONTH, 399, "usd"), PlanPrice(BillingInterval.YEAR, 3999, "usd")),
+                prices =
+                    listOf(
+                        PlanPrice(BillingInterval.MONTH, 399, "usd"),
+                        PlanPrice(BillingInterval.YEAR, 3999, "usd"),
+                    ),
                 onSale = onSale,
             ),
             PlanOption(
@@ -32,8 +36,16 @@ internal object CloudPlanFixtures {
                 tier = EntitlementTierWire.PRO,
                 storageBytesLimit = 250 * GIB,
                 backupCountLimit = null,
-                prices = listOf(PlanPrice(BillingInterval.MONTH, 799, "usd"), PlanPrice(BillingInterval.YEAR, 7999, "usd")),
-                extraStorage = ExtraStorageOffer(stepBytes = 50 * GIB, monthlyPrice = PlanPrice(BillingInterval.MONTH, 100, "usd")),
+                prices =
+                    listOf(
+                        PlanPrice(BillingInterval.MONTH, 799, "usd"),
+                        PlanPrice(BillingInterval.YEAR, 7999, "usd"),
+                    ),
+                extraStorage =
+                    ExtraStorageOffer(
+                        stepBytes = 50 * GIB,
+                        monthlyPrice = PlanPrice(BillingInterval.MONTH, 100, "usd"),
+                    ),
                 onSale = onSale,
             ),
         )
@@ -69,7 +81,14 @@ internal object CloudPlanFixtures {
         renewsAtEpochSeconds = RENEWAL,
         storageUsedBytes = usedBytes,
         storageIncludedBytes = 250 * GIB,
-        extraStorageSteps = if (usedBytes > 250 * GIB) ((usedBytes - 250 * GIB + 50 * GIB - 1) / (50 * GIB)).toInt() else 0,
+        extraStorageSteps =
+            if (usedBytes >
+                250 * GIB
+            ) {
+                ((usedBytes - 250 * GIB + 50 * GIB - 1) / (50 * GIB)).toInt()
+            } else {
+                0
+            },
         purchasesAvailable = true,
         paymentDetailsAvailable = true,
     )

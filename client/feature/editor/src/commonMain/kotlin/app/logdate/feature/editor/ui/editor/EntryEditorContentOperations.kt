@@ -166,11 +166,17 @@ internal fun EntryEditorViewModel.updateBlockImpl(
     fromInput: Boolean = false,
 ) {
     if (editorState.value.isReadOnly(updatedBlock.id)) {
-        mutableEditorState.update { it.copy(errorMessage = Res.string.editor_error_block_saved_cannot_change.toUiText()) }
+        mutableEditorState.update {
+            it.copy(errorMessage = Res.string.editor_error_block_saved_cannot_change.toUiText())
+        }
         return
     }
     mutateEditorContent { currentState ->
-        if (fromInput && currentState.creationInputTokens[updatedBlock.id] != inputToken) return@mutateEditorContent currentState
+        if (fromInput &&
+            currentState.creationInputTokens[updatedBlock.id] != inputToken
+        ) {
+            return@mutateEditorContent currentState
+        }
         if (currentState.isReadOnly(updatedBlock.id)) {
             currentState
         } else {
@@ -184,7 +190,14 @@ internal fun EntryEditorViewModel.updateBlockImpl(
             if (baseBlock != null && (baseBlock.id != updatedBlock.id || baseBlock::class != updatedBlock::class)) {
                 return@mutateEditorContent currentState
             }
-            val patchedBlock = if (baseBlock == null) updatedBlock else applyBlockChanges(existingBlock, updatedBlock, baseBlock)
+            val patchedBlock =
+                if (baseBlock ==
+                    null
+                ) {
+                    updatedBlock
+                } else {
+                    applyBlockChanges(existingBlock, updatedBlock, baseBlock)
+                }
             val effectiveBlock =
                 mergeCompletedMedia(existingBlock, patchedBlock, baseBlock == null)
                     ?: return@mutateEditorContent currentState
@@ -307,7 +320,10 @@ internal fun EntryEditorViewModel.mergeCompletedMedia(
     if (existing is AudioBlockUiState && updated is AudioBlockUiState) {
         if ((
                 existing.captureState is AudioCaptureState.Ready &&
-                    (updated.captureState is AudioCaptureState.Recording || updated.captureState is AudioCaptureState.Stopping)
+                    (
+                        updated.captureState is AudioCaptureState.Recording ||
+                            updated.captureState is AudioCaptureState.Stopping
+                    )
             ) ||
             (existing.captureState is AudioCaptureState.Stopping && updated.captureState is AudioCaptureState.Recording) ||
             (
@@ -321,7 +337,11 @@ internal fun EntryEditorViewModel.mergeCompletedMedia(
             return null
         }
         if (preserveLegacyMetadata && existing.captureState != updated.captureState) {
-            return updated.copy(caption = existing.caption, transcription = updated.transcription.ifBlank { existing.transcription })
+            return updated
+                .copy(
+                    caption = existing.caption,
+                    transcription = updated.transcription.ifBlank { existing.transcription },
+                )
         }
     }
     if (preserveLegacyMetadata &&
@@ -363,22 +383,30 @@ internal fun EntryEditorViewModel.appendTextBlockImpl(text: String) {
  */
 internal fun EntryEditorViewModel.removeBlockImpl(blockId: Uuid) {
     if (editorState.value.isReadOnly(blockId)) {
-        mutableEditorState.update { it.copy(errorMessage = Res.string.editor_error_block_saved_cannot_remove.toUiText()) }
+        mutableEditorState.update {
+            it.copy(errorMessage = Res.string.editor_error_block_saved_cannot_remove.toUiText())
+        }
         return
     }
     val block = mutableEditorState.value.blocks.find { it.id == blockId } ?: return
     if (block is AudioBlockUiState &&
         (block.captureState is AudioCaptureState.Recording || block.captureState is AudioCaptureState.Stopping)
     ) {
-        mutableEditorState.update { it.copy(errorMessage = Res.string.editor_error_finish_recording_before_removing.toUiText()) }
+        mutableEditorState.update {
+            it.copy(errorMessage = Res.string.editor_error_finish_recording_before_removing.toUiText())
+        }
         return
     }
     val removed =
         mutateEditorContent { currentState ->
-            val currentBlock = currentState.blocks.firstOrNull { it.id == blockId } ?: return@mutateEditorContent currentState
+            val currentBlock =
+                currentState.blocks.firstOrNull { it.id == blockId } ?: return@mutateEditorContent currentState
             val captureActive =
                 currentBlock is AudioBlockUiState &&
-                    (currentBlock.captureState is AudioCaptureState.Recording || currentBlock.captureState is AudioCaptureState.Stopping)
+                    (
+                        currentBlock.captureState is AudioCaptureState.Recording ||
+                            currentBlock.captureState is AudioCaptureState.Stopping
+                    )
             if (currentState.audioCaptureStartReservations.containsKey(blockId) ||
                 currentState.isReadOnly(blockId) ||
                 captureActive

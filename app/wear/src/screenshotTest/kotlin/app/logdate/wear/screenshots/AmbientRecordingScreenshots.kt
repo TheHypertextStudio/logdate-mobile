@@ -13,7 +13,9 @@ class AmbientRecordingScreenshots {
     @WearAllSizesPreview
     @Composable
     fun A01_OneMinute() {
-        LogDateWearTheme(dynamicColor = false) { AmbientRecordingFace(elapsed = 1.minutes + 20.seconds, burnInProtection = false) }
+        LogDateWearTheme(dynamicColor = false) {
+            AmbientRecordingFace(elapsed = 1.minutes + 20.seconds, burnInProtection = false)
+        }
     }
 
     @PreviewTest

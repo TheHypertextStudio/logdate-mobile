@@ -23,7 +23,10 @@ class LiveMessagesTest {
             )
         val bytes = WearJson.encodeToBytes(LivePlaybackState.serializer(), state)
 
-        assertEquals(Decoded.Supported(state), WearJson.decode(bytes, WearProtocol.LIVE_SCHEMA, LivePlaybackState.serializer()))
+        assertEquals(
+            Decoded.Supported(state),
+            WearJson.decode(bytes, WearProtocol.LIVE_SCHEMA, LivePlaybackState.serializer()),
+        )
     }
 
     @Test

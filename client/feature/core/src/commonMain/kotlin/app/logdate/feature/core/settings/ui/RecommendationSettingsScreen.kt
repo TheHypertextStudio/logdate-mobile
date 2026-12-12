@@ -94,7 +94,9 @@ fun RecommendationSettingsScreen(
     onReminderFix: (ReminderSettingsFix) -> Unit = {},
 ) {
     val flags = koinInject<FeatureFlagStore>()
-    val remindersEnabled by remember(flags) { flags.observe(FeatureFlag.WATCH_EXPERIENCE_V2) }.collectAsStateWithLifecycle(false)
+    val remindersEnabled by remember(flags) {
+        flags.observe(FeatureFlag.WATCH_EXPERIENCE_V2)
+    }.collectAsStateWithLifecycle(false)
     ContentSwap(targetState = remindersEnabled) { showReminders ->
         if (showReminders) {
             ReminderSettingsScreen(onBack = onBack, onFix = onReminderFix)

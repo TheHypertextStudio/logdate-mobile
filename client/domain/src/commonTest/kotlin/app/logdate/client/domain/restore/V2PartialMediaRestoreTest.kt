@@ -101,7 +101,9 @@ internal class V2PartialMediaRestoreTest : RestoreArchiveTestFixture() {
                             ),
                         ),
                 )
-            val result = useCase.restore(bundle, mediaImporter = FakeMediaImporter(mapOf(path.value to "file:///new/preview.jpg")))
+            val result =
+                useCase
+                    .restore(bundle, mediaImporter = FakeMediaImporter(mapOf(path.value to "file:///new/preview.jpg")))
             assertEquals("Retained caption", assertIs<JournalNote.Image>(notesRepo.created.single()).caption)
             val video =
                 assertIs<SerializableVideoBlock>(

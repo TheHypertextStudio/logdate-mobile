@@ -134,16 +134,25 @@ class MarkdownAudioParityScreenshotsTest {
                     val source = compose.onNodeWithTag("editor_text_input").assertTextContains(markdown)
                     val layout = source.textLayout()
                     assertEquals(ResolvedTextDirection.Ltr, layout.getParagraphDirection(0))
-                    assertTrue(layout.getBoundingBox(0).left < layout.getBoundingBox(2).left, "The heading marker precedes English source")
+                    assertTrue(
+                        layout.getBoundingBox(0).left < layout.getBoundingBox(2).left,
+                        "The heading marker precedes English source",
+                    )
                 } else if (currentMode == "reading") {
                     compose.onNodeWithText("  keep indentation", substring = true).assertExists()
                     compose.onNodeWithText("<div>literal HTML</div>").assertExists()
-                    assertEquals(ResolvedTextDirection.Ltr, compose.onNodeWithText("Quiet streets").textLayout().getParagraphDirection(0))
+                    assertEquals(
+                        ResolvedTextDirection.Ltr,
+                        compose.onNodeWithText("Quiet streets").textLayout().getParagraphDirection(0),
+                    )
                     val body = compose.onNodeWithText("The long way home — rain.\nSoft line\ncontinues.").textLayout()
                     if (currentVariant.fontScale == 1f) {
                         assertEquals(3, body.lineCount, "Inline styles must preserve sentence and soft-break layout")
                     } else {
-                        assertTrue(body.lineCount <= 6, "Large text may wrap naturally without creating inline paragraphs")
+                        assertTrue(
+                            body.lineCount <= 6,
+                            "Large text may wrap naturally without creating inline paragraphs",
+                        )
                     }
                 }
                 capture("markdown-${currentVariant.name}-$currentMode-top")
@@ -274,10 +283,12 @@ class MarkdownAudioParityScreenshotsTest {
                     if (isExpanded) {
                         if (currentVariant.name in setOf("light", "rtl")) {
                             val beforeGesture = completedSeeks.get()
-                            compose.onNodeWithTag("completed_audio_waveform", useUnmergedTree = true).performTouchInput {
-                                val fraction = if (currentVariant.direction == LayoutDirection.Rtl) .25f else .75f
-                                click(Offset(width * fraction, height / 2f))
-                            }
+                            compose
+                                .onNodeWithTag("completed_audio_waveform", useUnmergedTree = true)
+                                .performTouchInput {
+                                    val fraction = if (currentVariant.direction == LayoutDirection.Rtl) .25f else .75f
+                                    click(Offset(width * fraction, height / 2f))
+                                }
                             compose.runOnIdle {
                                 assertTrue(
                                     progress.value in 0.65f..0.85f,
@@ -302,7 +313,10 @@ class MarkdownAudioParityScreenshotsTest {
                         val utterance = transcript.utterances.first().text
                         val words = compose.onNodeWithText(utterance, useUnmergedTree = true).textLayout()
                         assertEquals(ResolvedTextDirection.Ltr, words.getParagraphDirection(0))
-                        assertTrue(words.getBoundingBox(utterance.lastIndex - 1).left < words.getBoundingBox(utterance.lastIndex).left)
+                        assertTrue(
+                            words.getBoundingBox(utterance.lastIndex - 1).left <
+                                words.getBoundingBox(utterance.lastIndex).left,
+                        )
                         val elapsed =
                             compose
                                 .onNodeWithText(" /", substring = true, useUnmergedTree = true)
@@ -311,7 +325,10 @@ class MarkdownAudioParityScreenshotsTest {
                             compose
                                 .onNodeWithTag("audio_block_duration", useUnmergedTree = true)
                                 .getUnclippedBoundsInRoot()
-                        assertTrue(elapsed.right <= total.left, "Elapsed must visually precede total in every direction")
+                        assertTrue(
+                            elapsed.right <= total.left,
+                            "Elapsed must visually precede total in every direction",
+                        )
                     } else {
                         val words = compose.onNodeWithText(transcript.plainText, useUnmergedTree = true).textLayout()
                         assertEquals(ResolvedTextDirection.Ltr, words.getParagraphDirection(0))

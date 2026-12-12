@@ -45,7 +45,9 @@ public fun main(args: Array<String>) {
     documents.forEach { document ->
         val validation = LexiconValidator.validate(document, registry)
         require(validation.isValid) {
-            "Invalid lexicon ${document.id}: ${validation.issues.joinToString { issue -> "${issue.path}: ${issue.message}" }}"
+            "Invalid lexicon ${document.id}: ${validation.issues.joinToString { issue ->
+                "${issue.path}: ${issue.message}"
+            }}"
         }
     }
 
@@ -100,10 +102,23 @@ private class GenerateOptions(
             var index = 0
             while (index < args.size) {
                 when (val argument = args[index]) {
-                    "--namespace-layout" -> namespaceLayout = true
-                    "--record-index" -> recordIndex = requireNotNull(args.getOrNull(++index)) { "--record-index needs an object name" }
-                    "--schema-index" -> schemaIndex = requireNotNull(args.getOrNull(++index)) { "--schema-index needs an object name" }
-                    else -> positional += argument
+                    "--namespace-layout" -> {
+                        namespaceLayout = true
+                    }
+
+                    "--record-index" -> {
+                        recordIndex =
+                            requireNotNull(args.getOrNull(++index)) { "--record-index needs an object name" }
+                    }
+
+                    "--schema-index" -> {
+                        schemaIndex =
+                            requireNotNull(args.getOrNull(++index)) { "--schema-index needs an object name" }
+                    }
+
+                    else -> {
+                        positional += argument
+                    }
                 }
                 index++
             }
@@ -122,11 +137,14 @@ private class GenerateOptions(
 
 // The flat layout keeps writing straight into the output directory, as the checked-in models
 // expect; the namespace layout writes a directory per package, as Kotlin source sets expect.
-private fun String.packageDirectory(options: GenerateOptions): String = if (options.namespaceLayout) replace('.', '/') else ""
+private fun String.packageDirectory(options: GenerateOptions): String =
+    if (options.namespaceLayout) replace('.', '/') else ""
 
 private fun lexiconFiles(input: Path): List<Path> =
     if (Files.isDirectory(input)) {
-        Files.walk(input).use { paths -> paths.asSequence().filter { Files.isRegularFile(it) && it.extension == "json" }.toList() }
+        Files.walk(input).use { paths ->
+            paths.asSequence().filter { Files.isRegularFile(it) && it.extension == "json" }.toList()
+        }
     } else {
         listOf(input)
     }

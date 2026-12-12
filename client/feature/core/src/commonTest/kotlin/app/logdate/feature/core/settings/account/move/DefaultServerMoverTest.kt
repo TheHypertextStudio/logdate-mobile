@@ -55,7 +55,11 @@ class DefaultServerMoverTest {
             assertEquals(serverB, world.config.getCurrentBackendUrl())
             assertEquals(sessionB, world.sessions.getSession())
             assertEquals(sessionB, world.vault.sessions[serverB])
-            assertEquals(sessionA, world.vault.sessions[serverA], "The old server's sign-in stays until its account is deleted")
+            assertEquals(
+                sessionA,
+                world.vault.sessions[serverA],
+                "The old server's sign-in stays until its account is deleted",
+            )
             assertEquals(listOf(true), world.queuedWhilePaused)
             assertEquals(ServerMoveRecord.Phase.UPLOADING, record.phase)
             assertEquals(6, record.uploadTotal)
@@ -134,7 +138,9 @@ class DefaultServerMoverTest {
                     .getOrThrow()
                     .copy(committedAtMillis = Long.MAX_VALUE)
             val seen = mutableListOf<MoveProgress>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { world.mover.progress(record).collect { seen += it } }
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                world.mover.progress(record).collect { seen += it }
+            }
 
             world.sync.status.value =
                 world.sync.status.value
@@ -282,7 +288,15 @@ class DefaultServerMoverTest {
         }
 
         val status =
-            MutableStateFlow(SyncStatus(isEnabled = true, lastSyncTime = null, pendingUploads = 0, isSyncing = false, hasErrors = false))
+            MutableStateFlow(
+                SyncStatus(
+                    isEnabled = true,
+                    lastSyncTime = null,
+                    pendingUploads = 0,
+                    isSyncing = false,
+                    hasErrors = false,
+                ),
+            )
 
         override val syncStatusFlow: StateFlow<SyncStatus> = status
 

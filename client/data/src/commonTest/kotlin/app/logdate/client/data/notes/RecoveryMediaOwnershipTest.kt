@@ -43,7 +43,8 @@ class RecoveryMediaOwnershipTest {
     fun `saved edits keep media after the original note is removed`() =
         runTest {
             val now = Clock.System.now()
-            val note = JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = "file:///saved-photo.jpg")
+            val note =
+                JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = "file:///saved-photo.jpg")
             images.addNote(note.toEntity())
             val notes = repository { setOf(note.mediaRef) }
             notes.remove(note)
@@ -55,7 +56,8 @@ class RecoveryMediaOwnershipTest {
     fun `unreadable saved edits cannot authorize deleting media`() =
         runTest {
             val now = Clock.System.now()
-            val note = JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = "file:///saved-photo.jpg")
+            val note =
+                JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = "file:///saved-photo.jpg")
             images.addNote(note.toEntity())
             val notes = repository { error("Recovery store unavailable") }
             notes.remove(note)
@@ -70,7 +72,8 @@ class RecoveryMediaOwnershipTest {
     fun `deleting a note cannot delete the cover of a recovered journal`() =
         runTest {
             val now = Clock.System.now()
-            val note = JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = "file:///shared-cover.jpg")
+            val note =
+                JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = "file:///shared-cover.jpg")
             images.addNote(note.toEntity())
             journals.create(
                 app.logdate.shared.model

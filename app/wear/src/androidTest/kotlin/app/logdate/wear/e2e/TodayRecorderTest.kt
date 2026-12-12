@@ -162,7 +162,10 @@ class TodayRecorderTest {
         val stop = composeRule.onNodeWithContentDescription(context.getString(R.string.wear_today_recorder_stop))
         stop.assertIsDisplayed()
         val shown = stop.getBoundsInRoot().height
-        assertTrue(shown >= MIN_STOP_HEIGHT, "Stop shows ${shown.value} dp of its height; at least ${MIN_STOP_HEIGHT.value} dp is needed")
+        assertTrue(
+            shown >= MIN_STOP_HEIGHT,
+            "Stop shows ${shown.value} dp of its height; at least ${MIN_STOP_HEIGHT.value} dp is needed",
+        )
         composeRule.onNodeWithTag(RecorderTags.PAUSE).assertIsDisplayed()
         composeRule.onNodeWithTag(RecorderTags.DISCARD).assertIsDisplayed()
         composeRule.onNodeWithTag(RecorderTags.ELAPSED).assertIsDisplayed()

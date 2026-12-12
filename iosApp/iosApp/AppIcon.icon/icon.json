@@ -1,77 +1,73 @@
 {
-  "features" : [
-    "refractivity"
-  ],
-  "fill" : {
-    "automatic-gradient" : "extended-srgb:0.23137,0.16078,0.16078,1.00000"
+  "features": ["refractivity"],
+  "fill": {
+    "automatic-gradient": "extended-srgb:0.23137,0.16078,0.16078,1.00000"
   },
-  "groups" : [
+  "groups": [
     {
-      "layers" : [
+      "layers": [
         {
-          "image-name" : "02 Instant print.svg",
-          "name" : "02 Instant print"
+          "image-name": "02 Instant print.svg",
+          "name": "02 Instant print"
         }
       ],
-      "name" : "Instant print",
-      "refractivity" : {
-        "depth" : 0,
-        "enabled" : true,
-        "strength" : 0.5
+      "name": "Instant print",
+      "refractivity": {
+        "depth": 0,
+        "enabled": true,
+        "strength": 0.5
       },
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
       },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.3
+      "translucency": {
+        "enabled": true,
+        "value": 0.3
       }
     },
     {
-      "layers" : [
+      "layers": [
         {
-          "image-name" : "01 Square memory.svg",
-          "name" : "01 Square memory"
+          "image-name": "01 Square memory.svg",
+          "name": "01 Square memory"
         }
       ],
-      "name" : "Square print",
-      "refractivity" : {
-        "depth" : 0,
-        "enabled" : true,
-        "strength" : 0.5
+      "name": "Square print",
+      "refractivity": {
+        "depth": 0,
+        "enabled": true,
+        "strength": 0.5
       },
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
       },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.3
+      "translucency": {
+        "enabled": true,
+        "value": 0.3
       }
     },
     {
-      "layers" : [
+      "layers": [
         {
-          "image-name" : "00 Journal cover.svg",
-          "name" : "00 Journal cover"
+          "image-name": "00 Journal cover.svg",
+          "name": "00 Journal cover"
         }
       ],
-      "name" : "Journal cover",
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
+      "name": "Journal cover",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
       },
-      "translucency" : {
-        "enabled" : false,
-        "value" : 0.3
+      "translucency": {
+        "enabled": false,
+        "value": 0.3
       }
     }
   ],
-  "supported-platforms" : {
-    "circles" : [
-      "watchOS"
-    ],
-    "squares" : "shared"
+  "supported-platforms": {
+    "circles": ["watchOS"],
+    "squares": "shared"
   }
 }

@@ -68,9 +68,12 @@ internal class HistoryVisitPlaceEnricher(
                         location = Location(visit.latitude, visit.longitude, LocationAltitude(0.0, AltitudeUnit.METERS)),
                         searchRadiusMeters = (visit.uncertaintyRadiusMeters * 1.5).coerceIn(60.0, 120.0),
                         dwellDuration = dwell,
-                        isOvernightResidential = dwell >= 5.hours && overlapsOvernightWindow(visit.start, visit.end, visitZone),
+                        isOvernightResidential =
+                            dwell >= 5.hours && overlapsOvernightWindow(visit.start, visit.end, visitZone),
                     )
-                if (result is PlaceResolutionResult.UserDefinedPlace && places.any { it.id == result.place.uid.toString() }) {
+                if (result is PlaceResolutionResult.UserDefinedPlace &&
+                    places.any { it.id == result.place.uid.toString() }
+                ) {
                     return@forEach
                 }
                 toResolvedSemanticPlace(result, visit, resolvedExternalPlaces)?.let { place ->

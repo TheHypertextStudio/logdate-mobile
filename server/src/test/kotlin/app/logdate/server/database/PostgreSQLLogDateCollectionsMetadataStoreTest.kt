@@ -73,7 +73,14 @@ class PostgreSQLLogDateCollectionsMetadataStoreTest {
                 val repoDid = AtprotoDid.require("did:plc:ewvi7nxzyoun6zhxrhs64oiz")
                 store.upsert(userId, repoDid, LogDateCollectionKind.ASSOCIATION, "kept-link")
                 store.upsert(userId, repoDid, LogDateCollectionKind.ASSOCIATION, "removed-link")
-                store.delete(userId, repoDid, LogDateCollectionKind.ASSOCIATION, "removed-link", System.currentTimeMillis())
+                store
+                    .delete(
+                        userId,
+                        repoDid,
+                        LogDateCollectionKind.ASSOCIATION,
+                        "removed-link",
+                        System.currentTimeMillis(),
+                    )
 
                 val feed = store.changes(userId, LogDateCollectionKind.ASSOCIATION, since = 0L, limit = Int.MAX_VALUE)
 
@@ -115,7 +122,8 @@ class PostgreSQLLogDateCollectionsMetadataStoreTest {
                 val deletedAt = secondEntry.version + 10L
                 val deleted = store.delete(userId, repoDid, LogDateCollectionKind.ENTRY, "entry-1", deletedAt)
                 val liveEntry = store.metadata(userId, LogDateCollectionKind.ENTRY, "entry-1")
-                val deletionChanges = store.changes(userId, LogDateCollectionKind.ENTRY, since = firstEntry.version, limit = 10)
+                val deletionChanges =
+                    store.changes(userId, LogDateCollectionKind.ENTRY, since = firstEntry.version, limit = 10)
                 val purged = store.purgeTombstones(userId, olderThan = deletedAt + 1L)
 
                 assertNotNull(deleted)

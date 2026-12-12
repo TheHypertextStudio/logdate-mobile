@@ -19,11 +19,15 @@ public class IdentityAdoptionRecordInventory : AutoCloseable {
         hash.checkOpen()
         validate(evidence.source)
         validate(evidence.target)
-        evidenceCheck(evidence.sourceVersion >= 0 && evidence.sourceDigest.size == 32 && evidence.targetDigest.size == 32)
+        evidenceCheck(
+            evidence.sourceVersion >= 0 && evidence.sourceDigest.size == 32 && evidence.targetDigest.size == 32,
+        )
         evidenceCheck(count < Long.MAX_VALUE)
         last?.let {
-            val sourceOrder = compareValuesBy(it.source, evidence.source, { key -> key.collection }, { key -> key.recordKey })
-            val targetOrder = compareValuesBy(it.target, evidence.target, { key -> key.collection }, { key -> key.recordKey })
+            val sourceOrder =
+                compareValuesBy(it.source, evidence.source, { key -> key.collection }, { key -> key.recordKey })
+            val targetOrder =
+                compareValuesBy(it.target, evidence.target, { key -> key.collection }, { key -> key.recordKey })
             if (sourceOrder > 0 || (sourceOrder == 0 && targetOrder >= 0)) {
                 throw IdentityAdoptionException(IdentityAdoptionFailure.UNORDERED_EVIDENCE)
             }
@@ -60,7 +64,9 @@ public class IdentityAdoptionRecordInventory : AutoCloseable {
 
     private fun validate(key: IdentityAdoptionWireKey) {
         evidenceCheck(key.collection.length <= 317 && NSID.matches(key.collection))
-        evidenceCheck(key.recordKey.length <= 512 && key.recordKey != "." && key.recordKey != ".." && RKEY.matches(key.recordKey))
+        evidenceCheck(
+            key.recordKey.length <= 512 && key.recordKey != "." && key.recordKey != ".." && RKEY.matches(key.recordKey),
+        )
     }
 
     private companion object {

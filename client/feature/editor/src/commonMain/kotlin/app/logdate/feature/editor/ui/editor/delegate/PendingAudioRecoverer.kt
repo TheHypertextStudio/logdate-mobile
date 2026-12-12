@@ -40,7 +40,9 @@ class DefaultPendingAudioRecoverer(
         var path = state.filePath
         val manager = recordingManager
         try {
-            if (path != null && manager?.currentRecordingPath?.removePrefix("file://") == path.removePrefix("file://")) {
+            if (path != null &&
+                manager?.currentRecordingPath?.removePrefix("file://") == path.removePrefix("file://")
+            ) {
                 if (manager.isRecording || manager.isStartingRecording) {
                     return AudioCaptureState.Recording(
                         filePath = manager.currentRecordingPath,
@@ -62,12 +64,14 @@ class DefaultPendingAudioRecoverer(
                 ?.takeIf { it != path }
                 ?.let { resolvePath(it) }
                 ?.let { return it }
-            return AudioCaptureState.Failed(Res.string.editor_error_recording_not_recovered, path, state.fallbackFilePath)
+            return AudioCaptureState
+                .Failed(Res.string.editor_error_recording_not_recovered, path, state.fallbackFilePath)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (error: Exception) {
             Napier.w("Could not resolve duration for recovered audio $path", error)
-            return AudioCaptureState.Failed(Res.string.editor_error_recording_not_recovered, path, state.fallbackFilePath)
+            return AudioCaptureState
+                .Failed(Res.string.editor_error_recording_not_recovered, path, state.fallbackFilePath)
         }
     }
 

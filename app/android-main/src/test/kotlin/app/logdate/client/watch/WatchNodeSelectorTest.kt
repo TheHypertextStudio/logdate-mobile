@@ -41,7 +41,9 @@ class WatchNodeSelectorTest {
 
             selector.reachableWatches()
 
-            verify { capabilityClient.getCapability(WatchNodeSelector.WATCH_CAPABILITY, CapabilityClient.FILTER_REACHABLE) }
+            verify {
+                capabilityClient.getCapability(WatchNodeSelector.WATCH_CAPABILITY, CapabilityClient.FILTER_REACHABLE)
+            }
         }
 
     private fun givenWatches(vararg watches: Node) {

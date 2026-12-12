@@ -27,7 +27,10 @@ import kotlin.time.Duration.Companion.days
 internal val journalStorageScenes =
     listOf(
         sharedScene(SharedScreenshotSceneId.JournalStoragePaused, ScreenshotSceneGroup.SETTINGS, osIntegrationVariants) {
-            JournalStoragePage(JournalMoveState.Stopped(JournalMoveProblem.MissingOnThisDevice(JournalDataKind.ENTRIES, 3), retryAt = null))
+            JournalStoragePage(
+                JournalMoveState
+                    .Stopped(JournalMoveProblem.MissingOnThisDevice(JournalDataKind.ENTRIES, 3), retryAt = null),
+            )
         },
         sharedScene(SharedScreenshotSceneId.JournalStorageSealed, ScreenshotSceneGroup.SETTINGS, osIntegrationVariants) {
             JournalStoragePage(JournalMoveState.Moved(previousCopyKeptUntil = baseInstant + 30.days))
@@ -41,7 +44,12 @@ internal val journalStorageScenes =
                 onClear = {},
                 onSetVerboseEnabled = {},
                 storagePreviewsContent = {
-                    StoragePreviewsSection(personalSpace = true, move = false, onPersonalSpaceChange = {}, onMoveChange = {})
+                    StoragePreviewsSection(
+                        personalSpace = true,
+                        move = false,
+                        onPersonalSpaceChange = {},
+                        onMoveChange = {},
+                    )
                 },
             )
         },
@@ -66,7 +74,11 @@ private fun JournalStoragePage(
     SyncSettingsContent(
         onBack = {},
         syncStatus = SyncStatus(true, baseInstant, 0, false, hasErrors = lastError != null, lastError = lastError),
-        cloudArchiveStatus = CloudArchiveStatus(phase = CloudArchivePhase.COMPLETE, lastCompletedAt = baseInstant.toEpochMilliseconds()),
+        cloudArchiveStatus =
+            CloudArchiveStatus(
+                phase = CloudArchivePhase.COMPLETE,
+                lastCompletedAt = baseInstant.toEpochMilliseconds(),
+            ),
         isAuthenticated = true,
         onNavigateToSignIn = {},
         snackbarHostState = remember { SnackbarHostState() },

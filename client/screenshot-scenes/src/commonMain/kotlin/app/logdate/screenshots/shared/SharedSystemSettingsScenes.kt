@@ -87,7 +87,11 @@ internal val systemSettingsScenes: List<SharedScreenshotSceneSpec> =
                 onNavigateToInterval = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.LocationTrackingOptions, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
+        sharedScene(
+            SharedScreenshotSceneId.LocationTrackingOptions,
+            ScreenshotSceneGroup.SETTINGS,
+            standardMatrixVariants,
+        ) {
             LocationTrackingOptionsContent(
                 settings = sampleLocationSettings(),
                 onBack = {},
@@ -209,10 +213,18 @@ internal val systemSettingsScenes: List<SharedScreenshotSceneSpec> =
         sharedScene(SharedScreenshotSceneId.CampfireStreakUnlit, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
             CampfireStreakScene(campfire = campfireSamples.first { it.phase == CampfirePhase.UNLIT })
         },
-        sharedScene(SharedScreenshotSceneId.CampfireStreakBurning, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
+        sharedScene(
+            SharedScreenshotSceneId.CampfireStreakBurning,
+            ScreenshotSceneGroup.SETTINGS,
+            standardMatrixVariants,
+        ) {
             CampfireStreakScene(campfire = campfireSamples.first { it.size == CampfireSize.CAMPFIRE && it.loggedToday })
         },
-        sharedScene(SharedScreenshotSceneId.CampfireStreakWaiting, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
+        sharedScene(
+            SharedScreenshotSceneId.CampfireStreakWaiting,
+            ScreenshotSceneGroup.SETTINGS,
+            standardMatrixVariants,
+        ) {
             CampfireStreakScene(campfire = campfireSamples.first { it.isWaitingForToday })
         },
         sharedScene(SharedScreenshotSceneId.CampfireStreakEmbers, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
@@ -221,10 +233,18 @@ internal val systemSettingsScenes: List<SharedScreenshotSceneSpec> =
         sharedScene(SharedScreenshotSceneId.CampfireStreakOut, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
             CampfireStreakScene(campfire = campfireSamples.first { it.phase == CampfirePhase.OUT })
         },
-        sharedScene(SharedScreenshotSceneId.CampfireStreakRekindled, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
+        sharedScene(
+            SharedScreenshotSceneId.CampfireStreakRekindled,
+            ScreenshotSceneGroup.SETTINGS,
+            standardMatrixVariants,
+        ) {
             CampfireStreakScene(campfire = campfireSamples.first { it.showsRekindledLabel })
         },
-        sharedScene(SharedScreenshotSceneId.CampfireStreakTrackingOff, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
+        sharedScene(
+            SharedScreenshotSceneId.CampfireStreakTrackingOff,
+            ScreenshotSceneGroup.SETTINGS,
+            standardMatrixVariants,
+        ) {
             CampfireStreakScene(campfire = null, isTrackingEnabled = false)
         },
         sharedScene(SharedScreenshotSceneId.TimelineSettings, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
@@ -256,7 +276,11 @@ internal val systemSettingsScenes: List<SharedScreenshotSceneSpec> =
                 onSetLibraryEnabled = {},
             )
         },
-        sharedScene(SharedScreenshotSceneId.RecommendationSettings, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
+        sharedScene(
+            SharedScreenshotSceneId.RecommendationSettings,
+            ScreenshotSceneGroup.SETTINGS,
+            standardMatrixVariants,
+        ) {
             RecommendationSettingsContent(
                 settings =
                     MemoriesSettings(

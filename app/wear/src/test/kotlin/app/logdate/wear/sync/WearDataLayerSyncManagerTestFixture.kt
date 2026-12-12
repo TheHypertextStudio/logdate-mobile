@@ -127,7 +127,9 @@ abstract class WearDataLayerSyncManagerTestFixture {
                 associationDataMapper = associationDataMapper,
                 healthSnapshotDataMapper = healthSnapshotDataMapper,
                 phoneReachability = PhoneReachability { MutableStateFlow(ReachablePhone("Phone")) },
-                scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Unconfined),
+                scope =
+                    kotlinx.coroutines
+                        .CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Unconfined),
                 deliveryStore = WearAudioDeliveryStore(),
                 audioDigester = FileAudioDigester(ioDispatcher = kotlinx.coroutines.Dispatchers.Unconfined),
                 mediaFiles = MediaFileResolver(AndroidMediaDirectories(createTempDirectory().toFile())),
@@ -148,7 +150,9 @@ abstract class WearDataLayerSyncManagerTestFixture {
             associationDataMapper = associationDataMapper,
             healthSnapshotDataMapper = healthSnapshotDataMapper,
             phoneReachability = PhoneReachability { MutableStateFlow(ReachablePhone("Phone")) },
-            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Unconfined),
+            scope =
+                kotlinx.coroutines
+                    .CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Unconfined),
             deliveryStore = WearAudioDeliveryStore(),
             audioDigester = FileAudioDigester(ioDispatcher = kotlinx.coroutines.Dispatchers.Unconfined),
             mediaFiles = MediaFileResolver(AndroidMediaDirectories(createTempDirectory().toFile())),

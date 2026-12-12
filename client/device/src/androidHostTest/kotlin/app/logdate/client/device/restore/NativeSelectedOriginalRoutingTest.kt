@@ -25,8 +25,14 @@ class NativeSelectedOriginalRoutingTest {
 
     @Test
     fun `journal and recovery files retain their original callback path`() {
-        for (path in listOf("database/logdate", "files/native_journal_transfer/current/database/logdate", "files/logdate.preferences_pb")) {
-            assertFalse(retainSelectedNativeOriginal(BackupAgent.TYPE_FILE, { path }, { error("Not a selected original") }))
+        for (path in listOf(
+            "database/logdate",
+            "files/native_journal_transfer/current/database/logdate",
+            "files/logdate.preferences_pb",
+        )) {
+            assertFalse(
+                retainSelectedNativeOriginal(BackupAgent.TYPE_FILE, { path }, { error("Not a selected original") }),
+            )
         }
     }
 }

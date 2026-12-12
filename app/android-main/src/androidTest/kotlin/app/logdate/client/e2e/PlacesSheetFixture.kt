@@ -37,7 +37,8 @@ internal fun PlacesSheetFixture(
     var query by remember { mutableStateOf("") }
     val instant = Instant.parse("2026-06-18T10:00:00Z")
     val place = SemanticPlace("cafe", "Riverside Café", 51.507, -0.12)
-    val visits = listOf(PlaceVisit("visit", instant, instant, listOf("fix"), place.latitude, place.longitude, true, place))
+    val visits =
+        listOf(PlaceVisit("visit", instant, instant, listOf("fix"), place.latitude, place.longitude, true, place))
     val places =
         listOf(
             HistoryPlaceUi(

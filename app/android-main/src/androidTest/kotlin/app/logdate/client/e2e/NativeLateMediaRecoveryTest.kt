@@ -97,7 +97,8 @@ class NativeLateMediaRecoveryTest {
                 assertNull(retainedJournalWorkspace(context).current())
                 val bytes = RetainedJournalMergeFixtureSupport.pngFixture()
                 val media = koin.get<MediaManager>()
-                val mediaRef = media.saveMedia(MediaPayload("late-original.png", "image/png", bytes.size.toLong(), bytes))
+                val mediaRef =
+                    media.saveMedia(MediaPayload("late-original.png", "image/png", bytes.size.toLong(), bytes))
                 val resolver = androidMediaFileResolver(context)
                 val canonical = resolver.storedReference(mediaRef)
                 assertTrue(canonical.startsWith("logdate-media://library/objects/sha256/"))
@@ -114,9 +115,15 @@ class NativeLateMediaRecoveryTest {
                 awaitIdle()
                 interruptScheduledReconciliation {
                     deliverLateOriginal(original, bytes)
-                    assertFalse(original.exists(), "Completed callback must retain the original without writing live media")
+                    assertFalse(
+                        original.exists(),
+                        "Completed callback must retain the original without writing live media",
+                    )
                     assertTrue(NativeJournalReplayCustody(context).hasInputs())
-                    assertEquals(marker, (koin.get<JournalNotesRepository>().getNoteById(noteId) as JournalNote.Image).mediaRef)
+                    assertEquals(
+                        marker,
+                        (koin.get<JournalNotesRepository>().getNoteById(noteId) as JournalNote.Image).mediaRef,
+                    )
                     saveFixtureState(noteId, journalId, canonical, bytes, now.toEpochMilliseconds())
                 }
             }
@@ -128,10 +135,16 @@ class NativeLateMediaRecoveryTest {
             requireStage("verify")
             RetainedJournalMergeFixtureSupport.requireAcceptanceDevice(context)
             val state = JSONObject(stateFile.readText())
-            assertTrue(state.getInt("pid") != Process.myPid(), "Run verify in a new app process after the seed invocation")
+            assertTrue(
+                state.getInt("pid") != Process.myPid(),
+                "Run verify in a new app process after the seed invocation",
+            )
             ActivityScenario.launch(MainActivity::class.java).use {
                 awaitReady()
-                assertNull(retainedJournalWorkspace(context).current(), "Media-only recovery must not require a WORKING generation")
+                assertNull(
+                    retainedJournalWorkspace(context).current(),
+                    "Media-only recovery must not require a WORKING generation",
+                )
                 awaitRecovered(state)
                 val notes = koin.get<JournalNotesRepository>()
                 val expected = assertNotNull(notes.getNoteById(Uuid.parse(state.getString("noteId"))))
@@ -139,9 +152,15 @@ class NativeLateMediaRecoveryTest {
                 assertTrue(scheduleRetainedJournalReconciliation(context))
                 awaitIdle()
                 awaitRecovered(state)
-                assertEquals(expected, notes.getNoteById(expected.uid), "A second reconciliation must preserve the existing note")
+                assertEquals(
+                    expected,
+                    notes.getNoteById(expected.uid),
+                    "A second reconciliation must preserve the existing note",
+                )
                 assertEquals(1, notes.allNotesObserved.first().count { it.uid == expected.uid })
-                assertTrue(koin.get<JournalRepository>().getJournalById(Uuid.parse(state.getString("journalId"))) != null)
+                assertTrue(
+                    koin.get<JournalRepository>().getJournalById(Uuid.parse(state.getString("journalId"))) != null,
+                )
             }
         }
 
@@ -159,7 +178,10 @@ class NativeLateMediaRecoveryTest {
                     ZipOutputStream(archive.outputStream()).use { zip ->
                         val completed =
                             assertIs<ArchiveExportProgress.Completed>(
-                                koin.get<ExportArchiveUseCase>().export(ArchiveExportOptions(), ZipStreamArchiveContainer(zip)).last(),
+                                koin
+                                    .get<ExportArchiveUseCase>()
+                                    .export(ArchiveExportOptions(), ZipStreamArchiveContainer(zip))
+                                    .last(),
                             )
                         assertFalse(
                             completed.summary.scope.omitted
@@ -168,9 +190,12 @@ class NativeLateMediaRecoveryTest {
                     }
                     ZipFile(archive).use { zip ->
                         assertTrue(
-                            zip.entries().asSequence().filter { !it.isDirectory && it.name.startsWith("media/") }.any { entry ->
+                            zip.entries().asSequence().filter { !it.isDirectory && it.name.startsWith("media/") }.any {
+                                entry ->
                                 state.getString("sha256") ==
-                                    RetainedJournalMergeFixtureSupport.sha256(zip.getInputStream(entry).use { input -> input.readBytes() })
+                                    RetainedJournalMergeFixtureSupport.sha256(
+                                        zip.getInputStream(entry).use { input -> input.readBytes() },
+                                    )
                             },
                             "The actual export must retain the recovered original bytes",
                         )
@@ -211,11 +236,21 @@ class NativeLateMediaRecoveryTest {
         val sourceDatabase = File(fixture, "source-logdate")
         captureNativeJournalDatabaseSnapshot(seedDatabase, key, sourceDatabase) { writeScope ->
             writeScope(
-                NativeJournalSnapshotScope(owner, false, origin, RetainedJournalMergeFixtureSupport.sha256(sourcePreferences.readBytes())),
+                NativeJournalSnapshotScope(
+                    owner,
+                    false,
+                    origin,
+                    RetainedJournalMergeFixtureSupport.sha256(sourcePreferences.readBytes()),
+                ),
             )
         }
         val receipt = File(fixture, "source-receipt")
-        writeNativeJournalSourceReceipt(receipt, preferences, sourcePreferences, mapOf("database/logdate" to sourceDatabase))
+        writeNativeJournalSourceReceipt(
+            receipt,
+            preferences,
+            sourcePreferences,
+            mapOf("database/logdate" to sourceDatabase),
+        )
         val portableKey = File(fixture, "source-key").apply { writeText(Base64.encode(key)) }
         key.fill(0)
         val inputs =
@@ -254,7 +289,11 @@ class NativeLateMediaRecoveryTest {
                     }
                 }
                 assertTrue(destination.isFile, "The owned snapshot must contain $path at $destination")
-                assertEquals(nativeFileSha256(source), nativeFileSha256(destination), "Delivered snapshot bytes must match $path")
+                assertEquals(
+                    nativeFileSha256(source),
+                    nativeFileSha256(destination),
+                    "Delivered snapshot bytes must match $path",
+                )
             }
             agent.onRestoreFinished()
         } finally {
@@ -292,7 +331,10 @@ class NativeLateMediaRecoveryTest {
         withTimeout(15_000L) { mutex.lock() }
         try {
             block()
-            assertTrue(scheduler.allPendingJobs.any { it.id == 0x4e4a5235 }, "The production callback must schedule reconciliation")
+            assertTrue(
+                scheduler.allPendingJobs.any { it.id == 0x4e4a5235 },
+                "The production callback must schedule reconciliation",
+            )
         } finally {
             scheduler.cancel(0x4e4a5235)
             mutex.unlock()
@@ -339,7 +381,10 @@ class NativeLateMediaRecoveryTest {
                     val bytes = media.readMedia(note.mediaRef).data
                     assertEquals(state.getString("sha256"), RetainedJournalMergeFixtureSupport.sha256(bytes))
                     val bitmap =
-                        assertNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size), "Recovered original must decode offline")
+                        assertNotNull(
+                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size),
+                            "Recovered original must decode offline",
+                        )
                     try {
                         assertEquals(128, bitmap.width)
                         assertEquals(96, bitmap.height)

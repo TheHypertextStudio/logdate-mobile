@@ -25,7 +25,8 @@ internal class ArchiveMediaAdmissionRestoreTest : RestoreArchiveTestFixture() {
     fun `corrupt incoming bytes do not replace a readable destination original`() = runTest { restore(true) }
 
     @Test
-    fun `corrupt incoming bytes without a local original remain pending with expected checksum`() = runTest { restore(false) }
+    fun `corrupt incoming bytes without a local original remain pending with expected checksum`() =
+        runTest { restore(false) }
 
     private suspend fun restore(hasOriginal: Boolean) {
         val id = Uuid.random()
@@ -40,7 +41,9 @@ internal class ArchiveMediaAdmissionRestoreTest : RestoreArchiveTestFixture() {
                 )
         }
         val files = archiveIntegrityFixture()
-        val manifest = ArchiveJson.document.decodeFromString(ArchiveManifest.serializer(), files.getValue("manifest.json").decodeToString())
+        val manifest =
+            ArchiveJson.document
+                .decodeFromString(ArchiveManifest.serializer(), files.getValue("manifest.json").decodeToString())
         val note =
             ArchiveSamples.note.copy(
                 id = id.toString(),
@@ -57,7 +60,8 @@ internal class ArchiveMediaAdmissionRestoreTest : RestoreArchiveTestFixture() {
                     ArchiveManifest.serializer(),
                     manifest.copy(
                         contents =
-                            manifest.contents + ArchiveContent(ArchiveRole.NOTES, ArchivePath.of("data/notes.json"), "application/json"),
+                            manifest.contents +
+                                ArchiveContent(ArchiveRole.NOTES, ArchivePath.of("data/notes.json"), "application/json"),
                     ),
                 ).encodeToByteArray()
         files["data/notes.json"] =

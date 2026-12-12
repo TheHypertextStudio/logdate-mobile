@@ -128,8 +128,9 @@ class QuickReplyReceiver : BroadcastReceiver() {
                     .putExtra(EXTRA_QUICK_REPLY_TEXT, content),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             ),
-        ).setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.quick_reply_failed_body, content)))
-        .setContentText(context.getString(R.string.quick_reply_failed_body, quickReplyPreview(content)))
+        ).setStyle(
+            NotificationCompat.BigTextStyle().bigText(context.getString(R.string.quick_reply_failed_body, content)),
+        ).setContentText(context.getString(R.string.quick_reply_failed_body, quickReplyPreview(content)))
         .setContentIntent(
             // Opening the notification starts a new entry with the reply's text, since the
             // notification is the only other copy and opening it dismisses it.

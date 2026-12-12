@@ -25,7 +25,8 @@ object EnvelopeDataMap {
     fun toDataMap(
         envelope: RecordEnvelope,
         sentAt: Long,
-    ): Map<String, String> = mapOf(KEY_ENVELOPE to RecordEnvelopeCodec.encode(envelope), KEY_SENT_AT to sentAt.toString())
+    ): Map<String, String> =
+        mapOf(KEY_ENVELOPE to RecordEnvelopeCodec.encode(envelope), KEY_SENT_AT to sentAt.toString())
 
     fun fromDataMap(data: Map<String, String>): Decoded<RecordEnvelope> {
         val text = data[KEY_ENVELOPE] ?: return Decoded.Malformed("The data item has no record envelope")
@@ -38,7 +39,8 @@ object NoteEnvelopeBody {
     fun encode(
         note: JournalNote,
         mapper: NoteDataMapper = NoteDataMapper(),
-    ): JsonElement = WearJson.json.parseToJsonElement(checkNotNull(mapper.toDataMap(note)[NoteDataMapper.KEY_JSON_PAYLOAD]))
+    ): JsonElement =
+        WearJson.json.parseToJsonElement(checkNotNull(mapper.toDataMap(note)[NoteDataMapper.KEY_JSON_PAYLOAD]))
 
     /** Throws [IllegalArgumentException] for a body that is not a note. */
     fun decode(

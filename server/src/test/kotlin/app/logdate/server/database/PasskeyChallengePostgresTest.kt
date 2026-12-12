@@ -29,13 +29,21 @@ class PasskeyChallengePostgresTest {
                 TransactionManager.defaultDatabase = DatabaseConfig.initializeDatabase(source, autoMigrate = true)
                 runBlocking {
                     val now = Clock.System.now()
-                    val challenge = PasskeyChallenge(Uuid.random().toString(), Uuid.random(), "registration", (now + 5.minutes).toString())
+                    val challenge =
+                        PasskeyChallenge(
+                            Uuid.random().toString(),
+                            Uuid.random(),
+                            "registration",
+                            (now + 5.minutes).toString(),
+                        )
                     PostgreSQLPasskeyChallengeRepository().save("passkey", challenge)
                     assertNull(
-                        PostgreSQLPasskeyChallengeRepository().consume("restore", challenge.challenge, "restore-registration", null, now),
+                        PostgreSQLPasskeyChallengeRepository()
+                            .consume("restore", challenge.challenge, "restore-registration", null, now),
                     )
                     assertNull(
-                        PostgreSQLPasskeyChallengeRepository().consume("passkey", challenge.challenge, "registration", Uuid.random(), now),
+                        PostgreSQLPasskeyChallengeRepository()
+                            .consume("passkey", challenge.challenge, "registration", Uuid.random(), now),
                     )
                     val attempts =
                         (1..16)
@@ -53,11 +61,17 @@ class PasskeyChallengePostgresTest {
                     assertEquals(1, attempts.count { it != null })
                     val restore = challenge.copy(challenge = Uuid.random().toString(), type = "restore-authentication")
                     PostgreSQLPasskeyChallengeRepository().save("restore", restore)
-                    assertNotNull(PostgreSQLPasskeyChallengeRepository().consume("restore", restore.challenge, restore.type, null, now))
+                    assertNotNull(
+                        PostgreSQLPasskeyChallengeRepository()
+                            .consume("restore", restore.challenge, restore.type, null, now),
+                    )
                     val expiry = Instant.fromEpochSeconds(now.epochSeconds + 60, 123_456_789)
                     val expired = challenge.copy(challenge = Uuid.random().toString(), expiresAt = expiry.toString())
                     PostgreSQLPasskeyChallengeRepository().save("passkey", expired)
-                    assertNull(PostgreSQLPasskeyChallengeRepository().consume("passkey", expired.challenge, expired.type, null, expiry))
+                    assertNull(
+                        PostgreSQLPasskeyChallengeRepository()
+                            .consume("passkey", expired.challenge, expired.type, null, expiry),
+                    )
                 }
             } finally {
                 TransactionManager.defaultDatabase = previous

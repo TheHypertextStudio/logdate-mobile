@@ -47,7 +47,11 @@ class DiagnosticHistoryTest {
             val storage = Storage()
             var now = 1000L
             val event =
-                SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.FAILED, recordAlias = "00000000-0000-4000-8000-000000000001")
+                SyncDiagnosticEvent(
+                    DiagnosticPhase.FETCH,
+                    DiagnosticOutcome.FAILED,
+                    recordAlias = "00000000-0000-4000-8000-000000000001",
+                )
             DiagnosticHistory(storage, { now }).append(event)
             val restarted = DiagnosticHistory(storage, { now })
             val first = restarted.report()
@@ -57,7 +61,10 @@ class DiagnosticHistoryTest {
             assertNotEquals(first.events.single().recordAlias, second.events.single().recordAlias)
             now += 7 * 24 * 60 * 60 * 1000L + 1
             assertTrue(restarted.report().events.isEmpty())
-            assertTrue(DiagnosticHistory(storage, { 1000L }).report().events.isEmpty(), "Expired events must be removed from storage")
+            assertTrue(
+                DiagnosticHistory(storage, { 1000L }).report().events.isEmpty(),
+                "Expired events must be removed from storage",
+            )
         }
 
     @Test
@@ -110,7 +117,9 @@ class DiagnosticHistoryTest {
     fun `bounded history evicts oldest events and reports dropped counts`() =
         runTest {
             val history = DiagnosticHistory(Storage(), { 1L }, maxBytes = 1024)
-            repeat(30) { history.append(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.FAILED, attemptCount = it)) }
+            repeat(30) {
+                history.append(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.FAILED, attemptCount = it))
+            }
             val report = history.report()
             assertTrue(report.events.size < 30)
             assertEquals(29, report.events.last().attemptCount)
@@ -122,7 +131,9 @@ class DiagnosticHistoryTest {
         runTest {
             val storage = Storage()
             val id = "00000000-0000-4000-8000-000000000001"
-            DiagnosticHistory(storage, { 1L }).append(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.STARTED, attemptId = id))
+            DiagnosticHistory(storage, {
+                1L
+            }).append(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.STARTED, attemptId = id))
             val report = DiagnosticHistory(storage, { 2L }).report()
             assertEquals(DiagnosticOutcome.INTERRUPTED, report.events.last().outcome)
             assertEquals(app.logdate.shared.model.diagnostics.DiagnosticReason.NONE, report.events.last().reason)
@@ -197,7 +208,9 @@ class DiagnosticHistoryTest {
         runTest {
             val storage = Storage()
             val history = DiagnosticHistory(storage, { 1L }, maxEvents = 5)
-            repeat(12) { history.append(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.FAILED, attemptCount = it)) }
+            repeat(12) {
+                history.append(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.FAILED, attemptCount = it))
+            }
             val report = DiagnosticHistory(storage, { 2L }, maxEvents = 5).report()
             assertEquals((7 until 12).toList(), report.events.map { it.attemptCount })
             assertEquals(7, report.droppedEvents)
@@ -208,7 +221,9 @@ class DiagnosticHistoryTest {
         runTest {
             val storage = Storage()
             val large = DiagnosticHistory(storage, { 1L }, maxBytes = 64 * 1024, maxEvents = 10_000)
-            repeat(200) { large.append(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.FAILED, attemptCount = it)) }
+            repeat(200) {
+                large.append(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.FAILED, attemptCount = it))
+            }
             assertTrue(storage.data!!.encodeToByteArray().size > 1024)
 
             val report = DiagnosticHistory(storage, { 2L }, maxBytes = 1024).report()

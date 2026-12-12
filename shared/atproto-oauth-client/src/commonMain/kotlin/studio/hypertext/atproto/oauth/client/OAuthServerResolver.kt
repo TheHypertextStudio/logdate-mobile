@@ -221,7 +221,12 @@ public class OAuthServerResolver internal constructor(
             url != null &&
                 (url.protocol == URLProtocol.HTTPS || (allowHttp && url.protocol == URLProtocol.HTTP)) &&
                 url.host.isNotEmpty()
-        if (!usable) throw OAuthPdsNotFoundException(did, "the endpoint ${service.serviceEndpoint} is not an https:// URL")
+        if (!usable) {
+            throw OAuthPdsNotFoundException(
+                did,
+                "the endpoint ${service.serviceEndpoint} is not an https:// URL",
+            )
+        }
         return service.serviceEndpoint
     }
 
@@ -272,10 +277,17 @@ public class OAuthServerResolver internal constructor(
         response: HttpResponse,
     ): String {
         val status = response.status.value
-        if (status in 300..399) throw OAuthServerMetadataException(url, "HTTP $status redirect; metadata must be served directly")
+        if (status in
+            300..399
+        ) {
+            throw OAuthServerMetadataException(url, "HTTP $status redirect; metadata must be served directly")
+        }
         if (response.status != HttpStatusCode.OK) throw OAuthServerMetadataException(url, "HTTP $status")
         if (response.contentType()?.withoutParameters() != ContentType.Application.Json) {
-            throw OAuthServerMetadataException(url, "content type is ${response.contentType()}, expected application/json")
+            throw OAuthServerMetadataException(
+                url,
+                "content type is ${response.contentType()}, expected application/json",
+            )
         }
         return response.bodyAsTextCapped(MAX_METADATA_BYTES)
     }

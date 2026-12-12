@@ -12,9 +12,20 @@ import kotlin.test.assertTrue
 
 class RecordingInputSelectionTest {
     private val builtIn =
-        MediaDeviceUiState("built-in", "Built-in microphone".toUiText(), MediaDeviceKind.AUDIO_INPUT, MediaDeviceCategory.BUILT_IN)
+        MediaDeviceUiState(
+            "built-in",
+            "Built-in microphone".toUiText(),
+            MediaDeviceKind.AUDIO_INPUT,
+            MediaDeviceCategory.BUILT_IN,
+        )
     private val usb =
-        MediaDeviceUiState("usb", "USB microphone".toUiText(), MediaDeviceKind.AUDIO_INPUT, MediaDeviceCategory.USB, isExternal = true)
+        MediaDeviceUiState(
+            "usb",
+            "USB microphone".toUiText(),
+            MediaDeviceKind.AUDIO_INPUT,
+            MediaDeviceCategory.USB,
+            isExternal = true,
+        )
     private val requested = MediaDeviceSelectionUiState(MediaDeviceKind.AUDIO_INPUT, listOf(builtIn, usb), usb.id)
 
     @Test
@@ -52,7 +63,9 @@ class RecordingInputSelectionTest {
 
     @Test
     fun `disconnected actual input is never labeled in use`() {
-        val state = MediaDeviceSelectionResolver.resolveRecordingAudioInput(requested.copy(devices = listOf(builtIn)), usb.id, null)
+        val state =
+            MediaDeviceSelectionResolver
+                .resolveRecordingAudioInput(requested.copy(devices = listOf(builtIn)), usb.id, null)
         assertNull(state.selectedDeviceId)
         assertFalse(state.isSelectionConfirmed)
     }

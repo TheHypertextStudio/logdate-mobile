@@ -34,21 +34,38 @@ class SettingsDescriptionLayoutTest {
             val description = "Allow the Android launcher and other system search surfaces to show your LogDate entries and journals."
             setContent {
                 LogDateTheme {
-                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f),
+                    ) {
                         Box(Modifier.width(320.dp)) {
                             when (kind) {
-                                Kind.Toggle -> ToggleSettingsItem("System search", description, false, {})
-                                Kind.LinkedToggle -> LinkedToggleSettingsItem("System search", description, false, {}, {})
-                                Kind.Navigation -> SettingsNavigationItem("System search", description, {}, {})
+                                Kind.Toggle -> {
+                                    ToggleSettingsItem("System search", description, false, {})
+                                }
+
+                                Kind.LinkedToggle -> {
+                                    LinkedToggleSettingsItem(
+                                        "System search",
+                                        description,
+                                        false,
+                                        {},
+                                        {},
+                                    )
+                                }
+
+                                Kind.Navigation -> {
+                                    SettingsNavigationItem("System search", description, {}, {})
+                                }
                             }
                         }
                     }
                 }
             }
             val layouts = mutableListOf<TextLayoutResult>()
-            onNodeWithText(description, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
-                it(layouts)
-            }
+            onNodeWithText(description, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                    it(layouts)
+                }
             val layout = layouts.single()
             assertTrue(layout.lineCount > 2)
             for (line in 0 until layout.lineCount) assertFalse(layout.isLineEllipsized(line))

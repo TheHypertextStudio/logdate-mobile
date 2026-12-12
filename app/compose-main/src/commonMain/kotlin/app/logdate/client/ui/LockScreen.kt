@@ -199,7 +199,15 @@ private fun LockScreen(
                             }
                         }
                         Text(
-                            stringResource(if (unlockState == AppUnlockState.Authenticating) Res.string.lock_screen_verifying else action),
+                            stringResource(
+                                if (unlockState ==
+                                    AppUnlockState.Authenticating
+                                ) {
+                                    Res.string.lock_screen_verifying
+                                } else {
+                                    action
+                                },
+                            ),
                             textAlign = TextAlign.Center,
                         )
                     }

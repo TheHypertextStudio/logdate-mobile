@@ -26,8 +26,12 @@ class EntryPagePaperLayerTest {
             val y = (bounds.bottom - 8f).toInt()
             val outside = pixels[(bounds.left - 8f).toInt(), y]
             val inside = pixels[(bounds.left + 8f).toInt(), y]
-            val difference = abs(outside.red - inside.red) + abs(outside.green - inside.green) + abs(outside.blue - inside.blue)
-            assertTrue(difference < 0.02f, "Canvas and surrounding paper must stay continuous during press: $outside / $inside")
+            val difference =
+                abs(outside.red - inside.red) + abs(outside.green - inside.green) + abs(outside.blue - inside.blue)
+            assertTrue(
+                difference < 0.02f,
+                "Canvas and surrounding paper must stay continuous during press: $outside / $inside",
+            )
             onNodeWithTag("handwriting_preview").performTouchInput { up() }
         }
 }

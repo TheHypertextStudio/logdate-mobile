@@ -73,12 +73,18 @@ class JournalMergeClientServerE2ETest {
                 apiClient.mergeJournals(token, source, request).getOrThrow()
                 val retried = apiClient.mergeJournals(token, source, request).getOrThrow()
                 assertEquals(destination, retried.destinationId)
-                assertCloudError(apiClient.mergeJournals(token, source, request.copy(contentIds = listOf(late))), "MERGE_CONFLICT", 409)
+                assertCloudError(
+                    apiClient.mergeJournals(token, source, request.copy(contentIds = listOf(late))),
+                    "MERGE_CONFLICT",
+                    409,
+                )
                 apiClient.link(token, source, late)
                 apiClient
                     .deleteAssociations(
                         token,
-                        AssociationDeleteRequest(listOf(AssociationDeleteItem(journalId = source, contentId = remoteOnly))),
+                        AssociationDeleteRequest(
+                            listOf(AssociationDeleteItem(journalId = source, contentId = remoteOnly)),
+                        ),
                     ).getOrThrow()
                 val associations = apiClient.getAssociationChanges(token, 0L).getOrThrow()
                 assertEquals(
@@ -152,7 +158,10 @@ class JournalMergeClientServerE2ETest {
                 apiClient.link(owner, offlineSource, lateNote)
                 assertEquals(survivor, apiClient.mergeJournals(owner, offlineSource, first).getOrThrow().destinationId)
                 val associations = apiClient.getAssociationChanges(owner, 0L).getOrThrow().changes
-                assertEquals(setOf(offlineNote, lateNote), associations.filter { it.journalId == survivor }.map { it.contentId }.toSet())
+                assertEquals(
+                    setOf(offlineNote, lateNote),
+                    associations.filter { it.journalId == survivor }.map { it.contentId }.toSet(),
+                )
                 assertTrue(associations.none { it.journalId == offlineSource || it.journalId == middle })
                 apiClient.seedJournal(other, offlineSource, "Independent source")
                 assertTrue(
@@ -208,7 +217,10 @@ class JournalMergeClientServerE2ETest {
                 )
                 assertEquals(
                     replacement,
-                    apiClient.mergeJournals(token, source, JournalMergeRequest(id(), replacement, listOf(note))).getOrThrow().destinationId,
+                    apiClient
+                        .mergeJournals(token, source, JournalMergeRequest(id(), replacement, listOf(note)))
+                        .getOrThrow()
+                        .destinationId,
                 )
                 assertEquals(
                     replacement,
@@ -258,12 +270,18 @@ class JournalMergeClientServerE2ETest {
                 assertEquals(winningResponse, apiClient.mergeJournals(token, source, winningRequest).getOrThrow())
                 val journals = apiClient.getJournalChanges(token, 0L).getOrThrow()
                 assertTrue(journals.changes.none { it.id == source })
-                assertEquals(winningRequest.destinationId, journals.deletions.single { it.id == source }.mergedIntoJournalId)
+                assertEquals(
+                    winningRequest.destinationId,
+                    journals.deletions.single { it.id == source }.mergedIntoJournalId,
+                )
                 assertEquals("Keep B", journals.changes.single { it.id == destinationB }.title)
                 assertEquals("Keep C", journals.changes.single { it.id == destinationC }.title)
                 assertTrue(journals.changes.all { it.description == "Keep destination metadata" })
                 val links = apiClient.getAssociationChanges(token, 0L).getOrThrow().changes
-                assertEquals(setOf(remoteOnly), links.filter { it.journalId == winningRequest.destinationId }.map { it.contentId }.toSet())
+                assertEquals(
+                    setOf(remoteOnly),
+                    links.filter { it.journalId == winningRequest.destinationId }.map { it.contentId }.toSet(),
+                )
                 assertTrue(links.none { it.journalId == source || it.journalId != winningRequest.destinationId })
             }
         }
@@ -284,7 +302,14 @@ class JournalMergeClientServerE2ETest {
         uploadAssociations(
             token,
             AssociationUploadRequest(
-                listOf(Association(journalId = journalId, contentId = contentId, createdAt = 1L, deviceId = DeviceId("device-a"))),
+                listOf(
+                    Association(
+                        journalId = journalId,
+                        contentId = contentId,
+                        createdAt = 1L,
+                        deviceId = DeviceId("device-a"),
+                    ),
+                ),
             ),
         ).getOrThrow()
     }

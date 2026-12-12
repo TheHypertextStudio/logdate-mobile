@@ -28,7 +28,9 @@ class AudioRecordingResumptionTest {
         runTest {
             val manager = RecoverableRecordingManager(active = false, starting = true)
             val recoverer = DefaultPendingAudioRecoverer({ error("Must not parse a starting recording") }, manager)
-            assertIs<AudioCaptureState.Recording>(recoverer.recover(AudioCaptureState.Stopping(manager.currentRecordingPath)))
+            assertIs<AudioCaptureState.Recording>(
+                recoverer.recover(AudioCaptureState.Stopping(manager.currentRecordingPath)),
+            )
             assertEquals(0, manager.stopCalls)
         }
 
@@ -47,7 +49,9 @@ class AudioRecordingResumptionTest {
         runTest {
             val manager = RecoverableRecordingManager(active = false)
             val recoverer = DefaultPendingAudioRecoverer({ 1000L }, manager)
-            assertIs<AudioCaptureState.Ready>(recoverer.recover(AudioCaptureState.Stopping(manager.currentRecordingPath)))
+            assertIs<AudioCaptureState.Ready>(
+                recoverer.recover(AudioCaptureState.Stopping(manager.currentRecordingPath)),
+            )
             assertEquals(1, manager.stopCalls)
         }
 

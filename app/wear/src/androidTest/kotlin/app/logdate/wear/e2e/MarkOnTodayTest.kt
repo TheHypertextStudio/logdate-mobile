@@ -71,7 +71,10 @@ class MarkOnTodayTest {
     fun tapping_Mark_saves_the_moment_confirms_it_and_queues_it_for_backup() {
         val before = Instant.fromEpochMilliseconds(System.currentTimeMillis())
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        assertTrue(appears(LAUNCH_TIMEOUT_MS) { composeRule.onAllNodesWithTag(TodayTags.MARK) }, "the Mark button never appeared")
+        assertTrue(
+            appears(LAUNCH_TIMEOUT_MS) { composeRule.onAllNodesWithTag(TodayTags.MARK) },
+            "the Mark button never appeared",
+        )
 
         composeRule.onNodeWithTag(TodayTags.MARK).performClick()
 
@@ -82,7 +85,9 @@ class MarkOnTodayTest {
             assertTrue(koin.get<SyncMetadataService>().hasPending(EntityType.MOMENT, mark.id.toString()))
         }
         assertTrue(
-            appears(TIMEOUT_MS) { composeRule.onAllNodesWithContentDescription(context.getString(R.string.wear_mark_saved)) },
+            appears(TIMEOUT_MS) {
+                composeRule.onAllNodesWithContentDescription(context.getString(R.string.wear_mark_saved))
+            },
             "\"Moment marked\" never appeared",
         )
     }
@@ -96,7 +101,9 @@ class MarkOnTodayTest {
     }
 
     private fun openMarksSince(after: Instant) =
-        koin.get<MarkedMomentDao>().observeByState(MarkedMomentState.OPEN).map { rows -> rows.filter { it.capturedAt >= after } }
+        koin.get<MarkedMomentDao>().observeByState(MarkedMomentState.OPEN).map { rows ->
+            rows.filter { it.capturedAt >= after }
+        }
 
     private fun setNewWatchApp(enabled: Boolean) =
         runBlocking {
@@ -110,7 +117,9 @@ class MarkOnTodayTest {
         nodes: () -> SemanticsNodeInteractionCollection,
     ): Boolean =
         try {
-            composeRule.waitUntil(timeoutMs) { runCatching { nodes().fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false) }
+            composeRule.waitUntil(timeoutMs) {
+                runCatching { nodes().fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
+            }
             true
         } catch (e: ComposeTimeoutException) {
             false

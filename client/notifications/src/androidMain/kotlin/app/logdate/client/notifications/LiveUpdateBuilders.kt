@@ -4,7 +4,8 @@ import androidx.core.app.NotificationCompat
 import org.koin.mp.KoinPlatform
 
 /** The app's [LiveUpdatesSwitch], or [LiveUpdatesSwitch.Off] where none is bound. */
-fun currentLiveUpdatesSwitch(): LiveUpdatesSwitch = KoinPlatform.getKoinOrNull()?.getOrNull<LiveUpdatesSwitch>() ?: LiveUpdatesSwitch.Off
+fun currentLiveUpdatesSwitch(): LiveUpdatesSwitch =
+    KoinPlatform.getKoinOrNull()?.getOrNull<LiveUpdatesSwitch>() ?: LiveUpdatesSwitch.Off
 
 /**
  * Presents long-running data work as a Live Update: promoted to the status bar, with the percent in
@@ -24,8 +25,9 @@ fun NotificationCompat.Builder.applyTransferLiveUpdate(
     val style =
         NotificationCompat
             .ProgressStyle()
-            .setProgressSegments(progressSegmentLengths(phaseStarts).map { NotificationCompat.ProgressStyle.Segment(it) })
-            .setProgressIndeterminate(percent == null)
+            .setProgressSegments(
+                progressSegmentLengths(phaseStarts).map { NotificationCompat.ProgressStyle.Segment(it) },
+            ).setProgressIndeterminate(percent == null)
     percent?.let { style.setProgress(it.coerceIn(0, 100)) }
     return setStyle(style)
 }

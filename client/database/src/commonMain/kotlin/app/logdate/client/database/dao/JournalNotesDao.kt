@@ -40,13 +40,17 @@ interface JournalNotesDao {
     /**
      * Gets all journals for a specific note.
      */
-    @Query("SELECT journals.* FROM journals INNER JOIN journal_notes ON journals.id = journal_notes.id WHERE journal_notes.uid = :noteId")
+    @Query(
+        "SELECT journals.* FROM journals INNER JOIN journal_notes ON journals.id = journal_notes.id WHERE journal_notes.uid = :noteId",
+    )
     suspend fun journalsForNoteSync(noteId: Uuid): List<JournalEntity>
 
     /**
      * Observes all journals associated with a note.
      */
-    @Query("SELECT journals.* FROM journals INNER JOIN journal_notes ON journals.id = journal_notes.id WHERE journal_notes.uid = :noteId")
+    @Query(
+        "SELECT journals.* FROM journals INNER JOIN journal_notes ON journals.id = journal_notes.id WHERE journal_notes.uid = :noteId",
+    )
     fun observeJournalsForNote(noteId: Uuid): Flow<List<JournalEntity>>
 
     /**

@@ -30,7 +30,13 @@ internal fun AudioRecordingService.acquireWakeLock() {
     try {
         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         val timeoutMs =
-            if (options.maxDurationMs > 0) options.maxDurationMs + WAKE_LOCK_HEADROOM_MS else DEFAULT_WAKE_LOCK_TIMEOUT_MS
+            if (options.maxDurationMs >
+                0
+            ) {
+                options.maxDurationMs + WAKE_LOCK_HEADROOM_MS
+            } else {
+                DEFAULT_WAKE_LOCK_TIMEOUT_MS
+            }
         wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG).apply { acquire(timeoutMs) }
     } catch (e: Exception) {
         Napier.w("Could not acquire the recording wake lock", e)

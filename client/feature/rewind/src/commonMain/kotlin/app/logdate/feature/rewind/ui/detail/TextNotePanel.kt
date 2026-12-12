@@ -65,7 +65,9 @@ fun TextNotePanel(
                 .heightIn(min = minOf(240.dp, availableHeight), max = availableHeight),
             backgroundColor = backgroundColor,
         ) {
-            Presence(value = backgroundImageUri, modifier = Modifier.matchParentSize(), axis = PresenceAxis.None) { imageUri ->
+            Presence(value = backgroundImageUri, modifier = Modifier.matchParentSize(), axis = PresenceAxis.None) {
+                imageUri,
+                ->
                 AsyncImage(imageUri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
             Column(

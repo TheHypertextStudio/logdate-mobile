@@ -69,7 +69,9 @@ class WeeklyRewindSource(
                 .filter { it is RewindContent.AudioNote || it is RewindContent.TextNote }
                 .map { it.sourceId }
         return observeEach(ids).map { notes ->
-            notes.firstOrNull(LibraryWindow::isLibraryMoment)?.let { lead -> WeeklyRewind(title = rewind.title, leadMoment = lead) }
+            notes.firstOrNull(LibraryWindow::isLibraryMoment)?.let { lead ->
+                WeeklyRewind(title = rewind.title, leadMoment = lead)
+            }
         }
     }
 

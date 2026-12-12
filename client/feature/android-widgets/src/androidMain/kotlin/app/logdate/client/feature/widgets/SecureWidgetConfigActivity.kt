@@ -72,7 +72,10 @@ abstract class SecureWidgetConfigActivity : FragmentActivity() {
         withContext(Dispatchers.IO) {
             if (!canCommit()) return@withContext WidgetSetupSaveResult.Retry
             if (!isWidgetBound(request)) return@withContext WidgetSetupSaveResult.TargetRemoved
-            val saved = WidgetInstanceSettings(this@SecureWidgetConfigActivity).saveSetup(request) { canCommit() && isWidgetBound(request) }
+            val saved =
+                WidgetInstanceSettings(this@SecureWidgetConfigActivity).saveSetup(request) {
+                    canCommit() && isWidgetBound(request)
+                }
             if (saved && canCommit() && enqueueWidgetRefresh(this@SecureWidgetConfigActivity, request.refreshEventId)) {
                 WidgetSetupSaveResult.Saved
             } else if (runCatching { StatFs(filesDir.path).availableBytes < 1_048_576 }.getOrDefault(false)) {
@@ -96,13 +99,17 @@ abstract class SecureWidgetConfigActivity : FragmentActivity() {
                 WidgetSetupTarget.MEMORIES -> OnThisDayWidgetReceiver::class.java
                 WidgetSetupTarget.PHOTO_PROMPT -> NewEntryWidgetReceiver::class.java
             }
-        return AppWidgetManager.getInstance(this).getAppWidgetInfo(request.widgetId)?.provider == ComponentName(this, receiver)
+        return AppWidgetManager.getInstance(this).getAppWidgetInfo(request.widgetId)?.provider ==
+            ComponentName(this, receiver)
     }
 
     protected suspend fun unlockSetup(userStateRepository: UserStateRepository): Boolean {
         userState = userStateRepository
         while (lifecycle.currentState != Lifecycle.State.DESTROYED) {
-            val started = lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) || it == Lifecycle.State.DESTROYED }
+            val started =
+                lifecycle.currentStateFlow.first {
+                    it.isAtLeast(Lifecycle.State.STARTED) || it == Lifecycle.State.DESTROYED
+                }
             if (started == Lifecycle.State.DESTROYED) return false
             if (hasStopped) {
                 yield()

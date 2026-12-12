@@ -42,7 +42,9 @@ class EntryDraftRecoveryAcknowledgementTest {
                 throw CancellationException("Interrupted after durable commit")
             }
 
-            assertFailsWith<CancellationException> { repository.compareAndSetDraftForRecovery(original, repaired) { true } }
+            assertFailsWith<CancellationException> {
+                repository.compareAndSetDraftForRecovery(original, repaired) { true }
+            }
 
             assertEquals(repaired, store.getDraft(original.id))
             assertEquals(listOf(repaired), repository.getDraftSnapshotsForRecovery())
@@ -156,16 +158,30 @@ class EntryDraftRecoveryAcknowledgementTest {
         val time = Instant.fromEpochMilliseconds(1234)
         return EntryDraft(
             Uuid.random(),
-            listOf(JournalNote.Image(creationTimestamp = time, lastUpdated = time, mediaRef = "content://source/42", caption = "Retained")),
+            listOf(
+                JournalNote
+                    .Image(
+                        creationTimestamp = time,
+                        lastUpdated = time,
+                        mediaRef = "content://source/42",
+                        caption = "Retained",
+                    ),
+            ),
             time,
             time,
-            pendingMedia = listOf(PendingMediaRecord(Uuid.random(), PendingMediaType.AUDIO, time, filePath = "/excluded/staging.m4a")),
+            pendingMedia =
+                listOf(
+                    PendingMediaRecord(Uuid.random(), PendingMediaType.AUDIO, time, filePath = "/excluded/staging.m4a"),
+                ),
         )
     }
 
     private fun repaired(draft: EntryDraft): EntryDraft =
         draft.copy(
-            notes = draft.notes.map { (it as JournalNote.Image).copy(mediaRef = UnavailableMediaReferences.nativeRestore(it.mediaRef)) },
+            notes =
+                draft.notes.map {
+                    (it as JournalNote.Image).copy(mediaRef = UnavailableMediaReferences.nativeRestore(it.mediaRef))
+                },
             pendingMedia =
                 draft.pendingMedia.map {
                     it.copy(

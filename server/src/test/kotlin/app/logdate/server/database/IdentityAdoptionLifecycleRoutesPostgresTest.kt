@@ -172,7 +172,14 @@ class IdentityAdoptionLifecycleRoutesPostgresTest {
                 if (scenario in setOf(Scenario.ABANDON, Scenario.AUTH_ABANDON, Scenario.ABANDON_RACE)) {
                     val body = Json.encodeToString(IdentityAdoptionAbandonRequest(expected(operation)))
                     val response = send("/abandon", body)
-                    val expectedStatus = if (scenario == Scenario.ABANDON) HttpStatusCode.OK else HttpStatusCode.Conflict
+                    val expectedStatus =
+                        if (scenario ==
+                            Scenario.ABANDON
+                        ) {
+                            HttpStatusCode.OK
+                        } else {
+                            HttpStatusCode.Conflict
+                        }
                     assertEquals(expectedStatus, response.status)
                     assertEquals("no-store", response.headers[HttpHeaders.CacheControl])
                     if (scenario == Scenario.ABANDON) {
@@ -181,7 +188,10 @@ class IdentityAdoptionLifecycleRoutesPostgresTest {
                         assertEquals(2, canceled.data.operation.revision)
                         val replay = send("/abandon", body)
                         assertEquals(HttpStatusCode.OK, replay.status)
-                        assertEquals(canceled, Json.decodeFromString<IdentityAdoptionStatusResponse>(replay.bodyAsText()))
+                        assertEquals(
+                            canceled,
+                            Json.decodeFromString<IdentityAdoptionStatusResponse>(replay.bodyAsText()),
+                        )
                     } else {
                         assertEquals(operation, f.operations.get(owner, operation.id))
                     }
@@ -195,7 +205,13 @@ class IdentityAdoptionLifecycleRoutesPostgresTest {
                         Json.encodeToString(
                             IdentityAdoptionActionStartRequest(
                                 expected(current).let {
-                                    if (scenario == Scenario.STALE) it.copy(expectedRevision = it.expectedRevision + 1) else it
+                                    if (scenario ==
+                                        Scenario.STALE
+                                    ) {
+                                        it.copy(expectedRevision = it.expectedRevision + 1)
+                                    } else {
+                                        it
+                                    }
                                 },
                                 IdentityAdoptionPhaseView.valueOf(current.phase.name),
                                 action,
@@ -206,7 +222,8 @@ class IdentityAdoptionLifecycleRoutesPostgresTest {
                 suspend fun perform(action: IdentityAdoptionActionView): IdentityAdoptionOperation {
                     val started = start(action)
                     assertEquals(HttpStatusCode.OK, started.status)
-                    val challenge = Json.decodeFromString<IdentityAdoptionActionResponse>(started.bodyAsText()).data.challenge
+                    val challenge =
+                        Json.decodeFromString<IdentityAdoptionActionResponse>(started.bodyAsText()).data.challenge
                     assertEquals(EMPTY_BODY_DIGEST, challenge.bodyDigest)
                     val domain =
                         IdentityAdoptionActionChallenge(
@@ -286,7 +303,8 @@ class IdentityAdoptionLifecycleRoutesPostgresTest {
                     }
                     return@testApplication
                 }
-                var challenge = Json.decodeFromString<IdentityAdoptionActionResponse>(started.bodyAsText()).data.challenge
+                var challenge =
+                    Json.decodeFromString<IdentityAdoptionActionResponse>(started.bodyAsText()).data.challenge
                 val domain =
                     IdentityAdoptionActionChallenge(
                         Uuid.parse(challenge.id),
@@ -294,7 +312,14 @@ class IdentityAdoptionLifecycleRoutesPostgresTest {
                         IdentityAdoptionAction.valueOf(challenge.action.name),
                         challenge.bodyDigest,
                     )
-                val signature = if (scenario == Scenario.BAD_SIGNATURE) "A".repeat(86) else f.actionSignature(domain, current)
+                val signature =
+                    if (scenario ==
+                        Scenario.BAD_SIGNATURE
+                    ) {
+                        "A".repeat(86)
+                    } else {
+                        f.actionSignature(domain, current)
+                    }
                 if (scenario == Scenario.BAD_NONCE) challenge = challenge.copy(nonce = "A".repeat(43))
                 if (scenario == Scenario.BAD_DIGEST) challenge = challenge.copy(bodyDigest = "a".repeat(64))
                 if (scenario == Scenario.EXPIRED_NONCE) clock.time += 31.seconds
@@ -310,7 +335,14 @@ class IdentityAdoptionLifecycleRoutesPostgresTest {
                             ),
                         ),
                     )
-                val refused = if (scenario == Scenario.BAD_DIGEST) HttpStatusCode.BadRequest else HttpStatusCode.Conflict
+                val refused =
+                    if (scenario ==
+                        Scenario.BAD_DIGEST
+                    ) {
+                        HttpStatusCode.BadRequest
+                    } else {
+                        HttpStatusCode.Conflict
+                    }
                 assertEquals(refused, response.status)
                 assertEquals(0, f.countConsumed())
                 assertEquals(operation, f.operations.get(owner, operation.id))
@@ -321,7 +353,13 @@ class IdentityAdoptionLifecycleRoutesPostgresTest {
 
     private fun expected(operation: IdentityAdoptionOperation) =
         operation.binding.let {
-            IdentityAdoptionExpectedOperation(it.deviceId, it.sourceDid, it.targetDid, it.sourceEpoch, operation.revision)
+            IdentityAdoptionExpectedOperation(
+                it.deviceId,
+                it.sourceDid,
+                it.targetDid,
+                it.sourceEpoch,
+                operation.revision,
+            )
         }
 
     private companion object {

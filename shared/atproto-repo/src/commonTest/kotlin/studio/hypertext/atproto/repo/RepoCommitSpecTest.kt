@@ -90,7 +90,9 @@ class RepoCommitSpecTest {
             assertTrue(legacyHead.revision < 10)
 
             val now = Clock.System.now()
-            DefaultRepoEngine(blockStore, MutableClock(now)).putRecord(recordId("current"), entry("current")).getOrThrow()
+            DefaultRepoEngine(blockStore, MutableClock(now))
+                .putRecord(recordId("current"), entry("current"))
+                .getOrThrow()
 
             val head = assertNotNull(blockStore.readHead(repo).getOrThrow())
             assertTrue(head.revision > legacyHead.revision)
@@ -142,7 +144,8 @@ class RepoCommitSpecTest {
             DefaultRepoEngine(blockStore, signer = signer).putRecord(recordId("entry-1"), entry("one")).getOrThrow()
 
             val head = assertNotNull(blockStore.readHead(repo).getOrThrow())
-            val signed = DagCborCodec.decode(assertNotNull(blockStore.readBlock(head.commitCid).getOrThrow()).bytes).jsonObject
+            val signed =
+                DagCborCodec.decode(assertNotNull(blockStore.readBlock(head.commitCid).getOrThrow()).bytes).jsonObject
             val unsigned = DagCborCodec.encode(JsonObject(signed - "sig"))
             assertContentEquals(unsigned, payloads.single())
         }
@@ -170,8 +173,12 @@ class RepoCommitSpecTest {
             DefaultRepoEngine(blockStore, signer = signer).putRecord(recordId("entry-1"), entry("one")).getOrThrow()
 
             val head = assertNotNull(blockStore.readHead(repo).getOrThrow())
-            val commit = DagCborCodec.decode(assertNotNull(blockStore.readBlock(head.commitCid).getOrThrow()).bytes).jsonObject
-            assertEquals("made-up-signature", assertNotNull(DagCborCodec.bytesOrNull(commit.getValue("sig"))).decodeToString())
+            val commit =
+                DagCborCodec.decode(assertNotNull(blockStore.readBlock(head.commitCid).getOrThrow()).bytes).jsonObject
+            assertEquals(
+                "made-up-signature",
+                assertNotNull(DagCborCodec.bytesOrNull(commit.getValue("sig"))).decodeToString(),
+            )
 
             val rawBlock = rawCommitBlock(signatureBytes, head)
             val restored = CarCodec.read(CarCodec.writeCar(roots = listOf(rawBlock.cid), blocks = listOf(rawBlock)))
@@ -204,11 +211,20 @@ class RepoCommitSpecTest {
                     repo,
                     SignedRepoCommit(
                         cid = legacyCid,
-                        commit = RepoCommit(repo = repo, root = root.root, revision = 1, createdAtEpochMillis = 0, recordCount = 0),
+                        commit =
+                            RepoCommit(
+                                repo = repo,
+                                root = root.root,
+                                revision = 1,
+                                createdAtEpochMillis = 0,
+                                recordCount = 0,
+                            ),
                         signature = "bGVnYWN5",
                     ),
                 ).getOrThrow()
-            blockStore.writeHead(RepoHead(repo = repo, root = root.root, commitCid = legacyCid, revision = 1)).getOrThrow()
+            blockStore
+                .writeHead(RepoHead(repo = repo, root = root.root, commitCid = legacyCid, revision = 1))
+                .getOrThrow()
             val engine = DefaultRepoEngine(blockStore)
             engine.putRecord(recordId("entry-1"), entry("one")).getOrThrow()
 
@@ -216,7 +232,11 @@ class RepoCommitSpecTest {
 
             archive.blocks.forEach { block ->
                 val expected = if (block.cid.toBytes()[1].toInt() == RAW_CODEC) RAW_CODEC else DAG_CBOR_CODEC
-                assertEquals(block.cid, Cid.sha256(expected, block.bytes), "block ${block.cid} does not hash to its CID")
+                assertEquals(
+                    block.cid,
+                    Cid.sha256(expected, block.bytes),
+                    "block ${block.cid} does not hash to its CID",
+                )
             }
             assertContentEquals(legacyBytes, archive.blocks.first { it.cid == legacyCid }.bytes)
         }
@@ -233,7 +253,14 @@ class RepoCommitSpecTest {
                     listOf(
                         SignedRepoCommit(
                             cid = unrelatedCid,
-                            commit = RepoCommit(repo = repo, root = root.root, revision = 1, createdAtEpochMillis = 0, recordCount = 0),
+                            commit =
+                                RepoCommit(
+                                    repo = repo,
+                                    root = root.root,
+                                    revision = 1,
+                                    createdAtEpochMillis = 0,
+                                    recordCount = 0,
+                                ),
                             signature = "c2ln",
                         ),
                     ),
@@ -275,13 +302,20 @@ class RepoCommitSpecTest {
                             "e",
                             buildJsonArray {
                                 add(treeEntry(prefix = 0, suffix = "$collection/entry-b", value = recordCid))
-                                add(treeEntry(prefix = collection.toString().length + 7, suffix = "a", value = recordCid))
+                                add(
+                                    treeEntry(
+                                        prefix = collection.toString().length + 7,
+                                        suffix = "a",
+                                        value = recordCid,
+                                    ),
+                                )
                             },
                         )
                     },
                 )
             val nodeCid = Cid.sha256(DAG_CBOR_CODEC, nodeBytes)
-            val commit = RepoCommit(repo = repo, root = nodeCid, revision = 1, createdAtEpochMillis = 0, recordCount = 2)
+            val commit =
+                RepoCommit(repo = repo, root = nodeCid, revision = 1, createdAtEpochMillis = 0, recordCount = 2)
             val signature = DigestRepoCommitSigner.sign(commit, encodeCommitPayload(commit))
             val commitBytes = encodeSignedCommitPayload(commit, signature)
             val commitCid = Cid.sha256(DAG_CBOR_CODEC, commitBytes)
@@ -292,7 +326,11 @@ class RepoCommitSpecTest {
                     head = head,
                     commits = listOf(SignedRepoCommit(cid = commitCid, commit = commit, signature = signature)),
                     blocks =
-                        listOf(RepoBlock(recordCid, recordBytes), RepoBlock(nodeCid, nodeBytes), RepoBlock(commitCid, commitBytes)),
+                        listOf(
+                            RepoBlock(recordCid, recordBytes),
+                            RepoBlock(nodeCid, nodeBytes),
+                            RepoBlock(commitCid, commitBytes),
+                        ),
                 )
             val blockStore = InMemoryRepoBlockStore()
 
@@ -301,7 +339,10 @@ class RepoCommitSpecTest {
             assertTrue(failure is IllegalArgumentException, "expected a rejection, got $failure")
             assertTrue(failure.message.orEmpty().contains("canonical"), failure.message)
             assertEquals(null, blockStore.readHead(repo).getOrThrow())
-            assertTrue(blockStore.listBlocks(repo).getOrThrow().isEmpty(), "A rejected import must not leave its blocks behind")
+            assertTrue(
+                blockStore.listBlocks(repo).getOrThrow().isEmpty(),
+                "A rejected import must not leave its blocks behind",
+            )
         }
 
     private fun treeEntry(
@@ -333,7 +374,8 @@ class RepoCommitSpecTest {
         return RepoBlock(Cid.sha256(DAG_CBOR_CODEC, bytes), bytes)
     }
 
-    private fun recordId(key: String): RepoRecordId = RepoRecordId(repo = repo, collection = collection, recordKey = RecordKey.require(key))
+    private fun recordId(key: String): RepoRecordId =
+        RepoRecordId(repo = repo, collection = collection, recordKey = RecordKey.require(key))
 
     private fun entry(text: String) =
         buildJsonObject {
@@ -352,7 +394,8 @@ class RepoCommitSpecTest {
                 }
             },
         )
-        assertNotNull(outcome, "The in-memory engine never suspends, so the test body must finish synchronously").getOrThrow()
+        assertNotNull(outcome, "The in-memory engine never suspends, so the test body must finish synchronously")
+            .getOrThrow()
     }
 
     private class MutableClock(

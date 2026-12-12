@@ -68,14 +68,17 @@ class QuietSaveRuntimeE2ETest {
     val hang = HangEvidenceTimeout(minutes = 10)
 
     @Test
-    fun nativeQuietRecordingIsSavedWhileLockedAndOpensFromItsNotification() = verifyQuietRecording(injectEncoderBackpressure = false)
+    fun nativeQuietRecordingIsSavedWhileLockedAndOpensFromItsNotification() =
+        verifyQuietRecording(injectEncoderBackpressure = false)
 
     @Test
     fun encoderBackpressureCannotShortenTheSavedQuietWindow() = verifyQuietRecording(injectEncoderBackpressure = true)
 
     private fun verifyQuietRecording(injectEncoderBackpressure: Boolean) =
         runBlocking<Unit> {
-            check(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish") { "Quiet Save acceptance requires an emulator" }
+            check(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish") {
+                "Quiet Save acceptance requires an emulator"
+            }
             val context = ApplicationProvider.getApplicationContext<Context>()
             val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
             val scenario = ActivityScenario.launch(EditorActivity::class.java)
@@ -86,7 +89,8 @@ class QuietSaveRuntimeE2ETest {
                 // Quiet Save is available by default; the test never turns its rollout switch on.
                 assertTrue(koin.get<FeatureFlagStore>().isEnabled(FeatureFlag.QUIET_SAVE))
                 val optOut = InstrumentationRegistry.getArguments().getString("logdate.quietSaveOptOut") == "true"
-                val expectNotification = InstrumentationRegistry.getArguments().getString("logdate.quietSaveNotification") != "false"
+                val expectNotification =
+                    InstrumentationRegistry.getArguments().getString("logdate.quietSaveNotification") != "false"
                 if (expectNotification) {
                     // Clearing app data between tests, as release acceptance does, also takes back
                     // the permission granted at install. Revoking would end this process, so the
@@ -150,7 +154,11 @@ class QuietSaveRuntimeE2ETest {
                         recordingStartedAt,
                         if (injectEncoderBackpressure) "encoder-backpressure" else "quiet-recording",
                     )
-                if (injectEncoderBackpressure && !optOut) encoderBackpressure = QuietSaveEncoderBackpressure(confirmedAt)
+                if (injectEncoderBackpressure &&
+                    !optOut
+                ) {
+                    encoderBackpressure = QuietSaveEncoderBackpressure(confirmedAt)
+                }
                 if (!optOut) {
                     val draftIntent =
                         Intent(context, EditorActivity::class.java)
@@ -168,8 +176,14 @@ class QuietSaveRuntimeE2ETest {
                             }
                         } != null
                     if (!loaded) {
-                        device.takeScreenshot(File(context.getExternalFilesDir(null), "quiet-save-active-editor-failure.png"))
-                        device.dumpWindowHierarchy(File(context.getExternalFilesDir(null), "quiet-save-active-editor-failure.xml"))
+                        device
+                            .takeScreenshot(
+                                File(context.getExternalFilesDir(null), "quiet-save-active-editor-failure.png"),
+                            )
+                        device
+                            .dumpWindowHierarchy(
+                                File(context.getExternalFilesDir(null), "quiet-save-active-editor-failure.xml"),
+                            )
                     }
                     assertTrue("The active draft must open before testing editor disposal", loaded)
                     progress("active draft opened in the editor")
@@ -238,7 +252,10 @@ class QuietSaveRuntimeE2ETest {
                 assertNotNull(notification)
                 assertEquals("Quiet Save", notification!!.notification.extras.getString("android.title"))
                 val journey =
-                    QuietSaveJourneyEvidence(device, if (injectEncoderBackpressure) "encoder-backpressure" else "quiet-recording") {
+                    QuietSaveJourneyEvidence(
+                        device,
+                        if (injectEncoderBackpressure) "encoder-backpressure" else "quiet-recording",
+                    ) {
                         repository
                             .getDraft(draftId)
                             .first()
@@ -265,7 +282,9 @@ class QuietSaveRuntimeE2ETest {
                 device.pressBack()
                 var acknowledgement: UiObject2? = null
                 var acknowledgedAt: Long? = null
-                while (acknowledgement == null && SystemClock.elapsedRealtime() - backPressedAt < RETURN_MESSAGE_TIMEOUT_MS) {
+                while (acknowledgement == null &&
+                    SystemClock.elapsedRealtime() - backPressedAt < RETURN_MESSAGE_TIMEOUT_MS
+                ) {
                     acknowledgement = device.findObject(By.text(QUIET_SAVE_RETURN))
                     if (acknowledgedAt == null &&
                         repository
@@ -307,7 +326,8 @@ class QuietSaveRuntimeE2ETest {
                     device.wait(Until.hasObject(By.text(QUIET_SAVE_RETURN)), REPEAT_MESSAGE_WINDOW_MS),
                 )
                 journey.capture("home-after-acknowledgement")
-                File(audio.mediaRef).copyTo(File(context.getExternalFilesDir(null), "quiet-save-recording.m4a"), overwrite = true)
+                File(audio.mediaRef)
+                    .copyTo(File(context.getExternalFilesDir(null), "quiet-save-recording.m4a"), overwrite = true)
             } finally {
                 encoderBackpressure?.close()
                 durationEvidence?.close()

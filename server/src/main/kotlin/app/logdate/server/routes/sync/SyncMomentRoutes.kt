@@ -69,10 +69,15 @@ private fun Route.upsertMomentRoute(
             val momentId = call.requiredPathParam("momentId")
             val req = call.receive<MomentUploadRequest>()
             if (req.id != momentId) {
-                return@put call.respond(HttpStatusCode.BadRequest, error("VALIDATION_ERROR", "Request body id must match path momentId"))
+                return@put call
+                    .respond(
+                        HttpStatusCode.BadRequest,
+                        error("VALIDATION_ERROR", "Request body id must match path momentId"),
+                    )
             }
             if (call.rejectInvalidMoment(momentId, req.payload, req.schema)) return@put
-            val moment = LogDateMoment(momentId, req.capturedAt, req.lastUpdated, 0L, req.deviceId, req.payload, req.schema)
+            val moment =
+                LogDateMoment(momentId, req.capturedAt, req.lastUpdated, 0L, req.deviceId, req.payload, req.schema)
             val strictCreate = call.isStrictCreate()
             if (strictCreate || call.isCreateOnly()) {
                 call.respondConditionalCreate(
@@ -186,7 +191,8 @@ private fun Route.patchMomentRoute(
 
                     MomentUpdateResult.Conflict -> {
                         metrics.recordConflict()
-                        return@patch call.respond(HttpStatusCode.Conflict, error("CONFLICT", "Server has a newer version"))
+                        return@patch call
+                            .respond(HttpStatusCode.Conflict, error("CONFLICT", "Server has a newer version"))
                     }
                 }
             call.respond(MomentUpdateResponse(momentId, updated.version, updated.lastUpdated))

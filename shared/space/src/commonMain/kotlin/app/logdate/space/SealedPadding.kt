@@ -53,8 +53,16 @@ public object SealedPadding {
         val length =
             ((padded[0].toInt() and 0xff) shl 24) or ((padded[1].toInt() and 0xff) shl 16) or
                 ((padded[2].toInt() and 0xff) shl 8) or (padded[3].toInt() and 0xff)
-        if (length < 0 || length > padded.size - HEADER) throw SealedRecordException("The sealed payload length is invalid")
-        if (paddedSize(length) != padded.size) throw SealedRecordException("The sealed payload is in the wrong size bucket")
+        if (length < 0 ||
+            length > padded.size - HEADER
+        ) {
+            throw SealedRecordException("The sealed payload length is invalid")
+        }
+        if (paddedSize(length) !=
+            padded.size
+        ) {
+            throw SealedRecordException("The sealed payload is in the wrong size bucket")
+        }
         for (index in HEADER + length until padded.size) {
             if (padded[index] != 0.toByte()) throw SealedRecordException("The sealed payload's padding isn't zeros")
         }

@@ -43,7 +43,10 @@ class HandwritingStorageRestartTest {
                                         "highlighter",
                                         "#7755AA",
                                         17.5f,
-                                        listOf(HandwritingPoint(12.25f, 1500.5f, 0.2f), HandwritingPoint(400.75f, 1650.25f, 0.9f)),
+                                        listOf(
+                                            HandwritingPoint(12.25f, 1500.5f, 0.2f),
+                                            HandwritingPoint(400.75f, 1650.25f, 0.9f),
+                                        ),
                                     ),
                                 ),
                         ),

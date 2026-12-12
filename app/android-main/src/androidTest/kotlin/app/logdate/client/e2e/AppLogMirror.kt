@@ -29,7 +29,12 @@ internal class AppLogMirror : TestRule {
                             message: String?,
                         ) {
                             val stack = throwable?.stackTraceToString().orEmpty()
-                            Log.println(priority.ordinal + Log.VERBOSE, TAG, "${tag.orEmpty()} ${message.orEmpty()} $stack")
+                            Log
+                                .println(
+                                    priority.ordinal + Log.VERBOSE,
+                                    TAG,
+                                    "${tag.orEmpty()} ${message.orEmpty()} $stack",
+                                )
                         }
                     }
                 Napier.base(mirror)

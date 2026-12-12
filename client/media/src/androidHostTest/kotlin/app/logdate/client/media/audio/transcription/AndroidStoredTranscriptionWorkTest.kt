@@ -112,7 +112,10 @@ class AndroidStoredTranscriptionWorkTest {
                         fileExists = { true },
                     )
 
-                assertEquals(TranscriptionWorkOutcome.Success, runAndroidTranscriptionWork(id, stored, repository, service, media))
+                assertEquals(
+                    TranscriptionWorkOutcome.Success,
+                    runAndroidTranscriptionWork(id, stored, repository, service, media),
+                )
                 assertEquals("Words on a walk", saved, "A successful worker must attach its actual recognized words")
                 assertEquals("/install/recordings/walk.m4a", decoded)
                 assertEquals(TranscriptionStatus.COMPLETED, storedStatus)

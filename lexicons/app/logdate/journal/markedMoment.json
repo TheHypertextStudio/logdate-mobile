@@ -9,21 +9,12 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "state",
-          "timeZone",
-          "originDevice",
-          "createdAt"
-        ],
+        "required": ["state", "timeZone", "originDevice", "createdAt"],
         "properties": {
           "state": {
             "type": "string",
             "maxLength": 32,
-            "knownValues": [
-              "open",
-              "dismissed",
-              "filled"
-            ],
+            "knownValues": ["open", "dismissed", "filled"],
             "description": "Where the mark is in its life. It only moves forward: open, then dismissed or filled. When two devices disagree, the later state in that order wins, and filled wins over dismissed."
           },
           "caption": {
@@ -60,10 +51,7 @@
           "capturedDuring": {
             "type": "string",
             "maxLength": 32,
-            "knownValues": [
-              "moving",
-              "inVehicle"
-            ],
+            "knownValues": ["moving", "inVehicle"],
             "description": "What the person was doing when they made the mark, while activity awareness was on. Absent when nothing was under way or it wasn't recorded."
           },
           "originDevice": {

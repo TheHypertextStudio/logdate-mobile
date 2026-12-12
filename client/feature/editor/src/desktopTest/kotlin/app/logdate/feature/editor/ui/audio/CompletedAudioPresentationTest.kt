@@ -230,7 +230,10 @@ class CompletedAudioPresentationTest {
                 }
             }
             val text = onNodeWithTag("completed_audio_transcript").getUnclippedBoundsInRoot()
-            assertTrue(text.bottom - text.top >= 56.dp, "At least one transcript line and its padding must remain visible")
+            assertTrue(
+                text.bottom - text.top >= 56.dp,
+                "At least one transcript line and its padding must remain visible",
+            )
             onNodeWithText(transcript.utterances.first().text).assertIsDisplayed()
             onNodeWithContentDescription("Play").performScrollTo().assertIsDisplayed()
             onNodeWithText("System output").performScrollTo().assertIsDisplayed()

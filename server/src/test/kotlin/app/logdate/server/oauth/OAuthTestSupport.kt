@@ -140,7 +140,8 @@ internal fun tamperJwtPayload(token: String): String {
     return "${parts[0]}.$encodedPayload.${parts[2]}"
 }
 
-private fun publicJwkJson(jwk: DpopPublicJwk): String = """{"kty":"${jwk.kty}","crv":"${jwk.crv}","x":"${jwk.x}","y":"${jwk.y}"}"""
+private fun publicJwkJson(jwk: DpopPublicJwk): String =
+    """{"kty":"${jwk.kty}","crv":"${jwk.crv}","x":"${jwk.x}","y":"${jwk.y}"}"""
 
 private fun clientJwkJson(
     keyPair: KeyPair,

@@ -269,7 +269,11 @@ private fun NoteEntryCard(
                             .padding(12.dp),
                 ) {
                     MomentGlance(shown, inkHeight = 72.dp)
-                    Text(text = timeLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = timeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 

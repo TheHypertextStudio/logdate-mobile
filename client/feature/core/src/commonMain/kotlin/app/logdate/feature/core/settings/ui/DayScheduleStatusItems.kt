@@ -149,7 +149,14 @@ private fun DaySettingsStatusRow(
             message,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodySmall,
-            color = if (onRetry != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            color =
+                if (onRetry !=
+                    null
+                ) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
         )
         Presence(value = onRetry, axis = PresenceAxis.Horizontal) { retry ->
             TextButton(

@@ -57,7 +57,11 @@ internal val ownerIdRequired =
         "A canonical device identity is required to create a Cloud account",
     )
 internal val ownerIdInvalid =
-    ErrorCase("CANONICAL_OWNER_ID_INVALID", "`requestedOwnerId` is not a UUID.", "The canonical device identity must be a UUID")
+    ErrorCase(
+        "CANONICAL_OWNER_ID_INVALID",
+        "`requestedOwnerId` is not a UUID.",
+        "The canonical device identity must be a UUID",
+    )
 internal val ownerIdTaken =
     ErrorCase(
         "CANONICAL_OWNER_ID_TAKEN",

@@ -118,7 +118,8 @@ class InstallationWatchMigrationTest {
             seed()
             val incoming =
                 legacy().apply {
-                    this[stringPreferencesKey(revisionKey.name.replace("watchNode\":\"watch", "watchNode\":\"another"))] = "19"
+                    this[stringPreferencesKey(revisionKey.name.replace("watchNode\":\"watch", "watchNode\":\"another"))] =
+                        "19"
                 }
             val migrated = InstallationWatchMigration({ incoming }, { keys[it] }).migrate(emptyPreferences())
             assertEquals(3, migrated.asMap().size)

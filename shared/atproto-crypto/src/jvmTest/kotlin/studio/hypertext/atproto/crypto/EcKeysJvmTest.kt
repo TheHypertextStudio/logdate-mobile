@@ -13,7 +13,9 @@ import kotlin.test.assertTrue
 class EcKeysJvmTest {
     @Test
     fun `signing is deterministic and reproduces the published RFC 6979 signatures`() {
-        val p256 = EcPrivateKey.fromByteArray(EcCurve.P256, hex("c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"))
+        val p256 =
+            EcPrivateKey
+                .fromByteArray(EcCurve.P256, hex("c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"))
         val k256 = EcPrivateKey.fromByteArray(EcCurve.K256, ByteArray(32).also { it[31] = 1 })
 
         assertContentEquals(
@@ -55,10 +57,14 @@ class EcKeysJvmTest {
                 publicKey.toMultikey(),
                 EcKeySupport.encodePublicKeyMultibase(keyPair.public as java.security.interfaces.ECPublicKey, curve),
             )
-            assertContentEquals(EcKeySupport.signSha256(keyPair.private, curve, payload), privateKey.signSha256(payload))
+            assertContentEquals(
+                EcKeySupport.signSha256(keyPair.private, curve, payload),
+                privateKey.signSha256(payload),
+            )
             assertTrue(EcKeySupport.verifySha256(keyPair.public, curve, payload, privateKey.signSha256(payload)))
         }
     }
 
-    private fun hex(value: String): ByteArray = ByteArray(value.length / 2) { value.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+    private fun hex(value: String): ByteArray =
+        ByteArray(value.length / 2) { value.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
 }

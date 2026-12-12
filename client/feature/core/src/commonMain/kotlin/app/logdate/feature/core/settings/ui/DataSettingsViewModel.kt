@@ -65,7 +65,9 @@ class DataSettingsViewModel(
                         .observeDeadLetters()
                         .map { issues ->
                             val bound = sessionStorage.getOriginBoundSession()
-                            issues.count { it.scope?.ownerId == session.accountId && it.scope?.serverOrigin == bound?.origin }
+                            issues.count {
+                                it.scope?.ownerId == session.accountId && it.scope?.serverOrigin == bound?.origin
+                            }
                         }.onStart { emit(0) }
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
@@ -106,7 +108,11 @@ class DataSettingsViewModel(
 
     fun observeQuota() {
         val accountId = observedAccountId ?: return
-        if (quotaObservation?.isActive == true && uiState.value.quotaAvailability !is QuotaAvailability.Unavailable) return
+        if (quotaObservation?.isActive == true &&
+            uiState.value.quotaAvailability !is QuotaAvailability.Unavailable
+        ) {
+            return
+        }
         quotaObservation?.cancel()
         val observation = ++quotaGeneration
         val account = accountGeneration
@@ -118,7 +124,9 @@ class DataSettingsViewModel(
                         if (account != accountGeneration || observation != quotaGeneration) return@collect
                         if (snapshot.accountId != accountId) {
                             if (snapshot.accountId == null) {
-                                _uiState.update { it.copy(quotaAvailability = QuotaAvailability.Unavailable(it.quotaState)) }
+                                _uiState.update {
+                                    it.copy(quotaAvailability = QuotaAvailability.Unavailable(it.quotaState))
+                                }
                             }
                             return@collect
                         }
@@ -126,9 +134,18 @@ class DataSettingsViewModel(
                             it.copy(
                                 quotaAvailability =
                                     when (snapshot) {
-                                        is CloudQuotaSnapshot.Loading -> QuotaAvailability.Loading(it.quotaState)
-                                        is CloudQuotaSnapshot.Available -> QuotaAvailability.Available(snapshot.quota)
-                                        is CloudQuotaSnapshot.Unavailable -> QuotaAvailability.Unavailable(it.quotaState)
+                                        is CloudQuotaSnapshot.Loading -> {
+                                            QuotaAvailability.Loading(it.quotaState)
+                                        }
+
+                                        is CloudQuotaSnapshot.Available -> {
+                                            QuotaAvailability.Available(snapshot.quota)
+                                        }
+
+                                        is CloudQuotaSnapshot.Unavailable -> {
+                                            QuotaAvailability
+                                                .Unavailable(it.quotaState)
+                                        }
                                     },
                             )
                         }
@@ -178,7 +195,9 @@ class DataSettingsViewModel(
                             } catch (error: Exception) {
                                 Napier.e("Could not observe cloud archive", error)
                                 if (generation == accountGeneration) {
-                                    _uiState.update { it.copy(cloudArchiveStatus = CloudArchiveStatus(CloudArchivePhase.UNAVAILABLE)) }
+                                    _uiState.update {
+                                        it.copy(cloudArchiveStatus = CloudArchiveStatus(CloudArchivePhase.UNAVAILABLE))
+                                    }
                                 }
                             }
                         }
@@ -187,7 +206,9 @@ class DataSettingsViewModel(
                     throw cancelled
                 } catch (error: Exception) {
                     Napier.e("Could not observe stored account", error)
-                    _uiState.update { it.copy(accountAvailability = AccountAvailability.Unavailable(it.isAuthenticated)) }
+                    _uiState.update {
+                        it.copy(accountAvailability = AccountAvailability.Unavailable(it.isAuthenticated))
+                    }
                 }
             }
     }
@@ -211,7 +232,9 @@ class DataSettingsViewModel(
                 quotaAvailability = if (changed) QuotaAvailability.Loading() else it.quotaAvailability,
                 cloudArchiveStatus =
                     if (changed) {
-                        CloudArchiveStatus(if (accountId == null) CloudArchivePhase.SIGNED_OUT else CloudArchivePhase.CHECKING)
+                        CloudArchiveStatus(
+                            if (accountId == null) CloudArchivePhase.SIGNED_OUT else CloudArchivePhase.CHECKING,
+                        )
                     } else {
                         it.cloudArchiveStatus
                     },
@@ -292,7 +315,11 @@ class DataSettingsViewModel(
                     _uiState.update { it.copy(syncRequest = SyncRequestState.Accepted) }
                     deliver(SyncFeedback.Started)
                 } catch (cancelled: CancellationException) {
-                    if (generation == accountGeneration) _uiState.update { it.copy(syncRequest = SyncRequestState.Idle) }
+                    if (generation ==
+                        accountGeneration
+                    ) {
+                        _uiState.update { it.copy(syncRequest = SyncRequestState.Idle) }
+                    }
                     throw cancelled
                 } catch (error: Exception) {
                     Napier.e("Could not start sync", error)
@@ -315,7 +342,11 @@ class DataSettingsViewModel(
                     if (generation != accountGeneration) return@launch
                     _uiState.update { it.copy(archiveRequest = ArchiveRequestState.Accepted) }
                 } catch (cancelled: CancellationException) {
-                    if (generation == accountGeneration) _uiState.update { it.copy(archiveRequest = ArchiveRequestState.Idle) }
+                    if (generation ==
+                        accountGeneration
+                    ) {
+                        _uiState.update { it.copy(archiveRequest = ArchiveRequestState.Idle) }
+                    }
                     throw cancelled
                 } catch (error: Exception) {
                     Napier.w("Could not request Cloud archive backup", error)

@@ -37,7 +37,9 @@ internal class InMemoryLegacyJournalEraser(
         val originalDid = accounts.findById(accountId.toKotlinUuid())?.did
         val paths = media.listAllForUser(accountId).mapNotNull { it.storagePath } + atprotoBlobs.storagePaths(accountId)
         check(paths.isEmpty() || storage != null) { "Object storage cleanup is unavailable" }
-        storage?.let { objects -> withContext(Dispatchers.IO) { paths.distinct().forEach(objects::deleteBlobIfExists) } }
+        storage?.let { objects ->
+            withContext(Dispatchers.IO) { paths.distinct().forEach(objects::deleteBlobIfExists) }
+        }
         if (!authorized(claim) || accounts.findById(accountId.toKotlinUuid())?.did != originalDid) return false
         media.forgetAccount(accountId)
         atprotoBlobs.forgetAccount(accountId)

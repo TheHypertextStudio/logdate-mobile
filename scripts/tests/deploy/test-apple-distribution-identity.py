@@ -17,8 +17,13 @@ class AppleDistributionIdentityTests(unittest.TestCase):
         self.assertEqual(settings["BUNDLE_ID"], APP_ID)
         self.assertEqual(settings["TEAM_ID"], TEAM_ID)
         project = (ROOT / "iosApp/iosApp.xcodeproj/project.pbxproj").read_text()
-        self.assertEqual(set(re.findall(r"PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);", project)), {'"${BUNDLE_ID}"'})
-        self.assertEqual(set(re.findall(r"DEVELOPMENT_TEAM = ([^;]+);", project)), {TEAM_ID})
+        self.assertEqual(
+            set(re.findall(r"PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);", project)),
+            {'"${BUNDLE_ID}"'},
+        )
+        self.assertEqual(
+            set(re.findall(r"DEVELOPMENT_TEAM = ([^;]+);", project)), {TEAM_ID}
+        )
         with (ROOT / "iosApp/Configuration/ExportOptions.plist").open("rb") as source:
             export = plistlib.load(source)
         self.assertEqual(export["teamID"], TEAM_ID)
@@ -33,12 +38,19 @@ class AppleDistributionIdentityTests(unittest.TestCase):
         self.assertEqual(info["BGTaskSchedulerPermittedIdentifiers"], [task])
         self.assertEqual(info["CFBundleIdentifier"], "$(PRODUCT_BUNDLE_IDENTIFIER)")
         self.assertEqual(info["CFBundleURLTypes"][0]["CFBundleURLName"], APP_ID)
-        self.assertTrue({"studio.hypertext.logdate", "logdate"}.issubset(info["CFBundleURLTypes"][0]["CFBundleURLSchemes"]))
+        self.assertTrue(
+            {"studio.hypertext.logdate", "logdate"}.issubset(
+                info["CFBundleURLTypes"][0]["CFBundleURLSchemes"]
+            )
+        )
 
     def test_compose_framework_and_mac_distribution_have_explicit_ids(self):
         gradle = (ROOT / "app/compose-main/build.gradle.kts").read_text()
         self.assertEqual(re.findall(r'bundleID = "([^"]+)"', gradle), [APP_ID])
-        self.assertEqual(re.findall(r'binaryOption\("bundleId", "([^"]+)"\)', gradle), [APP_ID + ".compose"])
+        self.assertEqual(
+            re.findall(r'binaryOption\("bundleId", "([^"]+)"\)', gradle),
+            [APP_ID + ".compose"],
+        )
 
 
 if __name__ == "__main__":

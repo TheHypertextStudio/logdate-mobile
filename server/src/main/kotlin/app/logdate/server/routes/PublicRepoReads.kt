@@ -57,7 +57,11 @@ internal class PublicRepoReads(
         val nsid = Nsid.parse(collection).getOrNull()
         val key = RecordKey.parse(recordKey).getOrNull()
         if (nsid == null || key == null) {
-            call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Invalid repo, collection, or record key"))
+            call
+                .respond(
+                    HttpStatusCode.BadRequest,
+                    PdsErrorResponse("InvalidRequest", "Invalid repo, collection, or record key"),
+                )
             return true
         }
         val record = access.record(did, nsid, key, cid)
@@ -111,7 +115,11 @@ internal class PublicRepoReads(
     ): Boolean {
         if (respondIfInactive(call, did)) return true
         val head = access.headIfShown(did) ?: return false
-        call.respond(HttpStatusCode.OK, GetLatestCommitResponse(cid = head.commitCid, rev = Tid.fromLong(head.revision)))
+        call
+            .respond(
+                HttpStatusCode.OK,
+                GetLatestCommitResponse(cid = head.commitCid, rev = Tid.fromLong(head.revision)),
+            )
         return true
     }
 
@@ -129,7 +137,11 @@ internal class PublicRepoReads(
 
             is RepoStanding.Inactive -> {
                 val rev = if (standing.deleted) null else access.publicHeadOf(did)?.let { Tid.fromLong(it.revision) }
-                call.respond(HttpStatusCode.OK, GetRepoStatusResponse(did = did, active = false, status = standing.status, rev = rev))
+                call
+                    .respond(
+                        HttpStatusCode.OK,
+                        GetRepoStatusResponse(did = did, active = false, status = standing.status, rev = rev),
+                    )
             }
         }
         return true
@@ -151,7 +163,9 @@ internal class PublicRepoReads(
             if (download == null) {
                 call.respond(HttpStatusCode.NotFound, PdsErrorResponse("BlobNotFound", "Blob not found"))
             } else {
-                val contentType = runCatching { ContentType.parse(download.contentType) }.getOrDefault(ContentType.Application.OctetStream)
+                val contentType =
+                    runCatching { ContentType.parse(download.contentType) }
+                        .getOrDefault(ContentType.Application.OctetStream)
                 call.respondBytes(download.bytes, contentType, HttpStatusCode.OK)
             }
         }
@@ -251,7 +265,10 @@ internal class PublicRepoDownloadLimits(
             call.response.header(HttpHeaders.RetryAfter, retryAfter.toString())
             call.respond(
                 HttpStatusCode.TooManyRequests,
-                PdsErrorResponse("RateLimitExceeded", "Too many downloads from this network. Try again in $retryAfter seconds."),
+                PdsErrorResponse(
+                    "RateLimitExceeded",
+                    "Too many downloads from this network. Try again in $retryAfter seconds.",
+                ),
             )
             return
         }

@@ -146,7 +146,10 @@ class EntryGeometryContractTest {
         )) {
             runDesktopComposeUiTest(width = width, height = 800) {
                 setContent {
-                    CompositionLocalProvider(LocalDensity provides Density(1f, fontScale), LocalLayoutDirection provides direction) {
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(1f, fontScale),
+                        LocalLayoutDirection provides direction,
+                    ) {
                         MaterialTheme {
                             EntryFocusPrototypeHeader(
                                 null,
@@ -167,7 +170,10 @@ class EntryGeometryContractTest {
                 val chooser = onNodeWithText("Choose journal").getUnclippedBoundsInRoot()
                 val save = onNodeWithContentDescription("Save entry").getUnclippedBoundsInRoot()
                 val close = onNodeWithContentDescription("Close").getUnclippedBoundsInRoot()
-                assertTrue(chooser.right - chooser.left >= 48.dp, "Narrow header must retain a usable chooser: $chooser")
+                assertTrue(
+                    chooser.right - chooser.left >= 48.dp,
+                    "Narrow header must retain a usable chooser: $chooser",
+                )
                 // Centered on the header whenever it fits there; otherwise it keeps its whole label and
                 // sits as close to the center as the actions allow.
                 val half = (chooser.right - chooser.left) / 2
@@ -178,7 +184,14 @@ class EntryGeometryContractTest {
                     } else {
                         center - half >= save.right && center + half <= close.left
                     }
-                val nearSide = if (direction == LayoutDirection.Ltr) save.left - chooser.right else chooser.left - save.right
+                val nearSide =
+                    if (direction ==
+                        LayoutDirection.Ltr
+                    ) {
+                        save.left - chooser.right
+                    } else {
+                        chooser.left - save.right
+                    }
                 assertTrue(
                     if (fitsCentered) {
                         abs((chooser.left + chooser.right).value - (header.left + header.right).value) <= 1f
@@ -210,7 +223,10 @@ class EntryGeometryContractTest {
                 val last = first
                 assertTrue(abs((surface.left - first.left).value) <= 1f, "Leading edges differ: $surface, $first")
                 assertTrue(abs((surface.right - last.right).value) <= 1f, "Trailing edges differ: $surface, $last")
-                assertTrue(surface.bottom - surface.top >= 120.dp, "Production text block must retain the shared minimum")
+                assertTrue(
+                    surface.bottom - surface.top >= 120.dp,
+                    "Production text block must retain the shared minimum",
+                )
                 mainClock.autoAdvance = false
                 onNodeWithTag("memory_block_${block.id}").performClick()
                 for (time in listOf(64L, 96L, 1000L)) {

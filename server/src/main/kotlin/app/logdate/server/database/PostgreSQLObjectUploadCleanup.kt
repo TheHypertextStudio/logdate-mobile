@@ -58,10 +58,12 @@ internal class PostgreSQLObjectUploadCleanup(
                 upload.path,
                 upload.path,
             )
-            connection.prepareStatement("UPDATE legacy_object_deletions SET completed = TRUE WHERE operation_id = ?").use {
-                it.setString(1, upload.id)
-                check(it.executeUpdate() == 1)
-            }
+            connection
+                .prepareStatement("UPDATE legacy_object_deletions SET completed = TRUE WHERE operation_id = ?")
+                .use {
+                    it.setString(1, upload.id)
+                    check(it.executeUpdate() == 1)
+                }
             connection.setPhase(upload, "RETIRED")
         }
         return true
@@ -130,7 +132,8 @@ internal class PostgreSQLObjectUploadCleanup(
 
     private fun graceCutoff(): Timestamp = Timestamp.from(java.time.Instant.parse((clock.now() - 2.minutes).toString()))
 
-    private fun partCutoff(): Timestamp = Timestamp.from(java.time.Instant.parse((clock.now() - BACKUP_PART_EXPIRY).toString()))
+    private fun partCutoff(): Timestamp =
+        Timestamp.from(java.time.Instant.parse((clock.now() - BACKUP_PART_EXPIRY).toString()))
 
     private fun eligible(
         connection: Connection,

@@ -104,10 +104,16 @@ class RecordingBackgroundLifecycleE2ETest {
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 recordingDurationMillis(manager) >= checkpoint + 1_000 && recordedFile.length() > recordedSize
             }
-            assertFalse("Home must not silently pause capture", runBlocking { manager.getRecordingPausedFlow().first() })
+            assertFalse(
+                "Home must not silently pause capture",
+                runBlocking { manager.getRecordingPausedFlow().first() },
+            )
 
             val resumeIntent = checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName))
-            context.startActivity(resumeIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            context
+                .startActivity(
+                    resumeIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+                )
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 activityRule.scenario.state == Lifecycle.State.RESUMED
             }
@@ -175,7 +181,10 @@ class RecordingBackgroundLifecycleE2ETest {
     fun recordingAnchorsItsBlockAndKeepsExistingTextAsPassiveContext() {
         verifyRecordingContinuity("focused-entry", includeExistingText = true) {
             val page = composeRule.onNodeWithTag("entry_page_scroll").fetchSemanticsNode()
-            assertFalse("A focused recording must not expose a scroll action", page.config.contains(SemanticsActions.ScrollBy))
+            assertFalse(
+                "A focused recording must not expose a scroll action",
+                page.config.contains(SemanticsActions.ScrollBy),
+            )
             composeRule.onNodeWithText(ADD_TO_ENTRY).assertIsNotEnabled()
             composeRule.onNodeWithContentDescription(SAVE_ENTRY).assertIsDisplayed().assertIsNotEnabled()
             val contextNodes = composeRule.onAllNodesWithTag("editor_passive_context").fetchSemanticsNodes()
@@ -244,12 +253,14 @@ class RecordingBackgroundLifecycleE2ETest {
             waitForTag("audio_record_start_button")
             composeRule.onNodeWithTag("audio_record_start_button").performClick()
             composeRule.waitUntil(timeoutMillis = 15_000) {
-                manager.isRecording && manager.currentRecordingTargetNoteId != null && manager.currentRecordingPath != null
+                manager.isRecording && manager.currentRecordingTargetNoteId != null &&
+                    manager.currentRecordingPath != null
             }
             val owner = checkNotNull(manager.currentRecordingTargetNoteId)
             val path = checkNotNull(manager.currentRecordingPath)
             composeRule.waitUntil(timeoutMillis = 10_000) {
-                runBlocking { withTimeout(1_000) { manager.getRecordingDurationFlow().first() } }.inWholeMilliseconds >= 1_000
+                runBlocking { withTimeout(1_000) { manager.getRecordingDurationFlow().first() } }.inWholeMilliseconds >=
+                    1_000
             }
             waitForFinish()
             composeRule.onNodeWithTag("memory_block_$owner").assertIsDisplayed()
@@ -298,7 +309,10 @@ class RecordingBackgroundLifecycleE2ETest {
                 returnToEntry()
                 waitForAddToEntry()
                 val bounds = composeRule.onNodeWithTag("memory_block_$owner").getUnclippedBoundsInRoot()
-                assertTrue("A completed recording without transcript must collapse to its controls", bounds.bottom - bounds.top < 240.dp)
+                assertTrue(
+                    "A completed recording without transcript must collapse to its controls",
+                    bounds.bottom - bounds.top < 240.dp,
+                )
             }
             if (includeExistingText) {
                 val retainedText =
@@ -310,7 +324,10 @@ class RecordingBackgroundLifecycleE2ETest {
                             .notes
                             .filterIsInstance<JournalNote.Text>()
                     }
-                assertTrue("Existing text must remain durably saved", retainedText.any { it.content == "Before this recording." })
+                assertTrue(
+                    "Existing text must remain durably saved",
+                    retainedText.any { it.content == "Before this recording." },
+                )
             }
             capture("recording-$label-finalized")
         } finally {

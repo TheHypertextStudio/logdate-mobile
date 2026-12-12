@@ -122,7 +122,8 @@ class MediaDetailViewModelTest {
     @Test
     fun `unknown media id does not open an unrelated image`() =
         runTest(testDispatcher) {
-            val known = IndexedMedia.Image(Uuid.random(), "content://media/known", Instant.fromEpochMilliseconds(1710000000000))
+            val known =
+                IndexedMedia.Image(Uuid.random(), "content://media/known", Instant.fromEpochMilliseconds(1710000000000))
             indexedMediaRepository.setMedia(listOf(known))
             val viewModel =
                 MediaDetailViewModel(

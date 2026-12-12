@@ -73,7 +73,10 @@ class EditorState(
         get() =
             blocks.any { block ->
                 block is AudioBlockUiState &&
-                    (block.captureState is AudioCaptureState.Recording || block.captureState is AudioCaptureState.Stopping)
+                    (
+                        block.captureState is AudioCaptureState.Recording ||
+                            block.captureState is AudioCaptureState.Stopping
+                    )
             }
 
     /**
@@ -125,7 +128,8 @@ class EditorState(
     /**
      * Returns true when the currently expanded block opts into immersive editor chrome.
      */
-    fun isImmersiveBlockActive(): Boolean = blocks.firstOrNull { it.id == expandedBlockId }?.wantsImmersiveLayout == true
+    fun isImmersiveBlockActive(): Boolean =
+        blocks.firstOrNull { it.id == expandedBlockId }?.wantsImmersiveLayout == true
 
     /** Returns true when a durable editor field has unsaved changes. */
     val isDirty: Boolean

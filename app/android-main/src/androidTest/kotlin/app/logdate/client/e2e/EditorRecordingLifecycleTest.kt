@@ -61,14 +61,17 @@ import kotlin.uuid.Uuid
 /** Runs only through Gradle Managed Devices; never targets an operator device or clears app data. */
 @RunWith(AndroidJUnit4::class)
 class EditorRecordingLifecycleTest {
-    private val createEntry = hasText("Create Entry") or hasContentDescription("Create new entry") or hasContentDescription("Add a memory")
+    private val createEntry =
+        hasText("Create Entry") or hasContentDescription("Create new entry") or hasContentDescription("Add a memory")
 
     private val compose = createEmptyComposeRule()
 
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(AppLogMirror()).around(compose).around(ComposeFailureEvidenceRule(compose))
+    val rules: RuleChain =
+        RuleChain.outerRule(AppLogMirror()).around(compose).around(ComposeFailureEvidenceRule(compose))
 
-    @get:Rule val microphone = GrantPermissionRule.grant(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
+    @get:Rule val microphone =
+        GrantPermissionRule.grant(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
 
     @Test
     fun recordingSurvivesBackgroundRecreationAndNotificationReturnWithOneReachableTake() {
@@ -116,7 +119,8 @@ class EditorRecordingLifecycleTest {
 
             scenario.moveToState(Lifecycle.State.CREATED)
             val notifications = context.getSystemService(NotificationManager::class.java)
-            val notification = notifications.activeNotifications.single { it.id == AndroidAudioNotificationHandler.NOTIFICATION_ID }
+            val notification =
+                notifications.activeNotifications.single { it.id == AndroidAudioNotificationHandler.NOTIFICATION_ID }
             assertNotNull(notification.notification.contentIntent)
             val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
             device.openNotification()
@@ -236,7 +240,8 @@ class EditorRecordingLifecycleTest {
             // While Quiet Save is still recording, Add entry resumes that draft and shows its
             // running take instead of opening a blank entry.
             compose.waitUntil(15_000) {
-                compose.onNodeWithTag("editor_text_input").isDisplayed() || compose.onNodeWithText("Finish").isDisplayed()
+                compose.onNodeWithTag("editor_text_input").isDisplayed() ||
+                    compose.onNodeWithText("Finish").isDisplayed()
             }
             assertTrue(
                 manager.currentRecordingTargetNoteId == null || manager.currentRecordingTargetNoteId == block,
@@ -247,7 +252,11 @@ class EditorRecordingLifecycleTest {
             compose.waitUntil(30_000) { !manager.isRecording && !manager.isStartingRecording }
             val drafts = KoinPlatform.getKoin().get<EntryDraftRepository>()
             compose.waitUntil(15_000) {
-                runBlocking { drafts.getDrafts().first().any { draft -> draft.notes.any { it.uid == block && it is JournalNote.Audio } } }
+                runBlocking {
+                    drafts.getDrafts().first().any { draft ->
+                        draft.notes.any { it.uid == block && it is JournalNote.Audio }
+                    }
+                }
             }
             assertTrue(File(path.removePrefix("file://")).length() > 0)
         }
@@ -263,7 +272,10 @@ class EditorRecordingLifecycleTest {
                 .firstOrNull {
                     it.startsWith("[x]") && it.contains("com.android.internal.systemui.navbar.")
                 }?.substringAfter("] ")
-        device.executeShellCommand("cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural")
+        device
+            .executeShellCommand(
+                "cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural",
+            )
         try {
             val text = "Synthetic entry for explicit discard"
             val launch =
@@ -286,7 +298,10 @@ class EditorRecordingLifecycleTest {
                 check(device.swipe(arrayOf(Point(1, y), Point(device.displayWidth / 5, y), Point(1, y)), 40))
                 compose.waitForIdle()
                 compose.onNodeWithText(text).assertIsDisplayed()
-                assertTrue(!compose.onNodeWithTag("exit_dialog_discard").isDisplayed(), "Cancelled edge back must keep editing")
+                assertTrue(
+                    !compose.onNodeWithTag("exit_dialog_discard").isDisplayed(),
+                    "Cancelled edge back must keep editing",
+                )
                 capture(context, "edge-back-cancel-retains-text")
                 check(device.swipe(1, y, device.displayWidth / 2, y, 60))
                 compose.waitUntil(10_000) { compose.onNodeWithTag("exit_dialog_discard").isDisplayed() }
@@ -294,7 +309,10 @@ class EditorRecordingLifecycleTest {
                 device.pressBack()
                 compose.waitForIdle()
                 compose.onNodeWithText(text).assertIsDisplayed()
-                assertTrue(!compose.onNodeWithTag("exit_dialog_discard").isDisplayed(), "Dismissing confirmation must preserve input")
+                assertTrue(
+                    !compose.onNodeWithTag("exit_dialog_discard").isDisplayed(),
+                    "Dismissing confirmation must preserve input",
+                )
                 val focusedBeforeSecondBack = compose.onNodeWithContentDescription("Return to entry").isDisplayed()
                 capture(context, "edge-back-after-dismiss")
                 val dialogShown = { compose.onNodeWithTag("exit_dialog_discard").isDisplayed() }
@@ -314,7 +332,12 @@ class EditorRecordingLifecycleTest {
                     }
                     // The app saw no Back at all: Android's gesture layer dropped the swipe before any
                     // window got it. Record the platform state, then swipe again as a person would.
-                    Napier.w("Edge swipe after the exit question closed never reached the app ($details)\n${edgeBackState(device)}")
+                    Napier
+                        .w(
+                            "Edge swipe after the exit question closed never reached the app ($details)\n${edgeBackState(
+                                device,
+                            )}",
+                        )
                     check(device.swipe(1, y, device.displayWidth / 2, y, 60))
                     compose.waitUntil(10_000, dialogShown)
                 }

@@ -25,8 +25,12 @@ WRITES = re.compile(
     r"putString(OrThrow)?\(|updateStringsOrThrow|compareAndSetStringsOrThrow|storage\.write\(|"
     r"writeText\(|writeBytes\(|\.sink\("
 )
-COLLECTIONS = re.compile(r"\b(List|Map|Set)<|ListSerializer|MapSerializer|SetSerializer|\blistOf\(|\bmapOf\(")
-SKIP = re.compile(r"/build/|/src/\w*[Tt]est\w*/|/src/test/|/androidTest/|client/screenshot-scenes/")
+COLLECTIONS = re.compile(
+    r"\b(List|Map|Set)<|ListSerializer|MapSerializer|SetSerializer|\blistOf\(|\bmapOf\("
+)
+SKIP = re.compile(
+    r"/build/|/src/\w*[Tt]est\w*/|/src/test/|/androidTest/|client/screenshot-scenes/"
+)
 
 
 def sources() -> list[str]:
@@ -43,13 +47,17 @@ def sources() -> list[str]:
 def entries(path: Path) -> dict[str, str]:
     """Reads `<path> | <bound>` lines; blank lines and # comments are ignored."""
     found: dict[str, str] = {}
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+    for number, line in enumerate(
+        path.read_text(encoding="utf-8").splitlines(), start=1
+    ):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
         key, separator, reason = line.partition("|")
         if not separator or not reason.strip():
-            raise SystemExit(f"{path.relative_to(ROOT)}:{number}: write `<path> | <bound>`")
+            raise SystemExit(
+                f"{path.relative_to(ROOT)}:{number}: write `<path> | <bound>`"
+            )
         found[key.strip()] = reason.strip()
     return found
 
@@ -67,13 +75,18 @@ def main() -> int:
                     f"{relative}: persists an encoded collection. Bound it (entry count and bytes), then add it to "
                     f"{STORES.relative_to(ROOT)} with that bound."
                 )
-    problems += [f"{STORES.relative_to(ROOT)}: {entry} no longer persists a collection; remove it." for entry in sorted(set(stores) - seen_stores)]
+    problems += [
+        f"{STORES.relative_to(ROOT)}: {entry} no longer persists a collection; remove it."
+        for entry in sorted(set(stores) - seen_stores)
+    ]
     if problems:
         print("Persistence budget check failed:", file=sys.stderr)
         for problem in problems:
             print(f"  {problem}", file=sys.stderr)
         return 1
-    print(f"Persistence budgets: all {len(seen_stores)} stores that persist a collection state their bound.")
+    print(
+        f"Persistence budgets: all {len(seen_stores)} stores that persist a collection state their bound."
+    )
     return 0
 
 

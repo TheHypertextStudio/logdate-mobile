@@ -94,7 +94,10 @@ class NativeJournalCustodyStatusReaderTest {
             assertEquals(NativeRestoreCustodyStatus.NEEDS_TRANSFER, NativeJournalCustodyStatusReader(context).read())
             assertEquals(
                 NativeRestoreCustodyStatus.RECOVERING,
-                NativeJournalCustodyStatusReader(context, isRecoverableStagedAuxiliary = { it.file.canonicalPath == physical }).read(),
+                NativeJournalCustodyStatusReader(
+                    context,
+                    isRecoverableStagedAuxiliary = { it.file.canonicalPath == physical },
+                ).read(),
             )
             assertEquals(
                 NativeRestoreCustodyStatus.NEEDS_TRANSFER,

@@ -34,7 +34,8 @@ import java.net.URI
  */
 internal fun Application.installNetworkEdge(
     allowedOrigins: String = System.getenv("ALLOWED_ORIGINS") ?: "",
-    trustForwarded: Boolean = profileAwareBoolEnv("TRUST_FORWARDED_HEADERS", productionDefault = true, devDefault = true),
+    trustForwarded: Boolean =
+        profileAwareBoolEnv("TRUST_FORWARDED_HEADERS", productionDefault = true, devDefault = true),
     requireHttps: Boolean = profileAwareBoolEnv("REQUIRE_HTTPS", productionDefault = true, devDefault = false),
     trustedProxyHops: Int = parseTrustedProxyHops(System.getenv("TRUSTED_PROXY_HOPS")),
 ) {

@@ -37,7 +37,8 @@ class NativePendingCameraDraftImporterTest {
                         updatedAt = Clock.System.now(),
                     )
                 val sourcePreferences = File(root, "entry_drafts.preferences_pb")
-                val sourceStore = PreferenceDataStoreFactory.create(scope = sourceStoreScope, produceFile = { sourcePreferences })
+                val sourceStore =
+                    PreferenceDataStoreFactory.create(scope = sourceStoreScope, produceFile = { sourcePreferences })
                 AndroidLocalEntryDraftStore(sourceStore).saveDraft(draft)
                 sourceStoreJob.cancelAndJoin()
 
@@ -147,7 +148,9 @@ class NativePendingCameraDraftImporterTest {
 
             val different = File(root, "different.part").apply { writeBytes("replacement".encodeToByteArray()) }
             assertFailsWith<IllegalStateException> {
-                publishVerifiedCameraCapture(different, target) { it.readBytes().contentEquals("replacement".encodeToByteArray()) }
+                publishVerifiedCameraCapture(different, target) {
+                    it.readBytes().contentEquals("replacement".encodeToByteArray())
+                }
             }
             assertEquals("existing", target.readText())
             assertTrue(different.exists())
@@ -266,7 +269,10 @@ class NativePendingCameraDraftImporterTest {
                     notes = listOf(JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = canonical)),
                     createdAt = now,
                     updatedAt = now,
-                    pendingMedia = listOf(PendingMediaRecord(Uuid.random(), PendingMediaType.CAMERA_PHOTO, now, filePath = cameraPath)),
+                    pendingMedia =
+                        listOf(
+                            PendingMediaRecord(Uuid.random(), PendingMediaType.CAMERA_PHOTO, now, filePath = cameraPath),
+                        ),
                 )
 
             assertTrue(entryDraftCameraMediaIsComplete(draft, setOf(cameraPath)) { it == canonical })

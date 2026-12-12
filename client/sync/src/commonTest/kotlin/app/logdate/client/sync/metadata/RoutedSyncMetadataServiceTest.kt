@@ -13,7 +13,8 @@ import kotlin.time.Instant
  */
 class RoutedSyncMetadataServiceTest {
     private val delegate = fakeSyncMetadataService()
-    private val routed = RoutedSyncMetadataService(delegate) { _, pending -> pending.operation != PendingOperation.UPDATE }
+    private val routed =
+        RoutedSyncMetadataService(delegate) { _, pending -> pending.operation != PendingOperation.UPDATE }
 
     @Test
     fun `uploads that are not eligible are hidden from the upload pass`() =

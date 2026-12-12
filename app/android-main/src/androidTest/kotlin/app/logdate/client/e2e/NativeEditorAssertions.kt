@@ -47,7 +47,8 @@ internal class NativeEditorAssertions(
     fun description(value: String): AccessibilityNodeInfo? =
         nodes().firstOrNull { it.isVisibleToUser && it.contentDescription?.toString() == value }
 
-    fun text(value: String): AccessibilityNodeInfo? = nodes().firstOrNull { it.isVisibleToUser && it.text?.toString() == value }
+    fun text(value: String): AccessibilityNodeInfo? =
+        nodes().firstOrNull { it.isVisibleToUser && it.text?.toString() == value }
 
     fun input(): AccessibilityNodeInfo? = nodes().filter { it.isVisibleToUser && it.isEditable }.singleOrNull()
 
@@ -125,7 +126,10 @@ internal class NativeEditorAssertions(
         output: File,
     ) {
         await("Actual intermediate memory geometry during held Back", 3_000) {
-            input()?.let { bounds(it).let { now -> now.height() < full.height() - 1 || now.width() < full.width() - 1 } } == true
+            input()?.let {
+                bounds(it).let { now -> now.height() < full.height() - 1 || now.width() < full.width() - 1 }
+            } ==
+                true
         }
         check(device.takeScreenshot(File(output, "predictive-back-partial.png")))
     }

@@ -182,7 +182,8 @@ class NativeRestoredPreferenceFilesTest {
     @Test
     fun `failed durable observation cannot invoke the platform copy`() {
         val generation = beginUnobserved()
-        val obstruction = File(noBackup, "native-restored-preferences/$generation/.delivery.json.part").apply { mkdir() }
+        val obstruction =
+            File(noBackup, "native-restored-preferences/$generation/.delivery.json.part").apply { mkdir() }
         val destination = File(context.applicationInfo.dataDir, "shared_prefs/logdate_widget_instances.xml")
         destination.parentFile?.mkdirs()
         destination.writeText("Existing destination choice")
@@ -383,7 +384,10 @@ class NativeRestoredPreferenceFilesTest {
             }
 
         assertEquals(names, replaying.recordFinalDelivery(names))
-        assertEquals(bytes.decodeToString(), File(context.applicationInfo.dataDir, "shared_prefs/logdate_widget_instances.xml").readText())
+        assertEquals(
+            bytes.decodeToString(),
+            File(context.applicationInfo.dataDir, "shared_prefs/logdate_widget_instances.xml").readText(),
+        )
     }
 
     @Test
@@ -431,7 +435,13 @@ class NativeRestoredPreferenceFilesTest {
         every { anyConstructed<AtomicFile>().startWrite() } answers { temporary.outputStream() }
         every { anyConstructed<AtomicFile>().finishWrite(any()) } answers {
             firstArg<FileOutputStream>().close()
-            Files.move(temporary.toPath(), snapshot.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            Files
+                .move(
+                    temporary.toPath(),
+                    snapshot.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
         }
         every { anyConstructed<AtomicFile>().failWrite(any()) } answers {
             firstArg<FileOutputStream>().close()

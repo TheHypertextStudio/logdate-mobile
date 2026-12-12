@@ -25,7 +25,10 @@ class IdentityAdoptionCoveragePostgresTest {
             assertEquals(0L, value.targetMedia)
             assertTrue(value.digest.matches(Regex("[0-9a-f]{64}")))
             assertNotEquals(value.source.digest, value.digest)
-            assertEquals(IdentityAdoptionPhase.FENCED, assertNotNull(auth.operations.get(held.binding.accountId, held.id)).phase)
+            assertEquals(
+                IdentityAdoptionPhase.FENCED,
+                assertNotNull(auth.operations.get(held.binding.accountId, held.id)).phase,
+            )
         }
 
     @Test fun anUnfencedOrStaleOrForeignOperationCannotProduceFinalCoverage() =

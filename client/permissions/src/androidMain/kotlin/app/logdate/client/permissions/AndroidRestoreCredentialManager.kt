@@ -92,7 +92,10 @@ class AndroidRestoreCredentialManager(
 
     override suspend fun clearRestoreCredential(): Result<Unit> =
         try {
-            credentialManager.clearCredentialState(ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL))
+            credentialManager
+                .clearCredentialState(
+                    ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL),
+                )
             Napier.i("Restore credential cleared")
             Result.success(Unit)
         } catch (e: CancellationException) {

@@ -40,7 +40,9 @@ class RestoreSourceChoiceVisualTest {
             runDesktopComposeUiTest(width = variant.width, height = variant.height) {
                 var folders = 0
                 var files = 0
-                setContent { sheet(variant, RestoreState.Confirming, onSelectFile = { files++ }, onSelectFolder = { folders++ }) }
+                setContent {
+                    sheet(variant, RestoreState.Confirming, onSelectFile = { files++ }, onSelectFolder = { folders++ })
+                }
                 onNodeWithText("Choose folder").assertIsDisplayed().performClick()
                 onNodeWithText("Choose archive").assertIsDisplayed().performClick()
                 assertEquals(1, folders)
@@ -55,7 +57,12 @@ class RestoreSourceChoiceVisualTest {
         VARIANTS.forEach { variant ->
             runDesktopComposeUiTest(width = variant.width, height = variant.height) {
                 val preview =
-                    ArchivePreview(ExportSchemaVersion(3, 0), Instant.parse("2026-12-04T20:00:00Z"), "3.0", ExportStats(2, 128, 1, 37))
+                    ArchivePreview(
+                        ExportSchemaVersion(3, 0),
+                        Instant.parse("2026-12-04T20:00:00Z"),
+                        "3.0",
+                        ExportStats(2, 128, 1, 37),
+                    )
                 setContent { sheet(variant, RestoreState.Previewing(preview, "LogDate Export", ImportOptions())) }
                 onNodeWithText("LogDate Export").assertIsDisplayed()
                 save("preview-${variant.name}", onRoot().captureToImage())
@@ -112,7 +119,8 @@ class RestoreSourceChoiceVisualTest {
         name: String,
         image: ImageBitmap,
     ) {
-        val directory = File(System.getenv("LOGDATE_RESTORE_SOURCE_RENDER_DIR") ?: "/tmp/logdate-restore-source-renders")
+        val directory =
+            File(System.getenv("LOGDATE_RESTORE_SOURCE_RENDER_DIR") ?: "/tmp/logdate-restore-source-renders")
         directory.mkdirs()
         val pixels = image.toPixelMap()
         val output = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)

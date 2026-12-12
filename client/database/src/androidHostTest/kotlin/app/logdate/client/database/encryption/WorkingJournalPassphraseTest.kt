@@ -30,8 +30,12 @@ class WorkingJournalPassphraseTest {
                     }
                 val secure = mockk<SecureStorage>(relaxed = true)
                 coEvery { secure.getString("db_encryption_key.working.fixture") } returns null
-                val portable = PassphraseBackupStore(context) { File(directory, "db_recovery/working_passphrase_backup") }
-                val provider = DatabasePassphraseProvider(secure, portable, storageKey = { "db_encryption_key.working.fixture" }) { false }
+                val portable =
+                    PassphraseBackupStore(context) { File(directory, "db_recovery/working_passphrase_backup") }
+                val provider =
+                    DatabasePassphraseProvider(secure, portable, storageKey = { "db_encryption_key.working.fixture" }) {
+                        false
+                    }
                 val working = provider.getPassphraseCandidates().single()
                 assertFalse(working.contentEquals(original))
                 assertContentEquals(Base64.encode(original).encodeToByteArray(), oldBackup.readBytes())

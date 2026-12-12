@@ -194,7 +194,9 @@ class WearVoiceMemoriesViewModelTest {
             viewModel.loadMore()
             runCurrent()
 
-            verify(exactly = 0) { notesRepository.observeRecentAudioNotes(2 * WearVoiceMemoriesViewModel.PAGE_SIZE + 1) }
+            verify(exactly = 0) {
+                notesRepository.observeRecentAudioNotes(2 * WearVoiceMemoriesViewModel.PAGE_SIZE + 1)
+            }
         }
 
     @Test

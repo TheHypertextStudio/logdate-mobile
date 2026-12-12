@@ -120,7 +120,11 @@ class PostgreSqlRepositoriesTest {
             repository.save(owner)
             repository.save(other)
             // The moment store falls back to a synthetic repository DID that only the sync state records.
-            insertRepository(owner.id, accountDid = "did:plc:leaving", syncRepoDid = "did:web:sync-leaving.logdate.internal")
+            insertRepository(
+                owner.id,
+                accountDid = "did:plc:leaving",
+                syncRepoDid = "did:web:sync-leaving.logdate.internal",
+            )
             insertRepository(other.id, accountDid = "did:plc:staying", syncRepoDid = "did:plc:staying")
 
             assertTrue(repository.deleteAccount(owner.id))
@@ -151,7 +155,11 @@ class PostgreSqlRepositoriesTest {
                 val created = sampleAccount(Uuid.random(), username = "space-owner")
                 val existing = sampleAccount(Uuid.random(), username = "legacy-owner")
                 val inserted = sampleAccount(Uuid.random(), username = "inserted-owner")
-                assertEquals(AccountStorageMode.LEGACY, existing.storageMode, "an account starts in legacy unless told otherwise")
+                assertEquals(
+                    AccountStorageMode.LEGACY,
+                    existing.storageMode,
+                    "an account starts in legacy unless told otherwise",
+                )
 
                 assertTrue(repository.createOnly(created.copy(storageMode = AccountStorageMode.PERSONAL_SPACE_V1)))
                 repository.save(existing)
@@ -162,18 +170,37 @@ class PostgreSqlRepositoriesTest {
 
                 val read = requireNotNull(repository.findById(existing.id))
                 repository.save(read.copy(displayName = "Renamed", storageMode = AccountStorageMode.PERSONAL_SPACE_V1))
-                assertEquals(AccountStorageMode.LEGACY, repository.findById(existing.id)?.storageMode, "a save never moves an account")
+                assertEquals(
+                    AccountStorageMode.LEGACY,
+                    repository.findById(existing.id)?.storageMode,
+                    "a save never moves an account",
+                )
                 assertEquals("Renamed", repository.findById(existing.id)?.displayName)
 
                 assertFalse(
-                    repository.updateStorageModeIfUnchanged(existing.id, AccountStorageMode.PERSONAL_SPACE_V1, AccountStorageMode.LEGACY),
+                    repository
+                        .updateStorageModeIfUnchanged(
+                            existing.id,
+                            AccountStorageMode.PERSONAL_SPACE_V1,
+                            AccountStorageMode.LEGACY,
+                        ),
                 )
                 assertTrue(
-                    repository.updateStorageModeIfUnchanged(existing.id, AccountStorageMode.LEGACY, AccountStorageMode.PERSONAL_SPACE_V1),
+                    repository
+                        .updateStorageModeIfUnchanged(
+                            existing.id,
+                            AccountStorageMode.LEGACY,
+                            AccountStorageMode.PERSONAL_SPACE_V1,
+                        ),
                 )
                 assertEquals(AccountStorageMode.PERSONAL_SPACE_V1, repository.findById(existing.id)?.storageMode)
                 assertFalse(
-                    repository.updateStorageModeIfUnchanged(Uuid.random(), AccountStorageMode.LEGACY, AccountStorageMode.PERSONAL_SPACE_V1),
+                    repository
+                        .updateStorageModeIfUnchanged(
+                            Uuid.random(),
+                            AccountStorageMode.LEGACY,
+                            AccountStorageMode.PERSONAL_SPACE_V1,
+                        ),
                 )
 
                 repository.save(read.copy(displayName = "Saved from a stale copy"))
@@ -194,7 +221,9 @@ class PostgreSqlRepositoriesTest {
             val account = sampleAccount(Uuid.random(), username = "future-owner")
             repository.save(account)
             transaction {
-                AccountsTable.update({ AccountsTable.id eq account.id.toJavaUuid() }) { it[storageMode] = "personalSpaceV9" }
+                AccountsTable.update({ AccountsTable.id eq account.id.toJavaUuid() }) {
+                    it[storageMode] = "personalSpaceV9"
+                }
             }
 
             val read = requireNotNull(repository.findById(account.id))
@@ -202,12 +231,25 @@ class PostgreSqlRepositoriesTest {
             repository.updateLastSignIn(account.id)
             repository.save(read.copy(displayName = "Profile save"))
             assertFailsWith<IdentityLifecycleConflictException> { identityService(repository).ensureIdentity(read) }
-            assertFalse(repository.updateStorageModeIfUnchanged(account.id, AccountStorageMode.UNRECOGNIZED, AccountStorageMode.LEGACY))
             assertFalse(
-                repository.updateStorageModeIfUnchanged(account.id, AccountStorageMode.LEGACY, AccountStorageMode.PERSONAL_SPACE_V1),
+                repository
+                    .updateStorageModeIfUnchanged(
+                        account.id,
+                        AccountStorageMode.UNRECOGNIZED,
+                        AccountStorageMode.LEGACY,
+                    ),
+            )
+            assertFalse(
+                repository
+                    .updateStorageModeIfUnchanged(
+                        account.id,
+                        AccountStorageMode.LEGACY,
+                        AccountStorageMode.PERSONAL_SPACE_V1,
+                    ),
             )
 
-            val stored = transaction { AccountsTable.selectAll().where { AccountsTable.id eq account.id.toJavaUuid() }.single() }
+            val stored =
+                transaction { AccountsTable.selectAll().where { AccountsTable.id eq account.id.toJavaUuid() }.single() }
             assertEquals("personalSpaceV9", stored[AccountsTable.storageMode])
         }
     }

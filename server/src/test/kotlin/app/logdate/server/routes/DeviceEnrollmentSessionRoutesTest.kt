@@ -49,7 +49,9 @@ class DeviceEnrollmentSessionRoutesTest {
             val accounts = InMemoryAccountRepository()
             application {
                 install(ContentNegotiation) { json() }
-                routing { route("/api/v1") { deviceEnrollmentRoutes(tokens, InMemoryDeviceEnrollmentRepository(), accounts) } }
+                routing {
+                    route("/api/v1") { deviceEnrollmentRoutes(tokens, InMemoryDeviceEnrollmentRepository(), accounts) }
+                }
             }
             val owner = "Bearer ${tokens.generateAccessToken(accounts.newAccount("owner").toString())}"
             val other = "Bearer ${tokens.generateAccessToken(accounts.newAccount("other").toString())}"
@@ -68,7 +70,9 @@ class DeviceEnrollmentSessionRoutesTest {
             val accessToken = session.getValue("accessToken").jsonPrimitive.content
             assertEquals(
                 HttpStatusCode.OK,
-                client.get("/api/v1/device-enrollments/$id") { header(HttpHeaders.Authorization, "Bearer $accessToken") }.status,
+                client
+                    .get("/api/v1/device-enrollments/$id") { header(HttpHeaders.Authorization, "Bearer $accessToken") }
+                    .status,
             )
 
             val retry = client.issueSession(owner, id)
@@ -97,7 +101,9 @@ class DeviceEnrollmentSessionRoutesTest {
             val rejectedId = client.createEnrollment(owner).first
             assertEquals(
                 HttpStatusCode.NoContent,
-                client.post("/api/v1/device-enrollments/$rejectedId/reject") { header(HttpHeaders.Authorization, owner) }.status,
+                client
+                    .post("/api/v1/device-enrollments/$rejectedId/reject") { header(HttpHeaders.Authorization, owner) }
+                    .status,
             )
             assertError(client.issueSession(owner, rejectedId), HttpStatusCode.Conflict, "ENROLLMENT_UNAVAILABLE")
 
@@ -107,7 +113,11 @@ class DeviceEnrollmentSessionRoutesTest {
             val (issuedThenApproved, issuedCode) = client.createEnrollment(owner)
             assertEquals(HttpStatusCode.OK, client.issueSession(owner, issuedThenApproved).status)
             client.approve(owner, issuedThenApproved, issuedCode)
-            assertError(client.issueSession(owner, issuedThenApproved), HttpStatusCode.Conflict, "ENROLLMENT_UNAVAILABLE")
+            assertError(
+                client.issueSession(owner, issuedThenApproved),
+                HttpStatusCode.Conflict,
+                "ENROLLMENT_UNAVAILABLE",
+            )
         }
 
     @Test
@@ -117,7 +127,11 @@ class DeviceEnrollmentSessionRoutesTest {
             application {
                 routing {
                     route("/api/v1") {
-                        deviceEnrollmentRoutes(env.tokenService, InMemoryDeviceEnrollmentRepository(), env.accountRepository)
+                        deviceEnrollmentRoutes(
+                            env.tokenService,
+                            InMemoryDeviceEnrollmentRepository(),
+                            env.accountRepository,
+                        )
                     }
                 }
             }
@@ -134,7 +148,12 @@ class DeviceEnrollmentSessionRoutesTest {
 
             assertEquals(HttpStatusCode.OK, client.refresh(macRefresh).status)
             assertEquals(HttpStatusCode.OK, client.logout(phoneRefresh).status)
-            assertError(client.refresh(phoneRefresh), HttpStatusCode.Unauthorized, "REFRESH_TOKEN_REVOKED", apiEnvelope = true)
+            assertError(
+                client.refresh(phoneRefresh),
+                HttpStatusCode.Unauthorized,
+                "REFRESH_TOKEN_REVOKED",
+                apiEnvelope = true,
+            )
             val refreshed = client.refresh(macRefresh)
             assertEquals(HttpStatusCode.OK, refreshed.status)
             val refreshedAccess =

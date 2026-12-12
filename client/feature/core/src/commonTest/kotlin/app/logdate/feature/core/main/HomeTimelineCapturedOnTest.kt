@@ -33,7 +33,14 @@ class HomeTimelineCapturedOnTest {
     @Test
     fun `the day detail carries what the person was doing for each note`() {
         val walking = fromPhone.copy(capturedDuring = CaptureActivity.MOVING)
-        val day = TimelineDay(start = at, end = at, tldr = "", date = LocalDate(2026, 10, 10), entries = listOf(walking, fromWatch))
+        val day =
+            TimelineDay(
+                start = at,
+                end = at,
+                tldr = "",
+                date = LocalDate(2026, 10, 10),
+                entries = listOf(walking, fromWatch),
+            )
 
         val notes = day.toHomeTimelineUiState().notes
 
@@ -43,7 +50,14 @@ class HomeTimelineCapturedOnTest {
 
     @Test
     fun `notes captured on the watch are marked in the day detail`() {
-        val day = TimelineDay(start = at, end = at, tldr = "", date = LocalDate(2026, 10, 10), entries = listOf(fromWatch, fromPhone))
+        val day =
+            TimelineDay(
+                start = at,
+                end = at,
+                tldr = "",
+                date = LocalDate(2026, 10, 10),
+                entries = listOf(fromWatch, fromPhone),
+            )
 
         val notes = day.toHomeTimelineUiState().notes
 
@@ -55,7 +69,14 @@ class HomeTimelineCapturedOnTest {
     fun `a moment is marked only when every note behind it came from the watch`() {
         val watchOnly = moment(listOf(fromWatch))
         val mixed = moment(listOf(fromWatch, fromPhone))
-        val day = TimelineDay(start = at, end = at, tldr = "", date = LocalDate(2026, 10, 10), moments = listOf(watchOnly, mixed))
+        val day =
+            TimelineDay(
+                start = at,
+                end = at,
+                tldr = "",
+                date = LocalDate(2026, 10, 10),
+                moments = listOf(watchOnly, mixed),
+            )
 
         val moments = day.toHomeTimelineUiState().moments
 
@@ -98,9 +119,18 @@ class HomeTimelineCapturedOnTest {
 
     @Test
     fun `only text note snippets open a text entry directly`() {
-        val textMoment = moment(listOf(fromPhone)).copy(textFragments = listOf(MomentTextFragment(fromPhone.content, fromPhone.uid)))
-        val audioMoment = moment(listOf(fromWatch)).copy(textFragments = listOf(MomentTextFragment("Transcript", fromWatch.uid)))
-        val day = TimelineDay(start = at, end = at, tldr = "", date = LocalDate(2026, 10, 10), moments = listOf(textMoment, audioMoment))
+        val textMoment =
+            moment(listOf(fromPhone)).copy(textFragments = listOf(MomentTextFragment(fromPhone.content, fromPhone.uid)))
+        val audioMoment =
+            moment(listOf(fromWatch)).copy(textFragments = listOf(MomentTextFragment("Transcript", fromWatch.uid)))
+        val day =
+            TimelineDay(
+                start = at,
+                end = at,
+                tldr = "",
+                date = LocalDate(2026, 10, 10),
+                moments = listOf(textMoment, audioMoment),
+            )
 
         val moments = day.toHomeTimelineUiState().moments
 

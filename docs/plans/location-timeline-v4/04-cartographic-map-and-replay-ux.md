@@ -14,14 +14,14 @@ This specification directs Compose UI and Maps engineers upgrading [NativeHistor
 
 Replace `BitmapDescriptorFactory.defaultMarker` with pre-rendered Compose/Canvas `BitmapDescriptor` sprites cached in an LRU descriptor cache keyed by `(kind, ordinal, category, selected, hasMemory, isDark)`. Rendering bitmaps once per state tuple avoids Compose allocation overhead on map pan and zoom.
 
-| Item State | Visual Spec on Map | Z-Index | Tap Behavior |
-| --- | --- | --- | --- |
-| Confirmed visit (`Your day`) | `28dp` circular badge with white `2dp` rim, category fill color, and white tabular visit number (`1`, `2`, `3`) | `10f` | Selects visit, animates camera, scrolls sheet to card |
-| Visit with photos | `34dp` badge with `2dp` primary ring and memory-count pip (`+N`) in top-right corner | `15f` | Selects visit and surfaces memory preview chip |
-| Selected visit or place | Scales `1.25x`, elevation shadow halo, floating label pill above pin (`"North Beach Cafe · 42m"`) | `50f` | Opens detail inspector on second tap |
-| Approximate / clue visit | `20dp` muted translucent ring (`35%` alpha fill, dashed stroke) with `6dp` center dot | `5f` | Selects clue and shows uncertainty circle |
-| Cluster (`Your places`, zoom `< 13f`) | Rounded capsule pill showing place count (`"14"`) and dominant category dot | `20f` | Zooms smoothly into cluster bounds (`maxZoom = 15f`) |
-| Replay puck (`HistoryReplay` active) | `22dp` glowing accent dot with directional chevron aligned to smoothed segment bearing | `100f` | Pauses playback on tap and holds position |
+| Item State                            | Visual Spec on Map                                                                                              | Z-Index | Tap Behavior                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------- |
+| Confirmed visit (`Your day`)          | `28dp` circular badge with white `2dp` rim, category fill color, and white tabular visit number (`1`, `2`, `3`) | `10f`   | Selects visit, animates camera, scrolls sheet to card |
+| Visit with photos                     | `34dp` badge with `2dp` primary ring and memory-count pip (`+N`) in top-right corner                            | `15f`   | Selects visit and surfaces memory preview chip        |
+| Selected visit or place               | Scales `1.25x`, elevation shadow halo, floating label pill above pin (`"North Beach Cafe · 42m"`)               | `50f`   | Opens detail inspector on second tap                  |
+| Approximate / clue visit              | `20dp` muted translucent ring (`35%` alpha fill, dashed stroke) with `6dp` center dot                           | `5f`    | Selects clue and shows uncertainty circle             |
+| Cluster (`Your places`, zoom `< 13f`) | Rounded capsule pill showing place count (`"14"`) and dominant category dot                                     | `20f`   | Zooms smoothly into cluster bounds (`maxZoom = 15f`)  |
+| Replay puck (`HistoryReplay` active)  | `22dp` glowing accent dot with directional chevron aligned to smoothed segment bearing                          | `100f`  | Pauses playback on tap and holds position             |
 
 For `Your places`, apply grid/distance clustering driven by `cameraPositionState.position.zoom` (thresholds `< 8f`, `8f..<11f`, `11f..<13.5f`, unclustered `>= 13.5f`) and compute cluster centroids weighted by visit count rather than unweighted arithmetic averages.
 
@@ -29,15 +29,15 @@ For `Your places`, apply grid/distance clustering driven by `cameraPositionState
 
 Style every `JourneyLeg` polyline using its `TravelMode` and `smoothedRoute` ([02-reconstruction-v4-and-accuracy-engine.md](./02-reconstruction-v4-and-accuracy-engine.md#7-on-device-route-smoothing-and-simplification)), and draw synthetic connectors between consecutive visits using `endpointCoordinates`:
 
-| Mode | Light Stroke | Dark Stroke | Width (`default / selected`) | Pattern (`PatternItem`) | Cap / Joint |
-| --- | --- | --- | --- | --- | --- |
-| `WALKING` | `#2B7A78` | `#64DFDF` | `6f / 10f` | `Dot()`, `Gap(10f)` | `RoundCap` |
-| `RUNNING` | `#D95D39` | `#FF8C66` | `6f / 10f` | `Dash(18f)`, `Gap(8f)` | `RoundCap` |
-| `CYCLING` | `#3A86FF` | `#72B0FF` | `7f / 11f` | `Dash(26f)`, `Gap(10f)` | `RoundCap` |
-| `VEHICLE` / `DRIVING` | `#4F46E5` | `#938EFF` | `8f / 12f` | Solid line | `RoundCap`, `JointType.ROUND` |
-| `BUS` / `TRAIN` | `#7C3AED` | `#B794F4` | `8f / 12f` | Solid with inner `3f` highlight | `RoundCap`, `JointType.ROUND` |
-| `UNKNOWN` (recorded) | `#687381` | `#9AA5B1` | `6f / 10f` | `Dash(14f)`, `Gap(10f)` | `RoundCap` |
-| Synthetic connector | `#8B949E` (`45%` alpha) | `#9AA5B1` (`45%` alpha) | `4f / 7f` | `Dot()`, `Gap(16f)` | `RoundCap` |
+| Mode                  | Light Stroke            | Dark Stroke             | Width (`default / selected`) | Pattern (`PatternItem`)         | Cap / Joint                   |
+| --------------------- | ----------------------- | ----------------------- | ---------------------------- | ------------------------------- | ----------------------------- |
+| `WALKING`             | `#2B7A78`               | `#64DFDF`               | `6f / 10f`                   | `Dot()`, `Gap(10f)`             | `RoundCap`                    |
+| `RUNNING`             | `#D95D39`               | `#FF8C66`               | `6f / 10f`                   | `Dash(18f)`, `Gap(8f)`          | `RoundCap`                    |
+| `CYCLING`             | `#3A86FF`               | `#72B0FF`               | `7f / 11f`                   | `Dash(26f)`, `Gap(10f)`         | `RoundCap`                    |
+| `VEHICLE` / `DRIVING` | `#4F46E5`               | `#938EFF`               | `8f / 12f`                   | Solid line                      | `RoundCap`, `JointType.ROUND` |
+| `BUS` / `TRAIN`       | `#7C3AED`               | `#B794F4`               | `8f / 12f`                   | Solid with inner `3f` highlight | `RoundCap`, `JointType.ROUND` |
+| `UNKNOWN` (recorded)  | `#687381`               | `#9AA5B1`               | `6f / 10f`                   | `Dash(14f)`, `Gap(10f)`         | `RoundCap`                    |
+| Synthetic connector   | `#8B949E` (`45%` alpha) | `#9AA5B1` (`45%` alpha) | `4f / 7f`                    | `Dot()`, `Gap(16f)`             | `RoundCap`                    |
 
 Whenever a `PlaceVisit` with `!confirmedStay` or `uncertaintyRadiusMeters > 40f` is selected, draw a Google Maps `Circle` centered on `(visit.latitude, visit.longitude)` with `radius = visit.uncertaintyRadiusMeters.toDouble()`, `12%` primary fill alpha, and `45%` primary stroke alpha so accuracy bounds stay honest.
 

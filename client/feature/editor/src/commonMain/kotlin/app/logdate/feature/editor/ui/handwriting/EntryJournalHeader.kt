@@ -85,7 +85,14 @@ internal fun EntryJournalHeader(
     val entryTitle = stringResource(Res.string.entry_page_entry)
     val saveDescription = stringResource(Res.string.save_entry)
     val savingDescription = stringResource(Res.string.saving)
-    val chooserLabel = if (journalSelected) journal?.title.orEmpty() else stringResource(Res.string.entry_page_choose_journal)
+    val chooserLabel =
+        if (journalSelected) {
+            journal?.title.orEmpty()
+        } else {
+            stringResource(
+                Res.string.entry_page_choose_journal,
+            )
+        }
     val labelMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelLarge
     val density = LocalDensity.current
@@ -118,7 +125,10 @@ internal fun EntryJournalHeader(
                 EntryJournalChooser(journal, journalSelected, availableJournals, onSelectJournal, onJournalSelection)
             },
             end = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+                ) {
                     val saveModifier =
                         Modifier.height(40.dp).semantics {
                             contentDescription = saveDescription
@@ -132,7 +142,9 @@ internal fun EntryJournalHeader(
                                 enabled = saveEnabled && !saveInProgress,
                                 modifier = saveModifier.size(40.dp),
                             ) {
-                                ContentSwap(targetState = saveInProgress, contentAlignment = Alignment.Center) { saving ->
+                                ContentSwap(targetState = saveInProgress, contentAlignment = Alignment.Center) {
+                                    saving,
+                                    ->
                                     if (saving) {
                                         LoadingIndicator(Modifier.size(20.dp))
                                     } else {
@@ -237,7 +249,8 @@ private fun EntryHeaderSlots(
         val end = constraints.maxWidth - trailing.width - gap
         val middle = measurables[1].measure(loose.copy(maxWidth = (end - start).coerceAtLeast(0)))
         // Centered on the screen when it fits there; otherwise it shifts toward the narrower side.
-        val middleX = ((constraints.maxWidth - middle.width) / 2).coerceIn(start, (end - middle.width).coerceAtLeast(start))
+        val middleX =
+            ((constraints.maxWidth - middle.width) / 2).coerceIn(start, (end - middle.width).coerceAtLeast(start))
         layout(constraints.maxWidth, constraints.maxHeight) {
             leading.placeRelative(0, (constraints.maxHeight - leading.height) / 2)
             middle.placeRelative(middleX, (constraints.maxHeight - middle.height) / 2)

@@ -116,5 +116,6 @@ class SyncSessionExpiryTest {
             },
         )
 
-    private fun expiredAccessToken(): Result<Unit> = Result.failure(CloudApiException("EXPIRED", "Access token expired", 401))
+    private fun expiredAccessToken(): Result<Unit> =
+        Result.failure(CloudApiException("EXPIRED", "Access token expired", 401))
 }

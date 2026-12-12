@@ -30,7 +30,12 @@ fun draftSpaceKind(
     SpaceKind.single(
         entityType = EntityType.DRAFT,
         mapper = DraftRecordMapper(media),
-        local = StoredDrafts(drafts, requireNotNull(drafts as? SyncableDraftRepository) { "Drafts can't be applied from sync" }, resolver),
+        local =
+            StoredDrafts(
+                drafts,
+                requireNotNull(drafts as? SyncableDraftRepository) { "Drafts can't be applied from sync" },
+                resolver,
+            ),
         withSyncVersion = { draft, version -> draft.copy(syncVersion = version) },
     )
 

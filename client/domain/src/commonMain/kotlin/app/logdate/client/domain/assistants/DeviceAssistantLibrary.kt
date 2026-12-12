@@ -61,7 +61,8 @@ class DeviceAssistantLibrary(
     /** The journals whose entries [access] lets assistants read. */
     suspend fun journals(access: DeviceAssistantAccess): List<Journal> =
         journals.allJournalsObserved.first().filter { journal ->
-            val source = AssistantSourceMetadata(journal.id, setOf(journal.id), AssistantSourceKind.JOURNAL, shared = false)
+            val source =
+                AssistantSourceMetadata(journal.id, setOf(journal.id), AssistantSourceKind.JOURNAL, shared = false)
             eligibility.allows(access.capabilities, access.contentScope, source)
         }
 }

@@ -95,7 +95,11 @@ fun DeveloperLocationSection(
                     )
                 } else {
                     SettingsSection(title = stringResource(Res.string.location_default_location)) {
-                        LocationSettingAvailability(stringResource(Res.string.location_default_location), shownState, onReload)
+                        LocationSettingAvailability(
+                            stringResource(Res.string.location_default_location),
+                            shownState,
+                            onReload,
+                        )
                     }
                 }
             }

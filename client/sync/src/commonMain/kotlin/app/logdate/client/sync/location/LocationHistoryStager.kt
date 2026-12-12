@@ -22,7 +22,15 @@ class LocationHistoryStager(
     private val store: HistoryRecordStore,
     private val cursors: KeyValueStorage,
     private val deviceId: () -> String,
-    private val locationPageBySequence: (suspend (String, String, Long, String, Int) -> List<LocationHistoryItem>)? = null,
+    private val locationPageBySequence: (
+        suspend (
+            String,
+            String,
+            Long,
+            String,
+            Int,
+        ) -> List<LocationHistoryItem>
+    )? = null,
 ) {
     suspend fun stage(
         ownerId: String,
@@ -36,34 +44,48 @@ class LocationHistoryStager(
                     stageBySequence(ownerId, origin, sourceOwner, device)
                 } else {
                     stageSource(ownerId, origin, sourceOwner, device, "observation") { cursor ->
-                        locationPage(sourceOwner, device, Instant.fromEpochMilliseconds(cursor.millis), cursor.id, PAGE_SIZE)
-                            .map { item ->
-                                check(item.userId == sourceOwner && item.deviceId == device)
-                                Capture(item.sampleId, item.loggedAt, HistoryPayload.Observation(item.toObservation(ownerId)))
-                            }
+                        locationPage(
+                            sourceOwner,
+                            device,
+                            Instant.fromEpochMilliseconds(cursor.millis),
+                            cursor.id,
+                            PAGE_SIZE,
+                        ).map { item ->
+                            check(item.userId == sourceOwner && item.deviceId == device)
+                            Capture(
+                                item.sampleId,
+                                item.loggedAt,
+                                HistoryPayload.Observation(item.toObservation(ownerId)),
+                            )
+                        }
                     }
                 }
             val activitiesRemain =
                 stageSource(ownerId, origin, sourceOwner, device, "activity") { cursor ->
-                    activityPage(sourceOwner, device, Instant.fromEpochMilliseconds(cursor.millis), cursor.id, PAGE_SIZE)
-                        .map { item ->
-                            check(item.userId == sourceOwner && item.deviceId == device)
-                            Capture(
-                                item.id,
-                                item.recordedAt,
-                                HistoryPayload.Activity(
-                                    ActivityObservation(
-                                        item.id,
-                                        ownerId,
-                                        device,
-                                        item.timestamp,
-                                        item.activityType,
-                                        item.transitionType,
-                                        item.timeZoneId,
-                                    ),
+                    activityPage(
+                        sourceOwner,
+                        device,
+                        Instant.fromEpochMilliseconds(cursor.millis),
+                        cursor.id,
+                        PAGE_SIZE,
+                    ).map { item ->
+                        check(item.userId == sourceOwner && item.deviceId == device)
+                        Capture(
+                            item.id,
+                            item.recordedAt,
+                            HistoryPayload.Activity(
+                                ActivityObservation(
+                                    item.id,
+                                    ownerId,
+                                    device,
+                                    item.timestamp,
+                                    item.activityType,
+                                    item.transitionType,
+                                    item.timeZoneId,
                                 ),
-                            )
-                        }
+                            ),
+                        )
+                    }
                 }
             more = more || locationsRemain || activitiesRemain
         }

@@ -20,7 +20,9 @@ import kotlin.time.Instant
 class NoteDataMapperCapturedOnTest {
     private val mapper = NoteDataMapper()
     private val at = Instant.fromEpochMilliseconds(1_000)
-    private val note = JournalNote.Audio(mediaRef = "voice.m4a", creationTimestamp = at, lastUpdated = at, capturedOn = CaptureDevice.WATCH)
+    private val note =
+        JournalNote
+            .Audio(mediaRef = "voice.m4a", creationTimestamp = at, lastUpdated = at, capturedOn = CaptureDevice.WATCH)
 
     @Test
     fun `a note captured on the watch keeps its device through a message`() {

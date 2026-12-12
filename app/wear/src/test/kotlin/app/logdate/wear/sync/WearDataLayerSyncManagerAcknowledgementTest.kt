@@ -223,7 +223,8 @@ class WearDataLayerSyncManagerAcknowledgementTest : WearDataLayerSyncManagerTest
                 )
             val newFailure = oldFailure.copy(id = "newer", operationId = "newer")
             coEvery { deadLetterStore.list() } returns listOf(oldFailure, newFailure)
-            coEvery { syncMetadataService.getPendingUploads(EntityType.NOTE) } returns listOf(sent.copy(operationId = "newer"))
+            coEvery { syncMetadataService.getPendingUploads(EntityType.NOTE) } returns
+                listOf(sent.copy(operationId = "newer"))
 
             syncManager.onNoteAcknowledged(noteId, metadata.single().getValue(WearAudioRequestPaths.KEY_TRANSFER_ID))
 

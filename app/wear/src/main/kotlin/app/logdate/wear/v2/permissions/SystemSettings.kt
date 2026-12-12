@@ -9,13 +9,17 @@ import io.github.aakira.napier.Napier
 
 /** Opens LogDate's page in the system settings, where a permission refused for good can be turned on. */
 fun openAppSettings(context: Context) {
-    val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+    val appDetails =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
     openFirstAvailable(context, listOf(appDetails, Intent(Settings.ACTION_SETTINGS)))
 }
 
 /** Opens the system storage screen, or the main settings on a watch without one. */
 fun openStorageSettings(context: Context) {
-    openFirstAvailable(context, listOf(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), Intent(Settings.ACTION_SETTINGS)))
+    openFirstAvailable(
+        context,
+        listOf(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), Intent(Settings.ACTION_SETTINGS)),
+    )
 }
 
 private fun openFirstAvailable(

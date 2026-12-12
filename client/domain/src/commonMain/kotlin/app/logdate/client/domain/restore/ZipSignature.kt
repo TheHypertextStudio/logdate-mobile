@@ -13,5 +13,6 @@ object ZipSignature {
 
     /** Whether [header] begins a zip: a local file header, an empty archive, or a spanned archive marker. */
     fun isZip(header: ByteArray): Boolean =
-        header.size >= LENGTH && header[0] == P && header[1] == K && header[2] in KINDS && header[3] == (header[2] + 1).toByte()
+        header.size >= LENGTH && header[0] == P && header[1] == K && header[2] in KINDS &&
+            header[3] == (header[2] + 1).toByte()
 }

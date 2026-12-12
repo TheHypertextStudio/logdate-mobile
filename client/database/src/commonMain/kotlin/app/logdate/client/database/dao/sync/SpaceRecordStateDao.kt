@@ -20,7 +20,9 @@ interface SpaceRecordStateDao {
         innerRkey: String,
     ): SpaceRecordStateEntity?
 
-    @Query("SELECT * FROM sync_space_records WHERE ownerId = :owner AND serverOrigin = :origin AND sealedRkey = :sealedRkey")
+    @Query(
+        "SELECT * FROM sync_space_records WHERE ownerId = :owner AND serverOrigin = :origin AND sealedRkey = :sealedRkey",
+    )
     suspend fun bySealedRkey(
         owner: String,
         origin: String,

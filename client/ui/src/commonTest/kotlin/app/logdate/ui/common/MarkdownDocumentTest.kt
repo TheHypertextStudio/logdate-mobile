@@ -35,7 +35,12 @@ class MarkdownDocumentTest {
 
         assertEquals("A quiet thought\n\n☑ done\n☐ todo\n  • nested\n\nName\tValue\nA\tB\n\n—", document.plainText)
         assertEquals(
-            listOf(MarkdownBlockKind.BLOCK_QUOTE, MarkdownBlockKind.UNORDERED_LIST, MarkdownBlockKind.TABLE, MarkdownBlockKind.DIVIDER),
+            listOf(
+                MarkdownBlockKind.BLOCK_QUOTE,
+                MarkdownBlockKind.UNORDERED_LIST,
+                MarkdownBlockKind.TABLE,
+                MarkdownBlockKind.DIVIDER,
+            ),
             document.blocks.map { it.kind },
         )
         assertSpan(document, MarkdownStyleKind.STRONG, "B", "B")

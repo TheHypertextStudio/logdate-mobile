@@ -94,7 +94,8 @@ class FixedMemorySetupViewModelTest {
     fun `keeps the saved choice even when it is older than the loaded page`() =
         runTest(dispatcher) {
             val oldest = history.first()
-            val setup = FixedMemorySetupViewModel(notes.repository, transcripts.repository, oldest.uid.toString(), dispatcher)
+            val setup =
+                FixedMemorySetupViewModel(notes.repository, transcripts.repository, oldest.uid.toString(), dispatcher)
             backgroundScope.launch { setup.state.collect {} }
             advanceUntilIdle()
 
@@ -137,7 +138,8 @@ class FixedMemorySetupViewModelTest {
                 override fun observeNotesStream(pageSize: Int): Flow<List<JournalNote>> =
                     all.map { notes -> notes.sortedByDescending(JournalNote::creationTimestamp).take(pageSize) }
 
-                override fun observeNoteById(noteId: Uuid): Flow<JournalNote?> = all.map { notes -> notes.firstOrNull { it.uid == noteId } }
+                override fun observeNoteById(noteId: Uuid): Flow<JournalNote?> =
+                    all.map { notes -> notes.firstOrNull { it.uid == noteId } }
             }
     }
 

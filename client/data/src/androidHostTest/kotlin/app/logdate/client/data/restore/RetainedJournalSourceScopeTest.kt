@@ -39,7 +39,8 @@ class RetainedJournalSourceScopeTest {
                         .create(scope = CoroutineScope(job + Dispatchers.IO), produceFile = { prefs })
                         .updateData {
                             mutablePreferencesOf(
-                                stringPreferencesKey("identity.canonical_owner_id") to "347c6231-19f4-49fa-bd1d-58ed34b9be03",
+                                stringPreferencesKey("identity.canonical_owner_id") to
+                                    "347c6231-19f4-49fa-bd1d-58ed34b9be03",
                                 stringPreferencesKey("identity.canonical_owner_bound") to "true",
                                 stringPreferencesKey("backend_url") to "https://cloud.example",
                             )
@@ -73,11 +74,14 @@ class RetainedJournalSourceScopeTest {
             val job = SupervisorJob()
             try {
                 val prefs = File(root, "logdate.preferences_pb")
-                val writer = PreferenceDataStoreFactory.create(scope = CoroutineScope(job + Dispatchers.IO), produceFile = { prefs })
+                val writer =
+                    PreferenceDataStoreFactory
+                        .create(scope = CoroutineScope(job + Dispatchers.IO), produceFile = { prefs })
                 val snapshot =
                     writer.updateData {
                         mutablePreferencesOf(
-                            stringPreferencesKey("identity.canonical_owner_id") to "347c6231-19f4-49fa-bd1d-58ed34b9be03",
+                            stringPreferencesKey("identity.canonical_owner_id") to
+                                "347c6231-19f4-49fa-bd1d-58ed34b9be03",
                             stringPreferencesKey("identity.canonical_owner_bound") to "true",
                             stringPreferencesKey("backend_url") to "HTTPS://Cloud.Example/",
                         )
@@ -122,8 +126,12 @@ class RetainedJournalSourceScopeTest {
             )
         assertNull(RetainedJournalSourceScope.from(preferences))
         preferences.remove(stringPreferencesKey("identity.pending_history_owner_adoption.v1"))
-        preferences[stringPreferencesKey("identity.completed_history_owner_adoption.v1")] = "completed prior-owner history"
-        assertEquals("https://cloud.example", requireNotNull(RetainedJournalSourceScope.from(preferences)).backendOrigin)
+        preferences[stringPreferencesKey("identity.completed_history_owner_adoption.v1")] =
+            "completed prior-owner history"
+        assertEquals(
+            "https://cloud.example",
+            requireNotNull(RetainedJournalSourceScope.from(preferences)).backendOrigin,
+        )
     }
 
     @Test
@@ -140,7 +148,9 @@ class RetainedJournalSourceScopeTest {
         assertTrue(source.matchesCurrentOrAdopted(adopted, preferences))
         assertFalse(source.copy(bound = true).matchesCurrentOrAdopted(adopted, preferences))
         assertFalse(source.matchesCurrentOrAdopted(adopted.copy(backendOrigin = "https://other.example"), preferences))
-        assertFalse(source.matchesCurrentOrAdopted(adopted.copy(ownerId = "4bd791a7-c550-4003-b6ba-21ac54661a45"), preferences))
+        assertFalse(
+            source.matchesCurrentOrAdopted(adopted.copy(ownerId = "4bd791a7-c550-4003-b6ba-21ac54661a45"), preferences),
+        )
         assertFalse(source.matchesCurrentOrAdopted(adopted.copy(bound = false), preferences))
         preferences[stringPreferencesKey("identity.completed_history_owner_adoption.v1")] =
             """{"oldOwner":"$oldOwner","newOwner":"$newOwner","origin":"https://other.example","device":"source-device"}"""
@@ -202,9 +212,11 @@ class RetainedJournalSourceScopeTest {
                 val prefsFile = File(root, "logdate.preferences_pb")
                 val writerJob = SupervisorJob()
                 val writerScope = CoroutineScope(writerJob + Dispatchers.IO)
-                PreferenceDataStoreFactory.create(scope = writerScope, produceFile = { prefsFile }).updateData { current ->
+                PreferenceDataStoreFactory.create(scope = writerScope, produceFile = { prefsFile }).updateData {
+                    current ->
                     current.toMutablePreferences().apply {
-                        this[stringPreferencesKey("identity.canonical_owner_id")] = "347c6231-19f4-49fa-bd1d-58ed34b9be03"
+                        this[stringPreferencesKey("identity.canonical_owner_id")] =
+                            "347c6231-19f4-49fa-bd1d-58ed34b9be03"
                     }
                 }
                 writerJob.cancelAndJoin()

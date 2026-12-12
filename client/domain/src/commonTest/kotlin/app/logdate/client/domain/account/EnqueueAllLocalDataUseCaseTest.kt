@@ -41,12 +41,19 @@ class EnqueueAllLocalDataUseCaseTest {
 
             val counts = useCase(sync).invoke().getOrThrow()
 
-            assertEquals(EnqueueAllLocalDataUseCase.Counts(journals = 1, notes = 1, associations = 1, drafts = 1), counts)
+            assertEquals(
+                EnqueueAllLocalDataUseCase.Counts(journals = 1, notes = 1, associations = 1, drafts = 1),
+                counts,
+            )
             assertEquals(
                 listOf(
                     Triple(journal.id.toString(), EntityType.JOURNAL, PendingOperation.CREATE),
                     Triple(note.uid.toString(), EntityType.NOTE, PendingOperation.CREATE),
-                    Triple(AssociationPendingKey(link.first, link.second).toPendingId(), EntityType.ASSOCIATION, PendingOperation.CREATE),
+                    Triple(
+                        AssociationPendingKey(link.first, link.second).toPendingId(),
+                        EntityType.ASSOCIATION,
+                        PendingOperation.CREATE,
+                    ),
                     Triple(draft.id.toString(), EntityType.DRAFT, PendingOperation.UPDATE),
                 ),
                 sync.enqueued,

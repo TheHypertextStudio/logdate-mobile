@@ -28,10 +28,16 @@ class AssistantMetadataBoundsTest {
         AssistantProtocol.encodeSearchResult(search)
         AssistantProtocol.encodeSourcePage(page)
         listOf("", "a".repeat(513), "not opaque", "../other", "\uD800").forEach { cursor ->
-            assertFailsWith<IllegalArgumentException> { AssistantProtocol.encodeSearchResult(search.copy(nextCursor = cursor)) }
-            assertFailsWith<IllegalArgumentException> { AssistantProtocol.encodeSourcePage(page.copy(nextCursor = cursor)) }
+            assertFailsWith<IllegalArgumentException> {
+                AssistantProtocol.encodeSearchResult(search.copy(nextCursor = cursor))
+            }
+            assertFailsWith<IllegalArgumentException> {
+                AssistantProtocol.encodeSourcePage(page.copy(nextCursor = cursor))
+            }
         }
-        assertFailsWith<IllegalArgumentException> { AssistantProtocol.encodeSourcePage(page.copy(sourceUrl = "a".repeat(2049))) }
+        assertFailsWith<IllegalArgumentException> {
+            AssistantProtocol.encodeSourcePage(page.copy(sourceUrl = "a".repeat(2049)))
+        }
     }
 
     private fun encode(source: AssistantSearchHit) =

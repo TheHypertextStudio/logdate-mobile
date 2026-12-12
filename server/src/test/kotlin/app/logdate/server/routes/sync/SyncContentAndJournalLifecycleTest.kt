@@ -51,8 +51,18 @@ class SyncContentAndJournalLifecycleTest {
                         setBody(upload)
                     }.status,
             )
-            assertTrue(client.get(path) { header(HttpHeaders.Authorization, auth) }.bodyAsText().contains("\"durationMs\":4000"))
-            assertTrue(client.get(path) { header(HttpHeaders.Authorization, auth) }.bodyAsText().contains("LDSE2:opaque-transcript"))
+            assertTrue(
+                client
+                    .get(path) { header(HttpHeaders.Authorization, auth) }
+                    .bodyAsText()
+                    .contains("\"durationMs\":4000"),
+            )
+            assertTrue(
+                client
+                    .get(path) { header(HttpHeaders.Authorization, auth) }
+                    .bodyAsText()
+                    .contains("LDSE2:opaque-transcript"),
+            )
             assertEquals(
                 HttpStatusCode.OK,
                 client
@@ -62,7 +72,12 @@ class SyncContentAndJournalLifecycleTest {
                         setBody("""{"lastUpdated":3,"mediaUri":"audio.m4a"}""")
                     }.status,
             )
-            assertTrue(client.get(path) { header(HttpHeaders.Authorization, auth) }.bodyAsText().contains("\"durationMs\":4000"))
+            assertTrue(
+                client
+                    .get(path) { header(HttpHeaders.Authorization, auth) }
+                    .bodyAsText()
+                    .contains("\"durationMs\":4000"),
+            )
             assertEquals(
                 HttpStatusCode.OK,
                 client
@@ -93,7 +108,12 @@ class SyncContentAndJournalLifecycleTest {
                         setBody("""{"lastUpdated":5,"mediaUri":"replacement.m4a"}""")
                     }.status,
             )
-            assertFalse(client.get(path) { header(HttpHeaders.Authorization, auth) }.bodyAsText().contains("LDSE2:opaque-transcript"))
+            assertFalse(
+                client
+                    .get(path) { header(HttpHeaders.Authorization, auth) }
+                    .bodyAsText()
+                    .contains("LDSE2:opaque-transcript"),
+            )
             client.put(path) {
                 header(HttpHeaders.Authorization, auth)
                 contentType(ContentType.Application.Json)
@@ -104,7 +124,12 @@ class SyncContentAndJournalLifecycleTest {
                 contentType(ContentType.Application.Json)
                 setBody("""{"lastUpdated":7,"durationMs":5000}""")
             }
-            assertFalse(client.get(path) { header(HttpHeaders.Authorization, auth) }.bodyAsText().contains("LDSE2:opaque-transcript"))
+            assertFalse(
+                client
+                    .get(path) { header(HttpHeaders.Authorization, auth) }
+                    .bodyAsText()
+                    .contains("LDSE2:opaque-transcript"),
+            )
             client.put(path) {
                 header(HttpHeaders.Authorization, auth)
                 contentType(ContentType.Application.Json)
@@ -122,7 +147,12 @@ class SyncContentAndJournalLifecycleTest {
                         )
                     }.status,
             )
-            assertFalse(client.get(path) { header(HttpHeaders.Authorization, auth) }.bodyAsText().contains("LDSE2:opaque-transcript"))
+            assertFalse(
+                client
+                    .get(path) { header(HttpHeaders.Authorization, auth) }
+                    .bodyAsText()
+                    .contains("LDSE2:opaque-transcript"),
+            )
         }
 
     @Test
@@ -157,9 +187,17 @@ class SyncContentAndJournalLifecycleTest {
                     setBody(journalUploadBody(id = "conditional-mac-journal", title = "Mac title"))
                 }
             assertEquals(HttpStatusCode.PreconditionFailed, retry.status)
-            assertTrue(client.get(path) { header(HttpHeaders.Authorization, auth) }.bodyAsText().contains("\"title\":\"Phone title\""))
+            assertTrue(
+                client
+                    .get(path) { header(HttpHeaders.Authorization, auth) }
+                    .bodyAsText()
+                    .contains("\"title\":\"Phone title\""),
+            )
 
-            assertEquals(HttpStatusCode.NoContent, client.delete(path) { header(HttpHeaders.Authorization, auth) }.status)
+            assertEquals(
+                HttpStatusCode.NoContent,
+                client.delete(path) { header(HttpHeaders.Authorization, auth) }.status,
+            )
             val recreate =
                 client.put(path) {
                     header(HttpHeaders.Authorization, auth)
@@ -204,7 +242,12 @@ class SyncContentAndJournalLifecycleTest {
                     setBody(contentUploadBody(id = "conditional-mac-entry", content = "Mac text"))
                 }
             assertEquals(HttpStatusCode.PreconditionFailed, retry.status)
-            assertTrue(client.get(path) { header(HttpHeaders.Authorization, auth) }.bodyAsText().contains("\"content\":\"Phone edit\""))
+            assertTrue(
+                client
+                    .get(path) { header(HttpHeaders.Authorization, auth) }
+                    .bodyAsText()
+                    .contains("\"content\":\"Phone edit\""),
+            )
 
             val deletion = client.delete(path) { header(HttpHeaders.Authorization, auth) }
             assertEquals(HttpStatusCode.NoContent, deletion.status)

@@ -30,8 +30,15 @@ class AccountDeviceApiTest {
                     },
                 )
             client.use {
-                val session = OriginBoundSession("https://journal.example.com", UserSession("test-access", "test-refresh", "owner"))
-                assertTrue(AccountDeviceApi(it).register(session, id, RegisterDeviceRequest("Test device", "ANDROID", "0.1.0")))
+                val session =
+                    OriginBoundSession(
+                        "https://journal.example.com",
+                        UserSession("test-access", "test-refresh", "owner"),
+                    )
+                assertTrue(
+                    AccountDeviceApi(it)
+                        .register(session, id, RegisterDeviceRequest("Test device", "ANDROID", "0.1.0")),
+                )
             }
         }
 
@@ -48,7 +55,11 @@ class AccountDeviceApiTest {
                     },
                 )
             client.use {
-                val session = OriginBoundSession("https://journal.example.com", UserSession("test-access", "test-refresh", "owner"))
+                val session =
+                    OriginBoundSession(
+                        "https://journal.example.com",
+                        UserSession("test-access", "test-refresh", "owner"),
+                    )
                 val device = AccountDeviceApi(it).list(session).single()
                 assertEquals("Test device", device.name)
                 assertEquals("MACOS", device.platform)

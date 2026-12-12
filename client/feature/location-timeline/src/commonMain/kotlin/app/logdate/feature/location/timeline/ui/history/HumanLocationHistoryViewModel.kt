@@ -72,7 +72,8 @@ class HumanLocationHistoryViewModel(
                 recoveryMessage = UiText.Resource(Res.string.history_loading_day),
                 selectedItemId = savedState["historySelection"],
                 detailVisible = savedState["historyDetail"] ?: false,
-                tab = HistoryTab.entries.firstOrNull { it.name == savedState.get<String>("historyTab") } ?: HistoryTab.Day,
+                tab =
+                    HistoryTab.entries.firstOrNull { it.name == savedState.get<String>("historyTab") } ?: HistoryTab.Day,
             ),
         )
     val state = mutableState.asStateFlow()
@@ -168,7 +169,9 @@ class HumanLocationHistoryViewModel(
             setDate(latest, HistoryTab.Day)
         } else {
             viewModelScope.launch {
-                runCatching { history.latestRecordedDate(currentZone()) }.getOrNull()?.let { setDate(it, HistoryTab.Day) }
+                runCatching { history.latestRecordedDate(currentZone()) }.getOrNull()?.let {
+                    setDate(it, HistoryTab.Day)
+                }
             }
         }
     }
@@ -194,7 +197,9 @@ class HumanLocationHistoryViewModel(
 
     fun setPlacesRangePreset(preset: PlacesRangePreset) {
         rangeDays = preset.days
-        mutableState.update { it.copy(placesRangePreset = preset, placesFilterLabel = UiText.Resource(preset.labelRes)) }
+        mutableState.update {
+            it.copy(placesRangePreset = preset, placesFilterLabel = UiText.Resource(preset.labelRes))
+        }
         observe()
     }
 
@@ -249,7 +254,13 @@ class HumanLocationHistoryViewModel(
                 .lastOrNull()
                 ?.id
         val startProgress =
-            if (state.value.replayProgress >= 0.999f || state.value.selectedItemId == lastItemId) 0f else state.value.replayProgress
+            if (state.value.replayProgress >= 0.999f ||
+                state.value.selectedItemId == lastItemId
+            ) {
+                0f
+            } else {
+                state.value.replayProgress
+            }
         mutableState.update { it.copy(replayPlaying = true, replayProgress = startProgress) }
         replayJob = viewModelScope.launch { runReplayLoop(startProgress) }
     }
@@ -288,7 +299,14 @@ class HumanLocationHistoryViewModel(
 
     fun contextFor(id: String): VisitMemoryContext? =
         snapshot.value?.items?.filterIsInstance<PlaceVisit>()?.firstOrNull { it.id == id }?.let {
-            VisitMemoryContext(it.evidenceIds.first(), it.place?.id, it.place?.name, it.latitude, it.longitude, it.start)
+            VisitMemoryContext(
+                it.evidenceIds.first(),
+                it.place?.id,
+                it.place?.name,
+                it.latitude,
+                it.longitude,
+                it.start,
+            )
         }
 
     fun delete(id: String) =
@@ -331,7 +349,10 @@ class HumanLocationHistoryViewModel(
     fun enableRecording() =
         mutate {
             val previous = settings.getSettings()
-            settings.updateSettings(previous.copy(backgroundTrackingEnabled = true, captureMode = LocationCaptureMode.ACTIVE))
+            settings
+                .updateSettings(
+                    previous.copy(backgroundTrackingEnabled = true, captureMode = LocationCaptureMode.ACTIVE),
+                )
         }
 
     fun retry() {
@@ -404,7 +425,14 @@ class HumanLocationHistoryViewModel(
         observeJob =
             viewModelScope.launch {
                 try {
-                    val first = if (state.value.tab == HistoryTab.Places) date.minus(DatePeriod(days = rangeDays - 1)) else date
+                    val first =
+                        if (state.value.tab ==
+                            HistoryTab.Places
+                        ) {
+                            date.minus(DatePeriod(days = rangeDays - 1))
+                        } else {
+                            date
+                        }
                     val zone = currentZone()
                     val devicesFlow = userDevices?.allDevices?.catch { emit(emptyList()) } ?: flowOf(emptyList())
                     combine(
@@ -446,7 +474,8 @@ class HumanLocationHistoryViewModel(
         replayTimeline = buildReplayTimeline(data.items)
         savedState["historySelection"] = selection
         recordingEnabledState.value = tracking.backgroundTrackingEnabled
-        completeDayEnabledState.value = tracking.backgroundTrackingEnabled && tracking.captureMode == LocationCaptureMode.ACTIVE
+        completeDayEnabledState.value =
+            tracking.backgroundTrackingEnabled && tracking.captureMode == LocationCaptureMode.ACTIVE
         val activeZone = activeDisplayZone()
         mutableState.update { current ->
             mapSnapshotToUiState(

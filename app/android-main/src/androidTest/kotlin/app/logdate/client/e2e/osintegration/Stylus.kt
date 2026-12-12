@@ -57,7 +57,11 @@ class Stylus {
             for (step in 1..steps) {
                 val fraction = step.toFloat() / steps
                 Thread.sleep(FRAME_MS)
-                send(MotionEvent.ACTION_MOVE, PointF(from.x + (to.x - from.x) * fraction, from.y + (to.y - from.y) * fraction), downTime)
+                send(
+                    MotionEvent.ACTION_MOVE,
+                    PointF(from.x + (to.x - from.x) * fraction, from.y + (to.y - from.y) * fraction),
+                    downTime,
+                )
             }
         }
         beforeLift()

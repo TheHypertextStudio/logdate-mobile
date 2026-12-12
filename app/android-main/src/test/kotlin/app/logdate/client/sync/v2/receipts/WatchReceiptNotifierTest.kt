@@ -41,7 +41,14 @@ class WatchReceiptNotifierTest {
     private val ledger = PeerDeliveryLedger(MemoryPeerDeliveryDao())
     private val sessions = FakeSessions(OriginBoundSession("https://logdate.test", UserSession("a", "r", "account")))
     private val context =
-        PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32)), "phone", "watch", LinkMode.CLOUD, "account", "https://logdate.test")
+        PeerDeliveryContext(
+            LinkWire.encodeKey(ByteArray(32)),
+            "phone",
+            "watch",
+            LinkMode.CLOUD,
+            "account",
+            "https://logdate.test",
+        )
     private val peers =
         mockk<PhoneDeliveryPeers> {
             coEvery { isCurrent(context) } returns true
@@ -87,7 +94,10 @@ class WatchReceiptNotifierTest {
 
             assertEquals(1, notifier.pushBackedUp())
             assertEquals(0, notifier.pushBackedUp())
-            assertEquals(listOf(Receipt(RecordKind.NOTE, id.toString(), 5, ReceiptState.BACKED_UP, serverVersion = 7)), pushedReceipts())
+            assertEquals(
+                listOf(Receipt(RecordKind.NOTE, id.toString(), 5, ReceiptState.BACKED_UP, serverVersion = 7)),
+                pushedReceipts(),
+            )
         }
 
     @Test
@@ -106,7 +116,14 @@ class WatchReceiptNotifierTest {
             notifier.reject(context, RecordKind.MOMENT, id.toString())
 
             assertEquals(
-                listOf(Receipt(RecordKind.MOMENT, id.toString(), PhoneReceiptBook.ANY_VERSION, ReceiptState.REJECTED_UNSUPPORTED)),
+                listOf(
+                    Receipt(
+                        RecordKind.MOMENT,
+                        id.toString(),
+                        PhoneReceiptBook.ANY_VERSION,
+                        ReceiptState.REJECTED_UNSUPPORTED,
+                    ),
+                ),
                 pushedReceipts(),
             )
         }
@@ -127,7 +144,9 @@ class WatchReceiptNotifierTest {
     @Test
     fun `an unreadable request is answered with no receipts`() =
         runTest {
-            assertTrue(decode(WatchReceiptResponder(book).answer("watch", "nope".encodeToByteArray())).receipts.isEmpty())
+            assertTrue(
+                decode(WatchReceiptResponder(book).answer("watch", "nope".encodeToByteArray())).receipts.isEmpty(),
+            )
         }
 
     @Test
@@ -154,14 +173,18 @@ class WatchReceiptNotifierTest {
                     },
                 )
             val oldBook = PhoneReceiptBook(notes, outbox, sessions, oldLedger, peers)
-            val oldNotifier = WatchReceiptNotifier(oldBook, oldLedger, WatchPeerMessageSender { _, _, _ -> true }, { true }, peers)
+            val oldNotifier =
+                WatchReceiptNotifier(oldBook, oldLedger, WatchPeerMessageSender { _, _, _ -> true }, { true }, peers)
             stored(syncVersion = 0, pending = true)
             ReceiptAcknowledger(oldLedger, oldNotifier, context).acknowledge(id, Instant.fromEpochMilliseconds(5))
             stored(syncVersion = 7, pending = false)
             oldNotifier.pushBackedUp()
             oldNotifier.pushBackedUp()
             coEvery { notes.getNoteById(id) } returns null
-            assertEquals(ReceiptState.DELETED_ON_PHONE, oldBook.receiptFor(context, ReceiptQuery(RecordKind.NOTE, id.toString(), 5))?.state)
+            assertEquals(
+                ReceiptState.DELETED_ON_PHONE,
+                oldBook.receiptFor(context, ReceiptQuery(RecordKind.NOTE, id.toString(), 5))?.state,
+            )
         }
 
     private fun stored(

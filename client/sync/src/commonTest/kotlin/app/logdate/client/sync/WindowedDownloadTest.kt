@@ -38,7 +38,13 @@ class WindowedDownloadTest {
             val result =
                 engine.download(
                     strategy(
-                        page = ChangesPage(listOf(inside, outside), emptyList(), Instant.fromEpochMilliseconds(50), hasMore = false),
+                        page =
+                            ChangesPage(
+                                listOf(inside, outside),
+                                emptyList(),
+                                Instant.fromEpochMilliseconds(50),
+                                hasMore = false,
+                            ),
                         local = emptyMap(),
                         created = created,
                         appliesRemoteCreate = { it.id == inside.id },
@@ -57,7 +63,8 @@ class WindowedDownloadTest {
     fun `a record already on this device stays current outside the window`() =
         runTest {
             val local = journal(version = 1)
-            val remote = local.copy(title = "edited elsewhere", syncVersion = 4, lastUpdated = Instant.fromEpochMilliseconds(9))
+            val remote =
+                local.copy(title = "edited elsewhere", syncVersion = 4, lastUpdated = Instant.fromEpochMilliseconds(9))
             val replaced = mutableListOf<Journal>()
             val engine = downloadEngine()
 
@@ -163,7 +170,12 @@ class WindowedDownloadTest {
                 lastUpdated = 1,
                 serverVersion = 20,
             )
-        inbox.stage("NOTE", 20, listOf(WireDownload(id.toString(), 20, false, Json.encodeToString(ContentChange.serializer(), wire))))
+        inbox
+            .stage(
+                "NOTE",
+                20,
+                listOf(WireDownload(id.toString(), 20, false, Json.encodeToString(ContentChange.serializer(), wire))),
+            )
         return inbox
     }
 

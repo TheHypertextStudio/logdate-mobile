@@ -363,9 +363,12 @@ class ExportDataLayerRoundTripTest {
             journalRepo.create(j1)
             journalRepo.create(j2)
 
-            val n1 = JournalNote.Text(uid = Uuid.random(), content = "In J1", creationTimestamp = now, lastUpdated = now)
-            val n2 = JournalNote.Text(uid = Uuid.random(), content = "Also J1", creationTimestamp = now, lastUpdated = now)
-            val n3 = JournalNote.Text(uid = Uuid.random(), content = "In J2", creationTimestamp = now, lastUpdated = now)
+            val n1 =
+                JournalNote.Text(uid = Uuid.random(), content = "In J1", creationTimestamp = now, lastUpdated = now)
+            val n2 =
+                JournalNote.Text(uid = Uuid.random(), content = "Also J1", creationTimestamp = now, lastUpdated = now)
+            val n3 =
+                JournalNote.Text(uid = Uuid.random(), content = "In J2", creationTimestamp = now, lastUpdated = now)
             notesRepo.create(n1, j1.id)
             notesRepo.create(n2, j1.id)
             notesRepo.create(n3, j2.id)
@@ -473,7 +476,12 @@ class ExportDataLayerRoundTripTest {
                     blocks =
                         listOf(
                             SerializableImageBlock(id = Uuid.random(), timestamp = now, uri = "content://media/1"),
-                            SerializableAudioBlock(id = Uuid.random(), timestamp = now, uri = "content://audio/2", duration = 5000L),
+                            SerializableAudioBlock(
+                                id = Uuid.random(),
+                                timestamp = now,
+                                uri = "content://audio/2",
+                                duration = 5000L,
+                            ),
                             SerializableVideoBlock(id = Uuid.random(), timestamp = now, uri = "content://video/3"),
                         ),
                     selectedJournalIds = listOf(journal.id),
@@ -505,7 +513,10 @@ class ExportDataLayerRoundTripTest {
                     val d =
                         EditorDraft(
                             id = Uuid.random(),
-                            blocks = listOf(SerializableTextBlock(id = Uuid.random(), timestamp = now, content = "Draft $it")),
+                            blocks =
+                                listOf(
+                                    SerializableTextBlock(id = Uuid.random(), timestamp = now, content = "Draft $it"),
+                                ),
                             selectedJournalIds = listOf(journal.id),
                             createdAt = now - it.hours,
                             lastModifiedAt = now,
@@ -562,7 +573,8 @@ class ExportDataLayerRoundTripTest {
             entityId: String,
             entityType: EntityType,
         ) {
-            pending.getOrPut(entityType) { mutableMapOf() }[entityId] = PendingUpload(entityId, PendingOperation.UPDATE, 0)
+            pending.getOrPut(entityType) { mutableMapOf() }[entityId] =
+                PendingUpload(entityId, PendingOperation.UPDATE, 0)
             updateCount()
         }
 

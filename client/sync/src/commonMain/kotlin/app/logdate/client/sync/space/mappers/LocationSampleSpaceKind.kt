@@ -168,18 +168,34 @@ internal class StoredLocationParts(
         val knownChanges = current.transitionRows.associateBy { it.entry.id }
         val writes = mutableListOf<HistoryRecord>()
         for (observation in item.observations) {
-            if (known[observation.id] == null && observation.id !in item.deletedSampleIds) writes += liveSample(item, observation)
+            if (known[observation.id] == null &&
+                observation.id !in item.deletedSampleIds
+            ) {
+                writes += liveSample(item, observation)
+            }
         }
         for (id in item.deletedSampleIds) {
             val row = known[id]
-            if (row?.entry?.deleted != true) writes += deletedSample(item, id, row?.entry?.at ?: item.hourStart, row?.record)
+            if (row?.entry?.deleted !=
+                true
+            ) {
+                writes += deletedSample(item, id, row?.entry?.at ?: item.hourStart, row?.record)
+            }
         }
         for (activity in item.activities) {
-            if (knownChanges[activity.id] == null && activity.id !in item.deletedTransitionIds) writes += liveTransition(item, activity)
+            if (knownChanges[activity.id] == null &&
+                activity.id !in item.deletedTransitionIds
+            ) {
+                writes += liveTransition(item, activity)
+            }
         }
         for (id in item.deletedTransitionIds) {
             val row = knownChanges[id]
-            if (row?.entry?.deleted != true) writes += deletedTransition(item, id, row?.entry?.at ?: item.hourStart, row?.record)
+            if (row?.entry?.deleted !=
+                true
+            ) {
+                writes += deletedTransition(item, id, row?.entry?.at ?: item.hourStart, row?.record)
+            }
         }
         if (writes.isNotEmpty()) access.put(*writes.toTypedArray())
     }
@@ -197,7 +213,9 @@ internal class StoredLocationParts(
         val samples = current.sampleRows.associateBy { it.entry.id }
         val changes = current.transitionRows.associateBy { it.entry.id }
         val writes =
-            part.observations.mapNotNull { sample -> samples[sample.id]?.let { deletedSample(part, sample.id, it.entry.at, it.record) } } +
+            part.observations.mapNotNull { sample ->
+                samples[sample.id]?.let { deletedSample(part, sample.id, it.entry.at, it.record) }
+            } +
                 part.activities.mapNotNull { change ->
                     changes[change.id]?.let { deletedTransition(part, change.id, it.entry.at, it.record) }
                 }
@@ -263,7 +281,8 @@ internal class StoredLocationParts(
         recordType = TRANSITION,
         payload =
             access.encode(
-                HistoryPayload.Activity(ActivityObservation(id, access.scope().owner, part.deviceId, at, "UNKNOWN", "EXIT")),
+                HistoryPayload
+                    .Activity(ActivityObservation(id, access.scope().owner, part.deviceId, at, "UNKNOWN", "EXIT")),
             ),
         deviceId = part.deviceId,
         deviceVersion = (previous?.deviceVersion ?: 0) + 1,
@@ -301,7 +320,8 @@ internal class StoredLocationParts(
                 sampleEntry(record)?.let { SampleRow(record, it) }
             }
         val transitionRows =
-            access.store.recordsBetween(scope.owner, scope.origin, TRANSITION, device, start, end).mapNotNull { record ->
+            access.store.recordsBetween(scope.owner, scope.origin, TRANSITION, device, start, end).mapNotNull {
+                record ->
                 transitionEntry(record)?.let { TransitionRow(record, it) }
             }
         if (sampleRows.isEmpty() && transitionRows.isEmpty()) return Read(null, emptyList(), emptyList())

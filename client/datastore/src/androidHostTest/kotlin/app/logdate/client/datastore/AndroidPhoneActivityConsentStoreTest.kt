@@ -18,7 +18,8 @@ class AndroidPhoneActivityConsentStoreTest {
             try {
                 val portable =
                     DataStoreFeatureFlagStore(
-                        PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { File(root, "portable.preferences_pb") }),
+                        PreferenceDataStoreFactory
+                            .create(scope = backgroundScope, produceFile = { File(root, "portable.preferences_pb") }),
                     )
                 portable.setEnabled(FeatureFlag.ACTIVITY_AWARENESS, true)
 

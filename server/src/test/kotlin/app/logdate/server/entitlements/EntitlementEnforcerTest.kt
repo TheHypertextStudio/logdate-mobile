@@ -167,7 +167,10 @@ class EntitlementEnforcerTest {
 
             assertIs<QuotaCheck.Allowed>(enforcer.checkMediaUpload(accountId, pendingBytes = 10 * GIB))
             assertIs<QuotaCheck.Allowed>(enforcer.checkBackupUpload(accountId, pendingBytes = 10 * GIB))
-            assertNull(enforcer.spaceQuota(accountId), "a space write past the included storage is metered, not refused")
+            assertNull(
+                enforcer.spaceQuota(accountId),
+                "a space write past the included storage is metered, not refused",
+            )
         }
 
     @Test

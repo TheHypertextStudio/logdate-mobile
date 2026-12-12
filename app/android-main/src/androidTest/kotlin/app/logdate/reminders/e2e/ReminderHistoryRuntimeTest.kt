@@ -34,7 +34,10 @@ class ReminderHistoryRuntimeTest {
                 val history = KoinJavaComponent.getKoin().get<ReminderPostedHistory>()
                 val posted = Clock.System.now()
                 history.recordPostedAt(posted)
-                assertEquals(posted.toEpochMilliseconds(), ReminderPostedHistory(storage).latest()?.toEpochMilliseconds())
+                assertEquals(
+                    posted.toEpochMilliseconds(),
+                    ReminderPostedHistory(storage).latest()?.toEpochMilliseconds(),
+                )
                 history.adoptPeer("history-test-watch", posted.toEpochMilliseconds() + 60_000)
                 val observed = history.latest()
                 ReminderPostedHistory(storage).adoptPeer("history-test-watch", posted.toEpochMilliseconds() + 60_000)
@@ -71,14 +74,19 @@ class ReminderHistoryRuntimeTest {
                 val history = koin.get<ReminderPostedHistory>()
                 val posted = Clock.System.now()
                 history.recordPostedAt(posted)
-                assertEquals(posted.toEpochMilliseconds(), ReminderPostedHistory(storage).latest()?.toEpochMilliseconds())
+                assertEquals(
+                    posted.toEpochMilliseconds(),
+                    ReminderPostedHistory(storage).latest()?.toEpochMilliseconds(),
+                )
                 withTimeout(10_000) {
                     while (true) {
                         val items = data.getDataItems(Uri.parse("wear://$node/logdate/state")).await()
                         val published =
                             try {
                                 items.firstOrNull()?.let { item ->
-                                    val text = DataMapItem.fromDataItem(item).dataMap.getString(StateDocumentCodec.KEY) ?: return@let null
+                                    val text =
+                                        DataMapItem.fromDataItem(item).dataMap.getString(StateDocumentCodec.KEY)
+                                            ?: return@let null
                                     (StateDocumentCodec.decode(text) as? Decoded.Supported)?.value
                                 }
                             } finally {

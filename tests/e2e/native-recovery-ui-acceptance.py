@@ -9,7 +9,9 @@ import re
 import runpy
 import uuid
 
-shared = runpy.run_path(str(Path(__file__).with_name("native-missing-media-acceptance.py")))
+shared = runpy.run_path(
+    str(Path(__file__).with_name("native-missing-media-acceptance.py"))
+)
 adb = shared["adb"]
 safe_target = shared["safe_target"]
 instrument = shared["instrument"]
@@ -17,12 +19,23 @@ PACKAGE = shared["PACKAGE"]
 
 
 def display_state(serial):
-    state = {key: adb(serial, "shell", "wm", key).stdout.decode().strip() for key in ["size", "density"]}
+    state = {
+        key: adb(serial, "shell", "wm", key).stdout.decode().strip()
+        for key in ["size", "density"]
+    }
     for key in state:
         if not re.search(r"Physical " + key + r": \S+", state[key]):
-            raise RuntimeError("Could not determine original Android display configuration")
-    state["font"] = adb(serial, "shell", "settings", "get", "system", "font_scale").stdout.decode().strip()
-    if state["font"] != "null" and not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", state["font"]):
+            raise RuntimeError(
+                "Could not determine original Android display configuration"
+            )
+    state["font"] = (
+        adb(serial, "shell", "settings", "get", "system", "font_scale")
+        .stdout.decode()
+        .strip()
+    )
+    if state["font"] != "null" and not re.fullmatch(
+        r"[0-9]+(?:\.[0-9]+)?", state["font"]
+    ):
         raise RuntimeError("Could not determine original Android font scale")
     return state
 
@@ -55,8 +68,12 @@ def restore_display(serial, original):
 
 def pull_frames(serial, label, directory):
     safe_target(serial)
-    adb(serial, "pull", "/sdcard/Android/data/" + PACKAGE + "/files/recovery-state-acceptance/" + label,
-        directory / "frames")
+    adb(
+        serial,
+        "pull",
+        "/sdcard/Android/data/" + PACKAGE + "/files/recovery-state-acceptance/" + label,
+        directory / "frames",
+    )
 
 
 def run(args):
@@ -66,7 +83,9 @@ def run(args):
         safe_target(serial)
         adb(serial, "install", "-r", "-t", apk)
     original = display_state(serial)
-    (args.output / "environment-before.json").write_text(json.dumps(original, indent=2) + "\n")
+    (args.output / "environment-before.json").write_text(
+        json.dumps(original, indent=2) + "\n"
+    )
     results = []
     try:
         for name, size, density, font in [
@@ -86,8 +105,17 @@ def run(args):
                     serial,
                     "app.logdate.client.e2e.RestoreStateAccessibilityRuntimeTest#partialRecoveryNeverClaimsCompletionAndActionsRemainReachable",
                     directory / "runtime.log",
-                    extras=["-e", "recoveryUiAcceptance", "true", "-e", "recoveryUiLabel", label,
-                            "-e", "recoveryUiFontScale", font],
+                    extras=[
+                        "-e",
+                        "recoveryUiAcceptance",
+                        "true",
+                        "-e",
+                        "recoveryUiLabel",
+                        label,
+                        "-e",
+                        "recoveryUiFontScale",
+                        font,
+                    ],
                 )
             except Exception:
                 # The captures taken before a failed assertion show what was on screen when it failed.
@@ -98,13 +126,28 @@ def run(args):
                 raise
             pull_frames(serial, label, directory)
             if len(list((directory / "frames").glob("*.png"))) != 14:
-                raise RuntimeError("Every recovery state needs content and action captures")
-            results.append({"variant": name, "fontScale": float(font), "label": label,
-                            "states": 7, "renderedSheetScaleVerified": True, "actionsPassed": True})
+                raise RuntimeError(
+                    "Every recovery state needs content and action captures"
+                )
+            results.append(
+                {
+                    "variant": name,
+                    "fontScale": float(font),
+                    "label": label,
+                    "states": 7,
+                    "renderedSheetScaleVerified": True,
+                    "actionsPassed": True,
+                }
+            )
     finally:
         restore_display(serial, original)
-    receipt = {"serial": serial, "avd": avd, "displayRestored": True, "variants": results,
-               "talkBackNavigationVerified": False}
+    receipt = {
+        "serial": serial,
+        "avd": avd,
+        "displayRestored": True,
+        "variants": results,
+        "talkBackNavigationVerified": False,
+    }
     (args.output / "acceptance.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print(json.dumps(receipt))
 

@@ -67,7 +67,15 @@ class IdentityAdoptionLegacyStoragePostgresTest {
             advanceIdentity()
             val updated = original.next(now) { copy(holdStartedAt = now) }
             assertFalse(store.replace(original, updated))
-            assertFalse(store.replaceAndSwitch(original, updated, AccountStorageMode.PERSONAL_SPACE_V1, AccountStorageMode.LEGACY))
+            assertFalse(
+                store
+                    .replaceAndSwitch(
+                        original,
+                        updated,
+                        AccountStorageMode.PERSONAL_SPACE_V1,
+                        AccountStorageMode.LEGACY,
+                    ),
+            )
             assertFalse(store.replace(original.copy(identityEpoch = 1), updated.copy(identityEpoch = 1)))
             assertEquals(original, store.get(owner.id.toJavaUUID()))
             assertEquals(AccountStorageMode.PERSONAL_SPACE_V1, account().storageMode)
@@ -258,7 +266,14 @@ class IdentityAdoptionLegacyStoragePostgresTest {
             val id = owner.id.toJavaUUID()
             val path =
                 storage.putBlob(
-                    LogDateBlobWriteRequest(id, LogDateBlobNamespace.MEDIA, name, "a.jpg", "image/jpeg", byteArrayOf(1, 2)),
+                    LogDateBlobWriteRequest(
+                        id,
+                        LogDateBlobNamespace.MEDIA,
+                        name,
+                        "a.jpg",
+                        "image/jpeg",
+                        byteArrayOf(1, 2),
+                    ),
                 )
             PostgreSQLLogDateMediaRepository().upsertMedia(
                 id,

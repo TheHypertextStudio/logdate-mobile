@@ -108,10 +108,26 @@ fun TransformingLazyColumnScope.watchSettingsItems(
             SurfaceTransformation(spec),
         )
     }
-    item { PlacesSwitch(state.places, actions.onPlaces, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) }
-    item { RemindersSwitch(state.reminders, actions.onReminders, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) }
+    item {
+        PlacesSwitch(
+            state.places,
+            actions.onPlaces,
+            Modifier.transformedHeight(this, spec),
+            SurfaceTransformation(spec),
+        )
+    }
+    item {
+        RemindersSwitch(
+            state.reminders,
+            actions.onReminders,
+            Modifier.transformedHeight(this, spec),
+            SurfaceTransformation(spec),
+        )
+    }
     if (state.moreSpace) {
-        item { MoreSpaceButton(actions.onMoreSpace, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) }
+        item {
+            MoreSpaceButton(actions.onMoreSpace, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec))
+        }
     }
     if (state.phoneSettingsNodeId != null) {
         item {
@@ -181,7 +197,11 @@ private fun TransformingLazyColumnScope.statusItem(
 @Composable
 private fun WaitingForPhone(pending: Int) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(WatchSettingsTags.STATUS),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .testTag(WatchSettingsTags.STATUS),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         StatusMark(WearShapes.Cookie6, MarkTone.Secondary, Icons.Rounded.HourglassTop)
@@ -202,7 +222,11 @@ private fun WaitingForPhone(pending: Int) {
 @Composable
 private fun NeedsDeviceLink() {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(WatchSettingsTags.STATUS),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .testTag(WatchSettingsTags.STATUS),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         StatusMark(WearShapes.Clover, MarkTone.Error, Icons.Rounded.LinkOff)
@@ -284,7 +308,9 @@ private fun RetryCard(
         label = { Text(stringResource(title)) },
         secondaryLabel = {
             Text(
-                stringResource(if (retrying) R.string.wear_settings_send_retrying else R.string.wear_settings_send_retry),
+                stringResource(
+                    if (retrying) R.string.wear_settings_send_retrying else R.string.wear_settings_send_retry,
+                ),
             )
         },
     )
@@ -316,8 +342,19 @@ private fun HapticsChoice(
                 maxLines = 3,
             )
         },
-        icon = { Icon(imageVector = if (essential) Icons.Rounded.Vibration else Icons.Rounded.Waves, contentDescription = null) },
-        label = { Text(stringResource(if (essential) R.string.wear_settings_haptics_essential else R.string.wear_settings_haptics_all)) },
+        icon = {
+            Icon(
+                imageVector = if (essential) Icons.Rounded.Vibration else Icons.Rounded.Waves,
+                contentDescription = null,
+            )
+        },
+        label = {
+            Text(
+                stringResource(
+                    if (essential) R.string.wear_settings_haptics_essential else R.string.wear_settings_haptics_all,
+                ),
+            )
+        },
     )
 }
 

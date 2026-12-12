@@ -18,10 +18,17 @@ class ArchiveProfileRecoveryStoreTest {
             val store = MemoryPreferences()
             val source = LogdatePreferencesDataSource(store)
             val profile = LogDateProfile(displayName = "Restored name")
-            assertTrue(source.archiveProfileRecoveryStore().compareAndSet(LogDateProfile(), profile, "owner:origin:recovery") {})
+            assertTrue(
+                source.archiveProfileRecoveryStore().compareAndSet(LogDateProfile(), profile, "owner:origin:recovery") {
+                },
+            )
             source.updateDisplayName("").getOrThrow()
             val restarted = LogdatePreferencesDataSource(store)
-            assertFalse(restarted.archiveProfileRecoveryStore().compareAndSet(LogDateProfile(), profile, "owner:origin:recovery") {})
+            assertFalse(
+                restarted
+                    .archiveProfileRecoveryStore()
+                    .compareAndSet(LogDateProfile(), profile, "owner:origin:recovery") {},
+            )
             assertEquals("", restarted.getCurrentUserData().displayName)
         }
 

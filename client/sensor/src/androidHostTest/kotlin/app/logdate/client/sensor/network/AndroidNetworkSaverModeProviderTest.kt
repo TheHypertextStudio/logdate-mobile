@@ -74,7 +74,8 @@ class AndroidNetworkSaverModeProviderTest {
         runTest {
             stubBackgroundRestriction(enabled = false)
             stubActiveNetwork(notRestricted = true, transport = NetworkCapabilities.TRANSPORT_WIFI)
-            every { capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) } throws SecurityException("unavailable")
+            every { capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) } throws
+                SecurityException("unavailable")
             assertFalse(buildProvider().getCurrentDataSaverState().isValidated)
         }
 
@@ -84,7 +85,10 @@ class AndroidNetworkSaverModeProviderTest {
             stubBackgroundRestriction(enabled = false)
             stubActiveNetwork(notRestricted = true, transport = NetworkCapabilities.TRANSPORT_BLUETOOTH)
 
-            assertEquals(NetworkConnectionType.BLUETOOTH_PROXY, buildProvider().getCurrentDataSaverState().connectionType)
+            assertEquals(
+                NetworkConnectionType.BLUETOOTH_PROXY,
+                buildProvider().getCurrentDataSaverState().connectionType,
+            )
         }
 
     @Test
@@ -106,7 +110,10 @@ class AndroidNetworkSaverModeProviderTest {
 
             val state = provider.getCurrentDataSaverState()
 
-            assertFalse(state.isDataSaverEnabled, "a network capability does not describe this app's background data setting")
+            assertFalse(
+                state.isDataSaverEnabled,
+                "a network capability does not describe this app's background data setting",
+            )
             assertEquals(NetworkConnectionType.CELLULAR, state.connectionType)
         }
 

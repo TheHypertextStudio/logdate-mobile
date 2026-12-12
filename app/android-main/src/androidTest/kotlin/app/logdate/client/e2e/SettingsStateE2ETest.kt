@@ -117,7 +117,12 @@ class SettingsStateE2ETest {
                 state = state,
                 onBack = {},
                 onSetBiometricsEnabled = {
-                    state = state.copy(biometrics = PrivacyPreferenceState.Available(false, PrivacyPreferenceOperation.Authenticating))
+                    state =
+                        state.copy(
+                            biometrics =
+                                PrivacyPreferenceState
+                                    .Available(false, PrivacyPreferenceOperation.Authenticating),
+                        )
                 },
                 onSetSystemSearchVisibilityEnabled = {
                     searchWrites++
@@ -207,7 +212,8 @@ class SettingsStateE2ETest {
         compose.onNodeWithText("Couldn’t rename this device. Try again.").assertIsDisplayed()
         capture("device-rename-failed")
         compose.runOnUiThread {
-            state = state.copy(operations = mapOf(devices.first().id to DeviceOperationState.Running(DeviceAction.Rename)))
+            state =
+                state.copy(operations = mapOf(devices.first().id to DeviceOperationState.Running(DeviceAction.Rename)))
         }
         compose.onNodeWithText("Rename").assertIsNotEnabled()
         capture("device-rename-saving")
@@ -283,21 +289,29 @@ class SettingsStateE2ETest {
     @Test
     fun signInMethodsStayVisibleWithRefreshAndAddFailures() {
         val passkeys =
-            listOf(PasskeyRow("phone", "Phone passkey", null, null, true), PasskeyRow("tablet", "Tablet passkey", null, null, true))
+            listOf(
+                PasskeyRow("phone", "Phone passkey", null, null, true),
+                PasskeyRow("tablet", "Tablet passkey", null, null, true),
+            )
         var state by mutableStateOf(SignInMethodsUiState.Loaded(passkeys, emptyList(), true))
         render { SignInMethodsContent(state, {}, {}, {}, {}) }
         compose.onNodeWithText("Phone passkey").assertIsDisplayed()
         compose.runOnUiThread { state = state.copy(refresh = SignInMethodsRefreshState.Running) }
         compose.onNodeWithText("Phone passkey").assertIsDisplayed()
         capture("sign-in-refreshing")
-        compose.runOnUiThread { state = state.copy(refresh = SignInMethodsRefreshState.Failed(SignInMethodsLoadError.OFFLINE)) }
+        compose.runOnUiThread {
+            state = state.copy(refresh = SignInMethodsRefreshState.Failed(SignInMethodsLoadError.OFFLINE))
+        }
         awaitShown(hasText(OFFLINE_MESSAGE)).assertIsDisplayed()
         capture("sign-in-refresh-failed")
         awaitShown(hasText("Phone passkey")).assertIsDisplayed()
         awaitShown(hasText("Tablet passkey")).assertIsDisplayed()
         compose.runOnUiThread {
             state =
-                state.copy(refresh = SignInMethodsRefreshState.Idle, add = AddPasskeyState.Failed(AddPasskeyFailure.OFFLINE))
+                state.copy(
+                    refresh = SignInMethodsRefreshState.Idle,
+                    add = AddPasskeyState.Failed(AddPasskeyFailure.OFFLINE),
+                )
         }
         awaitShown(hasText(OFFLINE_MESSAGE)).assertIsDisplayed()
         capture("sign-in-add-failed")
@@ -361,7 +375,8 @@ class SettingsStateE2ETest {
     private fun capture(name: String) {
         val label = InstrumentationRegistry.getArguments().getString("settingsCapture") ?: return
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val folder = File(instrumentation.targetContext.getExternalFilesDir(null), "settings-state/$label").apply { mkdirs() }
+        val folder =
+            File(instrumentation.targetContext.getExternalFilesDir(null), "settings-state/$label").apply { mkdirs() }
         compose.waitForIdle()
         SystemClock.sleep(600)
         val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
@@ -420,7 +435,8 @@ class SettingsStateE2ETest {
     }
 
     private class TestServer : ConnectedServer {
-        override val info = MutableStateFlow(ConnectedServerInfo("https://cloud.logdate.app", "LogDate Cloud", true, false))
+        override val info =
+            MutableStateFlow(ConnectedServerInfo("https://cloud.logdate.app", "LogDate Cloud", true, false))
         var pending: CompletableDeferred<ServerHealth>? = null
         var checks = 0
 

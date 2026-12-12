@@ -44,7 +44,10 @@ plugins.withType<WasmYarnPlugin> {
 // Maven Central's rate limit on CI runners.
 subprojects {
     tasks.withType<Test>().configureEach {
-        systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+        systemProperty(
+            "robolectric.dependency.repo.url",
+            "https://maven-central.storage-download.googleapis.com/maven2/",
+        )
     }
 }
 
@@ -341,7 +344,8 @@ gradle.projectsEvaluated {
 
 tasks.register("managedAndroidPerformance") {
     group = "verification"
-    description = "Run the managed Android phone performance lane: phone macrobenchmarks, microbenchmarks, and baseline profile generation."
+    description =
+        "Run the managed Android phone performance lane: phone macrobenchmarks, microbenchmarks, and baseline profile generation."
     dependsOn(
         "managedPhoneBenchmark",
         "managedMicroBenchmark",

@@ -177,7 +177,9 @@ class AudioContextProcessor(
             val daylightPeriod = classifyDaylightPeriod(createdAt, latitude, longitude)
             val palette = paletteGenerator.generate(daylightPeriod)
 
-            Napier.d { "Audio context processed: ${amplitudes.size} amplitudes, ${segments.size} segments, $daylightPeriod" }
+            Napier.d {
+                "Audio context processed: ${amplitudes.size} amplitudes, ${segments.size} segments, $daylightPeriod"
+            }
 
             AudioContext(
                 amplitudes = amplitudes,

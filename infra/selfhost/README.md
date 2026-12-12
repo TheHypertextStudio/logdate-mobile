@@ -9,15 +9,15 @@ moving the domain here needs no app release.
 
 ## What differs from the Cloud Run deployment
 
-| Cloud Run                                  | This machine                                                   |
-| ------------------------------------------ | -------------------------------------------------------------- |
-| Neon PostgreSQL                            | PostgreSQL in Docker, on a named volume                        |
-| Media and backups in Cloud Storage         | Files under the `blob-data` volume (`LOGDATE_BLOB_STORAGE_DIR`) |
-| Secrets in Secret Manager                  | `secrets.env`, mode 600, created by `generate-secrets.sh`      |
-| Migrations run by the deploy workflow      | The server applies them at startup (`AUTO_MIGRATE=true`)       |
-| `BILLING_PROVIDER=play`                    | `disabled`: every account is unlimited and nothing is sold     |
-| `LOGDATE_EXPECT_FIRST_PARTY=true`          | Unset, because it requires Cloud Storage and billing           |
-| Scales to more instances under load        | One server process                                             |
+| Cloud Run                             | This machine                                                    |
+| ------------------------------------- | --------------------------------------------------------------- |
+| Neon PostgreSQL                       | PostgreSQL in Docker, on a named volume                         |
+| Media and backups in Cloud Storage    | Files under the `blob-data` volume (`LOGDATE_BLOB_STORAGE_DIR`) |
+| Secrets in Secret Manager             | `secrets.env`, mode 600, created by `generate-secrets.sh`       |
+| Migrations run by the deploy workflow | The server applies them at startup (`AUTO_MIGRATE=true`)        |
+| `BILLING_PROVIDER=play`               | `disabled`: every account is unlimited and nothing is sold      |
+| `LOGDATE_EXPECT_FIRST_PARTY=true`     | Unset, because it requires Cloud Storage and billing            |
+| Scales to more instances under load   | One server process                                              |
 
 Every other production check still runs: `LOGDATE_ENV=production` refuses to start with weak
 secrets, a missing health token, or passkey origins outside `logdate.app`.

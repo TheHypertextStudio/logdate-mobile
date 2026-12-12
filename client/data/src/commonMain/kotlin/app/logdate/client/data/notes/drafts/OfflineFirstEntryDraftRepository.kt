@@ -50,7 +50,11 @@ class OfflineFirstEntryDraftRepository(
                 ?: return null
         val pending = existing.pendingMedia.firstOrNull { it.blockId == blockId } ?: return null
         if (pending.recordingOwnerId != null && pending.recordingOwnerId != ownerId) return null
-        if (pending.filePath == path && pending.recordingOwnerId == ownerId && pending.checkpointAt != null) return existing.id
+        if (pending.filePath == path && pending.recordingOwnerId == ownerId &&
+            pending.checkpointAt != null
+        ) {
+            return existing.id
+        }
         return checkpointRecording(blockId, path, ownerId)
     }
 
@@ -82,7 +86,8 @@ class OfflineFirstEntryDraftRepository(
                 draftsFlow.value.values.firstOrNull { draft ->
                     draft.pendingMedia.any { it.blockId == blockId } || draft.notes.any { it.uid == blockId }
                 } ?: return@withDraftMutation null
-            val updated = draft.completeRecording(blockId, path, durationMs, ownerId, quietSave) ?: return@withDraftMutation null
+            val updated =
+                draft.completeRecording(blockId, path, durationMs, ownerId, quietSave) ?: return@withDraftMutation null
             saveRecordingDraft(updated)
         }
     }
@@ -129,7 +134,8 @@ class OfflineFirstEntryDraftRepository(
         initializationComplete.await()
         return withDraftMutation(admitContent = false) {
             if (!canCommit() || draftsFlow.value[expected.id] != expected) return@withDraftMutation false
-            val recoveryStore = draftStore as? RecoveryEntryDraftStore ?: error("Draft store cannot commit guarded recovery")
+            val recoveryStore =
+                draftStore as? RecoveryEntryDraftStore ?: error("Draft store cannot commit guarded recovery")
             recordRemovedReclamationCandidates(expected, replacement)
             try {
                 val applied = scopeFence { recoveryStore.compareAndSetForRecovery(expected, replacement, canCommit) }
@@ -159,7 +165,8 @@ class OfflineFirstEntryDraftRepository(
         initializationComplete.await()
         return withDraftMutation(admitContent = false) {
             if (!canCommit() || draftsFlow.value.containsKey(draft.id)) return@withDraftMutation false
-            val recoveryStore = draftStore as? RecoveryEntryDraftStore ?: error("Draft store cannot commit guarded recovery")
+            val recoveryStore =
+                draftStore as? RecoveryEntryDraftStore ?: error("Draft store cannot commit guarded recovery")
             val inserted = scopeFence { recoveryStore.insertIfAbsentForRecovery(draft, canCommit) }
             if (inserted) {
                 draftsFlow.value = draftsFlow.value + (draft.id to draft)
@@ -191,7 +198,8 @@ class OfflineFirstEntryDraftRepository(
     ): Boolean {
         initializationComplete.await()
         return withDraftMutation(admitContent = false) {
-            val recoveryStore = draftStore as? RecoveryEntryDraftStore ?: error("Draft store cannot commit guarded recovery")
+            val recoveryStore =
+                draftStore as? RecoveryEntryDraftStore ?: error("Draft store cannot commit guarded recovery")
             if (recoveryStore.isNativeTransferRecoveryAdmitted(draft.id, transferMarker)) return@withDraftMutation true
             if (!canCommit() || draftsFlow.value.containsKey(draft.id)) return@withDraftMutation false
             val commit: suspend () -> Boolean = {

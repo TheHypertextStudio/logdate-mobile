@@ -67,8 +67,14 @@ class JournalNoteTimeZoneConflictTest {
         val withLocalZone = resolve(text("Morning", "America/Denver"), text("Evening", null))
         val withRemoteZone = resolve(text("Morning", null), text("Evening", "Asia/Kolkata"))
 
-        assertEquals("America/Denver", assertIs<ConflictResolution.RequiresManualResolution<JournalNote>>(withLocalZone).local.timeZoneId)
-        assertEquals("Asia/Kolkata", assertIs<ConflictResolution.RequiresManualResolution<JournalNote>>(withRemoteZone).remote.timeZoneId)
+        assertEquals(
+            "America/Denver",
+            assertIs<ConflictResolution.RequiresManualResolution<JournalNote>>(withLocalZone).local.timeZoneId,
+        )
+        assertEquals(
+            "Asia/Kolkata",
+            assertIs<ConflictResolution.RequiresManualResolution<JournalNote>>(withRemoteZone).remote.timeZoneId,
+        )
     }
 
     @Test

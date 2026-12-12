@@ -102,7 +102,8 @@ fun WearAppV2(
     val marker = koinViewModel<MarkViewModel>()
     val recorderState by recorder.state.collectAsState()
     val firstRunStore = koinInject<FirstRunStore>()
-    val startsWithFirstRun = !firstRunStore.isComplete() && (initialRequest == null || initialRequest == WearLaunchRequest.Home)
+    val startsWithFirstRun =
+        !firstRunStore.isComplete() && (initialRequest == null || initialRequest == WearLaunchRequest.Home)
     val initialStack = if (startsWithFirstRun) listOf(WearRoute.FirstRun) else initialRequest.toV2BackStack()
     val backStack = rememberNavBackStack(*initialStack.toTypedArray())
     var recordLaunchHandled by rememberSaveable { mutableStateOf(false) }
@@ -141,7 +142,12 @@ fun WearAppV2(
                         entryProvider =
                             entryProvider {
                                 entry<WearRoute.Home> {
-                                    HomeEntry(recorder, marker, onAdd = { open(WearRoute.CaptureSheet) }, navigate = open)
+                                    HomeEntry(
+                                        recorder,
+                                        marker,
+                                        onAdd = { open(WearRoute.CaptureSheet) },
+                                        navigate = open,
+                                    )
                                 }
                                 entry<WearRoute.Flow> { FlowEntry(navigate = open) }
                                 entry<WearRoute.Memories> { MemoriesEntry(navigate = open) }
@@ -154,14 +160,18 @@ fun WearAppV2(
                                         onDone = { close(WearRoute.CaptureSheet) },
                                     )
                                 }
-                                entry<WearRoute.PhoneCamera> { PhoneCameraEntry(onDone = { close(WearRoute.PhoneCamera) }) }
+                                entry<WearRoute.PhoneCamera> {
+                                    PhoneCameraEntry(onDone = { close(WearRoute.PhoneCamera) })
+                                }
                                 entry<WearRoute.FirstRun> {
                                     FirstRunEntry(onDone = {
                                         backStack.clear()
                                         backStack.add(WearRoute.Home)
                                     })
                                 }
-                                entry<WearRoute.Link> { FirstRunEntry(beginWithPhone = true, onDone = { close(WearRoute.Link) }) }
+                                entry<WearRoute.Link> {
+                                    FirstRunEntry(beginWithPhone = true, onDone = { close(WearRoute.Link) })
+                                }
                             },
                     )
                 }
@@ -188,7 +198,9 @@ private fun PermissionRequests(
             marker.onPermissionResult(permission)
         }
     LaunchedEffect(recorder, marker, requester) {
-        merge(recorder.permissionRequests, marker.permissionRequests).collect { permission -> requester.request(permission) }
+        merge(recorder.permissionRequests, marker.permissionRequests).collect { permission ->
+            requester.request(permission)
+        }
     }
 }
 

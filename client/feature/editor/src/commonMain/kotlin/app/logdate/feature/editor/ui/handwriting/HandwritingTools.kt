@@ -108,7 +108,13 @@ internal fun HandwritingTools(
                         InkTool.HIGHLIGHTER to Res.string.ink_highlight,
                         InkTool.ERASER to Res.string.ink_erase,
                     ).forEach { (choice, label) ->
-                        DrawingToolButton(choice, stringResource(label), tool == choice, showToolLabel, { onTool(choice) })
+                        DrawingToolButton(
+                            choice,
+                            stringResource(label),
+                            tool == choice,
+                            showToolLabel,
+                            { onTool(choice) },
+                        )
                     }
                 }
                 Presence(visible = showColors, axis = PresenceAxis.Horizontal) { InkColorChoices(color, onColor) }
@@ -213,11 +219,20 @@ private fun InkColorChoices(
     onColor: (String) -> Unit,
 ) {
     Row(Modifier.selectableGroup()) {
-        val colors = listOf("#263044" to Res.string.ink_black, "#253F99" to Res.string.ink_blue, "#893D5E" to Res.string.ink_berry)
+        val colors =
+            listOf(
+                "#263044" to Res.string.ink_black,
+                "#253F99" to Res.string.ink_blue,
+                "#893D5E" to Res.string.ink_berry,
+            )
         colors.forEach { (choice, label) ->
             val description = stringResource(label)
             val ring = MaterialTheme.colorScheme.onPrimaryContainer
-            IconToggleButton(color == choice, { onColor(choice) }, Modifier.size(48.dp).semantics { contentDescription = description }) {
+            IconToggleButton(
+                color == choice,
+                { onColor(choice) },
+                Modifier.size(48.dp).semantics { contentDescription = description },
+            ) {
                 Canvas(Modifier.size(32.dp)) {
                     drawCircle(inkColor(choice), radius = 11.dp.toPx())
                     if (color == choice) drawCircle(ring, radius = 15.dp.toPx(), style = Stroke(2.dp.toPx()))
@@ -235,7 +250,8 @@ private fun InkStylePicker(
     onWidth: (Float) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    val colors = listOf("#263044" to Res.string.ink_black, "#253F99" to Res.string.ink_blue, "#893D5E" to Res.string.ink_berry)
+    val colors =
+        listOf("#263044" to Res.string.ink_black, "#253F99" to Res.string.ink_blue, "#893D5E" to Res.string.ink_berry)
     val widths = listOf(2f to Res.string.ink_thin, 3.5f to Res.string.ink_medium, 6f to Res.string.ink_thick)
     val description = stringResource(Res.string.ink_style)
     Box {
@@ -311,13 +327,17 @@ private fun DrawingOptions(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton({ open = true }, Modifier.size(48.dp)) { Icon(Icons.Outlined.Tune, stringResource(Res.string.ink_options)) }
+        IconButton({ open = true }, Modifier.size(48.dp)) {
+            Icon(Icons.Outlined.Tune, stringResource(Res.string.ink_options))
+        }
         DropdownMenu(open, { open = false }) {
             listOf(
                 Triple(Res.string.ink_touch, allowTouch, onTouch),
                 Triple(Res.string.ink_lines, ruled, onRules),
                 Triple(Res.string.ink_context, showContext, onContext),
-            ).filter { (label, _, _) -> contextAvailable || label != Res.string.ink_context }.forEach { (label, checked, action) ->
+            ).filter { (label, _, _) ->
+                contextAvailable || label != Res.string.ink_context
+            }.forEach { (label, checked, action) ->
                 DropdownMenuItem(
                     text = { Text(stringResource(label)) },
                     trailingIcon = { Presence(visible = checked, axis = PresenceAxis.None) { Text("✓") } },

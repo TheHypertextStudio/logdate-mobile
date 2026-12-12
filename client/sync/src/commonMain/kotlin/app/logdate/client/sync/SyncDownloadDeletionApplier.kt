@@ -140,7 +140,8 @@ private suspend fun <T : Any> SyncDownloadEngine.applySingleDeletion(
         ensureScope(context.scope)
         val existing = strategy.localItem(id)
         val version = context.rows[id.toString()]?.version
-        val pending = syncMetadataService.getPendingUploads(strategy.entityType).firstOrNull { it.entityId == id.toString() }
+        val pending =
+            syncMetadataService.getPendingUploads(strategy.entityType).firstOrNull { it.entityId == id.toString() }
         val memberships = relatedMemberships(syncMetadataService, strategy.entityType, id.toString())
         val preserve =
             decideRemoteDeletion(
@@ -167,7 +168,14 @@ private suspend fun <T : Any> SyncDownloadEngine.applySingleDeletion(
         ensureScope(context.scope)
         strategy.settle?.invoke(id, RemoteOutcome.DELETED)
         context.rows[id.toString()]?.let { row ->
-            downloadInbox?.applied(strategy.entityType.name, row.entityId, row.version, requireNotNull(context.scope), enqueueMedia = false)
+            downloadInbox
+                ?.applied(
+                    strategy.entityType.name,
+                    row.entityId,
+                    row.version,
+                    requireNotNull(context.scope),
+                    enqueueMedia = false,
+                )
         }
         ensureScope(context.scope)
         preserve
@@ -188,7 +196,9 @@ internal suspend fun preserveRemoteDeletionConflict(
         check(metadata.settleIfCurrent(EntityType.ASSOCIATION, membership, Clock.System.now(), 0L))
     }
     if (pending != null) {
-        check(metadata.settleIfCurrent(entityType, pending, Clock.System.now(), 0L)) { "The edit changed while preserving it" }
+        check(metadata.settleIfCurrent(entityType, pending, Clock.System.now(), 0L)) {
+            "The edit changed while preserving it"
+        }
     }
 }
 

@@ -41,7 +41,10 @@ class EntryPageSurfaceMotionTest {
             mainClock.autoAdvance = false
             onNodeWithTag("handwriting_preview").performClick()
             mainClock.advanceTimeBy(64)
-            assertTrue(distance(workspace, corner()) < 0.03f, "Space outside the expanding surface must retain its workspace color")
+            assertTrue(
+                distance(workspace, corner()) < 0.03f,
+                "Space outside the expanding surface must retain its workspace color",
+            )
             mainClock.advanceTimeBy(1000)
             assertTrue(distance(workspace, corner()) > 0.1f, "Settled focused paper must reach the window edges")
             onNodeWithContentDescription("Return to entry").performClick()

@@ -61,7 +61,13 @@ class WearPhoneMessageHandler(
         try {
             val transferId = WearAudioRequestPaths.transferIdFromAckPath(path)
             val ack = readAck(noteId, data)
-            if (transferId == null) ackHandler.onNoteAcknowledged(noteId, ack) else ackHandler.onNoteAcknowledged(noteId, ack, transferId)
+            if (transferId ==
+                null
+            ) {
+                ackHandler.onNoteAcknowledged(noteId, ack)
+            } else {
+                ackHandler.onNoteAcknowledged(noteId, ack, transferId)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

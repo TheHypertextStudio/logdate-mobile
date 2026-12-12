@@ -154,7 +154,9 @@ class WearDataLayerSyncManager(
     }
 
     override suspend fun notifyRemoved(noteId: Uuid) {
-        if (!dataLayerClient.putDataItem(NoteDataMapper.noteDeletePath(noteId), legacy.deleteSignal(noteId), urgent = true)) {
+        if (!dataLayerClient
+                .putDataItem(NoteDataMapper.noteDeletePath(noteId), legacy.deleteSignal(noteId), urgent = true)
+        ) {
             Napier.w("Could not tell the phone note $noteId was removed")
         }
     }
@@ -178,9 +180,17 @@ class WearDataLayerSyncManager(
         transferId: String?,
     ) = syncLock.withLock {
         val deliveries = deliveryStore.deliveries(noteId.toString())
-        val delivery = if (transferId != null) deliveries.firstOrNull { it.token == transferId } else deliveries.singleOrNull()
+        val delivery =
+            if (transferId !=
+                null
+            ) {
+                deliveries.firstOrNull { it.token == transferId }
+            } else {
+                deliveries.singleOrNull()
+            }
         if (delivery == null || (transferId == null && !delivery.allowsLegacy)) return@withLock
-        val pending = syncMetadataService.getPendingUploads(EntityType.NOTE).firstOrNull { it.entityId == noteId.toString() }
+        val pending =
+            syncMetadataService.getPendingUploads(EntityType.NOTE).firstOrNull { it.entityId == noteId.toString() }
         var settled = false
         if (pending != null && delivery.matches(pending)) {
             val note = notesRepository.getNoteById(noteId) as? JournalNote.Audio ?: return@withLock
@@ -191,7 +201,11 @@ class WearDataLayerSyncManager(
         } else if (transferId == null) {
             return@withLock
         }
-        if (pending == null || delivery.operationId != null) retryScheduleStore.clear(EntityType.NOTE, delivery.retryKey)
+        if (pending == null ||
+            delivery.operationId != null
+        ) {
+            retryScheduleStore.clear(EntityType.NOTE, delivery.retryKey)
+        }
         deadLetterStore
             .list()
             .filter { it.entityType == EntityType.NOTE.name && delivery.matchesFailure(it) }

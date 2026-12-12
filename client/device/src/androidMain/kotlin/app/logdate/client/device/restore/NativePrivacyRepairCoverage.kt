@@ -31,7 +31,9 @@ private fun nativePrivacyRepairCoverage(
     protectedHashes: Map<String, String>,
     preferencesSha256: String,
 ): Boolean {
-    if (payloads.isEmpty() || !COVERAGE_SHA.matches(preferencesSha256) || protectedHashes.values.any { !COVERAGE_SHA.matches(it) }) {
+    if (payloads.isEmpty() || !COVERAGE_SHA.matches(preferencesSha256) ||
+        protectedHashes.values.any { !COVERAGE_SHA.matches(it) }
+    ) {
         return false
     }
     if (payloads.any { !it.complete || !coverageRegularFile(it.file, it.expectedSize) }) return false
@@ -66,12 +68,16 @@ private fun nativePrivacyRepairCoverage(
             }
         }
     }
-    return payloads.all { coverageRegularFile(it.file, it.expectedSize) && coverageChecksum(it.file) == hashes.getValue(it) }
+    return payloads.all {
+        coverageRegularFile(it.file, it.expectedSize) && coverageChecksum(it.file) == hashes.getValue(it)
+    }
 }
 
 private fun coverageProtectedPath(path: String): Boolean =
     path in setOf("database/logdate", COVERAGE_WAL, "database/logdate-journal") ||
-        listOf("files/db_recovery/", "files/identity_recovery/", "files/archive_recovery/records/").any(path::startsWith) ||
+        listOf("files/db_recovery/", "files/identity_recovery/", "files/archive_recovery/records/").any(
+            path::startsWith,
+        ) ||
         path == "files/datastore/entry_drafts.preferences_pb"
 
 private fun coverageSdkPath(path: String): Boolean = COVERAGE_SESSION.matches(path) || COVERAGE_HEARTBEAT.matches(path)
@@ -130,4 +136,5 @@ private val COVERAGE_SESSION =
     Regex("files/datastore/firebaseSessions/(sessionDataStore|sessionConfigsDataStore)\\.data(\\.lock|\\.version)?")
 
 // FirebaseApp.getPersistenceKey uses URL-safe Base64 without padding for default-name + application ID.
-private val COVERAGE_HEARTBEAT = Regex("files/datastore/FirebaseHeartBeatW0RFRkFVTFRd(\\+[A-Za-z0-9_-]+)?\\.preferences_pb")
+private val COVERAGE_HEARTBEAT =
+    Regex("files/datastore/FirebaseHeartBeatW0RFRkFVTFRd(\\+[A-Za-z0-9_-]+)?\\.preferences_pb")

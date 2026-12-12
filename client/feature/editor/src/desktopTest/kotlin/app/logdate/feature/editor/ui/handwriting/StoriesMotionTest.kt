@@ -24,7 +24,10 @@ class StoriesMotionTest {
             fun frame() {
                 File(directory, "frame-${(index++).toString().padStart(3, '0')}.png")
                     .writeBytes(
-                        Image.makeFromBitmap(onNodeWithTag("stories_editor").captureToImage().asSkiaBitmap()).encodeToData()!!.bytes,
+                        Image
+                            .makeFromBitmap(onNodeWithTag("stories_editor").captureToImage().asSkiaBitmap())
+                            .encodeToData()!!
+                            .bytes,
                     )
             }
 

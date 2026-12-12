@@ -120,7 +120,8 @@ class OfflineFirstPeopleRepository(
         }
     }
 
-    override fun observeImportedPeopleCount(origin: PersonOrigin): Flow<Int> = personDao.observeCountByOrigin(origin.name)
+    override fun observeImportedPeopleCount(origin: PersonOrigin): Flow<Int> =
+        personDao.observeCountByOrigin(origin.name)
 
     /**
      * Adds [contacts] to the directory, or updates the people already imported from them.

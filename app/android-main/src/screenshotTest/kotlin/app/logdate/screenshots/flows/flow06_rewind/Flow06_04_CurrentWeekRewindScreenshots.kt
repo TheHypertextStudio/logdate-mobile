@@ -31,7 +31,9 @@ fun S01_CurrentWeekRewindReady() {
         val context = LocalContext.current
         val image =
             remember(context) {
-                BitmapFactory.decodeResource(context.resources, app.logdate.client.R.drawable.workspace_sample_photo).asImage()
+                BitmapFactory
+                    .decodeResource(context.resources, app.logdate.client.R.drawable.workspace_sample_photo)
+                    .asImage()
             }
         val handler = remember(image) { AsyncImagePreviewHandler { image } }
         CompositionLocalProvider(

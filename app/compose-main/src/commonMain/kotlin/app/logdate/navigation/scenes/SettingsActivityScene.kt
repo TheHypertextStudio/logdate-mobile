@@ -224,10 +224,14 @@ internal fun SettingsActivityLayout(
                         horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
                     ) {
                         Surface(
-                            Modifier.width((containerWidth * 0.28f).coerceIn(minimumCategories, 360.dp * fontScale)).fillMaxHeight(),
+                            Modifier
+                                .width((containerWidth * 0.28f).coerceIn(minimumCategories, 360.dp * fontScale))
+                                .fillMaxHeight(),
                             shape = MaterialTheme.shapes.extraLarge,
                         ) { categories() }
-                        Surface(Modifier.weight(1f).fillMaxHeight(), shape = MaterialTheme.shapes.extraLarge) { DetailPane(detail) }
+                        Surface(Modifier.weight(1f).fillMaxHeight(), shape = MaterialTheme.shapes.extraLarge) {
+                            DetailPane(detail)
+                        }
                     }
                 } else {
                     single()

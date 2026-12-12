@@ -159,7 +159,8 @@ class EditorExplicitLoadOwnershipTest {
         testScope.runTest {
             advanceUntilIdle()
             val timestamp = Instant.parse("2020-01-01T00:00:00Z")
-            val target = JournalNote.Text(content = "Loaded input", creationTimestamp = timestamp, lastUpdated = timestamp)
+            val target =
+                JournalNote.Text(content = "Loaded input", creationTimestamp = timestamp, lastUpdated = timestamp)
             journalNotesRepository.create(target)
             val protectedCaptures =
                 listOf(
@@ -208,11 +209,18 @@ class EditorExplicitLoadOwnershipTest {
             val inputToken = Uuid.random()
             val timestamp = Instant.parse("2020-01-01T00:00:00Z")
             journalNotesRepository.create(
-                JournalNote.Text(uid = owner.id, content = "Replacement", creationTimestamp = timestamp, lastUpdated = timestamp),
+                JournalNote
+                    .Text(
+                        uid = owner.id,
+                        content = "Replacement",
+                        creationTimestamp = timestamp,
+                        lastUpdated = timestamp,
+                    ),
             )
             val pending = CompletableDeferred<Unit>()
             journalNotesRepository.getNoteGates[owner.id] = pending
-            viewModel.mutableEditorState.value = EditorState(blocks = listOf(owner), creationInputTokens = mapOf(owner.id to inputToken))
+            viewModel.mutableEditorState.value =
+                EditorState(blocks = listOf(owner), creationInputTokens = mapOf(owner.id to inputToken))
             viewModel.loadExistingEntry(owner.id)
             assertTrue(viewModel.mutableEditorState.value.isLoading)
             runCurrent()
@@ -250,7 +258,8 @@ class EditorExplicitLoadOwnershipTest {
             journalNotesRepository.create(note)
             val oldToken = Uuid.random()
             val oldBlock = AudioBlockUiState(id = note.uid)
-            viewModel.mutableEditorState.value = EditorState(blocks = listOf(oldBlock), creationInputTokens = mapOf(note.uid to oldToken))
+            viewModel.mutableEditorState.value =
+                EditorState(blocks = listOf(oldBlock), creationInputTokens = mapOf(note.uid to oldToken))
             val staleFinalizer = AudioBlockFinalizer { _, _ -> AudioCaptureState.Ready("file:///stale.aac", 12) }
             viewModel.bindAudioBlockFinalizer(note.uid, staleFinalizer)
             viewModel.loadExistingEntry(note.uid)
@@ -260,7 +269,8 @@ class EditorExplicitLoadOwnershipTest {
             assertNull(viewModel.audioBlockFinalizers[note.uid])
             viewModel.loadExistingEntry(note.uid)
             advanceUntilIdle()
-            journalNotesRepository.seedExternally(note.copy(uid = Uuid.random(), content = "Ordinary repository emission"))
+            journalNotesRepository
+                .seedExternally(note.copy(uid = Uuid.random(), content = "Ordinary repository emission"))
             advanceUntilIdle()
             assertEquals(currentToken, viewModel.mutableEditorState.value.creationInputTokens[note.uid])
             assertEquals(
@@ -312,7 +322,8 @@ class EditorExplicitLoadOwnershipTest {
             val noteId = Uuid.random()
             val timestamp = Instant.parse("2020-01-01T00:00:00Z")
             journalNotesRepository.create(
-                JournalNote.Text(uid = noteId, content = "Stored", creationTimestamp = timestamp, lastUpdated = timestamp),
+                JournalNote
+                    .Text(uid = noteId, content = "Stored", creationTimestamp = timestamp, lastUpdated = timestamp),
             )
             val gate = CompletableDeferred<Unit>()
             journalNotesRepository.getNoteGates[noteId] = gate

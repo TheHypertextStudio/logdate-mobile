@@ -108,7 +108,8 @@ interface SyncMetadataService {
         entityId: String,
         entityType: EntityType,
         scope: UploadScope? = null,
-    ): Boolean = getPendingUploads(entityType).any { it.entityId == entityId && it.operation == PendingOperation.DELETE }
+    ): Boolean =
+        getPendingUploads(entityType).any { it.entityId == entityId && it.operation == PendingOperation.DELETE }
 
     /** Joins the caller's note transaction and refuses a queued deletion without taking a service mutex. */
     suspend fun enqueueRestoreMutation(
@@ -117,7 +118,12 @@ interface SyncMetadataService {
         operation: PendingOperation,
         scope: UploadScope? = null,
     ): Boolean {
-        if (getPendingUploads(entityType).any { it.entityId == entityId && it.operation == PendingOperation.DELETE }) return false
+        if (getPendingUploads(entityType).any {
+                it.entityId == entityId && it.operation == PendingOperation.DELETE
+            }
+        ) {
+            return false
+        }
         if (scope == null) {
             enqueuePending(entityId, entityType, operation)
         } else {
@@ -128,7 +134,12 @@ interface SyncMetadataService {
 
     /** Queue a fresh transcript mutation; durable stores must join the caller's data transaction. */
     suspend fun enqueueTranscriptMutation(noteId: String): Boolean {
-        if (getPendingUploads(EntityType.NOTE).any { it.entityId == noteId && it.operation == PendingOperation.DELETE }) return false
+        if (getPendingUploads(EntityType.NOTE).any {
+                it.entityId == noteId && it.operation == PendingOperation.DELETE
+            }
+        ) {
+            return false
+        }
         enqueuePending(noteId, EntityType.NOTE, PendingOperation.UPDATE)
         return true
     }

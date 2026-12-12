@@ -141,7 +141,8 @@ class GcsMediaStorageTest {
         val path = sut.uploadBackup(userId, backupId, byteArrayOf(9, 8, 7))
         assertEquals("users/$userId/backups/$backupId.enc", path)
 
-        every { storage.create(any<BlobInfo>(), any<ByteArray>(), *anyVararg()) } throws IllegalArgumentException("nope")
+        every { storage.create(any<BlobInfo>(), any<ByteArray>(), *anyVararg()) } throws
+            IllegalArgumentException("nope")
         val error =
             kotlin
                 .runCatching {

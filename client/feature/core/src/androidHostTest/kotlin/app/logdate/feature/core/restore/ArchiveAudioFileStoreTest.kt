@@ -47,7 +47,8 @@ class ArchiveAudioFileStoreTest {
         try {
             val directory = root.resolve("recordings")
             assertFailsWith<java.io.IOException> {
-                ArchiveAudioFileStore(directory, root.resolve("staging")).import(root.resolve("absent.wav"), "recording.wav")
+                ArchiveAudioFileStore(directory, root.resolve("staging"))
+                    .import(root.resolve("absent.wav"), "recording.wav")
             }
             assertFalse(directory.listFiles().orEmpty().isNotEmpty())
             assertFalse(

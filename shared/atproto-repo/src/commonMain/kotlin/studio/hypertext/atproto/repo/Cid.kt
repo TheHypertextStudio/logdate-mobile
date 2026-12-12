@@ -135,4 +135,5 @@ private const val SHA256_MULTIHASH_CODE: Int = 0x12
 private const val SHA256_DIGEST_SIZE: Int = 32
 private const val MULTIBASE_BASE32_PREFIX: Char = 'b'
 private const val BASE32_ALPHABET: String = "abcdefghijklmnopqrstuvwxyz234567"
-private val BASE32_DECODE_TABLE: Map<Char, Int> = BASE32_ALPHABET.withIndex().associate { (index, character) -> character to index }
+private val BASE32_DECODE_TABLE: Map<Char, Int> =
+    BASE32_ALPHABET.withIndex().associate { (index, character) -> character to index }

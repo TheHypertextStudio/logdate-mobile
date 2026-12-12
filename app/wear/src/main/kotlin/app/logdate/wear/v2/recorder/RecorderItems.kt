@@ -110,7 +110,11 @@ private fun TransformingLazyColumnScope.savedItems(
     }
     item {
         FilledTonalButton(onClick = actions::undo, modifier = Modifier.fillMaxWidth().testTag(RecorderTags.UNDO)) {
-            Text(text = stringResource(R.string.wear_today_recorder_undo), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Text(
+                text = stringResource(R.string.wear_today_recorder_undo),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
         }
     }
     if (saved.feelingsOffered) item { FeelingRow(actions) }
@@ -143,7 +147,11 @@ private fun TransformingLazyColumnScope.failedItems(
             onClick = { runFailureAction(context, failure, actions) },
             modifier = Modifier.fillMaxWidth().testTag(RecorderTags.FAILURE_ACTION),
         ) {
-            Text(text = stringResource(failure.actionRes()), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Text(
+                text = stringResource(failure.actionRes()),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
@@ -248,7 +256,10 @@ private fun LiveStatus(live: RecorderState.Live) {
             }
 
             shown.pausedByInterruption -> {
-                RecorderMessage(stringResource(R.string.wear_today_recorder_paused_by_app), style = MaterialTheme.typography.bodySmall)
+                RecorderMessage(
+                    stringResource(R.string.wear_today_recorder_paused_by_app),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
 
             shown.paused -> {
@@ -282,7 +293,10 @@ private fun LockHint(progress: Float) {
         Icon(
             imageVector = LogDateGlyph.LOCK.vector(),
             contentDescription = null,
-            modifier = Modifier.size(LOCK_GLYPH_SIZE).graphicsLayer { alpha = LOCK_MIN_ALPHA + (1f - LOCK_MIN_ALPHA) * progress },
+            modifier =
+                Modifier.size(LOCK_GLYPH_SIZE).graphicsLayer {
+                    alpha = LOCK_MIN_ALPHA + (1f - LOCK_MIN_ALPHA) * progress
+                },
         )
         Text(
             text = stringResource(R.string.wear_today_recorder_release_to_save),
@@ -307,11 +321,14 @@ private fun LockedControls(
     live: RecorderState.Live,
     actions: RecorderActions,
 ) {
-    val pauseLabel = stringResource(if (live.paused) R.string.wear_today_recorder_resume else R.string.wear_today_recorder_pause)
+    val pauseLabel =
+        stringResource(if (live.paused) R.string.wear_today_recorder_resume else R.string.wear_today_recorder_pause)
     val pauseIcon = if (live.paused) R.drawable.ic_recorder_resume else R.drawable.ic_recorder_pause
     val stopLabel = stringResource(R.string.wear_today_recorder_stop)
     val discardLabel =
-        stringResource(if (live.confirmingDiscard) R.string.wear_today_recorder_discard_confirm else R.string.wear_today_recorder_discard)
+        stringResource(
+            if (live.confirmingDiscard) R.string.wear_today_recorder_discard_confirm else R.string.wear_today_recorder_discard,
+        )
     ButtonGroup(modifier = Modifier.fillMaxWidth()) {
         FilledTonalIconButton(
             onClick = actions::togglePause,
@@ -371,7 +388,9 @@ private fun FeelingRow(actions: RecorderActions) {
                 onClick = { actions.chooseFeeling(feeling) },
                 modifier = Modifier.size(FEELING_BUTTON_SIZE).semantics { contentDescription = label },
                 shapes = IconButtonDefaults.animatedShapes(),
-                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                colors =
+                    IconButtonDefaults
+                        .filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
                 Text(text = feeling.emoji)
             }

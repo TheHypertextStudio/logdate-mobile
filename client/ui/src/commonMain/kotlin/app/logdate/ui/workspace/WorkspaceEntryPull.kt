@@ -70,7 +70,10 @@ internal fun WorkspaceEntryPull(
     content: @Composable () -> Unit,
 ) {
     val threshold = with(LocalDensity.current) { 112.dp.toPx() }
-    val state = rememberSaveable(threshold, saver = WorkspaceEntryPullState.saver(threshold)) { WorkspaceEntryPullState(threshold) }
+    val state =
+        rememberSaveable(threshold, saver = WorkspaceEntryPullState.saver(threshold)) {
+            WorkspaceEntryPullState(threshold)
+        }
     val source = rememberEntryCreationSource()
     val sourceId = source.id
     val launcher = LocalEntryCreationLauncher.current
@@ -129,7 +132,10 @@ internal fun WorkspaceEntryPull(
         }
 
     val reveal = (distance.value / threshold).coerceIn(0f, 1f)
-    val hint = stringResource(if (state.armed) Res.string.workspace_entry_pull_release else Res.string.workspace_entry_pull_hint)
+    val hint =
+        stringResource(
+            if (state.armed) Res.string.workspace_entry_pull_release else Res.string.workspace_entry_pull_hint,
+        )
     Box(
         modifier
             .fillMaxSize()
@@ -138,7 +144,11 @@ internal fun WorkspaceEntryPull(
             .nestedScroll(connection),
     ) {
         // The pull already fades the source in with its distance; presence only mounts it while pulled.
-        Presence(visible = distance.value > 0f, modifier = Modifier.align(Alignment.TopCenter), axis = PresenceAxis.None) {
+        Presence(
+            visible = distance.value > 0f,
+            modifier = Modifier.align(Alignment.TopCenter),
+            axis = PresenceAxis.None,
+        ) {
             Surface(
                 modifier =
                     Modifier
@@ -162,7 +172,10 @@ internal fun WorkspaceEntryPull(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(PlatformIcons.newEntry(), null, Modifier.size(24.dp))
-                    Text(stringResource(Res.string.workspace_entry_pull_new), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(Res.string.workspace_entry_pull_new),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                 }
             }
         }

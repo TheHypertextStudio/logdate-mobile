@@ -89,7 +89,9 @@ def cbor(value):
     if isinstance(value, list):
         return _cbor_head(4, len(value)) + b"".join(cbor(item) for item in value)
     if isinstance(value, dict):
-        return _cbor_head(5, len(value)) + b"".join(cbor(key) + cbor(item) for key, item in value.items())
+        return _cbor_head(5, len(value)) + b"".join(
+            cbor(key) + cbor(item) for key, item in value.items()
+        )
     raise TypeError(f"cannot encode {type(value).__name__} as CBOR")
 
 
@@ -118,15 +120,21 @@ def require_loopback(base_url):
             return
     except ValueError:
         pass
-    raise RehearsalError(f"refusing to make test accounts on {host}: only loopback servers are allowed")
+    raise RehearsalError(
+        f"refusing to make test accounts on {host}: only loopback servers are allowed"
+    )
 
 
 def registration(challenge, rp_id, origin):
     """clientDataJSON and attestationObject for a "none" attestation over a new key."""
     x, y = new_public_key()
     credential_id = secrets.token_bytes(32)
-    cose_key = cbor({1: 2, 3: -7, -1: 1, -2: x.to_bytes(32, "big"), -3: y.to_bytes(32, "big")})
-    flags = 0x01 | 0x04 | 0x40  # user present, user verified, attested credential data included
+    cose_key = cbor(
+        {1: 2, 3: -7, -1: 1, -2: x.to_bytes(32, "big"), -3: y.to_bytes(32, "big")}
+    )
+    flags = (
+        0x01 | 0x04 | 0x40
+    )  # user present, user verified, attested credential data included
     authenticator_data = (
         hashlib.sha256(rp_id.encode("utf-8")).digest()
         + bytes([flags])
@@ -137,7 +145,12 @@ def registration(challenge, rp_id, origin):
         + cose_key
     )
     client_data = json.dumps(
-        {"type": "webauthn.create", "challenge": challenge, "origin": origin, "crossOrigin": False},
+        {
+            "type": "webauthn.create",
+            "challenge": challenge,
+            "origin": origin,
+            "crossOrigin": False,
+        },
         separators=(",", ":"),
     ).encode("utf-8")
     attestation = cbor({"fmt": "none", "attStmt": {}, "authData": authenticator_data})
@@ -156,19 +169,27 @@ def post_json(url, payload):
             return response.status, json.loads(response.read() or b"{}")
     except urllib.error.HTTPError as error:
         body = error.read().decode("utf-8", "replace")[:500]
-        raise RehearsalError(f"POST {urlsplit(url).path} answered {error.code}: {body}") from None
+        raise RehearsalError(
+            f"POST {urlsplit(url).path} answered {error.code}: {body}"
+        ) from None
 
 
 def sign_up(base_url, origin, username):
     status, begin = post_json(
         f"{base_url}/api/v1/auth/signup/passkey/begin",
-        {"username": username, "displayName": username, "requestedOwnerId": str(uuid.uuid4())},
+        {
+            "username": username,
+            "displayName": username,
+            "requestedOwnerId": str(uuid.uuid4()),
+        },
     )
     if status != 200:
         raise RehearsalError(f"signup/begin answered {status}")
     data = begin["data"]
     options = data["registrationOptions"]
-    credential_id, client_data, attestation = registration(options["challenge"], options["rpId"], origin)
+    credential_id, client_data, attestation = registration(
+        options["challenge"], options["rpId"], origin
+    )
     status, complete = post_json(
         f"{base_url}/api/v1/auth/signup/passkey/complete",
         {
@@ -177,7 +198,10 @@ def sign_up(base_url, origin, username):
                 "id": b64url(credential_id),
                 "rawId": b64url(credential_id),
                 "type": "public-key",
-                "response": {"clientDataJSON": b64url(client_data), "attestationObject": b64url(attestation)},
+                "response": {
+                    "clientDataJSON": b64url(client_data),
+                    "attestationObject": b64url(attestation),
+                },
             },
         },
     )
@@ -186,23 +210,41 @@ def sign_up(base_url, origin, username):
     account = complete["data"]["account"]
     if not account.get("did") or not account.get("handle"):
         raise RehearsalError(f"sign-up for {username} returned no identity")
-    return {"accountId": account["id"], "username": username, "did": account["did"], "handle": account["handle"]}
+    return {
+        "accountId": account["id"],
+        "username": username,
+        "did": account["did"],
+        "handle": account["handle"],
+    }
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base", required=True, help="LogDate server base URL on a loopback address")
-    parser.add_argument("--origin", required=True, help="WebAuthn origin the server trusts, such as https://localhost")
+    parser.add_argument(
+        "--base", required=True, help="LogDate server base URL on a loopback address"
+    )
+    parser.add_argument(
+        "--origin",
+        required=True,
+        help="WebAuthn origin the server trusts, such as https://localhost",
+    )
     parser.add_argument("--prefix", default="rehearsal", help="username prefix")
     parser.add_argument("--count", type=int, default=1)
-    parser.add_argument("--output", required=True, help="file the created accounts are written to as JSON")
+    parser.add_argument(
+        "--output",
+        required=True,
+        help="file the created accounts are written to as JSON",
+    )
     args = parser.parse_args(argv)
     base_url = args.base.rstrip("/")
     try:
         require_loopback(base_url)
         if args.count < 1:
             raise RehearsalError("--count must be at least 1")
-        accounts = [sign_up(base_url, args.origin, f"{args.prefix}{index}") for index in range(1, args.count + 1)]
+        accounts = [
+            sign_up(base_url, args.origin, f"{args.prefix}{index}")
+            for index in range(1, args.count + 1)
+        ]
     except RehearsalError as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1

@@ -24,6 +24,9 @@ class ConformanceManifestTest {
                 .jsonArray
                 .map { it.jsonPrimitive.content }
         assertEquals(ConformanceFixtures.sealedFiles.sorted(), listed.filter { it.startsWith("sealed/") }.sorted())
-        assertEquals(ConformanceFixtures.sealedFiles.sorted(), SealedConformanceFixtures.names.filter { it.startsWith("sealed/") }.sorted())
+        assertEquals(
+            ConformanceFixtures.sealedFiles.sorted(),
+            SealedConformanceFixtures.names.filter { it.startsWith("sealed/") }.sorted(),
+        )
     }
 }

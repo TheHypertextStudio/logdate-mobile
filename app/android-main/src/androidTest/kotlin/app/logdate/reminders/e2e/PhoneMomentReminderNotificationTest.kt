@@ -65,7 +65,10 @@ class PhoneMomentReminderNotificationTest {
         assertTrue(notifier.post(ReminderTrigger.CAMPFIRE_EMBERS, 3, day))
         val notification = posted()
         assertEquals("moment_reminders", notification.channelId)
-        assertEquals("Keep your campfire going", notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(
+            "Keep your campfire going",
+            notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+        )
         assertTrue(
             notification.extras
                 .getCharSequence(Notification.EXTRA_TEXT)
@@ -117,7 +120,8 @@ class PhoneMomentReminderNotificationTest {
 
     @Test fun draftReminderRetainsItsDraftTargetAndSharedNotificationIdentity() {
         val id = Uuid.random()
-        val candidate = AmbientPromptCandidate(AmbientPromptFamily.DRAFT_RESCUE, 100, "draft", AmbientPromptPayload.DraftRescue(id))
+        val candidate =
+            AmbientPromptCandidate(AmbientPromptFamily.DRAFT_RESCUE, 100, "draft", AmbientPromptPayload.DraftRescue(id))
         assertTrue(notifier.post(ReminderTrigger.DRAFT_RESCUE, 2, day, candidate))
         assertEquals("Finish your draft", posted().extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         val wearable = NotificationCompat.WearableExtender(posted())
@@ -173,7 +177,10 @@ class PhoneMomentReminderNotificationTest {
     private fun posted(): Notification {
         val deadline = SystemClock.elapsedRealtime() + 5_000
         while (SystemClock.elapsedRealtime() < deadline) {
-            manager.activeNotifications.singleOrNull { it.tag == "logdate.reminder" && it.id == 4005 }?.let { return it.notification }
+            manager.activeNotifications
+                .singleOrNull {
+                    it.tag == "logdate.reminder" && it.id == 4005
+                }?.let { return it.notification }
             SystemClock.sleep(25)
         }
         error("The phone reminder did not appear")

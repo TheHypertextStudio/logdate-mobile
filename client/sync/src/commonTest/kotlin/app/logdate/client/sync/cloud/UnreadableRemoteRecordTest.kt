@@ -39,12 +39,15 @@ class UnreadableRemoteRecordTest {
             val cipher = cipherFor("old")
             val substituted =
                 "LDSE1:" +
-                    Json.parseToJsonElement(cipher.encryptString("another-field", "original").removePrefix("LDSE2:")).jsonObject["env"]
+                    Json
+                        .parseToJsonElement(cipher.encryptString("another-field", "original").removePrefix("LDSE2:"))
+                        .jsonObject["env"]
             for (payload in listOf("LDSE1:invalid", substituted)) {
                 val id = Uuid.random()
                 val api =
                     fakeCloudApiClient {
-                        getContentChangesResponse = Result.success(ContentChangesResponse(listOf(textChange(id, payload)), emptyList(), 10))
+                        getContentChangesResponse =
+                            Result.success(ContentChangesResponse(listOf(textChange(id, payload)), emptyList(), 10))
                     }
                 val page =
                     DefaultCloudContentDataSource(api, cipherFor("current"))
@@ -63,14 +66,18 @@ class UnreadableRemoteRecordTest {
             val heldHere = Uuid.random()
             val onlyInCloud = Uuid.random()
 
-            fun legacy(encrypted: String): String = "LDSE1:" + Json.parseToJsonElement(encrypted.removePrefix("LDSE2:")).jsonObject["env"]
+            fun legacy(encrypted: String): String =
+                "LDSE1:" + Json.parseToJsonElement(encrypted.removePrefix("LDSE2:")).jsonObject["env"]
             val api = fakeCloudApiClient()
             api.getContentChangesResponse =
                 Result.success(
                     ContentChangesResponse(
                         listOf(
                             textChange(heldHere, legacy(oldKey.encryptString(textFieldId(heldHere), "local original"))),
-                            textChange(onlyInCloud, legacy(oldKey.encryptString(textFieldId(onlyInCloud), "cloud original"))),
+                            textChange(
+                                onlyInCloud,
+                                legacy(oldKey.encryptString(textFieldId(onlyInCloud), "cloud original")),
+                            ),
                         ),
                         emptyList(),
                         10L,
@@ -113,7 +120,10 @@ class UnreadableRemoteRecordTest {
                     getContentChangesResponse =
                         Result.success(
                             ContentChangesResponse(
-                                listOf(textChange(broken, "text").copy(location = "corrupt-location-marker"), textChange(readable, "text")),
+                                listOf(
+                                    textChange(broken, "text").copy(location = "corrupt-location-marker"),
+                                    textChange(readable, "text"),
+                                ),
                                 emptyList(),
                                 10,
                             ),
@@ -128,7 +138,10 @@ class UnreadableRemoteRecordTest {
             assertEquals(listOf(readable), page.changes.map { it.uid })
             assertTrue(page.unreadable.isEmpty(), "Malformed location must not trigger key-recovery repair")
             assertEquals(broken.toString(), page.failures.single().entityId)
-            assertEquals(app.logdate.shared.model.diagnostics.DiagnosticReason.CORRUPT_PAYLOAD, page.failures.single().reason)
+            assertEquals(
+                app.logdate.shared.model.diagnostics.DiagnosticReason.CORRUPT_PAYLOAD,
+                page.failures.single().reason,
+            )
         }
 
     @Test
@@ -141,7 +154,10 @@ class UnreadableRemoteRecordTest {
                     getContentChangesResponse =
                         Result.success(
                             ContentChangesResponse(
-                                listOf(textChange(unsupported, "text").copy(type = "FUTURE_TYPE"), textChange(readable, "text")),
+                                listOf(
+                                    textChange(unsupported, "text").copy(type = "FUTURE_TYPE"),
+                                    textChange(readable, "text"),
+                                ),
                                 emptyList(),
                                 10,
                             ),
@@ -155,7 +171,10 @@ class UnreadableRemoteRecordTest {
 
             assertEquals(listOf(readable), page.changes.map { it.uid })
             assertTrue(page.unreadable.isEmpty(), "Unknown formats must not trigger a destructive repair upload")
-            assertEquals(app.logdate.shared.model.diagnostics.DiagnosticReason.UNSUPPORTED_FORMAT, page.failures.single().reason)
+            assertEquals(
+                app.logdate.shared.model.diagnostics.DiagnosticReason.UNSUPPORTED_FORMAT,
+                page.failures.single().reason,
+            )
         }
 
     @Test
@@ -181,7 +200,10 @@ class UnreadableRemoteRecordTest {
             assertEquals(listOf(readable), page.changes.map { it.uid })
             assertTrue(page.unreadable.isEmpty())
             assertEquals(future.toString(), page.failures.single().entityId)
-            assertEquals(app.logdate.shared.model.diagnostics.DiagnosticReason.UNSUPPORTED_FORMAT, page.failures.single().reason)
+            assertEquals(
+                app.logdate.shared.model.diagnostics.DiagnosticReason.UNSUPPORTED_FORMAT,
+                page.failures.single().reason,
+            )
         }
 
     @Test
@@ -264,10 +286,16 @@ class UnreadableRemoteRecordTest {
             )
             assertEquals(
                 listOf(heldHere.toString()),
-                metadata.getPendingUploads(EntityType.NOTE).filter { it.operation == PendingOperation.UPDATE }.map { it.entityId },
+                metadata.getPendingUploads(EntityType.NOTE).filter { it.operation == PendingOperation.UPDATE }.map {
+                    it.entityId
+                },
                 "Only the record this phone holds is re-uploaded; nothing is invented for the other",
             )
-            assertEquals(1, unreadableCloudRecordStore.count(), "The cloud-only record is tracked so Backup status can report it")
+            assertEquals(
+                1,
+                unreadableCloudRecordStore.count(),
+                "The cloud-only record is tracked so Backup status can report it",
+            )
         }
 
     private suspend fun cipherFor(seed: String): SyncPayloadCipher {

@@ -138,7 +138,8 @@ class FakeDetailJournalContentRepository(
 
     override fun observeContentForJournal(journalId: Uuid): Flow<List<JournalNote>> = flowOf(emptyList())
 
-    override fun observeJournalsForContent(contentId: Uuid): Flow<List<Journal>> = flowOf(memberships.value[contentId].orEmpty())
+    override fun observeJournalsForContent(contentId: Uuid): Flow<List<Journal>> =
+        flowOf(memberships.value[contentId].orEmpty())
 
     override suspend fun addContentToJournal(
         contentId: Uuid,

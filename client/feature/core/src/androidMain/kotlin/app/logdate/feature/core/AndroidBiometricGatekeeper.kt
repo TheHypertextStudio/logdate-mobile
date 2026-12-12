@@ -57,7 +57,9 @@ class AndroidBiometricGatekeeper : BiometricGatekeeper {
     private val activity: FragmentActivity
         get() =
             activityRef.get()
-                ?: throw IllegalStateException("Activity reference must be initialized using setActivity(FragmentActivity).")
+                ?: throw IllegalStateException(
+                    "Activity reference must be initialized using setActivity(FragmentActivity).",
+                )
 
     private val _authState = MutableStateFlow(AppAuthState.NO_PROMPT_NEEDED)
 
@@ -159,7 +161,9 @@ class AndroidBiometricGatekeeper : BiometricGatekeeper {
                         challenge.recordSuccess(
                             attempt,
                             hostResumed = host.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED),
-                            deviceCredential = result.authenticationType == BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL,
+                            deviceCredential =
+                                result.authenticationType ==
+                                    BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL,
                         )
                     if (!accepted) {
                         complete(AppAuthState.REQUIRE_PROMPT)
@@ -177,7 +181,8 @@ class AndroidBiometricGatekeeper : BiometricGatekeeper {
             is AndroidAuthenticationAvailability.Ready -> {
                 promptScope.launch {
                     try {
-                        val info = promptInfo(title, subtitle, description, requireConfirmation, availability.authenticators)
+                        val info =
+                            promptInfo(title, subtitle, description, requireConfirmation, availability.authenticators)
                         if (!isCurrentAttempt(attempt, host)) return@launch
                         if (!host.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                             challenge.invalidate()

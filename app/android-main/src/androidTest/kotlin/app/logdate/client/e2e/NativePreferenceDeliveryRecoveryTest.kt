@@ -102,7 +102,8 @@ class NativePreferenceDeliveryRecoveryTest {
             val destination = File(context.applicationInfo.dataDir, "shared_prefs/logdate_widget_instances.xml")
             assertEquals(names.single(), retained.observe(destination, names))
             val transferred = "<map><string name=\"7.chosenNoteId\">prepared-entry</string></map>".encodeToByteArray()
-            val snapshot = File(context.noBackupFilesDir, "native-restored-preferences/$generation/logdate_widget_instances.json")
+            val snapshot =
+                File(context.noBackupFilesDir, "native-restored-preferences/$generation/logdate_widget_instances.json")
             val encoded = Base64.getEncoder().encodeToString(transferred)
             snapshot.writeText("""{"generation":"$generation","state":"prepared","source":"$encoded"}""")
             destination.parentFile?.mkdirs()
@@ -140,7 +141,8 @@ class NativePreferenceDeliveryRecoveryTest {
         try {
             deliverMetadata(agent)
             val generation = assertNotNull(detector.retainedPreferenceSessionId())
-            val snapshot = File(context.noBackupFilesDir, "native-restored-preferences/$generation/logdate_widget_instances.json")
+            val snapshot =
+                File(context.noBackupFilesDir, "native-restored-preferences/$generation/logdate_widget_instances.json")
             assertTrue(snapshot.delete())
             assertTrue(snapshot.mkdir())
             val destination = File(context.applicationInfo.dataDir, "shared_prefs/logdate_widget_instances.xml")
@@ -196,7 +198,8 @@ class NativePreferenceDeliveryRecoveryTest {
             deliverFile(original, source, transferred)
             deliverFile(original, context.getDatabasePath("logdate"), "synthetic database payload".encodeToByteArray())
             val generation = assertNotNull(detector.retainedPreferenceSessionId())
-            val obstruction = File(context.noBackupFilesDir, "native-restored-preferences/$generation/.delivery.json.part")
+            val obstruction =
+                File(context.noBackupFilesDir, "native-restored-preferences/$generation/.delivery.json.part")
             assertTrue(obstruction.mkdir())
 
             assertFailsWith<IOException> { original.onRestoreFinished() }
@@ -222,7 +225,8 @@ class NativePreferenceDeliveryRecoveryTest {
         try {
             deliverMetadata(agent)
             val generation = assertNotNull(detector.retainedPreferenceSessionId())
-            val snapshot = File(context.noBackupFilesDir, "native-restored-preferences/$generation/logdate_widget_instances.json")
+            val snapshot =
+                File(context.noBackupFilesDir, "native-restored-preferences/$generation/logdate_widget_instances.json")
             assertTrue(snapshot.delete())
             assertTrue(snapshot.mkdir(), "Only the isolated snapshot path is obstructed")
 

@@ -225,7 +225,9 @@ def select_d2d_transport(serial, attempts=30, output=None):
 def listed_transports(serial, timeout=60):
     return [
         line.lstrip("* ").strip()
-        for line in HARNESS.adb(serial, "shell", "bmgr", "list", "transports", timeout=timeout)
+        for line in HARNESS.adb(
+            serial, "shell", "bmgr", "list", "transports", timeout=timeout
+        )
         .decode()
         .splitlines()
     ]
@@ -247,7 +249,10 @@ def wait_for_gms_backup_transport(serial, seconds=GMS_REGISTRATION_SECONDS):
 
 
 def hold_d2d_transport(
-    serial, output=None, attempts=SELECTION_HOLD_ATTEMPTS, settle=SELECTION_SETTLE_SECONDS
+    serial,
+    output=None,
+    attempts=SELECTION_HOLD_ATTEMPTS,
+    settle=SELECTION_SETTLE_SECONDS,
 ):
     """Select D2D and confirm it is still selected after GMS's cleanup had time to run."""
     current = None
@@ -328,7 +333,8 @@ def gms_restarted_during_backup(serial):
         return False
     restarted = GMS_RESTART_MARKERS[0] in events
     binding_died = any(
-        GMS_RESTART_MARKERS[1] in line and (b"Binding died" in line or b"Service disconnected" in line)
+        GMS_RESTART_MARKERS[1] in line
+        and (b"Binding died" in line or b"Service disconnected" in line)
         for line in events.splitlines()
     )
     return restarted and binding_died
@@ -459,7 +465,11 @@ def back_up_through_d2d(serial, output):
     try:
         backup_d2d_source(serial, output)
     except GmsRestartedDuringBackup as restarted:
-        print(f"{restarted}; selecting Google D2D again and retrying once", file=sys.stderr, flush=True)
+        print(
+            f"{restarted}; selecting Google D2D again and retrying once",
+            file=sys.stderr,
+            flush=True,
+        )
         retry = output / "d2d-retry"
         retry.mkdir(mode=0o700)
         wait_for_gms_backup_transport(serial)

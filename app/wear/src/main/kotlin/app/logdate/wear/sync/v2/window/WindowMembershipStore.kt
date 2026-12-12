@@ -59,7 +59,14 @@ class WindowMembershipStore(
 
     private fun key(peer: PeerDeliveryContext): String {
         require(kind == RecordKind.NOTE || kind == RecordKind.MOMENT)
-        val prefix = if (kind == RecordKind.NOTE) "watch.window.projections.v2." else "watch.window.moment_projections.v1."
+        val prefix =
+            if (kind ==
+                RecordKind.NOTE
+            ) {
+                "watch.window.projections.v2."
+            } else {
+                "watch.window.moment_projections.v1."
+            }
         return prefix + WearJson.encode(PeerDeliveryContext.serializer(), peer)
     }
 

@@ -53,7 +53,8 @@ class IdentityAdoptionGenericStagingPostgresTest {
         withGenericAdoption {
             val before = auth.countConsumed()
             val source = request()
-            val changed = assertFailsWith<IdentityAdoptionStagingException> { put(source.copy(sourceDigest = "0".repeat(64))) }
+            val changed =
+                assertFailsWith<IdentityAdoptionStagingException> { put(source.copy(sourceDigest = "0".repeat(64))) }
             assertEquals(IdentityAdoptionStagingFailure.SOURCE_CHANGED, changed.reason)
             assertFailsWith<IdentityAdoptionStagingException> { put(source.copy(record = null)) }
             assertEquals(before, auth.countConsumed())
@@ -129,10 +130,21 @@ class IdentityAdoptionGenericStagingPostgresTest {
         withGenericAdoption {
             val request = request()
             val digest = genericRequestDigest(request)
-            val ticket = assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
+            val ticket =
+                assertNotNull(
+                    auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()),
+                )
             val signature = auth.actionSignature(ticket, current)
             assertNull(
-                store.put(current, ticket, signature, request.copy(record = genericSealed("forged")), Long.MAX_VALUE, auth.clock.now()),
+                store
+                    .put(
+                        current,
+                        ticket,
+                        signature,
+                        request.copy(record = genericSealed("forged")),
+                        Long.MAX_VALUE,
+                        auth.clock.now(),
+                    ),
             )
             assertEquals(0L, auth.countConsumed())
         }
@@ -211,7 +223,9 @@ class IdentityAdoptionGenericStagingPostgresTest {
             val failure =
                 assertFailsWith<SQLException> {
                     auth.source.blueskyTransaction {
-                        createStatement().use { it.executeUpdate("UPDATE identity_adoption_staged_origins SET body_bytes = body_bytes") }
+                        createStatement().use {
+                            it.executeUpdate("UPDATE identity_adoption_staged_origins SET body_bytes = body_bytes")
+                        }
                     }
                 }
             assertEquals("23514", failure.sqlState)

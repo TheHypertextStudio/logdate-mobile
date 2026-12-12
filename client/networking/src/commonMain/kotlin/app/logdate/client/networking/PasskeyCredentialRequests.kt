@@ -73,7 +73,9 @@ internal suspend fun PasskeyApiClient.requestCompleteAddPasskey(
         Result.failure(requestFailure("Failed to complete adding a passkey", e))
     }
 
-internal suspend fun PasskeyApiClient.requestListSignInIdentities(accessToken: String): Result<List<AccountSignInIdentity>> =
+internal suspend fun PasskeyApiClient.requestListSignInIdentities(
+    accessToken: String,
+): Result<List<AccountSignInIdentity>> =
     try {
         val baseUrl = getBaseUrl()
         val response =
@@ -130,7 +132,9 @@ internal suspend fun PasskeyApiClient.requestDeleteAccount(accessToken: String):
         Result.failure(requestFailure("Failed to delete account", e))
     }
 
-internal suspend fun PasskeyApiClient.requestBeginRestoreKeyRegistration(accessToken: String): Result<PasskeyRegistrationOptions> =
+internal suspend fun PasskeyApiClient.requestBeginRestoreKeyRegistration(
+    accessToken: String,
+): Result<PasskeyRegistrationOptions> =
     try {
         val baseUrl = getBaseUrl()
         val response =

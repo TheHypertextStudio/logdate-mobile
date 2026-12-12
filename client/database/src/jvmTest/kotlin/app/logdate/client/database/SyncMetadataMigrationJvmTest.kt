@@ -41,9 +41,15 @@ class SyncMetadataMigrationJvmTest {
 
         helper.runMigrationsAndValidate(19, listOf(MIGRATION_18_19)).use { connection ->
             assertEquals(1L, connection.count("text_notes WHERE content = 'Morning walk' AND syncVersion = 0"))
-            assertEquals(1L, connection.count("voice_notes WHERE contentUri = 'file:///voice.m4a' AND durationMs = 4200"))
+            assertEquals(
+                1L,
+                connection.count("voice_notes WHERE contentUri = 'file:///voice.m4a' AND durationMs = 4200"),
+            )
             assertEquals(1L, connection.count("video_notes WHERE contentUri = 'file:///clip.mp4'"))
-            assertEquals(1L, connection.count("journal_content_links WHERE journal_id = 'journal-1' AND content_id = 'note-1'"))
+            assertEquals(
+                1L,
+                connection.count("journal_content_links WHERE journal_id = 'journal-1' AND content_id = 'note-1'"),
+            )
         }
     }
 

@@ -59,7 +59,11 @@ class KeyBackupChoiceViewModel(
                         flowOf(null)
                     } else {
                         combine(preference.cloudBackupAllowed, progress) { allowed, progress ->
-                            KeyBackupChoiceState(keptOnDevice = !allowed, updating = progress.updating, failed = progress.failed)
+                            KeyBackupChoiceState(
+                                keptOnDevice = !allowed,
+                                updating = progress.updating,
+                                failed = progress.failed,
+                            )
                         }
                     }
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

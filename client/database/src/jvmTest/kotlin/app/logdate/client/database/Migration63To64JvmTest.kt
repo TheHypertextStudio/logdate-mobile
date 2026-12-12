@@ -35,8 +35,10 @@ class Migration63To64JvmTest {
                     assertTrue(row.step())
                     assertEquals("p-old", row.getText(0))
                 }
-                connection.execSQL("INSERT INTO sync_records (record_key,record_value) VALUES ('sync_media_ref_a','ref')")
-                connection.prepare("SELECT record_value FROM sync_records WHERE record_key = 'sync_media_ref_a'").use { row ->
+                connection
+                    .execSQL("INSERT INTO sync_records (record_key,record_value) VALUES ('sync_media_ref_a','ref')")
+                connection.prepare("SELECT record_value FROM sync_records WHERE record_key = 'sync_media_ref_a'").use {
+                    row ->
                     assertTrue(row.step())
                     assertEquals("ref", row.getText(0))
                 }

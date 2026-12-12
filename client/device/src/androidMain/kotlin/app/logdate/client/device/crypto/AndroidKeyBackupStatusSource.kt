@@ -23,7 +23,13 @@ class AndroidKeyBackupStatusSource(
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observe(): Flow<KeyBackupStatus> =
         cloudBackupAllowed.flatMapLatest { allowed ->
-            if (allowed) flow { emit(status()) } else flowOf<KeyBackupStatus>(KeyBackupStatus.DeviceOnly(DeviceOnlyReason.USER_OPTED_OUT))
+            if (allowed) {
+                flow {
+                    emit(status())
+                }
+            } else {
+                flowOf<KeyBackupStatus>(KeyBackupStatus.DeviceOnly(DeviceOnlyReason.USER_OPTED_OUT))
+            }
         }
 
     private suspend fun status(): KeyBackupStatus {

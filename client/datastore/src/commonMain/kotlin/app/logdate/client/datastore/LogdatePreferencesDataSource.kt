@@ -316,7 +316,8 @@ class LogdatePreferencesDataSource(
         Napier.d("Birthday update complete")
     }
 
-    suspend fun getBackfilledAccountIds(): Set<String> = userPreferences.data.first()[BACKFILLED_ACCOUNT_IDS] ?: emptySet()
+    suspend fun getBackfilledAccountIds(): Set<String> =
+        userPreferences.data.first()[BACKFILLED_ACCOUNT_IDS] ?: emptySet()
 
     suspend fun markAccountBackfilled(accountId: String) {
         userPreferences.updateData { preferences ->
@@ -353,7 +354,8 @@ class LogdatePreferencesDataSource(
         }
     }
 
-    suspend fun updateDisplayName(displayName: String): Result<UserData> = profilePreferences.updateDisplayName(displayName)
+    suspend fun updateDisplayName(displayName: String): Result<UserData> =
+        profilePreferences.updateDisplayName(displayName)
 
     suspend fun updateBirthday(birthday: Instant): Result<UserData> = profilePreferences.updateBirthday(birthday)
 
@@ -394,17 +396,21 @@ class LogdatePreferencesDataSource(
 
     suspend fun isRewindAutoGenerationEnabled(): Boolean = historyPreferences.isRewindAutoGenerationEnabled()
 
-    suspend fun setRewindAutoGenerationEnabled(enabled: Boolean) = historyPreferences.setRewindAutoGenerationEnabled(enabled)
+    suspend fun setRewindAutoGenerationEnabled(enabled: Boolean) =
+        historyPreferences.setRewindAutoGenerationEnabled(enabled)
 
     fun observeRewindNotificationsEnabled(): Flow<Boolean> = historyPreferences.observeRewindNotificationsEnabled()
 
     suspend fun isRewindNotificationsEnabled(): Boolean = historyPreferences.isRewindNotificationsEnabled()
 
-    suspend fun setRewindNotificationsEnabled(enabled: Boolean) = historyPreferences.setRewindNotificationsEnabled(enabled)
+    suspend fun setRewindNotificationsEnabled(enabled: Boolean) =
+        historyPreferences.setRewindNotificationsEnabled(enabled)
 
-    fun observeRewindReflectionRepliesEnabled(): Flow<Boolean> = historyPreferences.observeRewindReflectionRepliesEnabled()
+    fun observeRewindReflectionRepliesEnabled(): Flow<Boolean> =
+        historyPreferences.observeRewindReflectionRepliesEnabled()
 
-    suspend fun setRewindReflectionRepliesEnabled(enabled: Boolean) = historyPreferences.setRewindReflectionRepliesEnabled(enabled)
+    suspend fun setRewindReflectionRepliesEnabled(enabled: Boolean) =
+        historyPreferences.setRewindReflectionRepliesEnabled(enabled)
 
     fun observeHasSeenRewindOnboarding(): Flow<Boolean> = historyPreferences.observeHasSeenRewindOnboarding()
 
@@ -416,7 +422,8 @@ class LogdatePreferencesDataSource(
 
     suspend fun getRewindCurationStrictness(): String = historyPreferences.getRewindCurationStrictness()
 
-    suspend fun setRewindCurationStrictness(strictness: String) = historyPreferences.setRewindCurationStrictness(strictness)
+    suspend fun setRewindCurationStrictness(strictness: String) =
+        historyPreferences.setRewindCurationStrictness(strictness)
 
     fun observeRewindIncludeScreenshots(): Flow<Boolean> = historyPreferences.observeRewindIncludeScreenshots()
 
@@ -428,13 +435,16 @@ class LogdatePreferencesDataSource(
 
     suspend fun getEventInferenceSensitivity(): String = historyPreferences.getEventInferenceSensitivity()
 
-    suspend fun setEventInferenceSensitivity(sensitivity: String) = historyPreferences.setEventInferenceSensitivity(sensitivity)
+    suspend fun setEventInferenceSensitivity(sensitivity: String) =
+        historyPreferences.setEventInferenceSensitivity(sensitivity)
 
-    fun observeEventInferenceAiNamingEnabled(): Flow<Boolean> = historyPreferences.observeEventInferenceAiNamingEnabled()
+    fun observeEventInferenceAiNamingEnabled(): Flow<Boolean> =
+        historyPreferences.observeEventInferenceAiNamingEnabled()
 
     suspend fun isEventInferenceAiNamingEnabled(): Boolean = historyPreferences.isEventInferenceAiNamingEnabled()
 
-    suspend fun setEventInferenceAiNamingEnabled(enabled: Boolean) = historyPreferences.setEventInferenceAiNamingEnabled(enabled)
+    suspend fun setEventInferenceAiNamingEnabled(enabled: Boolean) =
+        historyPreferences.setEventInferenceAiNamingEnabled(enabled)
 
     suspend fun recordEventInferenceRun(
         runAt: Instant,
@@ -446,7 +456,8 @@ class LogdatePreferencesDataSource(
 
     suspend fun isDeviceCalendarSyncEnabled(): Boolean = historyPreferences.isDeviceCalendarSyncEnabled()
 
-    suspend fun setDeviceCalendarSyncEnabled(enabled: Boolean) = historyPreferences.setDeviceCalendarSyncEnabled(enabled)
+    suspend fun setDeviceCalendarSyncEnabled(enabled: Boolean) =
+        historyPreferences.setDeviceCalendarSyncEnabled(enabled)
 
     fun observeDeviceCalendarEnabledIds(): Flow<Set<String>> = historyPreferences.observeDeviceCalendarEnabledIds()
 

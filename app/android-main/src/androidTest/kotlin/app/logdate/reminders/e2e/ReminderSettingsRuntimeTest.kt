@@ -62,7 +62,10 @@ class ReminderSettingsRuntimeTest {
         compose.onNodeWithText("Notifications").performScrollTo().performClick()
         compose.onNodeWithText("New places").performScrollTo().performClick()
         compose.onNodeWithText("Campfire").performScrollTo().performClick()
-        assertEquals(listOf(ReminderSettingsFix.NOTIFICATIONS, ReminderSettingsFix.PLACES, ReminderSettingsFix.STREAKS), fixes)
+        assertEquals(
+            listOf(ReminderSettingsFix.NOTIFICATIONS, ReminderSettingsFix.PLACES, ReminderSettingsFix.STREAKS),
+            fixes,
+        )
     }
 
     @Test fun savingDisablesTheSwitchAndFailureKeepsThePreviousChoiceVisible() {

@@ -56,8 +56,10 @@ class PostRestoreDetector(
                     DELIVERY_PENDING -> nativeRestoreSessionId()
                     else -> null
                 }
-            val payloadReceived = wasReceivedForSession(restorePayloadReceivedFile(), restoreSessionId, RESTORE_PAYLOAD_RECEIVED)
-            val databaseReceived = wasReceivedForSession(restoreDatabaseReceivedFile(), restoreSessionId, RESTORE_DATABASE_RECEIVED)
+            val payloadReceived =
+                wasReceivedForSession(restorePayloadReceivedFile(), restoreSessionId, RESTORE_PAYLOAD_RECEIVED)
+            val databaseReceived =
+                wasReceivedForSession(restoreDatabaseReceivedFile(), restoreSessionId, RESTORE_DATABASE_RECEIVED)
             val restoreInProgress = restoreSessionId != null
             // App startup can create an empty SQLite database after the callback. Keep an
             // unacknowledged missing-content delivery pending unless Android delivered the database.
@@ -67,10 +69,13 @@ class PostRestoreDetector(
                 return@synchronized
             }
             val fingerprint = restoreFingerprint()
-            if (!restoreInProgress && !payloadReceived && fingerprint != null && fingerprint in readRestoreFingerprints()) {
+            if (!restoreInProgress && !payloadReceived && fingerprint != null &&
+                fingerprint in readRestoreFingerprints()
+            ) {
                 return@synchronized
             }
-            val id = nativeRestoreSessionId()?.let { readIdentifier(accountAdmissionFile(it)) } ?: Uuid.random().toString()
+            val id =
+                nativeRestoreSessionId()?.let { readIdentifier(accountAdmissionFile(it)) } ?: Uuid.random().toString()
             writeAtomically(mediaQuarantineFile(), id)
             writeAtomically(pendingRestoreFile(), "$DELIVERY_PENDING:$id")
             writeAtomically(accountRecoveryFile(), id)
@@ -122,7 +127,9 @@ class PostRestoreDetector(
             if (!wasReceivedForSession(restorePayloadReceivedFile(), restoreSessionId, RESTORE_PAYLOAD_RECEIVED)) {
                 writeAtomically(restorePayloadReceivedFile(), receipt(RESTORE_PAYLOAD_RECEIVED))
             }
-            if (databaseDelivered && !wasReceivedForSession(restoreDatabaseReceivedFile(), restoreSessionId, RESTORE_DATABASE_RECEIVED)) {
+            if (databaseDelivered &&
+                !wasReceivedForSession(restoreDatabaseReceivedFile(), restoreSessionId, RESTORE_DATABASE_RECEIVED)
+            ) {
                 writeAtomically(restoreDatabaseReceivedFile(), receipt(RESTORE_DATABASE_RECEIVED))
             }
         }
@@ -144,7 +151,9 @@ class PostRestoreDetector(
     fun refreshRestoreFingerprint() =
         synchronized(lock) {
             val fingerprint = restoreFingerprint() ?: return@synchronized
-            writeRestoreFingerprints((readRestoreFingerprints() + fingerprint).distinct().takeLast(MAX_RESTORE_FINGERPRINTS))
+            writeRestoreFingerprints(
+                (readRestoreFingerprints() + fingerprint).distinct().takeLast(MAX_RESTORE_FINGERPRINTS),
+            )
         }
 
     fun hasMissingNativePrivacyPayload(): Boolean =
@@ -164,7 +173,10 @@ class PostRestoreDetector(
 
     fun retainedPreferenceSessionId(): String? =
         synchronized(lock) {
-            readSmallFile(restorePrivacyFile())?.split(':')?.takeIf { validPrivacyReceipt(it) && it.last() == "prefs-v1" }?.get(1)
+            readSmallFile(restorePrivacyFile())
+                ?.split(':')
+                ?.takeIf { validPrivacyReceipt(it) && it.last() == "prefs-v1" }
+                ?.get(1)
         }
 
     internal fun canResumeNativeRestoreFinalization(expectedSessionId: String): Boolean =
@@ -203,7 +215,12 @@ class PostRestoreDetector(
     fun pendingMediaQuarantineId(): String? =
         synchronized(lock) {
             val file = mediaQuarantineFile()
-            if (!file.exists()) null else readIdentifier(file) ?: Uuid.random().toString().also { writeAtomically(file, it) }
+            if (!file.exists()) {
+                null
+            } else {
+                readIdentifier(file)
+                    ?: Uuid.random().toString().also { writeAtomically(file, it) }
+            }
         }
 
     fun acknowledgeMediaQuarantine(id: String): Boolean =
@@ -226,7 +243,8 @@ class PostRestoreDetector(
         synchronized(lock) {
             val record = readDelivery() ?: return@synchronized null
             if (record.first != CONTENT_MISSING) return@synchronized null
-            record.second ?: Uuid.random().toString().also { writeAtomically(pendingRestoreFile(), "$CONTENT_MISSING:$it") }
+            record.second
+                ?: Uuid.random().toString().also { writeAtomically(pendingRestoreFile(), "$CONTENT_MISSING:$it") }
         }
 
     fun isContentRecoveryCurrent(deliveryId: String): Boolean =
@@ -331,7 +349,8 @@ class PostRestoreDetector(
         return parts[0] to parts[1]
     }
 
-    private fun readIdentifier(file: File): String? = readSmallFile(file)?.takeIf { runCatching { Uuid.parse(it) }.isSuccess }
+    private fun readIdentifier(file: File): String? =
+        readSmallFile(file)?.takeIf { runCatching { Uuid.parse(it) }.isSuccess }
 
     private fun wasReceivedForSession(
         file: File,
@@ -344,7 +363,9 @@ class PostRestoreDetector(
 
     private fun refreshRestoreFingerprintLocked() {
         val fingerprint = restoreFingerprint() ?: return
-        writeRestoreFingerprints((readRestoreFingerprints() + fingerprint).distinct().takeLast(MAX_RESTORE_FINGERPRINTS))
+        writeRestoreFingerprints(
+            (readRestoreFingerprints() + fingerprint).distinct().takeLast(MAX_RESTORE_FINGERPRINTS),
+        )
     }
 
     /** Fingerprints compact state; large databases and media use file metadata, with payload receipts for new transfers. */
@@ -439,7 +460,13 @@ class PostRestoreDetector(
             it.write(text.encodeToByteArray())
             it.fd.sync()
         }
-        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        Files
+            .move(
+                temporary.toPath(),
+                file.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
     }
 
     private fun deleteIfPresent(file: File) {
@@ -456,15 +483,18 @@ class PostRestoreDetector(
 
     private fun accountRecoveryFile() = File(context.noBackupFilesDir, ".logdate_account_restore_pending")
 
-    private fun accountAdmissionFile(generation: String) = File(context.noBackupFilesDir, ".logdate_account_admission_$generation")
+    private fun accountAdmissionFile(generation: String) =
+        File(context.noBackupFilesDir, ".logdate_account_admission_$generation")
 
     private fun accountResolvedFile() = File(context.noBackupFilesDir, ".logdate_account_restore_resolved")
 
     private fun restoreFingerprintFile() = File(context.noBackupFilesDir, ".logdate_native_restore_fingerprints")
 
-    private fun restorePayloadReceivedFile() = File(context.noBackupFilesDir, ".logdate_native_restore_payload_received")
+    private fun restorePayloadReceivedFile() =
+        File(context.noBackupFilesDir, ".logdate_native_restore_payload_received")
 
-    private fun restoreDatabaseReceivedFile() = File(context.noBackupFilesDir, ".logdate_native_restore_database_received")
+    private fun restoreDatabaseReceivedFile() =
+        File(context.noBackupFilesDir, ".logdate_native_restore_database_received")
 
     private fun restorePrivacyFile() = File(context.noBackupFilesDir, ".logdate_native_restore_privacy_received")
 

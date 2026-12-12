@@ -60,7 +60,8 @@ class OAuthClientIsolationTest {
             val harness = OAuthTestHarness()
             val atmosphere = harness.atmosphere
             val seenByPlugin = mutableListOf<String>()
-            val recorder = createClientPlugin("Recorder") { onRequest { request, _ -> seenByPlugin += request.url.buildString() } }
+            val recorder =
+                createClientPlugin("Recorder") { onRequest { request, _ -> seenByPlugin += request.url.buildString() } }
             val instrumented =
                 atmosphere.httpClient.config {
                     install(recorder)

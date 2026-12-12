@@ -42,7 +42,8 @@ internal class LegacyInventoryReader(
         val kinds =
             LegacyRecordKinds.ALL.map { kind ->
                 val ids =
-                    COLLECTION_KINDS[kind]?.let { collection -> collectionIds(accountId, kind, collection) } ?: history.liveIds
+                    COLLECTION_KINDS[kind]?.let { collection -> collectionIds(accountId, kind, collection) }
+                        ?: history.liveIds
                 LegacyKindInventory(kind, ids.size, digestOf(ids), ids.sorted().takeIf { kind == idsOf })
             }
         val collectionVersion = metadata.state(accountId)?.lastVersion ?: 0L

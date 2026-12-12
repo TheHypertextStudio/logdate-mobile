@@ -55,7 +55,11 @@ internal fun VerticalEntryCardShell(
     var showMenu by remember { mutableStateOf(false) }
 
     Column(modifier = modifier) {
-        CaptureTimeLabel(text = timestamp.clockTime(), capturedOnWatch = capturedOnWatch, capturedDuring = capturedDuring)
+        CaptureTimeLabel(
+            text = timestamp.clockTime(),
+            capturedOnWatch = capturedOnWatch,
+            capturedDuring = capturedDuring,
+        )
 
         Card(
             onClick = onClick,
@@ -100,7 +104,11 @@ internal fun InlineEntryCardShell(
     var showMenu by remember { mutableStateOf(false) }
 
     Column(modifier = modifier) {
-        CaptureTimeLabel(text = timestamp.clockTime(), capturedOnWatch = capturedOnWatch, capturedDuring = capturedDuring)
+        CaptureTimeLabel(
+            text = timestamp.clockTime(),
+            capturedOnWatch = capturedOnWatch,
+            capturedDuring = capturedDuring,
+        )
 
         Card(
             onClick = onClick,

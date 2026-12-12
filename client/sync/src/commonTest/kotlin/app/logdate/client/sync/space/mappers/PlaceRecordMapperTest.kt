@@ -51,8 +51,11 @@ class PlaceRecordMapperTest {
 
     @Test
     fun `a saved place and a history place each round-trip on their own`() {
-        listOf(MergedPlace.of(saved, null), MergedPlace.of(null, history), MergedPlace.of(null, history.copy(userConfirmed = true)))
-            .forEach { assertEquals(it, mapper.roundTrip(it)) }
+        listOf(
+            MergedPlace.of(saved, null),
+            MergedPlace.of(null, history),
+            MergedPlace.of(null, history.copy(userConfirmed = true)),
+        ).forEach { assertEquals(it, mapper.roundTrip(it)) }
     }
 
     @Test
@@ -68,7 +71,8 @@ class PlaceRecordMapperTest {
         assertTrue(both.userConfirmed)
         assertEquals(saved, both.savedPlace())
         assertEquals(
-            history.copy(name = saved.name, latitude = saved.latitude, longitude = saved.longitude, userConfirmed = true),
+            history
+                .copy(name = saved.name, latitude = saved.latitude, longitude = saved.longitude, userConfirmed = true),
             both.historyPlace(),
         )
     }
@@ -80,7 +84,9 @@ class PlaceRecordMapperTest {
         assertNull(only.savedPlace())
         assertEquals(history, only.historyPlace())
         val record = mapper.toRecord(only)
-        listOf("radiusCentimeters", "description", "createdAt", "updatedAt", "userConfirmed").forEach { assertFalse(it in record, it) }
+        listOf("radiusCentimeters", "description", "createdAt", "updatedAt", "userConfirmed").forEach {
+            assertFalse(it in record, it)
+        }
     }
 
     @Test
@@ -107,7 +113,9 @@ class PlaceRecordMapperTest {
         conversionVectors("centimeters").forEach { case ->
             val expected = case.expected
             if (expected == null) {
-                assertFailsWith<SpaceRecordMappingException>("$case") { MergedPlace.of(saved.copy(radiusMeters = case.input), null) }
+                assertFailsWith<SpaceRecordMappingException>("$case") {
+                    MergedPlace.of(saved.copy(radiusMeters = case.input), null)
+                }
             } else {
                 val place = MergedPlace.of(saved.copy(radiusMeters = case.input), null)
                 assertEquals(JsonPrimitive(expected), mapper.toRecord(place)["radiusCentimeters"], "$case")
@@ -130,7 +138,14 @@ class PlaceRecordMapperTest {
             MergedPlace.of(saved.copy(latitude = -90.0, longitude = 180.0, name = "", description = null), null),
             MergedPlace.of(
                 null,
-                history.copy(latitude = 0.000001, longitude = -0.0, name = "日本語の場所 ".repeat(500), locality = null, externalId = null),
+                history
+                    .copy(
+                        latitude = 0.000001,
+                        longitude = -0.0,
+                        name = "日本語の場所 ".repeat(500),
+                        locality = null,
+                        externalId = null,
+                    ),
             ),
         ).forEach { assertEquals(it, mapper.roundTrip(it)) }
     }
@@ -158,28 +173,47 @@ class PlaceRecordMapperTest {
         assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(id, JsonObject(record - "name")) }
         assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(id, JsonObject(record - "location")) }
         assertFailsWith<SpaceRecordMappingException> {
-            mapper.fromRecord(id, JsonObject(record + ("location" to JsonObject(record.getValue("location").jsonObject - "latitude"))))
+            mapper
+                .fromRecord(
+                    id,
+                    JsonObject(record + ("location" to JsonObject(record.getValue("location").jsonObject - "latitude"))),
+                )
         }
-        assertTrue(lexiconIssues("app.logdate.place.place", JsonObject(record - "name")).isNotEmpty(), "the lexicon requires a name")
+        assertTrue(
+            lexiconIssues("app.logdate.place.place", JsonObject(record - "name")).isNotEmpty(),
+            "the lexicon requires a name",
+        )
     }
 
     @Test
     fun `places the device can't store are refused without naming where they are`() {
         assertFailsWith<IllegalArgumentException> { MergedPlace.of(null, null) }
         assertFailsWith<IllegalArgumentException> { MergedPlace.of(saved, history.copy(id = "other")) }
-        assertFailsWith<SpaceRecordMappingException> { MergedPlace(id, "Home", 0.0, 0.0, savedAt = Instant.parse("2026-01-01T00:00:00Z")) }
+        assertFailsWith<SpaceRecordMappingException> {
+            MergedPlace(id, "Home", 0.0, 0.0, savedAt = Instant.parse("2026-01-01T00:00:00Z"))
+        }
         val record = mapper.toRecord(MergedPlace.of(saved, null))
         val center = record.getValue("location").jsonObject
         listOf("altitude" to "12.0", "name" to "Front door").forEach { (field, value) ->
             val failure =
                 assertFailsWith<SpaceRecordMappingException> {
-                    mapper.fromRecord(id, JsonObject(record + ("location" to JsonObject(center + (field to JsonPrimitive(value))))))
+                    mapper
+                        .fromRecord(
+                            id,
+                            JsonObject(record + ("location" to JsonObject(center + (field to JsonPrimitive(value))))),
+                        )
                 }
             assertFalse("41.87" in failure.message.orEmpty())
         }
-        assertFailsWith<SpaceRecordMappingException> { mapper.rkeyOf(MergedPlace.of(null, history.copy(id = "evidence:a b"))) }
-        assertFailsWith<SpaceRecordMappingException> { mapper.rkeyOf(MergedPlace.of(null, history.copy(id = "Upper-Case"))) }
-        assertFailsWith<SpaceRecordMappingException> { MergedPlace.of(saved.copy(latitude = Double.NaN), null).let { mapper.toRecord(it) } }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.rkeyOf(MergedPlace.of(null, history.copy(id = "evidence:a b")))
+        }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.rkeyOf(MergedPlace.of(null, history.copy(id = "Upper-Case")))
+        }
+        assertFailsWith<SpaceRecordMappingException> {
+            MergedPlace.of(saved.copy(latitude = Double.NaN), null).let { mapper.toRecord(it) }
+        }
     }
 
     @Test

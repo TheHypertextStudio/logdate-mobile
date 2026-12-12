@@ -15,6 +15,7 @@ Each application module provides the platform-specific entry points, navigation 
 ## Build & Run Commands
 
 ### Android Main App
+
 ```bash
 # Build debug APK
 ./gradlew :app:android-main:assembleDebug
@@ -26,6 +27,7 @@ adb -s emulator-5554 install -r app/android-main/build/outputs/apk/debug/*.apk
 Never install on a physical device; see the Android device safety rules in `CLAUDE.md`.
 
 ### Wear OS App
+
 ```bash
 # Build debug APK
 ./gradlew :app:wear:assembleDebug
@@ -35,6 +37,7 @@ Never install on a physical device; see the Android device safety rules in `CLAU
 ```
 
 ### Desktop App
+
 ```bash
 # Run desktop app
 ./gradlew :app:compose-main:run
@@ -46,6 +49,7 @@ Never install on a physical device; see the Android device safety rules in `CLAU
 ```
 
 ### iOS App
+
 ```bash
 # Generate Xcode project
 ./gradlew :app:compose-main:podInstall

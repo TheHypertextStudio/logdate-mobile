@@ -70,7 +70,11 @@ class NativeLateMediaCustodyBindingTest {
                 }
 
                 val first = repair().repair(listOf(targetA, targetB))
-                acknowledgeNativeLateMedia(custody, first.recoveredSources, verify = { it == referenceA && published.isFile }) {}
+                acknowledgeNativeLateMedia(
+                    custody,
+                    first.recoveredSources,
+                    verify = { it == referenceA && published.isFile },
+                ) {}
 
                 assertFalse(aCommitted)
                 assertTrue(bCommitted)
@@ -79,7 +83,11 @@ class NativeLateMediaCustodyBindingTest {
 
                 allowA = true
                 val resumed = repair().repair(listOf(targetA))
-                acknowledgeNativeLateMedia(custody, resumed.recoveredSources, verify = { it == referenceA && published.isFile }) {}
+                acknowledgeNativeLateMedia(
+                    custody,
+                    resumed.recoveredSources,
+                    verify = { it == referenceA && published.isFile },
+                ) {}
 
                 assertTrue(aCommitted)
                 assertFalse(custody.hasInputs())

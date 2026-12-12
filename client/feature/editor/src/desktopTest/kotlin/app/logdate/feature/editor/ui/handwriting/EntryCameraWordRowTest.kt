@@ -53,7 +53,10 @@ class EntryCameraWordRowTest(
             val bounds = camera.getUnclippedBoundsInRoot()
             val center = (bounds.left + bounds.right) / 2
             assertTrue(abs(center.value - 206f) < 2f, "Camera should sit in the middle of the row, was at $center")
-            assertTrue(bounds.bottom > 915.dp * 0.85f, "The word row should sit by the bottom edge, was at ${bounds.bottom}")
+            assertTrue(
+                bounds.bottom > 915.dp * 0.85f,
+                "The word row should sit by the bottom edge, was at ${bounds.bottom}",
+            )
 
             onNodeWithTag("entry_capture_word_Handwrite").performClick()
             waitForIdle()

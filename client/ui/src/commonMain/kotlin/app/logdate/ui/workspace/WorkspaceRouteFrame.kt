@@ -62,7 +62,11 @@ fun WorkspaceRouteFrame(
                     }
                     @StaticBranch(StaticBranchReason.LayoutStructure)
                     if (composePanels) {
-                        AdaptiveWorkspaceLayout(Modifier.weight(1f), focusConstraints = focusConstraints, focus = content)
+                        AdaptiveWorkspaceLayout(
+                            Modifier.weight(1f),
+                            focusConstraints = focusConstraints,
+                            focus = content,
+                        )
                     } else {
                         androidx.compose.foundation.layout
                             .Box(Modifier.weight(1f)) { content() }

@@ -69,16 +69,51 @@ internal fun OnThisDayWidgetContent(
     GlanceTheme {
         @StaticBranch(StaticBranchReason.Platform)
         when (state) {
-            is OnThisDayWidgetState.HasMemory -> MemoryContent(state)
-            is OnThisDayWidgetState.FixedMemory -> FixedMemoryContent(state)
-            is OnThisDayWidgetState.PhotoPrompt -> PhotoPromptContent(state, photoShape)
-            is OnThisDayWidgetState.ChooseMemory -> ConfigureMemoryContent(R.string.widget_choose_memory_message, configureWidgetId)
-            is OnThisDayWidgetState.MissingMemory -> ConfigureMemoryContent(R.string.widget_missing_memory_message, configureWidgetId)
-            is OnThisDayWidgetState.PhotoUnavailable -> PhotoUnavailableContent()
-            is OnThisDayWidgetState.NewEntryReady -> NewEntryReadyContent()
-            is OnThisDayWidgetState.Loading -> LoadingContent()
-            is OnThisDayWidgetState.NewUser -> NewUserContent()
-            is OnThisDayWidgetState.NoMemoryToday -> NoMemoryTodayContent()
+            is OnThisDayWidgetState.HasMemory -> {
+                MemoryContent(state)
+            }
+
+            is OnThisDayWidgetState.FixedMemory -> {
+                FixedMemoryContent(state)
+            }
+
+            is OnThisDayWidgetState.PhotoPrompt -> {
+                PhotoPromptContent(state, photoShape)
+            }
+
+            is OnThisDayWidgetState.ChooseMemory -> {
+                ConfigureMemoryContent(
+                    R.string.widget_choose_memory_message,
+                    configureWidgetId,
+                )
+            }
+
+            is OnThisDayWidgetState.MissingMemory -> {
+                ConfigureMemoryContent(
+                    R.string.widget_missing_memory_message,
+                    configureWidgetId,
+                )
+            }
+
+            is OnThisDayWidgetState.PhotoUnavailable -> {
+                PhotoUnavailableContent()
+            }
+
+            is OnThisDayWidgetState.NewEntryReady -> {
+                NewEntryReadyContent()
+            }
+
+            is OnThisDayWidgetState.Loading -> {
+                LoadingContent()
+            }
+
+            is OnThisDayWidgetState.NewUser -> {
+                NewUserContent()
+            }
+
+            is OnThisDayWidgetState.NoMemoryToday -> {
+                NoMemoryTodayContent()
+            }
         }
     }
 }
@@ -462,13 +497,20 @@ private fun PhotoPromptContent(
     val photoWidth = (size.width - 16.dp).coerceAtLeast(1.dp)
     val photoHeight = (size.height - 24.dp).coerceAtLeast(1.dp)
     val shapedPhoto = renderPromptPhoto(context, bitmap, photoWidth.value, photoHeight.value, shape, alignTop = isWide)
-    Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = if (isWide) Alignment.BottomEnd else Alignment.BottomCenter) {
+    Box(
+        modifier = GlanceModifier.fillMaxSize(),
+        contentAlignment = if (isWide) Alignment.BottomEnd else Alignment.BottomCenter,
+    ) {
         Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Image(
                 provider = ImageProvider(shapedPhoto),
                 contentDescription = context.getString(R.string.widget_photo_prompt_description),
                 contentScale = ContentScale.FillBounds,
-                modifier = GlanceModifier.width(photoWidth).height(photoHeight).clickable(actionStartActivity(writeIntent)),
+                modifier =
+                    GlanceModifier
+                        .width(photoWidth)
+                        .height(photoHeight)
+                        .clickable(actionStartActivity(writeIntent)),
             )
         }
         PhotoPromptActions(state.photoUri, isNarrow, isWide)
@@ -582,7 +624,8 @@ private fun renderPromptPhoto(
                 },
             )
         }
-    val shader = BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(imageMatrix) }
+    val shader =
+        BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(imageMatrix) }
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.shader = shader }
     val systemRadiusDp = systemWidgetCornerRadiusDp(context)
     val radiusDp = if (shape == PhotoWidgetShape.SOFT) maxOf(systemRadiusDp, 48f) else systemRadiusDp

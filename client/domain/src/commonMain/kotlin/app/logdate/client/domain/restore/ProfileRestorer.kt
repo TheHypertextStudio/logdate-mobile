@@ -24,10 +24,18 @@ internal class ProfileRestorer(
                     existing.copy(
                         displayName = existing.displayName.takeIf { it.isNotBlank() } ?: profile.displayName,
                         birthday = existing.birthday ?: profile.birthday,
-                        profilePhotoUri = existing.profilePhotoUri.takeUnless { it.isNullOrBlank() } ?: profile.profilePhotoUri,
+                        profilePhotoUri =
+                            existing.profilePhotoUri.takeUnless { it.isNullOrBlank() } ?: profile.profilePhotoUri,
                         bio = existing.bio.takeUnless { it.isNullOrBlank() } ?: profile.bio,
                         originalBio = existing.originalBio.takeUnless { it.isNullOrBlank() } ?: profile.originalBio,
-                        createdAt = if (existing.createdAt == Instant.DISTANT_PAST) profile.createdAt else existing.createdAt,
+                        createdAt =
+                            if (existing.createdAt ==
+                                Instant.DISTANT_PAST
+                            ) {
+                                profile.createdAt
+                            } else {
+                                existing.createdAt
+                            },
                         lastUpdatedAt = maxOf(existing.lastUpdatedAt, profile.lastUpdatedAt),
                     )
                 }

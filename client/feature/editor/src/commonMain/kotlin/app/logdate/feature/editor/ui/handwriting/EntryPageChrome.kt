@@ -165,7 +165,12 @@ internal fun EntryPageChrome(
             .semantics { isTraversalGroup = true },
     ) {
         val split =
-            calculateFoldableSplitLayout(maxWidth, maxHeight, rememberFoldableLayoutInfo().relativeTo(origin), minPaneWidth = 280.dp)
+            calculateFoldableSplitLayout(
+                maxWidth,
+                maxHeight,
+                rememberFoldableLayoutInfo().relativeTo(origin),
+                minPaneWidth = 280.dp,
+            )
         val safeTop = safeInsets.getTop(density)
         val safeLeft = with(density) { safeInsets.getLeft(density, direction).toDp() }
         val safeRight = with(density) { safeInsets.getRight(density, direction).toDp() }
@@ -189,7 +194,9 @@ internal fun EntryPageChrome(
             } else {
                 minOf(safeWidth, EntryPageRailMaxWidth)
             }
-        val focusTop = maxHeight - (chromeHeight + Spacing.lg) * dockProgress - with(density) { maxOf(keyboardBottom, safeBottom).toDp() }
+        val focusTop =
+            maxHeight - (chromeHeight + Spacing.lg) * dockProgress -
+                with(density) { maxOf(keyboardBottom, safeBottom).toDp() }
         val progress = focusProgress ?: if (focused) 1f else 0f
         val overviewLeft = anchor?.let { with(density) { it.left.toDp() - origin.x } } ?: safeLeft
         val overviewWidth = anchor?.let { with(density) { it.width.toDp() } } ?: safeWidth
@@ -211,7 +218,12 @@ internal fun EntryPageChrome(
         ) {
             CompositionLocalProvider(
                 LocalEditorFocusPresentation provides
-                    editorFocusPresentation(editor.editorFocus(), maxWidth, split != FoldableSplitLayout.None, keyboardBottom > 0),
+                    editorFocusPresentation(
+                        editor.editorFocus(),
+                        maxWidth,
+                        split != FoldableSplitLayout.None,
+                        keyboardBottom > 0,
+                    ),
                 LocalEditorContextControlsVisible provides false,
                 LocalEditorRecordingActive provides editor.isRecordingAudio,
                 LocalEntryCaptureBarHeight provides chromeHeight * modeProgress,
@@ -298,10 +310,15 @@ internal fun EntryPageChrome(
                         .width(barWidth)
                         .height(chromeHeight * dockProgress)
                         .padding(horizontal = Spacing.lg)
-                        .onGloballyPositioned { overview.dockTop = if (dockProgress > 0f) it.positionInWindow().y else null }
-                        .captureBarPullGestures(overview, enabled = routeReady && !focused && !overview.earlierExpanded)
-                        .then(
-                            if (showModes && !cameraBusy && routeReady && modeProgress >= 0.99f && overview.browsingProgress == 0f) {
+                        .onGloballyPositioned {
+                            overview.dockTop = if (dockProgress > 0f) it.positionInWindow().y else null
+                        }.captureBarPullGestures(
+                            overview,
+                            enabled = routeReady && !focused && !overview.earlierExpanded,
+                        ).then(
+                            if (showModes && !cameraBusy && routeReady && modeProgress >= 0.99f &&
+                                overview.browsingProgress == 0f
+                            ) {
                                 Modifier.captureModeSwipes(
                                     captureModeForBlock(block) ?: defaultCapture,
                                     onCapture,

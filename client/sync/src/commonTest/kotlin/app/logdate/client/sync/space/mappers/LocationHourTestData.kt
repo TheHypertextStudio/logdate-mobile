@@ -63,7 +63,13 @@ internal fun hourOf(
             (0 until samples)
                 .map { index ->
                     val sample = sampleAt(index, hour, device)
-                    if (index < deletedSamples) HourSample(sample.id, sample.timestamp) else HourSample(sample.id, sample.timestamp, sample)
+                    if (index <
+                        deletedSamples
+                    ) {
+                        HourSample(sample.id, sample.timestamp)
+                    } else {
+                        HourSample(sample.id, sample.timestamp, sample)
+                    }
                 }.sortedWith(LocationHour.sampleOrder),
         transitions =
             (0 until changes)

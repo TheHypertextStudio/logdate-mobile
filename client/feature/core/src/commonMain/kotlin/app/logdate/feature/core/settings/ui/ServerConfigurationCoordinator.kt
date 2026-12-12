@@ -96,10 +96,13 @@ class ServerConfigurationCoordinator(
 
     suspend fun validateAndSaveCustomServer(serverOrigin: String): Result<SaveResult> {
         val normalizedOrigin = normalizeOrigin(serverOrigin)
-        val healthInfo = serverHealthChecker.checkServerHealth(normalizedOrigin).getOrElse { error -> return Result.failure(error) }
-        val descriptor = serverDiscoveryClient.discoverServer(normalizedOrigin).getOrElse { error -> return Result.failure(error) }
+        val healthInfo =
+            serverHealthChecker.checkServerHealth(normalizedOrigin).getOrElse { error -> return Result.failure(error) }
+        val descriptor =
+            serverDiscoveryClient.discoverServer(normalizedOrigin).getOrElse { error -> return Result.failure(error) }
         if (!descriptor.hasProtocolFeature(ServerProtocolFeature.CANONICAL_OWNER_BINDING_V1)) {
-            return Result.failure(IllegalArgumentException("Server does not support LogDate's single-identity protocol"))
+            return Result
+                .failure(IllegalArgumentException("Server does not support LogDate's single-identity protocol"))
         }
         saveServerConfiguration(normalizedOrigin, descriptor)
         return Result.success(
@@ -116,7 +119,9 @@ class ServerConfigurationCoordinator(
      * [validateAndSaveCustomServer] to switch to it.
      */
     suspend fun check(address: String): ServerCheck {
-        val origin = normalizeOrigin(address).takeIf(::isWebAddress) ?: return ServerCheck.Unusable(ServerProblem.INVALID_ADDRESS)
+        val origin =
+            normalizeOrigin(address).takeIf(::isWebAddress)
+                ?: return ServerCheck.Unusable(ServerProblem.INVALID_ADDRESS)
         val health =
             serverHealthChecker.checkServerHealth(origin).getOrElse { error ->
                 Napier.i("$origin did not answer: ${error.message}")
@@ -132,7 +137,11 @@ class ServerConfigurationCoordinator(
                 REQUIRED_CAPABILITIES.all(descriptor::hasCapability)
         if (!supportsAccounts) return ServerCheck.Unusable(ServerProblem.OUT_OF_DATE)
         val rpId = descriptor.passkey?.rpId
-        if (rpId == null || !passkeysWorkWith(rpId)) return ServerCheck.Unusable(ServerProblem.PASSKEYS_UNAVAILABLE_HERE)
+        if (rpId == null ||
+            !passkeysWorkWith(rpId)
+        ) {
+            return ServerCheck.Unusable(ServerProblem.PASSKEYS_UNAVAILABLE_HERE)
+        }
         return ServerCheck.Usable(CheckedServer(origin = origin, descriptor = descriptor, version = health.version))
     }
 

@@ -51,7 +51,10 @@ class BackupCloudApiClientTest {
                             )
                         },
                     )
-                val result = client.uploadBackupFile("access-token", BackupUploadFileRequest("device-1", "{}", path, 3)).getOrThrow()
+                val result =
+                    client
+                        .uploadBackupFile("access-token", BackupUploadFileRequest("device-1", "{}", path, 3))
+                        .getOrThrow()
                 assertEquals(3, result.sizeBytes)
             } finally {
                 SystemFileSystem.delete(path)
@@ -88,7 +91,10 @@ class BackupCloudApiClientTest {
                     )
                 val result = client.downloadBackupToFile("access-token", "backup-1", path).getOrThrow()
                 assertEquals("device-1", result.deviceId)
-                assertContentEquals(byteArrayOf(4, 5, 6), SystemFileSystem.source(path).buffered().use { it.readByteArray() })
+                assertContentEquals(
+                    byteArrayOf(4, 5, 6),
+                    SystemFileSystem.source(path).buffered().use { it.readByteArray() },
+                )
             } finally {
                 if (SystemFileSystem.exists(path)) SystemFileSystem.delete(path)
             }

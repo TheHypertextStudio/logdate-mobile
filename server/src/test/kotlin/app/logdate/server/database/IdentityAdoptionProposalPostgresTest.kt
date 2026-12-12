@@ -28,7 +28,10 @@ class IdentityAdoptionProposalPostgresTest {
             val one = PostgreSQLIdentityAdoptionRepository(source)
             val first = accepted(one.beginForProposal(binding, proposal, now))
             assertEquals(proposal.toString(), first.id)
-            assertEquals(first, accepted(PostgreSQLIdentityAdoptionRepository(source).beginForProposal(binding, proposal, now)))
+            assertEquals(
+                first,
+                accepted(PostgreSQLIdentityAdoptionRepository(source).beginForProposal(binding, proposal, now)),
+            )
             assertEquals(1, count(source, "identity_adoption_operations"))
             assertEquals(1, count(source, "identity_adoption_reservations"))
         }
@@ -39,7 +42,16 @@ class IdentityAdoptionProposalPostgresTest {
             val proposal = Uuid.random()
             val repository = PostgreSQLIdentityAdoptionRepository(source)
             val operation = accepted(repository.beginForProposal(binding, proposal, now))
-            accepted(repository.transition(binding.accountId, operation.id, operation.revision, IdentityAdoptionPhase.CANCELED, now))
+            accepted(
+                repository
+                    .transition(
+                        binding.accountId,
+                        operation.id,
+                        operation.revision,
+                        IdentityAdoptionPhase.CANCELED,
+                        now,
+                    ),
+            )
             assertEquals(
                 IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.INVALID_TRANSITION),
                 repository.beginForProposal(binding, proposal, now),
@@ -54,7 +66,9 @@ class IdentityAdoptionProposalPostgresTest {
             val repository = PostgreSQLIdentityAdoptionRepository(source)
             val old = Uuid.random()
             val first = accepted(repository.beginForProposal(binding, old, now))
-            accepted(repository.transition(binding.accountId, first.id, first.revision, IdentityAdoptionPhase.CANCELED, now))
+            accepted(
+                repository.transition(binding.accountId, first.id, first.revision, IdentityAdoptionPhase.CANCELED, now),
+            )
             val next = accepted(repository.beginForProposal(binding, Uuid.random(), now))
             assertIs<IdentityAdoptionOutcome.Refused>(repository.beginForProposal(binding, old, now))
             assertEquals(next, repository.get(binding.accountId, next.id))
@@ -82,7 +96,10 @@ class IdentityAdoptionProposalPostgresTest {
                     (1..8)
                         .map {
                             async(Dispatchers.IO) {
-                                accepted(PostgreSQLIdentityAdoptionRepository(source).beginForProposal(binding, proposal, now))
+                                accepted(
+                                    PostgreSQLIdentityAdoptionRepository(source)
+                                        .beginForProposal(binding, proposal, now),
+                                )
                             }
                         }.awaitAll()
                 }
@@ -99,12 +116,16 @@ class IdentityAdoptionProposalPostgresTest {
                     (1..2)
                         .map {
                             async(Dispatchers.IO) {
-                                PostgreSQLIdentityAdoptionRepository(source).beginForProposal(binding, Uuid.random(), now)
+                                PostgreSQLIdentityAdoptionRepository(source)
+                                    .beginForProposal(binding, Uuid.random(), now)
                             }
                         }.awaitAll()
                 }
             assertEquals(1, results.count { it is IdentityAdoptionOutcome.Accepted })
-            assertEquals(1, results.count { it == IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.ACTIVE_OPERATION) })
+            assertEquals(
+                1,
+                results.count { it == IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.ACTIVE_OPERATION) },
+            )
         }
 
     @Test
@@ -126,7 +147,9 @@ class IdentityAdoptionProposalPostgresTest {
             val proposal = Uuid.random()
             val operation = accepted(repository.beginForProposal(binding, proposal, now))
             source.blueskyTransaction {
-                prepareStatement("UPDATE identity_adoption_operations SET phase = 'COMMITTED', revision = revision + 1 WHERE id = ?").use {
+                prepareStatement(
+                    "UPDATE identity_adoption_operations SET phase = 'COMMITTED', revision = revision + 1 WHERE id = ?",
+                ).use {
                     it.setString(1, operation.id)
                     check(it.executeUpdate() == 1)
                 }
@@ -163,7 +186,10 @@ class IdentityAdoptionProposalPostgresTest {
             val repository = PostgreSQLIdentityAdoptionRepository(source)
             val proposal = Uuid.random()
             val first = accepted(repository.beginForProposal(binding, proposal, now))
-            for (other in listOf(binding.copy(targetDid = "did:web:another.example"), binding.copy(deviceId = "another-device"))) {
+            for (other in listOf(
+                binding.copy(targetDid = "did:web:another.example"),
+                binding.copy(deviceId = "another-device"),
+            )) {
                 assertIs<IdentityAdoptionOutcome.Refused>(repository.beginForProposal(other, proposal, now))
             }
             assertEquals(first, repository.get(binding.accountId, first.id))

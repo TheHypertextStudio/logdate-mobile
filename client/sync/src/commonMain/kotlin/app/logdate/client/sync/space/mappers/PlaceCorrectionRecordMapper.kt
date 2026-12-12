@@ -79,7 +79,11 @@ object PlaceCorrectionRecordMapper : SpaceRecordMapper<HistoryCorrection> {
                 }
 
                 HistoryField.DELETE -> {
-                    if (value.value != DELETE_VALUE) throw SpaceRecordMappingException("$owner: a delete has no value to keep")
+                    if (value.value !=
+                        DELETE_VALUE
+                    ) {
+                        throw SpaceRecordMappingException("$owner: a delete has no value to keep")
+                    }
                     base
                 }
 
@@ -92,7 +96,9 @@ object PlaceCorrectionRecordMapper : SpaceRecordMapper<HistoryCorrection> {
                 HistoryField.SPLIT_AT,
                 HistoryField.UNKNOWN,
                 -> {
-                    throw SpaceRecordMappingException("$owner: the record has no field for a ${value.field.name} change")
+                    throw SpaceRecordMappingException(
+                        "$owner: the record has no field for a ${value.field.name} change",
+                    )
                 }
             }
         return encodeRecord(Correction.serializer(), record)
@@ -113,12 +119,18 @@ object PlaceCorrectionRecordMapper : SpaceRecordMapper<HistoryCorrection> {
                 decoded.startsAt?.let { HistoryField.START to parseDatetime("$owner startsAt", it).toString() },
                 decoded.endsAt?.let { HistoryField.END to parseDatetime("$owner endsAt", it).toString() },
             )
-        if (values.any { it.first != field }) throw SpaceRecordMappingException("$owner: it sets a value its field doesn't change")
+        if (values.any {
+                it.first != field
+            }
+        ) {
+            throw SpaceRecordMappingException("$owner: it sets a value its field doesn't change")
+        }
         val value =
             if (field == HistoryField.DELETE) {
                 DELETE_VALUE
             } else {
-                values.singleOrNull()?.second ?: throw SpaceRecordMappingException("$owner: it changes a field without giving a value")
+                values.singleOrNull()?.second
+                    ?: throw SpaceRecordMappingException("$owner: it changes a field without giving a value")
             }
         return HistoryCorrection(
             id = keyFor(owner, rkey),
@@ -161,7 +173,9 @@ object PlaceCorrectionRecordMapper : SpaceRecordMapper<HistoryCorrection> {
             // Two corrections that replace each other (a fault, but possible in old data) keep both.
             val implied =
                 listed.filter { replaced ->
-                    listed.any { other -> other != replaced && replaced in replacedThrough(other) && other !in replacedThrough(replaced) }
+                    listed.any { other ->
+                        other != replaced && replaced in replacedThrough(other) && other !in replacedThrough(replaced)
+                    }
                 }
             correction.copy(supersedes = listed - implied.toSet())
         }
@@ -171,7 +185,8 @@ object PlaceCorrectionRecordMapper : SpaceRecordMapper<HistoryCorrection> {
         owner: String,
         value: String,
     ): TravelMode =
-        TravelMode.entries.firstOrNull { it.name == value } ?: throw SpaceRecordMappingException("$owner: its value isn't a travel mode")
+        TravelMode.entries.firstOrNull { it.name == value }
+            ?: throw SpaceRecordMappingException("$owner: its value isn't a travel mode")
 
     private fun standardTime(
         owner: String,

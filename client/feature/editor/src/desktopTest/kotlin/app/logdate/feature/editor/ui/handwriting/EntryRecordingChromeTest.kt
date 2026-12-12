@@ -49,7 +49,10 @@ class EntryRecordingChromeTest {
                             {},
                             {},
                             { finishes++ },
-                            Modifier.fillMaxSize().entryContentPadding(top = LocalEntryChromeHeight.current).testTag("recording_content"),
+                            Modifier
+                                .fillMaxSize()
+                                .entryContentPadding(top = LocalEntryChromeHeight.current)
+                                .testTag("recording_content"),
                             transcriptionText = "A thought to keep.",
                         )
                     }

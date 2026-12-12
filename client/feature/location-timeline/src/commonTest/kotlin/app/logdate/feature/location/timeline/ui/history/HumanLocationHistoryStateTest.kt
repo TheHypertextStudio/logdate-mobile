@@ -76,9 +76,18 @@ class HumanLocationHistoryStateTest {
                         ),
                     ),
             )
-        assertEquals(listOf("park", "cafe"), state.copy(placesSort = PlacesSortOption.Recent).filteredPlaces().map { it.id })
-        assertEquals(listOf("cafe", "park"), state.copy(placesSort = PlacesSortOption.MostVisited).filteredPlaces().map { it.id })
-        assertEquals(listOf("park", "cafe"), state.copy(placesSort = PlacesSortOption.Alphabetical).filteredPlaces().map { it.id })
+        assertEquals(
+            listOf("park", "cafe"),
+            state.copy(placesSort = PlacesSortOption.Recent).filteredPlaces().map { it.id },
+        )
+        assertEquals(
+            listOf("cafe", "park"),
+            state.copy(placesSort = PlacesSortOption.MostVisited).filteredPlaces().map { it.id },
+        )
+        assertEquals(
+            listOf("park", "cafe"),
+            state.copy(placesSort = PlacesSortOption.Alphabetical).filteredPlaces().map { it.id },
+        )
         assertEquals(listOf("cafe"), state.copy(placesCategoryFilter = "COFFEE").filteredPlaces().map { it.id })
     }
 }

@@ -166,7 +166,8 @@ class RecoveryKeyService(
                 )
             }
             val activeKey = activate(accountId, opened.key)
-            val updated = writeIdentity(target.account, target.account.copy(signingKeyPublic = activeKey.publicKeyMultibase))
+            val updated =
+                writeIdentity(target.account, target.account.copy(signingKeyPublic = activeKey.publicKeyMultibase))
             ImportedIdentitySigningKey(account = updated, activeKey = activeKey)
         }
 
@@ -225,7 +226,9 @@ class RecoveryKeyService(
         val ensured = ensureIdentity(stored)
         val did =
             ensured.did
-                ?: throw IdentityLifecycleConflictException("Account identity must be provisioned before using a recovery key")
+                ?: throw IdentityLifecycleConflictException(
+                    "Account identity must be provisioned before using a recovery key",
+                )
         if (!did.startsWith(PLC_DID_PREFIX)) {
             throw IdentityLifecycleConflictException(
                 "PLC recovery keys are only supported for hosted did:plc identities",
@@ -238,7 +241,11 @@ class RecoveryKeyService(
                 code = PlcIdentityService.RECOVERY_KEYS_UNAVAILABLE,
             )
         }
-        return CurrentIdentity(account = ensured, did = AtprotoDid.require(did), handle = requireNotNull(ensured.handle))
+        return CurrentIdentity(
+            account = ensured,
+            did = AtprotoDid.require(did),
+            handle = requireNotNull(ensured.handle),
+        )
     }
 
     private suspend fun <T> withChangeLock(

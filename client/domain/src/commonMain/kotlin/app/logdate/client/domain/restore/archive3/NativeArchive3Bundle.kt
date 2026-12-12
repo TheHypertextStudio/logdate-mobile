@@ -73,7 +73,9 @@ class NativeArchive3Bundle private constructor(
                         hashing.write(buffer, read)
                         count += read
                     }
-                    require(count == expected.bytes && hashing.hash.hex() == expected.sha256) { "Native archive source changed" }
+                    require(count == expected.bytes && hashing.hash.hex() == expected.sha256) {
+                        "Native archive source changed"
+                    }
                     hashing.flush()
                 }
             }
@@ -171,7 +173,8 @@ class NativeArchive3Bundle private constructor(
         private fun readManifest(documents: Map<String, ByteArray>): Triple<String, Map<String, String>, JsonObject> {
             val manifestText = documents.getValue("manifest.json").strictText()
             val version = declaredVersion(manifestText)
-            val schemas = requireNotNull(NativeArchive3Schemas.forVersion(version)) { "Unsupported native archive version" }
+            val schemas =
+                requireNotNull(NativeArchive3Schemas.forVersion(version)) { "Unsupported native archive version" }
             val manifest = NativeArchive3SchemaValidation.document("manifest", manifestText, schemas)
             validateManifest(manifest)
             return Triple(version, schemas, manifest)
@@ -260,7 +263,9 @@ class NativeArchive3Bundle private constructor(
                     if (hasLocationSamples) add("data/location-history.jsonl")
                     if (hasTranscriptionWork) add(TRANSCRIPTION_WORK)
                 }
-            require(paths.toSet() == fixed + schemas + mediaPaths + declaredOptional) { "Undeclared native archive resource" }
+            require(paths.toSet() == fixed + schemas + mediaPaths + declaredOptional) {
+                "Undeclared native archive resource"
+            }
             schemas.forEach { path ->
                 // Descriptive schemas are data only, but must be well-formed JSON objects.
                 require(Json.parseToJsonElement(documents.getValue(path).strictText()) is JsonObject)
@@ -289,7 +294,10 @@ class NativeArchive3Bundle private constructor(
                 require(line.length > 66 && line.substring(64, 66) == "  ")
                 val hash = line.take(64)
                 val path = line.substring(66)
-                require(hash.matches(Regex("[0-9a-f]{64}")) && ArchivePath.parse(path) != null && ledger.put(path, hash) == null)
+                require(
+                    hash.matches(Regex("[0-9a-f]{64}")) && ArchivePath.parse(path) != null &&
+                        ledger.put(path, hash) == null,
+                )
             }
             require(ledger.keys == paths - "SHA256SUMS") { "Native archive checksum coverage mismatch" }
             return ledger
@@ -333,7 +341,10 @@ class NativeArchive3Bundle private constructor(
 
         private fun validateManifest(manifest: JsonObject) {
             val scope = manifest.getValue("scope").jsonObject
-            require(scope["complete"] == JsonPrimitive(true) && scope["omitted"] == JsonArray(emptyList()) && "dateRange" !in scope)
+            require(
+                scope["complete"] == JsonPrimitive(true) && scope["omitted"] == JsonArray(emptyList()) &&
+                    "dateRange" !in scope,
+            )
             require(
                 manifest
                     .getValue("generator")
@@ -375,7 +386,9 @@ class NativeArchive3Bundle private constructor(
                 "places" to places,
                 "locationSamples" to locationSamples,
             ).forEach { (key, size) ->
-                require(counts.getValue(key).jsonPrimitive.longOrNull == size.toLong()) { "Native archive record count mismatch" }
+                require(counts.getValue(key).jsonPrimitive.longOrNull == size.toLong()) {
+                    "Native archive record count mismatch"
+                }
             }
             require(counts["hasProfile"] == JsonPrimitive(hasProfile))
             require((counts["semanticPlaces"]?.jsonPrimitive?.longOrNull ?: 0L) == semanticPlaces.toLong())
@@ -405,12 +418,21 @@ class NativeArchive3Bundle private constructor(
                     if (count("locationSamples") != 0L) put("locationHistory", "data/location-history.jsonl")
                     if (count("transcriptionWork") != 0L) put("transcriptionWork", TRANSCRIPTION_WORK)
                 }
-            require(contents.size == expected.size && contents.map { it.getValue("role").string() }.toSet() == expected.keys)
+            require(
+                contents.size == expected.size && contents.map { it.getValue("role").string() }.toSet() == expected.keys,
+            )
             contents.forEach { item ->
                 val path = item.getValue("path").string()
                 require(expected[item.getValue("role").string()] == path)
                 if (path.startsWith("data/")) {
-                    val schema = if (path.endsWith(".jsonl")) "location-sample" else path.substringAfterLast('/').substringBefore('.')
+                    val schema =
+                        if (path.endsWith(".jsonl")) {
+                            "location-sample"
+                        } else {
+                            path
+                                .substringAfterLast('/')
+                                .substringBefore('.')
+                        }
                     require(item["schema"]?.string() == "schema/$schema.schema.json")
                 }
             }

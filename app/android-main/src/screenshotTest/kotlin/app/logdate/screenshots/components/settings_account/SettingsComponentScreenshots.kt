@@ -296,10 +296,17 @@ fun SettingsListDetail_Landscape_Account() {
                     state =
                         AccountUiState.SignedIn(
                             header = AccountHeader(displayName = "Alex Rivera", username = "alex"),
-                            signIn = SignInSummary.Known(passkeyCount = 2, linkedProviders = listOf(LinkedSignInProvider.Kind.GOOGLE)),
+                            signIn =
+                                SignInSummary
+                                    .Known(passkeyCount = 2, linkedProviders = listOf(LinkedSignInProvider.Kind.GOOGLE)),
                             hasRecoveryPhrase = true,
                             email = EmailRow(address = "alex@example.com", isVerified = true, canVerify = false),
-                            server = ServerRow(name = "LogDate Cloud", host = "cloud.logdate.app", isLogDateCloud = true),
+                            server =
+                                ServerRow(
+                                    name = "LogDate Cloud",
+                                    host = "cloud.logdate.app",
+                                    isLogDateCloud = true,
+                                ),
                             isSigningOut = false,
                         ),
                     destinations = AccountDestinations({}, {}, {}, {}, {}, {}, {}, {}),
@@ -337,10 +344,17 @@ fun SettingsListDetail_Tablet_Account() {
                     state =
                         AccountUiState.SignedIn(
                             header = AccountHeader(displayName = "Alex Rivera", username = "alex"),
-                            signIn = SignInSummary.Known(passkeyCount = 2, linkedProviders = listOf(LinkedSignInProvider.Kind.GOOGLE)),
+                            signIn =
+                                SignInSummary
+                                    .Known(passkeyCount = 2, linkedProviders = listOf(LinkedSignInProvider.Kind.GOOGLE)),
                             hasRecoveryPhrase = true,
                             email = EmailRow(address = "alex@example.com", isVerified = true, canVerify = false),
-                            server = ServerRow(name = "LogDate Cloud", host = "cloud.logdate.app", isLogDateCloud = true),
+                            server =
+                                ServerRow(
+                                    name = "LogDate Cloud",
+                                    host = "cloud.logdate.app",
+                                    isLogDateCloud = true,
+                                ),
                             isSigningOut = false,
                         ),
                     destinations = AccountDestinations({}, {}, {}, {}, {}, {}, {}, {}),

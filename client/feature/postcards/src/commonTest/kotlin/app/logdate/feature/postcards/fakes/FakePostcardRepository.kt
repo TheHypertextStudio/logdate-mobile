@@ -15,7 +15,8 @@ class FakePostcardRepository(
 ) : PostcardRepository {
     private val postcards = MutableStateFlow(initial)
 
-    override fun observeAllPostcards(): Flow<List<Postcard>> = postcards.map { all -> all.sortedByDescending { it.modifiedAt } }
+    override fun observeAllPostcards(): Flow<List<Postcard>> =
+        postcards.map { all -> all.sortedByDescending { it.modifiedAt } }
 
     override fun observePostcard(id: Uuid): Flow<Postcard?> = postcards.map { all -> all.firstOrNull { it.id == id } }
 

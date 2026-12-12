@@ -42,7 +42,12 @@ class JournalMergeCollectionsRepositoryTest {
             val account =
                 identity.ensureIdentity(
                     accounts.save(
-                        Account(id = Uuid.random(), username = "merge-owner", displayName = "Merge owner", createdAt = Clock.System.now()),
+                        Account(
+                            id = Uuid.random(),
+                            username = "merge-owner",
+                            displayName = "Merge owner",
+                            createdAt = Clock.System.now(),
+                        ),
                     ),
                 )
             val canonical =
@@ -63,7 +68,8 @@ class JournalMergeCollectionsRepositoryTest {
                 repository.upsertJournal(user, source)
                 repository.upsertJournal(user, destination)
                 repository.upsertAssociations(user, listOf(association(source.id, remoteNote)))
-                val request = JournalMergeRequest(Uuid.random().toString(), destination.id, listOf(remoteNote, offlineNote))
+                val request =
+                    JournalMergeRequest(Uuid.random().toString(), destination.id, listOf(remoteNote, offlineNote))
                 val result = repository.merge(user, source.id, request)
                 assertEquals(destination.id, result.destinationId)
                 assertEquals(result, repository.merge(user, source.id, request))
@@ -81,7 +87,10 @@ class JournalMergeCollectionsRepositoryTest {
                 val lateNote = Uuid.random().toString()
                 repository.upsertAssociations(user, listOf(association(source.id, lateNote)))
                 repository.deleteAssociations(user, listOf(LogDateAssociationRef(source.id, remoteNote)), 900)
-                assertEquals(setOf(remoteNote, offlineNote, lateNote), repository.listAssociations(user).map { it.entryId }.toSet())
+                assertEquals(
+                    setOf(remoteNote, offlineNote, lateNote),
+                    repository.listAssociations(user).map { it.entryId }.toSet(),
+                )
                 assertNotNull(repository.getJournal(user, destination.id))
                 assertEquals(
                     destination.id,
@@ -91,7 +100,9 @@ class JournalMergeCollectionsRepositoryTest {
                         .single { it.id == source.id }
                         .mergedIntoJournalId,
                 )
-                assertFailsWith<JournalMergeDestinationMissingException> { repository.merge(UUID.randomUUID(), source.id, request) }
+                assertFailsWith<JournalMergeDestinationMissingException> {
+                    repository.merge(UUID.randomUUID(), source.id, request)
+                }
             }
         }
 
@@ -111,7 +122,8 @@ class JournalMergeCollectionsRepositoryTest {
             repository.upsertJournal(user, source)
             repository.upsertJournal(user, destination)
             repository.upsertAssociations(user, listOf(association(source.id, note)))
-            repository.merge(user, source.id, JournalMergeRequest(Uuid.random().toString(), destination.id, listOf(note)))
+            repository
+                .merge(user, source.id, JournalMergeRequest(Uuid.random().toString(), destination.id, listOf(note)))
 
             val results =
                 repository.createAssociationsIfAbsent(
@@ -159,7 +171,10 @@ class JournalMergeCollectionsRepositoryTest {
             val request = JournalMergeRequest(Uuid.random().toString(), destination.id, listOf(note))
             assertFailsWith<IllegalStateException> { repository.merge(user, source.id, request) }
             assertNotNull(backend.getJournal(user, source.id))
-            assertEquals(listOf(note), backend.listAssociations(user).filter { it.journalId == destination.id }.map { it.entryId })
+            assertEquals(
+                listOf(note),
+                backend.listAssociations(user).filter { it.journalId == destination.id }.map { it.entryId },
+            )
             failDelete = false
             val restarted = MergeAwareLogDateCollectionsRepository(faulty, store)
             restarted.merge(user, source.id, request)
@@ -200,7 +215,12 @@ class JournalMergeCollectionsRepositoryTest {
                 )
             }
             assertFailsWith<JournalMergeConflictException> {
-                repository.merge(user, destination.id, request.copy(operationId = Uuid.random().toString(), destinationId = source.id))
+                repository
+                    .merge(
+                        user,
+                        destination.id,
+                        request.copy(operationId = Uuid.random().toString(), destinationId = source.id),
+                    )
             }
         }
 
@@ -227,7 +247,10 @@ class JournalMergeCollectionsRepositoryTest {
             assertEquals(survivor.id, repository.listAssociations(user).single().journalId)
             assertEquals(survivor.title, repository.getJournal(user, survivor.id)?.title)
             assertEquals(survivor.description, repository.getJournal(user, survivor.id)?.description)
-            assertEquals(survivor.id, assertFailsWith<JournalMergedException> { repository.upsertJournal(user, source) }.destinationId)
+            assertEquals(
+                survivor.id,
+                assertFailsWith<JournalMergedException> { repository.upsertJournal(user, source) }.destinationId,
+            )
             assertEquals(survivor.id, repository.merge(user, source.id, first).destinationId)
         }
 
@@ -235,7 +258,11 @@ class JournalMergeCollectionsRepositoryTest {
     fun `offline source creates merge tombstone and missing destination can be retried`() =
         runTest {
             val store = InMemoryJournalMergeStore()
-            val repository = MergeAwareLogDateCollectionsRepository(SyncBackedLogDateCollectionsRepository(InMemorySyncRepository()), store)
+            val repository =
+                MergeAwareLogDateCollectionsRepository(
+                    SyncBackedLogDateCollectionsRepository(InMemorySyncRepository()),
+                    store,
+                )
             val user = UUID.randomUUID()
             val source = journal()
             val destination = journal()
@@ -273,12 +300,15 @@ class JournalMergeCollectionsRepositoryTest {
             repository.upsertJournal(user, source)
             repository.upsertJournal(user, available)
             assertFailsWith<JournalMergeDestinationMissingException> {
-                repository.merge(user, source.id, JournalMergeRequest(Uuid.random().toString(), missing.id, emptyList()))
+                repository
+                    .merge(user, source.id, JournalMergeRequest(Uuid.random().toString(), missing.id, emptyList()))
             }
             assertNotNull(repository.getJournal(user, source.id))
             assertEquals(
                 available.id,
-                repository.merge(user, source.id, JournalMergeRequest(Uuid.random().toString(), available.id, emptyList())).destinationId,
+                repository
+                    .merge(user, source.id, JournalMergeRequest(Uuid.random().toString(), available.id, emptyList()))
+                    .destinationId,
             )
         }
 
@@ -295,7 +325,8 @@ class JournalMergeCollectionsRepositoryTest {
             val destination = journal()
             repository.upsertJournal(user, source)
             repository.upsertJournal(user, destination)
-            repository.merge(user, source.id, JournalMergeRequest(Uuid.random().toString(), destination.id, emptyList()))
+            repository
+                .merge(user, source.id, JournalMergeRequest(Uuid.random().toString(), destination.id, emptyList()))
             val later = journal()
             repository.upsertJournal(user, later)
             var cursor = 0L
@@ -339,7 +370,14 @@ class JournalMergeCollectionsRepositoryTest {
             val first = Uuid.random().toString()
             val late = Uuid.random().toString()
             val merging =
-                async { repository.merge(user, source.id, JournalMergeRequest(Uuid.random().toString(), destination.id, listOf(first))) }
+                async {
+                    repository
+                        .merge(
+                            user,
+                            source.id,
+                            JournalMergeRequest(Uuid.random().toString(), destination.id, listOf(first)),
+                        )
+                }
             started.await()
             val addition = async { repository.upsertAssociations(user, listOf(association(source.id, late))) }
             runCurrent()
@@ -364,7 +402,8 @@ class JournalMergeCollectionsRepositoryTest {
             val floor = System.currentTimeMillis() + 60_000L
             val ahead =
                 object : LogDateCollectionsRepository by backend {
-                    override suspend fun status(userId: UUID): LogDateCollectionsStatus = backend.status(userId).copy(lastTimestamp = floor)
+                    override suspend fun status(userId: UUID): LogDateCollectionsStatus =
+                        backend.status(userId).copy(lastTimestamp = floor)
                 }
             val repository = MergeAwareLogDateCollectionsRepository(ahead, InMemoryJournalMergeStore())
             val user = UUID.randomUUID()
@@ -372,7 +411,8 @@ class JournalMergeCollectionsRepositoryTest {
             val destination = journal()
             repository.upsertJournal(user, source)
             repository.upsertJournal(user, destination)
-            repository.merge(user, source.id, JournalMergeRequest(Uuid.random().toString(), destination.id, emptyList()))
+            repository
+                .merge(user, source.id, JournalMergeRequest(Uuid.random().toString(), destination.id, emptyList()))
             val cursor = repository.journalChanges(user, 0, 100).lastTimestamp
             val first = journal()
             val second = journal()
@@ -437,7 +477,8 @@ class JournalMergeCollectionsRepositoryTest {
             )
         }
 
-    private fun journal() = LogDateJournal(Uuid.random().toString(), "Journal", "Description", 1, 1, 0, DeviceId("device"))
+    private fun journal() =
+        LogDateJournal(Uuid.random().toString(), "Journal", "Description", 1, 1, 0, DeviceId("device"))
 
     private fun association(
         journal: String,

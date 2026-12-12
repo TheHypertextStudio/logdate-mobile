@@ -47,9 +47,20 @@ internal fun revealLoadedDraft(
     val minimum = with(LocalDensity.current) { EditorBlockMinHeight.roundToPx() }
     val gap = with(LocalDensity.current) { Spacing.lg.roundToPx() }
     val safeTop = maxOf(page.viewportTop + headerReserve, (page.headerBottom ?: page.viewportTop) + gap)
-    val safeBottom = minOf(page.viewportTop + viewportHeight - dockReserve, (page.dockTop ?: Float.POSITIVE_INFINITY) - gap)
+    val safeBottom =
+        minOf(page.viewportTop + viewportHeight - dockReserve, (page.dockTop ?: Float.POSITIVE_INFINITY) - gap)
     val contextLoading = ui.draftRevealContextLoading
-    LaunchedEffect(request, placed, heading, ui.expandedBlockId, page.earlierExpanded, moving, safeTop, safeBottom, contextLoading) {
+    LaunchedEffect(
+        request,
+        placed,
+        heading,
+        ui.expandedBlockId,
+        page.earlierExpanded,
+        moving,
+        safeTop,
+        safeBottom,
+        contextLoading,
+    ) {
         if (request == null) {
             page.draftRevealPlacement = null
             page.draftRevealHeading = null

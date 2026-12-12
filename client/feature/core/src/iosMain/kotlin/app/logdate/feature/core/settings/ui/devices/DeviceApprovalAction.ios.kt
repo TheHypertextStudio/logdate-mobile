@@ -75,7 +75,13 @@ import kotlin.coroutines.resume
 actual fun DeviceApprovalAction() {
     @StaticBranch(StaticBranchReason.Inspection)
     if (LocalInspectionMode.current) {
-        DeviceApprovalContent(DeviceApprovalUiState.Idle, onConnectClick = {}, onApprove = {}, onReject = {}, onDismiss = {})
+        DeviceApprovalContent(
+            DeviceApprovalUiState.Idle,
+            onConnectClick = {},
+            onApprove = {},
+            onReject = {},
+            onDismiss = {},
+        )
         return
     }
     val hasCamera = remember { AVCaptureDevice.defaultDeviceWithMediaType(AVMediaTypeVideo) != null }

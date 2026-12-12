@@ -34,7 +34,13 @@ class CloudArchiveStatusTest {
     @Test
     fun `finished workers do not retain stale progress`() {
         val status =
-            resolveCloudArchiveStatus(true, ArchiveWorkState.SUCCEEDED, null, false, CloudArchiveProgress(CloudArchiveStage.UPLOADING))
+            resolveCloudArchiveStatus(
+                true,
+                ArchiveWorkState.SUCCEEDED,
+                null,
+                false,
+                CloudArchiveProgress(CloudArchiveStage.UPLOADING),
+            )
         assertEquals(null, status.progress)
         assertEquals(CloudArchivePhase.NEVER_BACKED_UP, status.phase)
     }

@@ -86,9 +86,13 @@ class InMemoryHostedPlcOperationRepository : HostedPlcOperationRepository {
         synchronized(operationsById) {
             val forks =
                 operation.prevCid != null &&
-                    operationsById.values.any { it.id != operation.id && it.did == operation.did && it.prevCid == operation.prevCid }
+                    operationsById.values.any {
+                        it.id != operation.id && it.did == operation.did && it.prevCid == operation.prevCid
+                    }
             if (forks) throw HostedPlcOperationConflictException(operation.did, operation.prevCid)
-            require(operationsById[operation.id]?.publicationAttempted != true || operation.publicationAttempted == true) {
+            require(
+                operationsById[operation.id]?.publicationAttempted != true || operation.publicationAttempted == true,
+            ) {
                 "Publication attempt history cannot be cleared"
             }
             operationsById[operation.id] = operation
@@ -99,8 +103,10 @@ class InMemoryHostedPlcOperationRepository : HostedPlcOperationRepository {
     override suspend fun claimGenesis(candidate: StoredHostedPlcOperation): StoredHostedPlcOperation =
         synchronized(operationsById) {
             require(candidate.prevCid == null && candidate.publicationAttempted == false)
-            canonicalHostedGenesis(operationsById.values.filter { it.accountId == candidate.accountId }, candidate.identityEpoch)
-                ?.let { return@synchronized it }
+            canonicalHostedGenesis(
+                operationsById.values.filter { it.accountId == candidate.accountId },
+                candidate.identityEpoch,
+            )?.let { return@synchronized it }
             if (operationsById.values.any { it.did == candidate.did && it.accountId != candidate.accountId }) {
                 throw IdentityLifecycleConflictException("Hosted identity is unavailable")
             }
@@ -128,7 +134,8 @@ class InMemoryHostedPlcOperationRepository : HostedPlcOperationRepository {
         identityEpoch: Long,
     ): Boolean =
         synchronized(operationsById) {
-            val existing = operationsById[operationId]?.takeIf { it.identityEpoch == identityEpoch } ?: return@synchronized false
+            val existing =
+                operationsById[operationId]?.takeIf { it.identityEpoch == identityEpoch } ?: return@synchronized false
             operationsById[operationId] = existing.copy(cid = cid, publicationAttempted = true)
             attemptedDids += existing.did
             true
@@ -139,7 +146,8 @@ class InMemoryHostedPlcOperationRepository : HostedPlcOperationRepository {
         identityEpoch: Long,
     ): Boolean =
         synchronized(operationsById) {
-            val existing = operationsById[operationId]?.takeIf { it.identityEpoch == identityEpoch } ?: return@synchronized false
+            val existing =
+                operationsById[operationId]?.takeIf { it.identityEpoch == identityEpoch } ?: return@synchronized false
             operationsById[operationId] = existing.copy(publicationAttempted = true)
             attemptedDids += existing.did
             true
@@ -154,7 +162,9 @@ class InMemoryHostedPlcOperationRepository : HostedPlcOperationRepository {
         synchronized(operationsById) {
             if (identityEpoch != 0L ||
                 attemptedOwners[did]?.let { it != accountId } == true ||
-                operationsById.values.any { it.did == did && (it.accountId != accountId || it.identityEpoch != identityEpoch) }
+                operationsById.values.any {
+                    it.did == did && (it.accountId != accountId || it.identityEpoch != identityEpoch)
+                }
             ) {
                 return@synchronized false
             }
@@ -169,5 +179,6 @@ class InMemoryHostedPlcOperationRepository : HostedPlcOperationRepository {
             true
         }
 
-    override suspend fun hasPublicationAttempt(did: String): Boolean = synchronized(operationsById) { did in attemptedDids }
+    override suspend fun hasPublicationAttempt(did: String): Boolean =
+        synchronized(operationsById) { did in attemptedDids }
 }

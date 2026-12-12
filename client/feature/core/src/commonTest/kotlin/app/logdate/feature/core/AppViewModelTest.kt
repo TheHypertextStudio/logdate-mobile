@@ -173,7 +173,9 @@ class AppViewModelTest {
             var imports = 0
             var resolutions = 0
             val repository =
-                FakePasskeyAccountRepository(Result.success(LogDateAccount(username = "fixture", displayName = "Fixture account")))
+                FakePasskeyAccountRepository(
+                    Result.success(LogDateAccount(username = "fixture", displayName = "Fixture account")),
+                )
             val viewModel =
                 AppViewModel(
                     FakeUserStateRepository(UserData(isOnboarded = true)),
@@ -184,7 +186,8 @@ class AppViewModelTest {
                     onCloudRestoreSignIn = { imports++ },
                 )
 
-            viewModel.tryRestoreSignInAfterCloudRestore(recoverMissingContent = false, onAccountResolved = { resolutions++ })
+            viewModel
+                .tryRestoreSignInAfterCloudRestore(recoverMissingContent = false, onAccountResolved = { resolutions++ })
             advanceUntilIdle()
 
             assertEquals(1, repository.restoreSignInAttempts)
@@ -214,7 +217,8 @@ class AppViewModelTest {
                     onCloudRestoreSignIn = { imports++ },
                 )
 
-            viewModel.tryRestoreSignInAfterCloudRestore(recoverMissingContent = false, onAccountResolved = { resolutions++ })
+            viewModel
+                .tryRestoreSignInAfterCloudRestore(recoverMissingContent = false, onAccountResolved = { resolutions++ })
             advanceUntilIdle()
 
             assertEquals(0, repository.restoreSignInAttempts)
@@ -244,7 +248,11 @@ class AppViewModelTest {
                     onCloudRestoreSignIn = { imports++ },
                 )
 
-            viewModel.tryRestoreSignInAfterCloudRestore(recoverMissingContent = true, onAccountResolved = { resolved = true })
+            viewModel
+                .tryRestoreSignInAfterCloudRestore(
+                    recoverMissingContent = true,
+                    onAccountResolved = { resolved = true },
+                )
             advanceUntilIdle()
 
             assertEquals(true, resolved)
@@ -527,7 +535,9 @@ class AppViewModelTest {
     fun `credential-only restore can recover an account before onboarding data arrives`() =
         runTest {
             val repository =
-                FakePasskeyAccountRepository(Result.success(LogDateAccount(username = "fixture", displayName = "Fixture account")))
+                FakePasskeyAccountRepository(
+                    Result.success(LogDateAccount(username = "fixture", displayName = "Fixture account")),
+                )
             var resolved = false
             val viewModel =
                 AppViewModel(
@@ -676,7 +686,11 @@ class AppViewModelTest {
                 gatekeeper.publish(outcome)
                 gatekeeper.complete(outcome)
                 advanceUntilIdle()
-                assertEquals(true, assertIs<GlobalAppUiLoadedState>(viewModel.uiState.value).requiresUnlock, outcome.name)
+                assertEquals(
+                    true,
+                    assertIs<GlobalAppUiLoadedState>(viewModel.uiState.value).requiresUnlock,
+                    outcome.name,
+                )
             }
         }
 
@@ -880,7 +894,10 @@ class AppViewModelTest {
 
     private fun biometricApp(gatekeeper: FakeBiometricGatekeeper) =
         AppViewModel(
-            userStateRepository = FakeUserStateRepository(UserData(isOnboarded = true, securityLevel = AppSecurityLevel.BIOMETRIC)),
+            userStateRepository =
+                FakeUserStateRepository(
+                    UserData(isOnboarded = true, securityLevel = AppSecurityLevel.BIOMETRIC),
+                ),
             biometricGatekeeper = gatekeeper,
             networkMonitor = FakeNetworkAvailabilityMonitor(isAvailable = true),
             sessionStorage = FakeSessionStorage(),
@@ -976,7 +993,12 @@ class AppViewModelTest {
 
         fun setConnected(connected: Boolean) {
             networkState.value =
-                if (connected) NetworkState.Connected(Clock.System.now()) else NetworkState.NotConnected(Clock.System.now())
+                if (connected) {
+                    NetworkState.Connected(Clock.System.now())
+                } else {
+                    NetworkState
+                        .NotConnected(Clock.System.now())
+                }
         }
 
         override fun isNetworkAvailable(): Boolean = networkState.value is NetworkState.Connected
@@ -1000,7 +1022,9 @@ class AppViewModelTest {
     }
 
     private class FakePasskeyAccountRepository(
-        private val signInWithRestoreKeyResult: Result<LogDateAccount> = Result.failure(RestoreCredentialError.NoCredential()),
+        private val signInWithRestoreKeyResult: Result<LogDateAccount> =
+            Result
+                .failure(RestoreCredentialError.NoCredential()),
     ) : PasskeyAccountRepository {
         override val currentAccount: StateFlow<LogDateAccount?> = MutableStateFlow(null)
         override val isAuthenticated: StateFlow<Boolean> = MutableStateFlow(false)

@@ -36,7 +36,8 @@ import kotlin.test.assertTrue
 
 class XrpcDataHomeTest {
     private val space = SpaceRef.personal("did:plc:owner")
-    private val sealed = Sealed(ciphertext = Bytes(ByteArray(528)), keyId = "abcdefghijklm", nonce = Bytes(ByteArray(12)), version = 1)
+    private val sealed =
+        Sealed(ciphertext = Bytes(ByteArray(528)), keyId = "abcdefghijklm", nonce = Bytes(ByteArray(12)), version = 1)
     private val requests = mutableListOf<HttpRequestData>()
 
     private fun home(
@@ -56,7 +57,9 @@ class XrpcDataHomeTest {
                 respond(body, status, headersOf(HttpHeaders.ContentType, contentType))
             }
         val http = HttpClient(engine)
-        return XrpcDataHome(KtorXrpcClient(http, "https://cloud.test"), http, "https://cloud.test") { BearerToken("token") }
+        return XrpcDataHome(KtorXrpcClient(http, "https://cloud.test"), http, "https://cloud.test") {
+            BearerToken("token")
+        }
     }
 
     private fun failingHome(
@@ -184,7 +187,8 @@ class XrpcDataHomeTest {
             val envelope =
                 """{"ciphertext":{"${'$'}bytes":"$ciphertext"},"keyId":"abcdefghijklm",""" +
                     """"nonce":{"${'$'}bytes":"AAAAAAAAAAAAAAAA"},"version":1}"""
-            val stored = home(HttpStatusCode.OK, """{"cid":"bafyrecord","seq":4,"value":$envelope}""").getRecord(space, "abc")
+            val stored =
+                home(HttpStatusCode.OK, """{"cid":"bafyrecord","seq":4,"value":$envelope}""").getRecord(space, "abc")
             assertEquals(StoredRecord("abc", "bafyrecord", 4, sealed), stored)
             val url = requests.single().url
             assertEquals(space.uri, url.parameters["space"])
@@ -194,14 +198,18 @@ class XrpcDataHomeTest {
     @Test
     fun `a missing record reads as null`() =
         runTest {
-            assertNull(home(HttpStatusCode.BadRequest, """{"error":"RecordNotFound","message":"none"}""").getRecord(space, "abc"))
+            assertNull(
+                home(HttpStatusCode.BadRequest, """{"error":"RecordNotFound","message":"none"}""")
+                    .getRecord(space, "abc"),
+            )
         }
 
     @Test
     fun `getRecord propagates other errors`() =
         runTest {
             assertFailsWith<XrpcProtocolException> {
-                home(HttpStatusCode.Unauthorized, """{"error":"AuthRequired","message":"sign in"}""").getRecord(space, "abc")
+                home(HttpStatusCode.Unauthorized, """{"error":"AuthRequired","message":"sign in"}""")
+                    .getRecord(space, "abc")
             }
         }
 
@@ -234,7 +242,8 @@ class XrpcDataHomeTest {
         runTest {
             val failure =
                 assertFailsWith<XrpcProtocolException> {
-                    home(HttpStatusCode.BadRequest, """{"error":"InvalidRequest","message":"bad"}""").listChanges(space, since = 2)
+                    home(HttpStatusCode.BadRequest, """{"error":"InvalidRequest","message":"bad"}""")
+                        .listChanges(space, since = 2)
                 }
             assertEquals("InvalidRequest", failure.error)
         }
@@ -285,7 +294,10 @@ class XrpcDataHomeTest {
     @Test
     fun `a missing blob reads as null`() =
         runTest {
-            assertNull(home(HttpStatusCode.BadRequest, """{"error":"BlobNotFound","message":"none"}""").getBlob(space, "bafyblob"))
+            assertNull(
+                home(HttpStatusCode.BadRequest, """{"error":"BlobNotFound","message":"none"}""")
+                    .getBlob(space, "bafyblob"),
+            )
         }
 
     @Test
@@ -357,7 +369,8 @@ class XrpcDataHomeTest {
             val payload = ByteArray(150_000) { (it * 7).toByte() }
             val sink = Buffer()
 
-            val found = home(HttpStatusCode.OK, payload, "application/octet-stream").downloadBlob(space, "bafyblob", sink)
+            val found =
+                home(HttpStatusCode.OK, payload, "application/octet-stream").downloadBlob(space, "bafyblob", sink)
 
             assertTrue(found)
             assertContentEquals(payload, sink.readByteArray())
@@ -372,7 +385,8 @@ class XrpcDataHomeTest {
             val sink = Buffer()
 
             val found =
-                home(HttpStatusCode.BadRequest, """{"error":"BlobNotFound","message":"none"}""").downloadBlob(space, "bafyblob", sink)
+                home(HttpStatusCode.BadRequest, """{"error":"BlobNotFound","message":"none"}""")
+                    .downloadBlob(space, "bafyblob", sink)
 
             assertEquals(false, found)
             assertEquals(0L, sink.size)
@@ -386,7 +400,10 @@ class XrpcDataHomeTest {
                     respond(
                         """{"error":"RateLimitExceeded","message":"Too many requests. Try again in 30 seconds."}""",
                         HttpStatusCode.TooManyRequests,
-                        headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.RetryAfter to listOf("30")),
+                        headersOf(
+                            HttpHeaders.ContentType to listOf("application/json"),
+                            HttpHeaders.RetryAfter to listOf("30"),
+                        ),
                     )
                 }
             val calls: List<suspend () -> Unit> =
@@ -411,7 +428,8 @@ class XrpcDataHomeTest {
         runTest {
             val limited =
                 assertFailsWith<DataHomeRateLimitedException> {
-                    home(HttpStatusCode.TooManyRequests, """{"error":"RateLimitExceeded","message":"slow down"}""").getRecord(space, "abc")
+                    home(HttpStatusCode.TooManyRequests, """{"error":"RateLimitExceeded","message":"slow down"}""")
+                        .getRecord(space, "abc")
                 }
             assertNull(limited.retryAfterSeconds)
         }
@@ -429,7 +447,9 @@ class XrpcDataHomeTest {
                 }
             assertFalse("10 of 10" in record.message.orEmpty(), "the server's wording never reaches the app")
             assertEquals("QuotaExceeded", assertIs<XrpcProtocolException>(record.cause).error)
-            assertFailsWith<DataHomeQuotaExceededException> { home(HttpStatusCode.PaymentRequired, body).uploadBlob(space, byteArrayOf(1)) }
+            assertFailsWith<DataHomeQuotaExceededException> {
+                home(HttpStatusCode.PaymentRequired, body).uploadBlob(space, byteArrayOf(1))
+            }
         }
 
     @Test
@@ -440,7 +460,10 @@ class XrpcDataHomeTest {
                     respond(
                         """{"error":"ServerBusy","message":"The server is busy with other file transfers. Try again in 5 seconds."}""",
                         HttpStatusCode.ServiceUnavailable,
-                        headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.RetryAfter to listOf("5")),
+                        headersOf(
+                            HttpHeaders.ContentType to listOf("application/json"),
+                            HttpHeaders.RetryAfter to listOf("5"),
+                        ),
                     )
                 }
             listOf<suspend () -> Unit>(
@@ -465,7 +488,8 @@ class XrpcDataHomeTest {
                     )
                 }
 
-            val upload = assertFailsWith<XrpcProtocolException> { home.uploadBlob(space, 1) { Buffer().apply { writeByte(1) } } }
+            val upload =
+                assertFailsWith<XrpcProtocolException> { home.uploadBlob(space, 1) { Buffer().apply { writeByte(1) } } }
             val download = assertFailsWith<XrpcProtocolException> { home.downloadBlob(space, "bafyblob", Buffer()) }
 
             assertEquals(30L, upload.retryAfterSeconds)

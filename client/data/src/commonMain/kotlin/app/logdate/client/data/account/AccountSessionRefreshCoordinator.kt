@@ -106,13 +106,26 @@ internal class AccountSessionRefreshCoordinator(
     /** Deletes the account on the server, then clears only its retained local sign-in. */
     suspend fun deleteAccount(): Result<Unit> {
         val captured = sessionStorage.captureAuthenticationSnapshot()
-        if (captured == null && sessionStorage.supportsGuardedAuthentication) return Result.failure(NotSignedInException())
+        if (captured == null &&
+            sessionStorage.supportsGuardedAuthentication
+        ) {
+            return Result.failure(NotSignedInException())
+        }
         val binding = captured?.session ?: sessionStorage.getOriginBoundSession()
-        val original = if (captured != null) captured.session?.session else binding?.session ?: sessionStorage.getSession()
+        val original =
+            if (captured !=
+                null
+            ) {
+                captured.session?.session
+            } else {
+                binding?.session ?: sessionStorage.getSession()
+            }
         if (original == null) return Result.failure(NotSignedInException())
         val origin = captured?.guard?.origin ?: binding?.origin ?: configRepository.getCurrentBackendUrl()
         val api = apiForOrigin(origin)
-        return authorized(binding, expectedAuthorization = captured?.guard) { accessToken -> api.deleteAccount(accessToken) }.onSuccess {
+        return authorized(binding, expectedAuthorization = captured?.guard) { accessToken ->
+            api.deleteAccount(accessToken)
+        }.onSuccess {
             clearLocalCredentials(origin, original, captured?.guard)
         }
     }
@@ -120,7 +133,11 @@ internal class AccountSessionRefreshCoordinator(
     suspend fun signOut(): Result<Unit> =
         try {
             val captured = sessionStorage.captureAuthenticationSnapshot()
-            if (captured == null && sessionStorage.supportsGuardedAuthentication) return Result.failure(NotSignedInException())
+            if (captured == null &&
+                sessionStorage.supportsGuardedAuthentication
+            ) {
+                return Result.failure(NotSignedInException())
+            }
             val binding = if (captured != null) captured.session else sessionStorage.getOriginBoundSession()
             val original = if (captured != null) binding?.session else binding?.session ?: sessionStorage.getSession()
             val origin = captured?.guard?.origin ?: binding?.origin ?: configRepository.getCurrentBackendUrl()
@@ -150,7 +167,8 @@ internal class AccountSessionRefreshCoordinator(
             val removal =
                 if (sessionStorage.supportsGuardedAuthentication) {
                     platformAccountManager.removeAccountIfSignedOut(account.username, origin) {
-                        configRepository.getCurrentBackendUrl() == origin && sessionStorage.isSignedOutForProviderCleanup()
+                        configRepository.getCurrentBackendUrl() == origin &&
+                            sessionStorage.isSignedOutForProviderCleanup()
                     }
                 } else {
                     platformAccountManager.removeAccountIfMatching(account.username, origin, original.refreshToken)
@@ -204,7 +222,11 @@ internal class AccountSessionRefreshCoordinator(
     suspend fun refreshAuthentication(expected: OriginBoundSession? = null): Result<Unit> {
         return try {
             val captured = sessionStorage.captureAuthenticationSnapshot()
-            if (captured == null && sessionStorage.supportsGuardedAuthentication) return Result.failure(NotSignedInException())
+            if (captured == null &&
+                sessionStorage.supportsGuardedAuthentication
+            ) {
+                return Result.failure(NotSignedInException())
+            }
             val binding = if (captured != null) captured.session else sessionStorage.getOriginBoundSession()
             if (expected != null &&
                 (
@@ -215,7 +237,11 @@ internal class AccountSessionRefreshCoordinator(
             ) {
                 return Result.failure(NotSignedInException())
             }
-            if (binding == null && sessionStorage.supportsGuardedAuthentication) return Result.failure(NotSignedInException())
+            if (binding == null &&
+                sessionStorage.supportsGuardedAuthentication
+            ) {
+                return Result.failure(NotSignedInException())
+            }
             val session =
                 binding?.session ?: sessionStorage.getSession()
                     ?: return Result.failure(NotSignedInException())
@@ -223,7 +249,14 @@ internal class AccountSessionRefreshCoordinator(
             val refreshResult = apiForOrigin(origin).refreshToken(session.refreshToken)
             if (refreshResult.isFailure) {
                 val error = refreshResult.exceptionOrNull()!!
-                if (error.isRejected(REJECTED_REFRESH_TOKEN_CODES)) rejectSession(binding, captured?.guard, session, origin)
+                if (error.isRejected(REJECTED_REFRESH_TOKEN_CODES)) {
+                    rejectSession(
+                        binding,
+                        captured?.guard,
+                        session,
+                        origin,
+                    )
+                }
                 return Result.failure(error)
             }
 
@@ -288,7 +321,8 @@ internal class AccountSessionRefreshCoordinator(
     suspend fun getAccountInfo(): Result<LogDateAccount> =
         try {
             val binding = sessionStorage.getOriginBoundSession()
-            val session = binding?.session ?: sessionStorage.getSession() ?: return Result.failure(NotSignedInException())
+            val session =
+                binding?.session ?: sessionStorage.getSession() ?: return Result.failure(NotSignedInException())
             val origin = binding?.origin ?: configRepository.getCurrentBackendUrl()
             val expected = binding ?: OriginBoundSession(origin, session)
             val api = apiForOrigin(origin)
@@ -320,7 +354,11 @@ internal class AccountSessionRefreshCoordinator(
         call: suspend (accessToken: String) -> Result<T>,
     ): Result<T> {
         val captured = sessionStorage.captureAuthenticationSnapshot()
-        if (captured == null && sessionStorage.supportsGuardedAuthentication) return Result.failure(NotSignedInException())
+        if (captured == null &&
+            sessionStorage.supportsGuardedAuthentication
+        ) {
+            return Result.failure(NotSignedInException())
+        }
         val binding = if (captured != null) captured.session else sessionStorage.getOriginBoundSession()
         val authorization = expectedAuthorization ?: captured?.guard
         if (authorization != null &&
@@ -337,7 +375,11 @@ internal class AccountSessionRefreshCoordinator(
         ) {
             return Result.failure(NotSignedInException())
         }
-        if (binding == null && sessionStorage.supportsGuardedAuthentication) return Result.failure(NotSignedInException())
+        if (binding == null &&
+            sessionStorage.supportsGuardedAuthentication
+        ) {
+            return Result.failure(NotSignedInException())
+        }
         val session = binding?.session ?: sessionStorage.getSession() ?: return Result.failure(NotSignedInException())
         val origin = binding?.origin ?: configRepository.getCurrentBackendUrl()
 

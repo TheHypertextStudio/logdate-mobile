@@ -59,7 +59,10 @@ class FlowViewModelTest {
             stubWindow(older, monday, friday)
 
             FlowViewModel(dayClock, notesRepository).uiState.test {
-                assertEquals(FlowUiState.Ready(timeZone = zone, moments = listOf(friday, monday), earlierCount = 1), expectMostRecentItem())
+                assertEquals(
+                    FlowUiState.Ready(timeZone = zone, moments = listOf(friday, monday), earlierCount = 1),
+                    expectMostRecentItem(),
+                )
             }
         }
 
@@ -73,7 +76,10 @@ class FlowViewModelTest {
             stubWindow(checkIn, photo, lunch)
 
             FlowViewModel(dayClock, notesRepository).uiState.test {
-                assertEquals(FlowUiState.Ready(timeZone = zone, moments = listOf(lunch), earlierCount = 0), expectMostRecentItem())
+                assertEquals(
+                    FlowUiState.Ready(timeZone = zone, moments = listOf(lunch), earlierCount = 0),
+                    expectMostRecentItem(),
+                )
             }
         }
 
@@ -85,7 +91,10 @@ class FlowViewModelTest {
             stubWindow(tooOld, sunday)
 
             FlowViewModel(dayClock, notesRepository).uiState.test {
-                assertEquals(FlowUiState.Ready(timeZone = zone, moments = listOf(sunday), earlierCount = 1), expectMostRecentItem())
+                assertEquals(
+                    FlowUiState.Ready(timeZone = zone, moments = listOf(sunday), earlierCount = 1),
+                    expectMostRecentItem(),
+                )
             }
         }
 
@@ -120,5 +129,6 @@ class FlowViewModelTest {
         at: Instant,
     ) = JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = content)
 
-    private fun voice(at: Instant) = JournalNote.Audio(mediaRef = "v.m4a", durationMs = 30_000L, creationTimestamp = at, lastUpdated = at)
+    private fun voice(at: Instant) =
+        JournalNote.Audio(mediaRef = "v.m4a", durationMs = 30_000L, creationTimestamp = at, lastUpdated = at)
 }

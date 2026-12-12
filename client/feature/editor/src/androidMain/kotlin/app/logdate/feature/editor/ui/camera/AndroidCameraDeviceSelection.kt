@@ -25,7 +25,8 @@ import org.jetbrains.compose.resources.StringResource
 internal class AndroidCameraDeviceSelection(
     context: Context,
 ) {
-    private val preferences = context.applicationContext.getSharedPreferences(CAMERA_ROUTE_PREFS_NAME, Context.MODE_PRIVATE)
+    private val preferences =
+        context.applicationContext.getSharedPreferences(CAMERA_ROUTE_PREFS_NAME, Context.MODE_PRIVATE)
 
     fun cameraSelectorForDeviceId(deviceId: String?): CameraSelector {
         val cameraId = deviceId?.removePrefix(CAMERA_DEVICE_ID_PREFIX)

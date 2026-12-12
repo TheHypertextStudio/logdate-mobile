@@ -15,5 +15,6 @@ import kotlin.uuid.Uuid
 class ObserveReflectionPromptResponsesUseCase(
     private val repository: ReflectionPromptResponseRepository,
 ) {
-    operator fun invoke(rewindId: Uuid): Flow<Map<ReflectionPromptKey, ReflectionPromptResponse>> = repository.observe(rewindId)
+    operator fun invoke(rewindId: Uuid): Flow<Map<ReflectionPromptKey, ReflectionPromptResponse>> =
+        repository.observe(rewindId)
 }

@@ -198,6 +198,8 @@ private fun String.escapeHtml(): String =
 private fun String.escapeForScript(): String = replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
 private fun serverResource(path: String): String =
-    requireNotNull(Application::class.java.classLoader.getResource(path)) { "$path missing from server resources" }.readText()
+    requireNotNull(Application::class.java.classLoader.getResource(path)) {
+        "$path missing from server resources"
+    }.readText()
 
 private const val NONCE_BYTES = 16

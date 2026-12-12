@@ -57,7 +57,13 @@ class FileTranscriptionSchedulerTest {
             val service =
                 TestService {
                     calls++
-                    if (calls == 1) oldResult.await() else TranscriptionResult.Success("Replacement words", isFinal = true)
+                    if (calls ==
+                        1
+                    ) {
+                        oldResult.await()
+                    } else {
+                        TranscriptionResult.Success("Replacement words", isFinal = true)
+                    }
                 }
             val manager = FileTranscriptionScheduler(service, { store }, backgroundScope, { true })
             val id = Uuid.random()
@@ -76,7 +82,8 @@ class FileTranscriptionSchedulerTest {
         runTest {
             val result = CompletableDeferred<TranscriptionResult>()
             val store = TranscriptStore()
-            val manager = FileTranscriptionScheduler(TestService { result.await() }, { store }, backgroundScope, { true })
+            val manager =
+                FileTranscriptionScheduler(TestService { result.await() }, { store }, backgroundScope, { true })
             val id = Uuid.random()
             assertTrue(manager.enqueueTranscription(id, "recording.m4a"))
             assertTrue(manager.enqueueTranscription(id, "recording.m4a"))
@@ -92,7 +99,8 @@ class FileTranscriptionSchedulerTest {
         runTest {
             val result = CompletableDeferred<TranscriptionResult>()
             val store = TranscriptStore()
-            val manager = FileTranscriptionScheduler(TestService { result.await() }, { store }, backgroundScope, { true })
+            val manager =
+                FileTranscriptionScheduler(TestService { result.await() }, { store }, backgroundScope, { true })
             val id = Uuid.random()
             assertTrue(manager.enqueueTranscription(id, "old.m4a"))
             runCurrent()

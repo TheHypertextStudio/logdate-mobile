@@ -389,7 +389,11 @@ class BasicCloudApiClientTest {
                     Triple("JOURNAL_DELETED", HttpStatusCode.Gone, "Journal was deleted"),
                     Triple("MOMENT_EXISTS", HttpStatusCode.PreconditionFailed, "Moment already exists"),
                     Triple("MOMENT_DELETED", HttpStatusCode.Gone, "Moment was deleted"),
-                    Triple("INVALID_MOMENT", HttpStatusCode.BadRequest, "Moment payload must be one LDSE2 encrypted value"),
+                    Triple(
+                        "INVALID_MOMENT",
+                        HttpStatusCode.BadRequest,
+                        "Moment payload must be one LDSE2 encrypted value",
+                    ),
                 )
             answers.forEach { (code, status, serverMessage) ->
                 val client =
@@ -464,7 +468,11 @@ class BasicCloudApiClientTest {
             assertEquals("tester", result.getOrThrow().username)
             assertEquals("did:web:tester.logdate.app", result.getOrThrow().did)
             assertEquals("tester.logdate.app", result.getOrThrow().handle)
-            assertEquals(AccountStorageMode.LEGACY, result.getOrThrow().storageMode, "a server without storage modes means legacy")
+            assertEquals(
+                AccountStorageMode.LEGACY,
+                result.getOrThrow().storageMode,
+                "a server without storage modes means legacy",
+            )
         }
 
     @Test
@@ -497,7 +505,10 @@ class BasicCloudApiClientTest {
                     },
                 )
 
-            assertEquals(AccountStorageMode.PERSONAL_SPACE_V1, client.getAccountInfo("jwt-abc").getOrThrow().storageMode)
+            assertEquals(
+                AccountStorageMode.PERSONAL_SPACE_V1,
+                client.getAccountInfo("jwt-abc").getOrThrow().storageMode,
+            )
         }
 
     @Test

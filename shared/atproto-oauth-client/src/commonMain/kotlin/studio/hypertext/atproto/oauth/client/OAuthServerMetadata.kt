@@ -36,12 +36,14 @@ public data class OAuthAuthorizationServerMetadata(
     @SerialName("response_types_supported") val responseTypesSupported: List<String> = emptyList(),
     @SerialName("grant_types_supported") val grantTypesSupported: List<String> = emptyList(),
     @SerialName("code_challenge_methods_supported") val codeChallengeMethodsSupported: List<String> = emptyList(),
-    @SerialName("token_endpoint_auth_methods_supported") val tokenEndpointAuthMethodsSupported: List<String> = emptyList(),
+    @SerialName("token_endpoint_auth_methods_supported") val tokenEndpointAuthMethodsSupported: List<String> =
+        emptyList(),
     @SerialName("token_endpoint_auth_signing_alg_values_supported")
     val tokenEndpointAuthSigningAlgValuesSupported: List<String>? = null,
     @SerialName("dpop_signing_alg_values_supported") val dpopSigningAlgValuesSupported: List<String> = emptyList(),
     @SerialName("scopes_supported") val scopesSupported: List<String> = emptyList(),
-    @SerialName("authorization_response_iss_parameter_supported") val authorizationResponseIssParameterSupported: Boolean = false,
+    @SerialName("authorization_response_iss_parameter_supported") val authorizationResponseIssParameterSupported:
+        Boolean = false,
     @SerialName("require_pushed_authorization_requests") val requirePushedAuthorizationRequests: Boolean = false,
     @SerialName("client_id_metadata_document_supported") val clientIdMetadataDocumentSupported: Boolean = false,
     @SerialName("protected_resources") val protectedResources: List<String>? = null,
@@ -65,14 +67,22 @@ internal fun atprotoProfileViolations(
         if (!metadata.clientIdMetadataDocumentSupported) add("client_id_metadata_document_supported is not true")
         if (metadata.pushedAuthorizationRequestEndpoint == null) add("no pushed_authorization_request_endpoint")
         if (!metadata.requirePushedAuthorizationRequests) add("require_pushed_authorization_requests is not true")
-        if (!metadata.authorizationResponseIssParameterSupported) add("authorization_response_iss_parameter_supported is not true")
+        if (!metadata.authorizationResponseIssParameterSupported) {
+            add(
+                "authorization_response_iss_parameter_supported is not true",
+            )
+        }
         listOf("authorization_code", "refresh_token").forEach { grant ->
             if (grant !in metadata.grantTypesSupported) add("grant type \"$grant\" is not supported")
         }
         if ("code" !in metadata.responseTypesSupported) add("response type \"code\" is not supported")
         if ("S256" !in metadata.codeChallengeMethodsSupported) add("PKCE method S256 is not supported")
         if (ES256 !in metadata.dpopSigningAlgValuesSupported) add("DPoP algorithm ES256 is not supported")
-        if ("private_key_jwt" !in metadata.tokenEndpointAuthMethodsSupported) add("private_key_jwt client authentication is not supported")
+        if ("private_key_jwt" !in
+            metadata.tokenEndpointAuthMethodsSupported
+        ) {
+            add("private_key_jwt client authentication is not supported")
+        }
         val assertionAlgorithms = metadata.tokenEndpointAuthSigningAlgValuesSupported
         when {
             assertionAlgorithms == null -> add("token_endpoint_auth_signing_alg_values_supported is missing")
@@ -89,7 +99,8 @@ private fun endpointViolations(
     metadata: OAuthAuthorizationServerMetadata,
     allowHttp: Boolean,
 ): List<String> {
-    val issuerOrigin = runCatching { Url(metadata.issuer).origin() }.getOrNull() ?: return listOf("issuer is not a valid URL")
+    val issuerOrigin =
+        runCatching { Url(metadata.issuer).origin() }.getOrNull() ?: return listOf("issuer is not a valid URL")
     val endpoints =
         listOf(
             "authorization_endpoint" to metadata.authorizationEndpoint,

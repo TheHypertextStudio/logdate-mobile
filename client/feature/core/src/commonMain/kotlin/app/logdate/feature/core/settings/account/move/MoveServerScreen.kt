@@ -259,7 +259,11 @@ private fun ReviewStep(
         onBack = onBack.takeUnless { state.isWorking },
         hero = { StepHeroIcon(Icons.Outlined.CloudSync, mark = StepMark(MaterialShapes.Puffy)) },
         actions = {
-            StepPrimaryButton(text = stringResource(Res.string.move_review_continue), onClick = onContinue, busy = state.isWorking)
+            StepPrimaryButton(
+                text = stringResource(Res.string.move_review_continue),
+                onClick = onContinue,
+                busy = state.isWorking,
+            )
         },
     ) {
         Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
@@ -274,8 +278,16 @@ private fun ReviewStep(
                 Fact(
                     stringResource(
                         Res.string.sign_in_methods_detail_pair,
-                        pluralStringResource(Res.plurals.move_review_entries, state.survey.entries, state.survey.entries),
-                        pluralStringResource(Res.plurals.move_review_journals, state.survey.journals, state.survey.journals),
+                        pluralStringResource(
+                            Res.plurals.move_review_entries,
+                            state.survey.entries,
+                            state.survey.entries,
+                        ),
+                        pluralStringResource(
+                            Res.plurals.move_review_journals,
+                            state.survey.journals,
+                            state.survey.journals,
+                        ),
                     ),
                 )
                 Presence(visible = state.survey.media > 0) {
@@ -381,12 +393,21 @@ private fun UploadingStep(
             if (starting) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    Text(stringResource(Res.string.move_uploading_starting), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(Res.string.move_uploading_starting),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    LinearWavyProgressIndicator(progress = { done.toFloat() / total }, modifier = Modifier.fillMaxWidth())
-                    Text(stringResource(Res.string.move_uploading_progress, done, total), style = MaterialTheme.typography.bodyMedium)
+                    LinearWavyProgressIndicator(
+                        progress = { done.toFloat() / total },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        stringResource(Res.string.move_uploading_progress, done, total),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
         }
@@ -407,7 +428,9 @@ private fun FinishedStep(
     confirming?.let { delete ->
         AlertDialog(
             onDismissRequest = { confirming = null },
-            icon = { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = {
+                Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+            },
             title = { Text(stringResource(Res.string.move_done_confirm_title, source)) },
             text = { Text(stringResource(Res.string.move_done_confirm_message, source, destination)) },
             confirmButton = {
@@ -498,7 +521,10 @@ private fun FinishedStep(
                 }
 
                 is Cleanup.Failed -> {
-                    stringResource(if (cleanup.offline) Res.string.move_done_failed_offline else Res.string.move_done_failed, source) to
+                    stringResource(
+                        if (cleanup.offline) Res.string.move_done_failed_offline else Res.string.move_done_failed,
+                        source,
+                    ) to
                         true
                 }
 

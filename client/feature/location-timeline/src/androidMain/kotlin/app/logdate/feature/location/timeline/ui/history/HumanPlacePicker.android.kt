@@ -62,11 +62,16 @@ internal actual fun HumanPlacePicker(
                 ?: fallbackCoordinate?.let { LatLng(it.latitude, it.longitude) to 14f }
                 ?: (LatLng(20.0, 0.0) to 2f)
         }
-    val camera = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(initialCamera.first, initialCamera.second) }
+    val camera =
+        rememberCameraPositionState {
+            position = CameraPosition.fromLatLngZoom(initialCamera.first, initialCamera.second)
+        }
 
     LaunchedEffect(selected?.id, selected?.latitude, selected?.longitude) {
         val target = selected?.let { LatLng(it.latitude, it.longitude) } ?: return@LaunchedEffect
-        val delta = abs(camera.position.target.latitude - target.latitude) + abs(camera.position.target.longitude - target.longitude)
+        val delta =
+            abs(camera.position.target.latitude - target.latitude) +
+                abs(camera.position.target.longitude - target.longitude)
         if (delta > 0.0001) {
             camera.animate(CameraUpdateFactory.newLatLngZoom(target, camera.position.zoom.coerceAtLeast(15f)), 250)
         }

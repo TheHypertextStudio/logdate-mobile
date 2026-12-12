@@ -85,7 +85,9 @@ class NativePrivacyRepairDeliveryTest {
             val cohort = Uuid.random().toString()
             val before = f.markers()
             f.custody.captureInCohort(cohort, "files/logdate.preferences_pb", 17, "known preferences".byteInputStream())
-            f.database.inputStream().use { f.custody.captureInCohort(cohort, "database/logdate", f.database.length(), it) }
+            f.database.inputStream().use {
+                f.custody.captureInCohort(cohort, "database/logdate", f.database.length(), it)
+            }
             f.custody.sealedPayloads()
             assertTrue(f.newDelivery().finishIfRequired(), "Must not reset the original account delivery")
             assertNull(f.store.data.value[f.security])
@@ -98,9 +100,13 @@ class NativePrivacyRepairDeliveryTest {
         fixture { f ->
             val before = f.markers()
             val handled =
-                f.delivery.captureIfRequired(BackupAgent.TYPE_DIRECTORY, { error("Directory roots have no child mapping") }) { _, _ ->
-                    error("No directory payload")
-                }
+                f.delivery
+                    .captureIfRequired(BackupAgent.TYPE_DIRECTORY, { error("Directory roots have no child mapping") }) {
+                        _,
+                        _,
+                        ->
+                        error("No directory payload")
+                    }
             assertTrue(handled)
             assertTrue(f.delivery.finishIfRequired())
             assertEquals(before, f.markers())
@@ -115,9 +121,14 @@ class NativePrivacyRepairDeliveryTest {
                     .toMutablePreferences()
                     .apply { this[f.security] = "NONE" }
             val known =
-                f.newDelivery().captureIfRequired(BackupAgent.TYPE_FILE, { error("Known policy must keep ordinary routing") }) { _, _ ->
-                    error("Not owned")
-                }
+                f
+                    .newDelivery()
+                    .captureIfRequired(BackupAgent.TYPE_FILE, { error("Known policy must keep ordinary routing") }) {
+                        _,
+                        _,
+                        ->
+                        error("Not owned")
+                    }
             assertFalse(known)
             f.store.data.value =
                 f.store.data.value
@@ -125,9 +136,11 @@ class NativePrivacyRepairDeliveryTest {
                     .apply { remove(f.security) }
             f.detector.beginNativeRestoreSession()
             val unfinished =
-                f.newDelivery().captureIfRequired(BackupAgent.TYPE_FILE, { error("An unfinished restore owns itself") }) { _, _ ->
-                    error("Not owned")
-                }
+                f
+                    .newDelivery()
+                    .captureIfRequired(BackupAgent.TYPE_FILE, { error("An unfinished restore owns itself") }) { _, _ ->
+                        error("Not owned")
+                    }
             assertFalse(unfinished)
         }
 
@@ -193,7 +206,8 @@ class NativePrivacyRepairDeliveryTest {
     fun `source callback tampering is detected by the real immutable cohort manifest`() =
         fixture { f ->
             f.deliverComplete()
-            val captured = File(f.noBackup, "native-journal-replay-custody").walkTopDown().first { it.name == "payload" }
+            val captured =
+                File(f.noBackup, "native-journal-replay-custody").walkTopDown().first { it.name == "payload" }
             captured.writeText("different captured bytes")
             assertFailsWith<IllegalStateException> { f.delivery.finishIfRequired() }
             assertNull(f.store.data.value[f.security])
@@ -230,7 +244,13 @@ class NativePrivacyRepairDeliveryTest {
             }
         val detector = PostRestoreDetector(context)
         val custody = NativeJournalReplayCustody(context)
-        val store = Store(mutablePreferencesOf(stringPreferencesKey("identity.canonical_owner_id") to "owner", device to "destination"))
+        val store =
+            Store(
+                mutablePreferencesOf(
+                    stringPreferencesKey("identity.canonical_owner_id") to "owner",
+                    device to "destination",
+                ),
+            )
         val incoming =
             mutablePreferencesOf(
                 stringPreferencesKey("identity.canonical_owner_id") to "owner",
@@ -261,7 +281,9 @@ class NativePrivacyRepairDeliveryTest {
             }, { mapOf("database/logdate" to database) }, {
                 mapOf(
                     "database/logdate" to
-                        MessageDigest.getInstance("SHA-256").digest(database.readBytes()).joinToString("") { "%02x".format(it) },
+                        MessageDigest.getInstance("SHA-256").digest(database.readBytes()).joinToString("") {
+                            "%02x".format(it)
+                        },
                 )
             }, accountSource = { acknowledgement ->
                 if (accountingEnabled) accountNativePrivacyRepairSource(context, store, acknowledgement)
@@ -273,7 +295,13 @@ class NativePrivacyRepairDeliveryTest {
         ) {
             assertTrue(
                 delivery.captureIfRequired(BackupAgent.TYPE_FILE, { path }) { id, destination ->
-                    custody.captureInCohort(id, destination, bytes.encodeToByteArray().size.toLong(), bytes.byteInputStream())
+                    custody
+                        .captureInCohort(
+                            id,
+                            destination,
+                            bytes.encodeToByteArray().size.toLong(),
+                            bytes.byteInputStream(),
+                        )
                 },
             )
         }

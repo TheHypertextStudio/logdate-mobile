@@ -49,7 +49,10 @@ class ConditionalCreatePostgresTest {
                         AtprotoIdentityService(
                             accounts,
                             signing,
-                            AtprotoIdentityConfig(handleDomain = "logdate.test", pdsServiceEndpoint = "https://logdate.test"),
+                            AtprotoIdentityConfig(
+                                handleDomain = "logdate.test",
+                                pdsServiceEndpoint = "https://logdate.test",
+                            ),
                         )
                     val account =
                         identity.ensureIdentity(
@@ -114,7 +117,9 @@ class ConditionalCreatePostgresTest {
                             .require(requireNotNull(account.did))
                     val before = blocks.readHead(repoDid).getOrThrow()
                     assertFailsWith<IllegalStateException> {
-                        moments(failing).updateMomentIfVersion(owner, initial.id, initial.version) { it.copy(payload = "LDSE2:changed") }
+                        moments(failing).updateMomentIfVersion(owner, initial.id, initial.version) {
+                            it.copy(payload = "LDSE2:changed")
+                        }
                     }
                     assertEquals(persisted, moments(backing).getMoment(owner, initial.id))
                     assertEquals(before, PostgreSQLRepoBlockStore().readHead(repoDid).getOrThrow())
@@ -142,7 +147,10 @@ class ConditionalCreatePostgresTest {
                         AtprotoIdentityService(
                             accounts,
                             signing,
-                            AtprotoIdentityConfig(handleDomain = "logdate.test", pdsServiceEndpoint = "https://logdate.test"),
+                            AtprotoIdentityConfig(
+                                handleDomain = "logdate.test",
+                                pdsServiceEndpoint = "https://logdate.test",
+                            ),
                         )
                     val account =
                         identity.ensureIdentity(
@@ -170,7 +178,8 @@ class ConditionalCreatePostgresTest {
                             }
                         }
                     val blocks = PostgreSQLRepoBlockStore()
-                    val repository = RepoBackedLogDateCollectionsRepository(accounts, identity, signing, blocks, failing)
+                    val repository =
+                        RepoBackedLogDateCollectionsRepository(accounts, identity, signing, blocks, failing)
                     val repoDid =
                         studio.hypertext.atproto.identity.AtprotoDid
                             .require(requireNotNull(account.did))
@@ -178,14 +187,25 @@ class ConditionalCreatePostgresTest {
                     assertFailsWith<IllegalStateException> {
                         repository.createEntryIfAbsent(
                             account.id.toJavaUUID(),
-                            LogDateEntry("rollback-entry", "TEXT", "LDSE2:opaque", null, 0, 10, 10, 0, DeviceId("watch")),
+                            LogDateEntry(
+                                "rollback-entry",
+                                "TEXT",
+                                "LDSE2:opaque",
+                                null,
+                                0,
+                                10,
+                                10,
+                                0,
+                                DeviceId("watch"),
+                            ),
                             true,
                         )
                     }
                     val restartedBlocks = PostgreSQLRepoBlockStore()
                     assertEquals(before, restartedBlocks.readHead(repoDid).getOrThrow())
                     assertNull(backing.metadata(account.id.toJavaUUID(), LogDateCollectionKind.ENTRY, "rollback-entry"))
-                    val restarted = RepoBackedLogDateCollectionsRepository(accounts, identity, signing, restartedBlocks, backing)
+                    val restarted =
+                        RepoBackedLogDateCollectionsRepository(accounts, identity, signing, restartedBlocks, backing)
                     assertIs<ConditionalCreate.Created<LogDateEntry>>(
                         restarted.createEntryIfAbsent(
                             account.id.toJavaUUID(),
@@ -213,12 +233,24 @@ class ConditionalCreatePostgresTest {
                     TransactionManager.defaultDatabase = DatabaseConfig.initializeDatabase(source, autoMigrate = true)
                     val accounts = InMemoryAccountRepository()
                     val signing = SigningKeyService(InMemorySigningKeyRepository(), "race-kek")
-                    val config = AtprotoIdentityConfig(handleDomain = "logdate.test", pdsServiceEndpoint = "https://logdate.test")
+                    val config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.test",
+                            pdsServiceEndpoint = "https://logdate.test",
+                        )
                     val identity = AtprotoIdentityService(accounts, signing, config)
                     val username = "race_${owner.toHexString().take(8)}"
                     val account =
                         identity.ensureIdentity(
-                            accounts.save(Account(id = owner, username = username, displayName = "Race", createdAt = Clock.System.now())),
+                            accounts
+                                .save(
+                                    Account(
+                                        id = owner,
+                                        username = username,
+                                        displayName = "Race",
+                                        createdAt = Clock.System.now(),
+                                    ),
+                                ),
                         )
                     insertTestAccountRow(ownerId, account.did)
                     val repository =
@@ -230,13 +262,27 @@ class ConditionalCreatePostgresTest {
                             PostgreSQLLogDateCollectionsMetadataStore(),
                         )
                     val entry =
-                        LogDateEntry("race-entry", "TEXT", "LDSE2:opaque", null, 0L, 10L, 10L, 0L, DeviceId("pixel-watch-3"))
+                        LogDateEntry(
+                            "race-entry",
+                            "TEXT",
+                            "LDSE2:opaque",
+                            null,
+                            0L,
+                            10L,
+                            10L,
+                            0L,
+                            DeviceId("pixel-watch-3"),
+                        )
 
-                    suspend fun create() = runCatching { repository.createEntryIfAbsent(ownerId, entry, respectTombstones = true) }
+                    suspend fun create() =
+                        runCatching { repository.createEntryIfAbsent(ownerId, entry, respectTombstones = true) }
                     val outcomes = (1..4).map { async(Dispatchers.IO) { create() } }.awaitAll()
 
                     assertEquals(1, outcomes.count { it.getOrNull() is ConditionalCreate.Created }, outcomes.toString())
-                    assertTrue(outcomes.all { it.isSuccess || it.exceptionOrNull() is RepoHeadConflictException }, outcomes.toString())
+                    assertTrue(
+                        outcomes.all { it.isSuccess || it.exceptionOrNull() is RepoHeadConflictException },
+                        outcomes.toString(),
+                    )
                     outcomes.filter { it.isFailure }.forEach {
                         assertIs<ConditionalCreate.Exists>(create().getOrThrow())
                     }

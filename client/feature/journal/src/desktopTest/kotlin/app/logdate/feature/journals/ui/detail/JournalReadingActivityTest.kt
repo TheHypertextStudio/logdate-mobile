@@ -181,13 +181,22 @@ class JournalReadingActivityTest {
                 }
             }
             val identity = onNodeWithText(state.title).fetchSemanticsNode().boundsInRoot
-            assertTrue(identity.left >= 474f && identity.right <= 960f, "The full journal identity must stay clear of the hinge")
+            assertTrue(
+                identity.left >= 474f && identity.right <= 960f,
+                "The full journal identity must stay clear of the hinge",
+            )
             val contents = onNodeWithTag("journal_reading_contents").fetchSemanticsNode().boundsInRoot
             assertEquals(474f, contents.left)
-            assertTrue(contents.right <= 960f && contents.width >= 480f, "Local hinge translation must not offset the contents twice")
+            assertTrue(
+                contents.right <= 960f && contents.width >= 480f,
+                "Local hinge translation must not offset the contents twice",
+            )
             listOf("Back to journals", "Add to journal", "Journal options").forEach { label ->
                 val action = onNodeWithContentDescription(label).fetchSemanticsNode().boundsInRoot
-                assertTrue(action.left >= 474f && action.right <= 960f, "$label must stay in the selected physical region")
+                assertTrue(
+                    action.left >= 474f && action.right <= 960f,
+                    "$label must stay in the selected physical region",
+                )
             }
         }
 

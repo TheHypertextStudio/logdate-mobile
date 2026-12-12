@@ -42,14 +42,23 @@ class LexiconRecordValidatorTest {
 
     @Test
     fun `a value of the wrong type is reported`() {
-        assertEquals(listOf("rating: expected an integer"), issues(VALID_NOTE.replace("\"rating\": 3", "\"rating\": \"three\"")))
-        assertEquals(listOf("title: expected a string"), issues(VALID_NOTE.replace("\"title\": \"Lake\"", "\"title\": 7")))
+        assertEquals(
+            listOf("rating: expected an integer"),
+            issues(VALID_NOTE.replace("\"rating\": 3", "\"rating\": \"three\"")),
+        )
+        assertEquals(
+            listOf("title: expected a string"),
+            issues(VALID_NOTE.replace("\"title\": \"Lake\"", "\"title\": 7")),
+        )
     }
 
     @Test
     fun `null is only accepted for nullable fields`() {
         assertEquals(emptyList(), issues(VALID_NOTE.replace("\"summary\": \"Short\"", "\"summary\": null")))
-        assertEquals(listOf("title: null isn't allowed"), issues(VALID_NOTE.replace("\"title\": \"Lake\"", "\"title\": null")))
+        assertEquals(
+            listOf("title: null isn't allowed"),
+            issues(VALID_NOTE.replace("\"title\": \"Lake\"", "\"title\": null")),
+        )
     }
 
     @Test
@@ -85,8 +94,14 @@ class LexiconRecordValidatorTest {
 
     @Test
     fun `integer ranges and closed enums are enforced`() {
-        assertEquals(listOf("rating: less than the minimum of 1"), issues(VALID_NOTE.replace("\"rating\": 3", "\"rating\": 0")))
-        assertEquals(listOf("rating: more than the maximum of 5"), issues(VALID_NOTE.replace("\"rating\": 3", "\"rating\": 9")))
+        assertEquals(
+            listOf("rating: less than the minimum of 1"),
+            issues(VALID_NOTE.replace("\"rating\": 3", "\"rating\": 0")),
+        )
+        assertEquals(
+            listOf("rating: more than the maximum of 5"),
+            issues(VALID_NOTE.replace("\"rating\": 3", "\"rating\": 9")),
+        )
         assertEquals(
             listOf("visibility: \"everyone\" isn't one of the allowed values"),
             issues(VALID_NOTE.replace("\"visibility\": \"private\"", "\"visibility\": \"everyone\"")),
@@ -99,7 +114,10 @@ class LexiconRecordValidatorTest {
             listOf("blocks[0].text: expected a string"),
             issues(VALID_NOTE.replace("\"text\": \"Pancakes\"", "\"text\": 1")),
         )
-        assertEquals(listOf("blocks: fewer than 1 items"), issues(VALID_NOTE.replace(Regex("\"blocks\": \\[.*?\\],"), "\"blocks\": [],")))
+        assertEquals(
+            listOf("blocks: fewer than 1 items"),
+            issues(VALID_NOTE.replace(Regex("\"blocks\": \\[.*?\\],"), "\"blocks\": [],")),
+        )
     }
 
     @Test
@@ -110,7 +128,9 @@ class LexiconRecordValidatorTest {
         )
         assertEquals(
             listOf("pick: \$type com.example.note#other isn't allowed in this closed union"),
-            issues(VALID_NOTE.replace("\"\$type\": \"com.example.note#place\"", "\"\$type\": \"com.example.note#other\"")),
+            issues(
+                VALID_NOTE.replace("\"\$type\": \"com.example.note#place\"", "\"\$type\": \"com.example.note#other\""),
+            ),
         )
     }
 
@@ -133,7 +153,10 @@ class LexiconRecordValidatorTest {
     @Test
     fun `bytes and content links are checked`() {
         assertEquals(listOf("digest: longer than 4 bytes"), issues(VALID_NOTE.replace("\"AQID\"", "\"AQIDBAU=\"")))
-        assertEquals(listOf("digest: not valid bytes"), issues(VALID_NOTE.replace("{\"\$bytes\": \"AQID\"}", "\"AQID\"")))
+        assertEquals(
+            listOf("digest: not valid bytes"),
+            issues(VALID_NOTE.replace("{\"\$bytes\": \"AQID\"}", "\"AQID\"")),
+        )
         assertEquals(
             listOf("link: not a valid content link"),
             issues(VALID_NOTE.replace("\"link\": {\"\$link\": \"bafkreie\"}", "\"link\": \"bafkreie\"")),
@@ -147,7 +170,10 @@ class LexiconRecordValidatorTest {
             issues(VALID_NOTE.replace("\"\$type\": \"com.example.note\"", "\"\$type\": \"com.example.other\"")),
         )
         val unknown = validator.validateRecord(Nsid.require("com.example.missing"), JsonObject(emptyMap()))
-        assertEquals(listOf(": com.example.missing isn't a known record type"), unknown.issues.map { "${it.path}: ${it.message}" })
+        assertEquals(
+            listOf(": com.example.missing isn't a known record type"),
+            unknown.issues.map { "${it.path}: ${it.message}" },
+        )
     }
 
     private fun issues(record: String): List<String> =

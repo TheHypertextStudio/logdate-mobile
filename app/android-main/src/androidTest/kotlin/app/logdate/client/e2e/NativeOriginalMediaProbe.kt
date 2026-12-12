@@ -45,7 +45,8 @@ internal class NativeOriginalMediaProbe(
         scope: UploadScope,
     ): Boolean {
         val checkpoint = JSONObject(marker.readText())
-        val row = database.downloadInboxDao().get(scope.ownerId, scope.serverOrigin, "MEDIA_NATIVE_NOTE", noteId.toString())
+        val row =
+            database.downloadInboxDao().get(scope.ownerId, scope.serverOrigin, "MEDIA_NATIVE_NOTE", noteId.toString())
         if (row?.operationId != checkpoint.getString("operationId") || row.state != "APPLIED") return false
         val note = database.imageNoteDao().getNoteOneOff(noteId)
         return media.isRecoveredOriginal(note.contentUri, koin.get<StoredMediaReferences>()) &&
@@ -61,7 +62,10 @@ internal class NativeOriginalMediaProbe(
         assertTrue(media.isRecoveredOriginal(note.contentUri, koin.get<StoredMediaReferences>()))
         val expectedDigest = digest(media.readMedia(note.contentUri).data)
         val refs = koin.get<MediaSyncRefStore>()
-        val remote = requireNotNull(refs.getScoped(noteId, scope)) { "The original must already exist on the real fixture server" }
+        val remote =
+            requireNotNull(refs.getScoped(noteId, scope)) {
+                "The original must already exist on the real fixture server"
+            }
         val missing = File(context.filesDir, "native-media-acceptance-missing/${Uuid.random()}.png")
         assertFalse(missing.exists())
         val source = "file://${missing.absolutePath}"
@@ -110,8 +114,13 @@ internal class NativeOriginalMediaProbe(
         val row =
             withTimeout(90_000) {
                 pollUntilNotNull(50) {
-                    val current = database.downloadInboxDao().get(scope.ownerId, scope.serverOrigin, "MEDIA_NATIVE_NOTE", noteId.toString())
-                    if (current != null && current.payload == checkpoint.getString("missing") && current.reason == "NETWORK_POLICY") {
+                    val current =
+                        database
+                            .downloadInboxDao()
+                            .get(scope.ownerId, scope.serverOrigin, "MEDIA_NATIVE_NOTE", noteId.toString())
+                    if (current != null && current.payload == checkpoint.getString("missing") &&
+                        current.reason == "NETWORK_POLICY"
+                    ) {
                         assertNotEquals("APPLIED", current.state)
                         current
                     } else {
@@ -166,10 +175,18 @@ internal class NativeOriginalMediaProbe(
         assertEquals(checkpoint.getString("sha256"), digest(media.readMedia(recovered.contentUri).data))
         assertEquals(checkpoint.getLong("created"), recovered.created.toEpochMilliseconds())
         assertEquals(checkpoint.getLong("updated"), recovered.lastUpdated.toEpochMilliseconds())
-        val row = requireNotNull(database.downloadInboxDao().get(scope.ownerId, scope.serverOrigin, "MEDIA_NATIVE_NOTE", noteId.toString()))
+        val row =
+            requireNotNull(
+                database
+                    .downloadInboxDao()
+                    .get(scope.ownerId, scope.serverOrigin, "MEDIA_NATIVE_NOTE", noteId.toString()),
+            )
         assertEquals(checkpoint.getString("operationId"), row.operationId)
         assertEquals("APPLIED", row.state)
-        val prior = checkpoint.getJSONArray("priorWorkIds").let { ids -> (0 until ids.length()).map { ids.getString(it) }.toSet() }
+        val prior =
+            checkpoint.getJSONArray("priorWorkIds").let { ids ->
+                (0 until ids.length()).map { ids.getString(it) }.toSet()
+            }
         val completion = checkpoint.optString("completionWorkId")
         withTimeoutReporting({ reportImmediateSyncWork(prior, completion, scope) }) {
             WorkManager
@@ -241,7 +258,8 @@ internal class NativeOriginalMediaProbe(
         }
     }
 
-    private fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun digest(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 }
 
 private const val TAG = "NativeOriginalMediaProbe"

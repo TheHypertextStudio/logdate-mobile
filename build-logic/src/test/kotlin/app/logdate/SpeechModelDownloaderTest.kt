@@ -23,7 +23,8 @@ class SpeechModelDownloaderTest {
     private val root: File = createTempDirectory("speech-models").toFile()
     private val sources = root.resolve("sources").apply { mkdirs() }
     private val output = root.resolve("assets").apply { mkdirs() }
-    private val downloader = SpeechModelDownloader(root.resolve("work"), connectTimeoutMillis = 1_000, readTimeoutMillis = 1_000)
+    private val downloader =
+        SpeechModelDownloader(root.resolve("work"), connectTimeoutMillis = 1_000, readTimeoutMillis = 1_000)
 
     @Test
     fun `a bare model whose checksum matches is wrapped in the asset zip`() {
@@ -41,10 +42,12 @@ class SpeechModelDownloaderTest {
 
     @Test
     fun `an archive is repackaged without its top folder or excluded files`() {
-        val archive = tarBz2("model.tar.bz2", "pkg/" to null, "pkg/encoder.int8.onnx" to "int8", "pkg/README.md" to "docs")
+        val archive =
+            tarBz2("model.tar.bz2", "pkg/" to null, "pkg/encoder.int8.onnx" to "int8", "pkg/README.md" to "docs")
         val asset = output.resolve("stt.zip")
 
-        downloader.fetch(SpeechModel(archive.toURI().toString(), asset.name, sha256(archive), listOf("README.md")), asset)
+        downloader
+            .fetch(SpeechModel(archive.toURI().toString(), asset.name, sha256(archive), listOf("README.md")), asset)
 
         ZipFile(asset).use { zip ->
             assertEquals(listOf("encoder.int8.onnx"), zip.entries().toList().map { it.name })

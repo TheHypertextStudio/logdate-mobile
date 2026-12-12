@@ -19,10 +19,15 @@ class RecoveredMediaAvailabilityTest {
                 object : InMemoryMediaManager() {
                     override suspend fun exists(mediaId: String) = true
 
-                    override suspend fun openMedia(uri: String): MediaFileSource = throw IllegalStateException("Grant revoked")
+                    override suspend fun openMedia(uri: String): MediaFileSource =
+                        throw IllegalStateException("Grant revoked")
                 }
-            assertFalse(media.isRecoveredOriginal("content://media/external/images/media/123", StoredMediaReferences.Unchanged))
-            assertFalse(media.isRecoveredOriginal("logdate-media://library/original.jpg", StoredMediaReferences.Unchanged))
+            assertFalse(
+                media.isRecoveredOriginal("content://media/external/images/media/123", StoredMediaReferences.Unchanged),
+            )
+            assertFalse(
+                media.isRecoveredOriginal("logdate-media://library/original.jpg", StoredMediaReferences.Unchanged),
+            )
         }
 
     @Test
@@ -42,7 +47,8 @@ class RecoveredMediaAvailabilityTest {
                 object : InMemoryMediaManager() {
                     override suspend fun exists(mediaId: String) = true
 
-                    override suspend fun openMedia(uri: String): MediaFileSource = throw CancellationException("Stopped")
+                    override suspend fun openMedia(uri: String): MediaFileSource =
+                        throw CancellationException("Stopped")
                 }
             assertFailsWith<CancellationException> {
                 media.isRecoveredOriginal("logdate-media://library/original.jpg", StoredMediaReferences.Unchanged)

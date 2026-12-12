@@ -136,7 +136,8 @@ class BlockStoreIdentityKeyBackupStoreTest {
             bytes.endToEnd = true
 
             assertEquals(
-                KeyBackupStatus.PlatformBackup(setOf(KeyBackupTransport.GOOGLE_AUTO_BACKUP, KeyBackupTransport.GOOGLE_BLOCK_STORE)),
+                KeyBackupStatus
+                    .PlatformBackup(setOf(KeyBackupTransport.GOOGLE_AUTO_BACKUP, KeyBackupTransport.GOOGLE_BLOCK_STORE)),
                 AndroidKeyBackupStatusSource(bytes) { true }.observe().first(),
             )
             assertEquals(

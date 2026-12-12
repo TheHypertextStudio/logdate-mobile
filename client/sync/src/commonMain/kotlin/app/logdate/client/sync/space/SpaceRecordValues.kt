@@ -72,7 +72,8 @@ fun parseUuidKey(
     collection: String,
     rkey: String,
 ): Uuid =
-    Uuid.parseOrNull(canonicalRecordKey(rkey)) ?: throw SpaceRecordMappingException("$collection/$rkey: the record key isn't a LogDate id")
+    Uuid.parseOrNull(canonicalRecordKey(rkey))
+        ?: throw SpaceRecordMappingException("$collection/$rkey: the record key isn't a LogDate id")
 
 /** A reference to the record of type [collection] keyed by [id], in the canonical lowercase form. */
 fun recordRef(
@@ -152,14 +153,16 @@ fun parseDecimal(
 /** A confidence from 0 to 1 as whole thousandths, kept between 0 and 1000. */
 fun Float.toThousandths(owner: String): Long = toDouble().toThousandths(owner)
 
-fun Double.toThousandths(owner: String): Long = roundHalfAwayFromZero(owner, this * THOUSANDTHS).coerceIn(0, THOUSANDTHS.toLong())
+fun Double.toThousandths(owner: String): Long =
+    roundHalfAwayFromZero(owner, this * THOUSANDTHS).coerceIn(0, THOUSANDTHS.toLong())
 
 fun Long.fromThousandths(): Float = (toDouble() / THOUSANDTHS).toFloat()
 
 /** A distance in meters as whole centimeters, and 0 if it's negative. */
 fun Float.toCentimeters(owner: String): Long = toDouble().toCentimeters(owner)
 
-fun Double.toCentimeters(owner: String): Long = roundHalfAwayFromZero(owner, this * CENTIMETERS_PER_METER).coerceAtLeast(0)
+fun Double.toCentimeters(owner: String): Long =
+    roundHalfAwayFromZero(owner, this * CENTIMETERS_PER_METER).coerceAtLeast(0)
 
 fun Long.centimetersToMeters(): Float = (toDouble() / CENTIMETERS_PER_METER).toFloat()
 

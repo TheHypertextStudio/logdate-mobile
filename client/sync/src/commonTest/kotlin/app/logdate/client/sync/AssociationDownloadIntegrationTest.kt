@@ -110,7 +110,10 @@ class AssociationDownloadIntegrationTest {
 
             assertFalse(trackingContentRepository.hasAssociation(contentId, journalId))
             assertEquals(0, result.conflictsResolved)
-            assertFalse(syncMetadataService.hasPending(EntityType.ASSOCIATION, AssociationPendingKey(journalId, contentId).toPendingId()))
+            assertFalse(
+                syncMetadataService
+                    .hasPending(EntityType.ASSOCIATION, AssociationPendingKey(journalId, contentId).toPendingId()),
+            )
             assertTrue(syncManager.deletionRecovery.list().isEmpty())
         }
 
@@ -181,7 +184,10 @@ class AssociationDownloadIntegrationTest {
             // Then: The download should succeed
             assertTrue(result.success, "Download should succeed")
             assertTrue(result.downloadedItems > 0, "Should have downloaded associations")
-            assertTrue(mockApiClient.wasMethodCalled("getAssociationChanges"), "Should have called getAssociationChanges")
+            assertTrue(
+                mockApiClient.wasMethodCalled("getAssociationChanges"),
+                "Should have called getAssociationChanges",
+            )
         }
 
     @Test

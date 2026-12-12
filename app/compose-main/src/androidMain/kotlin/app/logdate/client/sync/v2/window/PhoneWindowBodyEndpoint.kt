@@ -26,7 +26,8 @@ class PhoneWindowBodyEndpoint(
         payload: ByteArray,
     ): ByteArray? {
         if (path != WindowBodyPaths.RANGE || payload.size > 8192) return null
-        val request = (WearJson.decode(payload, 1, WindowBodyRequest.serializer()) as? Decoded.Supported)?.value ?: return null
+        val request =
+            (WearJson.decode(payload, 1, WindowBodyRequest.serializer()) as? Decoded.Supported)?.value ?: return null
         if (request.schema != 1) return null
         return server.prepare(node, request)?.let { WearJson.encodeToBytes(WindowBodyTicket.serializer(), it) }
     }

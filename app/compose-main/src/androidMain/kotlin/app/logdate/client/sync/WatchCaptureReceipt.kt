@@ -24,7 +24,11 @@ object WatchCaptureReceipt {
 
             stored is JournalNote.Audio && incoming is JournalNote.Audio -> {
                 stored.copy(mediaRef = "", syncVersion = 0, capturedOn = stored.capturedOn ?: CaptureDevice.WATCH) ==
-                    incoming.copy(mediaRef = "", syncVersion = 0, capturedOn = incoming.capturedOn ?: CaptureDevice.WATCH)
+                    incoming.copy(
+                        mediaRef = "",
+                        syncVersion = 0,
+                        capturedOn = incoming.capturedOn ?: CaptureDevice.WATCH,
+                    )
             }
 
             else -> {

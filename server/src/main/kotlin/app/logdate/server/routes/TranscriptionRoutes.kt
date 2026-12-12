@@ -102,7 +102,8 @@ fun Route.transcriptionRoutes(
                     inputFormat = lease.inputFormat,
                     realtimeUrl = lease.realtimeUrl,
                     clientSecret =
-                        lease.clientSecretValue?.takeIf { lease.clientSecretExpiresAtEpochSeconds != null }?.let { secret ->
+                        lease.clientSecretValue?.takeIf { lease.clientSecretExpiresAtEpochSeconds != null }?.let {
+                            secret ->
                             CloudTranscriptionClientSecret(
                                 value = secret,
                                 expiresAtEpochSeconds = requireNotNull(lease.clientSecretExpiresAtEpochSeconds),

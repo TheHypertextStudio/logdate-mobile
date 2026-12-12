@@ -74,7 +74,12 @@ class BlueskyAccountHttpPostgresTest {
                     )
                 val continuations = BlueskyAccountContinuationService(signIn, accounts, handoffs)
                 val passkeys =
-                    BlueskyPasskeyAccountService(accounts, handoffs, PostgreSQLBlueskyAccountEnrollmentRepository(source), webAuthn)
+                    BlueskyPasskeyAccountService(
+                        accounts,
+                        handoffs,
+                        PostgreSQLBlueskyAccountEnrollmentRepository(source),
+                        webAuthn,
+                    )
                 lateinit var env: AuthV1TestEnvironment
                 testApplication {
                     env =
@@ -113,7 +118,12 @@ class BlueskyAccountHttpPostgresTest {
                             contentType(ContentType.Application.Json)
                             setBody(
                                 Json.encodeToString(
-                                    BlueskyRegistrationBeginRequest(continuation.continuationToken, owner.toString(), "alice", "Alice"),
+                                    BlueskyRegistrationBeginRequest(
+                                        continuation.continuationToken,
+                                        owner.toString(),
+                                        "alice",
+                                        "Alice",
+                                    ),
                                 ),
                             )
                         }
@@ -175,7 +185,12 @@ class BlueskyAccountHttpPostgresTest {
                     val authComplete =
                         client.post("$ROOT/authentication/complete") {
                             contentType(ContentType.Application.Json)
-                            setBody(Json.encodeToString(BlueskyAuthenticationCompleteRequest(authOptions.continuationToken, credential)))
+                            setBody(
+                                Json
+                                    .encodeToString(
+                                        BlueskyAuthenticationCompleteRequest(authOptions.continuationToken, credential),
+                                    ),
+                            )
                         }
                     assertEquals(HttpStatusCode.OK, authComplete.status)
                     val confirmed =

@@ -98,7 +98,8 @@ internal class RetainedEditorBlocks(
         val state = ui.value
         // Back may change its visual target while this media input still owns logical focus.
         val inputExpanded =
-            expanded || ((block is ImageBlockUiState || block is CameraBlockUiState) && state.expandedBlockId == block.id)
+            expanded ||
+                ((block is ImageBlockUiState || block is CameraBlockUiState) && state.expandedBlockId == block.id)
         val placement = BlockPlacement(block, inputExpanded, modifier, onSelect)
         CompositionLocalProvider(
             LocalRetainedEditorSurface provides true,
@@ -106,7 +107,9 @@ internal class RetainedEditorBlocks(
             LocalBlockFocusProgress provides progress,
         ) {
             Box(
-                modifier = modifier.then(if (inputExpanded) Modifier.testTag("focused_block_${block.id}") else Modifier),
+                modifier =
+                    modifier
+                        .then(if (inputExpanded) Modifier.testTag("focused_block_${block.id}") else Modifier),
                 propagateMinConstraints = true,
             ) {
                 MemoryBlockSurface(
@@ -126,7 +129,9 @@ internal class RetainedEditorBlocks(
                     retainedSurface = true,
                 ) {
                     // Fixed for a block's type, so the same input stays composed; the swap only keys it.
-                    ContentSwap(targetState = block is TextBlockUiState || block.id in state.blockPresentations) { framed ->
+                    ContentSwap(targetState = block is TextBlockUiState || block.id in state.blockPresentations) {
+                        framed,
+                        ->
                         if (framed) {
                             RetainedFramedInput(block, expanded, placement, state, resolver.value)
                         } else {
@@ -159,20 +164,28 @@ private fun RetainedFramedInput(
     val showContext = rememberFoldableLayoutInfo().hinge?.isSeparating == true
     val preview: (@Composable () -> Unit)? =
         when {
-            !expanded -> null
+            !expanded -> {
+                null
+            }
 
-            photo != null -> ({ ImageBlockPreview(photo, modifier = Modifier.fillMaxSize()) })
+            photo != null -> {
+                ({ ImageBlockPreview(photo, modifier = Modifier.fillMaxSize()) })
+            }
 
-            showContext -> (
-                {
-                    EntryContextPreview(
-                        state.blocks.filter { it.id != block.id },
-                        Modifier.padding(top = 80.dp),
-                    )
-                }
-            )
+            showContext -> {
+                (
+                    {
+                        EntryContextPreview(
+                            state.blocks.filter { it.id != block.id },
+                            Modifier.padding(top = 80.dp),
+                        )
+                    }
+                )
+            }
 
-            else -> null
+            else -> {
+                null
+            }
         }
     FocusedBlockLayout(
         preview = preview,

@@ -13,7 +13,10 @@ class ImmediateSyncPolicyTest {
 
     @Test
     fun `reconnection preserves a running sync`() {
-        assertEquals(ExistingWorkPolicy.KEEP, immediateSyncPolicy(listOf(WorkInfo.State.SUCCEEDED, WorkInfo.State.RUNNING)))
+        assertEquals(
+            ExistingWorkPolicy.KEEP,
+            immediateSyncPolicy(listOf(WorkInfo.State.SUCCEEDED, WorkInfo.State.RUNNING)),
+        )
     }
 
     @Test
@@ -32,7 +35,11 @@ class ImmediateSyncPolicyTest {
         )
         assertEquals(
             ExistingWorkPolicy.REPLACE,
-            immediateSyncPolicy(listOf(WorkInfo.State.ENQUEUED), hasMobileDataConsent = true, preserveConsentedRequest = true),
+            immediateSyncPolicy(
+                listOf(WorkInfo.State.ENQUEUED),
+                hasMobileDataConsent = true,
+                preserveConsentedRequest = true,
+            ),
         )
     }
 

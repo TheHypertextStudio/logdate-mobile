@@ -39,7 +39,10 @@ class IdentityAdoptionQueuedRenewalPostgresTest {
                     ) as IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>
                 ).value
             clock.time = held.leaseExpiresAt - 1.seconds
-            val proof = assertNotNull(actions.issue(held, IdentityAdoptionAction.RENEW, IDENTITY_ADOPTION_EMPTY_BODY_DIGEST, clock.now()))
+            val proof =
+                assertNotNull(
+                    actions.issue(held, IdentityAdoptionAction.RENEW, IDENTITY_ADOPTION_EMPTY_BODY_DIGEST, clock.now()),
+                )
             val signature = actionSignature(proof, held)
             val time = AtomicReference(clock.now())
             val runtimeClock =
@@ -71,7 +74,8 @@ class IdentityAdoptionQueuedRenewalPostgresTest {
     @Test fun anExpiredPreparingChallengeCannotAuthorizeAQueuedMutation() =
         withIdentityAdoptionAuthorization {
             authorize()
-            val proof = assertNotNull(actions.issue(operation, IdentityAdoptionAction.READ_STAGED, "a".repeat(64), clock.now()))
+            val proof =
+                assertNotNull(actions.issue(operation, IdentityAdoptionAction.READ_STAGED, "a".repeat(64), clock.now()))
             val signature = actionSignature(proof)
             val time = AtomicReference(clock.now())
             val runtimeClock =

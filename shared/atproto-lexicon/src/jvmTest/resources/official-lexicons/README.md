@@ -3,10 +3,10 @@
 Unmodified copies of published schemas, used only as test fixtures: the schema tools must parse,
 check and generate code for every real-world schema, not just LogDate's own.
 
-| Folder | Source | Commit |
-|---|---|---|
+| Folder                               | Source                                                                                     | Commit                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
 | `bluesky-social-atproto/com/atproto` | [bluesky-social/atproto](https://github.com/bluesky-social/atproto) `lexicons/com/atproto` | `11ce369ebf05fa533a46080f1b42eded6fa5f71f` |
-| `bluesky-social-bsky/app/bsky` | [bluesky-social/bsky](https://github.com/bluesky-social/bsky) `lexicons/app/bsky` | `6b84f6fe51b0769142f85d7f94fa400103b1b285` |
+| `bluesky-social-bsky/app/bsky`       | [bluesky-social/bsky](https://github.com/bluesky-social/bsky) `lexicons/app/bsky`          | `6b84f6fe51b0769142f85d7f94fa400103b1b285` |
 
 Two `com.atproto` schemas are left out, `identity.getRecommendedDidCredentials` and
 `temp.revokeAccountCredentials`, because the repository's pre-commit check rejects file names

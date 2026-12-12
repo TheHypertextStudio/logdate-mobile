@@ -163,7 +163,10 @@ class NoteEntryMapper(
                         media = mediaOf(note.mediaRef, owner),
                         caption = note.caption.ifEmpty { null },
                         durationMs = note.durationMs?.also { requireDuration(it, owner) },
-                        presentation = note.presentation.takeIf { it == PhotoPresentation.Framed }?.let(::presentationValue),
+                        presentation =
+                            note.presentation
+                                .takeIf { it == PhotoPresentation.Framed }
+                                ?.let(::presentationValue),
                     ),
                 )
             }
@@ -331,7 +334,8 @@ class NoteEntryMapper(
     private fun localUriOf(
         stored: DefsMedia?,
         uid: Uuid,
-    ): String = stored?.let { media.downloaded(uid, it) } ?: UnavailableMediaReferences.archive(entityId = uid.toString())
+    ): String =
+        stored?.let { media.downloaded(uid, it) } ?: UnavailableMediaReferences.archive(entityId = uid.toString())
 
     private fun locationOf(
         location: NoteLocation,
@@ -405,7 +409,9 @@ class NoteEntryMapper(
         owner: String,
     ): NotePlace {
         if (ref.collection != Place.TYPE) {
-            throw SpaceRecordMappingException("$owner: the location's place is a ${ref.collection}, not a ${Place.TYPE}")
+            throw SpaceRecordMappingException(
+                "$owner: the location's place is a ${ref.collection}, not a ${Place.TYPE}",
+            )
         }
         val placeId = parseUuidKey(Place.TYPE, ref.rkey)
         details ?: return NotePlace(id = placeId)
@@ -434,7 +440,9 @@ class NoteEntryMapper(
     ) {
         val expected = NoteTranscriptMapper.transcriptRkeyOf(uid)
         if (ref.collection != Transcript.TYPE || !sameRecordKey(ref.rkey, expected)) {
-            throw SpaceRecordMappingException("$owner: its transcript is ${ref.collection}/${ref.rkey}, not ${Transcript.TYPE}/$expected")
+            throw SpaceRecordMappingException(
+                "$owner: its transcript is ${ref.collection}/${ref.rkey}, not ${Transcript.TYPE}/$expected",
+            )
         }
     }
 
@@ -449,7 +457,9 @@ class NoteEntryMapper(
 
             PLAIN -> {
                 plainTextAsMarkdown(block.text)
-                    ?: throw SpaceRecordMappingException("$owner: its plain text has a line that starts with whitespace")
+                    ?: throw SpaceRecordMappingException(
+                        "$owner: its plain text has a line that starts with whitespace",
+                    )
             }
 
             else -> {
@@ -464,7 +474,8 @@ class NoteEntryMapper(
         if (durationMs < 0) throw SpaceRecordMappingException("$owner: a duration of $durationMs ms is negative")
     }
 
-    private fun isUnavailable(mediaRef: String): Boolean = mediaRef.isBlank() || UnavailableMediaReferences.isUnavailable(mediaRef)
+    private fun isUnavailable(mediaRef: String): Boolean =
+        mediaRef.isBlank() || UnavailableMediaReferences.isUnavailable(mediaRef)
 
     private data class NoteContext(
         val uid: Uuid,

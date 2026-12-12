@@ -64,7 +64,12 @@ class RestoreStateAccessibilityRuntimeTest {
                 Scene(
                     "preview",
                     RestoreState.Previewing(
-                        ArchivePreview(ExportSchemaVersion.CURRENT, Instant.parse("2026-10-15T12:00:00Z"), "1.0", ExportStats(2, 12, 1, 3)),
+                        ArchivePreview(
+                            ExportSchemaVersion.CURRENT,
+                            Instant.parse("2026-10-15T12:00:00Z"),
+                            "1.0",
+                            ExportStats(2, 12, 1, 3),
+                        ),
                         "Journal archive.zip",
                     ),
                     "Import options",
@@ -84,14 +89,24 @@ class RestoreStateAccessibilityRuntimeTest {
                     "Recovering files",
                     "Done",
                 ),
-                Scene("partial", RestoreState.Completed(summary.copy(unavailableOriginals = 2)), "Entries restored", "Choose archive"),
+                Scene(
+                    "partial",
+                    RestoreState.Completed(summary.copy(unavailableOriginals = 2)),
+                    "Entries restored",
+                    "Choose archive",
+                ),
                 Scene(
                     "paused",
                     RestoreState.Completed(summary.copy(metadataIncomplete = true, canResume = true)),
                     "Import paused",
                     "Resume import",
                 ),
-                Scene("interrupted", RestoreState.Completed(summary.copy(metadataIncomplete = true)), "Finish importing", "Choose archive"),
+                Scene(
+                    "interrupted",
+                    RestoreState.Completed(summary.copy(metadataIncomplete = true)),
+                    "Finish importing",
+                    "Choose archive",
+                ),
                 Scene("complete", RestoreState.Completed(summary), "Import complete", "Done"),
             )
         val scene = mutableStateOf(scenes.first())

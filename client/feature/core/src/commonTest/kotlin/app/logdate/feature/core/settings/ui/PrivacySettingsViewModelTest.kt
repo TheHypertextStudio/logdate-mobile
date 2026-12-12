@@ -36,7 +36,13 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class PrivacySettingsViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
-    private val prompt = PrivacyAuthenticationPrompt("Localized title", "Localized subtitle", "Localized cancel", "Localized description")
+    private val prompt =
+        PrivacyAuthenticationPrompt(
+            "Localized title",
+            "Localized subtitle",
+            "Localized cancel",
+            "Localized description",
+        )
 
     @BeforeTest
     fun setUp() {
@@ -86,7 +92,12 @@ class PrivacySettingsViewModelTest {
 
             assertEquals(listOf(true), repository.writes)
             assertEquals(
-                listOf(prompt.title.toUiText(), prompt.subtitle.toUiText(), prompt.cancelLabel.toUiText(), prompt.description.toUiText()),
+                listOf(
+                    prompt.title.toUiText(),
+                    prompt.subtitle.toUiText(),
+                    prompt.cancelLabel.toUiText(),
+                    prompt.description.toUiText(),
+                ),
                 gatekeeper.lastPrompt,
             )
             assertTrue(assertIs<PrivacyPreferenceState.Available>(model.state.value.biometrics).enabled)
@@ -119,7 +130,8 @@ class PrivacySettingsViewModelTest {
     fun `disabling biometric persists immediately and skips the gatekeeper`() =
         runTest {
             val gatekeeper = ScriptedBiometricGatekeeper()
-            val repository = FakeUserStateRepository(initialUserData = UserData(securityLevel = AppSecurityLevel.BIOMETRIC))
+            val repository =
+                FakeUserStateRepository(initialUserData = UserData(securityLevel = AppSecurityLevel.BIOMETRIC))
             val model = buildViewModel(gatekeeper, repository)
 
             model.setBiometricEnabled(false, prompt)
@@ -189,7 +201,8 @@ class PrivacySettingsViewModelTest {
     @Test
     fun `failed biometric persistence retains its value and clears only its error on retry`() =
         runTest {
-            val repository = FakeUserStateRepository(initialUserData = UserData(securityLevel = AppSecurityLevel.BIOMETRIC))
+            val repository =
+                FakeUserStateRepository(initialUserData = UserData(securityLevel = AppSecurityLevel.BIOMETRIC))
             repository.beforeWrite = { error("private provider detail") }
             val model = buildViewModel(userStateRepository = repository)
             model.setBiometricEnabled(false, prompt)
@@ -282,7 +295,8 @@ class PrivacySettingsViewModelTest {
     @Test
     fun `cancelled persistence does not become a save error`() =
         runTest {
-            val store = PrivacyPreferencesDataStore().apply { beforeWrite = { throw CancellationException("cancelled") } }
+            val store =
+                PrivacyPreferencesDataStore().apply { beforeWrite = { throw CancellationException("cancelled") } }
             val model = buildViewModel(store = store)
 
             model.setSystemSearchVisibilityEnabled(false)
@@ -329,7 +343,9 @@ class PrivacySettingsViewModelTest {
             assertTrue(retrying.isRefreshing)
             assertFalse(retrying.refreshFailed)
             gate.complete(Unit)
-            assertFalse(assertIs<PrivacyPreferenceState.Available>(model.state.value.systemSearchVisibility).isRefreshing)
+            assertFalse(
+                assertIs<PrivacyPreferenceState.Available>(model.state.value.systemSearchVisibility).isRefreshing,
+            )
         }
 
     @Test
@@ -357,7 +373,9 @@ class PrivacySettingsViewModelTest {
             val store = PrivacyPreferencesDataStore()
             val model = buildViewModel(store = store)
             store.failObservation()
-            assertTrue(assertIs<PrivacyPreferenceState.Available>(model.state.value.systemSearchVisibility).refreshFailed)
+            assertTrue(
+                assertIs<PrivacyPreferenceState.Available>(model.state.value.systemSearchVisibility).refreshFailed,
+            )
 
             model.setSystemSearchVisibilityEnabled(false)
 
@@ -413,7 +431,8 @@ class PrivacySettingsViewModelTest {
             androidAssistants = androidAssistants,
         )
 
-    private fun PrivacyPreferenceState.operation(): PrivacyPreferenceOperation = assertIs<PrivacyPreferenceState.Available>(this).operation
+    private fun PrivacyPreferenceState.operation(): PrivacyPreferenceOperation =
+        assertIs<PrivacyPreferenceState.Available>(this).operation
 
     private class ScriptedBiometricGatekeeper(
         private val resultToReport: AppAuthState = AppAuthState.AUTHENTICATED,

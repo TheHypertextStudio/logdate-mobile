@@ -47,7 +47,9 @@ internal class RetainedJournalWorkspaceFixture : AutoCloseable {
         )
 
     fun assertRetained(session: RetainedJournalWorkspace.Session) {
-        before.forEach { (name, bytes) -> assertContentEquals(bytes, File(retained, "${session.id}/$name").readBytes()) }
+        before.forEach { (name, bytes) ->
+            assertContentEquals(bytes, File(retained, "${session.id}/$name").readBytes())
+        }
     }
 
     override fun close() {

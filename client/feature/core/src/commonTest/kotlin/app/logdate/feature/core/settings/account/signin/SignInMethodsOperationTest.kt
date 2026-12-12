@@ -83,14 +83,20 @@ class SignInMethodsOperationTest {
             val model = signInViewModel(repository)
             repository.addThrows = IllegalStateException("Private provider detail")
             model.addPasskey()
-            assertEquals(AddPasskeyState.Failed(AddPasskeyFailure.SERVER), assertIs<SignInMethodsUiState.Loaded>(model.state.value).add)
+            assertEquals(
+                AddPasskeyState.Failed(AddPasskeyFailure.SERVER),
+                assertIs<SignInMethodsUiState.Loaded>(model.state.value).add,
+            )
             repository.addThrows = null
             repository.addGate = CompletableDeferred()
             repository.addPasskeyResult = Result.success(passkey("b"))
             model.addPasskey()
             assertEquals(AddPasskeyState.Running, assertIs<SignInMethodsUiState.Loaded>(model.state.value).add)
             repository.addGate?.complete(Unit)
-            assertEquals(listOf("a", "b"), assertIs<SignInMethodsUiState.Loaded>(model.state.value).passkeys.map { it.credentialId })
+            assertEquals(
+                listOf("a", "b"),
+                assertIs<SignInMethodsUiState.Loaded>(model.state.value).passkeys.map { it.credentialId },
+            )
         }
 
     @Test
@@ -121,7 +127,10 @@ class SignInMethodsOperationTest {
             assertTrue(model.notices.value.isEmpty())
             repository.deleteThrows = null
             model.removePasskey("a")
-            assertEquals(listOf("b"), assertIs<SignInMethodsUiState.Loaded>(model.state.value).passkeys.map { it.credentialId })
+            assertEquals(
+                listOf("b"),
+                assertIs<SignInMethodsUiState.Loaded>(model.state.value).passkeys.map { it.credentialId },
+            )
         }
 
     @Test
@@ -137,9 +146,15 @@ class SignInMethodsOperationTest {
             assertEquals(2, repository.listCallCount)
             assertEquals(0, repository.addCallCount)
             assertTrue(repository.deletedCredentialIds.isEmpty())
-            assertEquals(SignInMethodsRefreshState.Running, assertIs<SignInMethodsUiState.Loaded>(model.state.value).refresh)
+            assertEquals(
+                SignInMethodsRefreshState.Running,
+                assertIs<SignInMethodsUiState.Loaded>(model.state.value).refresh,
+            )
             repository.listGate?.complete(Unit)
-            assertEquals(SignInMethodsRefreshState.Idle, assertIs<SignInMethodsUiState.Loaded>(model.state.value).refresh)
+            assertEquals(
+                SignInMethodsRefreshState.Idle,
+                assertIs<SignInMethodsUiState.Loaded>(model.state.value).refresh,
+            )
         }
 
     @Test
@@ -157,7 +172,10 @@ class SignInMethodsOperationTest {
             assertEquals(1, repository.listCallCount)
             assertTrue(repository.deletedCredentialIds.isEmpty())
             repository.addGate?.complete(Unit)
-            assertEquals(listOf("a", "b", "c"), assertIs<SignInMethodsUiState.Loaded>(model.state.value).passkeys.map { it.credentialId })
+            assertEquals(
+                listOf("a", "b", "c"),
+                assertIs<SignInMethodsUiState.Loaded>(model.state.value).passkeys.map { it.credentialId },
+            )
         }
 
     @Test
@@ -168,7 +186,10 @@ class SignInMethodsOperationTest {
             model.removePasskey("unknown")
             model.removePasskey("a")
             assertTrue(repository.deletedCredentialIds.isEmpty())
-            assertEquals(listOf("a"), assertIs<SignInMethodsUiState.Loaded>(model.state.value).passkeys.map { it.credentialId })
+            assertEquals(
+                listOf("a"),
+                assertIs<SignInMethodsUiState.Loaded>(model.state.value).passkeys.map { it.credentialId },
+            )
         }
 
     @Test
@@ -198,7 +219,8 @@ class SignInMethodsOperationTest {
     @Test
     fun `provider refresh failure retains known providers`() =
         runTest {
-            val repository = SignInFakeAccountRepository(passkeys = listOf(passkey("a")), linkedProviders = listOf(googleProvider()))
+            val repository =
+                SignInFakeAccountRepository(passkeys = listOf(passkey("a")), linkedProviders = listOf(googleProvider()))
             val model = signInViewModel(repository)
             repository.providersError = IllegalStateException("Unavailable")
             model.refresh()
@@ -222,7 +244,10 @@ class SignInMethodsOperationTest {
     fun `notices survive stopped observers and stale acknowledgement cannot remove a new result`() =
         runTest {
             val repository =
-                SignInFakeAccountRepository(passkeys = listOf(passkey("a"), passkey("b")), linkedProviders = listOf(googleProvider()))
+                SignInFakeAccountRepository(
+                    passkeys = listOf(passkey("a"), passkey("b")),
+                    linkedProviders = listOf(googleProvider()),
+                )
             val model = signInViewModel(repository)
             model.removePasskey("a")
             val first = model.notices.first().single()

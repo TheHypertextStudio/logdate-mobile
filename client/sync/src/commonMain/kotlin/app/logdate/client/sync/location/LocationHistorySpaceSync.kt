@@ -76,7 +76,9 @@ internal class LocationHistorySpaceSync(
         @Suppress("UNCHECKED_CAST")
         val typed = kind as SpaceKind<Any>
         val records = kind.local as? HistoryKindRecords<Any> ?: return SyncResult(success = true)
-        return space.upload(typed, uploadsUpdates, begin = null) { pending -> records.acknowledgeDeleted(pending.entityId) }
+        return space.upload(typed, uploadsUpdates, begin = null) { pending ->
+            records.acknowledgeDeleted(pending.entityId)
+        }
     }
 
     private class Queued(
@@ -101,7 +103,13 @@ internal class LocationHistorySpaceSync(
 
                 is HistoryRoute.Item -> {
                     items[route.type to route.id] =
-                        if (items[route.type to route.id] == PendingOperation.DELETE) PendingOperation.DELETE else route.operation
+                        if (items[route.type to route.id] ==
+                            PendingOperation.DELETE
+                        ) {
+                            PendingOperation.DELETE
+                        } else {
+                            route.operation
+                        }
                 }
 
                 HistoryRoute.NothingToUpload -> {
@@ -124,7 +132,9 @@ internal class LocationHistorySpaceSync(
         val samples = space.activeKind(EntityType.LOCATION_SAMPLES)?.local as? StoredLocationParts
         if (samples != null) {
             for ((device, hour) in hours) {
-                samples.partsWaiting(device, hour).forEach { items[EntityType.LOCATION_SAMPLES to it] = PendingOperation.UPDATE }
+                samples.partsWaiting(device, hour).forEach {
+                    items[EntityType.LOCATION_SAMPLES to it] = PendingOperation.UPDATE
+                }
             }
         }
         for ((key, operation) in items) {
@@ -138,7 +148,11 @@ internal class LocationHistorySpaceSync(
         }
         savedPlaceIds().forEach { id ->
             val row = store.record(owner, origin, id)
-            if (row == null || (row.serverVersion == 0L && !row.dirty)) metadata.enqueueRepairIfAbsent(id, EntityType.PLACE)
+            if (row == null ||
+                (row.serverVersion == 0L && !row.dirty)
+            ) {
+                metadata.enqueueRepairIfAbsent(id, EntityType.PLACE)
+            }
         }
         if (unroutable > 0) {
             errors +=
@@ -199,7 +213,8 @@ internal class LocationHistorySpaceSync(
         } catch (error: Exception) {
             Napier.w("A location history item couldn't be applied: ${error::class.simpleName}")
             staged.settleFailed(id)
-            errors += SyncError(SyncErrorType.UNKNOWN_ERROR, "Location history from another device couldn't be saved", error)
+            errors +=
+                SyncError(SyncErrorType.UNKNOWN_ERROR, "Location history from another device couldn't be saved", error)
             0
         }
     }

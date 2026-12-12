@@ -33,7 +33,10 @@ class CrashSafeRecordingTest {
             assertTrue(staged.parentFile!!.isDirectory)
             staged.writeBytes(byteArrayOf(1, 2, 3))
 
-            assertEquals(CompletedRecordingPublication.PUBLISHED, CrashSafeRecording.publishCompletedRecording(staged, final))
+            assertEquals(
+                CompletedRecordingPublication.PUBLISHED,
+                CrashSafeRecording.publishCompletedRecording(staged, final),
+            )
             assertTrue(final.isFile)
             assertEquals(byteArrayOf(1, 2, 3).toList(), final.readBytes().toList())
             assertFalse(staged.exists())
@@ -53,7 +56,10 @@ class CrashSafeRecordingTest {
             assertTrue(staged.parentFile!!.isDirectory)
             staged.createNewFile()
 
-            assertEquals(CompletedRecordingPublication.FAILED, CrashSafeRecording.publishCompletedRecording(staged, final))
+            assertEquals(
+                CompletedRecordingPublication.FAILED,
+                CrashSafeRecording.publishCompletedRecording(staged, final),
+            )
             assertFalse(final.exists())
             assertTrue(staged.exists())
             assertEquals(
@@ -83,7 +89,10 @@ class CrashSafeRecordingTest {
                 }
 
             assertEquals(CompletedRecordingPublication.QUEUED_FOR_RETRY, publish)
-            assertTrue(markerExistedBeforePublication, "The completion marker must be durable before publication starts")
+            assertTrue(
+                markerExistedBeforePublication,
+                "The completion marker must be durable before publication starts",
+            )
             assertFalse(final.exists())
             assertTrue(staged.isFile)
             assertTrue(File(staged.parentFile, "${staged.name}.ready").isFile)

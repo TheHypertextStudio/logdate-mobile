@@ -41,7 +41,11 @@ class LogDatePdsBlobStoreTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "blob-test-kek"),
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             val account =
                 identityService.ensureIdentity(

@@ -63,7 +63,8 @@ class JournalDraftMutationScopeTest {
         var afterWrite: () -> Unit = {}
         private val drafts =
             object : DraftRepository by stores.getValue(first) {
-                override suspend fun getDraftRecoveryScope() = DraftRecoveryScope(selected.ownerId, selected.serverOrigin)
+                override suspend fun getDraftRecoveryScope() =
+                    DraftRecoveryScope(selected.ownerId, selected.serverOrigin)
 
                 override suspend fun getDraftForRestore(id: Uuid) = stores.getValue(selected).getDraft(id)
 
@@ -84,7 +85,10 @@ class JournalDraftMutationScopeTest {
                     recoveryScope: DraftRecoveryScope?,
                     recoveryId: String?,
                 ): Boolean {
-                    check(recoveryScope?.ownerId == selected.ownerId && recoveryScope.serverOrigin == selected.serverOrigin)
+                    check(
+                        recoveryScope?.ownerId == selected.ownerId &&
+                            recoveryScope.serverOrigin == selected.serverOrigin,
+                    )
                     val store = stores.getValue(selected)
                     if (store.getDraft(id) != expected) return false
                     if (replacement == null) store.deleteDraft(id) else store.saveDraft(replacement)

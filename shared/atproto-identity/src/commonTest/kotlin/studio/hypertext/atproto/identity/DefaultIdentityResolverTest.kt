@@ -24,7 +24,8 @@ class DefaultIdentityResolverTest {
                 DefaultIdentityResolver(
                     didResolver =
                         object : DidResolver {
-                            override suspend fun resolve(did: AtprotoDid): Result<DidDocument> = Result.success(document)
+                            override suspend fun resolve(did: AtprotoDid): Result<DidDocument> =
+                                Result.success(document)
                         },
                     handleResolver =
                         object : HandleResolver {
@@ -47,11 +48,13 @@ class DefaultIdentityResolverTest {
                 DefaultIdentityResolver(
                     didResolver =
                         object : DidResolver {
-                            override suspend fun resolve(did: AtprotoDid): Result<DidDocument> = Result.success(document)
+                            override suspend fun resolve(did: AtprotoDid): Result<DidDocument> =
+                                Result.success(document)
                         },
                     handleResolver =
                         object : HandleResolver {
-                            override suspend fun resolve(handle: Handle): Result<AtprotoDid> = error("resolve(handle) should not be called")
+                            override suspend fun resolve(handle: Handle): Result<AtprotoDid> =
+                                error("resolve(handle) should not be called")
                         },
                 )
 
@@ -69,7 +72,8 @@ class DefaultIdentityResolverTest {
                 DefaultIdentityResolver(
                     didResolver =
                         object : DidResolver {
-                            override suspend fun resolve(did: AtprotoDid): Result<DidDocument> = error("resolve(did) should not be called")
+                            override suspend fun resolve(did: AtprotoDid): Result<DidDocument> =
+                                error("resolve(did) should not be called")
                         },
                     handleResolver =
                         object : HandleResolver {
@@ -91,7 +95,8 @@ class DefaultIdentityResolverTest {
                 DefaultIdentityResolver(
                     didResolver =
                         object : DidResolver {
-                            override suspend fun resolve(did: AtprotoDid): Result<DidDocument> = error("resolve(did) should not be called")
+                            override suspend fun resolve(did: AtprotoDid): Result<DidDocument> =
+                                error("resolve(did) should not be called")
                         },
                     handleResolver =
                         object : HandleResolver {

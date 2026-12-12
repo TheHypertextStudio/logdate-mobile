@@ -57,7 +57,11 @@ class ReleaseSigningResolverTest {
         val resolved =
             resolve(
                 environment = mapOf("LOGDATE_RELEASE_STORE_FILE" to "/env.jks"),
-                properties = mapOf("logdate.release.storeFile" to "/prop.jks", "logdate.release.storePassword" to "prop-pass"),
+                properties =
+                    mapOf(
+                        "logdate.release.storeFile" to "/prop.jks",
+                        "logdate.release.storePassword" to "prop-pass",
+                    ),
                 envFile = fullEnvironment,
             )
 
@@ -99,6 +103,9 @@ class ReleaseSigningResolverTest {
 
     @Test
     fun `an env file line with no value parses as empty`() {
-        assertEquals("", ReleaseSigningResolver.parseEnvFile(listOf("LOGDATE_RELEASE_KEY_ALIAS"))["LOGDATE_RELEASE_KEY_ALIAS"])
+        assertEquals(
+            "",
+            ReleaseSigningResolver.parseEnvFile(listOf("LOGDATE_RELEASE_KEY_ALIAS"))["LOGDATE_RELEASE_KEY_ALIAS"],
+        )
     }
 }

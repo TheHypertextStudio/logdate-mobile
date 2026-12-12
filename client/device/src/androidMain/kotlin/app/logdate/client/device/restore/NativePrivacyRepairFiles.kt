@@ -16,7 +16,9 @@ internal fun verifyNativePrivacyRepairFiles(
     inspectIsolatedCopy: (Map<String, File>) -> Unit,
 ): Map<String, String> {
     val before = privacyRepairCriticalHashes(current)
-    check(privacyRepairCriticalHashes(incoming) == before) { "Incoming native journal inputs do not match protected local bytes" }
+    check(privacyRepairCriticalHashes(incoming) == before) {
+        "Incoming native journal inputs do not match protected local bytes"
+    }
     inspectIsolatedCopy(incoming.filterKeys { it != SHM_PATH })
     check(privacyRepairCriticalHashes(current) == before) { "Protected local journal inputs changed during inspection" }
     check(privacyRepairCriticalHashes(incoming) == before) { "Incoming journal inputs changed during inspection" }
@@ -36,7 +38,11 @@ internal fun captureNativePrivacyRepairFiles(context: Context): Map<String, File
                 collectPrivacyRepairDirectory(this, directory, "files/$relative")
             }
             val drafts = privacyRepairNestedDirectory(files, "datastore")
-            if (drafts != null) addPrivacyRepairFile(this, ENTRY_DRAFT_PATH, File(drafts, "entry_drafts.preferences_pb"))
+            if (drafts !=
+                null
+            ) {
+                addPrivacyRepairFile(this, ENTRY_DRAFT_PATH, File(drafts, "entry_drafts.preferences_pb"))
+            }
         }
     }
 
@@ -66,7 +72,10 @@ private fun privacyRepairCriticalHashes(files: Map<String, File>): Map<String, S
     }
     return buildMap {
         files.forEach { (path, file) ->
-            check(isNativePrivacyRepairProtectedPath(path) && path.split('/').none { it.isEmpty() || it == "." || it == ".." }) {
+            check(
+                isNativePrivacyRepairProtectedPath(path) &&
+                    path.split('/').none { it.isEmpty() || it == "." || it == ".." },
+            ) {
                 "Unexpected protected native journal path"
             }
             requirePrivacyRepairRegularFile(file)
@@ -124,7 +133,9 @@ private fun privacyRepairDirectoryExists(file: File): Boolean {
 }
 
 private fun requirePrivacyRepairRegularFile(file: File) {
-    check(privacyRepairAttributes(file)?.isRegularFile == true) { "Protected native journal input must be a regular file" }
+    check(privacyRepairAttributes(file)?.isRegularFile == true) {
+        "Protected native journal input must be a regular file"
+    }
 }
 
 private fun privacyRepairAttributes(file: File): BasicFileAttributes? =

@@ -76,7 +76,10 @@ internal class LogDatePdsBlobStore(
                     identityEpoch = origin.identityEpoch,
                 )
             }
-            Result.success(BlobRef(ref = CidLink(cid), mimeType = request.contentType, size = request.bytes.size.toLong()))
+            Result
+                .success(
+                    BlobRef(ref = CidLink(cid), mimeType = request.contentType, size = request.bytes.size.toLong()),
+                )
         } catch (canceled: CancellationException) {
             throw canceled
         } catch (failure: Exception) {

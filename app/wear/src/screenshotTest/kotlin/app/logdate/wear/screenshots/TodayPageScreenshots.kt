@@ -116,7 +116,9 @@ class TodayPageScreenshots {
     @Composable
     fun S13_TodayMorningStart() {
         val night = Activity(ActivityKind.SLEEP, at(0, 0) - 1.hours, at(7, 0))
-        TodayScene(ready(summary = TodaySummary.Empty, campfire = null, activity = ActivityUiState(morningStart = night)))
+        TodayScene(
+            ready(summary = TodaySummary.Empty, campfire = null, activity = ActivityUiState(morningStart = night)),
+        )
     }
 
     @PreviewTest
@@ -137,14 +139,18 @@ class TodayPageScreenshots {
     @WearScreenshotPreviewMatrix
     @Composable
     fun S16_TodayFinishSetUpOnPhoneFailed() {
-        TodayScene(ready(summary = TodaySummary.Empty, phoneCard = PhoneCard.SetUp(nodeId = "phone")), handoff = HandoffState.FAILED)
+        TodayScene(
+            ready(summary = TodaySummary.Empty, phoneCard = PhoneCard.SetUp(nodeId = "phone")),
+            handoff = HandoffState.FAILED,
+        )
     }
 }
 
 private const val LAST_ITEM_INDEX = 4
 private val zone = TimeZone.currentSystemDefault()
 private val saturday = LocalDate(2026, 10, 3)
-private val burning = CampfirePresentation(phase = CampfirePhase.BURNING, loggedToday = true, runDays = 4, size = CampfireSize.SMALL)
+private val burning =
+    CampfirePresentation(phase = CampfirePhase.BURNING, loggedToday = true, runDays = 4, size = CampfireSize.SMALL)
 private val allControls =
     TodayControls(
         recorder = TodayRecorder(RecorderState.Ready, PreviewRecorder, PreviewRecorder),
@@ -159,7 +165,13 @@ private fun at(
 ): Instant = LocalDateTime(2026, 10, 3, hour, minute).toInstant(zone)
 
 private val latestVoice =
-    JournalNote.Audio(mediaRef = "audio/walk.m4a", durationMs = 42_000, creationTimestamp = at(16, 20), lastUpdated = at(16, 20))
+    JournalNote
+        .Audio(
+            mediaRef = "audio/walk.m4a",
+            durationMs = 42_000,
+            creationTimestamp = at(16, 20),
+            lastUpdated = at(16, 20),
+        )
 private val latestNote =
     JournalNote.Text(
         creationTimestamp = at(17, 5),
@@ -167,7 +179,13 @@ private val latestNote =
         content = "Lunch by the water with Sam, then the long way home",
     )
 private val busySummary =
-    TodaySummary(momentCount = 3, placeCount = 2, voiceDuration = 252.seconds, latestMoment = latestVoice, feelingTag = "good")
+    TodaySummary(
+        momentCount = 3,
+        placeCount = 2,
+        voiceDuration = 252.seconds,
+        latestMoment = latestVoice,
+        feelingTag = "good",
+    )
 
 private fun ready(
     summary: TodaySummary,
@@ -192,7 +210,8 @@ private fun TodayScene(
     controls: TodayControls = TodayControls(),
     scrolledToEnd: Boolean = false,
 ) {
-    val listState = rememberTransformingLazyColumnState(initialAnchorItemIndex = if (scrolledToEnd) LAST_ITEM_INDEX else 0)
+    val listState =
+        rememberTransformingLazyColumnState(initialAnchorItemIndex = if (scrolledToEnd) LAST_ITEM_INDEX else 0)
     LogDateWearTheme(dynamicColor = false) {
         AppScaffold(timeText = { if (!scrolledToEnd) TodayTimeText(state = state, timeSource = FixedTimeSource) }) {
             TodayPage(

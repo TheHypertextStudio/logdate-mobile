@@ -91,7 +91,8 @@ private fun overrideStaleStillRuns(
         }
         val runEnd = findHighSpeedStillRunEnd(sortedPoints, projected, runStart)
         if (runEnd - runStart >= GPS_OVERRIDE_MIN_SAMPLES) {
-            val span = distanceMeters(projected[sortedPoints[runStart].index], projected[sortedPoints[runEnd - 1].index])
+            val span =
+                distanceMeters(projected[sortedPoints[runStart].index], projected[sortedPoints[runEnd - 1].index])
             if (span >= GPS_OVERRIDE_MIN_SPAN_METERS) {
                 for (k in runStart until runEnd) {
                     val origIndex = sortedPoints[k].index
@@ -134,7 +135,11 @@ private fun buildActivityIntervals(events: List<ActivityObservation>): List<Acti
         val exits = atTime.filter { it.transitionType == "EXIT" }
         val enters = atTime.filter { it.transitionType == "ENTER" }
         if (activeType != null && activeStart != null && exits.any { it.activityType == activeType }) {
-            if (timestamp > activeStart) intervals += ActivityInterval(activeType.toTravelMode(), activeStart, timestamp)
+            if (timestamp >
+                activeStart
+            ) {
+                intervals += ActivityInterval(activeType.toTravelMode(), activeStart, timestamp)
+            }
             activeType = null
             activeStart = null
         }

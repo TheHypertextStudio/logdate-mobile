@@ -82,5 +82,6 @@ fun WorkspaceNoteDetail() =
                 ScreenshotTestData.baseInstant,
                 null,
             )
-        NoteViewerScaffoldContent(shared, {}) { TextNoteViewerContent("A quiet table, a good book, and nowhere to rush.", shared) }
+        NoteViewerScaffoldContent(shared, {
+        }) { TextNoteViewerContent("A quiet table, a good book, and nowhere to rush.", shared) }
     }) { TimelineFixture() }

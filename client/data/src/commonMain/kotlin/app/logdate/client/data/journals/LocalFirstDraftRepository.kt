@@ -69,7 +69,10 @@ class LocalFirstDraftRepository(
                 suspend {
                     configurationReady()
                     if (owner.hasBoundOwner()) {
-                        DraftStorageScope(owner.getCanonicalOwnerId(), configRepository.getCurrentBackendUrl().trimEnd('/'))
+                        DraftStorageScope(
+                            owner.getCanonicalOwnerId(),
+                            configRepository.getCurrentBackendUrl().trimEnd('/'),
+                        )
                     } else {
                         boundDraftScope(sessionStorage, configRepository)
                     }
@@ -79,7 +82,9 @@ class LocalFirstDraftRepository(
             configurationReady()
             canonicalOwner == null ||
                 !canonicalOwner.hasBoundOwner() ||
-                sessionStorage.getSession()?.accountId.let { it == null || sameOwnerId(it, canonicalOwner.getCanonicalOwnerId()) }
+                sessionStorage.getSession()?.accountId.let {
+                    it == null || sameOwnerId(it, canonicalOwner.getCanonicalOwnerId())
+                }
         },
     )
 
@@ -229,7 +234,13 @@ class LocalFirstDraftRepository(
 
     private suspend fun visible(scope: DraftStorageScope?): List<EditorDraft> {
         val scoped = read(scope)
-        return if (canonicalOwner != null && scope != null && accessAllowed()) custody.visible(scope, scoped, storageKey(scope)) else scoped
+        return if (canonicalOwner != null && scope != null &&
+            accessAllowed()
+        ) {
+            custody.visible(scope, scoped, storageKey(scope))
+        } else {
+            scoped
+        }
     }
 
     override suspend fun saveDraft(draft: EditorDraft) {
@@ -353,7 +364,10 @@ class LocalFirstDraftRepository(
     ): Boolean =
         withStorage {
             val scope = selectedScope()
-            check(recoveryScope == null || (scope?.ownerId == recoveryScope.ownerId && scope?.serverOrigin == recoveryScope.serverOrigin)) {
+            check(
+                recoveryScope == null ||
+                    (scope?.ownerId == recoveryScope.ownerId && scope?.serverOrigin == recoveryScope.serverOrigin),
+            ) {
                 "Draft recovery account changed"
             }
             val state = ArchiveDraftStorageState.decode(json, keyValueStorage.getStringOrThrow(storageKey(scope)))
@@ -376,7 +390,8 @@ class LocalFirstDraftRepository(
         replacement: EditorDraft?,
         recoveryScope: DraftRecoveryScope?,
         recoveryId: String?,
-    ): Boolean = compareAndSetDraft(sourceId, targetId, expected, replacement, recoveryScope, recoveryId, retained = true)
+    ): Boolean =
+        compareAndSetDraft(sourceId, targetId, expected, replacement, recoveryScope, recoveryId, retained = true)
 
     override suspend fun hasLocalDeletionForRetainedRestore(
         sourceId: Uuid,
@@ -385,7 +400,10 @@ class LocalFirstDraftRepository(
     ): Boolean =
         withStorage {
             val scope = selectedScope()
-            check(recoveryScope == null || (scope?.ownerId == recoveryScope.ownerId && scope?.serverOrigin == recoveryScope.serverOrigin)) {
+            check(
+                recoveryScope == null ||
+                    (scope?.ownerId == recoveryScope.ownerId && scope?.serverOrigin == recoveryScope.serverOrigin),
+            ) {
                 "Draft recovery account changed"
             }
             val state = ArchiveDraftStorageState.decode(json, keyValueStorage.getStringOrThrow(storageKey(scope)))
@@ -406,7 +424,10 @@ class LocalFirstDraftRepository(
             require(expected == null || expected.id == targetId)
             require(replacement == null || replacement.id == targetId)
             val scope = selectedScope()
-            check(recoveryScope == null || (scope?.ownerId == recoveryScope.ownerId && scope?.serverOrigin == recoveryScope.serverOrigin)) {
+            check(
+                recoveryScope == null ||
+                    (scope?.ownerId == recoveryScope.ownerId && scope?.serverOrigin == recoveryScope.serverOrigin),
+            ) {
                 "Draft recovery account changed"
             }
             val drafts = visible(scope)
@@ -414,7 +435,9 @@ class LocalFirstDraftRepository(
             val receipt = recoveryId?.let { "$it:$targetId" }
             val state = ArchiveDraftStorageState.decode(json, keyValueStorage.getStringOrThrow(storageKey(scope)))
             if (receipt != null && receipt in state.appliedRecoveries) return@withStorage false
-            if (retained && (sourceId.toString() in state.localDeletionIds || targetId.toString() in state.localDeletionIds)) {
+            if (retained &&
+                (sourceId.toString() in state.localDeletionIds || targetId.toString() in state.localDeletionIds)
+            ) {
                 if (receipt != null) write(scope, scoped, receipt, recoveryScope = recoveryScope)
                 return@withStorage false
             }
@@ -423,16 +446,41 @@ class LocalFirstDraftRepository(
                 return@withStorage false
             }
             if (expected == replacement && receipt == null) return@withStorage true
-            val updated = if (expected == replacement) scoped else scoped.filterNot { it.id == targetId } + listOfNotNull(replacement)
+            val updated =
+                if (expected ==
+                    replacement
+                ) {
+                    scoped
+                } else {
+                    scoped.filterNot { it.id == targetId } + listOfNotNull(replacement)
+                }
             write(
                 scope,
                 updated,
                 receipt,
                 recoveryScope = recoveryScope,
-                addLocalDeletionIds = if (!retained && replacement == null) sourceIdsFor(state, targetId) + targetId else emptySet(),
-                clearLocalDeletionIds = if (!retained && replacement != null) sourceIdsFor(state, targetId) + targetId else emptySet(),
+                addLocalDeletionIds =
+                    if (!retained &&
+                        replacement == null
+                    ) {
+                        sourceIdsFor(state, targetId) + targetId
+                    } else {
+                        emptySet()
+                    },
+                clearLocalDeletionIds =
+                    if (!retained &&
+                        replacement != null
+                    ) {
+                        sourceIdsFor(state, targetId) + targetId
+                    } else {
+                        emptySet()
+                    },
             )
-            if (canonicalOwner != null && scope != null && expected != replacement) custody.remove(scope, setOf(targetId))
+            if (canonicalOwner != null && scope != null &&
+                expected != replacement
+            ) {
+                custody.remove(scope, setOf(targetId))
+            }
             true
         }
 

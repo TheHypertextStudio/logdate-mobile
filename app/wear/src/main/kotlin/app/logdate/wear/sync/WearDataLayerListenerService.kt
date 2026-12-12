@@ -139,7 +139,10 @@ class WearDataLayerListenerService : WearableListenerService() {
             }
         if (koin == null) {
             if (playbackRequest) return playbackFailure(HandoffFailure.WATCH_STARTING)
-            Napier.e("Koin unavailable while encrypted storage is not ready; the phone's link request fails and is tried again")
+            Napier
+                .e(
+                    "Koin unavailable while encrypted storage is not ready; the phone's link request fails and is tried again",
+                )
             return null
         }
         return if (path == WatchRemovalProtocol.PATH) {
@@ -204,7 +207,11 @@ class WearDataLayerListenerService : WearableListenerService() {
         }
 
     private fun playbackFailure(failure: HandoffFailure): ByteArray =
-        WearJson.encodeToBytes(PlaybackHandoffResult.serializer(), PlaybackHandoffResult(accepted = false, failure = failure))
+        WearJson
+            .encodeToBytes(
+                PlaybackHandoffResult.serializer(),
+                PlaybackHandoffResult(accepted = false, failure = failure),
+            )
 
     /** The watch now belongs to another phone, so the link with [nodeId] is stale. */
     override fun onNodeMigrated(
@@ -216,7 +223,10 @@ class WearDataLayerListenerService : WearableListenerService() {
             withContext(NonCancellable) {
                 val koin = resolveKoin()
                 if (koin == null) {
-                    Napier.e("Koin unavailable while encrypted storage is not ready; the move to another phone is noticed when it links")
+                    Napier
+                        .e(
+                            "Koin unavailable while encrypted storage is not ready; the move to another phone is noticed when it links",
+                        )
                     return@withContext
                 }
                 koin.get<WatchLinkCoordinator>().onNodeMigrated(nodeId)
@@ -272,7 +282,8 @@ class WearDataLayerListenerService : WearableListenerService() {
 
             val koin = resolveKoin()
             if (koin == null) {
-                Napier.e("Koin unavailable while encrypted storage is not ready, dropping ${syncEvents.size} data events")
+                Napier
+                    .e("Koin unavailable while encrypted storage is not ready, dropping ${syncEvents.size} data events")
                 return@launch
             }
 
@@ -305,23 +316,49 @@ class WearDataLayerListenerService : WearableListenerService() {
         koin.get<WatchRemovalLock>().ingest {
             try {
                 when {
-                    koin.get<WindowDataEvents>().consume(WindowItem(event.sourceNodeId.orEmpty(), path, event.data)) -> Unit
+                    koin.get<WindowDataEvents>().consume(WindowItem(event.sourceNodeId.orEmpty(), path, event.data)) -> {
+                        Unit
+                    }
 
                     NoteDataMapper.isDeletePath(
                         path,
-                    ) -> if (koin.get<WindowDataEvents>().legacyNotesAllowed()) handleNoteDelete(path, notesRepository, koin.get())
+                    ) -> {
+                        if (koin.get<WindowDataEvents>().legacyNotesAllowed()) {
+                            handleNoteDelete(
+                                path,
+                                notesRepository,
+                                koin.get(),
+                            )
+                        }
+                    }
 
                     NoteDataMapper.isNotePath(
                         path,
-                    ) -> if (koin.get<WindowDataEvents>().legacyNotesAllowed()) handleNoteSync(path, event.data, notesRepository)
+                    ) -> {
+                        if (koin.get<WindowDataEvents>().legacyNotesAllowed()) {
+                            handleNoteSync(
+                                path,
+                                event.data,
+                                notesRepository,
+                            )
+                        }
+                    }
 
-                    JournalDataMapper.isDeletePath(path) -> handleJournalDelete(path, journalRepository)
+                    JournalDataMapper.isDeletePath(path) -> {
+                        handleJournalDelete(path, journalRepository)
+                    }
 
-                    JournalDataMapper.isJournalPath(path) -> handleJournalSync(path, event.data, journalRepository)
+                    JournalDataMapper.isJournalPath(path) -> {
+                        handleJournalSync(path, event.data, journalRepository)
+                    }
 
-                    AssociationDataMapper.isDeletePath(path) -> handleAssociationDelete(path, koin)
+                    AssociationDataMapper.isDeletePath(path) -> {
+                        handleAssociationDelete(path, koin)
+                    }
 
-                    AssociationDataMapper.isAssociationPath(path) -> handleAssociationSync(path, event.data, koin)
+                    AssociationDataMapper.isAssociationPath(path) -> {
+                        handleAssociationSync(path, event.data, koin)
+                    }
                 }
             } catch (e: Exception) {
                 Napier.e("Unhandled error processing sync event at path: $path", e)
@@ -348,13 +385,18 @@ class WearDataLayerListenerService : WearableListenerService() {
         }
         val koin = GlobalContext.getOrNull()
         if (koin == null) {
-            Napier.w("Koin is not ready to mirror phone state yet; the phone's state is read again when LogDate next starts")
+            Napier
+                .w(
+                    "Koin is not ready to mirror phone state yet; the phone's state is read again when LogDate next starts",
+                )
             return
         }
         withContext(NonCancellable) {
             if (koin.get<WatchRemovalLock>().removed()) return@withContext
             koin.get<WatchRemovalLock>().ingest {
-                koin.get<WatchStateMirror>().onPhoneDocument(sourceNodeId, localNodeId, StateDocumentCodec.fromDataMap(event.data))
+                koin
+                    .get<WatchStateMirror>()
+                    .onPhoneDocument(sourceNodeId, localNodeId, StateDocumentCodec.fromDataMap(event.data))
             }
         }
     }

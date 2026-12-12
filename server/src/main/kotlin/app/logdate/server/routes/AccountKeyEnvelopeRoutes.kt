@@ -36,7 +36,10 @@ internal fun Route.accountKeyEnvelopeRoutes(
         get(AccountKeyEnvelopeDocs.get) {
             val owner = extractUserId(call, tokenService) ?: return@get
             call.response.headers.append("Cache-Control", "no-store")
-            if (!enabled) return@get call.respond(HttpStatusCode.ServiceUnavailable, error("UNAVAILABLE", "Secure unlock unavailable"))
+            if (!enabled) {
+                return@get call
+                    .respond(HttpStatusCode.ServiceUnavailable, error("UNAVAILABLE", "Secure unlock unavailable"))
+            }
             val credential = call.parameters["credentialId"]
             if (!ownsCredential(passkeys, owner, credential)) {
                 return@get call.respond(HttpStatusCode.NotFound, error("NOT_FOUND", "Envelope unavailable"))
@@ -49,17 +52,25 @@ internal fun Route.accountKeyEnvelopeRoutes(
         put(AccountKeyEnvelopeDocs.put) {
             val owner = extractUserId(call, tokenService) ?: return@put
             call.response.headers.append("Cache-Control", "no-store")
-            if (!enabled) return@put call.respond(HttpStatusCode.ServiceUnavailable, error("UNAVAILABLE", "Secure unlock unavailable"))
+            if (!enabled) {
+                return@put call
+                    .respond(HttpStatusCode.ServiceUnavailable, error("UNAVAILABLE", "Secure unlock unavailable"))
+            }
             val credential = call.parameters["credentialId"]
             if (!ownsCredential(passkeys, owner, credential)) {
                 return@put call.respond(HttpStatusCode.NotFound, error("NOT_FOUND", "Envelope unavailable"))
             }
             val envelope = call.receive<AccountKeyEnvelope>()
             if (!validEnvelope(envelope.ciphertext)) {
-                return@put call.respond(HttpStatusCode.BadRequest, error("INVALID_ENVELOPE", "Invalid encrypted envelope"))
+                return@put call
+                    .respond(HttpStatusCode.BadRequest, error("INVALID_ENVELOPE", "Invalid encrypted envelope"))
             }
             if (!repository.put(owner, credential!!, envelope.ciphertext)) {
-                return@put call.respond(HttpStatusCode.Conflict, error("ENVELOPE_EXISTS", "An envelope already exists for this credential"))
+                return@put call
+                    .respond(
+                        HttpStatusCode.Conflict,
+                        error("ENVELOPE_EXISTS", "An envelope already exists for this credential"),
+                    )
             }
             call.respond(HttpStatusCode.NoContent)
         }

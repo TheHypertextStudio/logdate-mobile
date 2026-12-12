@@ -40,7 +40,8 @@ class WidgetThumbnailTest {
                 )
             val uri = assertNotNull(mediaUri)
             context.contentResolver.openOutputStream(uri)?.use { source.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-            context.contentResolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+            context.contentResolver
+                .update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
             val deviceThumbnail = assertNotNull(loadScaledThumbnail(context, uri.toString()))
             assertTrue(deviceThumbnail.width <= 384)
             assertTrue(deviceThumbnail.height <= 384)

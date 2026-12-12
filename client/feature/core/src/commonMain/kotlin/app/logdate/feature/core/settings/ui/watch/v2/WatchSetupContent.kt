@@ -592,7 +592,14 @@ internal fun WatchSetupContent(
                     title = stringResource(Res.string.watch_step_unsupported_title),
                     onBack = stepBack,
                     modifier = Modifier.fillMaxSize(),
-                    picture = { StoppedPicture(it, MaterialShapes.Slanted.toShape(), WatchSetupTone.QUIET, Icons.Rounded.WatchOff) },
+                    picture = {
+                        StoppedPicture(
+                            it,
+                            MaterialShapes.Slanted.toShape(),
+                            WatchSetupTone.QUIET,
+                            Icons.Rounded.WatchOff,
+                        )
+                    },
                 ) {}
             }
 
@@ -1555,7 +1562,10 @@ internal fun WatchFlowScaffold(
                             bodyContent?.invoke(this)
                         }
                         Column(
-                            modifier = Modifier.weight(1f).heightIn(min = (availableHeight - Spacing.md * 2).coerceAtLeast(0.dp)),
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .heightIn(min = (availableHeight - Spacing.md * 2).coerceAtLeast(0.dp)),
                             verticalArrangement = Arrangement.spacedBy(Spacing.md),
                         ) {
                             // A step without a pill gives its picture the whole room, exactly as a lone picture would take it.
@@ -1564,7 +1574,9 @@ internal fun WatchFlowScaffold(
                                 Column(
                                     modifier = Modifier.fillMaxWidth().weight(1f),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = PresenceArrangement.spacedBy(Spacing.md, Alignment.CenterVertically),
+                                    verticalArrangement =
+                                        PresenceArrangement
+                                            .spacedBy(Spacing.md, Alignment.CenterVertically),
                                 ) {
                                     WatchSetupPicture(picture, Modifier.fillMaxWidth().weight(1f))
                                     Presence(value = devicePill) { pill -> pill() }
@@ -1624,7 +1636,10 @@ internal fun WatchFlowScaffold(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(Spacing.lg, Alignment.CenterVertically),
                                 ) {
-                                    WatchSetupPicture(picture, Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 260.dp))
+                                    WatchSetupPicture(
+                                        picture,
+                                        Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 260.dp),
+                                    )
                                     devicePill()
                                 }
                             }
@@ -1741,7 +1756,9 @@ private fun WatchPresencePill(
                 horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ContentSwap(targetState = connected, contentAlignment = Alignment.Center, label = "watch_pill_mark") { shownConnected ->
+                ContentSwap(targetState = connected, contentAlignment = Alignment.Center, label = "watch_pill_mark") {
+                    shownConnected,
+                    ->
                     if (shownConnected) {
                         Icon(
                             imageVector = Icons.Rounded.Check,
@@ -2084,7 +2101,14 @@ private fun ConnectPicture(side: Dp) {
             colors.onTertiaryContainer,
             Modifier.align(Alignment.CenterEnd),
         )
-        Mark(Icons.Rounded.Link, side * 0.22f, CircleShape, colors.primary, colors.onPrimary, Modifier.align(Alignment.Center))
+        Mark(
+            Icons.Rounded.Link,
+            side * 0.22f,
+            CircleShape,
+            colors.primary,
+            colors.onPrimary,
+            Modifier.align(Alignment.Center),
+        )
     }
 }
 
@@ -2103,7 +2127,11 @@ private fun AllowPicture(side: Dp) {
             Box(Modifier.fillMaxWidth(0.8f).height(side * 0.045f).background(colors.outlineVariant, CircleShape))
             Box(Modifier.fillMaxWidth(0.55f).height(side * 0.045f).background(colors.outlineVariant, CircleShape))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(side * 0.04f, Alignment.End)) {
-                Box(Modifier.size(width = side * 0.28f, height = side * 0.14f).border(2.dp, colors.outline, CircleShape))
+                Box(
+                    Modifier
+                        .size(width = side * 0.28f, height = side * 0.14f)
+                        .border(2.dp, colors.outline, CircleShape),
+                )
                 Surface(
                     modifier = Modifier.size(width = side * 0.28f, height = side * 0.14f),
                     shape = CircleShape,
@@ -2151,7 +2179,9 @@ private fun LinkingPicture(
     side: Dp,
     problem: WatchLinkProblem?,
 ) {
-    ContentSwap(targetState = problem, contentAlignment = Alignment.Center, label = "watch_linking_picture") { shownProblem ->
+    ContentSwap(targetState = problem, contentAlignment = Alignment.Center, label = "watch_linking_picture") {
+        shownProblem,
+        ->
         when (shownProblem) {
             null -> {
                 WorkingPicture(side, MaterialShapes.Cookie9Sided.toShape(), waiting = false)
@@ -2214,9 +2244,17 @@ internal fun WorkingPicture(
     val container = if (waiting) colors.tertiaryContainer else colors.secondaryContainer
     val content = if (waiting) colors.onTertiaryContainer else colors.onSecondaryContainer
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(side * 0.05f)) {
-        Mark(Icons.Rounded.Smartphone, side * 0.22f, CircleShape, colors.surfaceContainerHighest, colors.onSurfaceVariant)
+        Mark(
+            Icons.Rounded.Smartphone,
+            side * 0.22f,
+            CircleShape,
+            colors.surfaceContainerHighest,
+            colors.onSurfaceVariant,
+        )
         Surface(modifier = Modifier.size(side * 0.44f), shape = shape, color = container, contentColor = content) {
-            ContentSwap(targetState = reduceMotion, contentAlignment = Alignment.Center, label = "watch_working_mark") { still ->
+            ContentSwap(targetState = reduceMotion, contentAlignment = Alignment.Center, label = "watch_working_mark") {
+                still,
+                ->
                 if (still) {
                     Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(side * 0.2f))
                 } else {
@@ -2248,7 +2286,9 @@ internal fun StoppedPicture(
             if (problem) colors.onErrorContainer else colors.onSurfaceVariant,
             Modifier.align(Alignment.TopStart),
         )
-        Presence(value = badge, modifier = Modifier.align(Alignment.BottomEnd), axis = PresenceAxis.None) { shownBadge ->
+        Presence(value = badge, modifier = Modifier.align(Alignment.BottomEnd), axis = PresenceAxis.None) {
+            shownBadge,
+            ->
             Mark(
                 shownBadge,
                 side * 0.28f,
@@ -2265,7 +2305,13 @@ internal fun StoppedPicture(
 private fun WakeWatchPicture(side: Dp) {
     val colors = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(side * 0.05f)) {
-        Mark(Icons.Rounded.Smartphone, side * 0.24f, CircleShape, colors.surfaceContainerHighest, colors.onSurfaceVariant)
+        Mark(
+            Icons.Rounded.Smartphone,
+            side * 0.24f,
+            CircleShape,
+            colors.surfaceContainerHighest,
+            colors.onSurfaceVariant,
+        )
         repeat(3) { Box(Modifier.size(side * 0.035f).background(colors.primary, CircleShape)) }
         Box(Modifier.size(side * 0.48f)) {
             Mark(

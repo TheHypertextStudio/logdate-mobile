@@ -60,11 +60,13 @@ internal class NativeJournalTransferRestore(
         authority.requireVacant()
         val key =
             files
-                .filterKeys { it in setOf("files/db_recovery/passphrase_backup", "files/db_recovery/working_passphrase_backup") }
-                .values
+                .filterKeys {
+                    it in setOf("files/db_recovery/passphrase_backup", "files/db_recovery/working_passphrase_backup")
+                }.values
                 .single()
         val sourceDatabase = files.getValue("database/logdate")
-        val install = authority.prepareInstallation(receiptHash, context.getDatabasePath("logdate"), checksum(sourceDatabase))
+        val install =
+            authority.prepareInstallation(receiptHash, context.getDatabasePath("logdate"), checksum(sourceDatabase))
         listOf("logdate-wal", "logdate-shm", "logdate-journal").forEach { name ->
             val file = context.getDatabasePath(name)
             if (file.exists()) check(file.delete())
@@ -195,7 +197,13 @@ private fun installAtomically(
                 output.fd.sync()
             }
         }
-        Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        Files
+            .move(
+                temporary.toPath(),
+                target.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
         syncDirectory(target.parentFile!!)
     } finally {
         temporary.delete()

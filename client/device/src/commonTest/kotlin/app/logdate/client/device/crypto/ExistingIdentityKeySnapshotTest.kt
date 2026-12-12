@@ -248,7 +248,9 @@ class ExistingIdentityKeySnapshotTest {
                     override suspend fun hasRootBackup() = true
                 }
             val manager = IdentityKeyManager(f.storage, f.crypto, unknown)
-            assertFailsWith<IllegalStateException> { manager.snapshotExistingKeys("account") { error("Unexpected derivation") } }
+            assertFailsWith<IllegalStateException> {
+                manager.snapshotExistingKeys("account") { error("Unexpected derivation") }
+            }
             assertTrue(manager.getIdentityKey().contentEquals(f.root))
         }
 

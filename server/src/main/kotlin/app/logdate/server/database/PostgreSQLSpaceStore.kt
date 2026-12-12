@@ -79,7 +79,8 @@ class PostgreSQLSpaceStore(
                 if (write.swapCid != null && liveCid != write.swapCid) throw SpaceSwapException("The record changed")
                 lockBlobs(write.space, write.blobs)
                 val (cid, bytes) = recordCid(write.record)
-                val replaced = existing?.takeUnless { it[SpaceRecordsTable.deleted] }?.get(SpaceRecordsTable.sizeBytes) ?: 0
+                val replaced =
+                    existing?.takeUnless { it[SpaceRecordsTable.deleted] }?.get(SpaceRecordsTable.sizeBytes) ?: 0
                 changeUsage(write.accountId, bytes.size.toLong() - replaced, write.quota)
                 val seq = advanceState(write.space, write.author, lastSeq)
                 if (existing == null) {
@@ -106,7 +107,9 @@ class PostgreSQLSpaceStore(
                     }
                 }
                 SpaceRecordBlobsTable.deleteWhere { spaceRecordBlobKey(write.space, write.author, write.rkey) }
-                SpaceRecordBlobsTable.batchInsert(write.blobs.distinct(), shouldReturnGeneratedValues = false) { blobCid ->
+                SpaceRecordBlobsTable.batchInsert(write.blobs.distinct(), shouldReturnGeneratedValues = false) {
+                    blobCid,
+                    ->
                     this[SpaceRecordBlobsTable.spaceUri] = write.space
                     this[SpaceRecordBlobsTable.authorDid] = write.author
                     this[SpaceRecordBlobsTable.rkey] = write.rkey
@@ -131,7 +134,11 @@ class PostgreSQLSpaceStore(
                 val lastSeq = lockState(accountId, space, author)
                 val existing = lockedRecordRow(space, author, rkey) ?: return@transaction lastSeq
                 if (existing[SpaceRecordsTable.deleted]) return@transaction existing[SpaceRecordsTable.seq]
-                if (swapCid != null && existing[SpaceRecordsTable.cid] != swapCid) throw SpaceSwapException("The record changed")
+                if (swapCid != null &&
+                    existing[SpaceRecordsTable.cid] != swapCid
+                ) {
+                    throw SpaceSwapException("The record changed")
+                }
                 val seq = advanceState(space, author, lastSeq)
                 changeUsage(existing[SpaceRecordsTable.accountId], -existing[SpaceRecordsTable.sizeBytes].toLong())
                 SpaceRecordsTable.update({ spaceRecordKey(space, author, rkey) }) {
@@ -156,7 +163,12 @@ class PostgreSQLSpaceStore(
             transaction {
                 val row = recordRow(space, author, rkey) ?: return@transaction null
                 val bytes = row[SpaceRecordsTable.record] ?: return@transaction null
-                StoredSpaceRecord(rkey, requireNotNull(row[SpaceRecordsTable.cid]), row[SpaceRecordsTable.seq], decodeRecord(bytes))
+                StoredSpaceRecord(
+                    rkey,
+                    requireNotNull(row[SpaceRecordsTable.cid]),
+                    row[SpaceRecordsTable.seq],
+                    decodeRecord(bytes),
+                )
             }
         }
 
@@ -263,7 +275,9 @@ class PostgreSQLSpaceStore(
         repeat(PUT_BLOB_ATTEMPTS) {
             transaction(transactionIsolation = Connection.TRANSACTION_READ_COMMITTED) {
                 requireIdentity(accountId, identityEpoch, space)
-                if (reservation != null && (reservation.accountId != accountId || reservation.identityEpoch != identityEpoch)) {
+                if (reservation != null &&
+                    (reservation.accountId != accountId || reservation.identityEpoch != identityEpoch)
+                ) {
                     throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
                 }
                 if (receiptLock != null && db.isPostgreSql()) {
@@ -357,7 +371,9 @@ class PostgreSQLSpaceStore(
         withContext(Dispatchers.IO) {
             transaction {
                 requireIdentity(reservation.accountId, reservation.identityEpoch)
-                SpaceUploadReservationsTable.deleteWhere { (id eq reservation.id) and (accountId eq reservation.accountId) }
+                SpaceUploadReservationsTable.deleteWhere {
+                    (id eq reservation.id) and (accountId eq reservation.accountId)
+                }
             }
         }
     }

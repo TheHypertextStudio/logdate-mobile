@@ -43,7 +43,8 @@ class LocalDraftRepositoryWiringTest {
             val metadata = CustodyMetadata()
             val draft = custodyDraft("Production DI restore while signed out")
             storage.putStringOrThrow("editor_drafts_anonymous", Json.encodeToString(listOf(draft)))
-            metadata.pending += PendingUpload(draft.id.toString(), PendingOperation.UPDATE, scope = UploadScope(ownerId, origin))
+            metadata.pending +=
+                PendingUpload(draft.id.toString(), PendingOperation.UPDATE, scope = UploadScope(ownerId, origin))
             val app =
                 koinApplication {
                     modules(

@@ -49,7 +49,9 @@ interface RewindGenerationRequestDao {
      *
      * @return Flow emitting a list of active requests
      */
-    @Query("SELECT * FROM rewind_generation_requests WHERE status IN ('PENDING', 'PROCESSING') ORDER BY requestTime ASC")
+    @Query(
+        "SELECT * FROM rewind_generation_requests WHERE status IN ('PENDING', 'PROCESSING') ORDER BY requestTime ASC",
+    )
     fun getActiveRequests(): Flow<List<RewindGenerationRequestEntity>>
 
     /**
@@ -59,7 +61,9 @@ interface RewindGenerationRequestDao {
      * @param endTime The end of the time period
      * @return True if a request exists, false otherwise
      */
-    @Query("SELECT EXISTS(SELECT 1 FROM rewind_generation_requests WHERE startTime = :startTime AND endTime = :endTime)")
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM rewind_generation_requests WHERE startTime = :startTime AND endTime = :endTime)",
+    )
     suspend fun requestExistsForPeriod(
         startTime: Instant,
         endTime: Instant,

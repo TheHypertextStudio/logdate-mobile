@@ -32,10 +32,11 @@ class IdentityAdoptionActionsPostgresTest {
             assertEquals(
                 1,
                 restarted.consume(operation, ticket, actionSignature(ticket), clock.now()) {
-                    prepareStatement("UPDATE identity_adoption_operations SET revision = revision + 1 WHERE id = ?").use {
-                        it.setString(1, operation.id)
-                        it.executeUpdate()
-                    }
+                    prepareStatement("UPDATE identity_adoption_operations SET revision = revision + 1 WHERE id = ?")
+                        .use {
+                            it.setString(1, operation.id)
+                            it.executeUpdate()
+                        }
                 },
             )
             var repeated = false
@@ -58,7 +59,10 @@ class IdentityAdoptionActionsPostgresTest {
             }
             assertEquals(1L, operations.get(operation.binding.accountId, operation.id)?.revision)
             assertEquals(0L, countConsumed())
-            assertEquals("accepted", actions.consume(operation, ticket, actionSignature(ticket), clock.now()) { "accepted" })
+            assertEquals(
+                "accepted",
+                actions.consume(operation, ticket, actionSignature(ticket), clock.now()) { "accepted" },
+            )
             assertEquals(1L, countConsumed())
         }
 
@@ -78,7 +82,9 @@ class IdentityAdoptionActionsPostgresTest {
             }
             assertNull(actions.consume(operation, ticket, "a".repeat(86), clock.now()) { entered = true })
             val foreign = operation.copy(binding = operation.binding.copy(deviceId = "other-device"))
-            assertNull(actions.consume(foreign, ticket, actionSignature(ticket, foreign), clock.now()) { entered = true })
+            assertNull(
+                actions.consume(foreign, ticket, actionSignature(ticket, foreign), clock.now()) { entered = true },
+            )
             assertFalse(entered)
             assertEquals(0L, countConsumed())
             assertEquals(true, actions.consume(operation, ticket, actionSignature(ticket), clock.now()) { true })
@@ -93,7 +99,14 @@ class IdentityAdoptionActionsPostgresTest {
             var entered = false
             assertNull(actions.consume(operation, ticket, actionSignature(ticket), clock.now()) { entered = true })
             val fresh = ticket()
-            operations.transition(operation.binding.accountId, operation.id, operation.revision, IdentityAdoptionPhase.FENCED, clock.now())
+            operations
+                .transition(
+                    operation.binding.accountId,
+                    operation.id,
+                    operation.revision,
+                    IdentityAdoptionPhase.FENCED,
+                    clock.now(),
+                )
             assertNull(actions.consume(operation, fresh, actionSignature(fresh), clock.now()) { entered = true })
             assertFalse(entered)
             assertEquals(0L, countConsumed())
@@ -144,7 +157,8 @@ class IdentityAdoptionActionsPostgresTest {
                     (1..8)
                         .map {
                             async(Dispatchers.IO) {
-                                PostgreSQLIdentityAdoptionActions(source).consume(operation, ticket, signature, clock.now()) { true }
+                                PostgreSQLIdentityAdoptionActions(source)
+                                    .consume(operation, ticket, signature, clock.now()) { true }
                             }
                         }.awaitAll()
                 }
@@ -160,7 +174,9 @@ class IdentityAdoptionActionsPostgresTest {
             val failure =
                 assertFailsWith<SQLException> {
                     source.blueskyTransaction {
-                        createStatement().use { it.execute("UPDATE identity_adoption_action_challenges SET body_digest = repeat('b',64)") }
+                        createStatement().use {
+                            it.execute("UPDATE identity_adoption_action_challenges SET body_digest = repeat('b',64)")
+                        }
                     }
                 }
             assertEquals("23514", failure.sqlState)
@@ -259,5 +275,6 @@ class IdentityAdoptionActionsPostgresTest {
         if (action == IdentityAdoptionAction.HOLD) assertEquals(clock.now() + 120.seconds, next.leaseExpiresAt)
     }
 
-    private fun fixture(block: suspend IdentityAdoptionAuthorizedFixture.() -> Unit) = withIdentityAdoptionAuthorization(block)
+    private fun fixture(block: suspend IdentityAdoptionAuthorizedFixture.() -> Unit) =
+        withIdentityAdoptionAuthorization(block)
 }

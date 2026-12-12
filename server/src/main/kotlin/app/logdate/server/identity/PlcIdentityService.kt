@@ -103,7 +103,13 @@ class PlcIdentityService(
                 ?.removePrefix("at://")
                 ?.let { Handle.parse(it).getOrNull()?.toString() }
                 ?: throw IdentityLifecycleConflictException("Hosted identity metadata needs reconciliation")
-        return ProvisionedPlcIdentity(stored.did, activeKey.publicKeyMultibase, didKeyFor(activeKey.publicKeyMultibase), operation, handle)
+        return ProvisionedPlcIdentity(
+            stored.did,
+            activeKey.publicKeyMultibase,
+            didKeyFor(activeKey.publicKeyMultibase),
+            operation,
+            handle,
+        )
     }
 
     /**
@@ -148,7 +154,9 @@ class PlcIdentityService(
         if (!config.publishHostedPlcOperations) {
             throw IdentityLifecycleConflictException("Hosted PLC rotation requires published PLC operations")
         }
-        val plcClient = plcDirectoryClient ?: throw IdentityLifecycleConflictException("PLC publishing requires a PLC directory client")
+        val plcClient =
+            plcDirectoryClient
+                ?: throw IdentityLifecycleConflictException("PLC publishing requires a PLC directory client")
         require(did.method == "plc") { "Hosted PLC rotation requires a did:plc identity" }
 
         val currentKey = signingKeyService.ensureActiveKey(accountId)
@@ -235,7 +243,9 @@ class PlcIdentityService(
         recoveryDidKey: String?,
     ): PlcOperation {
         if (!config.publishHostedPlcOperations) {
-            throw IdentityLifecycleConflictException("Reconciling a hosted PLC identity requires published PLC operations")
+            throw IdentityLifecycleConflictException(
+                "Reconciling a hosted PLC identity requires published PLC operations",
+            )
         }
         require(did.method == "plc") { "Reconciling requires a did:plc identity" }
         return publishHostedUpdate(accountId, did, handle, recoveryDidKey)
@@ -249,9 +259,13 @@ class PlcIdentityService(
      */
     suspend fun publishStoredGenesis(stored: StoredHostedPlcOperation): String {
         if (!config.publishHostedPlcOperations) {
-            throw IdentityLifecycleConflictException("Publishing a stored PLC genesis operation requires published PLC operations")
+            throw IdentityLifecycleConflictException(
+                "Publishing a stored PLC genesis operation requires published PLC operations",
+            )
         }
-        val plcClient = plcDirectoryClient ?: throw IdentityLifecycleConflictException("PLC publishing requires a PLC directory client")
+        val plcClient =
+            plcDirectoryClient
+                ?: throw IdentityLifecycleConflictException("PLC publishing requires a PLC directory client")
         val did = AtprotoDid.require(stored.did)
         val operation = storedGenesisOperation(stored)
         if (hostedPlcOperationRepository?.markPublicationAttempted(stored.id, stored.identityEpoch) != true) {
@@ -273,7 +287,9 @@ class PlcIdentityService(
      */
     fun storedGenesisOperation(stored: StoredHostedPlcOperation): PlcOperation {
         val operation = json.decodeFromString(PlcOperation.serializer(), stored.operationJson)
-        require(operation.isGenesis && operation.isSigned) { "Stored operation ${stored.id} is not a signed genesis operation" }
+        require(operation.isGenesis && operation.isSigned) {
+            "Stored operation ${stored.id} is not a signed genesis operation"
+        }
         require(PlcEncoding.deriveDid(operation).toString() == stored.did) {
             "Stored genesis operation ${stored.id} does not derive ${stored.did}"
         }
@@ -369,10 +385,15 @@ class PlcIdentityService(
     ): PlcOperation {
         requireRecoveryKeys(did)
         require(preparedOperation.did == did.toString()) { "Prepared PLC recovery import belongs to a different DID" }
-        require(preparedOperation.recoveryDidKey == recoveryDidKey) { "Prepared PLC recovery import belongs to a different recovery key" }
+        require(preparedOperation.recoveryDidKey == recoveryDidKey) {
+            "Prepared PLC recovery import belongs to a different recovery key"
+        }
         val head = head(did)
         if (preparedOperation.unsignedOperation.prev != head.cid) {
-            throw IdentityLifecycleConflictException("The identity changed after this recovery was prepared", code = IDENTITY_CHANGED)
+            throw IdentityLifecycleConflictException(
+                "The identity changed after this recovery was prepared",
+                code = IDENTITY_CHANGED,
+            )
         }
         if (recoveryDidKey !in head.operation.rotationKeys) {
             throw IdentityLifecycleConflictException(
@@ -393,10 +414,16 @@ class PlcIdentityService(
 
     private fun requireRecoveryKeys(did: AtprotoDid) {
         if (!config.supportsRecoveryKeys) {
-            throw IdentityLifecycleConflictException("Recovery keys are not enabled on this server", code = RECOVERY_KEYS_UNAVAILABLE)
+            throw IdentityLifecycleConflictException(
+                "Recovery keys are not enabled on this server",
+                code = RECOVERY_KEYS_UNAVAILABLE,
+            )
         }
         if (did.method != "plc") {
-            throw IdentityLifecycleConflictException("Recovery keys need a did:plc identity", code = RECOVERY_KEYS_UNAVAILABLE)
+            throw IdentityLifecycleConflictException(
+                "Recovery keys need a did:plc identity",
+                code = RECOVERY_KEYS_UNAVAILABLE,
+            )
         }
     }
 
@@ -433,11 +460,15 @@ class PlcIdentityService(
         val followers = links.groupBy { it.operation.prev }
         var current =
             followers[null]?.singleOrNull()
-                ?: throw IdentityLifecycleConflictException("The hosted operation log for $did does not start with one genesis operation")
+                ?: throw IdentityLifecycleConflictException(
+                    "The hosted operation log for $did does not start with one genesis operation",
+                )
         repeat(links.size) {
             val next = followers[current.cid] ?: return current
             current = next.singleOrNull()
-                ?: throw IdentityLifecycleConflictException("The hosted operation log for $did forks after ${current.cid}")
+                ?: throw IdentityLifecycleConflictException(
+                    "The hosted operation log for $did forks after ${current.cid}",
+                )
         }
         throw IdentityLifecycleConflictException("The hosted operation log for $did loops")
     }
@@ -581,7 +612,10 @@ class PlcIdentityService(
                     )
             }.getOrDefault(false)
         if (!verified) {
-            throw IdentityLifecycleValidationException("Client PLC recovery signature is invalid", code = RECOVERY_SIGNATURE_INVALID)
+            throw IdentityLifecycleValidationException(
+                "Client PLC recovery signature is invalid",
+                code = RECOVERY_SIGNATURE_INVALID,
+            )
         }
     }
 

@@ -28,7 +28,10 @@ class RecordingSessionControlTest {
             onNodeWithText("On your watch · 1:13").assertIsDisplayed()
             val status = onNodeWithText("Recording paused").getUnclippedBoundsInRoot()
             val stop = onNodeWithText("Stop").getUnclippedBoundsInRoot()
-            assertTrue(status.top < stop.bottom && stop.top < status.bottom, "Compact status and Stop should share one row")
+            assertTrue(
+                status.top < stop.bottom && stop.top < status.bottom,
+                "Compact status and Stop should share one row",
+            )
             onNodeWithText("Stop").performClick()
             assertEquals(1, stops)
         }
@@ -55,6 +58,9 @@ class RecordingSessionControlTest {
             }
             val status = onNodeWithText("Watch · 1:13").getUnclippedBoundsInRoot()
             val stop = onNodeWithText("Stop").getUnclippedBoundsInRoot()
-            assertTrue(stop.left - status.right >= 100.dp, "The action should use the far edge of a wide recording surface")
+            assertTrue(
+                stop.left - status.right >= 100.dp,
+                "The action should use the far edge of a wide recording surface",
+            )
         }
 }

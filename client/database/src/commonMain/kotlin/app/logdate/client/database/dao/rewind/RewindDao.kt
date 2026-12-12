@@ -93,7 +93,9 @@ interface RewindDao {
      * @param rewindId The ID of the rewind
      * @return List of text content entities
      */
-    @Query("SELECT * FROM rewind_text_content WHERE ${RewindConstants.COLUMN_REWIND_ID} = :rewindId ORDER BY timestamp ASC")
+    @Query(
+        "SELECT * FROM rewind_text_content WHERE ${RewindConstants.COLUMN_REWIND_ID} = :rewindId ORDER BY timestamp ASC",
+    )
     suspend fun getTextContentForRewind(rewindId: String): List<RewindTextContentEntity>
 
     /**
@@ -102,7 +104,9 @@ interface RewindDao {
      * @param rewindId The ID of the rewind
      * @return List of image content entities
      */
-    @Query("SELECT * FROM rewind_image_content WHERE ${RewindConstants.COLUMN_REWIND_ID} = :rewindId ORDER BY timestamp ASC")
+    @Query(
+        "SELECT * FROM rewind_image_content WHERE ${RewindConstants.COLUMN_REWIND_ID} = :rewindId ORDER BY timestamp ASC",
+    )
     suspend fun getImageContentForRewind(rewindId: String): List<RewindImageContentEntity>
 
     /**
@@ -111,7 +115,9 @@ interface RewindDao {
      * @param rewindId The ID of the rewind
      * @return List of video content entities
      */
-    @Query("SELECT * FROM rewind_video_content WHERE ${RewindConstants.COLUMN_REWIND_ID} = :rewindId ORDER BY timestamp ASC")
+    @Query(
+        "SELECT * FROM rewind_video_content WHERE ${RewindConstants.COLUMN_REWIND_ID} = :rewindId ORDER BY timestamp ASC",
+    )
     suspend fun getVideoContentForRewind(rewindId: String): List<RewindVideoContentEntity>
 
     /**

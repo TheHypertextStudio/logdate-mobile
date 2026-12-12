@@ -23,7 +23,10 @@ import kotlin.time.Instant
  * Thread-safe across coroutines: only one refresh runs at a time.
  */
 class GoogleVcJwksCache(
-    private val jwksUrl: URL = URI.create("https://verifiablecredentials-pa.googleapis.com/.well-known/vc-public-jwks").toURL(),
+    private val jwksUrl: URL =
+        URI
+            .create("https://verifiablecredentials-pa.googleapis.com/.well-known/vc-public-jwks")
+            .toURL(),
     private val ttl: Duration = 1.hours,
     private val clock: () -> Instant = { Clock.System.now() },
     private val loader: (URL) -> JWKSet = { JWKSet.load(it) },

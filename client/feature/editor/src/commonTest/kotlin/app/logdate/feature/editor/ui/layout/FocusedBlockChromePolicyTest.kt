@@ -81,7 +81,10 @@ class FocusedBlockChromePolicyTest {
     @Test
     fun `only the live viewfinder places its own controls inside the safe area`() {
         assertEquals(true, FocusedBlockChromePolicy.ownsWindowInsets(CameraBlockUiState()))
-        assertEquals(false, FocusedBlockChromePolicy.ownsWindowInsets(CameraBlockUiState(uri = "logdate-media://images/shot.jpg")))
+        assertEquals(
+            false,
+            FocusedBlockChromePolicy.ownsWindowInsets(CameraBlockUiState(uri = "logdate-media://images/shot.jpg")),
+        )
         assertEquals(false, FocusedBlockChromePolicy.ownsWindowInsets(ImageBlockUiState()))
         assertEquals(false, FocusedBlockChromePolicy.ownsWindowInsets(VideoBlockUiState()))
         assertEquals(false, FocusedBlockChromePolicy.ownsWindowInsets(TextBlockUiState()))

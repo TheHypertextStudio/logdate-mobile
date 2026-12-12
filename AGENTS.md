@@ -227,15 +227,15 @@ repository.
 
 ## Key References
 
-| Topic                              | Location                                                                                                                                              |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Build commands                     | [`studio.yaml`](./studio.yaml) and the Studio standard in TheHypertextStudio/release-engineering `docs/standard.md`                                   |
-| Product purpose & positioning      | [`docs/product-info/product-positioning.md`](./docs/product-info/product-positioning.md)                                                              |
-| Architecture & module map          | [`README.md`](./README.md) and module `README.md` files                                                                                               |
-| Commit message format              | [`docs/reference/standards/commit-messages.md`](./docs/reference/standards/commit-messages.md)                                                        |
-| Valid commit scopes                | [`docs/reference/standards/commit-scopes.md`](./docs/reference/standards/commit-scopes.md)                                                            |
-| Git workflow & safety              | [`docs/reference/standards/git-guidelines.md`](./docs/reference/standards/git-guidelines.md)                                                          |
-| Entrypoint structure & size limits | [`docs/reference/standards/entrypoint-structure.md`](./docs/reference/standards/entrypoint-structure.md)                                              |
+| Topic                              | Location                                                                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Build commands                     | [`studio.yaml`](./studio.yaml) and the Studio standard in TheHypertextStudio/release-engineering `docs/standard.md` |
+| Product purpose & positioning      | [`docs/product-info/product-positioning.md`](./docs/product-info/product-positioning.md)                            |
+| Architecture & module map          | [`README.md`](./README.md) and module `README.md` files                                                             |
+| Commit message format              | [`docs/reference/standards/commit-messages.md`](./docs/reference/standards/commit-messages.md)                      |
+| Valid commit scopes                | [`docs/reference/standards/commit-scopes.md`](./docs/reference/standards/commit-scopes.md)                          |
+| Git workflow & safety              | [`docs/reference/standards/git-guidelines.md`](./docs/reference/standards/git-guidelines.md)                        |
+| Entrypoint structure & size limits | [`docs/reference/standards/entrypoint-structure.md`](./docs/reference/standards/entrypoint-structure.md)            |
 
 ## Code Conventions
 

@@ -47,7 +47,11 @@ class AccountKeyEnvelopeRoutesTest {
             )
             application {
                 install(ContentNegotiation) { json() }
-                routing { route("/api/v1") { accountKeyEnvelopeRoutes(tokens, passkeys, InMemoryAccountKeyEnvelopeRepository(), true) } }
+                routing {
+                    route("/api/v1") {
+                        accountKeyEnvelopeRoutes(tokens, passkeys, InMemoryAccountKeyEnvelopeRepository(), true)
+                    }
+                }
             }
             val path = "/api/v1/account/key-envelopes/AQ"
             val ownerToken = "Bearer ${tokens.generateAccessToken(owner.toString())}"
@@ -64,7 +68,10 @@ class AccountKeyEnvelopeRoutesTest {
             }
             assertEquals(HttpStatusCode.Unauthorized, client.get(path).status)
             assertEquals(HttpStatusCode.Unauthorized, client.put(path).status)
-            assertEquals(HttpStatusCode.NotFound, client.get(path) { header(HttpHeaders.Authorization, ownerToken) }.status)
+            assertEquals(
+                HttpStatusCode.NotFound,
+                client.get(path) { header(HttpHeaders.Authorization, ownerToken) }.status,
+            )
             assertEquals(HttpStatusCode.NotFound, save(otherToken).status)
             repeat(2) { assertEquals(HttpStatusCode.NoContent, save(ownerToken).status) }
             assertEquals(
@@ -82,12 +89,21 @@ class AccountKeyEnvelopeRoutesTest {
             val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
             assertEquals(setOf("ciphertext"), body.keys)
             assertEquals(ciphertext, body.getValue("ciphertext").jsonPrimitive.content)
-            assertEquals(HttpStatusCode.NotFound, client.get(path) { header(HttpHeaders.Authorization, otherToken) }.status)
-            assertEquals(HttpStatusCode.BadRequest, save(ownerToken, Base64.getEncoder().encodeToString(ByteArray(64))).status)
+            assertEquals(
+                HttpStatusCode.NotFound,
+                client.get(path) { header(HttpHeaders.Authorization, otherToken) }.status,
+            )
+            assertEquals(
+                HttpStatusCode.BadRequest,
+                save(ownerToken, Base64.getEncoder().encodeToString(ByteArray(64))).status,
+            )
             assertEquals(HttpStatusCode.BadRequest, save(ownerToken, ciphertext.dropLast(2)).status)
             assertEquals(HttpStatusCode.BadRequest, save(ownerToken, "A".repeat(4096)).status)
             passkeys.deactivatePasskey("AQ", owner)
-            assertEquals(HttpStatusCode.NotFound, client.get(path) { header(HttpHeaders.Authorization, ownerToken) }.status)
+            assertEquals(
+                HttpStatusCode.NotFound,
+                client.get(path) { header(HttpHeaders.Authorization, ownerToken) }.status,
+            )
             assertEquals(HttpStatusCode.NotFound, save(ownerToken).status)
         }
 
@@ -100,7 +116,14 @@ class AccountKeyEnvelopeRoutesTest {
                 routing {
                     route(
                         "/api/v1",
-                    ) { accountKeyEnvelopeRoutes(tokens, InMemoryPasskeyRepository(), InMemoryAccountKeyEnvelopeRepository(), false) }
+                    ) {
+                        accountKeyEnvelopeRoutes(
+                            tokens,
+                            InMemoryPasskeyRepository(),
+                            InMemoryAccountKeyEnvelopeRepository(),
+                            false,
+                        )
+                    }
                 }
             }
             val token = "Bearer ${tokens.generateAccessToken(Uuid.random().toString())}"

@@ -129,7 +129,10 @@ class TranscriptOutboxIntegrationTest {
             assertFalse(metadata.settleIfCurrent(EntityType.NOTE, transmitted, NOW, 43))
             assertEquals(mutation, metadata.getPendingUploads(EntityType.NOTE).single())
             assertTrue(metadata.advancePendingVersionAfterUpload(EntityType.NOTE, transmitted, 43))
-            assertEquals(mutation.copy(expectedServerVersion = 43), metadata.getPendingUploads(EntityType.NOTE).single())
+            assertEquals(
+                mutation.copy(expectedServerVersion = 43),
+                metadata.getPendingUploads(EntityType.NOTE).single(),
+            )
         }
 
     @Test
@@ -234,7 +237,11 @@ class TranscriptOutboxIntegrationTest {
     )
 
     private suspend fun OfflineFirstTranscriptionRepository.save(note: AudioNoteEntity) =
-        updateTranscriptDocument(note.uid, TranscriptDocument.fromPlainText("Durable words"), TranscriptionStatus.COMPLETED)
+        updateTranscriptDocument(
+            note.uid,
+            TranscriptDocument.fromPlainText("Durable words"),
+            TranscriptionStatus.COMPLETED,
+        )
 
     private fun pending(
         noteId: String,

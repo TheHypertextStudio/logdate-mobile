@@ -85,7 +85,8 @@ class NativeArchive3WriterTest {
             assertEquals(1, admitted.places.size)
             assertEquals(profile, admitted.profile)
             assertEquals(listOf(sample), admitted.locationSamples)
-            val manifest = Json.parseToJsonElement(FileSystem.SYSTEM.read(root / "manifest.json") { readUtf8() }).jsonObject
+            val manifest =
+                Json.parseToJsonElement(FileSystem.SYSTEM.read(root / "manifest.json") { readUtf8() }).jsonObject
             val history =
                 manifest
                     .getValue("contents")
@@ -129,7 +130,12 @@ class NativeArchive3WriterTest {
                     drafts = Json.parseToJsonElement("[]").jsonArray,
                     media =
                         listOf(
-                            NativeArchive3MediaSource(path, "image/png", bytes.size.toLong(), bytes.toByteString().sha256().hex()) {
+                            NativeArchive3MediaSource(
+                                path,
+                                "image/png",
+                                bytes.size.toLong(),
+                                bytes.toByteString().sha256().hex(),
+                            ) {
                                 Buffer().write(bytes)
                             },
                         ),

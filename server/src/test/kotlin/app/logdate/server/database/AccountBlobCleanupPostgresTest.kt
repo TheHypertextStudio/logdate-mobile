@@ -76,7 +76,10 @@ class AccountBlobCleanupPostgresTest {
                         "",
                     ).take(16)}', 'Delete', now())",
                 )
-                sql.execute("ALTER TABLE account_blob_cleanup ADD CONSTRAINT reject_test_owner CHECK (owner_id <> '$owner')")
+                sql
+                    .execute(
+                        "ALTER TABLE account_blob_cleanup ADD CONSTRAINT reject_test_owner CHECK (owner_id <> '$owner')",
+                    )
                 try {
                     assertFails { sql.execute("DELETE FROM accounts WHERE id='$owner'") }
                     sql.executeQuery("SELECT count(*) FROM accounts WHERE id='$owner'").use {
@@ -119,11 +122,20 @@ class AccountBlobCleanupPostgresTest {
                     "UPDATE account_blob_cleanup SET next_attempt_at=now(), lease_token='$owner', lease_until=now()+interval '15 minutes', reconcile_until=now()-interval '1 second' WHERE owner_id='$owner'",
                 )
             }
-            assertEquals(0, AccountBlobCleanup(requireNotNull(DatabaseConfig.initializedDataSource), storage).runOnce(owner))
+            assertEquals(
+                0,
+                AccountBlobCleanup(requireNotNull(DatabaseConfig.initializedDataSource), storage).runOnce(owner),
+            )
             connection.createStatement().use {
-                it.execute("UPDATE account_blob_cleanup SET lease_until=now()-interval '1 second' WHERE owner_id='$owner'")
+                it
+                    .execute(
+                        "UPDATE account_blob_cleanup SET lease_until=now()-interval '1 second' WHERE owner_id='$owner'",
+                    )
             }
-            assertEquals(1, AccountBlobCleanup(requireNotNull(DatabaseConfig.initializedDataSource), storage).runOnce(owner))
+            assertEquals(
+                1,
+                AccountBlobCleanup(requireNotNull(DatabaseConfig.initializedDataSource), storage).runOnce(owner),
+            )
             assertNull(storage.getBlob(latePath))
             assertEquals(0, cleanup.runOnce(owner))
         }
@@ -145,7 +157,8 @@ class AccountBlobCleanupPostgresTest {
             }
             val failingStorage =
                 object : LogDateBlobStorage by storage {
-                    override fun deleteBlobIfExists(storagePath: String): Unit = throw IllegalStateException("unavailable")
+                    override fun deleteBlobIfExists(storagePath: String): Unit =
+                        throw IllegalStateException("unavailable")
                 }
             val source = requireNotNull(DatabaseConfig.initializedDataSource)
             assertFails { AccountBlobCleanup(source, failingStorage).runOnce(owner) }
@@ -225,7 +238,8 @@ class AccountBlobCleanupPostgresTest {
             }
             val unavailable =
                 object : LogDateBlobStorage by storage {
-                    override fun listOwnerBlobPaths(ownerId: UUID): List<String> = throw IllegalStateException("unavailable")
+                    override fun listOwnerBlobPaths(ownerId: UUID): List<String> =
+                        throw IllegalStateException("unavailable")
                 }
             assertFails { AccountBlobCleanup(source, unavailable).runOnce(owner) }
             assertNotNull(storage.getBlob(target))
@@ -290,9 +304,12 @@ class AccountBlobCleanupPostgresTest {
                     source.connection.use { observer ->
                         observer.autoCommit = true
                         observer.createStatement().use { sql ->
-                            sql.executeQuery("SELECT wait_event_type='Lock' FROM pg_stat_activity WHERE pid=${backend.get()}").use {
-                                blocked = it.next() && it.getBoolean(1)
-                            }
+                            sql
+                                .executeQuery(
+                                    "SELECT wait_event_type='Lock' FROM pg_stat_activity WHERE pid=${backend.get()}",
+                                ).use {
+                                    blocked = it.next() && it.getBoolean(1)
+                                }
                         }
                     }
                     if (!blocked) Thread.sleep(10)

@@ -26,7 +26,8 @@ class ReminderPlaceAvailabilityTest {
         runTest {
             val application = RuntimeEnvironment.getApplication()
             val platform = shadowOf(application)
-            platform.denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            platform
+                .denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
             val enabled = MutableStateFlow(true)
             val consent = MutableStateFlow(true)
             val locations = MutableSharedFlow<Unit>()
@@ -42,10 +43,12 @@ class ReminderPlaceAvailabilityTest {
             observer.start()
             runCurrent()
             assertEquals(0, locations.subscriptionCount.value)
-            platform.grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            platform
+                .grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
             advanceTimeBy(30_001)
             assertEquals(1, locations.subscriptionCount.value)
-            platform.denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            platform
+                .denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
             advanceTimeBy(30_000)
             assertEquals(0, locations.subscriptionCount.value)
         }
@@ -53,12 +56,15 @@ class ReminderPlaceAvailabilityTest {
     @Test fun consentChangesCloseAndReopenLocationAvailability() =
         runTest {
             val application = RuntimeEnvironment.getApplication()
-            shadowOf(application).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            shadowOf(application)
+                .grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
             val enabled = MutableStateFlow(false)
             val consent = MutableStateFlow(true)
             val results = mutableListOf<Boolean>()
             backgroundScope.launch {
-                reminderPlaceAvailability(enabled, consent, AndroidPermissionManager(application)).collect { results.add(it) }
+                reminderPlaceAvailability(enabled, consent, AndroidPermissionManager(application)).collect {
+                    results.add(it)
+                }
             }
             runCurrent()
             enabled.value = true

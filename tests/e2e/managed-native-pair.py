@@ -408,7 +408,10 @@ def discover_managed_pair(
         for serial, assignment in list(assignments.items()):
             # A role stays reserved while its QEMU process is listed at all, even when a
             # slow identity read hides it from this pass: its driver may already hold it.
-            if serial not in custody["targets"] and assignment["pid"] not in listed_pids:
+            if (
+                serial not in custody["targets"]
+                and assignment["pid"] not in listed_pids
+            ):
                 del assignments[serial]
         if candidates:
             deadline = h.managed_boot_deadline(

@@ -18,7 +18,9 @@ internal data class PreparedIdentityAdoptionVerification(
     val bodyDigest: String,
 )
 
-internal fun prepareIdentityAdoptionVerification(request: IdentityAdoptionVerificationRequest): PreparedIdentityAdoptionVerification {
+internal fun prepareIdentityAdoptionVerification(
+    request: IdentityAdoptionVerificationRequest,
+): PreparedIdentityAdoptionVerification {
     stagingCheck(
         request.manifest.size in 1..16384 && request.coverageDigest.matches(Regex("[0-9a-f]{64}")),
         IdentityAdoptionStagingFailure.INVALID_REQUEST,

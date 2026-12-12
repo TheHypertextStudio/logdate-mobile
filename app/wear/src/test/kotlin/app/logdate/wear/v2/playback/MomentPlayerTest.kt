@@ -69,7 +69,10 @@ class MomentPlayerTest {
 
             player().playOrPause(note)
 
-            assertEquals(listOf("/watch/${note.uid}.m4a" to AudioPlaybackOptions(speed = 1.5f, skipSilence = true)), engine.starts)
+            assertEquals(
+                listOf("/watch/${note.uid}.m4a" to AudioPlaybackOptions(speed = 1.5f, skipSilence = true)),
+                engine.starts,
+            )
         }
 
     @Test
@@ -79,7 +82,10 @@ class MomentPlayerTest {
 
             player.playOrPause(note)
 
-            assertEquals(PlaybackState.Active(note.uid, positionMs = 0L, durationMs = 42_000L, isPaused = false), player.state.value)
+            assertEquals(
+                PlaybackState.Active(note.uid, positionMs = 0L, durationMs = 42_000L, isPaused = false),
+                player.state.value,
+            )
         }
 
     @Test
@@ -162,11 +168,24 @@ class MomentPlayerTest {
             player.playOrPause(note)
 
             engine.mutableStatus.value =
-                EngineStatus(other.uid, positionMs = 9_000L, durationMs = 10_000L, suppressedForUnsuitableOutput = false)
+                EngineStatus(
+                    other.uid,
+                    positionMs = 9_000L,
+                    durationMs = 10_000L,
+                    suppressedForUnsuitableOutput = false,
+                )
             engine.mutableStatus.value =
-                EngineStatus(note.uid, positionMs = 12_000L, durationMs = 41_500L, suppressedForUnsuitableOutput = false)
+                EngineStatus(
+                    note.uid,
+                    positionMs = 12_000L,
+                    durationMs = 41_500L,
+                    suppressedForUnsuitableOutput = false,
+                )
 
-            assertEquals(PlaybackState.Active(note.uid, positionMs = 12_000L, durationMs = 41_500L, isPaused = false), player.state.value)
+            assertEquals(
+                PlaybackState.Active(note.uid, positionMs = 12_000L, durationMs = 41_500L, isPaused = false),
+                player.state.value,
+            )
         }
 
     @Test
@@ -214,7 +233,8 @@ class MomentPlayerTest {
             val player = player()
             player.playOrPause(note)
 
-            engine.mutableStatus.value = EngineStatus(note.uid, positionMs = 0L, durationMs = 42_000L, suppressedForUnsuitableOutput = true)
+            engine.mutableStatus.value =
+                EngineStatus(note.uid, positionMs = 0L, durationMs = 42_000L, suppressedForUnsuitableOutput = true)
 
             assertEquals(1, engine.stops)
             assertEquals(PlaybackState.Failed(note.uid, PlaybackFailure.NO_OUTPUT), player.state.value)

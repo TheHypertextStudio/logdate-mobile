@@ -55,7 +55,16 @@ class IdentityAccountRecovery(
         val registered = identity.getIdentityStatus().getOrElse { return Result.failure(it) }.plcRecoveryDidKey
         if (registered == null) return Result.success(AccountRecoveryStatus.NEEDS_SETUP)
         val derived = identity.derivePlcRecoveryDidKey(phrase.joinToString(" ")).getOrElse { return Result.failure(it) }
-        return Result.success(if (derived.recoveryDidKey == registered) AccountRecoveryStatus.READY else AccountRecoveryStatus.NEEDS_SETUP)
+        return Result
+            .success(
+                if (derived.recoveryDidKey ==
+                    registered
+                ) {
+                    AccountRecoveryStatus.READY
+                } else {
+                    AccountRecoveryStatus.NEEDS_SETUP
+                },
+            )
     }
 
     override suspend fun finishSetup(

@@ -17,7 +17,11 @@ internal class IdentityAdoptionProofs(
         deviceKey: IdentityAdoptionDeviceKey? = null,
     ): IdentityAdoptionDecisionChallenge? {
         val id = Uuid.random()
-        if (deviceKey != null && IdentityAdoptionDeviceProof.message(operation, id, "A".repeat(43), deviceKey) == null) return null
+        if (deviceKey != null &&
+            IdentityAdoptionDeviceProof.message(operation, id, "A".repeat(43), deviceKey) == null
+        ) {
+            return null
+        }
         val options =
             try {
                 passkeys.begin(operation.binding.accountId, id)
@@ -25,7 +29,14 @@ internal class IdentityAdoptionProofs(
                 return null
             }
         val decision = decisions.create(id, operation, options.challenge, clock.now(), deviceKey) ?: return null
-        return IdentityAdoptionDecisionChallenge(id, operation.id, operation.revision, options, decision.expiresAt, decision.deviceKey)
+        return IdentityAdoptionDecisionChallenge(
+            id,
+            operation.id,
+            operation.revision,
+            options,
+            decision.expiresAt,
+            decision.deviceKey,
+        )
     }
 
     suspend fun authorize(
@@ -45,7 +56,8 @@ internal class IdentityAdoptionProofs(
         if (saved.consumedAt != null || !saved.matchesChallenge(proof.challenge)) return null
         if (saved.deviceKey != null) {
             if (deviceSignature == null ||
-                !IdentityAdoptionDeviceProof.verify(operation, decisionId, proof.challenge, saved.deviceKey, deviceSignature)
+                !IdentityAdoptionDeviceProof
+                    .verify(operation, decisionId, proof.challenge, saved.deviceKey, deviceSignature)
             ) {
                 return null
             }

@@ -16,7 +16,11 @@ class PartialDraftStorageRecoveryTest {
             EditorDraft(
                 blocks =
                     listOf(
-                        SerializableTextBlock(Uuid.random(), Instant.fromEpochMilliseconds(1), content = "Quoted \"drafts\": [content]"),
+                        SerializableTextBlock(
+                            Uuid.random(),
+                            Instant.fromEpochMilliseconds(1),
+                            content = "Quoted \"drafts\": [content]",
+                        ),
                     ),
             )
         val record = Json.encodeToString(draft)

@@ -89,7 +89,8 @@ class QuickNoteWriterTest {
     @Test
     fun `a place or activity that can't be read never stops a save`() =
         runTest {
-            coEvery { locationCaptureCoordinator.captureForJournalEntry() } throws IllegalStateException("settings unreadable")
+            coEvery { locationCaptureCoordinator.captureForJournalEntry() } throws
+                IllegalStateException("settings unreadable")
 
             val saved = writer(activity = { error("activity store unreadable") }).saveFeeling(Feeling.GOOD)
 
@@ -113,7 +114,8 @@ class QuickNoteWriterTest {
     @Test
     fun `a full watch is reported as full`() =
         runTest {
-            coEvery { notesRepository.create(any<JournalNote>()) } throws RuntimeException("Wrapped", SQLiteFullException())
+            coEvery { notesRepository.create(any<JournalNote>()) } throws
+                RuntimeException("Wrapped", SQLiteFullException())
 
             assertEquals(QuickSave.STORAGE_FULL, writer().saveText("Coffee"))
         }

@@ -74,6 +74,8 @@ private fun stableRecoveredDraftId(
     hex[16] = "89ab"[hex[16].digitToInt(16) and 3]
     val value = String(hex)
     return Uuid.parse(
-        "${value.substring(0, 8)}-${value.substring(8, 12)}-${value.substring(12, 16)}-${value.substring(16, 20)}-${value.substring(20)}",
+        "${value.substring(0, 8)}-${value.substring(8, 12)}-${value.substring(12, 16)}-${value.substring(16, 20)}-${value.substring(
+            20,
+        )}",
     )
 }

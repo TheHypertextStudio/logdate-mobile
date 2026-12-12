@@ -229,7 +229,14 @@ internal fun AudioEntryCard(
                                     entry.mediaRef,
                                     AudioPlaybackDisplayInfo(
                                         title = resolvedTitle,
-                                        subtitle = if (entry.durationMs > 0) formatAudioDuration(entry.durationMs) else null,
+                                        subtitle =
+                                            if (entry.durationMs >
+                                                0
+                                            ) {
+                                                formatAudioDuration(entry.durationMs)
+                                            } else {
+                                                null
+                                            },
                                         accentColor = palette?.accentColor,
                                     ),
                                 )

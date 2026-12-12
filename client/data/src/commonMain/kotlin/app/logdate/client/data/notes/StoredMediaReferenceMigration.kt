@@ -51,15 +51,24 @@ class StoredMediaReferenceMigration(
     /** Rewrites what it can and returns how many notes and journals changed. */
     suspend fun run(): Int {
         val rewritten =
-            rewrite(imageNoteDao.localFileContentUris().map { it.uid to it.contentUri }, imageNoteDao::updateContentUriIfUnchanged) +
+            rewrite(
+                imageNoteDao.localFileContentUris().map { it.uid to it.contentUri },
+                imageNoteDao::updateContentUriIfUnchanged,
+            ) +
                 rewrite(audioNoteDao.localFileContentUris().map { it.uid to it.contentUri }) { uid, previous, stored ->
                     inTransaction {
                         audioNoteDao.updateContentUriIfUnchanged(uid, previous, stored)
                         transcriptions?.rebindMediaReference(uid, previous, stored)
                     }
                 } +
-                rewrite(videoNoteDao.localFileContentUris().map { it.uid to it.contentUri }, videoNoteDao::updateContentUriIfUnchanged) +
-                rewrite(journalDao.localFileCovers().map { it.id to it.coverImageUri }, journalDao::updateCoverImageUriIfUnchanged)
+                rewrite(
+                    videoNoteDao.localFileContentUris().map { it.uid to it.contentUri },
+                    videoNoteDao::updateContentUriIfUnchanged,
+                ) +
+                rewrite(
+                    journalDao.localFileCovers().map { it.id to it.coverImageUri },
+                    journalDao::updateCoverImageUriIfUnchanged,
+                )
         if (rewritten > 0) Napier.i("Stored $rewritten media references as LogDate media references")
         return rewritten
     }

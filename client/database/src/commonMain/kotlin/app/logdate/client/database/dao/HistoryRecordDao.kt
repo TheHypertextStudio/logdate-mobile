@@ -183,7 +183,8 @@ abstract class HistoryRecordDao {
         }
     }
 
-    private fun HistoryRecordEntity.isDeletedObservation() = deleted && recordType == "observation" && id.startsWith("observation:")
+    private fun HistoryRecordEntity.isDeletedObservation() =
+        deleted && recordType == "observation" && id.startsWith("observation:")
 
     /** A deletion removes the payload, so it keeps the time the record had to stay findable by its hour. */
     private fun HistoryRecordEntity.keepingTimeOf(existing: HistoryRecordEntity?) =
@@ -198,7 +199,9 @@ abstract class HistoryRecordDao {
         origin: String,
     ): Long?
 
-    @Query("SELECT * FROM history_records WHERE ownerId = :owner AND origin = :origin AND dirty = 1 ORDER BY id LIMIT :limit")
+    @Query(
+        "SELECT * FROM history_records WHERE ownerId = :owner AND origin = :origin AND dirty = 1 ORDER BY id LIMIT :limit",
+    )
     abstract suspend fun pending(
         owner: String,
         origin: String,
@@ -234,9 +237,18 @@ abstract class HistoryRecordDao {
             if (incoming.serverVersion >= (local?.serverVersion ?: 0)) {
                 val stored =
                     when {
-                        local?.deleted == true -> local.copy(serverVersion = incoming.serverVersion, dirty = !incoming.deleted)
-                        incoming.deleted || local?.dirty != true -> incoming.keepingTimeOf(local)
-                        else -> local.copy(serverVersion = incoming.serverVersion)
+                        local?.deleted == true -> {
+                            local
+                                .copy(serverVersion = incoming.serverVersion, dirty = !incoming.deleted)
+                        }
+
+                        incoming.deleted || local?.dirty != true -> {
+                            incoming.keepingTimeOf(local)
+                        }
+
+                        else -> {
+                            local.copy(serverVersion = incoming.serverVersion)
+                        }
                     }
                 current[incoming.id] = stored
                 written[incoming.id] = stored

@@ -115,11 +115,15 @@ class NativeIntegritySafety:
             return bytes([(number << 3) | 2, len(value)]) + value
 
         def preference(name, value):
-            return field(1, field(1, name.encode()) + field(2, field(5, value.encode())))
+            return field(
+                1, field(1, name.encode()) + field(2, field(5, value.encode()))
+            )
 
         before = preference("theme", "dark")
         after_failed_sync = preference("sync_last_error_type", "NETWORK") + before
-        changed_setting = preference("sync_last_error_type", "NETWORK") + preference("theme", "light")
+        changed_setting = preference("sync_last_error_type", "NETWORK") + preference(
+            "theme", "light"
+        )
 
         self.assertEqual(
             HARNESS.canonical_preferences(before),

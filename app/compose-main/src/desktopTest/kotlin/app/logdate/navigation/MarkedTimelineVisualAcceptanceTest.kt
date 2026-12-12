@@ -30,7 +30,8 @@ class MarkedTimelineVisualAcceptanceTest {
                 .map { File(it, "app/android-main/src/debug/assets/sample_note_photo.jpg") }
                 .first { it.isFile }
         requireNotNull(ImageIO.read(photo)) { "The photo fixture must contain readable media" }
-        listOf(Triple("phone", 411, 891), Triple("tablet", 1280, 800), Triple("compact", 320, 568)).forEach { (name, width, height) ->
+        listOf(Triple("phone", 411, 891), Triple("tablet", 1280, 800), Triple("compact", 320, 568)).forEach {
+            (name, width, height) ->
             runDesktopComposeUiTest(width = width, height = height) {
                 setContent {
                     LogDateTheme(dynamicColor = false) {
@@ -58,7 +59,8 @@ class MarkedTimelineVisualAcceptanceTest {
         name: String,
         image: androidx.compose.ui.graphics.ImageBitmap,
     ) {
-        val directory = File(System.getenv("LOGDATE_COMPANION_SCREENSHOT_DIR") ?: "/tmp/logdate-firstclass-home-renders")
+        val directory =
+            File(System.getenv("LOGDATE_COMPANION_SCREENSHOT_DIR") ?: "/tmp/logdate-firstclass-home-renders")
         directory.mkdirs()
         val pixels = image.toPixelMap()
         val buffered = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)

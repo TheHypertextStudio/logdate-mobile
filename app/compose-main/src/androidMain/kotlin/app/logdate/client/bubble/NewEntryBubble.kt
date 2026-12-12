@@ -61,7 +61,8 @@ class NewEntryBubbleActivity : FragmentActivity() {
         enableTransparentSystemBars()
         whenApplicationReady {
             FileKit.init(this)
-            val request = NewEntryRequest(launchMode = launchModeFrom(intent), draftId = draftIdFrom(intent)?.toString())
+            val request =
+                NewEntryRequest(launchMode = launchModeFrom(intent), draftId = draftIdFrom(intent)?.toString())
             setContent {
                 LogDateTheme {
                     NewEntryFlow(request = request, onBack = ::close, onSaved = ::close)

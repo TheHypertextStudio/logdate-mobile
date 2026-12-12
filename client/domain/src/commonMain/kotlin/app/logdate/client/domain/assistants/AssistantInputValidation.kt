@@ -22,8 +22,16 @@ sealed interface AssistantInputDecision {
 
 class AssistantInputValidation {
     fun search(request: AssistantSearchRequest): AssistantInputDecision {
-        if (!validText(request.query, AssistantProtocolLimits.QUERY_CODE_POINTS)) return invalid(AssistantInputError.INVALID_QUERY)
-        if (request.limit !in 1..AssistantProtocolLimits.SEARCH_SOURCES) return invalid(AssistantInputError.INVALID_LIMIT)
+        if (!validText(request.query, AssistantProtocolLimits.QUERY_CODE_POINTS)) {
+            return invalid(
+                AssistantInputError.INVALID_QUERY,
+            )
+        }
+        if (request.limit !in
+            1..AssistantProtocolLimits.SEARCH_SOURCES
+        ) {
+            return invalid(AssistantInputError.INVALID_LIMIT)
+        }
         if (!validCursor(request.cursor)) return invalid(AssistantInputError.INVALID_CURSOR)
         val from = request.fromDate?.let(::date)
         val through = request.throughDate?.let(::date)
@@ -39,12 +47,17 @@ class AssistantInputValidation {
     // Kept: the connected-assistants gateway (CONNECTED_ASSISTANTS flag) validates source reads with it; that gateway is not built yet
     @Suppress("unused")
     fun sourceRead(request: AssistantSourceReadRequest): AssistantInputDecision {
-        if (request.limit !in 1..AssistantProtocolLimits.SOURCE_CODE_POINTS) return invalid(AssistantInputError.INVALID_LIMIT)
+        if (request.limit !in
+            1..AssistantProtocolLimits.SOURCE_CODE_POINTS
+        ) {
+            return invalid(AssistantInputError.INVALID_LIMIT)
+        }
         if (!validCursor(request.cursor)) return invalid(AssistantInputError.INVALID_CURSOR)
         return AssistantInputDecision.Valid
     }
 
-    private fun validCursor(value: String?): Boolean = value == null || validOpaqueId(value, AssistantProtocolLimits.CURSOR_LENGTH)
+    private fun validCursor(value: String?): Boolean =
+        value == null || validOpaqueId(value, AssistantProtocolLimits.CURSOR_LENGTH)
 
     private fun validOpaqueId(
         value: String,

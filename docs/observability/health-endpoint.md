@@ -16,10 +16,10 @@ server):
 
 ```json
 {
-    "status": "healthy",
-    "timestamp": "2026-05-04T22:43:57.841778716Z",
-    "version": "1.0.0",
-    "release": "logdate-server@0123456789abcdef0123456789abcdef01234567"
+  "status": "healthy",
+  "timestamp": "2026-05-04T22:43:57.841778716Z",
+  "version": "1.0.0",
+  "release": "logdate-server@0123456789abcdef0123456789abcdef01234567"
 }
 ```
 
@@ -28,11 +28,11 @@ server):
 
 ```json
 {
-    "status": "healthy",
-    "timestamp": "2026-05-04T22:43:57.841778716Z",
-    "version": "1.0.0",
-    "release": "logdate-server@0123456789abcdef0123456789abcdef01234567",
-    "db_connected": true
+  "status": "healthy",
+  "timestamp": "2026-05-04T22:43:57.841778716Z",
+  "version": "1.0.0",
+  "release": "logdate-server@0123456789abcdef0123456789abcdef01234567",
+  "db_connected": true
 }
 ```
 
@@ -174,14 +174,14 @@ explicitly destroyed once you've confirmed the new version works.
 
 A few stronger schemes were considered:
 
-| Scheme | What changes | Strength gained | Cost |
-|---|---|---|---|
-| HMAC-signed timestamp (`ts.hmac(key, ts)`) | Server validates HMAC + ts within ±5 min window | Replay-resistant; leaked token expires in minutes | Monitor must compute HMAC per probe (most uptime services don't support per-request scripting); clock-sync requirement |
-| Short-lived JWT (`Authorization: Bearer …`) | Server validates signature + `exp` against shared key | Same as HMAC; reuses our existing JWT infra | Same monitor-side scripting requirement; overkill for a liveness probe |
-| OIDC ID token (Google service account, validated against Google JWKS) | Server validates Google-issued ID token | Tokens auto-rotate every ~1 h; never holds a long-lived secret | Monitor needs Google SA credentials and must mint a fresh ID token per probe; Better Stack / Pingdom / UptimeRobot don't support this |
-| mTLS (client cert) | Server validates client cert against a CA | No bearer secret crosses the wire | Cloud Run doesn't surface client-cert info to the app cleanly; very few external monitors do mTLS |
-| TOTP (RFC 6238) | Both sides compute the current 30s window code from a shared seed | Replay-resistant within a 30 s window | Same custom-scripting requirement |
-| GCP IAP in front of the route | Google Cloud Identity-Aware Proxy gates the URL | No app-side auth code; rotate via IAM grants | Monitor must authenticate as a Google identity (most don't); IAP outage = monitor outage |
+| Scheme                                                                | What changes                                                      | Strength gained                                                | Cost                                                                                                                                  |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| HMAC-signed timestamp (`ts.hmac(key, ts)`)                            | Server validates HMAC + ts within ±5 min window                   | Replay-resistant; leaked token expires in minutes              | Monitor must compute HMAC per probe (most uptime services don't support per-request scripting); clock-sync requirement                |
+| Short-lived JWT (`Authorization: Bearer …`)                           | Server validates signature + `exp` against shared key             | Same as HMAC; reuses our existing JWT infra                    | Same monitor-side scripting requirement; overkill for a liveness probe                                                                |
+| OIDC ID token (Google service account, validated against Google JWKS) | Server validates Google-issued ID token                           | Tokens auto-rotate every ~1 h; never holds a long-lived secret | Monitor needs Google SA credentials and must mint a fresh ID token per probe; Better Stack / Pingdom / UptimeRobot don't support this |
+| mTLS (client cert)                                                    | Server validates client cert against a CA                         | No bearer secret crosses the wire                              | Cloud Run doesn't surface client-cert info to the app cleanly; very few external monitors do mTLS                                     |
+| TOTP (RFC 6238)                                                       | Both sides compute the current 30s window code from a shared seed | Replay-resistant within a 30 s window                          | Same custom-scripting requirement                                                                                                     |
+| GCP IAP in front of the route                                         | Google Cloud Identity-Aware Proxy gates the URL                   | No app-side auth code; rotate via IAM grants                   | Monitor must authenticate as a Google identity (most don't); IAP outage = monitor outage                                              |
 
 **The deciding constraint is the monitor side, not the server side.** Most
 managed uptime services (Better Stack, Pingdom, UptimeRobot, StatusCake) only
@@ -219,6 +219,6 @@ For Better Stack (or equivalent):
   - `textBody` Contains `"db_connected":true`
 
 Together these catch: wrong status code, server returning HTML/text instead
-of JSON, server returning 200 but the database is unreachable, *and* the
+of JSON, server returning 200 but the database is unreachable, _and_ the
 monitor's token going stale (the third assertion fails the moment
 `db_connected` falls out of the response).

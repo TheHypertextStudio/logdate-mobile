@@ -83,10 +83,19 @@ internal class RecordingDraftLifecycleTest : RecordingManagerTestFixture() {
                     }
                 }
             val notifications = mutableListOf<Uuid>()
-            val manager = buildManager(draftSession = session, finalizedFileAvailable = { false }, onQuietSave = { notifications += it })
+            val manager =
+                buildManager(
+                    draftSession = session,
+                    finalizedFileAvailable = { false },
+                    onQuietSave = { notifications += it },
+                )
             startAndConfirm(manager)
             controller.emit(
-                RecordingServiceState(isRecording = false, recordedFilePath = "/recordings/default.m4a", quietSaveTriggered = true),
+                RecordingServiceState(
+                    isRecording = false,
+                    recordedFilePath = "/recordings/default.m4a",
+                    quietSaveTriggered = true,
+                ),
             )
             advanceUntilIdle()
             assertFalse(completed)
@@ -134,7 +143,11 @@ internal class RecordingDraftLifecycleTest : RecordingManagerTestFixture() {
             val manager = buildManager(draftSession = session, onQuietSave = { notifications += it })
             startAndConfirm(manager)
             controller.emit(
-                RecordingServiceState(isRecording = false, recordedFilePath = "/recordings/default.m4a", quietSaveTriggered = true),
+                RecordingServiceState(
+                    isRecording = false,
+                    recordedFilePath = "/recordings/default.m4a",
+                    quietSaveTriggered = true,
+                ),
             )
             advanceUntilIdle()
             manager.stopRecording()
@@ -213,7 +226,11 @@ internal class RecordingDraftLifecycleTest : RecordingManagerTestFixture() {
             val manager = buildManager(draftSession = session, onQuietSave = { notifications += it })
             startAndConfirm(manager)
             controller.emit(
-                RecordingServiceState(isRecording = false, recordedFilePath = "/recordings/default.m4a", quietSaveTriggered = true),
+                RecordingServiceState(
+                    isRecording = false,
+                    recordedFilePath = "/recordings/default.m4a",
+                    quietSaveTriggered = true,
+                ),
             )
             runCurrent()
             assertTrue(notifications.isEmpty())
@@ -237,7 +254,11 @@ internal class RecordingDraftLifecycleTest : RecordingManagerTestFixture() {
             val manager = buildManager(draftSession = session, onQuietSave = { notifications += it })
             startAndConfirm(manager)
             controller.emit(
-                RecordingServiceState(isRecording = false, recordedFilePath = "/recordings/default.m4a", quietSaveTriggered = true),
+                RecordingServiceState(
+                    isRecording = false,
+                    recordedFilePath = "/recordings/default.m4a",
+                    quietSaveTriggered = true,
+                ),
             )
             advanceUntilIdle()
             assertTrue(notifications.isEmpty())

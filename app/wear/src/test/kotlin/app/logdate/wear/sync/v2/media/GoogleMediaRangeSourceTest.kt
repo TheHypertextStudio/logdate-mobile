@@ -50,7 +50,9 @@ class GoogleMediaRangeSourceTest {
     private val transport =
         mockk<DataLayerTransportV2> {
             coEvery { request(WearMediaPaths.RANGE, any()) } coAnswers {
-                val decoded = WearJson.json.decodeFromString(PhoneMediaRangeRequest.serializer(), secondArg<ByteArray>().decodeToString())
+                val decoded =
+                    WearJson.json
+                        .decodeFromString(PhoneMediaRangeRequest.serializer(), secondArg<ByteArray>().decodeToString())
                 assertEquals(5L, decoded.offset)
                 assertEquals(descriptor, decoded.media)
                 Result.success(WearJson.encodeToBytes(PhoneMediaRangeTicket.serializer(), response))

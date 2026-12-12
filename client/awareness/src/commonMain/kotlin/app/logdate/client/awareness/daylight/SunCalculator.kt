@@ -58,7 +58,9 @@ object SunCalculator {
         val sunAppLong = sunTrueLong - 0.00569 - 0.00478 * sin((125.04 - 1934.136 * julianCentury).toRadians())
 
         val meanObliqEcliptic =
-            23 + (26 + ((21.448 - julianCentury * (46.815 + julianCentury * (0.00059 - julianCentury * 0.001813)))) / 60) / 60
+            23 +
+                (26 + ((21.448 - julianCentury * (46.815 + julianCentury * (0.00059 - julianCentury * 0.001813)))) / 60) /
+                60
         val obliqCorr = meanObliqEcliptic + 0.00256 * cos((125.04 - 1934.136 * julianCentury).toRadians())
 
         val sunDeclin = asin(sin(obliqCorr.toRadians()) * sin(sunAppLong.toRadians())).toDegrees()
@@ -70,7 +72,8 @@ object SunCalculator {
                 (
                     varY * sin(2 * geomMeanLongSun.toRadians()) -
                         2 * eccentEarthOrbit * sin(geomMeanAnomSun.toRadians()) +
-                        4 * eccentEarthOrbit * varY * sin(geomMeanAnomSun.toRadians()) * cos(2 * geomMeanLongSun.toRadians()) -
+                        4 * eccentEarthOrbit * varY * sin(geomMeanAnomSun.toRadians()) *
+                        cos(2 * geomMeanLongSun.toRadians()) -
                         0.5 * varY * varY * sin(4 * geomMeanLongSun.toRadians()) -
                         1.25 * eccentEarthOrbit * eccentEarthOrbit * sin(2 * geomMeanAnomSun.toRadians())
                 ).toDegrees()

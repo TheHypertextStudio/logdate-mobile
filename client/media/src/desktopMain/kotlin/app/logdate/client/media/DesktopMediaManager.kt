@@ -55,7 +55,8 @@ class DesktopMediaManager(
         return Files.deleteIfExists(resolved)
     }
 
-    override suspend fun exists(mediaId: String): Boolean = mediaFiles.filePath(mediaId)?.let { Files.exists(Path.of(it)) } ?: false
+    override suspend fun exists(mediaId: String): Boolean =
+        mediaFiles.filePath(mediaId)?.let { Files.exists(Path.of(it)) } ?: false
 
     override suspend fun getRecentMedia(limit: Int): Flow<List<MediaObject>> {
         val media =
@@ -159,7 +160,8 @@ class DesktopMediaManager(
         return destPath.toUri().toString()
     }
 
-    private fun resolvePath(uri: String): Path = Path.of(mediaFiles.filePath(uri) ?: error("Not a local media file: $uri"))
+    private fun resolvePath(uri: String): Path =
+        Path.of(mediaFiles.filePath(uri) ?: error("Not a local media file: $uri"))
 
     override suspend fun saveMediaFromFile(
         sourceFilePath: String,

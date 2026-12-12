@@ -46,7 +46,11 @@ object MarkedMomentRecordMapper : SpaceRecordMapper<MarkedMoment> {
     private val states =
         NameTable(
             "its state",
-            mapOf(MarkState.OPEN.name to "open", MarkState.DISMISSED.name to "dismissed", MarkState.FILLED.name to "filled"),
+            mapOf(
+                MarkState.OPEN.name to "open",
+                MarkState.DISMISSED.name to "dismissed",
+                MarkState.FILLED.name to "filled",
+            ),
         )
 
     private val activities =
@@ -76,7 +80,9 @@ object MarkedMomentRecordMapper : SpaceRecordMapper<MarkedMoment> {
             MarkedMomentRecord(
                 state = states.lexiconName(owner, value.state.name),
                 caption = value.caption.ifEmpty { null },
-                resolvedEntries = boundedList(owner, "the notes that filled it", MAX_RESOLVED_ENTRIES, resolved).ifEmpty { null },
+                resolvedEntries =
+                    boundedList(owner, "the notes that filled it", MAX_RESOLVED_ENTRIES, resolved)
+                        .ifEmpty { null },
                 location = value.location?.let { toLocation(owner, it) },
                 timeZone = value.timeZoneId,
                 heartRateBpm = value.heartRateBpm?.toLong(),
@@ -139,9 +145,13 @@ object MarkedMomentRecordMapper : SpaceRecordMapper<MarkedMoment> {
         owner: String,
         location: DefsLocation,
     ): MarkLocation {
-        val geo = location.geo ?: throw SpaceRecordMappingException("$owner: its location has no coordinates, which a mark needs")
+        val geo =
+            location.geo
+                ?: throw SpaceRecordMappingException("$owner: its location has no coordinates, which a mark needs")
         if (geo.altitude != null || geo.name != null || location.place != null || location.placeDetails != null) {
-            throw SpaceRecordMappingException("$owner: its location has an altitude, name or place, which a mark has nowhere to keep")
+            throw SpaceRecordMappingException(
+                "$owner: its location has an altitude, name or place, which a mark has nowhere to keep",
+            )
         }
         return MarkLocation(
             latitude = parseDecimal("$owner latitude", geo.latitude),
@@ -155,7 +165,11 @@ object MarkedMomentRecordMapper : SpaceRecordMapper<MarkedMoment> {
         collection: String,
         rkey: String,
     ): Uuid {
-        if (collection != Entry.TYPE) throw SpaceRecordMappingException("$owner: a note that filled it is a $collection, not an entry")
+        if (collection !=
+            Entry.TYPE
+        ) {
+            throw SpaceRecordMappingException("$owner: a note that filled it is a $collection, not an entry")
+        }
         return parseUuidKey(Entry.TYPE, rkey)
     }
 }

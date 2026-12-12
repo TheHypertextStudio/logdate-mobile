@@ -159,7 +159,8 @@ internal class OpeningTable(
                 return@launch
             }
             val thrown = motion.moved.value + velocity * THROW_SECONDS
-            motion.moved.animateTo(restingPlace(placed, thrown), spring(dampingRatio = 0.78f, stiffness = 85f), velocity)
+            motion.moved
+                .animateTo(restingPlace(placed, thrown), spring(dampingRatio = 0.78f, stiffness = 85f), velocity)
         }
     }
 
@@ -200,7 +201,11 @@ internal fun offTable(
     order: Int,
 ): PiecePose {
     val rest = placed.loose
-    if (placed.piece.id == OpeningCatalog.todayStamp.id) return PiecePose(rest.center, rest.rotation - 16f, rest.scale * 2.3f)
+    if (placed.piece.id ==
+        OpeningCatalog.todayStamp.id
+    ) {
+        return PiecePose(rest.center, rest.rotation - 16f, rest.scale * 2.3f)
+    }
     val middle = Offset(canvas.width / 2f, canvas.height / 2f)
     val out = rest.center - middle
     val far = out.getDistance()
@@ -216,8 +221,13 @@ internal fun offTable(
         towards < -0.001f -> (-reach - from) / towards
         else -> Float.POSITIVE_INFINITY
     }
-    val distance = min(travel(rest.center.x, direction.x, canvas.width), travel(rest.center.y, direction.y, canvas.height))
-    return PiecePose(rest.center + direction * distance, rest.rotation + if (order % 2 == 0) 26f else -32f, rest.scale * OFF_TABLE_SCALE)
+    val distance =
+        min(travel(rest.center.x, direction.x, canvas.width), travel(rest.center.y, direction.y, canvas.height))
+    return PiecePose(
+        rest.center + direction * distance,
+        rest.rotation + if (order % 2 == 0) 26f else -32f,
+        rest.scale * OFF_TABLE_SCALE,
+    )
 }
 
 /**
@@ -258,7 +268,8 @@ internal fun PieceMotion.drawn(
     return DrawnPiece(
         centre = place.center + moved.value + drift + turned + if (isDate) Offset.Zero else pushed,
         rotation =
-            place.rotation + sin(beat + 1f) * DRIFT_TURN * loose + if (isDate) 0f else jolt * JOLT_TURN * sin(order * 2.1f),
+            place.rotation + sin(beat + 1f) * DRIFT_TURN * loose +
+                if (isDate) 0f else jolt * JOLT_TURN * sin(order * 2.1f),
         scale = place.scale,
         alpha = if (isDate) dateAlpha(arriving, filing, onPage = placed.filed != null) else 1f,
         tiltX = -look.y * towards,
@@ -337,7 +348,8 @@ private fun mix(
 private const val OFF_TABLE_SCALE = 1.12f
 
 // Where a piece in the very middle comes from, since it has no direction of its own.
-private val SPARE_DIRECTIONS = listOf(Offset(-0.7f, -0.7f), Offset(0.7f, 0.7f), Offset(-0.7f, 0.7f), Offset(0.7f, -0.7f))
+private val SPARE_DIRECTIONS =
+    listOf(Offset(-0.7f, -0.7f), Offset(0.7f, 0.7f), Offset(-0.7f, 0.7f), Offset(0.7f, -0.7f))
 
 // A loose piece drifts this far, in dp, and turns this much, in degrees.
 private const val DRIFT_ACROSS = 1.2f

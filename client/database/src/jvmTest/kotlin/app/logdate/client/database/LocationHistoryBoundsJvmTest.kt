@@ -52,7 +52,9 @@ class LocationHistoryBoundsJvmTest {
                 events.insert(activity.copy(id = "next-day", timestamp = Instant.fromEpochMilliseconds(2000)))
                 assertEquals(
                     listOf(activity),
-                    events.observeBetween(Instant.fromEpochMilliseconds(1000), Instant.fromEpochMilliseconds(2000)).first(),
+                    events
+                        .observeBetween(Instant.fromEpochMilliseconds(1000), Instant.fromEpochMilliseconds(2000))
+                        .first(),
                 )
                 val rows =
                     dao

@@ -61,16 +61,16 @@ milliseconds since the Unix epoch.
 
 `device_sessions` has one row per linked device.
 
-| Column              | Type                                                   | Meaning                                                                                                          |
-| ------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `id`                | `UUID`, primary key                                    | The session ID. It is the `sid` claim in the device's tokens and the `{id}` in `DELETE /auth/devices/{id}`.      |
-| `account_id`        | `UUID`, references `accounts(id)`, `ON DELETE CASCADE` | The account the device belongs to. Deleting the account deletes its sessions.                                    |
-| `device_name`       | `VARCHAR(120)`                                         | The name the device gave when it redeemed the code, shown to the account owner.                                  |
-| `platform`          | `VARCHAR(32)`                                          | A short lowercase identifier. The watch sends `wear_os`.                                                         |
-| `created_at`        | `BIGINT`                                               | When the code was redeemed.                                                                                      |
+| Column              | Type                                                   | Meaning                                                                                                                         |
+| ------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                | `UUID`, primary key                                    | The session ID. It is the `sid` claim in the device's tokens and the `{id}` in `DELETE /auth/devices/{id}`.                     |
+| `account_id`        | `UUID`, references `accounts(id)`, `ON DELETE CASCADE` | The account the device belongs to. Deleting the account deletes its sessions.                                                   |
+| `device_name`       | `VARCHAR(120)`                                         | The name the device gave when it redeemed the code, shown to the account owner.                                                 |
+| `platform`          | `VARCHAR(32)`                                          | A short lowercase identifier. The watch sends `wear_os`.                                                                        |
+| `created_at`        | `BIGINT`                                               | When the code was redeemed.                                                                                                     |
 | `last_refreshed_at` | `BIGINT`                                               | When the device last showed it was in use. It is set at creation, on each renewal, and by a token refresh at most once an hour. |
-| `expires_at`        | `BIGINT`                                               | When the session stops working unless it is renewed first.                                                       |
-| `revoked_at`        | `BIGINT`, nullable                                     | When the session was removed. A removed session keeps its row.                                                   |
+| `expires_at`        | `BIGINT`                                               | When the session stops working unless it is renewed first.                                                                      |
+| `revoked_at`        | `BIGINT`, nullable                                     | When the session was removed. A removed session keeps its row.                                                                  |
 
 The index `idx_device_sessions_account` covers `account_id`. A session is **active** when
 `revoked_at` is null and `expires_at` is in the future.

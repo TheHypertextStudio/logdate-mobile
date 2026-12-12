@@ -32,7 +32,8 @@ internal class ScopedTranscriptRecoveryDeletions(
 ) : TranscriptRecoveryDeletions {
     private val receipts = RoomArchiveRecoveryReceipts(database.downloadInboxDao())
 
-    private suspend fun scope() = JournalMergeScope(owner.getCanonicalOwnerId(), config.getCurrentBackendUrl().trimEnd('/'))
+    private suspend fun scope() =
+        JournalMergeScope(owner.getCanonicalOwnerId(), config.getCurrentBackendUrl().trimEnd('/'))
 
     override suspend fun contains(noteId: Uuid): Boolean {
         val captured = scope()

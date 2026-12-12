@@ -9,11 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "document",
-          "documentVersion",
-          "createdAt"
-        ],
+        "required": ["document", "documentVersion", "createdAt"],
         "properties": {
           "title": {
             "type": "string",

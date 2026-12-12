@@ -92,7 +92,8 @@ class StandardLocationTracker(
     override suspend fun logLocations(readings: List<LocationReading>): Result<Unit> =
         try {
             val ownerId = ownerId()
-            locationHistoryRepository.logLocations(readings.map { logRecord(it.location, it.timestamp, it.metadata, ownerId) })
+            locationHistoryRepository
+                .logLocations(readings.map { logRecord(it.location, it.timestamp, it.metadata, ownerId) })
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (e: Exception) {

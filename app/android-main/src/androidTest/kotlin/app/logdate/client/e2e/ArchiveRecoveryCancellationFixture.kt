@@ -96,7 +96,8 @@ abstract class ArchiveRecoveryCancellationFixture {
             launcher.selectArchiveForMediaRecovery(state.getString("recoveryId"))
             workId = awaitNewMediaWork(manager, workName, previousWork, pickerLaunches)
             assertEquals(WorkInfo.State.ENQUEUED, manager.getWorkInfoById(workId).get()?.state)
-            instrumentation.sendStatus(0, Bundle().apply { putString("archiveCancellation", "RESTORE_CANCELLATION_READY") })
+            instrumentation
+                .sendStatus(0, Bundle().apply { putString("archiveCancellation", "RESTORE_CANCELLATION_READY") })
             withTimeout(30_000) { reachedSecondOriginal.await() }
             assertEquals(WorkInfo.State.RUNNING, manager.getWorkInfoById(workId).get()?.state)
             val progress = recoveryRecord(state).getJSONObject("summary")
@@ -132,7 +133,9 @@ abstract class ArchiveRecoveryCancellationFixture {
             awaitWorkFinished(workId)
             assertEquals(WorkInfo.State.CANCELLED, manager.getWorkInfoById(workId).get()?.state)
             assertTrue(recoveryRecord(state).getBoolean("pausedByUser"))
-            assertTrue(context.filesDir.resolve("archive_recovery/records/${state.getString("recoveryId")}.paused").isFile)
+            assertTrue(
+                context.filesDir.resolve("archive_recovery/records/${state.getString("recoveryId")}.paused").isFile,
+            )
             verifyCancelledAfterRestart()
             cancellationCompleted = true
         } finally {
@@ -155,7 +158,8 @@ abstract class ArchiveRecoveryCancellationFixture {
         assertEquals(1, summary.getInt("mediaRecoveryChecked"))
         assertEquals(2, summary.getInt("mediaRecoveryTotal"))
         assertEquals(state.getString("retainedSourceHash"), checksum(recoverySource(state).readBytes()))
-        val work = WorkManager.getInstance(context).getWorkInfoById(UUID.fromString(state.getString("cancelledWorkId"))).get()
+        val work =
+            WorkManager.getInstance(context).getWorkInfoById(UUID.fromString(state.getString("cancelledWorkId"))).get()
         assertEquals(WorkInfo.State.CANCELLED, assertNotNull(work).state)
         verifyAcceptedCheckpoint(state)
     }
@@ -218,7 +222,11 @@ abstract class ArchiveRecoveryCancellationFixture {
         withTimeout(15_000) {
             var resumed: UUID? = null
             while (resumed == null) {
-                assertEquals(0, pickerLaunches.get(), "An intact retained archive must resume without selecting another document")
+                assertEquals(
+                    0,
+                    pickerLaunches.get(),
+                    "An intact retained archive must resume without selecting another document",
+                )
                 resumed =
                     manager
                         .getWorkInfosForUniqueWork(name)
@@ -246,9 +254,15 @@ abstract class ArchiveRecoveryCancellationFixture {
         assertEquals(1, summary.getInt("draftsImported"))
         assertEquals(3, summary.getInt("mediaImported"))
         val manager = WorkManager.getInstance(context)
-        assertEquals(WorkInfo.State.SUCCEEDED, manager.getWorkInfoById(UUID.fromString(state.getString("resumedWorkId"))).get()?.state)
+        assertEquals(
+            WorkInfo.State.SUCCEEDED,
+            manager.getWorkInfoById(UUID.fromString(state.getString("resumedWorkId"))).get()?.state,
+        )
         val cancelledState = manager.getWorkInfoById(UUID.fromString(state.getString("cancelledWorkId"))).get()?.state
-        assertTrue(cancelledState == null || cancelledState == WorkInfo.State.CANCELLED, "Replaced work must stay cancelled or be pruned")
+        assertTrue(
+            cancelledState == null || cancelledState == WorkInfo.State.CANCELLED,
+            "Replaced work must stay cancelled or be pruned",
+        )
     }
 
     private suspend fun verifyAcceptedCheckpoint(state: JSONObject) {
@@ -294,7 +308,8 @@ abstract class ArchiveRecoveryCancellationFixture {
 
     private fun recoverySource(state: JSONObject): File {
         val record = recoveryRecord(state)
-        return context.filesDir.resolve("archive_recovery/sources/${record.getString("id")}.${record.getString("sourceGeneration")}.zip")
+        return context.filesDir
+            .resolve("archive_recovery/sources/${record.getString("id")}.${record.getString("sourceGeneration")}.zip")
     }
 
     private fun checksum(bytes: ByteArray) =

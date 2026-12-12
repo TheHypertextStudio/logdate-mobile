@@ -74,12 +74,20 @@ class EntryCreationResizeReturnTest {
                                             holder.SaveableStateProvider(destination) {
                                                 if (destination) {
                                                     val id = launchId
-                                                    val kind = if (id == null) launchShape else launcher.sourceShape(id, launchShape)
+                                                    val kind =
+                                                        if (id ==
+                                                            null
+                                                        ) {
+                                                            launchShape
+                                                        } else {
+                                                            launcher.sourceShape(id, launchShape)
+                                                        }
                                                     val base = entryCreationBaseShape(kind)
                                                     val density = LocalDensity.current
                                                     val direction = LocalLayoutDirection.current
                                                     val extent = with(density) { 48.dp.toPx() }
-                                                    val outline = base.createOutline(Size(extent, extent), direction, density)
+                                                    val outline =
+                                                        base.createOutline(Size(extent, extent), direction, density)
                                                     val expected =
                                                         MaterialTheme.shapes.large.createOutline(
                                                             Size(extent, extent),
@@ -100,7 +108,14 @@ class EntryCreationResizeReturnTest {
                                                     ) { Box(Modifier.fillMaxSize()) }
                                                 } else {
                                                     WorkspaceScaffold(
-                                                        destinations = listOf(WorkspaceDestination("home", "Timeline", Icons.Default.Home)),
+                                                        destinations =
+                                                            listOf(
+                                                                WorkspaceDestination(
+                                                                    "home",
+                                                                    "Timeline",
+                                                                    Icons.Default.Home,
+                                                                ),
+                                                            ),
                                                         selectedKey = "home",
                                                         onSelect = {},
                                                         onCreate = {
@@ -122,7 +137,11 @@ class EntryCreationResizeReturnTest {
             }
             waitForIdle()
             val initialViewport = onNodeWithTag("creation_viewport").getUnclippedBoundsInRoot()
-            assertEquals(390.dp, initialViewport.right - initialViewport.left, "Fixture must actually be compact before launch")
+            assertEquals(
+                390.dp,
+                initialViewport.right - initialViewport.left,
+                "Fixture must actually be compact before launch",
+            )
             onNodeWithContentDescription("Add a memory").performClick()
             mainClock.advanceTimeBy(1_000) // The Expressive container spring settles after its small overshoot.
             waitForIdle()

@@ -45,8 +45,14 @@ class MomentReceiptBook(
                     removed = query.removed,
                 )
             } else {
-                if (row.state !in knownStates || row.lastUpdated.toEpochMilliseconds() < query.contentVersion) return null
-                val backedUp = context.mode == LinkMode.CLOUD && row.syncVersion > 0 && !outbox.hasPending(EntityType.MOMENT, query.id)
+                if (row.state !in knownStates ||
+                    row.lastUpdated.toEpochMilliseconds() < query.contentVersion
+                ) {
+                    return null
+                }
+                val backedUp =
+                    context.mode == LinkMode.CLOUD && row.syncVersion > 0 &&
+                        !outbox.hasPending(EntityType.MOMENT, query.id)
                 Receipt(
                     RecordKind.MOMENT,
                     query.id,

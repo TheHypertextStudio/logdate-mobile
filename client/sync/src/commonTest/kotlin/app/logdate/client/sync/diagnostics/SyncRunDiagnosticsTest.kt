@@ -40,7 +40,10 @@ class SyncRunDiagnosticsTest {
 
             val result =
                 SyncRunDiagnostics(recorder).phase(DiagnosticPhase.MEDIA) {
-                    SyncResult(success = false, errors = listOf(SyncError(SyncErrorType.UNKNOWN_ERROR, "Upload failed")))
+                    SyncResult(
+                        success = false,
+                        errors = listOf(SyncError(SyncErrorType.UNKNOWN_ERROR, "Upload failed")),
+                    )
                 }
             runCurrent()
 
@@ -99,7 +102,10 @@ class SyncRunDiagnosticsTest {
                 )
 
             SyncRunDiagnostics(recorder).phase(DiagnosticPhase.MEDIA) {
-                SyncResult(success = false, errors = listOf(SyncError(SyncErrorType.MEDIA_TOO_LARGE_ERROR, "too large")))
+                SyncResult(
+                    success = false,
+                    errors = listOf(SyncError(SyncErrorType.MEDIA_TOO_LARGE_ERROR, "too large")),
+                )
             }
             runCurrent()
 
@@ -203,7 +209,8 @@ class SyncRunDiagnosticsTest {
             manager.fullSync()
             runCurrent()
             val events = history.report().events
-            val start = events.firstOrNull { it.phase == DiagnosticPhase.RECOVERY && it.outcome == DiagnosticOutcome.STARTED }
+            val start =
+                events.firstOrNull { it.phase == DiagnosticPhase.RECOVERY && it.outcome == DiagnosticOutcome.STARTED }
             assertNotNull(start)
             assertNotNull(start.runId)
             assertTrue(events.any { it.phase == DiagnosticPhase.FETCH && it.outcome == DiagnosticOutcome.STARTED })

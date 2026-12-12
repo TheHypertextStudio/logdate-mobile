@@ -59,7 +59,12 @@ class WorkspaceSheetGestureTest {
             val reversed = header.fetchSemanticsNode().boundsInRoot.top
             assertEquals(50f, reversed - raised, 2f, "Reversal must continue from the current position")
             header.performTouchInput { up() }
-            assertEquals(start, header.fetchSemanticsNode().boundsInRoot.top, 1f, "Release settles to the nearest anchor")
+            assertEquals(
+                start,
+                header.fetchSemanticsNode().boundsInRoot.top,
+                1f,
+                "Release settles to the nearest anchor",
+            )
             onNodeWithText("Selected place").fetchSemanticsNode()
         }
 
@@ -90,7 +95,10 @@ class WorkspaceSheetGestureTest {
             val raised = header.fetchSemanticsNode().boundsInRoot.top
             assertTrue(raised < start - 60f, "Content swipe must expand the sheet before scrolling its rows")
             list.performTouchInput { moveBy(Offset(0f, 70f), 300) }
-            assertTrue(header.fetchSemanticsNode().boundsInRoot.top > raised + 60f, "Downward unconsumed scroll must move the sheet")
+            assertTrue(
+                header.fetchSemanticsNode().boundsInRoot.top > raised + 60f,
+                "Downward unconsumed scroll must move the sheet",
+            )
             list.performTouchInput { up() }
         }
 
@@ -286,11 +294,19 @@ class WorkspaceSheetGestureTest {
             list.performTouchInput { down(Offset(center.x, 50f)) }
             val before = header.fetchSemanticsNode().boundsInRoot.top
             mainClock.advanceTimeBy(64)
-            assertEquals(before, header.fetchSemanticsNode().boundsInRoot.top, 1f, "Touching content must stop an ongoing fling")
+            assertEquals(
+                before,
+                header.fetchSemanticsNode().boundsInRoot.top,
+                1f,
+                "Touching content must stop an ongoing fling",
+            )
             list.performTouchInput { moveBy(Offset(0f, 60f), 64) }
             mainClock.advanceTimeBy(64)
             val after = header.fetchSemanticsNode().boundsInRoot.top
-            assertTrue(after > before + 35f, "New finger input must own motion instead of fighting the fling: $before -> $after")
+            assertTrue(
+                after > before + 35f,
+                "New finger input must own motion instead of fighting the fling: $before -> $after",
+            )
             list.performTouchInput { up() }
             mainClock.autoAdvance = true
         }
@@ -301,7 +317,12 @@ class WorkspaceSheetGestureTest {
                 LogDateTheme {
                     Box(Modifier.fillMaxSize()) {
                         Box(Modifier.height(48.dp).testTag("tiny_sheet")) {
-                            WorkspaceSupportingSheet("Summary", header = { Text("Browse places") }, focus = {}, supporting = {})
+                            WorkspaceSupportingSheet(
+                                "Summary",
+                                header = { Text("Browse places") },
+                                focus = {},
+                                supporting = {},
+                            )
                         }
                     }
                 }

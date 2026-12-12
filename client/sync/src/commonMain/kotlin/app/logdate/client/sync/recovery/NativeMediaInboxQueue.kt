@@ -23,7 +23,11 @@ internal class NativeMediaInboxQueue(
         transactions.withTransaction {
             check(selected == scope()) { "Native media recovery scope changed" }
             val prior = dao.get(selected.owner, selected.origin, type, id)
-            if (prior != null && prior.state != "APPLIED" && prior.version == version && prior.payload == reference) return@withTransaction
+            if (prior != null && prior.state != "APPLIED" && prior.version == version &&
+                prior.payload == reference
+            ) {
+                return@withTransaction
+            }
             dao.put(
                 DownloadInboxEntity(
                     selected.owner,

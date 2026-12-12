@@ -59,7 +59,8 @@ internal class DesktopSherpaVadProvider(
             true
         }
 
-    private fun requireVad(): Vad = vad ?: throw IllegalStateException("VAD not initialized; call ensureInitialized() first")
+    private fun requireVad(): Vad =
+        vad ?: throw IllegalStateException("VAD not initialized; call ensureInitialized() first")
 
     /**
      * Feeds raw PCM samples in 512-sample windows to match Silero's chunk

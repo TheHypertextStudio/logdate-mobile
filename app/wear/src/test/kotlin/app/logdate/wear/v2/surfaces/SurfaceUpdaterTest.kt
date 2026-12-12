@@ -97,5 +97,6 @@ class SurfaceUpdaterTest {
             assertEquals(1, refresher.count)
         }
 
-    private fun TestScope.updater() = SurfaceUpdater(refresher = refresher, scope = backgroundScope, clock = SchedulerClock(testScheduler))
+    private fun TestScope.updater() =
+        SurfaceUpdater(refresher = refresher, scope = backgroundScope, clock = SchedulerClock(testScheduler))
 }

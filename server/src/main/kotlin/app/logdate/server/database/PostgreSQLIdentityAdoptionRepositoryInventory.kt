@@ -50,7 +50,9 @@ internal class PostgreSQLIdentityAdoptionRepositoryInventory(
             val head = head(did)
             val commits = commits(did)
             val owned =
-                prepareStatement("SELECT cid FROM atproto_repo_block_links WHERE repo_did = ? ORDER BY cid COLLATE \"C\"").use {
+                prepareStatement(
+                    "SELECT cid FROM atproto_repo_block_links WHERE repo_did = ? ORDER BY cid COLLATE \"C\"",
+                ).use {
                     it.setString(1, did.toString())
                     it.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
                 }
@@ -74,7 +76,16 @@ internal class PostgreSQLIdentityAdoptionRepositoryInventory(
         prepareStatement("SELECT root_cid, commit_cid, revision FROM atproto_repo_heads WHERE repo_did = ?").use {
             it.setString(1, did.toString())
             it.executeQuery().use { rows ->
-                if (rows.next()) RepoHead(did, Cid.require(rows.getString(1)), Cid.require(rows.getString(2)), rows.getLong(3)) else null
+                if (rows.next()) {
+                    RepoHead(
+                        did,
+                        Cid.require(rows.getString(1)),
+                        Cid.require(rows.getString(2)),
+                        rows.getLong(3),
+                    )
+                } else {
+                    null
+                }
             }
         }
 
@@ -105,12 +116,13 @@ internal class PostgreSQLIdentityAdoptionRepositoryInventory(
         }
 
     private fun Connection.generation(operation: IdentityAdoptionOperation): Long =
-        prepareStatement("SELECT hold_generation FROM identity_adoption_operations WHERE id = ? AND account_id = ?").use {
-            it.setString(1, operation.id)
-            it.setObject(2, operation.binding.accountId.toJavaUUID())
-            it.executeQuery().use { rows ->
-                check(rows.next())
-                rows.getLong(1).also { check(it > 0 && it <= operation.revision) }
+        prepareStatement("SELECT hold_generation FROM identity_adoption_operations WHERE id = ? AND account_id = ?")
+            .use {
+                it.setString(1, operation.id)
+                it.setObject(2, operation.binding.accountId.toJavaUUID())
+                it.executeQuery().use { rows ->
+                    check(rows.next())
+                    rows.getLong(1).also { check(it > 0 && it <= operation.revision) }
+                }
             }
-        }
 }

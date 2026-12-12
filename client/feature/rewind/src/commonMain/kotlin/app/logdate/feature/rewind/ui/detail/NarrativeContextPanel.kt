@@ -53,7 +53,9 @@ fun NarrativeContextPanel(
         contentAlignment = Alignment.Center,
     ) {
         // Background
-        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { imageUri ->
+        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = {
+            it != null
+        }) { imageUri ->
             if (imageUri != null) {
                 AsyncImage(
                     model = imageUri,

@@ -95,14 +95,18 @@ class DefaultWatchCompanionAssociationManager(
         }
     }
 
-    private fun associationCallback(activityLauncher: ActivityResultLauncher<IntentSenderRequest>): CompanionDeviceManager.Callback =
+    private fun associationCallback(
+        activityLauncher: ActivityResultLauncher<IntentSenderRequest>,
+    ): CompanionDeviceManager.Callback =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             modernAssociationCallback(activityLauncher)
         } else {
             legacyAssociationCallback(activityLauncher)
         }
 
-    private fun modernAssociationCallback(activityLauncher: ActivityResultLauncher<IntentSenderRequest>): CompanionDeviceManager.Callback =
+    private fun modernAssociationCallback(
+        activityLauncher: ActivityResultLauncher<IntentSenderRequest>,
+    ): CompanionDeviceManager.Callback =
         object : CompanionDeviceManager.Callback() {
             override fun onAssociationPending(intentSender: IntentSender) {
                 launchAssociationIntent(activityLauncher, intentSender)
@@ -125,7 +129,9 @@ class DefaultWatchCompanionAssociationManager(
         }
 
     @Suppress("DEPRECATION")
-    private fun legacyAssociationCallback(activityLauncher: ActivityResultLauncher<IntentSenderRequest>): CompanionDeviceManager.Callback =
+    private fun legacyAssociationCallback(
+        activityLauncher: ActivityResultLauncher<IntentSenderRequest>,
+    ): CompanionDeviceManager.Callback =
         object : CompanionDeviceManager.Callback() {
             @Suppress("OVERRIDE_DEPRECATION")
             override fun onDeviceFound(intentSender: IntentSender) {

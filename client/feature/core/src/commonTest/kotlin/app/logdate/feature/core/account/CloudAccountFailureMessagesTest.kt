@@ -41,7 +41,10 @@ class CloudAccountFailureMessagesTest {
     @Test
     fun `a custom server is named as that server and its address is mentioned`() {
         val message =
-            serverSelectionFailureMessage(ServerDiscoveryException(DiscoveryFailure.UNREACHABLE, "boom"), ServerPreset.CUSTOM)
+            serverSelectionFailureMessage(
+                ServerDiscoveryException(DiscoveryFailure.UNREACHABLE, "boom"),
+                ServerPreset.CUSTOM,
+            )
 
         assertEquals(Res.string.account_failure_custom_unreachable, message)
     }
@@ -74,7 +77,10 @@ class CloudAccountFailureMessagesTest {
             for (preset in ServerPreset.entries) {
                 assertEquals(
                     serverSelectionFailureMessage(ServerDiscoveryException(kind, "boom"), preset),
-                    serverSelectionFailureMessage(ServerDiscoveryException(kind, "https://cloud.logdate.app answered HTTP 504"), preset),
+                    serverSelectionFailureMessage(
+                        ServerDiscoveryException(kind, "https://cloud.logdate.app answered HTTP 504"),
+                        preset,
+                    ),
                 )
             }
         }

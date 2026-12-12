@@ -56,7 +56,9 @@ fun retainedJournalWorkspace(context: Context): RetainedJournalWorkspace {
                 addDirectory("db_recovery", File(app.filesDir, "db_recovery"))
                 addDirectory("identity_recovery", File(app.filesDir, "identity_recovery"))
                 addDirectory("shared_prefs", File(app.applicationInfo.dataDir, "shared_prefs"))
-                File(app.filesDir, "logdate.preferences_pb").takeIf(File::exists)?.let { put("files/logdate.preferences_pb", it) }
+                File(app.filesDir, "logdate.preferences_pb").takeIf(File::exists)?.let {
+                    put("files/logdate.preferences_pb", it)
+                }
                 addDirectory("files/datastore", File(app.filesDir, "datastore"))
                 addDirectory("files/media", File(app.filesDir, "media"))
                 addDirectory("files/user_media", File(app.filesDir, "user_media"))
@@ -70,7 +72,11 @@ fun retainedJournalWorkspace(context: Context): RetainedJournalWorkspace {
 }
 
 fun retainedJournalWorkingKeyName(context: Context): String =
-    retainedJournalWorkspace(context).current()?.takeIf { it.phase == RetainedJournalWorkspace.Phase.WORKING }?.primaryKeyName
+    retainedJournalWorkspace(context)
+        .current()
+        ?.takeIf {
+            it.phase == RetainedJournalWorkspace.Phase.WORKING
+        }?.primaryKeyName
         ?: "db_encryption_key"
 
 fun retainedJournalPassphraseFile(context: Context): File =
@@ -145,7 +151,13 @@ internal fun captureRetainedSourceScope(
             output.write(scope)
             output.fd.sync()
         }
-        Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        Files
+            .move(
+                temporary.toPath(),
+                destination.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
         FileChannel.open(checkNotNull(destination.parentFile).toPath(), StandardOpenOption.READ).use { it.force(true) }
     } finally {
         temporary.delete()

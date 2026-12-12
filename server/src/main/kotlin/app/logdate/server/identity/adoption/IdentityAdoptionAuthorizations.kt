@@ -60,11 +60,15 @@ internal class IdentityAdoptionAuthorizations(
             return it.takeIf { saved -> saved.matches(operation, decisionId, proof.challenge, deviceSignature) }
         }
         if (!repository.canAuthorize(operation, clock.now())) {
-            return repository.get(operation, clock.now())?.takeIf { it.matches(operation, decisionId, proof.challenge, deviceSignature) }
+            return repository.get(operation, clock.now())?.takeIf {
+                it.matches(operation, decisionId, proof.challenge, deviceSignature)
+            }
         }
         val confirmed = proofs.authorize(operation, decisionId, proof, deviceSignature)
         if (confirmed == null || confirmed.deviceKey == null) {
-            return repository.get(operation, clock.now())?.takeIf { it.matches(operation, decisionId, proof.challenge, deviceSignature) }
+            return repository.get(operation, clock.now())?.takeIf {
+                it.matches(operation, decisionId, proof.challenge, deviceSignature)
+            }
         }
         return repository.authorize(operation, decisionId, clock.now())
     }
@@ -78,6 +82,9 @@ internal class IdentityAdoptionAuthorizations(
         this.decisionId == decisionId &&
             revision == operation.revision &&
             bindingHash == identityAdoptionDecisionBindingDigest(operation, deviceKey) &&
-            MessageDigest.isEqual(challengeHash.encodeToByteArray(), identityAdoptionChallengeDigest(challenge).encodeToByteArray()) &&
+            MessageDigest.isEqual(
+                challengeHash.encodeToByteArray(),
+                identityAdoptionChallengeDigest(challenge).encodeToByteArray(),
+            ) &&
             IdentityAdoptionDeviceProof.verify(operation, decisionId, challenge, deviceKey, signature)
 }

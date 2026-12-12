@@ -93,7 +93,10 @@ class SyncRetryStateMigrationJvmTest {
                     "SELECT COUNT(*) FROM sync_download_inbox WHERE ownerId = 'o' AND serverOrigin = 's' " +
                         "AND state IN ('WAITING', 'FAILED') AND nextAttemptAt <= 10",
                 )
-            assertTrue("index_sync_download_inbox_ownerId_serverOrigin_state_nextAttemptAt" in plan, "due counts scan the inbox: $plan")
+            assertTrue(
+                "index_sync_download_inbox_ownerId_serverOrigin_state_nextAttemptAt" in plan,
+                "due counts scan the inbox: $plan",
+            )
         }
     }
 
@@ -115,15 +118,22 @@ class SyncRetryStateMigrationJvmTest {
                     inbox.all("owner", "https://sync", "NOTE").map { it.entityId }.sorted(),
                 )
 
-                assertEquals(1, inbox.pruneApplied("owner", "https://sync", appliedBefore = 5_000, includeDeletions = true))
-                assertEquals(listOf("recent", "waiting"), inbox.all("owner", "https://sync", "NOTE").map { it.entityId }.sorted())
+                assertEquals(
+                    1,
+                    inbox.pruneApplied("owner", "https://sync", appliedBefore = 5_000, includeDeletions = true),
+                )
+                assertEquals(
+                    listOf("recent", "waiting"),
+                    inbox.all("owner", "https://sync", "NOTE").map { it.entityId }.sorted(),
+                )
                 assertEquals(1, inbox.all("someone-else", "https://sync", "NOTE").size)
             } finally {
                 database.close()
             }
         }
 
-    private fun openDatabase(): LogDateDatabase = Room.inMemoryDatabaseBuilder<LogDateDatabase>().setDriver(BundledSQLiteDriver()).build()
+    private fun openDatabase(): LogDateDatabase =
+        Room.inMemoryDatabaseBuilder<LogDateDatabase>().setDriver(BundledSQLiteDriver()).build()
 
     private fun inboxRow(
         id: String,

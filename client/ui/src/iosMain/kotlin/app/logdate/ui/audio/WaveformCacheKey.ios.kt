@@ -15,7 +15,9 @@ internal actual fun waveformCacheKey(audioUri: String): String {
         if (data.isEmpty()) {
             CC_SHA256(null, 0u, digestPinned.addressOf(0))
         } else {
-            data.usePinned { dataPinned -> CC_SHA256(dataPinned.addressOf(0), data.size.toUInt(), digestPinned.addressOf(0)) }
+            data.usePinned { dataPinned ->
+                CC_SHA256(dataPinned.addressOf(0), data.size.toUInt(), digestPinned.addressOf(0))
+            }
         }
     }
     return digest.joinToString("") { byte -> byte.toString(16).padStart(2, '0') }

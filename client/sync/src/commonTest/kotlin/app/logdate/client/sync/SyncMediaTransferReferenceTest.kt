@@ -22,7 +22,8 @@ import kotlin.uuid.Uuid
 
 /** A note whose stored media reference changed spelling still counts as the media already uploaded. */
 class SyncMediaTransferReferenceTest {
-    private val references = StoredMediaReferences { reference -> reference.replace("file:///install/media/", "logdate-media://library/") }
+    private val references =
+        StoredMediaReferences { reference -> reference.replace("file:///install/media/", "logdate-media://library/") }
     private val refs = InMemoryMediaSyncRefStore()
     private val uploads = RecordingCloudMediaDataSource()
     private val created = Instant.parse("2026-01-02T03:04:05Z")
@@ -30,7 +31,13 @@ class SyncMediaTransferReferenceTest {
     @Test
     fun `a migrated note reuses the upload made under its older reference`() =
         runTest {
-            val note = JournalNote.Image(creationTimestamp = created, lastUpdated = created, mediaRef = "logdate-media://library/beach.jpg")
+            val note =
+                JournalNote
+                    .Image(
+                        creationTimestamp = created,
+                        lastUpdated = created,
+                        mediaRef = "logdate-media://library/beach.jpg",
+                    )
             refs.upsert(cachedUpload(note.uid, localUri = "file:///install/media/beach.jpg"))
 
             val result = transfer().uploadIfNeeded("token", note).getOrThrow()
@@ -42,7 +49,13 @@ class SyncMediaTransferReferenceTest {
     @Test
     fun `a different file is uploaded`() =
         runTest {
-            val note = JournalNote.Image(creationTimestamp = created, lastUpdated = created, mediaRef = "logdate-media://library/other.jpg")
+            val note =
+                JournalNote
+                    .Image(
+                        creationTimestamp = created,
+                        lastUpdated = created,
+                        mediaRef = "logdate-media://library/other.jpg",
+                    )
             refs.upsert(cachedUpload(note.uid, localUri = "file:///install/media/beach.jpg"))
 
             transfer().uploadIfNeeded("token", note)
@@ -62,16 +75,25 @@ class SyncMediaTransferReferenceTest {
     fun `explicitly unavailable originals preserve uploadable note and draft metadata`() =
         runTest {
             val reference = "logdate-unavailable://archive/synthetic/original"
-            val note = JournalNote.Audio(creationTimestamp = created, lastUpdated = created, mediaRef = reference, caption = "Keep caption")
+            val note =
+                JournalNote
+                    .Audio(
+                        creationTimestamp = created,
+                        lastUpdated = created,
+                        mediaRef = reference,
+                        caption = "Keep caption",
+                    )
             val text = SerializableTextBlock(Uuid.random(), created, content = "Keep text")
-            val audio = SerializableAudioBlock(Uuid.random(), created, uri = reference, transcription = "Keep transcript")
+            val audio =
+                SerializableAudioBlock(Uuid.random(), created, uri = reference, transcription = "Keep transcript")
             val draft = EditorDraft(Uuid.random(), listOf(text, audio), emptyList(), created, created)
             assertEquals(note, transfer().uploadIfNeeded("token", note).getOrThrow())
             assertEquals(draft, transfer().uploadDraftMediaIfNeeded("token", draft).getOrThrow())
             assertTrue(uploads.uploaded.isEmpty())
         }
 
-    private fun transfer(media: InMemoryMediaManager = InMemoryMediaManager()) = SyncMediaTransfer(media, refs, uploads, references)
+    private fun transfer(media: InMemoryMediaManager = InMemoryMediaManager()) =
+        SyncMediaTransfer(media, refs, uploads, references)
 
     private fun cachedUpload(
         noteId: Uuid,
@@ -94,7 +116,8 @@ private class RecordingCloudMediaDataSource : CloudMediaDataSource {
         media: MediaFileSource,
     ): Result<MediaUploadResult> {
         uploaded += contentId
-        return Result.success(MediaUploadResult("m2", "https://cloud.example/media/m2", Instant.parse("2026-01-02T03:04:05Z")))
+        return Result
+            .success(MediaUploadResult("m2", "https://cloud.example/media/m2", Instant.parse("2026-01-02T03:04:05Z")))
     }
 
     override suspend fun downloadMedia(

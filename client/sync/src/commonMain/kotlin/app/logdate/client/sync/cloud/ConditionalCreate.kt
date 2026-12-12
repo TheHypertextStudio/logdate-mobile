@@ -51,4 +51,5 @@ internal const val DELETED_AT_HEADER = "X-LogDate-Deleted-At"
  * `ServerProtocolFeature.CONDITIONAL_CREATE_V1`. Such a server ignores the condition and overwrites, so
  * the client does not send it.
  */
-class ConditionalCreateUnsupportedException : UnsupportedOperationException("This server does not support create-if-absent requests")
+class ConditionalCreateUnsupportedException :
+    UnsupportedOperationException("This server does not support create-if-absent requests")

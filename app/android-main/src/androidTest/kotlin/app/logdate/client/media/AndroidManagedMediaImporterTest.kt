@@ -96,7 +96,8 @@ class AndroidManagedMediaImporterTest {
     fun `recent media store image is copied before original row disappears`() =
         runTest {
             val imageBytes = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 13, 10, 26, 10)
-            val sourceUri = insertRealMediaStoreImage("recent-${Uuid.random()}.png", imageBytes).also(publishedUris::add)
+            val sourceUri =
+                insertRealMediaStoreImage("recent-${Uuid.random()}.png", imageBytes).also(publishedUris::add)
 
             val managedUri = importer.import(sourceUri).also(publishedUris::add)
 
@@ -177,7 +178,11 @@ class AndroidManagedMediaImporterTest {
                 ManagedMediaImporter(
                     mediaManager = cancelAfterSaveMediaManager,
                     source = AndroidManagedMediaImportSource(context, Dispatchers.Unconfined),
-                    discardManagedMedia = AndroidManagedMediaDiscarder(context, restartedManager, Dispatchers.Unconfined)::discard,
+                    discardManagedMedia = AndroidManagedMediaDiscarder(
+                        context,
+                        restartedManager,
+                        Dispatchers.Unconfined,
+                    )::discard,
                 )
 
             try {

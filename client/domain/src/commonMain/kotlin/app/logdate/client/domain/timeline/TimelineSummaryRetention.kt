@@ -16,7 +16,8 @@ fun retainAvailableTimelineSummaries(
                 val pending = day.isSummaryPending
                 val provisional = pending && day.isRecentWindow
                 val summarySources = retained.retainedSummarySources ?: retained.entries
-                val matchingSummary = matchingSources(day.entries.summaryInputs(), summarySources.summaryInputs(), provisional)
+                val matchingSummary =
+                    matchingSources(day.entries.summaryInputs(), summarySources.summaryInputs(), provisional)
                 val keepSummary = matchingSummary && day.tldr.isBlank() && retained.tldr.isNotBlank()
                 val keepNotice = matchingSummary && pending && retained.summaryUnavailableReason != null
                 val keepPeople = matchingSummary && (pending || keepSummary) && retained.people.isNotEmpty()
@@ -43,8 +44,22 @@ fun retainAvailableTimelineSummaries(
                     people = if (keepPeople) retained.people else day.people,
                     placesVisited = if (keepPlaces) retained.placesVisited else day.placesVisited,
                     moments = if (keepMoments) retained.moments else day.moments,
-                    retainedSummarySources = if (keepSummary || keepNotice || keepPeople) summarySources else day.retainedSummarySources,
-                    retainedMomentSources = if (keepMoments || keepPlaces) momentSources else day.retainedMomentSources,
+                    retainedSummarySources =
+                        if (keepSummary || keepNotice ||
+                            keepPeople
+                        ) {
+                            summarySources
+                        } else {
+                            day.retainedSummarySources
+                        },
+                    retainedMomentSources =
+                        if (keepMoments ||
+                            keepPlaces
+                        ) {
+                            momentSources
+                        } else {
+                            day.retainedMomentSources
+                        },
                 )
             },
     )
@@ -76,7 +91,8 @@ internal fun JournalNote.normalizedForEnrichment(): JournalNote =
         is JournalNote.Audio -> copy(lastUpdated = creationTimestamp, syncVersion = 0, transcript = null)
     }
 
-internal fun List<JournalNote>.enrichmentInputs(): Map<Uuid, JournalNote> = associate { note -> note.uid to note.normalizedForEnrichment() }
+internal fun List<JournalNote>.enrichmentInputs(): Map<Uuid, JournalNote> =
+    associate { note -> note.uid to note.normalizedForEnrichment() }
 
 /**
  * Checks whether every note in a provisional recent-window slice [current] is compatible with the

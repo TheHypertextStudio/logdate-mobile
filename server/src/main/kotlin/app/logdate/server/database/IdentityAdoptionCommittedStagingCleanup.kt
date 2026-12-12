@@ -115,7 +115,14 @@ internal class IdentityAdoptionCommittedStagingCleanup(
             run {
                 val obsolete =
                     GENERATIONS.joinToString(" OR ") { (table, column) ->
-                        val anchor = if (table == "identity_adoption_verifications") "v.verified_revision" else "v.hold_generation"
+                        val anchor =
+                            if (table ==
+                                "identity_adoption_verifications"
+                            ) {
+                                "v.verified_revision"
+                            } else {
+                                "v.hold_generation"
+                            }
                         "EXISTS(SELECT 1 FROM $table payload WHERE payload.operation_id=o.id " +
                             "AND payload.account_id=o.account_id AND payload.$column < $anchor)"
                     }

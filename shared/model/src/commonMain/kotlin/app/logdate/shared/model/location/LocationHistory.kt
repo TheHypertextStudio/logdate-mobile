@@ -227,7 +227,9 @@ data class ManualVisit(
     val createdAt: Instant? = null,
 ) {
     init {
-        require((latitude == null) == (longitude == null)) { "A visit's own location needs both a latitude and a longitude" }
+        require((latitude == null) == (longitude == null)) {
+            "A visit's own location needs both a latitude and a longitude"
+        }
     }
 }
 

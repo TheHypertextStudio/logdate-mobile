@@ -92,7 +92,8 @@ internal fun entryPageStudyInk(): HandwritingPage {
     return HandwritingPage(
         strokes =
             paths.map { path ->
-                CanvasElement.Ink(Uuid.random(), InkTool.PEN, "#253F99", 4f, path.map { (x, y) -> InkPoint(x, y, 0.7f) })
+                CanvasElement
+                    .Ink(Uuid.random(), InkTool.PEN, "#253F99", 4f, path.map { (x, y) -> InkPoint(x, y, 0.7f) })
             },
     )
 }

@@ -53,7 +53,14 @@ class PayloadCodec(
             Files.newInputStream(input).buffered().use { encryptedSource ->
                 encryptedSource.skipNBytes(header.ciphertextOffset.toLong())
                 Files.newOutputStream(output).buffered().use { destination ->
-                    transformBackup(encryptedSource, destination, key.keyBytes, header.iv, encrypt = false, checkActive = checkActive)
+                    transformBackup(
+                        encryptedSource,
+                        destination,
+                        key.keyBytes,
+                        header.iv,
+                        encrypt = false,
+                        checkActive = checkActive,
+                    )
                 }
             }
         }

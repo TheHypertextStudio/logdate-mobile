@@ -92,7 +92,8 @@ class IdentityAdoptionLocationWritesPostgresTest {
             val missing = Uuid.random().toJavaUUID()
             assertEquals(
                 IdentityFenceOutcome.DELETED,
-                assertFailsWith<IdentityWriteRefusedException> { repository.upload(missing, listOf(record("new"))) }.outcome,
+                assertFailsWith<IdentityWriteRefusedException> { repository.upload(missing, listOf(record("new"))) }
+                    .outcome,
             )
             assertNull(version(missing))
             assertTrue(repository.changes(missing, 0, 100).records.isEmpty())
@@ -161,7 +162,10 @@ class IdentityAdoptionLocationWritesPostgresTest {
                 val resume = CompletableDeferred<Unit>()
                 val writer =
                     async(Dispatchers.IO) {
-                        assertEquals(AccountStorageMode.LEGACY, PostgreSQLAccountRepository().findById(owner.id)?.storageMode)
+                        assertEquals(
+                            AccountStorageMode.LEGACY,
+                            PostgreSQLAccountRepository().findById(owner.id)?.storageMode,
+                        )
                         authorized.complete(Unit)
                         resume.await()
                         runCatching { repository.upload(id, listOf(record("new"))) }
@@ -191,10 +195,12 @@ class IdentityAdoptionLocationWritesPostgresTest {
             coroutineScope {
                 source.connection.use { control ->
                     control.autoCommit = false
-                    control.prepareStatement("SELECT version FROM location_history_versions WHERE user_id = ? FOR UPDATE").use {
-                        it.setObject(1, id)
-                        it.executeQuery().close()
-                    }
+                    control
+                        .prepareStatement("SELECT version FROM location_history_versions WHERE user_id = ? FOR UPDATE")
+                        .use {
+                            it.setObject(1, id)
+                            it.executeQuery().close()
+                        }
                     val writer = async(Dispatchers.IO) { runCatching { repository.upload(id, listOf(record("new"))) } }
                     try {
                         withTimeout(5_000) { while (waitingOnVersion() == 0) delay(20) }
@@ -248,13 +254,28 @@ class IdentityAdoptionLocationWritesPostgresTest {
                     ),
                 ).value
             assertIs<IdentityAdoptionOutcome.Accepted<*>>(
-                adoption.transition(owner.id, operation.id, operation.revision, IdentityAdoptionPhase.FENCED, Clock.System.now()),
+                adoption
+                    .transition(
+                        owner.id,
+                        operation.id,
+                        operation.revision,
+                        IdentityAdoptionPhase.FENCED,
+                        Clock.System.now(),
+                    ),
             )
         }
 
         suspend fun migration(heldAt: Instant?): SpaceMigration {
             val now = Clock.System.now()
-            val claim = SpaceMigration(id, "location-move", SpaceMigrationPhase.UPLOADING, heldAt ?: now, now, holdStartedAt = heldAt)
+            val claim =
+                SpaceMigration(
+                    id,
+                    "location-move",
+                    SpaceMigrationPhase.UPLOADING,
+                    heldAt ?: now,
+                    now,
+                    holdStartedAt = heldAt,
+                )
             assertTrue(PostgreSQLSpaceMigrationStore().replace(null, claim))
             return claim
         }
@@ -323,6 +344,7 @@ class IdentityAdoptionLocationWritesPostgresTest {
         }
 
     private companion object {
-        fun record(id: String) = LocationHistoryUpload(id, "observation", "LDSE2:synthetic", deviceId = "device", deviceVersion = 1)
+        fun record(id: String) =
+            LocationHistoryUpload(id, "observation", "LDSE2:synthetic", deviceId = "device", deviceVersion = 1)
     }
 }

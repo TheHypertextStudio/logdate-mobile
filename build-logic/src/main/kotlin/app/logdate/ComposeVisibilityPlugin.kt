@@ -18,7 +18,13 @@ class ComposeVisibilityPlugin : Plugin<Project> {
             sources.from(
                 project.fileTree(project.projectDir) {
                     include("client/**/src/**/*.kt", "app/**/src/**/*.kt")
-                    exclude("**/build/**", "**/src/*Test/**", "**/src/test/**", "**/src/androidTest/**", "client/screenshot-scenes/**")
+                    exclude(
+                        "**/build/**",
+                        "**/src/*Test/**",
+                        "**/src/test/**",
+                        "**/src/androidTest/**",
+                        "client/screenshot-scenes/**",
+                    )
                 },
             )
         }

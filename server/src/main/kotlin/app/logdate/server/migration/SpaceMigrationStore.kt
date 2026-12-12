@@ -55,7 +55,8 @@ internal class StoredPrecisionClock(
 }
 
 /** This instant truncated to the microsecond, the finest precision PostgreSQL stores. */
-internal fun Instant.atStoredPrecision(): Instant = Instant.fromEpochSeconds(epochSeconds, nanosecondsOfSecond / 1_000 * 1_000)
+internal fun Instant.atStoredPrecision(): Instant =
+    Instant.fromEpochSeconds(epochSeconds, nanosecondsOfSecond / 1_000 * 1_000)
 
 /**
  * Where each account's move into its personal space stands. Every change is a compare-and-set on
@@ -139,7 +140,8 @@ class InMemorySpaceMigrationStore(
                 .filter {
                     it.isCleanupDue(cutoff) &&
                         currentIdentity(it) &&
-                        accounts.findById(it.accountId.toKotlinUuid())?.storageMode == AccountStorageMode.PERSONAL_SPACE_V1
+                        accounts.findById(it.accountId.toKotlinUuid())?.storageMode ==
+                        AccountStorageMode.PERSONAL_SPACE_V1
                 }.sortedBy { it.switchedAt }
                 .take(limit)
         }
@@ -154,7 +156,10 @@ class InMemorySpaceMigrationStore(
             stored?.version == expected?.version &&
             stored?.migrationId == expected?.migrationId &&
             stored?.identityEpoch == expected?.identityEpoch &&
-            (expected == null || (expected.accountId == updated.accountId && expected.identityEpoch == updated.identityEpoch))
+            (
+                expected == null ||
+                    (expected.accountId == updated.accountId && expected.identityEpoch == updated.identityEpoch)
+            )
     }
 
     private suspend fun currentIdentity(migration: SpaceMigration): Boolean {

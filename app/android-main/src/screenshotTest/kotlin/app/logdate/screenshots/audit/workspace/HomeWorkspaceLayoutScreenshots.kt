@@ -55,7 +55,9 @@ fun WorkspaceBook() {
     app.logdate.ui.foldable.provideFoldableLayoutInfo(workspaceFold(true)) {
         // One rendered frame cannot measure where the panels sit, so the settled position is given.
         CompositionLocalProvider(app.logdate.ui.foldable.LocalWindowOriginOverride provides DpOffset(96.dp, 88.dp)) {
-            WorkspaceScene("timeline", detail = { TimelineDayDetailPanel(timelineDetailState, {}) }) { TimelineFixture() }
+            WorkspaceScene("timeline", detail = { TimelineDayDetailPanel(timelineDetailState, {}) }) {
+                TimelineFixture()
+            }
         }
     }
 }

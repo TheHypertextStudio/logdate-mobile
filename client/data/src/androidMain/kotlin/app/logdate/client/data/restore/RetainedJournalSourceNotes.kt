@@ -52,8 +52,9 @@ internal suspend fun RetainedJournalDatabaseMerger.readRetainedSourceNotes(): Re
     return RetainedSourceNotes(values, unresolvedRows)
 }
 
-internal suspend fun RetainedJournalDatabaseMerger.sourcePlace(entity: app.logdate.client.database.entities.GenericNoteData) =
-    entity.referencedPlaceId()?.let { id -> sourceDatabase.placeDao().getById(id)?.toNotePlace() }
+internal suspend fun RetainedJournalDatabaseMerger.sourcePlace(
+    entity: app.logdate.client.database.entities.GenericNoteData,
+) = entity.referencedPlaceId()?.let { id -> sourceDatabase.placeDao().getById(id)?.toNotePlace() }
 
 internal suspend fun RetainedJournalDatabaseMerger.sourceCaption(id: Uuid): String =
     sourceDatabase
@@ -67,7 +68,8 @@ internal suspend fun RetainedJournalDatabaseMerger.importNoteMedia(note: Journal
     val asset = RetainedManagedMediaSource(sourceFiles, additionalMediaSources).resolve(original)
     if (asset == null) {
         requireCurrentScope()
-        val recovered = verifiedCanonicalMediaReference(original) { media.isRecoveredOriginal(it, StoredMediaReferences.Unchanged) }
+        val recovered =
+            verifiedCanonicalMediaReference(original) { media.isRecoveredOriginal(it, StoredMediaReferences.Unchanged) }
         requireCurrentScope()
         return if (recovered != null) {
             note.withRetainedMediaRef(recovered) to false

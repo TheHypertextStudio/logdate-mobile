@@ -12,16 +12,33 @@ class NoteWordsTest {
 
     @Test
     fun `a photo without a caption has no words so it is shown rather than named`() {
-        assertNull(JournalNote.Image(creationTimestamp = at, lastUpdated = at, mediaRef = "logdate-media://images/a.jpg").noteWords())
-        assertNull(JournalNote.Video(creationTimestamp = at, lastUpdated = at, mediaRef = "logdate-media://videos/a.mp4").noteWords())
-        assertNull(JournalNote.Handwriting(creationTimestamp = at, lastUpdated = at, document = HandwritingDocument()).noteWords())
+        assertNull(
+            JournalNote
+                .Image(creationTimestamp = at, lastUpdated = at, mediaRef = "logdate-media://images/a.jpg")
+                .noteWords(),
+        )
+        assertNull(
+            JournalNote
+                .Video(creationTimestamp = at, lastUpdated = at, mediaRef = "logdate-media://videos/a.mp4")
+                .noteWords(),
+        )
+        assertNull(
+            JournalNote
+                .Handwriting(creationTimestamp = at, lastUpdated = at, document = HandwritingDocument())
+                .noteWords(),
+        )
     }
 
     @Test
     fun `captions and text are collapsed to one readable line`() {
-        val image = JournalNote.Image(creationTimestamp = at, lastUpdated = at, mediaRef = "x", caption = "  Coffee\n\noutside  ")
+        val image =
+            JournalNote
+                .Image(creationTimestamp = at, lastUpdated = at, mediaRef = "x", caption = "  Coffee\n\noutside  ")
         assertEquals("Coffee outside", image.noteWords())
-        assertEquals("A slower start", JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "A slower start").noteWords())
+        assertEquals(
+            "A slower start",
+            JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "A slower start").noteWords(),
+        )
         assertNull(JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "   ").noteWords())
     }
 
@@ -29,13 +46,15 @@ class NoteWordsTest {
     fun `Markdown syntax is not shown as part of a note's words`() {
         val text = JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "# Morning\n\nA **slow** start")
         assertEquals("Morning A slow start", text.noteWords())
-        val image = JournalNote.Image(creationTimestamp = at, lastUpdated = at, mediaRef = "x", caption = "_Coffee_ outside")
+        val image =
+            JournalNote.Image(creationTimestamp = at, lastUpdated = at, mediaRef = "x", caption = "_Coffee_ outside")
         assertEquals("Coffee outside", image.noteWords())
     }
 
     @Test
     fun `a one-line headline is the first line with words`() {
-        val text = JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "\n\n## Morning\n\nA **slow** start")
+        val text =
+            JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "\n\n## Morning\n\nA **slow** start")
         assertEquals("Morning", text.noteFirstLine())
         assertNull(JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = " \n ").noteFirstLine())
     }

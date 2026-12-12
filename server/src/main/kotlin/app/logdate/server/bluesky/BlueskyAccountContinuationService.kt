@@ -35,13 +35,23 @@ internal class BlueskyAccountContinuationService(
             } else {
                 val account = accounts.findByDid(proof.did.toString())
                 if (account != null &&
-                    (!account.isActive || account.moderation != null || account.identityKind == AccountIdentityKind.UNRECOGNIZED)
+                    (
+                        !account.isActive || account.moderation != null ||
+                            account.identityKind == AccountIdentityKind.UNRECOGNIZED
+                    )
                 ) {
                     null
                 } else {
                     val handoff = BlueskyAccountHandoff.Identity(proof.did, account?.id?.toString())
                     val token = handoffs.issue(handoff, clock.now() + 5.minutes)
-                    val action = if (account == null) BlueskyAccountAction.CREATE_ACCOUNT else BlueskyAccountAction.CONFIRM_PASSKEY
+                    val action =
+                        if (account ==
+                            null
+                        ) {
+                            BlueskyAccountAction.CREATE_ACCOUNT
+                        } else {
+                            BlueskyAccountAction.CONFIRM_PASSKEY
+                        }
                     BlueskyAccountContinuation(token, action)
                 }
             }

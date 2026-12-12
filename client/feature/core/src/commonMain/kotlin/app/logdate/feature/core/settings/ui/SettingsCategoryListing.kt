@@ -114,11 +114,29 @@ internal data class SettingsCategoryVisibility(
         selectedSection: String?,
     ): Boolean =
         when (category) {
-            SettingsCategory.Account, SettingsCategory.Devices -> isAccountRowListed(isAuthenticated, category, selectedSection)
-            SettingsCategory.Events -> showEvents
-            SettingsCategory.People -> showPeople
-            SettingsCategory.Watch -> hasWatch
-            else -> true
+            SettingsCategory.Account, SettingsCategory.Devices -> {
+                isAccountRowListed(
+                    isAuthenticated,
+                    category,
+                    selectedSection,
+                )
+            }
+
+            SettingsCategory.Events -> {
+                showEvents
+            }
+
+            SettingsCategory.People -> {
+                showPeople
+            }
+
+            SettingsCategory.Watch -> {
+                hasWatch
+            }
+
+            else -> {
+                true
+            }
         }
 
     /** The first category the overview lists, which is the page Settings opens beside the list. */

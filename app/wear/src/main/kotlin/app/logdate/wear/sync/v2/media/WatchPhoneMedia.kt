@@ -90,7 +90,8 @@ class WatchPhoneMedia(
                     copied
                 } ?: throw IOException("The phone audio download was invalidated")
             checkAllowed()
-            storage.putString(cacheKey(note.uid), WearJson.encode(PhoneMediaDescriptor.serializer(), media.asDescriptor()))
+            storage
+                .putString(cacheKey(note.uid), WearJson.encode(PhoneMediaDescriptor.serializer(), media.asDescriptor()))
             checkAllowed()
             if (cache.cachedFile(note.uid) != file) throw IOException("The phone audio was evicted before playback")
             file
@@ -99,7 +100,11 @@ class WatchPhoneMedia(
 
     suspend fun identity(uri: String): WatchMediaIdentity {
         val token = uri.removePrefix(SCHEME)
-        if (!uri.startsWith(SCHEME) || Uuid.parseOrNull(token)?.toString() != token) throw IOException("Invalid watch audio URI")
+        if (!uri.startsWith(SCHEME) ||
+            Uuid.parseOrNull(token)?.toString() != token
+        ) {
+            throw IOException("Invalid watch audio URI")
+        }
         val permit = synchronized(permitLock) { permits[token] } ?: throw IOException("The watch audio session expired")
         if (nowMs() - permit.issuedAt > PERMIT_LIFETIME_MS ||
             !isCurrent(permit.identity)
@@ -121,9 +126,17 @@ class WatchPhoneMedia(
     fun source(identity: WatchMediaIdentity): MediaRangeSource =
         MediaRangeSource { request ->
             if (request.identity != identity || !isCurrent(identity)) throw IOException("The watch audio range changed")
-            val note = notes.getNoteById(identity.noteId) as? JournalNote.Audio ?: throw IOException("The phone note was removed")
+            val note =
+                notes.getNoteById(identity.noteId) as? JournalNote.Audio
+                    ?: throw IOException("The phone note was removed")
             val saved = cached(note, identity.peer)
-            if (saved?.identity == identity) FileMediaRangeSource(saved.file).open(request) else source(identity.peer).open(request)
+            if (saved?.identity ==
+                identity
+            ) {
+                FileMediaRangeSource(saved.file).open(request)
+            } else {
+                source(identity.peer).open(request)
+            }
         }
 
     private suspend fun ensureCurrent(
@@ -171,7 +184,8 @@ class WatchPhoneMedia(
         peer: PeerDeliveryContext,
     ): Cached? {
         val saved = storage.getString(cacheKey(note.uid)) ?: return null
-        val media = (WearJson.decode(saved, 1, PhoneMediaDescriptor.serializer()) as? Decoded.Supported)?.value ?: return null
+        val media =
+            (WearJson.decode(saved, 1, PhoneMediaDescriptor.serializer()) as? Decoded.Supported)?.value ?: return null
         if (!matches(media, note, peer)) return null
         val file = cache.cachedFile(note.uid) ?: return null
         if (file.length() != media.sizeBytes) return null

@@ -36,7 +36,13 @@ import kotlin.time.Duration.Companion.seconds
 actual fun DeviceApprovalAction() {
     @StaticBranch(StaticBranchReason.Inspection)
     if (LocalInspectionMode.current) {
-        DeviceApprovalContent(DeviceApprovalUiState.Idle, onConnectClick = {}, onApprove = {}, onReject = {}, onDismiss = {})
+        DeviceApprovalContent(
+            DeviceApprovalUiState.Idle,
+            onConnectClick = {},
+            onApprove = {},
+            onReject = {},
+            onDismiss = {},
+        )
         return
     }
     val context = LocalContext.current

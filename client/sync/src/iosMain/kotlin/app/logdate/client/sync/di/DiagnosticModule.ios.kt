@@ -52,7 +52,9 @@ actual val diagnosticsModule: Module =
             }
         }
         single<DiagnosticStorage>(named("verbose-diagnostic-storage")) {
-            FileDiagnosticStorage(Path("${NSHomeDirectory()}/Library/Application Support/sync-diagnostics/verbose")) { path ->
+            FileDiagnosticStorage(Path("${NSHomeDirectory()}/Library/Application Support/sync-diagnostics/verbose")) {
+                path,
+                ->
                 check(
                     NSFileManager.defaultManager.setAttributes(
                         mapOf(NSFileProtectionKey to NSFileProtectionComplete),
@@ -66,7 +68,9 @@ actual val diagnosticsModule: Module =
             }
         }
         single<DiagnosticStorage>(named("reporting-diagnostic-storage")) {
-            FileDiagnosticStorage(Path("${NSHomeDirectory()}/Library/Application Support/sync-diagnostics/reporting")) { path ->
+            FileDiagnosticStorage(Path("${NSHomeDirectory()}/Library/Application Support/sync-diagnostics/reporting")) {
+                path,
+                ->
                 check(
                     NSFileManager.defaultManager.setAttributes(
                         mapOf(NSFileProtectionKey to NSFileProtectionComplete),

@@ -28,7 +28,8 @@ class RestoredLocationPermissionTest {
             val context = mockk<Context>()
             val scheduled = mockk<ScheduledLocationTrackingService>(relaxed = true)
             val passive = mockk<OptimizedBackgroundLocationRegistrar>(relaxed = true)
-            val settings = LocationTrackingSettings(backgroundTrackingEnabled = true, captureMode = LocationCaptureMode.ACTIVE)
+            val settings =
+                LocationTrackingSettings(backgroundTrackingEnabled = true, captureMode = LocationCaptureMode.ACTIVE)
             val repository = mockk<LocationTrackingSettingsRepository>()
             coEvery { repository.getSettings() } returns settings
             every { repository.observeSettings() } returns MutableStateFlow(settings)
@@ -49,7 +50,8 @@ class RestoredLocationPermissionTest {
                     granted
                 }
                 every { context.stopActivityAwareLocationService() } answers { foregroundRunning = false }
-                val manager = LocationTrackingManager(context, scheduled, passive, repository, permissions, backgroundScope)
+                val manager =
+                    LocationTrackingManager(context, scheduled, passive, repository, permissions, backgroundScope)
                 runCurrent()
                 assertEquals(0, foregroundStarts)
                 assertEquals(0, passiveStarts)
@@ -80,7 +82,11 @@ class RestoredLocationPermissionTest {
                 coEvery { repository.getSettings() } returns settings.copy(backgroundTrackingEnabled = false)
                 manager.onActivityResumed()
                 runCurrent()
-                assertEquals(false, foregroundRunning, "A persisted pause takes precedence over a debounced active snapshot")
+                assertEquals(
+                    false,
+                    foregroundRunning,
+                    "A persisted pause takes precedence over a debounced active snapshot",
+                )
                 verify(exactly = 3) { scheduled.stopScheduledTracking() }
                 coEvery { repository.getSettings() } throws IllegalStateException("Temporarily unavailable")
                 manager.onActivityResumed()

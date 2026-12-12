@@ -870,14 +870,7 @@
           {
             "name": "index_history_records_ownerId_origin_recordType_deviceId_observedAt_id",
             "unique": false,
-            "columnNames": [
-              "ownerId",
-              "origin",
-              "recordType",
-              "deviceId",
-              "observedAt",
-              "id"
-            ],
+            "columnNames": ["ownerId", "origin", "recordType", "deviceId", "observedAt", "id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_history_records_ownerId_origin_recordType_deviceId_observedAt_id` ON `${TABLE_NAME}` (`ownerId`, `origin`, `recordType`, `deviceId`, `observedAt`, `id`)"
           }

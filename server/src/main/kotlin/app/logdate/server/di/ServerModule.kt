@@ -218,7 +218,9 @@ fun serverModule(isDatabaseAvailable: Boolean) =
         single<AccountKeyEnvelopeRepository> {
             if (isDatabaseAvailable) PostgreSQLAccountKeyEnvelopeRepository() else InMemoryAccountKeyEnvelopeRepository()
         }
-        single<SpaceStore> { if (isDatabaseAvailable) PostgreSQLSpaceStore(migrationConfig = get()) else InMemorySpaceStore() }
+        single<SpaceStore> {
+            if (isDatabaseAvailable) PostgreSQLSpaceStore(migrationConfig = get()) else InMemorySpaceStore()
+        }
         single { TransferSlots() }
         spaceMigrationDefinitions(isDatabaseAvailable)
         single { GoogleVcJwksCache() }

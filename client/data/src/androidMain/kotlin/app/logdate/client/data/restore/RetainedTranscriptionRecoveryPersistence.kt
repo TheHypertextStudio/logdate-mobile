@@ -29,7 +29,9 @@ internal class RetainedTranscriptionRecoveryPersistence(
     private val currentScope: suspend () -> JournalMergeScope?,
 ) {
     suspend fun snapshot(noteId: Uuid): RetainedTranscriptionSnapshot? =
-        transcripts.getTranscriptionByNoteId(noteId)?.let { RetainedTranscriptionSnapshot(it, transcripts.getSegmentsByNoteId(noteId)) }
+        transcripts.getTranscriptionByNoteId(noteId)?.let {
+            RetainedTranscriptionSnapshot(it, transcripts.getSegmentsByNoteId(noteId))
+        }
 
     suspend fun wasApplied(
         scope: JournalMergeScope,

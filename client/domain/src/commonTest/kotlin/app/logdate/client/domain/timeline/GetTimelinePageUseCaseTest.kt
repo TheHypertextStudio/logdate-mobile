@@ -39,7 +39,12 @@ class GetTimelinePageUseCaseTest {
                 )
 
             val result =
-                GetTimelinePageUseCase(repository, calendarDateGrouper(), PageNoOpEventRepository, PageTimelineDayBuilder)(
+                GetTimelinePageUseCase(
+                    repository,
+                    calendarDateGrouper(),
+                    PageNoOpEventRepository,
+                    PageTimelineDayBuilder,
+                )(
                     TimelinePageRequest(
                         pageSize = 3,
                     ),
@@ -68,7 +73,13 @@ class GetTimelinePageUseCaseTest {
                             textNote("Jan 1", "2025-01-01T18:00:00Z"),
                         ),
                 )
-            val useCase = GetTimelinePageUseCase(repository, calendarDateGrouper(), PageNoOpEventRepository, PageTimelineDayBuilder)
+            val useCase =
+                GetTimelinePageUseCase(
+                    repository,
+                    calendarDateGrouper(),
+                    PageNoOpEventRepository,
+                    PageTimelineDayBuilder,
+                )
 
             val firstPage = useCase(TimelinePageRequest(pageSize = 3))
             val secondPage =
@@ -100,7 +111,13 @@ class GetTimelinePageUseCaseTest {
                             textNote("Only day early", "2025-01-03T15:00:00Z"),
                         ),
                 )
-            val useCase = GetTimelinePageUseCase(repository, calendarDateGrouper(), PageNoOpEventRepository, PageTimelineDayBuilder)
+            val useCase =
+                GetTimelinePageUseCase(
+                    repository,
+                    calendarDateGrouper(),
+                    PageNoOpEventRepository,
+                    PageTimelineDayBuilder,
+                )
 
             val firstPage = useCase(TimelinePageRequest(pageSize = 1))
             val secondPage =
@@ -131,7 +148,12 @@ class GetTimelinePageUseCaseTest {
                 )
 
             val result =
-                GetTimelinePageUseCase(repository, calendarDateGrouper(), PageNoOpEventRepository, PageTimelineDayBuilder)(
+                GetTimelinePageUseCase(
+                    repository,
+                    calendarDateGrouper(),
+                    PageNoOpEventRepository,
+                    PageTimelineDayBuilder,
+                )(
                     TimelinePageRequest(pageSize = 1),
                 )
 

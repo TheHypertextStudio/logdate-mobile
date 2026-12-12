@@ -133,7 +133,11 @@ class EntryStartContentTest {
             val inCard = hasAnyAncestor(hasTestTag("earlier_note_${note.uid}"))
             onNode(hasText("Photo") and inCard, useUnmergedTree = true).assertDoesNotExist()
             onAllNodes(
-                (hasTestTag(NoteMediaTags.LOADING) or hasTestTag(NoteMediaTags.READY) or hasTestTag(NoteMediaTags.UNAVAILABLE)) and inCard,
+                (
+                    hasTestTag(NoteMediaTags.LOADING) or hasTestTag(NoteMediaTags.READY) or
+                        hasTestTag(NoteMediaTags.UNAVAILABLE)
+                ) and
+                    inCard,
                 useUnmergedTree = true,
             ).assertCountEquals(1)
         }
@@ -155,7 +159,11 @@ class EntryStartContentTest {
             val inCard = hasAnyAncestor(hasTestTag("earlier_note_${note.uid}"))
             onNode(hasText("Video") and inCard, useUnmergedTree = true).assertDoesNotExist()
             onAllNodes(
-                (hasTestTag(NoteMediaTags.LOADING) or hasTestTag(NoteMediaTags.READY) or hasTestTag(NoteMediaTags.UNAVAILABLE)) and inCard,
+                (
+                    hasTestTag(NoteMediaTags.LOADING) or hasTestTag(NoteMediaTags.READY) or
+                        hasTestTag(NoteMediaTags.UNAVAILABLE)
+                ) and
+                    inCard,
                 useUnmergedTree = true,
             ).assertCountEquals(1)
         }

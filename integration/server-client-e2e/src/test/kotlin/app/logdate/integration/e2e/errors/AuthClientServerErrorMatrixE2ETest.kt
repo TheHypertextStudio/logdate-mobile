@@ -34,7 +34,11 @@ class AuthClientServerErrorMatrixE2ETest {
                             credential = syntheticPasskeyCredential("cred-missing-session"),
                         ),
                     )
-                assertCloudError(completeWithMissingSession, expectedCode = "INVALID_SESSION_TOKEN", expectedStatus = 401)
+                assertCloudError(
+                    completeWithMissingSession,
+                    expectedCode = "INVALID_SESSION_TOKEN",
+                    expectedStatus = 401,
+                )
 
                 val invalidRefresh = apiClient.refreshAccessToken("")
                 assertCloudError(invalidRefresh, expectedCode = "INVALID_REFRESH_TOKEN", expectedStatus = 401)

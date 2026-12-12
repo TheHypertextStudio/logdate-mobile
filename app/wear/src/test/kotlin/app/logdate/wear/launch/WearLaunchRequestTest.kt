@@ -58,7 +58,10 @@ class WearLaunchRequestTest {
     @Test
     fun `playback handoff link opens the exact moment`() {
         val id = Uuid.random()
-        assertEquals(WearLaunchRequest.Moment(id), WearLaunchRequest.parseLink("studio.hypertext.logdate://watch/moment/$id"))
+        assertEquals(
+            WearLaunchRequest.Moment(id),
+            WearLaunchRequest.parseLink("studio.hypertext.logdate://watch/moment/$id"),
+        )
         assertNull(WearLaunchRequest.parseLink("studio.hypertext.logdate://watch/moment/not-an-id"))
         assertNull(WearLaunchRequest.parseLink("studio.hypertext.logdate://watch/moment/$id/extra"))
     }

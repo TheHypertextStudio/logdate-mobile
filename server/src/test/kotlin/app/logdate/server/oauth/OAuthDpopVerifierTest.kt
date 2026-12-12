@@ -90,18 +90,53 @@ class OAuthDpopVerifierTest {
             val clock = MutableClock(Instant.parse("2026-03-08T00:00:00Z"))
             val verifier = OAuthDpopVerifier(clock = clock)
             val keyPair = generateP256KeyPair()
-            val validProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/token", iat = clock.now().epochSeconds)
-            val wrongMethod = createDpopProof(keyPair, "GET", "https://logdate.app/oauth/token", iat = clock.now().epochSeconds)
-            val wrongUrl = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/revoke", iat = clock.now().epochSeconds)
-            val wrongType = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/token", iat = clock.now().epochSeconds, typ = "JWT")
+            val validProof =
+                createDpopProof(keyPair, "POST", "https://logdate.app/oauth/token", iat = clock.now().epochSeconds)
+            val wrongMethod =
+                createDpopProof(keyPair, "GET", "https://logdate.app/oauth/token", iat = clock.now().epochSeconds)
+            val wrongUrl =
+                createDpopProof(keyPair, "POST", "https://logdate.app/oauth/revoke", iat = clock.now().epochSeconds)
+            val wrongType =
+                createDpopProof(
+                    keyPair,
+                    "POST",
+                    "https://logdate.app/oauth/token",
+                    iat = clock.now().epochSeconds,
+                    typ = "JWT",
+                )
             val wrongAlg =
-                createDpopProof(keyPair, "POST", "https://logdate.app/oauth/token", iat = clock.now().epochSeconds, alg = "HS256")
-            val staleProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/token", iat = clock.now().epochSeconds - 600)
+                createDpopProof(
+                    keyPair,
+                    "POST",
+                    "https://logdate.app/oauth/token",
+                    iat = clock.now().epochSeconds,
+                    alg = "HS256",
+                )
+            val staleProof =
+                createDpopProof(
+                    keyPair,
+                    "POST",
+                    "https://logdate.app/oauth/token",
+                    iat = clock.now().epochSeconds - 600,
+                )
             val missingSegments = "not-a-jwt"
             val tamperedSignature = validProof.substringBeforeLast('.') + ".AAAA"
             val wrongNonce =
-                createDpopProof(keyPair, "POST", "https://logdate.app/oauth/token", nonce = "nonce-2", iat = clock.now().epochSeconds)
-            val wrongAth = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/token", ath = "bad", iat = clock.now().epochSeconds)
+                createDpopProof(
+                    keyPair,
+                    "POST",
+                    "https://logdate.app/oauth/token",
+                    nonce = "nonce-2",
+                    iat = clock.now().epochSeconds,
+                )
+            val wrongAth =
+                createDpopProof(
+                    keyPair,
+                    "POST",
+                    "https://logdate.app/oauth/token",
+                    ath = "bad",
+                    iat = clock.now().epochSeconds,
+                )
 
             assertIs<OAuthInvalidDpopProofException>(
                 verifier.verify(missingSegments, "POST", "https://logdate.app/oauth/token").exceptionOrNull(),
@@ -109,11 +144,15 @@ class OAuthDpopVerifierTest {
             assertIs<OAuthInvalidDpopProofException>(
                 verifier.verify(wrongType, "POST", "https://logdate.app/oauth/token").exceptionOrNull(),
             )
-            assertIs<OAuthInvalidDpopProofException>(verifier.verify(wrongAlg, "POST", "https://logdate.app/oauth/token").exceptionOrNull())
+            assertIs<OAuthInvalidDpopProofException>(
+                verifier.verify(wrongAlg, "POST", "https://logdate.app/oauth/token").exceptionOrNull(),
+            )
             assertIs<OAuthInvalidDpopProofException>(
                 verifier.verify(wrongMethod, "POST", "https://logdate.app/oauth/token").exceptionOrNull(),
             )
-            assertIs<OAuthInvalidDpopProofException>(verifier.verify(wrongUrl, "POST", "https://logdate.app/oauth/token").exceptionOrNull())
+            assertIs<OAuthInvalidDpopProofException>(
+                verifier.verify(wrongUrl, "POST", "https://logdate.app/oauth/token").exceptionOrNull(),
+            )
             assertIs<OAuthInvalidDpopProofException>(
                 verifier.verify(staleProof, "POST", "https://logdate.app/oauth/token").exceptionOrNull(),
             )
@@ -122,11 +161,17 @@ class OAuthDpopVerifierTest {
             )
             assertIs<OAuthUseDpopNonceException>(
                 verifier
-                    .verify(wrongNonce, "POST", "https://logdate.app/oauth/token", nonceChallenge = OAuthNonceChallenge("nonce-1"))
-                    .exceptionOrNull(),
+                    .verify(
+                        wrongNonce,
+                        "POST",
+                        "https://logdate.app/oauth/token",
+                        nonceChallenge = OAuthNonceChallenge("nonce-1"),
+                    ).exceptionOrNull(),
             )
             assertIs<OAuthInvalidDpopProofException>(
-                verifier.verify(wrongAth, "POST", "https://logdate.app/oauth/token", expectedAth = "expected").exceptionOrNull(),
+                verifier
+                    .verify(wrongAth, "POST", "https://logdate.app/oauth/token", expectedAth = "expected")
+                    .exceptionOrNull(),
             )
         }
 
@@ -177,7 +222,9 @@ class OAuthDpopVerifierTest {
             val encoded = Json.encodeToString(DpopPublicJwk.serializer(), jwk)
             val decoded = Json.decodeFromString(DpopPublicJwk.serializer(), encoded)
 
-            assertIs<OAuthInvalidDpopProofException>(verifier.verify(blankJti, "POST", "https://logdate.app/oauth/token").exceptionOrNull())
+            assertIs<OAuthInvalidDpopProofException>(
+                verifier.verify(blankJti, "POST", "https://logdate.app/oauth/token").exceptionOrNull(),
+            )
             assertIs<OAuthInvalidDpopProofException>(
                 verifier.verify(malformedHtu, "POST", "https://logdate.app/oauth/token").exceptionOrNull(),
             )

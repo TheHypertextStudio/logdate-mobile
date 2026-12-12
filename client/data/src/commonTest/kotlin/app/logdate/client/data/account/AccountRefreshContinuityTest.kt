@@ -27,7 +27,8 @@ class AccountRefreshContinuityTest {
             vault.saveExplicitSession(UserSession("access", "refresh", "owner"))
             val storage =
                 object : SessionStorage by vault {
-                    override suspend fun captureAuthenticationSnapshot(): app.logdate.client.datastore.SessionAuthenticationSnapshot? = null
+                    override suspend fun captureAuthenticationSnapshot(): app.logdate.client.datastore.SessionAuthenticationSnapshot? =
+                        null
                 }
             val coordinator =
                 AccountSessionRefreshCoordinator(
@@ -117,7 +118,8 @@ class AccountRefreshContinuityTest {
             val refreshing = async { coordinator.refreshAuthentication() }
             runCurrent()
             vault.saveExplicitSession(session)
-            response.complete(Result.failure(PasskeyApiException(PasskeyApiErrorCodes.INVALID_REFRESH_TOKEN, "Rejected")))
+            response
+                .complete(Result.failure(PasskeyApiException(PasskeyApiErrorCodes.INVALID_REFRESH_TOKEN, "Rejected")))
             assertFalse(refreshing.await().isSuccess)
             assertEquals(session, vault.getSession())
             assertTrue(policy.canRestore(config.getCurrentBackendUrl()))

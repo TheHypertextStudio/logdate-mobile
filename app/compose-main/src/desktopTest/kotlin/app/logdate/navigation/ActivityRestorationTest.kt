@@ -140,7 +140,8 @@ class ActivityRestorationTest {
                 }
             }
             onNodeWithText("Places").performClick()
-            listOf("Settings" to "settings_replacement", "Journal" to "journal_replacement").forEach { (label, replacement) ->
+            listOf("Settings" to "settings_replacement", "Journal" to "journal_replacement").forEach {
+                (label, replacement) ->
                 onNodeWithTag("retained_home").performScrollToNode(hasText("$label at memory 40"))
                 lateinit var saved: BrowsingState
                 runOnIdle {
@@ -198,8 +199,11 @@ class ActivityRestorationTest {
                                         taggedEntry<JournalDetailsRoute>(metadata = { productionEntries(it).metadata }) {
                                             Box(Modifier.fillMaxSize().testTag("journal_context"))
                                         }
-                                        taggedEntry<NoteDetailRoute>(metadata = { productionEntries(it).metadata }) { route ->
-                                            val model = viewModel { VisitNoteViewModel(route.noteId).also(created::add) }
+                                        taggedEntry<NoteDetailRoute>(metadata = { productionEntries(it).metadata }) {
+                                            route,
+                                            ->
+                                            val model =
+                                                viewModel { VisitNoteViewModel(route.noteId).also(created::add) }
                                             SideEffect { active = model }
                                             Box(Modifier.fillMaxSize().testTag("note_content"))
                                         }
@@ -274,7 +278,9 @@ class ActivityRestorationTest {
                                     taggedEntry<HomeRoute>(ActivityPresentation.Home.asMetadata()) {
                                         Box(Modifier.fillMaxSize().testTag("merge_home"))
                                     }
-                                    taggedEntry<JournalMergeRoute>(metadata = { productionEntries(it).metadata }) { route ->
+                                    taggedEntry<JournalMergeRoute>(metadata = { productionEntries(it).metadata }) {
+                                        route,
+                                        ->
                                         val model = viewModel { VisitMergeViewModel(route.sourceId).also(created::add) }
                                         SideEffect { active = model }
                                         Box(Modifier.fillMaxSize().testTag("merge_visit"))
@@ -323,9 +329,16 @@ class ActivityRestorationTest {
             val journalTitle = "Summer in the mountains"
             val entries =
                 listOf(
-                    EntryDisplayData.TextEntry(noteId, time, "We reached the lake just as the morning light crossed the ridge."),
-                    EntryDisplayData.TextEntry(id(2), time - 3.hours, "A slow afternoon at the cabin, with maps spread over the table."),
-                    EntryDisplayData.TextEntry(id(3), time - 6.hours, "Wildflowers along the trail and one last stop for coffee."),
+                    EntryDisplayData
+                        .TextEntry(noteId, time, "We reached the lake just as the morning light crossed the ridge."),
+                    EntryDisplayData
+                        .TextEntry(
+                            id(2),
+                            time - 3.hours,
+                            "A slow afternoon at the cabin, with maps spread over the table.",
+                        ),
+                    EntryDisplayData
+                        .TextEntry(id(3), time - 6.hours, "Wildflowers along the trail and one last stop for coffee."),
                 )
             setContent {
                 LogDateTheme {
@@ -360,7 +373,12 @@ class ActivityRestorationTest {
                                                 time,
                                                 time,
                                                 null,
-                                                JournalContext(journalId, journalTitle, entries.map { entry -> entry.id }, 0),
+                                                JournalContext(
+                                                    journalId,
+                                                    journalTitle,
+                                                    entries.map { entry -> entry.id },
+                                                    0,
+                                                ),
                                             ),
                                             onGoBack = {},
                                             modifier = Modifier.fillMaxSize().testTag("populated_note"),

@@ -40,7 +40,11 @@ class MediaDownloadIntegrityTest {
         val engine =
             MockEngine { request ->
                 if (request.url.encodedPath.endsWith("/binary")) {
-                    respond(bytes, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, ContentType.Application.OctetStream.toString()))
+                    respond(
+                        bytes,
+                        HttpStatusCode.OK,
+                        headersOf(HttpHeaders.ContentType, ContentType.Application.OctetStream.toString()),
+                    )
                 } else {
                     respond(
                         """{
@@ -55,7 +59,10 @@ class MediaDownloadIntegrityTest {
             }
         return HttpClient(engine) { install(ContentNegotiation) { json() } }.use { client ->
             DefaultCloudMediaDataSource(
-                LogDateCloudApiClient(DefaultLogDateConfigRepository(initialBackendUrl = "https://example.test"), client),
+                LogDateCloudApiClient(
+                    DefaultLogDateConfigRepository(initialBackendUrl = "https://example.test"),
+                    client,
+                ),
             ).downloadMedia("token", "original")
         }
     }

@@ -29,7 +29,8 @@ import kotlin.test.assertTrue
 class ArchiveFileExportTest {
     private val folder = Files.createTempDirectory("archive-file-export").toFile()
     private val target = File(folder, "logdate_export.zip")
-    private val summary = ArchiveExportSummary(ArchiveCounts(1, 1, 0, 0, 0, 0, hasProfile = false), ArchiveScope(complete = true))
+    private val summary =
+        ArchiveExportSummary(ArchiveCounts(1, 1, 0, 0, 0, 0, hasProfile = false), ArchiveScope(complete = true))
 
     @AfterTest
     fun cleanUp() {
@@ -59,7 +60,8 @@ class ArchiveFileExportTest {
     @Test
     fun `a completed export creates the file and leaves no temporary file beside it`() =
         runTest {
-            val outcome = exportArchiveToFile(target, exporting { it.emit(ArchiveExportProgress.Completed(summary)) }) {}
+            val outcome =
+                exportArchiveToFile(target, exporting { it.emit(ArchiveExportProgress.Completed(summary)) }) {}
 
             assertEquals(ArchiveFileOutcome.Completed(summary), outcome)
             assertEquals(listOf(target.name), remainingFiles())
@@ -74,7 +76,10 @@ class ArchiveFileExportTest {
                 assertTrue("README.txt" in names)
                 assertTrue("SHA256SUMS" in names)
                 assertFalse("metadata.json" in names)
-                assertEquals("new archive", archive.getInputStream(archive.getEntry("README.txt")).readBytes().decodeToString())
+                assertEquals(
+                    "new archive",
+                    archive.getInputStream(archive.getEntry("README.txt")).readBytes().decodeToString(),
+                )
             }
         }
 
@@ -94,7 +99,8 @@ class ArchiveFileExportTest {
         runTest {
             target.writeText("earlier export")
 
-            val outcome = exportArchiveToFile(target, exporting { it.emit(ArchiveExportProgress.Failed(ExportError.UNKNOWN)) }) {}
+            val outcome =
+                exportArchiveToFile(target, exporting { it.emit(ArchiveExportProgress.Failed(ExportError.UNKNOWN)) }) {}
 
             assertIs<ArchiveFileOutcome.Failed>(outcome)
             assertEquals("earlier export", target.readText())
@@ -119,7 +125,9 @@ class ArchiveFileExportTest {
         runTest {
             target.writeText("earlier export")
 
-            assertFailsWith<IOException> { exportArchiveToFile(target, exporting { throw IOException("disk full") }) {} }
+            assertFailsWith<IOException> {
+                exportArchiveToFile(target, exporting { throw IOException("disk full") }) {}
+            }
 
             assertEquals("earlier export", target.readText())
             assertEquals(listOf(target.name), remainingFiles())

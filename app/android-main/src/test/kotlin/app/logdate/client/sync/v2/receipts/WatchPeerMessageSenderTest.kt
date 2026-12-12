@@ -45,7 +45,8 @@ class WatchPeerMessageSenderTest {
     fun `a failed send is reported without choosing another watch`() =
         runTest {
             coEvery { peers.isCurrent(context) } returns true
-            every { messages.sendMessage("watch", "/receipts", data) } returns Tasks.forException(IllegalStateException("Disconnected"))
+            every { messages.sendMessage("watch", "/receipts", data) } returns
+                Tasks.forException(IllegalStateException("Disconnected"))
             assertFalse(sender.send(context, "/receipts", data))
             verify(exactly = 0) { messages.sendMessage(neq("watch"), any(), any()) }
         }

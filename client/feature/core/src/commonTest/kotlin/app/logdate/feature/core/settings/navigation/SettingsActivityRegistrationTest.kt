@@ -50,8 +50,14 @@ class SettingsActivityRegistrationTest {
             assertTrue(entry.hasViewModelsPerVisit())
             assertNotNull(entry.metadata[SETTINGS_CATEGORIES_METADATA_KEY])
         }
-        assertEquals(ActivityPresentation.SettingsDetail("timeline"), entries(DayBoundarySettingsRoute).activityPresentation())
-        assertEquals(ActivityPresentation.SettingsDetail("reset"), entries(ClearDataSettingsRoute).activityPresentation())
+        assertEquals(
+            ActivityPresentation.SettingsDetail("timeline"),
+            entries(DayBoundarySettingsRoute).activityPresentation(),
+        )
+        assertEquals(
+            ActivityPresentation.SettingsDetail("reset"),
+            entries(ClearDataSettingsRoute).activityPresentation(),
+        )
         assertEquals(ActivityPresentation.SettingsDetail("about"), entries(LabsSettingsRoute).activityPresentation())
     }
 }

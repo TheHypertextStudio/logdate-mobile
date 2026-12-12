@@ -33,7 +33,8 @@ class WatchReminderHours(
     suspend fun initialize() =
         mutex.withLock {
             val saved = read()
-            current = if (saved != null && acceptsPhone(saved.node)) saved.hours.asWakingHours() else WakingHours.Fallback
+            current =
+                if (saved != null && acceptsPhone(saved.node)) saved.hours.asWakingHours() else WakingHours.Fallback
         }
 
     suspend fun adopt(

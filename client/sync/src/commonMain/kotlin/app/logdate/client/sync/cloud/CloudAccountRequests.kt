@@ -32,7 +32,9 @@ import kotlin.uuid.Uuid
  * @return Response indicating if the username is available.
  * @throws CloudApiException If the request fails.
  */
-internal suspend fun LogDateCloudApiClient.requestCheckUsernameAvailability(username: String): Result<CheckUsernameAvailabilityResponse> =
+internal suspend fun LogDateCloudApiClient.requestCheckUsernameAvailability(
+    username: String,
+): Result<CheckUsernameAvailabilityResponse> =
     try {
         val baseUrl = getBaseUrl()
         val response = transport.get("$baseUrl/auth/signup/username/$username/available")

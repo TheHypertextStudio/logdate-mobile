@@ -118,7 +118,8 @@ class InMemorySpaceStore(
                     .entries
                     .sortedBy { it.value.seq }
                     .take(limit + 1)
-            val fitting = countWithinBudget(rows.take(limit).map { (it.value.bytes?.size ?: 0).toLong() }, changesByteBudget)
+            val fitting =
+                countWithinBudget(rows.take(limit).map { (it.value.bytes?.size ?: 0).toLong() }, changesByteBudget)
             val page =
                 rows.take(fitting).map { (key, row) ->
                     SpaceChange(key.third, row.seq, row.deletedAt != null, row.cid, row.bytes?.let(::decodeRecord))
@@ -207,7 +208,9 @@ class InMemorySpaceStore(
                     purgedThrough[repository] = maxOf(purgedThrough[repository] ?: 0L, row.seq)
                     records.remove(key)
                 }
-                blobs.keys.filter { purgeable(it, unreferencedBlobsBefore) }.sortedWith(compareBy({ it.first }, { it.second }))
+                blobs.keys
+                    .filter { purgeable(it, unreferencedBlobsBefore) }
+                    .sortedWith(compareBy({ it.first }, { it.second }))
             }
         var deleted = 0
         var failed = 0
@@ -218,7 +221,9 @@ class InMemorySpaceStore(
                     blobs.getValue(key).also { it.purging = true }
                 } ?: return@forEach
             try {
-                withContext(Dispatchers.IO) { deleteObjectOrThrow(deleteObject, row.blob.storagePath, objectDeleteTimeout) }
+                withContext(Dispatchers.IO) {
+                    deleteObjectOrThrow(deleteObject, row.blob.storagePath, objectDeleteTimeout)
+                }
             } catch (e: SpaceObjectDeleteException) {
                 logObjectDeleteFailure(e)
                 failed++
@@ -257,7 +262,10 @@ class InMemorySpaceStore(
         val current = stored[accountId] ?: 0L
         val next = current + delta
         if (next < 0) {
-            Napier.e("Storage total would go below zero: account=$accountId kind=SPACE current=$current delta=$delta; stored 0")
+            Napier
+                .e(
+                    "Storage total would go below zero: account=$accountId kind=SPACE current=$current delta=$delta; stored 0",
+                )
         }
         stored[accountId] = next.coerceAtLeast(0L)
     }

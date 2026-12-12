@@ -64,10 +64,16 @@ class DeviceEnrollmentRepositoryTest {
             val request = DeviceEnrollment(UUID.randomUUID(), account, "Mac", "key", "333333", expiresAt = 1_000)
             repository.create(request)
 
-            assertEquals(SessionIssueResult.NOT_FOUND, repository.markSessionIssued(UUID.randomUUID(), request.id, now = 100))
+            assertEquals(
+                SessionIssueResult.NOT_FOUND,
+                repository.markSessionIssued(UUID.randomUUID(), request.id, now = 100),
+            )
             assertEquals(SessionIssueResult.NOT_FOUND, repository.markSessionIssued(account, request.id, now = 1_000))
             assertEquals(SessionIssueResult.ISSUED, repository.markSessionIssued(account, request.id, now = 100))
-            assertEquals(SessionIssueResult.ALREADY_ISSUED, repository.markSessionIssued(account, request.id, now = 100))
+            assertEquals(
+                SessionIssueResult.ALREADY_ISSUED,
+                repository.markSessionIssued(account, request.id, now = 100),
+            )
             assertTrue(repository.approve(account, request.id, "333333", "envelope", now = 100))
             assertEquals(SessionIssueResult.NOT_PENDING, repository.markSessionIssued(account, request.id, now = 100))
 

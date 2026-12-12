@@ -25,7 +25,8 @@ class SharedPhoneLink(
     val state: StateFlow<PhoneLink?> =
         lookups.stateIn(
             scope,
-            SharingStarted.WhileSubscribed(stopTimeoutMillis = KEEP_WARM.inWholeMilliseconds, replayExpirationMillis = 0),
+            SharingStarted
+                .WhileSubscribed(stopTimeoutMillis = KEEP_WARM.inWholeMilliseconds, replayExpirationMillis = 0),
             null,
         )
 

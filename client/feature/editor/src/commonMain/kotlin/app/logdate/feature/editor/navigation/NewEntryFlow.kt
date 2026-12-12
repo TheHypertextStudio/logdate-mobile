@@ -86,7 +86,9 @@ fun NewEntryFlow(
             onBack = onBack,
             onSaved = onSaved,
             viewModel = viewModel,
-            modifier = modifier.entryCreationBounds(creationSourceId, destination = true, sourceShape = creationSourceShape),
+            modifier =
+                modifier
+                    .entryCreationBounds(creationSourceId, destination = true, sourceShape = creationSourceShape),
         )
     }
 }

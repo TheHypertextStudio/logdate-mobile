@@ -180,8 +180,15 @@ class AndroidMediaManagerTest {
                         )
                     } answers {
                         when (secondArg<Array<String>>().toList()) {
-                            listOf(MediaStore.MediaColumns.DISPLAY_NAME) -> emptyCursor(MediaStore.MediaColumns.DISPLAY_NAME)
-                            else -> emptyCursor(*secondArg<Array<String>>())
+                            listOf(MediaStore.MediaColumns.DISPLAY_NAME) -> {
+                                emptyCursor(
+                                    MediaStore.MediaColumns.DISPLAY_NAME,
+                                )
+                            }
+
+                            else -> {
+                                emptyCursor(*secondArg<Array<String>>())
+                            }
                         }
                     }
                     every {
@@ -269,7 +276,10 @@ class AndroidMediaManagerTest {
                     )
 
                 assertTrue(savedUri.startsWith("file:"))
-                assertTrue(File(Uri.parse(savedUri).path.orEmpty()).startsWith(context.filesDir.resolve("media/objects/sha256")))
+                assertTrue(
+                    File(Uri.parse(savedUri).path.orEmpty())
+                        .startsWith(context.filesDir.resolve("media/objects/sha256")),
+                )
                 assertTrue(File(Uri.parse(savedUri).path.orEmpty()).readBytes().contentEquals(sourceFile.readBytes()))
             } finally {
                 savedUri?.let { uri -> File(Uri.parse(uri).path.orEmpty()).delete() }
@@ -343,7 +353,10 @@ class AndroidMediaManagerTest {
                     )
 
                 assertTrue(savedUri.startsWith("file:"))
-                assertTrue(File(Uri.parse(savedUri).path.orEmpty()).startsWith(context.filesDir.resolve("media/objects/sha256")))
+                assertTrue(
+                    File(Uri.parse(savedUri).path.orEmpty())
+                        .startsWith(context.filesDir.resolve("media/objects/sha256")),
+                )
                 assertTrue(File(Uri.parse(savedUri).path.orEmpty()).readBytes().contentEquals(payloadBytes))
             } finally {
                 savedUri?.let { uri -> File(Uri.parse(uri).path.orEmpty()).delete() }
@@ -611,7 +624,10 @@ class AndroidMediaManagerTest {
                     )
 
                 assertTrue(savedUri.startsWith("file:"))
-                assertTrue(File(Uri.parse(savedUri).path.orEmpty()).startsWith(context.filesDir.resolve("media/objects/sha256")))
+                assertTrue(
+                    File(Uri.parse(savedUri).path.orEmpty())
+                        .startsWith(context.filesDir.resolve("media/objects/sha256")),
+                )
                 assertTrue(File(Uri.parse(savedUri).path.orEmpty()).readBytes().contentEquals(sourceFile.readBytes()))
             } finally {
                 savedUri?.let { uri -> File(Uri.parse(uri).path.orEmpty()).delete() }
@@ -659,18 +675,22 @@ class AndroidMediaManagerTest {
                         }
                     }
                 }
-                every { environment.contentResolver.openInputStream(sourceUri) } returns ByteArrayInputStream(payloadBytes)
+                every { environment.contentResolver.openInputStream(sourceUri) } returns
+                    ByteArrayInputStream(payloadBytes)
                 every { environment.contentResolver.insert(any(), capture(valuesSlot)) } returns
                     Uri.parse("content://media/external/images/media/101")
-                every { environment.contentResolver.openOutputStream(any(), any()) } returns java.io.ByteArrayOutputStream()
+                every { environment.contentResolver.openOutputStream(any(), any()) } returns
+                    java.io.ByteArrayOutputStream()
                 every { environment.contentResolver.update(any(), any(), any(), any()) } returns 1
 
                 environment.mediaManager.addToDefaultCollection(sourceUri.toString())
 
                 verify(exactly = 1) {
                     environment.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, any())
-                    environment.contentResolver.openOutputStream(Uri.parse("content://media/external/images/media/101"), "w")
-                    environment.contentResolver.update(Uri.parse("content://media/external/images/media/101"), any(), null, null)
+                    environment.contentResolver
+                        .openOutputStream(Uri.parse("content://media/external/images/media/101"), "w")
+                    environment.contentResolver
+                        .update(Uri.parse("content://media/external/images/media/101"), any(), null, null)
                 }
                 assertEquals("__camera.png", valuesSlot.captured.getAsString(MediaStore.MediaColumns.DISPLAY_NAME))
                 assertEquals("image/png", valuesSlot.captured.getAsString(MediaStore.MediaColumns.MIME_TYPE))
@@ -780,8 +800,10 @@ class AndroidMediaManagerTest {
                     object : java.io.InputStream() {
                         override fun read(): Int = throw IllegalStateException("boom")
                     }
-                every { environment.contentResolver.insert(any(), any()) } returns Uri.parse("content://media/external/images/media/202")
-                every { environment.contentResolver.openOutputStream(any(), any()) } returns java.io.ByteArrayOutputStream()
+                every { environment.contentResolver.insert(any(), any()) } returns
+                    Uri.parse("content://media/external/images/media/202")
+                every { environment.contentResolver.openOutputStream(any(), any()) } returns
+                    java.io.ByteArrayOutputStream()
                 every { environment.contentResolver.update(any(), any(), any(), any()) } returns 1
                 every { environment.contentResolver.delete(any(), any(), any()) } returns 1
 

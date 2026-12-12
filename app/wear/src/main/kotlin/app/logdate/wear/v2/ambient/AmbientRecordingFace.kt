@@ -67,14 +67,22 @@ fun AmbientRecordingFace(
         modifier = modifier.fillMaxSize().background(Color.Black).testTag(AmbientTags.FACE),
         contentAlignment = Alignment.Center,
     ) {
-        Column(modifier = Modifier.offset(x = shift.x.dp, y = shift.y.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.offset(x = shift.x.dp, y = shift.y.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text(
                 text = stringResource(R.string.wear_today_recorder_recording),
                 color = Color.White,
                 style = MaterialTheme.typography.titleSmall,
             )
             Text(
-                text = pluralStringResource(R.plurals.wear_today_recorder_ambient_minutes, minutes.toInt(), minutes.toInt()),
+                text =
+                    pluralStringResource(
+                        R.plurals.wear_today_recorder_ambient_minutes,
+                        minutes.toInt(),
+                        minutes.toInt(),
+                    ),
                 color = Color.White,
                 style = MaterialTheme.typography.numeralSmall,
             )

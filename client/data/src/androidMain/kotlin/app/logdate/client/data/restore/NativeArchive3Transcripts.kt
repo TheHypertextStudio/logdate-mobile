@@ -77,7 +77,13 @@ internal object NativeArchive3Transcripts {
         }
         val carried =
             notes.map { note ->
-                if (note is JournalNote.Audio && note.uid in transcripts) note.copy(transcript = transcripts[note.uid]) else note
+                if (note is JournalNote.Audio &&
+                    note.uid in transcripts
+                ) {
+                    note.copy(transcript = transcripts[note.uid])
+                } else {
+                    note
+                }
             }
         return Carried(carried, work, unsupported)
     }

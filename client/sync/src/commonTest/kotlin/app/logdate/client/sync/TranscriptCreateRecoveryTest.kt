@@ -49,7 +49,8 @@ class TranscriptCreateRecoveryTest {
     fun `transcript committed during initial create uploads afterward as a versioned update`() =
         runTest {
             val original = audio()
-            val latest = original.copy(transcript = TranscriptDocument.fromPlainText("Newest speech").copy(revision = 2))
+            val latest =
+                original.copy(transcript = TranscriptDocument.fromPlainText("Newest speech").copy(revision = 2))
             val backing = FakeJournalNotesRepository().apply { create(original) }
             val notes = metadataOnlyRepository(backing)
             val metadata = identityMetadata()
@@ -109,7 +110,8 @@ class TranscriptCreateRecoveryTest {
     fun `lost create response rebases newer transcript without a false conflict`() =
         runTest {
             val original = audio()
-            val latest = original.copy(transcript = TranscriptDocument.fromPlainText("Newest speech").copy(revision = 2))
+            val latest =
+                original.copy(transcript = TranscriptDocument.fromPlainText("Newest speech").copy(revision = 2))
             val backing = FakeJournalNotesRepository().apply { create(latest) }
             val notes = metadataOnlyRepository(backing)
             val metadata = identityMetadata()
@@ -119,7 +121,14 @@ class TranscriptCreateRecoveryTest {
                     updateContentResponse = Result.success(ContentUpdateResponse(original.uid.toString(), 43, 101))
                     downloadMediaResponse =
                         Result.success(
-                            MediaDownloadResponse(original.uid.toString(), "audio.m4a", "audio/mp4", 1, byteArrayOf(1), original.mediaRef),
+                            MediaDownloadResponse(
+                                original.uid.toString(),
+                                "audio.m4a",
+                                "audio/mp4",
+                                1,
+                                byteArrayOf(1),
+                                original.mediaRef,
+                            ),
                         )
                     getContentChangesResponse =
                         Result.success(
@@ -225,7 +234,8 @@ class TranscriptCreateRecoveryTest {
     fun `lost create reconciliation retains a real caption conflict`() = runTest { assertRetainedConflict(true) }
 
     @Test
-    fun `lost create reconciliation retains a newer remote transcript conflict`() = runTest { assertRetainedConflict(false) }
+    fun `lost create reconciliation retains a newer remote transcript conflict`() =
+        runTest { assertRetainedConflict(false) }
 
     private suspend fun TestScope.assertRetainedConflict(differentCaption: Boolean) {
         val original = audio()
@@ -298,7 +308,13 @@ class TranscriptCreateRecoveryTest {
                 .getOrThrow()
                 .changes
                 .single()
-        inbox.stage("NOTE", 42, listOf(WireDownload(original.uid.toString(), 42, false, Json.encodeToString(wire))), selected)
+        inbox
+            .stage(
+                "NOTE",
+                42,
+                listOf(WireDownload(original.uid.toString(), 42, false, Json.encodeToString(wire))),
+                selected,
+            )
         val pendingBefore = metadata.getPendingUploads(EntityType.NOTE).single()
 
         assertTrue(manager.downloadRemoteChanges().success)
@@ -318,7 +334,13 @@ class TranscriptCreateRecoveryTest {
                     .jsonObject["audioVersions"],
             ).jsonObject
         assertEquals(Json.encodeToJsonElement(latest), pair["local"])
-        val remoteTranscript = if (differentCaption) null else Json.decodeFromString<TranscriptDocument>(requireNotNull(wire.transcript))
+        val remoteTranscript =
+            if (differentCaption) {
+                null
+            } else {
+                Json
+                    .decodeFromString<TranscriptDocument>(requireNotNull(wire.transcript))
+            }
         val expectedRemote =
             original.copy(
                 lastUpdated = Instant.fromEpochMilliseconds(99),
@@ -339,13 +361,26 @@ class TranscriptCreateRecoveryTest {
     @Test
     fun `transcript committed during a rebased patch advances its surviving expected version`() =
         runTest {
-            val original = audio().copy(syncVersion = 42, transcript = TranscriptDocument.fromPlainText("First speech").copy(revision = 1))
-            val latest = original.copy(transcript = TranscriptDocument.fromPlainText("Newest speech").copy(revision = 2))
+            val original =
+                audio()
+                    .copy(
+                        syncVersion = 42,
+                        transcript = TranscriptDocument.fromPlainText("First speech").copy(revision = 1),
+                    )
+            val latest =
+                original.copy(transcript = TranscriptDocument.fromPlainText("Newest speech").copy(revision = 2))
             val backing = FakeJournalNotesRepository().apply { create(original) }
             val notes = metadataOnlyRepository(backing)
             val metadata = identityMetadata()
             metadata.enqueuePending(original.uid.toString(), EntityType.NOTE, PendingOperation.CREATE)
-            assertTrue(metadata.bindCreateToServerVersion(EntityType.NOTE, metadata.getPendingUploads(EntityType.NOTE).single(), 42))
+            assertTrue(
+                metadata
+                    .bindCreateToServerVersion(
+                        EntityType.NOTE,
+                        metadata.getPendingUploads(EntityType.NOTE).single(),
+                        42,
+                    ),
+            )
             val entered = CompletableDeferred<Unit>()
             val release = CompletableDeferred<Unit>()
             val api =
@@ -428,7 +463,10 @@ class TranscriptCreateRecoveryTest {
             override suspend fun isCurrentOperation(
                 entityType: EntityType,
                 pending: PendingUpload,
-            ): Boolean = getPendingUploads(entityType).any { it.entityId == pending.entityId && it.operationId == pending.operationId }
+            ): Boolean =
+                getPendingUploads(entityType).any {
+                    it.entityId == pending.entityId && it.operationId == pending.operationId
+                }
 
             override suspend fun settleIfCurrent(
                 entityType: EntityType,
@@ -446,8 +484,11 @@ class TranscriptCreateRecoveryTest {
                 pending: PendingUpload,
                 serverVersion: Long,
             ): Boolean {
-                val captured = backing.getPendingUploads(entityType).firstOrNull { it.entityId == pending.entityId } ?: return false
-                return backing.bindCreateToServerVersion(entityType, pending.copy(scope = captured.scope), serverVersion)
+                val captured =
+                    backing.getPendingUploads(entityType).firstOrNull { it.entityId == pending.entityId }
+                        ?: return false
+                return backing
+                    .bindCreateToServerVersion(entityType, pending.copy(scope = captured.scope), serverVersion)
             }
 
             override suspend fun advancePendingVersionAfterUpload(
@@ -455,8 +496,11 @@ class TranscriptCreateRecoveryTest {
                 uploaded: PendingUpload,
                 serverVersion: Long,
             ): Boolean {
-                val captured = backing.getPendingUploads(entityType).firstOrNull { it.entityId == uploaded.entityId } ?: return false
-                return backing.advancePendingVersionAfterUpload(entityType, uploaded.copy(scope = captured.scope), serverVersion)
+                val captured =
+                    backing.getPendingUploads(entityType).firstOrNull { it.entityId == uploaded.entityId }
+                        ?: return false
+                return backing
+                    .advancePendingVersionAfterUpload(entityType, uploaded.copy(scope = captured.scope), serverVersion)
             }
         }
     }

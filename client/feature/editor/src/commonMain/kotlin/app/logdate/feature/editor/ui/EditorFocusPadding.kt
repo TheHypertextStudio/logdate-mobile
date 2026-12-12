@@ -42,7 +42,10 @@ internal fun Modifier.editorFocusPadding(
         val top = edge(inline.top, focused.top)
         val bottom = edge(inline.bottom, focused.bottom)
         val child = measurable.measure(constraints.offset(-left - right, -top - bottom))
-        layout(constraints.constrainWidth(child.width + left + right), constraints.constrainHeight(child.height + top + bottom)) {
+        layout(
+            constraints.constrainWidth(child.width + left + right),
+            constraints.constrainHeight(child.height + top + bottom),
+        ) {
             child.place(left, top)
         }
     }

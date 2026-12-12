@@ -156,7 +156,11 @@ class AtprotoConnectionPendingStore(
         val mutex = Mutex()
 
         fun validBinding(value: AtprotoConnectionBinding): Boolean {
-            if (value.backendOrigin.length > 2048 || !Regex("https://[^/?#@\\s]+").matches(value.backendOrigin)) return false
+            if (value.backendOrigin.length > 2048 ||
+                !Regex("https://[^/?#@\\s]+").matches(value.backendOrigin)
+            ) {
+                return false
+            }
             val url = Url(value.backendOrigin)
             return url.protocol == URLProtocol.HTTPS &&
                 url.host.isNotBlank() &&
@@ -167,13 +171,16 @@ class AtprotoConnectionPendingStore(
 
         fun validAction(action: AtprotoConnectionPendingAction): Boolean =
             when (action) {
-                is AtprotoConnectionPendingAction.Reconnect ->
+                is AtprotoConnectionPendingAction.Reconnect -> {
                     IDENTIFIER.matches(action.attemptId) &&
                         Regex("[A-Za-z0-9_-]{43,128}").matches(action.verifier)
-                is AtprotoConnectionPendingAction.Disconnect ->
+                }
+
+                is AtprotoConnectionPendingAction.Disconnect -> {
                     IDENTIFIER.matches(action.decisionId) &&
                         action.encodedProof.isNotBlank() &&
                         action.encodedProof.encodeToByteArray().size <= 65536
+                }
             }
 
         fun lifetime(action: AtprotoConnectionPendingAction): Long =

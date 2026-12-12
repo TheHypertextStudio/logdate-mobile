@@ -109,7 +109,8 @@ private fun Modifier.contextMenuGestures(
             onLongPress()
             var dragged = false
             while (true) {
-                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                val change =
+                    awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
                 if (!change.pressed) {
                     change.consume()
                     break

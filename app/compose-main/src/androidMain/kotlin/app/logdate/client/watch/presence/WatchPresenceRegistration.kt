@@ -47,7 +47,12 @@ class WatchPresenceRegistration(
         try {
             if (Build.VERSION.SDK_INT >= 36) {
                 val request = ObservingDevicePresenceRequest.Builder().setAssociationId(association.id).build()
-                if (active) platform.startObservingDevicePresence(request) else platform.stopObservingDevicePresence(request)
+                if (active) {
+                    platform.startObservingDevicePresence(request)
+                } else {
+                    platform
+                        .stopObservingDevicePresence(request)
+                }
             } else {
                 association.deviceMacAddress?.let {
                     if (active) {

@@ -133,7 +133,9 @@ class NativePrivacyRepairFileCollectionTest {
             assertFailsWith<IllegalStateException> { verifyNativePrivacyRepairFiles(current, source) {} }
             source.remove("database/logdate-unknown")
             assertFailsWith<IllegalStateException> {
-                verifyNativePrivacyRepairFiles(current, source) { source.getValue("database/logdate").writeText("changed source") }
+                verifyNativePrivacyRepairFiles(current, source) {
+                    source.getValue("database/logdate").writeText("changed source")
+                }
             }
             assertEquals("journal", current.getValue("database/logdate").readText())
         }
@@ -144,7 +146,9 @@ class NativePrivacyRepairFileCollectionTest {
             val current = linkedMapOf("database/logdate" to f.file("current", "journal"))
             val source = linkedMapOf("database/logdate" to f.file("incoming", "journal"))
             assertFailsWith<IllegalStateException> {
-                verifyNativePrivacyRepairFiles(current, source) { current["database/logdate-wal"] = f.file("new-wal", "new current state") }
+                verifyNativePrivacyRepairFiles(current, source) {
+                    current["database/logdate-wal"] = f.file("new-wal", "new current state")
+                }
             }
         }
 

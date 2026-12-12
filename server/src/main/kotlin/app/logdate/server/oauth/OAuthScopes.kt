@@ -59,7 +59,9 @@ object OAuthScopes {
         collections
             .map { collection ->
                 val canonical = requireNotNull(canonical(collection)) { "$collection is not a valid NSID" }
-                require(NEVER_OPEN.none(canonical::startsWith)) { "$canonical holds LogDate journal data and cannot be opened to apps" }
+                require(NEVER_OPEN.none(canonical::startsWith)) {
+                    "$canonical holds LogDate journal data and cannot be opened to apps"
+                }
                 canonical
             }.toSet()
 

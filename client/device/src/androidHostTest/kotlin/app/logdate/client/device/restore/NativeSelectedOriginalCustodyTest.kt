@@ -16,15 +16,25 @@ class NativeSelectedOriginalCustodyTest {
     @Test
     fun `selected originals survive reconstruction without routing fresh journal callbacks as replays`() =
         fixture { context ->
-            for (path in listOf("files/audio_notes/take.m4a", "files/user_media/photo.png", "files/media/objects/sha256/aa/asset")) {
+            for (path in listOf(
+                "files/audio_notes/take.m4a",
+                "files/user_media/photo.png",
+                "files/media/objects/sha256/aa/asset",
+            )) {
                 val bytes = "selected original".encodeToByteArray()
                 NativeJournalReplayCustody(context).capture(path, bytes.size.toLong(), bytes.inputStream())
                 val restored = NativeJournalReplayCustody(context)
                 assertTrue(restored.hasInputs(), "Originals must still block backup until proven imported")
-                assertFalse(restored.hasJournalInputs(), "Media alone must not divert the fresh snapshot into replay custody")
+                assertFalse(
+                    restored.hasJournalInputs(),
+                    "Media alone must not divert the fresh snapshot into replay custody",
+                )
                 val payload = restored.sealedPayloads().single { it.path == path }
                 assertContentEquals(bytes, payload.file.readBytes())
-                assertFalse(File(context.filesDir, path.removePrefix("files/")).exists(), "Capture must never write a live media path")
+                assertFalse(
+                    File(context.filesDir, path.removePrefix("files/")).exists(),
+                    "Capture must never write a live media path",
+                )
             }
         }
 
@@ -32,7 +42,9 @@ class NativeSelectedOriginalCustodyTest {
     fun `partial original stays preserved without becoming a database replay`() =
         fixture { context ->
             val custody = NativeJournalReplayCustody(context)
-            assertFailsWith<IOException> { custody.capture("files/audio_notes/take.m4a", 20, "partial".byteInputStream()) }
+            assertFailsWith<IOException> {
+                custody.capture("files/audio_notes/take.m4a", 20, "partial".byteInputStream())
+            }
             assertTrue(custody.hasInputs())
             assertFalse(custody.hasJournalInputs())
             val payload = custody.sealedPayloads().single()
@@ -70,7 +82,11 @@ class NativeSelectedOriginalCustodyTest {
         fixture { context ->
             val custody = NativeJournalReplayCustody(context)
             custody.capture("files/audio_notes/take.m4a", 4, "take".byteInputStream())
-            val marker = File(context.noBackupFilesDir, "native-journal-replay-custody").listFiles()!!.single().resolve("media-only")
+            val marker =
+                File(context.noBackupFilesDir, "native-journal-replay-custody")
+                    .listFiles()!!
+                    .single()
+                    .resolve("media-only")
             marker.writeText("unknown")
             assertTrue(custody.hasJournalInputs())
             assertTrue(marker.delete())
@@ -91,7 +107,8 @@ class NativeSelectedOriginalCustodyTest {
             val custody = NativeJournalReplayCustody(context)
             custody.capture("files/audio_notes/take.m4a", 4, "take".byteInputStream())
             val root = File(context.noBackupFilesDir, "native-journal-replay-custody")
-            NativeIncomingJournal(root).capture(root.listFiles()!!.single().name, "database/logdate", 7, "journal".byteInputStream())
+            NativeIncomingJournal(root)
+                .capture(root.listFiles()!!.single().name, "database/logdate", 7, "journal".byteInputStream())
             assertTrue(custody.hasJournalInputs())
             assertTrue(custody.hasInputs())
         }

@@ -53,7 +53,8 @@ tasks.test {
 val pluginCoordinates =
     tasks.register<WriteProperties>("pluginCoordinates") {
         destinationFile.set(
-            layout.buildDirectory.file("generated/plugin-coordinates/studio/hypertext/atproto/lexicon/gradle/plugin.properties"),
+            layout.buildDirectory
+                .file("generated/plugin-coordinates/studio/hypertext/atproto/lexicon/gradle/plugin.properties"),
         )
         property("group", project.group.toString())
         property("version", project.version.toString())

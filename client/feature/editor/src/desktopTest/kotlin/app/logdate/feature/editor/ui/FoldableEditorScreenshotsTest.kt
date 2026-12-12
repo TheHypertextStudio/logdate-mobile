@@ -118,7 +118,15 @@ class FoldableEditorScreenshotsTest(
                     orientation = if (vertical) FoldableHingeOrientation.Vertical else FoldableHingeOrientation.Horizontal,
                     state = FoldableHingeState.HalfOpened,
                     occlusionType = if (gap == 0) FoldableOcclusionType.None else FoldableOcclusionType.Full,
-                    bounds = FoldableHingeBounds(left.dp, top.dp, right.dp, bottom.dp, (right - left).dp, (bottom - top).dp),
+                    bounds =
+                        FoldableHingeBounds(
+                            left.dp,
+                            top.dp,
+                            right.dp,
+                            bottom.dp,
+                            (right - left).dp,
+                            (bottom - top).dp,
+                        ),
                     isSeparating = true,
                 ),
         )

@@ -29,7 +29,8 @@ class ActivityPresenterTest {
     @Test
     fun `a walk that just ended is offered once with its length`() =
         runTest {
-            agreed.value = AgreedActivity(lastEnded = Activity(ActivityKind.MOVING, start - 45.minutes, start - 5.minutes))
+            agreed.value =
+                AgreedActivity(lastEnded = Activity(ActivityKind.MOVING, start - 45.minutes, start - 5.minutes))
             val presenter = presenter()
 
             val state = presenter.state.first()
@@ -41,7 +42,8 @@ class ActivityPresenterTest {
     @Test
     fun `a dismissed or used suggestion is not offered again`() =
         runTest {
-            agreed.value = AgreedActivity(lastEnded = Activity(ActivityKind.IN_VEHICLE, start - 35.minutes, start - 5.minutes))
+            agreed.value =
+                AgreedActivity(lastEnded = Activity(ActivityKind.IN_VEHICLE, start - 35.minutes, start - 5.minutes))
             val presenter = presenter()
             presenter.state.first()
 
@@ -53,7 +55,8 @@ class ActivityPresenterTest {
     @Test
     fun `a moment added since the activity ended takes the suggestion away`() =
         runTest {
-            agreed.value = AgreedActivity(lastEnded = Activity(ActivityKind.MOVING, start - 45.minutes, start - 5.minutes))
+            agreed.value =
+                AgreedActivity(lastEnded = Activity(ActivityKind.MOVING, start - 45.minutes, start - 5.minutes))
             lastCapture.value = start - 1.minutes
 
             assertNull(presenter().state.first().suggestion)
@@ -67,14 +70,16 @@ class ActivityPresenterTest {
             assertNull(presenter().state.first().suggestion)
 
             val recent = walk.copy(startedAt = start - 45.minutes, endedAt = start - 5.minutes)
-            agreed.value = AgreedActivity(current = Activity(ActivityKind.IN_VEHICLE, start - 1.minutes, null), lastEnded = recent)
+            agreed.value =
+                AgreedActivity(current = Activity(ActivityKind.IN_VEHICLE, start - 1.minutes, null), lastEnded = recent)
             assertNull(presenter().state.first().suggestion)
         }
 
     @Test
     fun `an activity too short to count is never offered`() =
         runTest {
-            agreed.value = AgreedActivity(lastEnded = Activity(ActivityKind.MOVING, start - 12.minutes, start - 5.minutes))
+            agreed.value =
+                AgreedActivity(lastEnded = Activity(ActivityKind.MOVING, start - 12.minutes, start - 5.minutes))
 
             assertNull(presenter().state.first().suggestion)
         }

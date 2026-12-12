@@ -26,7 +26,10 @@ class WearJsonTest {
 
     @Test
     fun `a supported document decodes`() {
-        assertEquals(Decoded.Supported(Probe(name = "a")), WearJson.decode("""{"schema":1,"name":"a"}""", 1, Probe.serializer()))
+        assertEquals(
+            Decoded.Supported(Probe(name = "a")),
+            WearJson.decode("""{"schema":1,"name":"a"}""", 1, Probe.serializer()),
+        )
     }
 
     @Test

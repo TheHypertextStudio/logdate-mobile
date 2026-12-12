@@ -62,7 +62,9 @@ class LogDateApplication :
         ApplicationStartup(
             startupScope,
             startDeviceWork = ::startBackgroundWork,
-            awaitDeviceWorkGate = { withTimeoutOrNull(DEVICE_WORK_FIRST_FRAME_TIMEOUT_MS) { firstFrameRendered.await() } },
+            awaitDeviceWorkGate = {
+                withTimeoutOrNull(DEVICE_WORK_FIRST_FRAME_TIMEOUT_MS) { firstFrameRendered.await() }
+            },
         ) {
             awaitAndroidUserUnlock()
             withContext(Dispatchers.Main.immediate) { initializeUnlockedApplication() }

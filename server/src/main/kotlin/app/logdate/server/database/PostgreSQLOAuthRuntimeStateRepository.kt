@@ -20,8 +20,12 @@ internal class PostgreSQLOAuthRuntimeStateRepository : OAuthRuntimeStateReposito
     // The database clock, as for revocations, so every instance agrees on what has expired.
     override suspend fun purgeExpired(now: kotlin.time.Instant): Int =
         dbQuery {
-            OAuthAuthorizationRequestsTable.deleteWhere { OAuthAuthorizationRequestsTable.expiresAt less CurrentTimestamp } +
-                OAuthAuthorizationCodesTable.deleteWhere { OAuthAuthorizationCodesTable.expiresAt less CurrentTimestamp } +
+            OAuthAuthorizationRequestsTable.deleteWhere {
+                OAuthAuthorizationRequestsTable.expiresAt less CurrentTimestamp
+            } +
+                OAuthAuthorizationCodesTable.deleteWhere {
+                    OAuthAuthorizationCodesTable.expiresAt less CurrentTimestamp
+                } +
                 OAuthRefreshTokensTable.deleteWhere { OAuthRefreshTokensTable.expiresAt less CurrentTimestamp }
         }
 
@@ -49,19 +53,20 @@ internal class PostgreSQLOAuthRuntimeStateRepository : OAuthRuntimeStateReposito
                     it[expiresAt] = request.expiresAt
                 }
             } else {
-                OAuthAuthorizationRequestsTable.update({ OAuthAuthorizationRequestsTable.requestUri eq request.requestUri }) {
-                    it[clientId] = request.clientId
-                    it[clientName] = request.clientName
-                    it[redirectUri] = request.redirectUri
-                    it[scope] = request.scope
-                    it[state] = request.state
-                    it[loginHint] = request.loginHint
-                    it[codeChallenge] = request.codeChallenge
-                    it[dpopKeyThumbprint] = request.dpopKeyThumbprint
-                    it[clientAuthKeyId] = request.clientAuthKeyId
-                    it[clientAuthKeyThumbprint] = request.clientAuthKeyThumbprint
-                    it[expiresAt] = request.expiresAt
-                }
+                OAuthAuthorizationRequestsTable
+                    .update({ OAuthAuthorizationRequestsTable.requestUri eq request.requestUri }) {
+                        it[clientId] = request.clientId
+                        it[clientName] = request.clientName
+                        it[redirectUri] = request.redirectUri
+                        it[scope] = request.scope
+                        it[state] = request.state
+                        it[loginHint] = request.loginHint
+                        it[codeChallenge] = request.codeChallenge
+                        it[dpopKeyThumbprint] = request.dpopKeyThumbprint
+                        it[clientAuthKeyId] = request.clientAuthKeyId
+                        it[clientAuthKeyThumbprint] = request.clientAuthKeyThumbprint
+                        it[expiresAt] = request.expiresAt
+                    }
             }
             request
         }
@@ -253,7 +258,8 @@ internal class PostgreSQLOAuthRuntimeStateRepository : OAuthRuntimeStateReposito
                 }
             }
             OAuthSubjectRevocationsTable.update({
-                (OAuthSubjectRevocationsTable.subjectDid eq subjectDid) and (OAuthSubjectRevocationsTable.revokedAt less CurrentTimestamp)
+                (OAuthSubjectRevocationsTable.subjectDid eq subjectDid) and
+                    (OAuthSubjectRevocationsTable.revokedAt less CurrentTimestamp)
             }) {
                 it[OAuthSubjectRevocationsTable.revokedAt] = CurrentTimestamp
             }

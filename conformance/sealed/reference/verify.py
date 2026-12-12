@@ -15,6 +15,7 @@ produced them first.
 
     python3 conformance/sealed/reference/verify.py
 """
+
 import base64
 import hashlib
 import hmac
@@ -46,9 +47,13 @@ def check_files(label, actual, expected):
         if path not in expected:
             problems.append(f"{label}: {path} is not in the manifest")
         elif path not in actual:
-            problems.append(f"{label}: {path} is in the manifest but not in this checkout")
+            problems.append(
+                f"{label}: {path} is in the manifest but not in this checkout"
+            )
         elif actual[path] != expected[path]:
-            problems.append(f"{label}: {path} differs from the manifest (this checkout {actual[path][:12]}, manifest {expected[path][:12]})")
+            problems.append(
+                f"{label}: {path} differs from the manifest (this checkout {actual[path][:12]}, manifest {expected[path][:12]})"
+            )
 
 
 def b32(raw):
@@ -71,7 +76,9 @@ def keys_for(identity):
 
 
 def sealed_rkey(index_key, collection, rkey):
-    return b32(hmac.new(index_key, f"{collection}/{rkey}".encode(), hashlib.sha256).digest())[:26]
+    return b32(
+        hmac.new(index_key, f"{collection}/{rkey}".encode(), hashlib.sha256).digest()
+    )[:26]
 
 
 def padded_size(length):
@@ -113,7 +120,9 @@ def dag_cbor(value):
     if isinstance(value, list):
         return cbor_head(4, len(value)) + b"".join(dag_cbor(v) for v in value)
     keys = sorted(value, key=lambda k: (len(k.encode()), k.encode()))
-    return cbor_head(5, len(keys)) + b"".join(dag_cbor(k) + dag_cbor(value[k]) for k in keys)
+    return cbor_head(5, len(keys)) + b"".join(
+        dag_cbor(k) + dag_cbor(value[k]) for k in keys
+    )
 
 
 def from_json(value):
@@ -154,7 +163,9 @@ def open_envelope(identity, space, author, rkey, envelope):
     if not is_padded_size(len(ciphertext) - 16):
         raise ValueError("ciphertext is not a sealed size")
     aad = f"app.logdate.crypto.sealed|1|{space}|{author}|{rkey}".encode()
-    plaintext = AESGCM(content).decrypt(nonce, ciphertext, aad)  # raises InvalidTag when anything differs
+    plaintext = AESGCM(content).decrypt(
+        nonce, ciphertext, aad
+    )  # raises InvalidTag when anything differs
     length = int.from_bytes(plaintext[:4], "big")
     if length > len(plaintext) - 4 or padded_size(length) != len(plaintext):
         raise ValueError("padding length is invalid")
@@ -189,7 +200,11 @@ def verify_key_schedule():
 def verify_padding():
     padding = json.loads((SEALED / "padding.json").read_text())
     for entry in padding["sizes"]:
-        check(f"padded size of {entry['payloadLength']}", padded_size(entry["payloadLength"]), entry["paddedLength"])
+        check(
+            f"padded size of {entry['payloadLength']}",
+            padded_size(entry["payloadLength"]),
+            entry["paddedLength"],
+        )
     largest = (4_000_000 - 16) // 65536 * 65536 - 4
     check("largest sealable payload", largest, padding["largestSealablePayload"])
     check("smallest refused payload", largest + 1, padding["smallestRefusedPayload"])
@@ -218,20 +233,34 @@ def verify_envelopes():
         check_bytes(f"{label} DAG-CBOR", entry["dagCbor"], encoded)
         size = padded_size(len(encoded))
         check(f"{label} padded length", size, entry["paddedLength"])
-        padded = len(encoded).to_bytes(4, "big") + encoded + bytes(size - 4 - len(encoded))
+        padded = (
+            len(encoded).to_bytes(4, "big") + encoded + bytes(size - 4 - len(encoded))
+        )
 
         aad = f"app.logdate.crypto.sealed|1|{entry['space']}|{entry['author']}|{rkey}"
         check(f"{label} additional data", aad, entry["additionalData"])
-        ciphertext = AESGCM(content).encrypt(bytes.fromhex(entry["nonce"]), padded, aad.encode())
+        ciphertext = AESGCM(content).encrypt(
+            bytes.fromhex(entry["nonce"]), padded, aad.encode()
+        )
         check_bytes(f"{label} ciphertext", entry["ciphertext"], ciphertext)
 
         if "envelope" in entry:
             envelope = entry["envelope"]
-            check(f"{label} envelope ciphertext", base64.b64decode(envelope["ciphertext"]["$bytes"]), ciphertext)
-            check(f"{label} envelope nonce", base64.b64decode(envelope["nonce"]["$bytes"]), bytes.fromhex(entry["nonce"]))
+            check(
+                f"{label} envelope ciphertext",
+                base64.b64decode(envelope["ciphertext"]["$bytes"]),
+                ciphertext,
+            )
+            check(
+                f"{label} envelope nonce",
+                base64.b64decode(envelope["nonce"]["$bytes"]),
+                bytes.fromhex(entry["nonce"]),
+            )
             check(f"{label} envelope key id", envelope["keyId"], key_id)
             identity = bytes.fromhex(entry["identityKey"])
-            opened = open_envelope(identity, entry["space"], entry["author"], rkey, envelope)
+            opened = open_envelope(
+                identity, entry["space"], entry["author"], rkey, envelope
+            )
             check(f"{label} opened payload", opened, encoded)
             verify_refusals(label, entry, identity, rkey)
 
@@ -258,7 +287,11 @@ def verify_refusals(label, entry, identity, rkey):
 def verify_records(manifest):
     """Encodes every valid record to DAG-CBOR and a CID with this script's own encoder."""
     record_files = [name for name in manifest["files"] if name.startswith("records/")]
-    check("record files in the manifest", sorted(record_files), sorted(f"records/{t}.json" for t in manifest["recordTypes"]))
+    check(
+        "record files in the manifest",
+        sorted(record_files),
+        sorted(f"records/{t}.json" for t in manifest["recordTypes"]),
+    )
     cases = 0
     for name in record_files:
         suite = json.loads((CONFORMANCE / name).read_text())
@@ -276,13 +309,24 @@ def verify_inputs(manifest):
     if not lexicons.is_dir():
         return
     entries = sorted(
-        (path.relative_to(REPOSITORY).as_posix(), hashlib.sha256(path.read_bytes()).hexdigest())
-        for folder in ("lexicons/app/logdate", "lexicons/community", "tools/lexicon-check/examples")
+        (
+            path.relative_to(REPOSITORY).as_posix(),
+            hashlib.sha256(path.read_bytes()).hexdigest(),
+        )
+        for folder in (
+            "lexicons/app/logdate",
+            "lexicons/community",
+            "tools/lexicon-check/examples",
+        )
         for path in (REPOSITORY / folder).rglob("*.json")
     )
     check_files("input files", dict(entries), manifest["inputs"]["files"])
     listing = "".join(f"{sha}  {name}\n" for name, sha in entries)
-    check("input digest", hashlib.sha256(listing.encode()).hexdigest(), manifest["inputs"]["digest"])
+    check(
+        "input digest",
+        hashlib.sha256(listing.encode()).hexdigest(),
+        manifest["inputs"]["digest"],
+    )
 
 
 manifest = json.loads((CONFORMANCE / "manifest.json").read_text())
@@ -298,4 +342,6 @@ if problems:
     for problem in problems:
         print(f"  - {problem}", file=sys.stderr)
     sys.exit(1)
-print(f"Conformance fixtures verified: sealed envelopes and {record_cases} valid records.")
+print(
+    f"Conformance fixtures verified: sealed envelopes and {record_cases} valid records."
+)

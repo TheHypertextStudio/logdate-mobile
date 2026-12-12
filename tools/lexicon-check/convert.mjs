@@ -34,19 +34,19 @@ function inRange(scaled) {
  * refused, never saturated to a limit.
  */
 export function toIntegerField(kind, value) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   switch (kind) {
-    case "centimeters": {
+    case 'centimeters': {
       const result = inRange(value * 100);
       return result === null ? null : Math.max(0, result);
     }
-    case "bearing": {
+    case 'bearing': {
       let degrees = value % 360;
       if (degrees < 0) degrees += 360;
       const result = roundHalfAwayFromZero(degrees * 100);
       return result >= 36000 ? result - 36000 : result;
     }
-    case "thousandths": {
+    case 'thousandths': {
       const result = inRange(value * 1000);
       return result === null ? null : Math.min(1000, Math.max(0, result));
     }

@@ -148,7 +148,10 @@ class DurableCloudApiClientTest {
                     ),
                 ),
             )
-            val api = fakeCloudApiClient { getContentChangesResponse = Result.success(ContentChangesResponse(emptyList(), emptyList(), 7)) }
+            val api =
+                fakeCloudApiClient {
+                    getContentChangesResponse = Result.success(ContentChangesResponse(emptyList(), emptyList(), 7))
+                }
             val restarted = DurableCloudApiClient(api, DownloadInbox(db, db, scope, { 1000 }))
             assertEquals(
                 listOf("note"),
@@ -178,7 +181,10 @@ class DurableCloudApiClientTest {
                     ),
                 ),
             )
-            val api = fakeCloudApiClient { getContentChangesResponse = Result.failure(IllegalStateException("private-response")) }
+            val api =
+                fakeCloudApiClient {
+                    getContentChangesResponse = Result.failure(IllegalStateException("private-response"))
+                }
             val restartedInbox = DownloadInbox(db, db, scope, { 1000 })
             val restarted = DurableCloudApiClient(api, restartedInbox)
             assertEquals(
@@ -190,7 +196,10 @@ class DurableCloudApiClientTest {
                     .map { it.id },
             )
             assertEquals(7L, restartedInbox.cursor("NOTE"))
-            assertEquals(app.logdate.shared.model.diagnostics.DiagnosticReason.SERVER_UNAVAILABLE, restartedInbox.fetchFailure("NOTE"))
+            assertEquals(
+                app.logdate.shared.model.diagnostics.DiagnosticReason.SERVER_UNAVAILABLE,
+                restartedInbox.fetchFailure("NOTE"),
+            )
             restartedInbox.applied("NOTE", "note", 7)
             assertTrue(restarted.getContentChanges("token", 7).isFailure)
         }

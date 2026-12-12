@@ -32,7 +32,13 @@ class AccountCredentialRemovalTest {
             val account = Account(Uuid.random(), "account_owner", "Account Owner", createdAt = Clock.System.now())
             accounts.create(account)
             identities.save(
-                AccountIdentity(Uuid.random(), account.id, IdentityProvider.GOOGLE, "synthetic-subject", createdAt = Clock.System.now()),
+                AccountIdentity(
+                    Uuid.random(),
+                    account.id,
+                    IdentityProvider.GOOGLE,
+                    "synthetic-subject",
+                    createdAt = Clock.System.now(),
+                ),
             )
             val key = PasskeyTestAuthenticator()
             key.registerWith(passkeys, account.id, account.username)

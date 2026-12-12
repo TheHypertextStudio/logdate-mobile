@@ -152,7 +152,12 @@ internal suspend fun ApplicationCall.respondForRequestException(
 ) {
     when (error) {
         is AccountSessionUnavailableException -> {
-            respondApiError(HttpStatusCode.Unauthorized, "INVALID_TOKEN", "This account cannot start a session", metrics)
+            respondApiError(
+                HttpStatusCode.Unauthorized,
+                "INVALID_TOKEN",
+                "This account cannot start a session",
+                metrics,
+            )
         }
 
         is ContentTransformationException,

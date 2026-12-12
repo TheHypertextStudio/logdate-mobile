@@ -50,17 +50,20 @@ class SyncMediaRetrySafetyTest {
         testApplication {
             val fixture = installMediaFixture()
             val intent = "b88ce7fe-902c-4c01-862d-45238bf30928"
-            val missing = client.get("/api/v1/media/receipts/$intent") { header(HttpHeaders.Authorization, fixture.auth) }
+            val missing =
+                client.get("/api/v1/media/receipts/$intent") { header(HttpHeaders.Authorization, fixture.auth) }
             assertEquals(HttpStatusCode.OK, missing.status)
             assertEquals("{\"receipt\":null}", missing.readRawBytes().decodeToString())
             val first = upload(fixture, byteArrayOf(1, 2, 3), intent)
             assertEquals(HttpStatusCode.Created, first.status)
             val accepted = Json.decodeFromString<MediaUploadResponse>(first.readRawBytes().decodeToString())
-            val receipt = client.get("/api/v1/media/receipts/$intent") { header(HttpHeaders.Authorization, fixture.auth) }
+            val receipt =
+                client.get("/api/v1/media/receipts/$intent") { header(HttpHeaders.Authorization, fixture.auth) }
             assertEquals(HttpStatusCode.OK, receipt.status)
             kotlin.test.assertTrue(receipt.readRawBytes().decodeToString().contains(accepted.mediaId))
             val other = fixture.tokenService.generateAccessToken("00000000-0000-0000-0000-000000000222")
-            val foreign = client.get("/api/v1/media/receipts/$intent") { header(HttpHeaders.Authorization, "Bearer $other") }
+            val foreign =
+                client.get("/api/v1/media/receipts/$intent") { header(HttpHeaders.Authorization, "Bearer $other") }
             assertEquals(HttpStatusCode.OK, foreign.status)
             assertEquals("{\"receipt\":null}", foreign.readRawBytes().decodeToString())
             // Replayed intent never replaces the committed version, even with a different body.
@@ -262,14 +265,16 @@ private class RetryBlobStorage : LogDateBlobStorage {
 
     override fun openBlob(storagePath: String): LogDateBlobStream? = error("Streamed reads are not used by this route")
 
-    override fun openBlobWriter(request: LogDateBlobStreamRequest): LogDateBlobWriter = error("Streamed uploads are not used by this route")
+    override fun openBlobWriter(request: LogDateBlobStreamRequest): LogDateBlobWriter =
+        error("Streamed uploads are not used by this route")
 
     override fun getSignedDownloadUrl(
         storagePath: String,
         expirationHours: Long,
     ): String = "https://storage.example/$storagePath"
 
-    override fun putBlobFile(request: LogDateBlobFileWriteRequest): String = error("File upload is not used by this route")
+    override fun putBlobFile(request: LogDateBlobFileWriteRequest): String =
+        error("File upload is not used by this route")
 
     override fun getBlobFile(
         storagePath: String,

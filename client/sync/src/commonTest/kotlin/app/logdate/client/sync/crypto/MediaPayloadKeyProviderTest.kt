@@ -69,7 +69,10 @@ class MediaPayloadKeyProviderTest {
 
             val key = provider(storage, identity, cryptoManager).getOrCreateKey()
 
-            assertTrue(identity.hasIdentityKey(), "Provisioning the media key must establish an identity to derive from")
+            assertTrue(
+                identity.hasIdentityKey(),
+                "Provisioning the media key must establish an identity to derive from",
+            )
             assertFalse(key.all { it == 0.toByte() })
         }
 }

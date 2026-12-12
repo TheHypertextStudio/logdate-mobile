@@ -145,6 +145,8 @@ private fun MemoryRow(
         transformation = transformation,
         icon = { Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null) },
         label = { Text(formatMemoryTime(memory, timeZone)) },
-        secondaryLabel = { Text(text = formatDuration(memory.durationMs), style = MaterialTheme.typography.numeralExtraSmall) },
+        secondaryLabel = {
+            Text(text = formatDuration(memory.durationMs), style = MaterialTheme.typography.numeralExtraSmall)
+        },
     )
 }

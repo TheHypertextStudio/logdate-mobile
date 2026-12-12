@@ -137,7 +137,13 @@ class NativePrivacyRepairIdentityTest {
     fun `different or malformed account markers cannot acknowledge repair`() {
         val (_, account) = completeDelivery()
         val identity = assertNotNull(detector.capturePrivacyRepairIdentity())
-        for ((pending, resolved) in listOf(OTHER to null, account to OTHER, account to "damaged", "damaged" to null, null to null)) {
+        for ((pending, resolved) in listOf(
+            OTHER to null,
+            account to OTHER,
+            account to "damaged",
+            "damaged" to null,
+            null to null,
+        )) {
             if (pending == null) marker(PENDING_ACCOUNT).delete() else marker(PENDING_ACCOUNT).writeText(pending)
             if (resolved == null) marker(RESOLVED).delete() else marker(RESOLVED).writeText(resolved)
             assertRejectedUnchanged(identity)
@@ -258,7 +264,9 @@ class NativePrivacyRepairIdentityTest {
     private fun marker(name: String) = File(noBackup, name)
 
     private fun markerBytes(): Map<String, List<Byte>> =
-        noBackup.walkTopDown().filter(File::isFile).associate { it.relativeTo(noBackup).path to it.readBytes().toList() }
+        noBackup.walkTopDown().filter(File::isFile).associate {
+            it.relativeTo(noBackup).path to it.readBytes().toList()
+        }
 
     private companion object {
         const val OTHER = "11111111-2222-3333-4444-555555555555"

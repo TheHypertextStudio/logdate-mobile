@@ -80,7 +80,8 @@ public class OAuthSession internal constructor(
      * for the same reason; a 3xx response is returned as it is. The request body must be
      * re-sendable (for example, text or bytes), because a request may be sent up to three times.
      */
-    public suspend fun request(block: HttpRequestBuilder.() -> Unit): HttpResponse = inSessionContext { dataServer.client.request(block) }
+    public suspend fun request(block: HttpRequestBuilder.() -> Unit): HttpResponse =
+        inSessionContext { dataServer.client.request(block) }
 
     /**
      * Returns an [XrpcClient] for the account's data server that authenticates with this session.

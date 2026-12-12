@@ -22,7 +22,8 @@ internal class PostgreSQLIdentityAdoptionAuthorizations(
         now: Instant,
     ): Boolean =
         source.blueskyTransaction {
-            current(operation, advanced = false) && read(operation) == null && hasIdentityAdoptionOAuthProof(operation, now)
+            current(operation, advanced = false) && read(operation) == null &&
+                hasIdentityAdoptionOAuthProof(operation, now)
         }
 
     override suspend fun get(
@@ -39,7 +40,9 @@ internal class PostgreSQLIdentityAdoptionAuthorizations(
         decisionId: Uuid,
         now: Instant,
     ): IdentityAdoptionAuthorization? {
-        get(operation, now)?.let { return it.takeIf { saved -> saved.decisionId == decisionId && saved.revision == operation.revision } }
+        get(operation, now)?.let {
+            return it.takeIf { saved -> saved.decisionId == decisionId && saved.revision == operation.revision }
+        }
         if (!canAuthorize(operation, now)) return existing(operation, decisionId, now)
         val decisions = PostgreSQLIdentityAdoptionDecisions(source)
         val decision = decisions.get(decisionId, operation, now) ?: return existing(operation, decisionId, now)
@@ -76,7 +79,8 @@ internal class PostgreSQLIdentityAdoptionAuthorizations(
         operation: IdentityAdoptionOperation,
         decisionId: Uuid,
         now: Instant,
-    ): IdentityAdoptionAuthorization? = get(operation, now)?.takeIf { it.decisionId == decisionId && it.revision == operation.revision }
+    ): IdentityAdoptionAuthorization? =
+        get(operation, now)?.takeIf { it.decisionId == decisionId && it.revision == operation.revision }
 
     /** Metadata reads may observe this operation's hold; this never grants a mutation exemption. */
     private fun Connection.current(
@@ -144,6 +148,7 @@ internal class PostgreSQLIdentityAdoptionAuthorizations(
         )
 
     private companion object {
-        val ACTIVE_PHASES = setOf(IdentityAdoptionPhase.PREPARING, IdentityAdoptionPhase.FENCED, IdentityAdoptionPhase.VERIFIED)
+        val ACTIVE_PHASES =
+            setOf(IdentityAdoptionPhase.PREPARING, IdentityAdoptionPhase.FENCED, IdentityAdoptionPhase.VERIFIED)
     }
 }

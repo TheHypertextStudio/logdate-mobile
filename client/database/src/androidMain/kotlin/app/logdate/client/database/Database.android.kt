@@ -250,7 +250,12 @@ private fun migratePlaintextDatabaseFile(
     var movedOriginal = false
 
     runCatching { tempEncryptedFile.delete() }.onFailure { error ->
-        Napier.w("Failed to clear stale temp migration file: ${tempEncryptedFile.absolutePath}", error, tag = DB_MIGRATION_TAG)
+        Napier
+            .w(
+                "Failed to clear stale temp migration file: ${tempEncryptedFile.absolutePath}",
+                error,
+                tag = DB_MIGRATION_TAG,
+            )
     }
 
     try {
@@ -619,7 +624,10 @@ fun readRetainedDatabasePassphrases(files: List<File>): List<ByteArray> =
     files
         .mapNotNull { file ->
             runCatching {
-                require(Files.isRegularFile(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS) && file.length() in 1..128)
+                require(
+                    Files.isRegularFile(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS) &&
+                        file.length() in 1..128,
+                )
                 kotlin.io.encoding.Base64
                     .decode(file.readText().trim())
                     .takeIf { it.size == 32 }

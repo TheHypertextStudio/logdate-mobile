@@ -81,7 +81,12 @@ class IdentityAdoptionSigningKeysPostgresTest {
         withFixture {
             hold()
             refuses(IdentityFenceOutcome.HELD) {
-                keys.replaceEncryptedPrivateKey(original.id.toString(), original.privateKeyEncrypted, "synthetic-rewrapped")
+                keys
+                    .replaceEncryptedPrivateKey(
+                        original.id.toString(),
+                        original.privateKeyEncrypted,
+                        "synthetic-rewrapped",
+                    )
             }
         }
 
@@ -124,7 +129,10 @@ class IdentityAdoptionSigningKeysPostgresTest {
                         it.setObject(1, owner.id.toJavaUUID())
                         it.executeQuery().close()
                     }
-                    val writer = async(Dispatchers.IO) { runCatching { PostgreSQLSigningKeyRepository().replaceActiveKey(next()) } }
+                    val writer =
+                        async(Dispatchers.IO) {
+                            runCatching { PostgreSQLSigningKeyRepository().replaceActiveKey(next()) }
+                        }
                     try {
                         withTimeout(5_000) { while (waitingOnAccount() == 0) delay(20) }
                         val now = Clock.System.now()
@@ -144,7 +152,10 @@ class IdentityAdoptionSigningKeysPostgresTest {
                             }
                         control.commit()
                         val result = withTimeout(5_000) { writer.await() }
-                        assertEquals(IdentityFenceOutcome.HELD, assertIs<IdentityWriteRefusedException>(result.exceptionOrNull()).outcome)
+                        assertEquals(
+                            IdentityFenceOutcome.HELD,
+                            assertIs<IdentityWriteRefusedException>(result.exceptionOrNull()).outcome,
+                        )
                         assertEquals(original, keys.findActiveByAccountId(owner.id))
                     } finally {
                         control.rollback()
@@ -162,7 +173,8 @@ class IdentityAdoptionSigningKeysPostgresTest {
         val accounts = PostgreSQLAccountRepository()
         val keys = PostgreSQLSigningKeyRepository()
 
-        fun next() = original.copy(id = Uuid.random(), publicKeyMultibase = "zNext", privateKeyEncrypted = "synthetic-next")
+        fun next() =
+            original.copy(id = Uuid.random(), publicKeyMultibase = "zNext", privateKeyEncrypted = "synthetic-next")
 
         suspend fun refuses(
             outcome: IdentityFenceOutcome,
@@ -210,7 +222,8 @@ class IdentityAdoptionSigningKeysPostgresTest {
                 }
             }
             val adoption = PostgreSQLIdentityAdoptionRepository(source)
-            val binding = IdentityAdoptionBinding(owner.id, requireNotNull(owner.did), "did:web:target.test", "device", 0)
+            val binding =
+                IdentityAdoptionBinding(owner.id, requireNotNull(owner.did), "did:web:target.test", "device", 0)
             val operation =
                 assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(
                     adoption.begin(binding, Clock.System.now()),

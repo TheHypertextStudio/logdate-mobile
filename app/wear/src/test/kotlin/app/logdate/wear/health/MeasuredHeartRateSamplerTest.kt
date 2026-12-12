@@ -20,7 +20,10 @@ class MeasuredHeartRateSamplerTest {
     @Test
     fun `the first plausible reading is the heart rate`() =
         runTest {
-            assertEquals(72, sampler(HeartRateReading.Bpm(0), HeartRateReading.Bpm(72), HeartRateReading.Bpm(75)).sample())
+            assertEquals(
+                72,
+                sampler(HeartRateReading.Bpm(0), HeartRateReading.Bpm(72), HeartRateReading.Bpm(75)).sample(),
+            )
         }
 
     @Test

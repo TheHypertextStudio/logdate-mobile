@@ -158,7 +158,13 @@ class IdentityAdoptionMediaRoutesPostgresTest {
                 }
             val expected =
                 current.binding.let {
-                    IdentityAdoptionExpectedOperation(it.deviceId, it.sourceDid, it.targetDid, it.sourceEpoch, current.revision)
+                    IdentityAdoptionExpectedOperation(
+                        it.deviceId,
+                        it.sourceDid,
+                        it.targetDid,
+                        it.sourceEpoch,
+                        current.revision,
+                    )
                 }
             val phase = IdentityAdoptionPhaseView.valueOf(current.phase.name)
             val digest =
@@ -218,7 +224,8 @@ class IdentityAdoptionMediaRoutesPostgresTest {
                     assertEquals(0, opens)
                     return@testApplication
                 }
-                val challenge = Json.decodeFromString<IdentityAdoptionActionResponse>(started.bodyAsText()).data.challenge
+                val challenge =
+                    Json.decodeFromString<IdentityAdoptionActionResponse>(started.bodyAsText()).data.challenge
                 val proof =
                     IdentityAdoptionActionChallenge(
                         Uuid.parse(challenge.id),

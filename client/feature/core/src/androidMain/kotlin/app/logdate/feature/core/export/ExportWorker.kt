@@ -97,9 +97,18 @@ class ExportWorker(
         val destination = destinationUri
         if (destination != null) {
             val stream = context.contentResolver.openOutputStream(destination) ?: return null
-            return ArchiveTarget(stream, destination.toString(), commit = {}, discard = { discardDocument(destination) })
+            return ArchiveTarget(
+                stream,
+                destination.toString(),
+                commit = {},
+                discard = { discardDocument(destination) },
+            )
         }
-        val file = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), generateExportFileName())
+        val file =
+            File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                generateExportFileName(),
+            )
         val partial = File(file.parentFile, "${file.name}.part")
         return ArchiveTarget(
             FileOutputStream(partial),
@@ -145,18 +154,25 @@ class ExportWorker(
         try {
             var summary: ArchiveExportSummary? = null
             var failure: StringResource? = null
-            val options = ArchiveExportOptions(includeJournals, includeNotes, includeDrafts, includeMedia, from = dateRangeCutoff)
+            val options =
+                ArchiveExportOptions(includeJournals, includeNotes, includeDrafts, includeMedia, from = dateRangeCutoff)
             ZipOutputStream(target.stream.buffered()).use { zip ->
                 exportArchiveUseCase.export(options, ZipStreamArchiveContainer(zip)).collect { progress ->
                     when (progress) {
                         ArchiveExportProgress.Starting -> {
-                            trySetForeground(notificationHelper.createForegroundInfo(0, getString(Res.string.export_progress_starting)))
+                            trySetForeground(
+                                notificationHelper
+                                    .createForegroundInfo(0, getString(Res.string.export_progress_starting)),
+                            )
                             emitProgress(0, Res.string.export_progress_starting)
                         }
 
                         is ArchiveExportProgress.InProgress -> {
                             val percent = (progress.fraction * 100).toInt()
-                            trySetForeground(notificationHelper.createForegroundInfo(percent, getString(progress.stage.defaultMessage)))
+                            trySetForeground(
+                                notificationHelper
+                                    .createForegroundInfo(percent, getString(progress.stage.defaultMessage)),
+                            )
                             emitProgress(percent, progress.stage.defaultMessage)
                         }
 
@@ -205,7 +221,8 @@ class ExportWorker(
             ),
         )
         val completedMessage = getString(Res.string.export_progress_completed)
-        return Result.success(workDataOf(PROGRESS_KEY to 100, MESSAGE_KEY to completedMessage, FILE_PATH_KEY to target.path))
+        return Result
+            .success(workDataOf(PROGRESS_KEY to 100, MESSAGE_KEY to completedMessage, FILE_PATH_KEY to target.path))
     }
 
     /**

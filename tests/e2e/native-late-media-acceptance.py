@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise a retained media callback and app restart on one Gradle-owned emulator."""
+
 import argparse
 import json
 from pathlib import Path
@@ -23,23 +24,50 @@ def run(destination, app_apk, test_apk, output):
         NATIVE["adb"](destination, "install", "-r", "-t", str(apk))
     for stage, method in PHASES:
         selector = TEST + "#" + method
-        shell_command = shlex.join([
-            "am", "instrument", "-w", "-r", "-e", "class", selector,
-            "-e", "nativeLateMediaStage", stage, NATIVE["RUNNER"],
-        ])
+        shell_command = shlex.join(
+            [
+                "am",
+                "instrument",
+                "-w",
+                "-r",
+                "-e",
+                "class",
+                selector,
+                "-e",
+                "nativeLateMediaStage",
+                stage,
+                NATIVE["RUNNER"],
+            ]
+        )
         result = subprocess.run(
             NATIVE["managed_adb_command"](destination, ["shell", shell_command]),
-            capture_output=True, timeout=180,
+            capture_output=True,
+            timeout=180,
         )
-        NATIVE["private_file"](output / f"{stage}.log", result.stdout + b"\n" + result.stderr)
-        if result.returncode != 0 or not NATIVE["instrumentation_passed"](result.stdout, 1):
-            raise RuntimeError(f"Late-media {stage} must pass exactly one case without skips; inspect {output / (stage + '.log')}")
+        NATIVE["private_file"](
+            output / f"{stage}.log", result.stdout + b"\n" + result.stderr
+        )
+        if result.returncode != 0 or not NATIVE["instrumentation_passed"](
+            result.stdout, 1
+        ):
+            raise RuntimeError(
+                f"Late-media {stage} must pass exactly one case without skips; inspect {output / (stage + '.log')}"
+            )
         if stage == "seed":
             NATIVE["adb"](destination, "shell", "am", "force-stop", NATIVE["PACKAGE"])
-    NATIVE["private_file"](output / "acceptance.json", json.dumps({
-        "managedEmulator": True, "separateProcess": True, "requiredPasses": 2,
-        "originalDecodedFromLocalMedia": True, "reconciliationIdempotent": True,
-    }, indent=2).encode())
+    NATIVE["private_file"](
+        output / "acceptance.json",
+        json.dumps(
+            {
+                "managedEmulator": True,
+                "separateProcess": True,
+                "requiredPasses": 2,
+                "originalDecodedFromLocalMedia": True,
+                "reconciliationIdempotent": True,
+            },
+            indent=2,
+        ).encode(),
+    )
 
 
 if __name__ == "__main__":

@@ -93,6 +93,7 @@ internal object RetainedJournalTableCoverage {
         draftsCovered: Boolean,
     ): Boolean {
         require(unresolvedRows >= 0 && mediaPending >= 0)
-        return assess(tableCounts).complete && checkpointsApplied && unresolvedRows == 0 && mediaPending == 0 && draftsCovered
+        return assess(tableCounts).complete && checkpointsApplied && unresolvedRows == 0 && mediaPending == 0 &&
+            draftsCovered
     }
 }

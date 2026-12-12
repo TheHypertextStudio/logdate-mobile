@@ -82,9 +82,12 @@ class XrpcRepoRoutesTest {
             assertTrue(createdCid?.startsWith("b") == true)
 
             val list =
-                client.get("/xrpc/com.atproto.repo.listRecords?repo=alice.logdate.app&collection=studio.hypertext.logdate.content") {
-                    header(HttpHeaders.Authorization, "Bearer $accessToken")
-                }
+                client
+                    .get(
+                        "/xrpc/com.atproto.repo.listRecords?repo=alice.logdate.app&collection=studio.hypertext.logdate.content",
+                    ) {
+                        header(HttpHeaders.Authorization, "Bearer $accessToken")
+                    }
             assertEquals(HttpStatusCode.OK, list.status)
             val listPayload = json.parseToJsonElement(list.bodyAsText()).jsonObject
             val listedRecord = listPayload["records"]?.jsonArray?.single()?.jsonObject
@@ -167,7 +170,9 @@ class XrpcRepoRoutesTest {
             val unauthenticated =
                 client.post("/xrpc/com.atproto.repo.createRecord") {
                     contentType(ContentType.Application.Json)
-                    setBody("""{"repo":"brie.logdate.app","collection":"studio.hypertext.logdate.content","record":{"type":"TEXT"}}""")
+                    setBody(
+                        """{"repo":"brie.logdate.app","collection":"studio.hypertext.logdate.content","record":{"type":"TEXT"}}""",
+                    )
                 }
             assertEquals(HttpStatusCode.Unauthorized, unauthenticated.status)
 
@@ -266,13 +271,23 @@ class XrpcRepoRoutesTest {
             val owner =
                 runBlocking {
                     env.accountRepository.save(
-                        Account(id = Uuid.random(), username = "dana", displayName = "Dana", createdAt = Clock.System.now()),
+                        Account(
+                            id = Uuid.random(),
+                            username = "dana",
+                            displayName = "Dana",
+                            createdAt = Clock.System.now(),
+                        ),
                     )
                 }
             val other =
                 runBlocking {
                     env.accountRepository.save(
-                        Account(id = Uuid.random(), username = "eli", displayName = "Eli", createdAt = Clock.System.now()),
+                        Account(
+                            id = Uuid.random(),
+                            username = "eli",
+                            displayName = "Eli",
+                            createdAt = Clock.System.now(),
+                        ),
                     )
                 }
             val ownerToken = env.tokenService.generateAccessToken(owner.id.toString())
@@ -293,7 +308,8 @@ class XrpcRepoRoutesTest {
                     )
                 }
             assertEquals(HttpStatusCode.OK, created.status)
-            val ownerDid = runBlocking { requireNotNull(env.atprotoIdentityService.findByHandle("dana.logdate.app")?.did) }
+            val ownerDid =
+                runBlocking { requireNotNull(env.atprotoIdentityService.findByHandle("dana.logdate.app")?.did) }
 
             fun readsOf(
                 handle: String,
@@ -317,11 +333,16 @@ class XrpcRepoRoutesTest {
                     assertEquals(anonymousMissing.bodyAsText(), anonymous.bodyAsText(), ownerRead)
 
                     val otherReading = client.get(ownerRead) { header(HttpHeaders.Authorization, "Bearer $otherToken") }
-                    val otherMissing = client.get(missingRead) { header(HttpHeaders.Authorization, "Bearer $otherToken") }
+                    val otherMissing =
+                        client.get(missingRead) { header(HttpHeaders.Authorization, "Bearer $otherToken") }
                     assertNotEquals(HttpStatusCode.OK, otherReading.status, ownerRead)
                     assertEquals(otherMissing.status, otherReading.status, ownerRead)
                     // A missing repo's answer may name the identifier that was asked for, and nothing else.
-                    assertEquals(otherMissing.bodyAsText().replace(MISSING_DID, ownerDid), otherReading.bodyAsText(), ownerRead)
+                    assertEquals(
+                        otherMissing.bodyAsText().replace(MISSING_DID, ownerDid),
+                        otherReading.bodyAsText(),
+                        ownerRead,
+                    )
                     assertFalse(otherReading.bodyAsText().contains("private words"), ownerRead)
 
                     val ownerReading = client.get(ownerRead) { header(HttpHeaders.Authorization, "Bearer $ownerToken") }

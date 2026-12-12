@@ -67,6 +67,7 @@ enum class PlaybackSpeed(
 
     companion object {
         /** The speed saved as [storedName], or [NORMAL] when nothing valid was saved. */
-        fun fromStored(storedName: String?): PlaybackSpeed = entries.firstOrNull { it.storedName == storedName } ?: NORMAL
+        fun fromStored(storedName: String?): PlaybackSpeed =
+            entries.firstOrNull { it.storedName == storedName } ?: NORMAL
     }
 }

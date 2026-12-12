@@ -77,7 +77,10 @@ internal class NativeArchive3RestoreTest : RestoreArchiveTestFixture() {
             val photo = notesRepo.created.filterIsInstance<JournalNote.Image>().single()
             assertEquals("content://restored/photo", photo.mediaRefOrNull())
             assertEquals("Harbor at dusk", photo.caption)
-            assertEquals(setOf(TEXT_ID to JOURNAL_ID, PHOTO_ID to JOURNAL_ID), contentRepo.links.map { (n, j) -> "$n" to "$j" }.toSet())
+            assertEquals(
+                setOf(TEXT_ID to JOURNAL_ID, PHOTO_ID to JOURNAL_ID),
+                contentRepo.links.map { (n, j) -> "$n" to "$j" }.toSet(),
+            )
             val block =
                 journalRepo.savedDrafts
                     .single()
@@ -125,7 +128,12 @@ internal class NativeArchive3RestoreTest : RestoreArchiveTestFixture() {
             val zip = finderZip()
             val archive = RestoreArchiveReader.readBytes(zip.keys) { zip[it] }
 
-            val result = useCase.restore(archive, mediaImporter = FakeMediaImporter(mapOf(PHOTO_PATH to "content://restored/photo")))
+            val result =
+                useCase
+                    .restore(
+                        archive,
+                        mediaImporter = FakeMediaImporter(mapOf(PHOTO_PATH to "content://restored/photo")),
+                    )
 
             assertEquals(1, result.notesImported)
             assertEquals("Newer on Android", (notesRepo.existingNotes.getValue(local.uid) as JournalNote.Text).content)
@@ -136,7 +144,11 @@ internal class NativeArchive3RestoreTest : RestoreArchiveTestFixture() {
         runTest {
             // A folder copied through a non-Mac drive carries AppleDouble files beside each original.
             val files =
-                write() + mapOf("._manifest.json" to byteArrayOf(0, 5, 22, 7), "media/notes/$PHOTO_ID/._original" to byteArrayOf(0, 5))
+                write() +
+                    mapOf(
+                        "._manifest.json" to byteArrayOf(0, 5, 22, 7),
+                        "media/notes/$PHOTO_ID/._original" to byteArrayOf(0, 5),
+                    )
             val archive = RestoreArchiveReader.readBytes(files.keys) { files[it] }
 
             val native = assertIs<RestoreArchiveBundle.V3>(archive)
@@ -167,7 +179,12 @@ internal class NativeArchive3RestoreTest : RestoreArchiveTestFixture() {
             val archive = RestoreArchiveReader.readBytes(files.keys) { files[it] }
 
             assertEquals(ExportSchemaVersion(3, 1), assertIs<RestoreArchiveBundle.V3>(archive).schemaVersion)
-            val result = useCase.restore(archive, mediaImporter = FakeMediaImporter(mapOf(AUDIO_PATH to "file:///restored/audio.wav")))
+            val result =
+                useCase
+                    .restore(
+                        archive,
+                        mediaImporter = FakeMediaImporter(mapOf(AUDIO_PATH to "file:///restored/audio.wav")),
+                    )
 
             assertEquals(1, result.notesImported)
             assertEquals("file:///restored/audio.wav", notesRepo.created.single().mediaRefOrNull())
@@ -195,7 +212,10 @@ internal class NativeArchive3RestoreTest : RestoreArchiveTestFixture() {
             assertEquals(Uuid.parse(INK_ID), page.uid)
             assertEquals(HandwritingDocument.decode(INK), page.document)
             assertEquals(null, page.unreadableContent)
-            assertEquals(setOf(TEXT_ID to JOURNAL_ID, INK_ID to JOURNAL_ID), contentRepo.links.map { (n, j) -> "$n" to "$j" }.toSet())
+            assertEquals(
+                setOf(TEXT_ID to JOURNAL_ID, INK_ID to JOURNAL_ID),
+                contentRepo.links.map { (n, j) -> "$n" to "$j" }.toSet(),
+            )
         }
 
     @Test
@@ -271,7 +291,18 @@ internal class NativeArchive3RestoreTest : RestoreArchiveTestFixture() {
             app.logdate.client.domain.restore.archive3.NativeArchive3Writer.write(
                 NativeArchive3ExportSource(
                     exportedAt = "2026-12-04T20:00:00.000000000Z",
-                    journals = listOf(NativeArchive3JournalRecord(JOURNAL_ID, "Trips", null, null, null, null, JOURNAL_CREATED_MILLIS)),
+                    journals =
+                        listOf(
+                            NativeArchive3JournalRecord(
+                                JOURNAL_ID,
+                                "Trips",
+                                null,
+                                null,
+                                null,
+                                null,
+                                JOURNAL_CREATED_MILLIS,
+                            ),
+                        ),
                     notes = JsonArray(notes.map { Json.parseToJsonElement(it) }),
                     drafts = Json.parseToJsonElement("[${macDraft()}]").jsonArray,
                     media = media,
@@ -285,16 +316,19 @@ internal class NativeArchive3RestoreTest : RestoreArchiveTestFixture() {
         return FileSystem.SYSTEM
             .listRecursively(root)
             .filter { FileSystem.SYSTEM.metadata(it).isRegularFile }
-            .associate { it.relativeTo(root).segments.joinToString("/") to FileSystem.SYSTEM.read(it) { readByteArray() } }
+            .associate {
+                it.relativeTo(root).segments.joinToString("/") to FileSystem.SYSTEM.read(it) { readByteArray() }
+            }
     }
 
     private fun media(
         path: String,
         type: String,
         bytes: ByteArray,
-    ) = NativeArchive3MediaSource(ArchivePath.of(path), type, bytes.size.toLong(), bytes.toByteString().sha256().hex()) {
-        Buffer().write(bytes)
-    }
+    ) =
+        NativeArchive3MediaSource(ArchivePath.of(path), type, bytes.size.toLong(), bytes.toByteString().sha256().hex()) {
+            Buffer().write(bytes)
+        }
 
     /** A Mac-native text entry: no source metadata, text edited after it was written. */
     private fun macTextNote() =
@@ -354,7 +388,8 @@ internal class NativeArchive3RestoreTest : RestoreArchiveTestFixture() {
                 """"capturePipeline":"LEGACY","captureSource":"BACKGROUND_PERIODIC","sampleId":"sample-1","userId":"owner",""" +
                 """"deviceId":"pixel","provider":"fused","speedAccuracyMetersPerSecond":0.5,"verticalAccuracyMeters":3.25,""" +
                 """"elapsedRealtimeNanos":987654321000}"""
-        val PHOTO = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + ByteArray(64) { it.toByte() }
+        val PHOTO =
+            byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + ByteArray(64) { it.toByte() }
         val AUDIO = "RIFF".encodeToByteArray() + ByteArray(4) + "WAVE".encodeToByteArray() + ByteArray(32)
     }
 }

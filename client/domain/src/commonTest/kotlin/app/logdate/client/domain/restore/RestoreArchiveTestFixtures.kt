@@ -192,7 +192,8 @@ internal object RestoreArchiveTestFixtures {
 
         override suspend fun removeContentFromAllJournals(contentId: Uuid) = Unit
 
-        override fun observeJournalsForContents(contentIds: Set<Uuid>): Flow<Map<Uuid, List<Journal>>> = flowOf(emptyMap())
+        override fun observeJournalsForContents(contentIds: Set<Uuid>): Flow<Map<Uuid, List<Journal>>> =
+            flowOf(emptyMap())
 
         override suspend fun addContentToJournalFromSync(
             contentId: Uuid,
@@ -241,7 +242,8 @@ internal object RestoreArchiveTestFixtures {
 
         override suspend fun removeContentFromAllJournals(contentId: Uuid) {}
 
-        override fun observeJournalsForContents(contentIds: Set<Uuid>): Flow<Map<Uuid, List<Journal>>> = flowOf(emptyMap())
+        override fun observeJournalsForContents(contentIds: Set<Uuid>): Flow<Map<Uuid, List<Journal>>> =
+            flowOf(emptyMap())
     }
 
     class FakeMediaImporter(
@@ -324,7 +326,8 @@ internal object RestoreArchiveTestFixtures {
             return Result.success(Unit)
         }
 
-        override suspend fun searchPlaces(query: String): List<Place> = places.filter { it.name.contains(query, ignoreCase = true) }
+        override suspend fun searchPlaces(query: String): List<Place> =
+            places.filter { it.name.contains(query, ignoreCase = true) }
     }
 
     class FakeLocationHistoryRepository : LocationHistoryRepository {

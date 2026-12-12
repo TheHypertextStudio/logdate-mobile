@@ -22,7 +22,13 @@ class PhoneMediaEndpointTest {
     private val peer = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "phone", "watch", LinkMode.PAIR)
     private val info = PhoneMediaInfoRequest(context = peer, noteId = Uuid.random().toString(), contentVersion = 2)
     private val descriptor =
-        PhoneMediaDescriptor(context = peer, noteId = info.noteId, contentVersion = 2, sizeBytes = 11, sha256 = "a".repeat(64))
+        PhoneMediaDescriptor(
+            context = peer,
+            noteId = info.noteId,
+            contentVersion = 2,
+            sizeBytes = 11,
+            sha256 = "a".repeat(64),
+        )
     private val server =
         mockk<PhoneMediaServer> {
             coEvery { describe("watch", info) } returns descriptor
@@ -33,9 +39,17 @@ class PhoneMediaEndpointTest {
         runTest {
             val response =
                 assertNotNull(
-                    endpoint.answer("watch", WearMediaPaths.INFO, WearJson.encodeToBytes(PhoneMediaInfoRequest.serializer(), info)),
+                    endpoint
+                        .answer(
+                            "watch",
+                            WearMediaPaths.INFO,
+                            WearJson.encodeToBytes(PhoneMediaInfoRequest.serializer(), info),
+                        ),
                 )
-            assertEquals(descriptor, WearJson.json.decodeFromString(PhoneMediaDescriptor.serializer(), response.decodeToString()))
+            assertEquals(
+                descriptor,
+                WearJson.json.decodeFromString(PhoneMediaDescriptor.serializer(), response.decodeToString()),
+            )
         }
 
     @Test fun `unknown oversized malformed and unsupported RPCs do not reach the server`() =

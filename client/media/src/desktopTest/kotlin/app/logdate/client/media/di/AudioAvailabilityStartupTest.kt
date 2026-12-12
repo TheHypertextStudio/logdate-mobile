@@ -64,7 +64,11 @@ class AudioAvailabilityStartupTest {
                         )
                     }
                 try {
-                    assertEquals(2, serviceCreations, "Both services must discover downloads before settings asks for them")
+                    assertEquals(
+                        2,
+                        serviceCreations,
+                        "Both services must discover downloads before settings asks for them",
+                    )
                     val transcription = app.koin.get<TranscriptionService>()
                     val recognition = app.koin.get<AudioTaggingService>()
                     withTimeout(5_000) {

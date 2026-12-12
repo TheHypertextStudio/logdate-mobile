@@ -52,17 +52,40 @@ internal class HistoryBoundaryReader(
             if (validPoints.isEmpty()) continue
             val earliest = validPoints.minBy { it.timestamp }
             if (!tryAppendActivities(allActivities) {
-                    readPrecedingActivityCarryIn(owner, origin, localDevice, device, earliest.timestamp + 1.milliseconds, deletedActivities)
+                    readPrecedingActivityCarryIn(
+                        owner,
+                        origin,
+                        localDevice,
+                        device,
+                        earliest.timestamp + 1.milliseconds,
+                        deletedActivities,
+                    )
                 }
             ) {
                 activityFailed = true
             }
-            val start = applyActivityEvidence(validPoints, allActivities).minWith(compareBy({ it.timestamp }, { it.id }))
-            if (readDevicePrefix(owner, origin, localDevice, device, start, deletedSamples, deletedActivities, prefix, allActivities)) {
+            val start =
+                applyActivityEvidence(validPoints, allActivities).minWith(compareBy({ it.timestamp }, { it.id }))
+            if (readDevicePrefix(
+                    owner,
+                    origin,
+                    localDevice,
+                    device,
+                    start,
+                    deletedSamples,
+                    deletedActivities,
+                    prefix,
+                    allActivities,
+                )
+            ) {
                 activityFailed = true
             }
         }
-        return BoundaryEvidence(observations + prefix, allActivities.distinctBy { Triple(it.ownerId, it.deviceId, it.id) }, activityFailed)
+        return BoundaryEvidence(
+            observations + prefix,
+            allActivities.distinctBy { Triple(it.ownerId, it.deviceId, it.id) },
+            activityFailed,
+        )
     }
 
     private suspend fun readDevicePrefix(
@@ -88,7 +111,10 @@ internal class HistoryBoundaryReader(
             if (valid.isNotEmpty()) {
                 val from = valid.last().timestamp - 10.minutes
                 val until = next.timestamp + 1.milliseconds
-                if (!tryAppendActivities(allActivities) { readActivities(owner, origin, device, from, until, deletedActivities) }) {
+                if (!tryAppendActivities(allActivities) {
+                        readActivities(owner, origin, device, from, until, deletedActivities)
+                    }
+                ) {
                     activityFailed = true
                 }
                 val enriched = applyActivityEvidence(valid + next, allActivities)
@@ -179,8 +205,9 @@ internal class HistoryBoundaryReader(
                 .latestActivityBefore(owner, origin, device, before.toEpochMilliseconds())
                 ?.let { (decode(it) as? HistoryPayload.Activity)?.value }
         return listOfNotNull(localLatest, remoteLatest)
-            .filter { it.ownerId == owner && it.deviceId == device && activityHistoryRecordId(it.id) !in deletedActivities }
-            .distinctBy { Triple(it.ownerId, it.deviceId, it.id) }
+            .filter {
+                it.ownerId == owner && it.deviceId == device && activityHistoryRecordId(it.id) !in deletedActivities
+            }.distinctBy { Triple(it.ownerId, it.deviceId, it.id) }
             .sortedBy { it.timestamp }
             .takeLast(1)
     }

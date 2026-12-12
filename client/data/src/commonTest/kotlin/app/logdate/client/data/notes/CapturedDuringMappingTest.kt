@@ -12,7 +12,14 @@ class CapturedDuringMappingTest {
 
     @Test
     fun `database mapping keeps the activity of every note type`() {
-        val text = JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Walk", capturedDuring = CaptureActivity.MOVING)
+        val text =
+            JournalNote
+                .Text(
+                    creationTimestamp = now,
+                    lastUpdated = now,
+                    content = "Walk",
+                    capturedDuring = CaptureActivity.MOVING,
+                )
         val image =
             JournalNote.Image(
                 creationTimestamp = now,
@@ -44,7 +51,9 @@ class CapturedDuringMappingTest {
 
     @Test
     fun `a note without an activity stores none`() {
-        assertNull(JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Walk").toEntity().capturedDuring)
+        assertNull(
+            JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Walk").toEntity().capturedDuring,
+        )
     }
 
     @Test

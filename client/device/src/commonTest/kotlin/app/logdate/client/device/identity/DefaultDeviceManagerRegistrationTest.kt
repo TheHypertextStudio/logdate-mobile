@@ -55,7 +55,10 @@ class DefaultDeviceManagerRegistrationTest {
 
                 repeat(2) { assertTrue(manager.registerWithCloud().getOrThrow()) }
 
-                assertEquals(listOf("/api/v1/devices/$replacementId", "/api/v1/devices/$replacementId"), registeredPaths)
+                assertEquals(
+                    listOf("/api/v1/devices/$replacementId", "/api/v1/devices/$replacementId"),
+                    registeredPaths,
+                )
                 assertEquals(replacementId, manager.getCurrentDeviceInfo().id)
                 assertEquals("journal-owner", sessions.getSession()?.accountId)
             }

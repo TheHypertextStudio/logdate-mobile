@@ -165,7 +165,8 @@ internal fun Route.registerDeletePasskeyRoute(
             }
 
             credentialMutationLock.withLock(account.id) {
-                val current = resolveAuthenticatedAccount(call, accountRepository, tokenService, metrics) ?: return@withLock
+                val current =
+                    resolveAuthenticatedAccount(call, accountRepository, tokenService, metrics) ?: return@withLock
                 if (!current.isActive || current.moderation != null) {
                     return@withLock call.respondApiError(
                         HttpStatusCode.Unauthorized,
@@ -175,7 +176,8 @@ internal fun Route.registerDeletePasskeyRoute(
                     )
                 }
                 if (!webAuthnService.credentialBelongsToUser(credentialId, current.id)) {
-                    return@withLock call.respondApiError(HttpStatusCode.NotFound, "PASSKEY_NOT_FOUND", "Passkey not found", metrics)
+                    return@withLock call
+                        .respondApiError(HttpStatusCode.NotFound, "PASSKEY_NOT_FOUND", "Passkey not found", metrics)
                 }
                 if (webAuthnService.getPasskeysForUser(current.id).none { it.credentialId == credentialId }) {
                     return@withLock call.respond(HttpStatusCode.NoContent)

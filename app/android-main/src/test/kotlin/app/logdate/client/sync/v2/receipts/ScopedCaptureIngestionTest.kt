@@ -112,16 +112,31 @@ class ScopedCaptureIngestionTest {
     @Test
     fun `only the matching source and link can transfer audio`() =
         runTest {
-            entryPoint().onMedia("watch", WearPaths.recordMedia(RecordKind.NOTE, note.uid, peer), ByteArrayInputStream(byteArrayOf(1, 2)))
+            entryPoint()
+                .onMedia(
+                    "watch",
+                    WearPaths.recordMedia(RecordKind.NOTE, note.uid, peer),
+                    ByteArrayInputStream(byteArrayOf(1, 2)),
+                )
             assertEquals(listOf(peer to listOf<Byte>(1, 2)), audio)
         }
 
     @Test
     fun `unscoped and stale-link audio are never consumed`() =
         runTest {
-            ingestion.onMedia("watch", WearPaths.recordMedia(RecordKind.NOTE, note.uid), ByteArrayInputStream(byteArrayOf(1)))
+            ingestion
+                .onMedia(
+                    "watch",
+                    WearPaths.recordMedia(RecordKind.NOTE, note.uid),
+                    ByteArrayInputStream(byteArrayOf(1)),
+                )
             current = peer.copy(linkId = LinkWire.encodeKey(ByteArray(32) { 2 }))
-            ingestion.onMedia("watch", WearPaths.recordMedia(RecordKind.NOTE, note.uid, peer), ByteArrayInputStream(byteArrayOf(2)))
+            ingestion
+                .onMedia(
+                    "watch",
+                    WearPaths.recordMedia(RecordKind.NOTE, note.uid, peer),
+                    ByteArrayInputStream(byteArrayOf(2)),
+                )
             assertTrue(audio.isEmpty())
             assertEquals(0, created)
         }

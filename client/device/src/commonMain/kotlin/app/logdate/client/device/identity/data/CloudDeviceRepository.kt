@@ -73,7 +73,10 @@ class CloudDeviceRepository(
                 // Retire the previous account before reading its replacement's cache or network.
                 emit(DeviceListObservation.Scoped(scope))
                 val key = cacheKey(session)
-                var lastKnown = cache.getString(key)?.let { runCatching { json.decodeFromString<List<RegisteredDevice>>(it) }.getOrNull() }
+                var lastKnown =
+                    cache.getString(key)?.let {
+                        runCatching { json.decodeFromString<List<RegisteredDevice>>(it) }.getOrNull()
+                    }
                 if (sessions.getOriginBoundSession() != session) return@flow
                 emit(DeviceListObservation.Refreshing(scope, lastKnown?.map { it.toInfo() }))
                 while (currentCoroutineContext().isActive && sessions.getOriginBoundSession() == session) {
@@ -137,7 +140,11 @@ class CloudDeviceRepository(
         session: OriginBoundSession,
         device: DeviceInfo,
     ) {
-        val pending = PendingRegistration(device.id.toString(), RegisterDeviceRequest(device.name, device.platform.name, device.appVersion))
+        val pending =
+            PendingRegistration(
+                device.id.toString(),
+                RegisterDeviceRequest(device.name, device.platform.name, device.appVersion),
+            )
         cache.putString("${cacheKey(session)}-pending", json.encodeToString(pending))
     }
 

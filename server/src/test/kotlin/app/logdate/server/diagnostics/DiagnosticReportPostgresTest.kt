@@ -45,7 +45,8 @@ class DiagnosticReportPostgresTest {
             fun open(): HikariDataSource {
                 val dataSource = localTestPostgresDataSource(url)
                 try {
-                    TransactionManager.defaultDatabase = DatabaseConfig.initializeDatabase(dataSource, autoMigrate = true)
+                    TransactionManager.defaultDatabase =
+                        DatabaseConfig.initializeDatabase(dataSource, autoMigrate = true)
                     return dataSource
                 } catch (failure: Exception) {
                     dataSource.close()
@@ -108,7 +109,11 @@ class DiagnosticReportPostgresTest {
                     coroutineScope {
                         List(25) {
                             async(Dispatchers.IO) {
-                                service().create(owner, DiagnosticReportCodec.encode(SyncDiagnosticReport(Uuid.random().toString())))
+                                service()
+                                    .create(
+                                        owner,
+                                        DiagnosticReportCodec.encode(SyncDiagnosticReport(Uuid.random().toString())),
+                                    )
                             }
                         }.awaitAll()
                     }
@@ -119,7 +124,11 @@ class DiagnosticReportPostgresTest {
                     repeat(20) {
                         assertEquals(
                             DiagnosticSaveResult.CREATED,
-                            service().create(owner, DiagnosticReportCodec.encode(SyncDiagnosticReport(Uuid.random().toString()))),
+                            service()
+                                .create(
+                                    owner,
+                                    DiagnosticReportCodec.encode(SyncDiagnosticReport(Uuid.random().toString())),
+                                ),
                         )
                     }
                 }
@@ -142,13 +151,17 @@ class DiagnosticReportPostgresTest {
                 }
                 assertEquals(
                     DiagnosticSaveResult.DAILY_LIMIT,
-                    service().create(owner, DiagnosticReportCodec.encode(SyncDiagnosticReport(Uuid.random().toString()))),
+                    service()
+                        .create(owner, DiagnosticReportCodec.encode(SyncDiagnosticReport(Uuid.random().toString()))),
                 )
                 transaction {
                     AccountsTable.deleteWhere { id eq owner.toJavaUUID() }
                     assertEquals(
                         0L,
-                        DiagnosticReportsTable.selectAll().where { DiagnosticReportsTable.accountId eq owner.toJavaUUID() }.count(),
+                        DiagnosticReportsTable
+                            .selectAll()
+                            .where { DiagnosticReportsTable.accountId eq owner.toJavaUUID() }
+                            .count(),
                     )
                     assertEquals(
                         0L,

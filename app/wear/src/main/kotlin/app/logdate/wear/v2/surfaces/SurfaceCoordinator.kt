@@ -50,7 +50,11 @@ class SurfaceCoordinator(
         try {
             components.apply(newAppOn)
         } catch (e: Exception) {
-            Napier.e("Couldn't switch the watch's tiles and complications for the ${if (newAppOn) "new" else "current"} app", e)
+            Napier
+                .e(
+                    "Couldn't switch the watch's tiles and complications for the ${if (newAppOn) "new" else "current"} app",
+                    e,
+                )
         }
     }
 }

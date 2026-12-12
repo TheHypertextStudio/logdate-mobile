@@ -55,7 +55,13 @@ class MomentViewModel(
     val deleted: StateFlow<Boolean> = mutableDeleted.asStateFlow()
 
     val uiState: StateFlow<MomentUiState> =
-        combine(load, player.state, player.speed, player.skipSilence, deleteFailed) { loaded, playback, speed, skipSilence, failed ->
+        combine(load, player.state, player.speed, player.skipSilence, deleteFailed) {
+            loaded,
+            playback,
+            speed,
+            skipSilence,
+            failed,
+            ->
             when (loaded) {
                 NoteLoad.Loading -> {
                     MomentUiState.Loading
@@ -123,7 +129,11 @@ class MomentViewModel(
             return
         }
         attempt("tell the phone moment ${note.uid} was deleted") { removalNotifier.notifyRemoved(note.uid) }
-        if (note is JournalNote.Audio) attempt("remove the audio of moment ${note.uid} from the watch") { discardAudio(note) }
+        if (note is JournalNote.Audio) {
+            attempt("remove the audio of moment ${note.uid} from the watch") {
+                discardAudio(note)
+            }
+        }
         haptics.confirmDestruction()
         load.value = NoteLoad.Missing
         mutableDeleted.value = true

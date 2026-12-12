@@ -53,7 +53,8 @@ class CloudPlanViewModelTest {
     @Test
     fun `a yearly subscriber sees yearly prices first`() =
         runTest(dispatcher) {
-            val viewModel = CloudPlanViewModel(FakeCloudPlanBilling(CloudPlanFixtures.payingForPlus(BillingInterval.YEAR)))
+            val viewModel =
+                CloudPlanViewModel(FakeCloudPlanBilling(CloudPlanFixtures.payingForPlus(BillingInterval.YEAR)))
             advanceUntilIdle()
 
             assertEquals(BillingInterval.YEAR, ready(viewModel).interval)
@@ -63,7 +64,10 @@ class CloudPlanViewModelTest {
     @Test
     fun `a plan that cannot be read says why and can be read again`() =
         runTest(dispatcher) {
-            val billing = FakeCloudPlanBilling(CloudPlanFixtures.betaOnBase()).apply { overviewProblem = CloudPlanProblem.Offline }
+            val billing =
+                FakeCloudPlanBilling(CloudPlanFixtures.betaOnBase()).apply {
+                    overviewProblem = CloudPlanProblem.Offline
+                }
             val viewModel = CloudPlanViewModel(billing)
             advanceUntilIdle()
             assertEquals(CloudPlanUiState.Unavailable(CloudPlanProblem.Offline), viewModel.state.value)
@@ -273,7 +277,8 @@ internal class FakeCloudPlanBilling(
     private fun overviewNow() =
         CloudPlanResult.Done(CloudPlanOverview(current, CloudPlanFixtures.plans(onSale = current.purchasesAvailable)))
 
-    private fun <T> acting(done: () -> CloudPlanResult<T>): CloudPlanResult<T> = actionProblem?.let { CloudPlanResult.Failed(it) } ?: done()
+    private fun <T> acting(done: () -> CloudPlanResult<T>): CloudPlanResult<T> =
+        actionProblem?.let { CloudPlanResult.Failed(it) } ?: done()
 
     override suspend fun overview(): CloudPlanResult<CloudPlanOverview> =
         overviewProblem?.let { CloudPlanResult.Failed(it) } ?: overviewNow()
@@ -309,5 +314,6 @@ internal class FakeCloudPlanBilling(
             overviewNow()
         }
 
-    override suspend fun paymentDetails(): CloudPlanResult<String> = acting { CloudPlanResult.Done("https://billing.example/details") }
+    override suspend fun paymentDetails(): CloudPlanResult<String> =
+        acting { CloudPlanResult.Done("https://billing.example/details") }
 }

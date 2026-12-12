@@ -75,8 +75,11 @@ class AmbientPromptNotificationCoordinator(
                 .setLabel(context.getString(R.string.quick_reply_hint))
                 .build()
         return NotificationCompat.Action
-            .Builder(NotificationResources.drawable.ic_notification_capture, context.getString(R.string.quick_reply_write), reply)
-            .addRemoteInput(input)
+            .Builder(
+                NotificationResources.drawable.ic_notification_capture,
+                context.getString(R.string.quick_reply_write),
+                reply,
+            ).addRemoteInput(input)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
             .setAllowGeneratedReplies(false)
             .setShowsUserInterface(false)
@@ -96,8 +99,11 @@ class AmbientPromptNotificationCoordinator(
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         return NotificationCompat.Action
-            .Builder(NotificationResources.drawable.ic_notification_capture, context.getString(R.string.quick_reply_record), record)
-            .build()
+            .Builder(
+                NotificationResources.drawable.ic_notification_capture,
+                context.getString(R.string.quick_reply_record),
+                record,
+            ).build()
     }
 
     private fun buildPendingIntent(candidate: AmbientPromptCandidate): PendingIntent {
@@ -154,16 +160,24 @@ class AmbientPromptNotificationCoordinator(
                 when (payload.style) {
                     AmbientCaptureNudgeStyle.MORNING -> {
                         AmbientNotificationContent(
-                            title = context.getString(NotificationResources.string.ambient_prompt_capture_morning_title),
-                            body = context.getString(NotificationResources.string.ambient_prompt_capture_morning_body),
+                            title =
+                                context
+                                    .getString(NotificationResources.string.ambient_prompt_capture_morning_title),
+                            body =
+                                context
+                                    .getString(NotificationResources.string.ambient_prompt_capture_morning_body),
                             category = NotificationCompat.CATEGORY_REMINDER,
                         )
                     }
 
                     AmbientCaptureNudgeStyle.EVENING -> {
                         AmbientNotificationContent(
-                            title = context.getString(NotificationResources.string.ambient_prompt_capture_evening_title),
-                            body = context.getString(NotificationResources.string.ambient_prompt_capture_evening_body),
+                            title =
+                                context
+                                    .getString(NotificationResources.string.ambient_prompt_capture_evening_title),
+                            body =
+                                context
+                                    .getString(NotificationResources.string.ambient_prompt_capture_evening_body),
                             category = NotificationCompat.CATEGORY_REMINDER,
                         )
                     }
@@ -172,12 +186,23 @@ class AmbientPromptNotificationCoordinator(
                         AmbientNotificationContent(
                             title =
                                 payload.placeName?.let {
-                                    context.getString(NotificationResources.string.ambient_prompt_capture_novel_place_title, it)
-                                } ?: context.getString(NotificationResources.string.ambient_prompt_capture_evening_title),
+                                    context
+                                        .getString(
+                                            NotificationResources.string.ambient_prompt_capture_novel_place_title,
+                                            it,
+                                        )
+                                }
+                                    ?: context.getString(
+                                        NotificationResources.string.ambient_prompt_capture_evening_title,
+                                    ),
                             body =
                                 payload.placeName?.let {
-                                    context.getString(NotificationResources.string.ambient_prompt_capture_novel_place_body)
-                                } ?: context.getString(NotificationResources.string.ambient_prompt_capture_novel_place_body_fallback),
+                                    context
+                                        .getString(NotificationResources.string.ambient_prompt_capture_novel_place_body)
+                                }
+                                    ?: context.getString(
+                                        NotificationResources.string.ambient_prompt_capture_novel_place_body_fallback,
+                                    ),
                             category = NotificationCompat.CATEGORY_REMINDER,
                         )
                     }
@@ -195,7 +220,10 @@ class AmbientPromptNotificationCoordinator(
             is AmbientPromptPayload.MemoryRecall -> {
                 AmbientNotificationContent(
                     title = context.getString(NotificationResources.string.ambient_prompt_memory_recall_title),
-                    body = payload.summary.ifBlank { context.getString(NotificationResources.string.ambient_prompt_memory_recall_body) },
+                    body =
+                        payload.summary.ifBlank {
+                            context.getString(NotificationResources.string.ambient_prompt_memory_recall_body)
+                        },
                     category = NotificationCompat.CATEGORY_RECOMMENDATION,
                 )
             }

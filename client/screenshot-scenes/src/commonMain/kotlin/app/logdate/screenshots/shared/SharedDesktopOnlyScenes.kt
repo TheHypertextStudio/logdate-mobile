@@ -91,7 +91,11 @@ internal val catalogDesktopOnlyScenes: List<SharedScreenshotSceneSpec> =
                 RewindUpgradeChip(onUpgradeClick = {})
             }
         },
-        sharedScene(SharedScreenshotSceneId.FirstRewindOnboardingSheet, ScreenshotSceneGroup.REWIND, desktopOnlyVariants) {
+        sharedScene(
+            SharedScreenshotSceneId.FirstRewindOnboardingSheet,
+            ScreenshotSceneGroup.REWIND,
+            desktopOnlyVariants,
+        ) {
             FirstRewindOnboardingSheetContent(onDismiss = {})
         },
         sharedScene(SharedScreenshotSceneId.DayBoundaryRecovery, ScreenshotSceneGroup.SETTINGS, desktopTallVariants) {

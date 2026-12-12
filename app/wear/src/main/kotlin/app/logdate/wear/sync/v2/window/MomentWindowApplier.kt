@@ -47,7 +47,11 @@ class MomentWindowApplier(
         response: WindowResyncResponse,
         items: List<WindowItem>,
     ): Boolean {
-        if (!peers.isCurrent(peer) || response.context != peer || response.schema != WearProtocol.WINDOW_SCHEMA) return false
+        if (!peers.isCurrent(peer) || response.context != peer ||
+            response.schema != WearProtocol.WINDOW_SCHEMA
+        ) {
+            return false
+        }
         val previous = members.read(peer)
         if (response.revision < (previous.snapshotRevision ?: 0)) return false
         val expected = response.members.filter { it.kind == RecordKind.MOMENT }
@@ -130,7 +134,11 @@ class MomentWindowApplier(
         val peer = peers.current() ?: return false
         if (!allowed(peer)) return false
         val path = WearPaths.parseWindowTombstone(item.path) ?: return false
-        if (item.sourceNodeId != peer.phoneNode || path.kind != RecordKind.MOMENT || path.linkId != peer.linkId) return false
+        if (item.sourceNodeId != peer.phoneNode || path.kind != RecordKind.MOMENT ||
+            path.linkId != peer.linkId
+        ) {
+            return false
+        }
         val context = item.data[WindowTombstoneDataMap.KEY_CONTEXT] ?: return false
         if ((WearJson.decode(context, WearProtocol.WINDOW_SCHEMA, PeerDeliveryContext.serializer()) as? Decoded.Supported)?.value !=
             peer
@@ -140,13 +148,18 @@ class MomentWindowApplier(
         if (item.data[WindowTombstoneDataMap.KEY_REMOVED_AT]?.toLongOrNull()?.takeIf { it >= 0 } == null) return false
         val revision = item.data[WindowTombstoneDataMap.KEY_REVISION]?.toLongOrNull()?.takeIf { it > 0 } ?: return false
         if (WindowTombstoneDataMap.KEY_DELETED_AT in item.data) {
-            val deletedAt = item.data[WindowTombstoneDataMap.KEY_DELETED_AT]?.toLongOrNull()?.takeIf { it >= 0 } ?: return false
+            val deletedAt =
+                item.data[WindowTombstoneDataMap.KEY_DELETED_AT]?.toLongOrNull()?.takeIf { it >= 0 } ?: return false
             return delete(peer, path.id, Instant.fromEpochMilliseconds(deletedAt), revision)
         }
         val state = members.read(peer)
         val snapshot = state.snapshotRevision ?: return false
         val id = path.id.toString()
-        if ((revision <= snapshot && id in state.expected) || (state.entries[id]?.revision ?: 0) >= revision) return false
+        if ((revision <= snapshot && id in state.expected) ||
+            (state.entries[id]?.revision ?: 0) >= revision
+        ) {
+            return false
+        }
         return retire(peer, id, revision)
     }
 
@@ -207,8 +220,10 @@ class MomentWindowApplier(
                     val before = moments.getMark(copy.moment.id)
                     val accepted = moments.applyFromSync(copy.moment) ?: return@withTransaction null
                     guard(peer)
-                    val changedPendingBody = pending != null && accepted.copy(syncVersion = before?.syncVersion ?: 0) != before
-                    val needsReturn = pending == null && accepted.copy(syncVersion = copy.moment.syncVersion) != copy.moment
+                    val changedPendingBody =
+                        pending != null && accepted.copy(syncVersion = before?.syncVersion ?: 0) != before
+                    val needsReturn =
+                        pending == null && accepted.copy(syncVersion = copy.moment.syncVersion) != copy.moment
                     if (changedPendingBody ||
                         needsReturn
                     ) {
@@ -222,8 +237,10 @@ class MomentWindowApplier(
             } ?: return false
         if (!allowed(peer)) return false
         val current = members.read(peer)
-        val projection = WindowProjection(copy.ref.revision, copy.ref.contentVersion, setOf(fingerprint(merged)), wanted)
-        members.write(peer, current.copy(entries = current.entries + (id to projection), retired = current.retired - id))
+        val projection =
+            WindowProjection(copy.ref.revision, copy.ref.contentVersion, setOf(fingerprint(merged)), wanted)
+        members
+            .write(peer, current.copy(entries = current.entries + (id to projection), retired = current.retired - id))
         return true
     }
 
@@ -270,6 +287,8 @@ class MomentWindowApplier(
         MessageDigest
             .getInstance("SHA-256")
             .digest(
-                WearJson.encode(RecordEnvelope.serializer(), MomentEnvelopeBody.envelope(mark, RecordOrigin.PHONE)).encodeToByteArray(),
+                WearJson
+                    .encode(RecordEnvelope.serializer(), MomentEnvelopeBody.envelope(mark, RecordOrigin.PHONE))
+                    .encodeToByteArray(),
             ).joinToString("") { "%02x".format(it) }
 }

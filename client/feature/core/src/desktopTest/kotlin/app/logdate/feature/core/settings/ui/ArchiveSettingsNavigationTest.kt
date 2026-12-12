@@ -179,7 +179,13 @@ class ArchiveSettingsNavigationTest {
                     }
                 }
                 onNodeWithText(if (importing) "Import" else "Export").assertIsDisplayed().performTouchInput { click() }
-                runOnIdle { assertEquals(1, confirmations, "The visible sheet must receive the tap instead of the settings background") }
+                runOnIdle {
+                    assertEquals(
+                        1,
+                        confirmations,
+                        "The visible sheet must receive the tap instead of the settings background",
+                    )
+                }
             }
         }
     }
@@ -190,7 +196,14 @@ class ArchiveSettingsNavigationTest {
 internal fun ArchiveSettingsDataFixture(onExport: () -> Unit = {}) {
     DataSettingsContent(
         onBack = {},
-        quotaUsage = StorageQuotaUi(5_000_000_000, 2_650_000_000, .53f, formattedTotal = "5.0 GB", formattedUsed = "2.65 GB"),
+        quotaUsage =
+            StorageQuotaUi(
+                5_000_000_000,
+                2_650_000_000,
+                .53f,
+                formattedTotal = "5.0 GB",
+                formattedUsed = "2.65 GB",
+            ),
         isQuotaAvailable = true,
         exportState = ExportState.Idle,
         onShowExportOptions = onExport,

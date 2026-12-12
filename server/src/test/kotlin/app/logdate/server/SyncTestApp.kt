@@ -106,10 +106,15 @@ fun TestApplicationBuilder.configureSyncTestApp(
                     mediaStorage = mediaStorage,
                     metrics = metrics,
                     mediaAccessPolicy = mediaAccessPolicy,
-                    collectionsRepository = MergeAwareLogDateCollectionsRepository(collectionsRepository, momentMutations),
+                    collectionsRepository =
+                        MergeAwareLogDateCollectionsRepository(
+                            collectionsRepository,
+                            momentMutations,
+                        ),
                     mediaBlobRepository = mediaRepository.asLogDateMediaBlobRepository(),
                     backupRepository = backupRepository,
-                    accessTokenVerifier = accessTokenVerifier ?: AccessTokenVerifier(tokenService, DeviceSessionGuard.Disabled),
+                    accessTokenVerifier =
+                        accessTokenVerifier ?: AccessTokenVerifier(tokenService, DeviceSessionGuard.Disabled),
                     momentsRepository = momentDecorator(momentsRepository),
                     storageModes = storageModes,
                 )
@@ -132,7 +137,13 @@ internal fun inMemoryMomentsRepository(accountRepository: AccountRepository): Lo
     val blockStore = InMemoryRepoBlockStore()
     val metadataStore = InMemoryLogDateCollectionsMetadataStore()
     val collections =
-        RepoBackedLogDateCollectionsRepository(accountRepository, identityService, signingKeyService, blockStore, metadataStore)
+        RepoBackedLogDateCollectionsRepository(
+            accountRepository,
+            identityService,
+            signingKeyService,
+            blockStore,
+            metadataStore,
+        )
     return RepoBackedLogDateMomentsRepository(
         accountRepository,
         signingKeyService,

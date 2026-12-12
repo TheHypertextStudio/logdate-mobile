@@ -25,7 +25,13 @@ class AtprotoConnectionViewModel(
     private val localProblem = MutableStateFlow<AccountConnectionProblem?>(null)
     val state =
         combine(repository.state, localProblem) { current, problem ->
-            if (problem == null) current else current.copy(problem = problem, observationFailed = current.snapshot != null)
+            if (problem ==
+                null
+            ) {
+                current
+            } else {
+                current.copy(problem = problem, observationFailed = current.snapshot != null)
+            }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AccountConnectionState())
 
     init {

@@ -32,12 +32,31 @@ fun AtprotoConnectionSection(
     val snapshot = state.snapshot
     val status =
         when (snapshot?.state) {
-            AtprotoConnectionState.CONNECTED -> stringResource(R.string.account_connection_connected)
-            AtprotoConnectionState.EXPIRED -> stringResource(R.string.account_connection_expired)
-            AtprotoConnectionState.REVOKED -> stringResource(R.string.account_connection_revoked)
-            AtprotoConnectionState.RECONNECT_REQUIRED -> stringResource(R.string.account_connection_required)
-            AtprotoConnectionState.DISCONNECTED -> stringResource(R.string.account_connection_disconnected)
-            null -> stringResource(if (state.busy) R.string.account_connection_checking else R.string.account_connection_unavailable)
+            AtprotoConnectionState.CONNECTED -> {
+                stringResource(R.string.account_connection_connected)
+            }
+
+            AtprotoConnectionState.EXPIRED -> {
+                stringResource(R.string.account_connection_expired)
+            }
+
+            AtprotoConnectionState.REVOKED -> {
+                stringResource(R.string.account_connection_revoked)
+            }
+
+            AtprotoConnectionState.RECONNECT_REQUIRED -> {
+                stringResource(R.string.account_connection_required)
+            }
+
+            AtprotoConnectionState.DISCONNECTED -> {
+                stringResource(R.string.account_connection_disconnected)
+            }
+
+            null -> {
+                stringResource(
+                    if (state.busy) R.string.account_connection_checking else R.string.account_connection_unavailable,
+                )
+            }
         }
     val statusTitle =
         if (state.observationFailed && snapshot != null) {
@@ -69,7 +88,10 @@ fun AtprotoConnectionSection(
                     (snapshot.canDisconnect && !state.observationFailed)
             )
 
-    SettingsSection(title = stringResource(R.string.account_connection_title), modifier = Modifier.padding(horizontal = Spacing.lg)) {
+    SettingsSection(
+        title = stringResource(R.string.account_connection_title),
+        modifier = Modifier.padding(horizontal = Spacing.lg),
+    ) {
         SimpleSettingsItem(title = statusTitle, description = connectionDescription(state), action = {})
         Presence(visible = snapshot != null) {
             SimpleSettingsItem(

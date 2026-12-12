@@ -42,7 +42,8 @@ class OAuthGrantLimitsTest {
             val harness = Harness()
             harness.push(verifier = "example-verifier-reused")
 
-            val reused = assertFailsWith<OAuthInvalidRequestException> { harness.push(verifier = "example-verifier-reused") }
+            val reused =
+                assertFailsWith<OAuthInvalidRequestException> { harness.push(verifier = "example-verifier-reused") }
 
             assertEquals("invalid_request", reused.error)
         }
@@ -56,7 +57,8 @@ class OAuthGrantLimitsTest {
             repository.loseNextClaim = true
 
             assertFailsWith<OAuthInvalidRequestException> {
-                harness.service.completeAuthorization(requestUri, "did:plc:alice123", "alice.logdate.app", approved = true)
+                harness.service
+                    .completeAuthorization(requestUri, "did:plc:alice123", "alice.logdate.app", approved = true)
             }
             assertEquals(0, repository.savedCodes)
         }
@@ -175,7 +177,8 @@ class OAuthGrantLimitsTest {
                     usedClientAssertions = sharedStore,
                 )
             }
-            val assertion = createClientAssertion(clientKey, CLIENT_ID, ISSUER, iat = clock.now().epochSeconds, jti = "shared-jti")
+            val assertion =
+                createClientAssertion(clientKey, CLIENT_ID, ISSUER, iat = clock.now().epochSeconds, jti = "shared-jti")
             val authenticate = { instance: OAuthClientMetadataResolver ->
                 kotlinx.coroutines.runBlocking {
                     instance.authenticateClient(
@@ -248,13 +251,27 @@ class OAuthGrantLimitsTest {
         suspend fun signIn(did: String): studio.hypertext.atproto.pds.OAuthTokenResponse {
             val verifier = "example-verifier-${nextVerifier++}"
             val requestUri = push(verifier = verifier).requestUri
-            val redirect = service.completeAuthorization(requestUri, did, "${did.substringAfterLast(':')}.logdate.app", approved = true)
+            val redirect =
+                service
+                    .completeAuthorization(
+                        requestUri,
+                        did,
+                        "${did.substringAfterLast(':')}.logdate.app",
+                        approved = true,
+                    )
             return service.exchangeAuthorizationCode(
                 code = redirect.substringAfter("code=").substringBefore('&'),
                 redirectUri = REDIRECT_URI,
                 clientId = CLIENT_ID,
                 codeVerifier = verifier,
-                dpopProof = createDpopProof(dpopKey, "POST", HTU_TOKEN, nonce = service.nonce(), iat = clock.now().epochSeconds),
+                dpopProof =
+                    createDpopProof(
+                        dpopKey,
+                        "POST",
+                        HTU_TOKEN,
+                        nonce = service.nonce(),
+                        iat = clock.now().epochSeconds,
+                    ),
                 htu = HTU_TOKEN,
             )
         }
@@ -263,7 +280,14 @@ class OAuthGrantLimitsTest {
             service.exchangeRefreshToken(
                 refreshToken = refreshToken,
                 clientId = CLIENT_ID,
-                dpopProof = createDpopProof(dpopKey, "POST", HTU_TOKEN, nonce = service.nonce(), iat = clock.now().epochSeconds),
+                dpopProof =
+                    createDpopProof(
+                        dpopKey,
+                        "POST",
+                        HTU_TOKEN,
+                        nonce = service.nonce(),
+                        iat = clock.now().epochSeconds,
+                    ),
                 htu = HTU_TOKEN,
             )
     }
@@ -294,6 +318,9 @@ class OAuthGrantLimitsTest {
         const val HTU_TOKEN = "$ISSUER/oauth/token"
 
         fun challengeFor(verifier: String): String =
-            Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
+            Base64
+                .getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
     }
 }

@@ -58,7 +58,9 @@ internal object BlueskyOAuthConfig {
                 }
             } catch (_: Exception) {
                 // JSON errors may contain the secret value. Do not retain the original exception.
-                throw IllegalArgumentException("BLUESKY_OAUTH_CLIENT_JWKS must contain provisioned private ES256 client keys")
+                throw IllegalArgumentException(
+                    "BLUESKY_OAUTH_CLIENT_JWKS must contain provisioned private ES256 client keys",
+                )
             }
         return OAuthClientConfig(
             clientId = "$origin/oauth/client-metadata.json",

@@ -141,14 +141,21 @@ class PublicFirehoseE2ETest {
                 putProfile(account, "Open to everyone")
                 val origin = origin()
 
-                val record = anonymous.get("$origin/xrpc/com.atproto.repo.getRecord?repo=${account.did}&collection=$PROFILE&rkey=self")
-                val list = anonymous.get("$origin/xrpc/com.atproto.repo.listRecords?repo=${account.did}&collection=$PROFILE")
+                val record =
+                    anonymous
+                        .get(
+                            "$origin/xrpc/com.atproto.repo.getRecord?repo=${account.did}&collection=$PROFILE&rkey=self",
+                        )
+                val list =
+                    anonymous.get("$origin/xrpc/com.atproto.repo.listRecords?repo=${account.did}&collection=$PROFILE")
                 val latest = anonymous.get("$origin/xrpc/com.atproto.sync.getLatestCommit?did=${account.did}")
                 val status = anonymous.get("$origin/xrpc/com.atproto.sync.getRepoStatus?did=${account.did}")
                 val repos = anonymous.get("$origin/xrpc/com.atproto.sync.listRepos")
                 val export = anonymous.get("$origin/xrpc/com.atproto.sync.getRepo?did=${account.did}")
 
-                listOf(record, list, latest, status, repos, export).forEach { assertEquals(HttpStatusCode.OK, it.status, it.bodyAsText()) }
+                listOf(record, list, latest, status, repos, export).forEach {
+                    assertEquals(HttpStatusCode.OK, it.status, it.bodyAsText())
+                }
                 assertTrue("Open to everyone" in record.bodyAsText())
                 assertTrue(account.did in repos.bodyAsText())
                 val exported = CarCodec.read(export.bodyAsBytes())
@@ -185,7 +192,11 @@ class PublicFirehoseE2ETest {
 
                 assertEquals(HttpStatusCode.BadRequest, refused.status, refused.bodyAsText())
                 assertTrue("displayName: longer than 64 graphemes" in refused.bodyAsText(), refused.bodyAsText())
-                val read = anonymous.get("${origin()}/xrpc/com.atproto.repo.getRecord?repo=${account.did}&collection=$PROFILE&rkey=self")
+                val read =
+                    anonymous
+                        .get(
+                            "${origin()}/xrpc/com.atproto.repo.getRecord?repo=${account.did}&collection=$PROFILE&rkey=self",
+                        )
                 assertTrue(read.status != HttpStatusCode.OK, "a refused record must not be readable")
                 withFollower(cursor = 0) {
                     val frames = drain().map { RepoEventFrames.decode(it) }
@@ -200,7 +211,8 @@ class PublicFirehoseE2ETest {
             withServerClientHarness {
                 val account = signUp()
                 val space = SpaceRef.personal(account.did)
-                val sealed = SealedRecordCodec.seal(SealingKeys.personal(IDENTITY_KEY), space, account.did, privateEntry())
+                val sealed =
+                    SealedRecordCodec.seal(SealingKeys.personal(IDENTITY_KEY), space, account.did, privateEntry())
                 account.home.putRecord(space, sealed.rkey, sealed.record, swap = RecordSwap.Absent)
                 putProfile(account, "Public name")
                 val journalAttempt = putRecord(account, JOURNAL_COLLECTION, "entry-1", journalRecord())
@@ -215,7 +227,10 @@ class PublicFirehoseE2ETest {
                     "studio.hypertext.logdate.draft",
                 ).forEach { collection ->
                     seen +=
-                        anonymous.get("$origin/xrpc/com.atproto.repo.listRecords?repo=${account.did}&collection=$collection").bodyAsBytes()
+                        anonymous
+                            .get(
+                                "$origin/xrpc/com.atproto.repo.listRecords?repo=${account.did}&collection=$collection",
+                            ).bodyAsBytes()
                     seen +=
                         anonymous
                             .get(
@@ -238,7 +253,15 @@ class PublicFirehoseE2ETest {
                     "journal records belong in the personal space: ${journalAttempt.bodyAsText()}",
                 )
                 val text = seen.joinToString("\n") { it.decodeToString() }
-                val secrets = listOf(sealed.rkey, PRIVATE_TEXT, INNER_RKEY, SPACE_ENTRY_COLLECTION, JOURNAL_COLLECTION, DIARY_LINE)
+                val secrets =
+                    listOf(
+                        sealed.rkey,
+                        PRIVATE_TEXT,
+                        INNER_RKEY,
+                        SPACE_ENTRY_COLLECTION,
+                        JOURNAL_COLLECTION,
+                        DIARY_LINE,
+                    )
                 secrets.forEach { secret -> assertFalse(secret in text, "$secret reached a stranger") }
                 assertTrue("Public name" in text, "the public profile is still announced")
             }
@@ -265,7 +288,11 @@ class PublicFirehoseE2ETest {
         }
         val token = created.data.tokens.accessToken
         val origin = origin()
-        return Account(did, token, XrpcDataHome(KtorXrpcClient(httpClient, origin), httpClient, origin) { BearerToken(token) })
+        return Account(
+            did,
+            token,
+            XrpcDataHome(KtorXrpcClient(httpClient, origin), httpClient, origin) { BearerToken(token) },
+        )
     }
 
     private fun ServerClientE2EHarness.origin(): String = baseUrl.removeSuffix("/api/v1")
@@ -322,7 +349,11 @@ class PublicFirehoseE2ETest {
     private suspend fun ClientWebSocketSession.nextCommitFor(account: Account): RepoCommitEvent {
         while (true) {
             val message = next()
-            if (message is RepoCommitEvent && message.repo.toString() == account.did) return assertIs<RepoCommitEvent>(message)
+            if (message is RepoCommitEvent &&
+                message.repo.toString() == account.did
+            ) {
+                return assertIs<RepoCommitEvent>(message)
+            }
         }
     }
 

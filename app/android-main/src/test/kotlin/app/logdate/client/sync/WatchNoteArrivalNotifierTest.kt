@@ -24,11 +24,16 @@ import app.logdate.client.notifications.R as NotificationResources
 class WatchNoteArrivalNotifierTest {
     private val context =
         mockk<Context> {
-            every { getString(NotificationResources.string.notification_watch_note_audio_title) } returns "Voice note from your watch"
-            every { getString(NotificationResources.string.notification_watch_note_text_title) } returns "Note from your watch"
-            every { getString(NotificationResources.string.notification_watch_note_photo_title) } returns "Photo from your watch"
-            every { getString(NotificationResources.string.notification_watch_note_video_title) } returns "Video from your watch"
-            every { getString(NotificationResources.string.notification_watch_note_open_body) } returns "Tap to open it in the editor"
+            every { getString(NotificationResources.string.notification_watch_note_audio_title) } returns
+                "Voice note from your watch"
+            every { getString(NotificationResources.string.notification_watch_note_text_title) } returns
+                "Note from your watch"
+            every { getString(NotificationResources.string.notification_watch_note_photo_title) } returns
+                "Photo from your watch"
+            every { getString(NotificationResources.string.notification_watch_note_video_title) } returns
+                "Video from your watch"
+            every { getString(NotificationResources.string.notification_watch_note_open_body) } returns
+                "Tap to open it in the editor"
         }
     private val posted = mutableListOf<Pair<Uuid, WatchNoteArrivalContent>>()
     private val settings = FakeWatchSettingsRepository()
@@ -57,17 +62,34 @@ class WatchNoteArrivalNotifierTest {
 
             notifier.noteReceived(note)
 
-            assertEquals(listOf(note.uid to WatchNoteArrivalContent("Voice note from your watch", "Tap to open it in the editor")), posted)
+            assertEquals(
+                listOf(
+                    note.uid to WatchNoteArrivalContent("Voice note from your watch", "Tap to open it in the editor"),
+                ),
+                posted,
+            )
         }
 
     @Test
     fun `photos and videos from the watch are announced with their own titles`() =
         runTest {
             notifier.noteReceived(
-                JournalNote.Image(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, mediaRef = "/storage/photo.jpg"),
+                JournalNote
+                    .Image(
+                        uid = Uuid.random(),
+                        creationTimestamp = now,
+                        lastUpdated = now,
+                        mediaRef = "/storage/photo.jpg",
+                    ),
             )
             notifier.noteReceived(
-                JournalNote.Video(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, mediaRef = "/storage/clip.mp4"),
+                JournalNote
+                    .Video(
+                        uid = Uuid.random(),
+                        creationTimestamp = now,
+                        lastUpdated = now,
+                        mediaRef = "/storage/clip.mp4",
+                    ),
             )
 
             assertEquals(
@@ -84,7 +106,10 @@ class WatchNoteArrivalNotifierTest {
         runTest {
             notifier.noteReceived(textNote("#mood: calm after the walk"))
 
-            assertEquals(WatchNoteArrivalContent("Note from your watch", "#mood: calm after the walk"), posted.single().second)
+            assertEquals(
+                WatchNoteArrivalContent("Note from your watch", "#mood: calm after the walk"),
+                posted.single().second,
+            )
         }
 
     @Test

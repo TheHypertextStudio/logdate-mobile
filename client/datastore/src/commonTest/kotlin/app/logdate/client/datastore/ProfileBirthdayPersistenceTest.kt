@@ -29,7 +29,8 @@ class ProfileBirthdayPersistenceTest {
             val store = BirthdayPreferencesDataStore()
             store.updateData { original ->
                 original.toMutablePreferences().apply {
-                    this[LogdatePreferencesDataSource.BIRTHDAY] = Instant.parse("1992-06-03T18:25:00Z").toEpochMilliseconds()
+                    this[LogdatePreferencesDataSource.BIRTHDAY] =
+                        Instant.parse("1992-06-03T18:25:00Z").toEpochMilliseconds()
                 }
             }
 

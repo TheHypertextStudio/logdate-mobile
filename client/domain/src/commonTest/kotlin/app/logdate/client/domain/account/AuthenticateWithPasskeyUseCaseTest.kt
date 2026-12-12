@@ -57,21 +57,25 @@ class AuthenticateWithPasskeyUseCaseTest {
 
                     override suspend fun getCurrentAccount(): LogDateAccount? = null
 
-                    override suspend fun getAccountInfo(): kotlin.Result<LogDateAccount> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun getAccountInfo(): kotlin.Result<LogDateAccount> =
+                        kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun refreshAuthentication(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun refreshAuthentication(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
 
                     override suspend fun listPasskeys(): Result<List<PasskeyInfo>> = Result.success(emptyList())
 
                     override suspend fun deletePasskey(credentialId: String): kotlin.Result<Unit> =
                         kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun createRestoreKey(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun createRestoreKey(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
 
                     override suspend fun signInWithRestoreKey(): kotlin.Result<LogDateAccount> =
                         kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun deleteRestoreKey(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun deleteRestoreKey(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
                 }
             val useCase = AuthenticateWithPasskeyUseCase(mockRepository)
 
@@ -108,21 +112,25 @@ class AuthenticateWithPasskeyUseCaseTest {
 
                     override suspend fun getCurrentAccount(): LogDateAccount? = null
 
-                    override suspend fun getAccountInfo(): kotlin.Result<LogDateAccount> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun getAccountInfo(): kotlin.Result<LogDateAccount> =
+                        kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun refreshAuthentication(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun refreshAuthentication(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
 
                     override suspend fun listPasskeys(): Result<List<PasskeyInfo>> = Result.success(emptyList())
 
                     override suspend fun deletePasskey(credentialId: String): kotlin.Result<Unit> =
                         kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun createRestoreKey(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun createRestoreKey(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
 
                     override suspend fun signInWithRestoreKey(): kotlin.Result<LogDateAccount> =
                         kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun deleteRestoreKey(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun deleteRestoreKey(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
                 }
             val useCase = AuthenticateWithPasskeyUseCase(mockRepository)
 
@@ -159,21 +167,25 @@ class AuthenticateWithPasskeyUseCaseTest {
 
                     override suspend fun getCurrentAccount(): LogDateAccount? = null
 
-                    override suspend fun getAccountInfo(): kotlin.Result<LogDateAccount> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun getAccountInfo(): kotlin.Result<LogDateAccount> =
+                        kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun refreshAuthentication(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun refreshAuthentication(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
 
                     override suspend fun listPasskeys(): Result<List<PasskeyInfo>> = Result.success(emptyList())
 
                     override suspend fun deletePasskey(credentialId: String): kotlin.Result<Unit> =
                         kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun createRestoreKey(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun createRestoreKey(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
 
                     override suspend fun signInWithRestoreKey(): kotlin.Result<LogDateAccount> =
                         kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun deleteRestoreKey(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun deleteRestoreKey(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
                 }
             val useCase = AuthenticateWithPasskeyUseCase(mockRepository)
 
@@ -210,21 +222,25 @@ class AuthenticateWithPasskeyUseCaseTest {
 
                     override suspend fun getCurrentAccount(): LogDateAccount? = null
 
-                    override suspend fun getAccountInfo(): kotlin.Result<LogDateAccount> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun getAccountInfo(): kotlin.Result<LogDateAccount> =
+                        kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun refreshAuthentication(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun refreshAuthentication(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
 
                     override suspend fun listPasskeys(): Result<List<PasskeyInfo>> = Result.success(emptyList())
 
                     override suspend fun deletePasskey(credentialId: String): kotlin.Result<Unit> =
                         kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun createRestoreKey(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun createRestoreKey(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
 
                     override suspend fun signInWithRestoreKey(): kotlin.Result<LogDateAccount> =
                         kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun deleteRestoreKey(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun deleteRestoreKey(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
                 }
             val useCase = AuthenticateWithPasskeyUseCase(mockRepository)
 
@@ -258,17 +274,21 @@ class AuthenticateWithPasskeyUseCaseTest {
 
             override suspend fun getCurrentAccount(): LogDateAccount? = null
 
-            override suspend fun getAccountInfo(): kotlin.Result<LogDateAccount> = kotlin.Result.failure(NotImplementedError())
+            override suspend fun getAccountInfo(): kotlin.Result<LogDateAccount> =
+                kotlin.Result.failure(NotImplementedError())
 
-            override suspend fun refreshAuthentication(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+            override suspend fun refreshAuthentication(): kotlin.Result<Unit> =
+                kotlin.Result.failure(NotImplementedError())
 
             override suspend fun listPasskeys(): Result<List<PasskeyInfo>> = Result.success(emptyList())
 
-            override suspend fun deletePasskey(credentialId: String): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+            override suspend fun deletePasskey(credentialId: String): kotlin.Result<Unit> =
+                kotlin.Result.failure(NotImplementedError())
 
             override suspend fun createRestoreKey(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
 
-            override suspend fun signInWithRestoreKey(): kotlin.Result<LogDateAccount> = kotlin.Result.failure(NotImplementedError())
+            override suspend fun signInWithRestoreKey(): kotlin.Result<LogDateAccount> =
+                kotlin.Result.failure(NotImplementedError())
 
             override suspend fun deleteRestoreKey(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
         }
@@ -282,7 +302,11 @@ class AuthenticateWithPasskeyUseCaseTest {
     fun `a sign-in request that never reached LogDate Cloud is a network error`() =
         runTest {
             val error =
-                PasskeyApiException(PasskeyApiErrorCodes.NETWORK_ERROR, "Failed to begin authentication", Exception("No route to host"))
+                PasskeyApiException(
+                    PasskeyApiErrorCodes.NETWORK_ERROR,
+                    "Failed to begin authentication",
+                    Exception("No route to host"),
+                )
 
             assertEquals(AuthenticateWithPasskeyUseCase.AuthenticationError.NetworkError, signInError(error))
         }
@@ -319,7 +343,8 @@ class AuthenticateWithPasskeyUseCaseTest {
                     override suspend fun authenticateWithPasskey(
                         username: String?,
                         adoptLocalData: Boolean,
-                    ): kotlin.Result<LogDateAccount> = kotlin.Result.failure(Exception("NETWORK_ERROR: Connection failed"))
+                    ): kotlin.Result<LogDateAccount> =
+                        kotlin.Result.failure(Exception("NETWORK_ERROR: Connection failed"))
 
                     override suspend fun checkUsernameAvailability(username: String): kotlin.Result<Boolean> =
                         kotlin.Result.failure(NotImplementedError())
@@ -328,21 +353,25 @@ class AuthenticateWithPasskeyUseCaseTest {
 
                     override suspend fun getCurrentAccount(): LogDateAccount? = null
 
-                    override suspend fun getAccountInfo(): kotlin.Result<LogDateAccount> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun getAccountInfo(): kotlin.Result<LogDateAccount> =
+                        kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun refreshAuthentication(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun refreshAuthentication(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
 
                     override suspend fun listPasskeys(): Result<List<PasskeyInfo>> = Result.success(emptyList())
 
                     override suspend fun deletePasskey(credentialId: String): kotlin.Result<Unit> =
                         kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun createRestoreKey(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun createRestoreKey(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
 
                     override suspend fun signInWithRestoreKey(): kotlin.Result<LogDateAccount> =
                         kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun deleteRestoreKey(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun deleteRestoreKey(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
                 }
             val useCase = AuthenticateWithPasskeyUseCase(mockRepository)
 
@@ -379,21 +408,25 @@ class AuthenticateWithPasskeyUseCaseTest {
 
                     override suspend fun getCurrentAccount(): LogDateAccount? = null
 
-                    override suspend fun getAccountInfo(): kotlin.Result<LogDateAccount> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun getAccountInfo(): kotlin.Result<LogDateAccount> =
+                        kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun refreshAuthentication(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun refreshAuthentication(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
 
                     override suspend fun listPasskeys(): Result<List<PasskeyInfo>> = Result.success(emptyList())
 
                     override suspend fun deletePasskey(credentialId: String): kotlin.Result<Unit> =
                         kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun createRestoreKey(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun createRestoreKey(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
 
                     override suspend fun signInWithRestoreKey(): kotlin.Result<LogDateAccount> =
                         kotlin.Result.failure(NotImplementedError())
 
-                    override suspend fun deleteRestoreKey(): kotlin.Result<Unit> = kotlin.Result.failure(NotImplementedError())
+                    override suspend fun deleteRestoreKey(): kotlin.Result<Unit> =
+                        kotlin.Result.failure(NotImplementedError())
                 }
             val useCase = AuthenticateWithPasskeyUseCase(mockRepository)
 

@@ -69,7 +69,10 @@ class NativeJournalSourceReceiptTest {
             workspace.finishIncomingDelivery()
 
             val admitted = verifiedNativeJournalSources(workspace.incomingPayloads().values.flatten()).values.single()
-            assertEquals(draftStore.readText(), admitted.getValue("files/datastore/entry_drafts.preferences_pb").readText())
+            assertEquals(
+                draftStore.readText(),
+                admitted.getValue("files/datastore/entry_drafts.preferences_pb").readText(),
+            )
             assertEquals(camera.readText(), admitted.getValue("files/camera-captures/camera.jpg.tmp").readText())
 
             val otherCore = workspace.beginIncomingDelivery(Uuid.random().toString())
@@ -113,10 +116,14 @@ class NativeJournalSourceReceiptTest {
             val accepted = verifiedNativeJournalSources(workspace.incomingPayloads().values.flatten()).values.single()
             val delivered = workspace.incomingPayloads().values.flatten()
             val cameraPayload = delivered.single { it.path == "files/camera-captures/camera.mp4" }
-            assertEquals(cameraPayload.file.canonicalFile, accepted.getValue("files/camera-captures/camera.mp4").canonicalFile)
+            assertEquals(
+                cameraPayload.file.canonicalFile,
+                accepted.getValue("files/camera-captures/camera.mp4").canonicalFile,
+            )
             val wrongSize =
                 verifiedNativeJournalSources(
-                    delivered.filterNot { it === cameraPayload } + cameraPayload.copy(expectedSize = cameraPayload.expectedSize + 1),
+                    delivered.filterNot { it === cameraPayload } +
+                        cameraPayload.copy(expectedSize = cameraPayload.expectedSize + 1),
                 ).values.single()
             assertTrue("files/camera-captures/camera.mp4" !in wrongSize)
 
@@ -135,7 +142,10 @@ class NativeJournalSourceReceiptTest {
                         .flatten()
                         .filter { it.cohortId == wrongHashCohort },
                 ).values.single()
-            assertTrue("source_scope.json" in wrongHashSource, "A mismatched camera original must not reject the verified journal source")
+            assertTrue(
+                "source_scope.json" in wrongHashSource,
+                "A mismatched camera original must not reject the verified journal source",
+            )
             assertTrue("files/logdate.preferences_pb" in wrongHashSource)
             assertTrue("database/logdate" in wrongHashSource)
             assertTrue("files/camera-captures/camera.mp4" !in wrongHashSource)
@@ -163,7 +173,10 @@ class NativeJournalSourceReceiptTest {
             workspace.finishIncomingDelivery()
 
             val accepted = verifiedNativeJournalSources(workspace.incomingPayloads().values.flatten()).values.single()
-            assertTrue("source_scope.json" in accepted, "A camera callback from another cohort must not reject the verified journal source")
+            assertTrue(
+                "source_scope.json" in accepted,
+                "A camera callback from another cohort must not reject the verified journal source",
+            )
             assertTrue("files/logdate.preferences_pb" in accepted)
             assertTrue("database/logdate" in accepted)
             assertTrue("files/camera-captures/camera.jpg" !in accepted)
@@ -308,7 +321,11 @@ class NativeJournalSourceReceiptTest {
             val receipt = Json.decodeFromString<NativeJournalSourceReceipt>(source.receipt.readText())
             source.receipt.writeText(Json.encodeToString(receipt.copy(version = 3)))
             assertFailsWith<IllegalStateException> {
-                verifyNativeJournalSourceReceipt(source.receipt, source.preferences, mapOf("database/logdate" to source.database))
+                verifyNativeJournalSourceReceipt(
+                    source.receipt,
+                    source.preferences,
+                    mapOf("database/logdate" to source.database),
+                )
             }
         }
 
@@ -332,9 +349,19 @@ class NativeJournalSourceReceiptTest {
             }
             assertTrue(stableReceipt.contentEquals(source.receipt.readBytes()))
             preferences.remove(stringPreferencesKey("identity.pending_history_owner_adoption.v1"))
-            preferences[stringPreferencesKey("identity.completed_history_owner_adoption.v1")] = "completed prior-owner history"
-            writeNativeJournalSourceReceipt(source.receipt, preferences, source.preferences, mapOf("database/logdate" to source.database))
-            verifyNativeJournalSourceReceipt(source.receipt, source.preferences, mapOf("database/logdate" to source.database))
+            preferences[stringPreferencesKey("identity.completed_history_owner_adoption.v1")] =
+                "completed prior-owner history"
+            writeNativeJournalSourceReceipt(
+                source.receipt,
+                preferences,
+                source.preferences,
+                mapOf("database/logdate" to source.database),
+            )
+            verifyNativeJournalSourceReceipt(
+                source.receipt,
+                source.preferences,
+                mapOf("database/logdate" to source.database),
+            )
         }
 
     private fun capture(

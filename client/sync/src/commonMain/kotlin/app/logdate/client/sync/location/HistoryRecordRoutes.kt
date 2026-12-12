@@ -82,7 +82,8 @@ internal object HistoryRecordRoutes {
         record: HistoryRecord,
         operation: PendingOperation,
     ): HistoryRoute {
-        val link = payloadOf(record)?.let { (it as? HistoryPayload.MemoryLink)?.value } ?: return HistoryRoute.NothingToUpload
+        val link =
+            payloadOf(record)?.let { (it as? HistoryPayload.MemoryLink)?.value } ?: return HistoryRoute.NothingToUpload
         return try {
             HistoryRoute.Item(
                 EntityType.PLACE_ENTRY_LINK,

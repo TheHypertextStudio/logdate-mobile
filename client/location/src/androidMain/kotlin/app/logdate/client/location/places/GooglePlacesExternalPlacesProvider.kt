@@ -82,7 +82,9 @@ class GooglePlacesExternalPlacesProvider(
                 .mapIndexedNotNull { index, place ->
                     val latLng = place.location ?: return@mapIndexedNotNull null
                     PlaceSuggestion(
-                        name = place.displayName ?: place.primaryTypeDisplayName ?: place.formattedAddress ?: "Nearby place",
+                        name =
+                            place.displayName ?: place.primaryTypeDisplayName ?: place.formattedAddress
+                                ?: "Nearby place",
                         address = place.formattedAddress ?: "${latLng.latitude}, ${latLng.longitude}",
                         latitude = latLng.latitude,
                         longitude = latLng.longitude,

@@ -26,10 +26,16 @@ class AudioCaptureStartGateTest {
     fun oldAudioInputCannotStartAfterSameMemoryChangesAwayAndBack() {
         val audio = AudioBlockUiState()
         val previousInput = Uuid.random()
-        val state = MutableStateFlow(EditorState(blocks = listOf(audio), creationInputTokens = mapOf(audio.id to previousInput)))
+        val state =
+            MutableStateFlow(
+                EditorState(blocks = listOf(audio), creationInputTokens = mapOf(audio.id to previousInput)),
+            )
         val oldGate = EditorAudioCaptureStartGate(state, inputTokens = state.value.creationInputTokens)
         state.value = state.value.copy(creationInputTokens = mapOf(audio.id to Uuid.random()))
-        assertNull(oldGate.claim(audio.id), "A delayed Record event belongs to the disposed input, not the new Audio mode")
+        assertNull(
+            oldGate.claim(audio.id),
+            "A delayed Record event belongs to the disposed input, not the new Audio mode",
+        )
         val currentGate = EditorAudioCaptureStartGate(state, inputTokens = state.value.creationInputTokens)
         val reservation = assertNotNull(currentGate.claim(audio.id))
         currentGate.release(audio.id, reservation)
@@ -44,7 +50,10 @@ class AudioCaptureStartGateTest {
         val gate = EditorAudioCaptureStartGate(state) { rendered }
         var exits = 0
         val token = assertNotNull(gate.claim(audio.id))
-        assertTrue(rendered.audioCaptureStartReservations.isEmpty(), "The rendered combined snapshot deliberately lags the claim")
+        assertTrue(
+            rendered.audioCaptureStartReservations.isEmpty(),
+            "The rendered combined snapshot deliberately lags the claim",
+        )
         gate.runWhenIdle { exits++ }
         assertEquals(0, exits, "System Back must not navigate away before the claimed start publishes ownership")
         gate.release(audio.id, token)
@@ -159,7 +168,10 @@ class AudioCaptureStartGateTest {
                 EditorState(blocks = listOf(block), isEditingLocked = true),
                 EditorState(blocks = listOf(block), shouldExit = true),
                 EditorState(blocks = listOf(block), readOnlyBlocks = mapOf(block.id to true)),
-                EditorState(blocks = listOf(block), audioCaptureStartReservations = mapOf(Uuid.random() to Uuid.random())),
+                EditorState(
+                    blocks = listOf(block),
+                    audioCaptureStartReservations = mapOf(Uuid.random() to Uuid.random()),
+                ),
                 EditorState(blocks = listOf(block, AudioBlockUiState(captureState = AudioCaptureState.Recording()))),
             ) +
                 listOf(
@@ -170,7 +182,11 @@ class AudioCaptureStartGateTest {
                 ).map { EditorState(blocks = listOf(block.copy(captureState = it))) }
         for (state in failures) {
             val flow = MutableStateFlow(state)
-            assertNull(startReservedAudioCapture(EditorAudioCaptureStartGate(flow), block.id) { error("Rejected capture must not launch") })
+            assertNull(
+                startReservedAudioCapture(EditorAudioCaptureStartGate(flow), block.id) {
+                    error("Rejected capture must not launch")
+                },
+            )
             assertSame(state, flow.value)
         }
     }

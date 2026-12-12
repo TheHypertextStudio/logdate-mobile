@@ -52,7 +52,9 @@ class DownloadInboxTest {
             val db = Database()
             val inbox = DownloadInbox(db, db, { DownloadScope("owner", "origin") }, { 1L })
             inbox.stage("NOTE", 1, listOf(WireDownload("legacy", 1, false, "ciphertext")))
-            repeat(DownloadInbox.MAX_ATTEMPTS) { inbox.failed("NOTE", "legacy", DiagnosticReason.KEY_RECOVERY_REQUIRED.name) }
+            repeat(DownloadInbox.MAX_ATTEMPTS) {
+                inbox.failed("NOTE", "legacy", DiagnosticReason.KEY_RECOVERY_REQUIRED.name)
+            }
             assertEquals("PARKED", db.rows.single().state)
 
             inbox.release()
@@ -290,7 +292,8 @@ class DownloadInboxTest {
                 }
             val failed =
                 retained.count {
-                    it.state == "PARKED" || (it.state == "FAILED" && it.reason !in listOf("NETWORK_POLICY", "UNSUPPORTED_FORMAT"))
+                    it.state == "PARKED" ||
+                        (it.state == "FAILED" && it.reason !in listOf("NETWORK_POLICY", "UNSUPPORTED_FORMAT"))
                 }
             return DownloadRecoveryCounts(retained.size, retryable.size, failed)
         }
@@ -348,7 +351,9 @@ class DownloadInboxTest {
 
         override suspend fun checkpoint(row: DownloadCheckpointEntity) {
             check(!failCheckpoint)
-            checkpoints.removeAll { it.ownerId == row.ownerId && it.serverOrigin == row.serverOrigin && it.entityType == row.entityType }
+            checkpoints.removeAll {
+                it.ownerId == row.ownerId && it.serverOrigin == row.serverOrigin && it.entityType == row.entityType
+            }
             checkpoints.add(row)
         }
 
@@ -384,7 +389,8 @@ class DownloadInboxTest {
             rows =
                 rows
                     .map {
-                        val retryable = it.state == "WAITING" || it.state == "FAILED" || (afterRecovery && it.state == "PARKED")
+                        val retryable =
+                            it.state == "WAITING" || it.state == "FAILED" || (afterRecovery && it.state == "PARKED")
                         val releasable = it.reason in reasons
                         if (it.ownerId == owner && it.serverOrigin == origin && retryable && releasable) {
                             it.copy(
@@ -417,7 +423,12 @@ class DownloadInboxTest {
             val db = Database()
             val scope = { DownloadScope("owner", "origin") }
             val first = DownloadInbox(db, db, scope, { 1000L })
-            first.stage("NOTE", 2, listOf(WireDownload("bad", 1, false, "ciphertext"), WireDownload("good", 2, false, "ciphertext")))
+            first
+                .stage(
+                    "NOTE",
+                    2,
+                    listOf(WireDownload("bad", 1, false, "ciphertext"), WireDownload("good", 2, false, "ciphertext")),
+                )
             first.failed("NOTE", "bad", "LOCAL_STORAGE")
             first.applied("NOTE", "good", 2)
             val restart = DownloadInbox(db, db, scope, { 100000L })
@@ -439,7 +450,9 @@ class DownloadInboxTest {
             var selected = DownloadScope("a", "first")
             val inbox = DownloadInbox(db, db, { selected }, { 0L })
             db.failCheckpoint = true
-            assertFailsWith<IllegalStateException> { inbox.stage("NOTE", 2, listOf(WireDownload("one", 2, false, "ciphertext"))) }
+            assertFailsWith<IllegalStateException> {
+                inbox.stage("NOTE", 2, listOf(WireDownload("one", 2, false, "ciphertext")))
+            }
             assertEquals(0L, inbox.cursor("NOTE"))
             assertEquals(0, inbox.count())
             db.failCheckpoint = false

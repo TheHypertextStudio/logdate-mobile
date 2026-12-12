@@ -156,13 +156,21 @@ fun WorkspaceScaffold(
         val edge = bottomEdge ?: rememberWorkspaceBottomEdge(selected.key)
         val reduceMotion = rememberSystemReduceMotion().value
         val barColor by animateColorAsState(
-            MaterialTheme.colorScheme.workspaceContainer(if (edge.reached) WorkspaceSurface.Panel else WorkspaceSurface.Canvas),
+            MaterialTheme.colorScheme
+                .workspaceContainer(if (edge.reached) WorkspaceSurface.Panel else WorkspaceSurface.Canvas),
             animationSpec = navigationMotion(reduceMotion),
             label = "workspaceBarColor",
         )
         // In a desktop window the app bar moves into the window's caption bar, between the system's
         // own controls, unless the text is too large to fit its height.
-        val captionBar = if (onSearch != null) LocalWorkspaceCaptionBar.current ?: rememberPlatformCaptionBar(canvas) else null
+        val captionBar =
+            if (onSearch !=
+                null
+            ) {
+                LocalWorkspaceCaptionBar.current ?: rememberPlatformCaptionBar(canvas)
+            } else {
+                null
+            }
         val appBarInCaption = captionBar?.takeIf { it.height >= MIN_CAPTION_APP_BAR_HEIGHT && !largeText }
         val headerActions: @Composable RowScope.() -> Unit = {
             @StaticBranch(StaticBranchReason.OptionalSlot)
@@ -172,7 +180,13 @@ fun WorkspaceScaffold(
                     enter = fadeIn(navigationMotion(reduceMotion)) + expandHorizontally(navigationMotion(reduceMotion)),
                     exit = fadeOut(navigationMotion(reduceMotion)) + shrinkHorizontally(navigationMotion(reduceMotion)),
                 ) {
-                    WorkspaceCreateAction(it, createLabel, createEntryTransition, entryCreateSource, active = headerCreate)
+                    WorkspaceCreateAction(
+                        it,
+                        createLabel,
+                        createEntryTransition,
+                        entryCreateSource,
+                        active = headerCreate,
+                    )
                 }
             }
             actions()
@@ -180,19 +194,36 @@ fun WorkspaceScaffold(
         val railCreate: (@Composable (Boolean) -> Unit)? =
             onCreate?.let { create ->
                 { extended ->
-                    WorkspaceCreateAction(create, createLabel, createEntryTransition, entryCreateSource, extended = extended, active = rail)
+                    WorkspaceCreateAction(
+                        create,
+                        createLabel,
+                        createEntryTransition,
+                        entryCreateSource,
+                        extended = extended,
+                        active = rail,
+                    )
                 }
             }
         Scaffold(
             snackbarHost = snackbarHost,
             containerColor = canvas,
             contentWindowInsets =
-                if (appBarInCaption != null) WindowInsets.safeDrawing.exclude(WindowInsets.captionBar) else WindowInsets.safeDrawing,
+                if (appBarInCaption !=
+                    null
+                ) {
+                    WindowInsets.safeDrawing.exclude(WindowInsets.captionBar)
+                } else {
+                    WindowInsets.safeDrawing
+                },
             bottomBar = {
                 AnimatedVisibility(
                     !rail,
-                    enter = fadeIn(navigationMotion(reduceMotion)) + slideInVertically(navigationMotion(reduceMotion)) { it },
-                    exit = fadeOut(navigationMotion(reduceMotion)) + slideOutVertically(navigationMotion(reduceMotion)) { it },
+                    enter =
+                        fadeIn(navigationMotion(reduceMotion)) +
+                            slideInVertically(navigationMotion(reduceMotion)) { it },
+                    exit =
+                        fadeOut(navigationMotion(reduceMotion)) +
+                            slideOutVertically(navigationMotion(reduceMotion)) { it },
                 ) {
                     val horizontal = navigation == WorkspaceNavigationMode.ShortBarHorizontal
                     val iconPosition = if (horizontal) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top
@@ -212,7 +243,9 @@ fun WorkspaceScaffold(
                                     selected = isSelected,
                                     onClick = { onSelect(destination.key) },
                                     iconPosition = iconPosition,
-                                    icon = { Icon(if (isSelected) destination.icon else destination.unselectedIcon, null) },
+                                    icon = {
+                                        Icon(if (isSelected) destination.icon else destination.unselectedIcon, null)
+                                    },
                                     label = { Text(destination.title) },
                                 )
                             }
@@ -236,8 +269,12 @@ fun WorkspaceScaffold(
                     Row(Modifier.fillMaxWidth().weight(1f)) {
                         AnimatedVisibility(
                             rail,
-                            enter = fadeIn(navigationMotion(reduceMotion)) + expandHorizontally(navigationMotion(reduceMotion)),
-                            exit = fadeOut(navigationMotion(reduceMotion)) + shrinkHorizontally(navigationMotion(reduceMotion)),
+                            enter =
+                                fadeIn(navigationMotion(reduceMotion)) +
+                                    expandHorizontally(navigationMotion(reduceMotion)),
+                            exit =
+                                fadeOut(navigationMotion(reduceMotion)) +
+                                    shrinkHorizontally(navigationMotion(reduceMotion)),
                         ) {
                             WorkspaceNavigationRail(
                                 destinations = destinations,
@@ -257,7 +294,11 @@ fun WorkspaceScaffold(
                                 if (onSearch != null) {
                                     WorkspaceAppBar(selected.title, onSearch, actions = headerActions)
                                 } else {
-                                    PanelHeader(selected.title, role = PanelHeaderRole.Destination, actions = headerActions)
+                                    PanelHeader(
+                                        selected.title,
+                                        role = PanelHeaderRole.Destination,
+                                        actions = headerActions,
+                                    )
                                 }
                             }
                             status()
@@ -303,14 +344,18 @@ private fun WorkspaceNavigationRail(
     journals: WorkspaceRailJournals?,
 ) {
     val state =
-        rememberWideNavigationRailState(if (defaultExpanded) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed)
+        rememberWideNavigationRailState(
+            if (defaultExpanded) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed,
+        )
     val scope = rememberCoroutineScope()
     LaunchedEffect(defaultExpanded) {
         if (defaultExpanded) state.expand() else state.collapse()
     }
     val railExpanded = state.targetValue == WideNavigationRailValue.Expanded
     val toggleLabel =
-        stringResource(if (railExpanded) Res.string.workspace_navigation_collapse else Res.string.workspace_navigation_expand)
+        stringResource(
+            if (railExpanded) Res.string.workspace_navigation_collapse else Res.string.workspace_navigation_expand,
+        )
     val header: @Composable () -> Unit = {
         Column(Modifier.padding(horizontal = RAIL_ITEM_INSET), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             IconButton(onClick = { scope.launch { state.toggle() } }) {

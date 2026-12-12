@@ -105,7 +105,8 @@ class AccountViewModelTest {
     @Test
     fun `sign-in methods that cannot be read leave the row without counts`() =
         runTest {
-            val repository = FakeAccountRepository(listError = PasskeyApiException(PasskeyApiErrorCodes.NETWORK_ERROR, "Offline"))
+            val repository =
+                FakeAccountRepository(listError = PasskeyApiException(PasskeyApiErrorCodes.NETWORK_ERROR, "Offline"))
 
             assertEquals(SignInSummary.Unknown, signedIn(viewModel(repository = repository)).signIn)
         }
@@ -203,7 +204,10 @@ class AccountViewModelTest {
 
             val state = signedIn(viewModel(server = server))
 
-            assertEquals(ServerRow(name = "Alice's LogDate", host = "journal.example.com", isLogDateCloud = false), state.server)
+            assertEquals(
+                ServerRow(name = "Alice's LogDate", host = "journal.example.com", isLogDateCloud = false),
+                state.server,
+            )
         }
 
     @Test
@@ -222,7 +226,9 @@ class AccountViewModelTest {
             val repository = FakeAccountRepository()
             val viewModel = viewModel(repository = repository)
             val events = mutableListOf<AccountEvent>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.collect { events += it } }
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.events.collect { events += it }
+            }
 
             viewModel.signOut()
 
@@ -233,10 +239,14 @@ class AccountViewModelTest {
     fun `a failed sign-out says why and keeps the person signed in`() =
         runTest {
             val repository =
-                FakeAccountRepository(signOutResult = Result.failure(PasskeyApiException(PasskeyApiErrorCodes.NETWORK_ERROR, "Offline")))
+                FakeAccountRepository(
+                    signOutResult = Result.failure(PasskeyApiException(PasskeyApiErrorCodes.NETWORK_ERROR, "Offline")),
+                )
             val viewModel = viewModel(repository = repository)
             val events = mutableListOf<AccountEvent>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.collect { events += it } }
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.events.collect { events += it }
+            }
 
             viewModel.signOut()
 
@@ -338,7 +348,8 @@ class AccountViewModelTest {
     ) : StubPasskeyAccountRepository(account = account, isAuthenticated = account != null) {
         var accountInfoRequests = 0
 
-        override suspend fun listPasskeys(): Result<List<PasskeyInfo>> = listError?.let { Result.failure(it) } ?: Result.success(passkeys)
+        override suspend fun listPasskeys(): Result<List<PasskeyInfo>> =
+            listError?.let { Result.failure(it) } ?: Result.success(passkeys)
 
         override suspend fun listLinkedSignInProviders(): Result<List<LinkedSignInProvider>> =
             listError?.let { Result.failure(it) } ?: Result.success(linkedProviders)

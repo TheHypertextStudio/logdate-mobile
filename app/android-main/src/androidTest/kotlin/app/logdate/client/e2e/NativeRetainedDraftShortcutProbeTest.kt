@@ -158,7 +158,10 @@ class NativeRetainedDraftShortcutProbeTest {
                     val draft = descriptors.filterIsInstance<DynamicShortcutDescriptor.ContinueDraft>().single()
                     assertEquals(id, draft.draftId)
                     assertTrue(koin.get<AndroidDynamicShortcutApplier>().apply(descriptors))
-                    val shortcut = context.getSystemService(ShortcutManager::class.java).dynamicShortcuts.single { it.id == draft.id }
+                    val shortcut =
+                        context.getSystemService(ShortcutManager::class.java).dynamicShortcuts.single {
+                            it.id == draft.id
+                        }
                     val intent = Intent(assertNotNull(shortcut.intent))
                     assertEquals(id.toString(), (resolveMainActivityNavKey(intent) as EntryEditorRoute).draftId)
                     ActivityScenario.launch<MainActivity>(intent).use {
@@ -175,11 +178,14 @@ class NativeRetainedDraftShortcutProbeTest {
                             dismissNativeEmulatorPlatformDialog(device)
                         }
                         if (!visible) {
-                            val hierarchy = ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString("UTF-8")
-                            instrumentation.sendStatus(0, Bundle().apply { putString("retainedDraftWindow", hierarchy) })
+                            val hierarchy =
+                                ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString("UTF-8")
+                            instrumentation
+                                .sendStatus(0, Bundle().apply { putString("retainedDraftWindow", hierarchy) })
                             val screenshot = File(context.noBackupFilesDir, "native-retained-draft-shortcut.png")
                             if (device.takeScreenshot(screenshot)) {
-                                instrumentation.sendStatus(0, Bundle().apply { putString("retainedDraftScreenshot", "saved") })
+                                instrumentation
+                                    .sendStatus(0, Bundle().apply { putString("retainedDraftScreenshot", "saved") })
                             }
                         }
                         assertTrue(visible, "Published shortcut must open the retained editor text")
@@ -222,5 +228,6 @@ class NativeRetainedDraftShortcutProbeTest {
 
     private fun fixtureId(number: Int) = Uuid.parse("00000000-0000-0000-0000-${number.toString().padStart(12, '0')}")
 
-    private fun digest(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun digest(bytes: ByteArray) =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 }

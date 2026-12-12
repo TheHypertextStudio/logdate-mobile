@@ -75,12 +75,17 @@ class LocationSampleRecordMapper(
         val hourStart = parseDatetime("$owner startsAt", decoded.startsAt)
         val number = decoded.part ?: 1L
         if (decoded.part != null && number !in 2..LocationHour.MAX_PARTS) {
-            throw SpaceRecordMappingException("$owner: it is part $number, and this device reads parts 1 to ${LocationHour.MAX_PARTS}")
+            throw SpaceRecordMappingException(
+                "$owner: it is part $number, and this device reads parts 1 to ${LocationHour.MAX_PARTS}",
+            )
         }
-        if (hourStart != LocationHour.hourOf(hourStart) || !sameRecordKey(rkey, rkey(decoded.device, hourStart, number.toInt()))) {
+        if (hourStart != LocationHour.hourOf(hourStart) ||
+            !sameRecordKey(rkey, rkey(decoded.device, hourStart, number.toInt()))
+        ) {
             throw SpaceRecordMappingException("$owner: it isn't stored under the key its device, hour and part give it")
         }
-        val account = ownerId() ?: throw SpaceRecordMappingException("$owner: no account is signed in to own its samples")
+        val account =
+            ownerId() ?: throw SpaceRecordMappingException("$owner: no account is signed in to own its samples")
         return LocationHourPart(
             number = number.toInt(),
             deviceId = decoded.device,
@@ -175,7 +180,11 @@ class LocationSampleRecordMapper(
             hourStart: Instant,
             part: Int = 1,
         ): String {
-            if (hourStart != LocationHour.hourOf(hourStart)) throw SpaceRecordMappingException("A location hour must start on the hour")
+            if (hourStart !=
+                LocationHour.hourOf(hourStart)
+            ) {
+                throw SpaceRecordMappingException("A location hour must start on the hour")
+            }
             if (part !in
                 1..LocationHour.MAX_PARTS
             ) {
@@ -183,7 +192,9 @@ class LocationSampleRecordMapper(
             }
             // A lowercase device id keeps the key the same in every case; a colon would make one part's key look like another's.
             if (':' in deviceId || deviceId != canonicalRecordKey(deviceId)) {
-                throw SpaceRecordMappingException("A device id with a colon or capital letters can't be part of a record key")
+                throw SpaceRecordMappingException(
+                    "A device id with a colon or capital letters can't be part of a record key",
+                )
             }
             val hour = "${hourStart.toDatetime("A location hour").take(HOUR_KEY_LENGTH)}:$deviceId"
             val key = if (part == 1) hour else "$hour:$part"

@@ -117,7 +117,13 @@ internal fun Route.syncBackupPartRoutes(
             mediaStorage,
             metrics,
             transfers,
-            BackupStoreDependencies(encryptionService, backupRepository, entitlementEnforcer, objectUploads, accountAuth),
+            BackupStoreDependencies(
+                encryptionService,
+                backupRepository,
+                entitlementEnforcer,
+                objectUploads,
+                accountAuth,
+            ),
         )
         delete("/{uploadId}", BackupPartUploadDocs.abandonBackupPartUpload) {
             val userId = extractUserId(call, tokenService) ?: return@delete
@@ -196,7 +202,8 @@ private fun Route.uploadBackupPartRoute(
                 call.request.headers[HttpHeaders.ContentLength]
                     ?.toLongOrNull()
                     ?.takeIf { it in 1..transfers.limits.backupPartBytes }
-                    ?: return@put call.respondPartInvalid("Content-Length must be between 1 and ${transfers.limits.backupPartBytes}")
+                    ?: return@put call
+                        .respondPartInvalid("Content-Length must be between 1 and ${transfers.limits.backupPartBytes}")
             val storage = mediaStorage ?: return@put call.respondBackupStorageUnavailable()
             val slot = transfers.tryStreamedUpload() ?: return@put call.respondTransferBusy(transfers.limits)
             try {
@@ -253,7 +260,10 @@ private suspend fun ApplicationCall.streamBackupPart(
     if (received != BodyCopy.COMPLETE) {
         withContext(NonCancellable + Dispatchers.IO) { runCatching { writer.abort() } }
         if (received == BodyCopy.STALLED) {
-            respond(HttpStatusCode.RequestTimeout, error("UPLOAD_STALLED", "The upload sent nothing for too long; send it again"))
+            respond(
+                HttpStatusCode.RequestTimeout,
+                error("UPLOAD_STALLED", "The upload sent nothing for too long; send it again"),
+            )
         } else {
             respondPartInvalid("The body must be exactly as long as its Content-Length")
         }
@@ -346,7 +356,10 @@ private suspend fun ApplicationCall.storeBackupParts(
             is PartAssembly.Missing -> {
                 respond(
                     HttpStatusCode.Conflict,
-                    error("BACKUP_PART_MISSING", "Part ${result.index} has not arrived or has the wrong length; send it again"),
+                    error(
+                        "BACKUP_PART_MISSING",
+                        "Part ${result.index} has not arrived or has the wrong length; send it again",
+                    ),
                 )
                 return false
             }
@@ -390,7 +403,8 @@ private suspend fun ApplicationCall.copyBodyExactly(
     val buffer = ByteArray(PART_READ_BYTES)
     var total = 0L
     while (true) {
-        val read = withTimeoutOrNull(idleTimeout) { channel.readAvailable(buffer, 0, buffer.size) } ?: return BodyCopy.STALLED
+        val read =
+            withTimeoutOrNull(idleTimeout) { channel.readAvailable(buffer, 0, buffer.size) } ?: return BodyCopy.STALLED
         if (read < 0) break
         if (read == 0) continue
         total += read
@@ -428,7 +442,8 @@ private suspend fun assembleBackupParts(
                 for (index in 0 until partCount) {
                     checkActive()
                     val expected = layout.partLength(index, sizeBytes)
-                    val path = storage.storagePathFor(userId, LogDateBlobNamespace.BACKUP, backupPartBlobId(uploadId, index))
+                    val path =
+                        storage.storagePathFor(userId, LogDateBlobNamespace.BACKUP, backupPartBlobId(uploadId, index))
                     val stream = storage.openBlob(path) ?: return@withContext PartAssembly.Missing(index)
                     stream.use {
                         if (it.size != expected) return@withContext PartAssembly.Missing(index)
@@ -451,7 +466,10 @@ private suspend fun discardBackupParts(
     uploadId: UUID,
     partCount: Int,
 ) {
-    val paths = (0 until partCount).map { storage.storagePathFor(userId, LogDateBlobNamespace.BACKUP, backupPartBlobId(uploadId, it)) }
+    val paths =
+        (0 until partCount).map {
+            storage.storagePathFor(userId, LogDateBlobNamespace.BACKUP, backupPartBlobId(uploadId, it))
+        }
     withContext(Dispatchers.IO) { objectUploads.discardParts(userId, paths) { storage.deleteLegacyObject(it) } }
 }
 

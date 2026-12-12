@@ -74,7 +74,9 @@ internal fun ConnectDeviceCard(
         SettingsNavigationItem(
             title = stringResource(Res.string.connect_device_title),
             description = stringResource(Res.string.connect_device_description),
-            icon = { Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            icon = {
+                Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            },
             onClick = onClick,
             enabled = enabled,
         )

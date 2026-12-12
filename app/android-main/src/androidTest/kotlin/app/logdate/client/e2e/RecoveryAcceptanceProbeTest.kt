@@ -125,7 +125,10 @@ class RecoveryAcceptanceProbeTest {
                 assertEquals(null, journals.getDraft(fixture.id("deletedDraft")))
             } else {
                 val sourceDevices = awaitAccountDevices(devices) { it.isNotEmpty() }
-                assertFalse(sourceDevices.any { it.id == localDeviceId }, "replacement device was already enrolled before first sync")
+                assertFalse(
+                    sourceDevices.any { it.id == localDeviceId },
+                    "replacement device was already enrolled before first sync",
+                )
                 awaitSettledSync(sync)
                 val accountDevices = assertDeviceEnrolled(devices, localDeviceId)
                 assertTrue(accountDevices.any { it.id != localDeviceId }, "source device enrollment was not retained")
@@ -236,7 +239,11 @@ class RecoveryAcceptanceProbeTest {
                 id = fixture.id("richDraft"),
                 blocks =
                     listOf(
-                        SerializableTextBlock(id = fixture.id("richTextBlock"), timestamp = now, content = fixture.draftText),
+                        SerializableTextBlock(
+                            id = fixture.id("richTextBlock"),
+                            timestamp = now,
+                            content = fixture.draftText,
+                        ),
                         SerializableImageBlock(id = fixture.id("richImageBlock"), timestamp = now, uri = imageRef),
                         SerializableAudioBlock(id = fixture.id("richAudioBlock"), timestamp = now, uri = audioRef),
                         SerializableVideoBlock(id = fixture.id("richVideoBlock"), timestamp = now, uri = videoRef),
@@ -260,7 +267,11 @@ class RecoveryAcceptanceProbeTest {
                 id = fixture.id("deletedDraft"),
                 blocks =
                     listOf(
-                        SerializableTextBlock(id = fixture.id("deletedDraftBlock"), timestamp = now, content = "delete me"),
+                        SerializableTextBlock(
+                            id = fixture.id("deletedDraftBlock"),
+                            timestamp = now,
+                            content = "delete me",
+                        ),
                     ),
                 selectedJournalIds = listOf(primary.id),
             ),
@@ -316,9 +327,21 @@ class RecoveryAcceptanceProbeTest {
             listOf("richTextBlock", "richImageBlock", "richAudioBlock", "richVideoBlock").map(fixture::id),
             richDraft.blocks.map { it.id },
         )
-        assertMediaHash(media, assertNotNull((richDraft.blocks[1] as? SerializableImageBlock)?.uri), "recovery/proof.png")
-        assertMediaHash(media, assertNotNull((richDraft.blocks[2] as? SerializableAudioBlock)?.uri), "recovery/proof.wav")
-        assertMediaHash(media, assertNotNull((richDraft.blocks[3] as? SerializableVideoBlock)?.uri), "recovery/proof.mp4")
+        assertMediaHash(
+            media,
+            assertNotNull((richDraft.blocks[1] as? SerializableImageBlock)?.uri),
+            "recovery/proof.png",
+        )
+        assertMediaHash(
+            media,
+            assertNotNull((richDraft.blocks[2] as? SerializableAudioBlock)?.uri),
+            "recovery/proof.wav",
+        )
+        assertMediaHash(
+            media,
+            assertNotNull((richDraft.blocks[3] as? SerializableVideoBlock)?.uri),
+            "recovery/proof.mp4",
+        )
 
         val mediaDraft = assertNotNull(journals.getDraft(fixture.id("mediaDraft")))
         assertEquals(listOf(fixture.id("journalSecondary")), mediaDraft.selectedJournalIds)
@@ -326,8 +349,16 @@ class RecoveryAcceptanceProbeTest {
             listOf("mediaImageBlock", "mediaVideoBlock").map(fixture::id),
             mediaDraft.blocks.map { it.id },
         )
-        assertMediaHash(media, assertNotNull((mediaDraft.blocks[0] as? SerializableImageBlock)?.uri), "recovery/draft.png")
-        assertMediaHash(media, assertNotNull((mediaDraft.blocks[1] as? SerializableVideoBlock)?.uri), "recovery/draft.mp4")
+        assertMediaHash(
+            media,
+            assertNotNull((mediaDraft.blocks[0] as? SerializableImageBlock)?.uri),
+            "recovery/draft.png",
+        )
+        assertMediaHash(
+            media,
+            assertNotNull((mediaDraft.blocks[1] as? SerializableVideoBlock)?.uri),
+            "recovery/draft.mp4",
+        )
         assertEquals(null, notes.getNoteById(fixture.id("deletedNote")))
         assertEquals(null, journals.getDraft(fixture.id("deletedDraft")))
     }

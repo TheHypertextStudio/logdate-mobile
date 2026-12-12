@@ -21,15 +21,24 @@ class MediaFileNamerTest {
 
     @Test
     fun `each kind of media gets its own folder`() {
-        assertEquals("media/videos/2026/2026-09-17_21-30-05.mp4", namer.nameFor(MediaKind.VIDEO, capture, denver, "mp4").value)
-        assertEquals("media/audio/2026/2026-09-17_21-30-05.m4a", namer.nameFor(MediaKind.AUDIO, capture, denver, "m4a").value)
+        assertEquals(
+            "media/videos/2026/2026-09-17_21-30-05.mp4",
+            namer.nameFor(MediaKind.VIDEO, capture, denver, "mp4").value,
+        )
+        assertEquals(
+            "media/audio/2026/2026-09-17_21-30-05.m4a",
+            namer.nameFor(MediaKind.AUDIO, capture, denver, "m4a").value,
+        )
     }
 
     @Test
     fun `the zone decides the local time and the year folder`() {
         val newYearsEve = Instant.parse("2026-12-31T23:30:00Z")
 
-        assertEquals("media/photos/2026/2026-12-31_23-30-00.jpg", namer.nameFor(MediaKind.PHOTO, newYearsEve, TimeZone.UTC, "jpg").value)
+        assertEquals(
+            "media/photos/2026/2026-12-31_23-30-00.jpg",
+            namer.nameFor(MediaKind.PHOTO, newYearsEve, TimeZone.UTC, "jpg").value,
+        )
         assertEquals(
             "media/photos/2027/2027-01-01_05-00-00.jpg",
             namer.nameFor(MediaKind.PHOTO, newYearsEve, TimeZone.of("Asia/Kolkata"), "jpg").value,

@@ -158,9 +158,21 @@ class CloudBackupWorker(
                     .export(ArchiveExportOptions(), ZipStreamArchiveContainer(zip))
                     .onEach { value ->
                         when (value) {
-                            is ArchiveExportProgress.InProgress -> progress(scope, CloudArchiveStage.EXPORTING, value.fraction)
-                            ArchiveExportProgress.Starting -> progress(scope, CloudArchiveStage.EXPORTING)
-                            else -> Unit
+                            is ArchiveExportProgress.InProgress -> {
+                                progress(
+                                    scope,
+                                    CloudArchiveStage.EXPORTING,
+                                    value.fraction,
+                                )
+                            }
+
+                            ArchiveExportProgress.Starting -> {
+                                progress(scope, CloudArchiveStage.EXPORTING)
+                            }
+
+                            else -> {
+                                Unit
+                            }
                         }
                     }.firstOrNull { it is ArchiveExportProgress.Completed || it is ArchiveExportProgress.Failed }
             }
@@ -233,13 +245,20 @@ class CloudBackupWorker(
         scope: OriginBoundSession,
         identity: String,
         source: String,
-    ) = CloudArchiveCacheIdentity(scope.origin, scope.session.accountId, identity, "${CloudArchiveCipher.MANIFEST}:all-v2", source)
+    ) = CloudArchiveCacheIdentity(
+        scope.origin,
+        scope.session.accountId,
+        identity,
+        "${CloudArchiveCipher.MANIFEST}:all-v2",
+        source,
+    )
 
     private fun validateArchive(archive: File) {
         ZipFile(archive).use { requireNotNull(it.getEntry("manifest.json")) { "Archive manifest is missing" } }
     }
 
-    private fun retryUnlessExhausted(): Result = if (cloudBackupShouldRetry(runAttemptCount)) Result.retry() else Result.failure()
+    private fun retryUnlessExhausted(): Result =
+        if (cloudBackupShouldRetry(runAttemptCount)) Result.retry() else Result.failure()
 
     companion object {
         const val WORK_NAME = "logdate:cloud:backup"
@@ -253,6 +272,7 @@ class CloudBackupWorker(
         const val ATTEMPT_BACKUP_ID = "cloud_archive_backup_id"
         const val ATTEMPT_DEVICE_ID = "cloud_archive_device_id"
         private val backupMutex = Mutex()
-        val NETWORK_CONSTRAINTS: Constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        val NETWORK_CONSTRAINTS: Constraints =
+            Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
     }
 }

@@ -11,7 +11,8 @@ internal object MediaDeviceSelectionResolver {
         devices: List<MediaDeviceUiState>,
         preferredDeviceId: String?,
     ): MediaDeviceSelectionUiState {
-        val availableDevices = collapseToPhysicalDevices(devices).ifEmpty { listOf(DefaultMediaDevices.systemMicrophone) }
+        val availableDevices =
+            collapseToPhysicalDevices(devices).ifEmpty { listOf(DefaultMediaDevices.systemMicrophone) }
         val selectedId =
             preferredDeviceId
                 ?.let { preferred -> resolveWithinGroup(preferred, devices, availableDevices) }

@@ -13,7 +13,12 @@ internal suspend fun verifyNativePrivacyBeforeDatabaseOpen(
     context: Context,
     passphrases: List<ByteArray>,
     guard: NativeRestorePrivacyGuard,
-    inspectCopy: (Context, Map<String, File>, List<ByteArray>, File) -> RetainedDatabaseCopy? = ::openRetainedDatabaseCopy,
+    inspectCopy: (
+        Context,
+        Map<String, File>,
+        List<ByteArray>,
+        File,
+    ) -> RetainedDatabaseCopy? = ::openRetainedDatabaseCopy,
 ) {
     guard.verifyBeforeContent {
         val sources =
@@ -29,7 +34,9 @@ internal suspend fun verifyNativePrivacyBeforeDatabaseOpen(
         if (sources.values.all { it.length() == 0L }) return@verifyBeforeContent false
         currentCoroutineContext().ensureActive()
         val isolated =
-            checkNotNull(inspectCopy(context, sources, passphrases, File(context.noBackupFilesDir, "native-privacy-inspection"))) {
+            checkNotNull(
+                inspectCopy(context, sources, passphrases, File(context.noBackupFilesDir, "native-privacy-inspection")),
+            ) {
                 "Retained journal could not be inspected without modifying it"
             }
         isolated.use {

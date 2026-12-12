@@ -96,23 +96,26 @@ class ArchiveViewModelTest {
             var starred = setOf(favorite.uid)
             stubRange(listOf(favorite, ordinary))
 
-            ArchiveViewModel(dayClock, notesRepository, starred = { starred }, windowChanges = changes.map { }).uiState.test {
-                val first = expectMostRecentItem() as ArchiveUiState.Ready
-                assertEquals(listOf(favorite), first.starredMoments)
-                assertEquals(listOf(ArchiveDay(LocalDate(2026, 9, 24), listOf(ordinary))), first.days)
+            ArchiveViewModel(dayClock, notesRepository, starred = { starred }, windowChanges = changes.map { })
+                .uiState
+                .test {
+                    val first = expectMostRecentItem() as ArchiveUiState.Ready
+                    assertEquals(listOf(favorite), first.starredMoments)
+                    assertEquals(listOf(ArchiveDay(LocalDate(2026, 9, 24), listOf(ordinary))), first.days)
 
-                starred = emptySet()
-                changes.value++
-                val changed = awaitItem() as ArchiveUiState.Ready
-                assertEquals(emptyList(), changed.starredMoments)
-                assertEquals(2, changed.days.size)
-            }
+                    starred = emptySet()
+                    changes.value++
+                    val changed = awaitItem() as ArchiveUiState.Ready
+                    assertEquals(emptyList(), changed.starredMoments)
+                    assertEquals(2, changed.days.size)
+                }
         }
 
     @Test
     fun `a storage failure keeps earlier moments loading, shows no error and starts no retry loop`() =
         runTest {
-            every { notesRepository.observeNotesInRange(any(), any()) } returns flow { throw IOException("disk I/O error") }
+            every { notesRepository.observeNotesInRange(any(), any()) } returns
+                flow { throw IOException("disk I/O error") }
 
             ArchiveViewModel(dayClock, notesRepository).uiState.test {
                 assertEquals(ArchiveUiState.Loading, awaitItem())
@@ -135,5 +138,6 @@ class ArchiveViewModelTest {
         at: Instant,
     ) = JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = content)
 
-    private fun voice(at: Instant) = JournalNote.Audio(mediaRef = "v.m4a", durationMs = 30_000L, creationTimestamp = at, lastUpdated = at)
+    private fun voice(at: Instant) =
+        JournalNote.Audio(mediaRef = "v.m4a", durationMs = 30_000L, creationTimestamp = at, lastUpdated = at)
 }

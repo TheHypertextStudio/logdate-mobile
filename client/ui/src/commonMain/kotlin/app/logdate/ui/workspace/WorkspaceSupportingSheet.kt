@@ -66,9 +66,9 @@ import org.jetbrains.compose.resources.stringResource
 val LocalSupportingOverlap = staticCompositionLocalOf { 0.dp }
 
 /** Keeps the visual focus mounted while the same supporting panel changes extent or placement. */
-@Composable
 // Foundation 1.11's untargeted fling is not reported by isAnimationRunning. Keep explicit takeover
 // until the default covers it; WorkspaceSheetGestureTest verifies a content touch interrupts a fling.
+@Composable
 @Suppress("DEPRECATION")
 fun WorkspaceSupportingSheet(
     summary: String,
@@ -83,7 +83,9 @@ fun WorkspaceSupportingSheet(
     focus: @Composable () -> Unit,
     supporting: @Composable (SupportingExtent) -> Unit,
 ) {
-    var extent by rememberSaveable { mutableStateOf(if (supportingContextKey != null) SupportingExtent.Browsing else initialExtent) }
+    var extent by rememberSaveable {
+        mutableStateOf(if (supportingContextKey != null) SupportingExtent.Browsing else initialExtent)
+    }
     var previousExtent by rememberSaveable { mutableStateOf(initialExtent) }
     var previousContext by rememberSaveable { mutableStateOf(supportingContextKey) }
     LaunchedEffect(supportingContextKey) {
@@ -170,7 +172,14 @@ fun WorkspaceSupportingSheet(
                 Modifier.fillMaxSize(),
                 role = PanelRole.Browse,
                 containment = if (side == null) PanelContainment.Working else supportingContainment,
-                placement = if (side == null && mapPlacement != PanelPlacement.Floating) PanelPlacement.Lower else PanelPlacement.Floating,
+                placement =
+                    if (side == null &&
+                        mapPlacement != PanelPlacement.Floating
+                    ) {
+                        PanelPlacement.Lower
+                    } else {
+                        PanelPlacement.Floating
+                    },
             ) {
                 Column(
                     Modifier.fillMaxSize().then(
@@ -195,7 +204,8 @@ fun WorkspaceSupportingSheet(
                                         stateDescription = presentationExtent.name
                                         if (allowsFocus) {
                                             expand {
-                                                extent = if (anchors.canOverlay) SupportingExtent.Expanded else SupportingExtent.Focused
+                                                extent =
+                                                    if (anchors.canOverlay) SupportingExtent.Expanded else SupportingExtent.Focused
                                                 true
                                             }
                                         }
@@ -208,38 +218,57 @@ fun WorkspaceSupportingSheet(
                         ) {
                             @StaticBranch(StaticBranchReason.OptionalSlot)
                             if (header != null) {
-                                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
                                     Box(Modifier.weight(1f)) { header() }
                                     // The sheet controls belong to the overlay sheet, which appears once its map does.
                                     Presence(visible = overlay, axis = PresenceAxis.Horizontal) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             val expandLabel =
                                                 when (presentationExtent) {
-                                                    SupportingExtent.Peek -> stringResource(Res.string.workspace_sheet_browse)
-                                                    SupportingExtent.Browsing -> stringResource(Res.string.workspace_sheet_expand)
-                                                    else -> stringResource(Res.string.workspace_sheet_collapse)
+                                                    SupportingExtent.Peek -> {
+                                                        stringResource(
+                                                            Res.string.workspace_sheet_browse,
+                                                        )
+                                                    }
+
+                                                    SupportingExtent.Browsing -> {
+                                                        stringResource(
+                                                            Res.string.workspace_sheet_expand,
+                                                        )
+                                                    }
+
+                                                    else -> {
+                                                        stringResource(Res.string.workspace_sheet_collapse)
+                                                    }
                                                 }
                                             IconTooltip(label = expandLabel) {
-                                                IconButton(enabled = allowsFocus || presentationExtent != SupportingExtent.Peek, onClick = {
-                                                    extent =
-                                                        when (presentationExtent) {
-                                                            SupportingExtent.Peek -> {
-                                                                if (anchors.canOverlay) {
-                                                                    SupportingExtent.Browsing
-                                                                } else {
-                                                                    SupportingExtent.Focused
+                                                IconButton(
+                                                    enabled =
+                                                        allowsFocus || presentationExtent != SupportingExtent.Peek,
+                                                    onClick = {
+                                                        extent =
+                                                            when (presentationExtent) {
+                                                                SupportingExtent.Peek -> {
+                                                                    if (anchors.canOverlay) {
+                                                                        SupportingExtent.Browsing
+                                                                    } else {
+                                                                        SupportingExtent.Focused
+                                                                    }
+                                                                }
+
+                                                                SupportingExtent.Browsing -> {
+                                                                    SupportingExtent.Expanded
+                                                                }
+
+                                                                else -> {
+                                                                    SupportingExtent.Peek
                                                                 }
                                                             }
-
-                                                            SupportingExtent.Browsing -> {
-                                                                SupportingExtent.Expanded
-                                                            }
-
-                                                            else -> {
-                                                                SupportingExtent.Peek
-                                                            }
-                                                        }
-                                                }) {
+                                                    },
+                                                ) {
                                                     Icon(
                                                         PlatformIcons.expandMore(),
                                                         expandLabel,

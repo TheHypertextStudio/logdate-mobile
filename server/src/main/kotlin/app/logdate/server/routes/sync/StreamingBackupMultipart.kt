@@ -146,7 +146,9 @@ private fun CoroutineScope.launchGuardedPump(
                 if (count < 0) break
                 val chunk = buffer.copyOf(count)
                 forwarded += chunk.size
-                if (forwarded > MAX_BACKUP_BYTES + MAX_OVERHEAD_BYTES || forwarded - credit.get() > MAX_OVERHEAD_BYTES) {
+                if (forwarded > MAX_BACKUP_BYTES + MAX_OVERHEAD_BYTES ||
+                    forwarded - credit.get() > MAX_OVERHEAD_BYTES
+                ) {
                     throw InvalidBackupMultipart("Backup upload is larger than 2 GiB")
                 }
                 guarded.writeFully(chunk)

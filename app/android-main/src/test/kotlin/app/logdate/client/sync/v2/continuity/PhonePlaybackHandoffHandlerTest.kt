@@ -74,6 +74,7 @@ class PhonePlaybackHandoffHandlerTest {
                 speed = 1.5f,
             )
         val bytes = handler.answer("watch", WearJson.encodeToBytes(LivePlaybackCommand.serializer(), command))
-        return (WearJson.decode(bytes, WearProtocol.LIVE_SCHEMA, PlaybackHandoffResult.serializer()) as Decoded.Supported).value
+        return (WearJson.decode(bytes, WearProtocol.LIVE_SCHEMA, PlaybackHandoffResult.serializer()) as Decoded.Supported)
+            .value
     }
 }

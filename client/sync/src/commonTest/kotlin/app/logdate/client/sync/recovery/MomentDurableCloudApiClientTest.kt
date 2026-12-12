@@ -92,7 +92,10 @@ class MomentDurableCloudApiClientTest {
         runTest {
             inbox.stage("MOMENT", 6, listOf(WireDownload("broken", 6, false, "private-corrupt-wire")))
             api.page = MomentChangesResponse(listOf(mark()), emptyList(), 7)
-            assertEquals(listOf(mark()), DurableCloudApiClient(api, inbox).getMomentChanges("token", 0).getOrThrow().changes)
+            assertEquals(
+                listOf(mark()),
+                DurableCloudApiClient(api, inbox).getMomentChanges("token", 0).getOrThrow().changes,
+            )
             val retained = db.get(scope.owner, scope.origin, "MOMENT", "broken")!!
             assertEquals("FAILED", retained.state)
             assertEquals("CORRUPT_PAYLOAD", retained.reason)

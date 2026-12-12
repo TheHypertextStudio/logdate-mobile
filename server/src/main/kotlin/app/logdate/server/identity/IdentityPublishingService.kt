@@ -121,7 +121,11 @@ class IdentityPublishingService(
         if (!did.startsWith("did:plc:")) return IdentityInspection(account, IdentityPublicationState.NOT_PLC)
         val parsedDid =
             AtprotoDid.parse(did).getOrNull()
-                ?: return IdentityInspection(account, IdentityPublicationState.INCOMPLETE, reason = "The stored DID is not valid")
+                ?: return IdentityInspection(
+                    account,
+                    IdentityPublicationState.INCOMPLETE,
+                    reason = "The stored DID is not valid",
+                )
         if (account.handle == null || account.signingKeyPublic == null) {
             return IdentityInspection(
                 account,
@@ -233,7 +237,11 @@ class IdentityPublishingService(
             }
 
             IdentityPublishAction.RECORD_CID -> {
-                operationRepository.recordPublishedCid(requireNotNull(inspection.storedGenesis).id, requireNotNull(inspection.directoryCid))
+                operationRepository
+                    .recordPublishedCid(
+                        requireNotNull(inspection.storedGenesis).id,
+                        requireNotNull(inspection.directoryCid),
+                    )
             }
 
             IdentityPublishAction.RECONCILE -> {
@@ -275,12 +283,25 @@ class IdentityPublishingService(
                 )
         val operation =
             when (val entry = latest.operation) {
-                is PlcTombstone -> return IdentityInspection(account, IdentityPublicationState.TOMBSTONED, storedGenesis = storedGenesis)
-                is PlcOperation -> entry
+                is PlcTombstone -> {
+                    return IdentityInspection(
+                        account,
+                        IdentityPublicationState.TOMBSTONED,
+                        storedGenesis = storedGenesis,
+                    )
+                }
+
+                is PlcOperation -> {
+                    entry
+                }
             }
         val signingDidKey = didKeyFor(requireNotNull(account.signingKeyPublic))
         if (signingDidKey !in operation.rotationKeys) {
-            return IdentityInspection(account, IdentityPublicationState.CONTROLLED_ELSEWHERE, storedGenesis = storedGenesis)
+            return IdentityInspection(
+                account,
+                IdentityPublicationState.CONTROLLED_ELSEWHERE,
+                storedGenesis = storedGenesis,
+            )
         }
         val differences = differencesFrom(account, operation, signingDidKey)
         val genesisCid = storedGenesis?.let { stored -> genesisCidIn(auditLog, stored) }
@@ -308,7 +329,11 @@ class IdentityPublishingService(
             if (operation.alsoKnownAs.firstOrNull() != "at://${account.handle}") add(IdentityDifference.HANDLE)
             if (operation.verificationMethods["atproto"] != signingDidKey) add(IdentityDifference.SIGNING_KEY)
             val pds = operation.services["atproto_pds"]
-            if (pds?.endpoint != config.pdsServiceEndpoint || pds.type != "AtprotoPersonalDataServer") add(IdentityDifference.PDS_ENDPOINT)
+            if (pds?.endpoint != config.pdsServiceEndpoint ||
+                pds.type != "AtprotoPersonalDataServer"
+            ) {
+                add(IdentityDifference.PDS_ENDPOINT)
+            }
             val recovery = account.plcRecoveryDidKey
             if (recovery != null && recovery !in operation.rotationKeys) add(IdentityDifference.RECOVERY_KEY)
         }

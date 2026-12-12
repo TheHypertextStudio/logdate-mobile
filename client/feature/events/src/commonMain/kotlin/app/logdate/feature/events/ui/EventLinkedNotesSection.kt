@@ -95,7 +95,10 @@ internal fun EventLinkedNotesSection(
 
         FilledTonalButton(onClick = onAddCapture) {
             Icon(painter = PlatformIcons.add(), contentDescription = null)
-            Text(text = stringResource(Res.string.event_attach_capture_title), modifier = Modifier.padding(start = Spacing.sm))
+            Text(
+                text = stringResource(Res.string.event_attach_capture_title),
+                modifier = Modifier.padding(start = Spacing.sm),
+            )
         }
     }
 }
@@ -133,7 +136,10 @@ private fun LinkedNoteCard(
                 }
             }
             IconButton(onClick = onUnlink) {
-                Icon(painter = PlatformIcons.close(), contentDescription = stringResource(Res.string.cd_event_linked_note_detach))
+                Icon(
+                    painter = PlatformIcons.close(),
+                    contentDescription = stringResource(Res.string.cd_event_linked_note_detach),
+                )
             }
         }
     }

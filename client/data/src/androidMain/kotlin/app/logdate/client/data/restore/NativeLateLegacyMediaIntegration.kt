@@ -29,7 +29,8 @@ internal suspend fun repairNativeLateLegacyMedia(
         payloads.mapNotNull { payload ->
             val expected = inventory.entry(payload.path) ?: return@mapNotNull null
             val canonical = receipts.read(payload.path, expected.sha256) ?: return@mapNotNull null
-            val references = currentReferences.filter { repositories.references.storedReference(it) == canonical }.toSet()
+            val references =
+                currentReferences.filter { repositories.references.storedReference(it) == canonical }.toSet()
             val synthetic = File("/data/data/$packageName/" + payload.path).toURI().toString()
             selectNativeLegacyLateMediaCandidates(listOf(payload), setOf(synthetic), packageName, inventory)
                 .singleOrNull()
@@ -47,13 +48,18 @@ internal suspend fun repairNativeLateLegacyMedia(
             importOriginal = { candidate ->
                 val name = candidate.logicalPath.substringAfterLast('/')
                 nativeLegacyMediaMimeType(candidate.file, name)?.takeIf { candidate.file.length() > 0 }?.let { mime ->
-                    importNativeLateMediaOriginal(media, RetainedManagedMediaSource.Asset(candidate.file, name, mime), isDeliveryCurrent)
-                        .let(repositories.references::storedReference)
+                    importNativeLateMediaOriginal(
+                        media,
+                        RetainedManagedMediaSource.Asset(candidate.file, name, mime),
+                        isDeliveryCurrent,
+                    ).let(repositories.references::storedReference)
                 }
             },
             remembered = { receipts.read(it.logicalPath, it.sha256) },
             remember = receipts::remember,
-            canonicalReference = { repositories.references.storedReference(UnavailableMediaReferences.nativeSource(it) ?: it) },
+            canonicalReference = {
+                repositories.references.storedReference(UnavailableMediaReferences.nativeSource(it) ?: it)
+            },
         )
     val result = engine.repair(captured)
     targets.requireCurrent()

@@ -94,7 +94,13 @@ class EntitlementPersistenceTest {
                 val accountId = UUID.randomUUID()
                 insertLaunchPlans(database)
                 insertBetaMember(database, accountId)
-                insertAccountEntitlement(database, accountId, planId = "cloud_plus", status = "cancelled", source = "stripe")
+                insertAccountEntitlement(
+                    database,
+                    accountId,
+                    planId = "cloud_plus",
+                    status = "cancelled",
+                    source = "stripe",
+                )
 
                 val entitlement = StoredEntitlementService(database).resolve(accountId)
 
@@ -111,7 +117,13 @@ class EntitlementPersistenceTest {
                 val accountId = UUID.randomUUID()
                 insertLaunchPlans(database)
                 insertBetaMember(database, accountId)
-                insertAccountEntitlement(database, accountId, planId = "cloud_plus", status = "active", source = "stripe")
+                insertAccountEntitlement(
+                    database,
+                    accountId,
+                    planId = "cloud_plus",
+                    status = "active",
+                    source = "stripe",
+                )
 
                 val entitlement = StoredEntitlementService(database).resolve(accountId)
 
@@ -130,13 +142,28 @@ class EntitlementPersistenceTest {
                 val granted = UUID.randomUUID()
                 insertLaunchPlans(database)
                 insertAccountEntitlement(database, paying, planId = "cloud_plus", status = "active", source = "stripe")
-                insertAccountEntitlement(database, pastDue, planId = "cloud_plus", status = "past_due", source = "stripe")
+                insertAccountEntitlement(
+                    database,
+                    pastDue,
+                    planId = "cloud_plus",
+                    status = "past_due",
+                    source = "stripe",
+                )
                 insertAccountEntitlement(database, granted, planId = "cloud_plus", status = "active", source = "grant")
                 val service = StoredEntitlementService(database)
 
-                assertEquals(ExtraStorage(stepBytes = 50 * GIB, billable = true), service.resolve(paying).limits.extraStorage)
-                assertEquals(ExtraStorage(stepBytes = 50 * GIB, billable = false), service.resolve(pastDue).limits.extraStorage)
-                assertEquals(ExtraStorage(stepBytes = 50 * GIB, billable = false), service.resolve(granted).limits.extraStorage)
+                assertEquals(
+                    ExtraStorage(stepBytes = 50 * GIB, billable = true),
+                    service.resolve(paying).limits.extraStorage,
+                )
+                assertEquals(
+                    ExtraStorage(stepBytes = 50 * GIB, billable = false),
+                    service.resolve(pastDue).limits.extraStorage,
+                )
+                assertEquals(
+                    ExtraStorage(stepBytes = 50 * GIB, billable = false),
+                    service.resolve(granted).limits.extraStorage,
+                )
             }
         }
 
@@ -167,7 +194,12 @@ class EntitlementPersistenceTest {
                 insertPlan(database, id = "standard", tier = "standard", storageBytes = 100L, backupCount = 3)
                 insertPlan(database, id = "unlimited", tier = "unlimited", storageBytes = null, backupCount = null)
                 insertAccountEntitlement(database, accountId = standardAccountId, planId = "standard", status = "grace")
-                insertAccountEntitlement(database, accountId = unlimitedAccountId, planId = "unlimited", status = "cancelled")
+                insertAccountEntitlement(
+                    database,
+                    accountId = unlimitedAccountId,
+                    planId = "unlimited",
+                    status = "cancelled",
+                )
 
                 val standard = StoredEntitlementService(database).resolve(standardAccountId)
                 val unlimited = StoredEntitlementService(database).resolve(unlimitedAccountId)
@@ -249,8 +281,20 @@ class EntitlementPersistenceTest {
             withDatabase(*entitlementTables) { database ->
                 val inactiveAccountId = UUID.randomUUID()
                 val missingAccountId = UUID.randomUUID()
-                insertPlan(database, id = "standard", tier = "standard", storageBytes = 100L, backupCount = 1, active = false)
-                insertAccountEntitlement(database, accountId = inactiveAccountId, planId = "standard", status = "active")
+                insertPlan(
+                    database,
+                    id = "standard",
+                    tier = "standard",
+                    storageBytes = 100L,
+                    backupCount = 1,
+                    active = false,
+                )
+                insertAccountEntitlement(
+                    database,
+                    accountId = inactiveAccountId,
+                    planId = "standard",
+                    status = "active",
+                )
                 insertAccountEntitlement(database, accountId = missingAccountId, planId = "missing", status = "active")
 
                 val inactivePlanEntitlement = StoredEntitlementService(database).resolve(inactiveAccountId)
@@ -353,7 +397,14 @@ class EntitlementPersistenceTest {
 
     private fun insertLaunchPlans(database: Database) {
         insertPlan(database, id = "cloud", tier = "standard", storageBytes = 50 * GIB, backupCount = null)
-        insertPlan(database, id = "cloud_plus", tier = "pro", storageBytes = 250 * GIB, backupCount = null, extraStorageStep = 50 * GIB)
+        insertPlan(
+            database,
+            id = "cloud_plus",
+            tier = "pro",
+            storageBytes = 250 * GIB,
+            backupCount = null,
+            extraStorageStep = 50 * GIB,
+        )
     }
 
     private fun insertBetaMember(

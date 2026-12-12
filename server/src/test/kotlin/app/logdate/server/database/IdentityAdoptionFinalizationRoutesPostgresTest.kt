@@ -74,7 +74,9 @@ class IdentityAdoptionFinalizationRoutesPostgresTest {
 
                     Scenario.FOREIGN -> {
                         tokens.generateAccessToken(
-                            createTestAccount(Uuid.random().toJavaUUID(), "did:plc:bbbbbbbbbbbbbbbbbbbbbbbb").id.toString(),
+                            createTestAccount(Uuid.random().toJavaUUID(), "did:plc:bbbbbbbbbbbbbbbbbbbbbbbb")
+                                .id
+                                .toString(),
                         )
                     }
 
@@ -121,7 +123,13 @@ class IdentityAdoptionFinalizationRoutesPostgresTest {
                     IdentityAdoptionFinalizationStartRequest(
                         expected,
                         IdentityAdoptionPhaseView.FENCED,
-                        if (scenario == Scenario.ACTION) IdentityAdoptionActionView.HOLD else IdentityAdoptionActionView.VERIFY,
+                        if (scenario ==
+                            Scenario.ACTION
+                        ) {
+                            IdentityAdoptionActionView.HOLD
+                        } else {
+                            IdentityAdoptionActionView.VERIFY
+                        },
                         manifestDigest,
                         coverage,
                     )
@@ -138,7 +146,8 @@ class IdentityAdoptionFinalizationRoutesPostgresTest {
                 assertEquals(expectedStatus, challengeResponse.status)
                 assertEquals("no-store", challengeResponse.headers[HttpHeaders.CacheControl])
                 if (expectedStatus != HttpStatusCode.OK) return@testApplication
-                val challenge = Json.decodeFromString<IdentityAdoptionActionResponse>(challengeResponse.bodyAsText()).data.challenge
+                val challenge =
+                    Json.decodeFromString<IdentityAdoptionActionResponse>(challengeResponse.bodyAsText()).data.challenge
                 assertEquals(verificationDigest(request), challenge.bodyDigest)
                 val signature = auth.actionSignature(domain(challenge), operation)
                 val consumed = auth.countConsumed()
@@ -179,7 +188,10 @@ class IdentityAdoptionFinalizationRoutesPostgresTest {
                     )
                 val commitChallengeResponse = send("/finalization-challenge", Json.encodeToString(commitStart))
                 assertEquals(HttpStatusCode.OK, commitChallengeResponse.status)
-                val ticket = Json.decodeFromString<IdentityAdoptionActionResponse>(commitChallengeResponse.bodyAsText()).data.challenge
+                val ticket =
+                    Json
+                        .decodeFromString<IdentityAdoptionActionResponse>(commitChallengeResponse.bodyAsText())
+                        .data.challenge
                 val commit =
                     IdentityAdoptionCommitRequest(
                         expected(current),
@@ -207,11 +219,18 @@ class IdentityAdoptionFinalizationRoutesPostgresTest {
     private fun transportManifest(
         scenario: Scenario,
         bytes: ByteArray,
-    ): String = if (scenario == Scenario.MANIFEST) "invalid!" else Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    ): String =
+        if (scenario == Scenario.MANIFEST) "invalid!" else Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 
     private fun expected(operation: IdentityAdoptionOperation) =
         operation.binding.let {
-            IdentityAdoptionExpectedOperation(it.deviceId, it.sourceDid, it.targetDid, it.sourceEpoch, operation.revision)
+            IdentityAdoptionExpectedOperation(
+                it.deviceId,
+                it.sourceDid,
+                it.targetDid,
+                it.sourceEpoch,
+                operation.revision,
+            )
         }
 
     private fun domain(challenge: IdentityAdoptionActionChallengeView) =

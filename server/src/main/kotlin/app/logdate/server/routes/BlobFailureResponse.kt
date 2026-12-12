@@ -54,4 +54,7 @@ internal fun blobFailureResponse(error: Throwable?): BlobFailureResponse =
     }
 
 private fun internalBlobFailure(): BlobFailureResponse =
-    BlobFailureResponse(HttpStatusCode.InternalServerError, PdsErrorResponse("InternalServerError", "Blob request failed"))
+    BlobFailureResponse(
+        HttpStatusCode.InternalServerError,
+        PdsErrorResponse("InternalServerError", "Blob request failed"),
+    )

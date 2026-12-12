@@ -42,7 +42,8 @@ import kotlin.uuid.Uuid
 @OptIn(ExperimentalCoroutinesApi::class)
 class MomentViewModelTest {
     private val note = voiceNote()
-    private val text = JournalNote.Text(creationTimestamp = NOTE_TIME, lastUpdated = NOTE_TIME, content = "Coffee at the lake")
+    private val text =
+        JournalNote.Text(creationTimestamp = NOTE_TIME, lastUpdated = NOTE_TIME, content = "Coffee at the lake")
     private val notesRepository = mockk<JournalNotesRepository>(relaxed = true)
     private val haptics = mockk<LogDateHaptics>(relaxed = true)
     private val engine = FakeMomentEngine()
@@ -86,7 +87,9 @@ class MomentViewModelTest {
     @Test
     fun `an unknown or unreadable ID is missing`() =
         runTest(UnconfinedTestDispatcher()) {
-            viewModel(player(), id = Uuid.random()).uiState.test { assertEquals(MomentUiState.Missing, expectMostRecentItem()) }
+            viewModel(player(), id = Uuid.random()).uiState.test {
+                assertEquals(MomentUiState.Missing, expectMostRecentItem())
+            }
             viewModel(player(), id = null).uiState.test { assertEquals(MomentUiState.Missing, expectMostRecentItem()) }
         }
 
@@ -111,7 +114,10 @@ class MomentViewModelTest {
                 viewModel.playPause()
 
                 val playback = (expectMostRecentItem() as MomentUiState.Ready).playback
-                assertEquals(PlaybackState.Active(note.uid, positionMs = 0L, durationMs = 42_000L, isPaused = false), playback)
+                assertEquals(
+                    PlaybackState.Active(note.uid, positionMs = 0L, durationMs = 42_000L, isPaused = false),
+                    playback,
+                )
             }
         }
 

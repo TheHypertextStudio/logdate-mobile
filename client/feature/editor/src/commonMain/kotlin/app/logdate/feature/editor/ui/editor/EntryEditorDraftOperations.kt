@@ -35,7 +35,8 @@ internal fun EntryEditorViewModel.autoSaveEntryImpl(state: EditorState) {
     }
 }
 
-internal fun EntryEditorViewModel.autoSaveLatestEntryImpl() = autoSaveEntry(currentDraftPersistenceState(editorState.value))
+internal fun EntryEditorViewModel.autoSaveLatestEntryImpl() =
+    autoSaveEntry(currentDraftPersistenceState(editorState.value))
 
 /**
  * The id of the draft Handoff names when it offers this entry to another device, or null for an
@@ -72,7 +73,11 @@ internal suspend fun EntryEditorViewModel.persistAudioRecordingTargetImpl(
     if (filePath.isBlank()) return false
     val initialState = mutableEditorState.value
     val block = initialState.blocks.firstOrNull { it.id == blockId } as? AudioBlockUiState ?: return false
-    if (initialState.isReadOnly(blockId) || initialState.shouldExit || initialState.isSaving || initialState.isEditingLocked) return false
+    if (initialState.isReadOnly(blockId) || initialState.shouldExit || initialState.isSaving ||
+        initialState.isEditingLocked
+    ) {
+        return false
+    }
 
     val targetState = AudioCaptureState.Recording(filePath = filePath, fallbackFilePath = fallbackFilePath)
     updateBlockImpl(block.copy(captureState = targetState))
@@ -322,4 +327,5 @@ internal fun EntryEditorViewModel.authoritativeSelectedJournalIds(
 
 /** False while the selection is only the suggested first journal that the presented state fills in. */
 internal fun hasChosenJournals(current: EditorState): Boolean =
-    current.hasJournalSelectionChanges || current.draftState is DraftState.Active || current.selectedJournalIds.isNotEmpty()
+    current.hasJournalSelectionChanges || current.draftState is DraftState.Active ||
+        current.selectedJournalIds.isNotEmpty()

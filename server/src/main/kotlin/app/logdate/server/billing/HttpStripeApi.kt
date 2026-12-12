@@ -232,7 +232,11 @@ class HttpStripeApi(
                 (get("items") as? JsonObject)?.objects("data").orEmpty().mapNotNull { item ->
                     val id = item.string("id") ?: return@mapNotNull null
                     val price = (item["price"] as? JsonObject)?.toPrice() ?: return@mapNotNull null
-                    StripeSubscriptionItem(id = id, price = price, currentPeriodEndEpochSeconds = item.long("current_period_end"))
+                    StripeSubscriptionItem(
+                        id = id,
+                        price = price,
+                        currentPeriodEndEpochSeconds = item.long("current_period_end"),
+                    )
                 },
         )
 
@@ -248,11 +252,13 @@ class HttpStripeApi(
         )
     }
 
-    private fun JsonObject.string(key: String): String? = (get(key) as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content
+    private fun JsonObject.string(key: String): String? =
+        (get(key) as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content
 
     private fun JsonObject.long(key: String): Long? = (get(key) as? JsonPrimitive)?.longOrNull
 
-    private fun JsonObject.objects(key: String): List<JsonObject> = (get(key) as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+    private fun JsonObject.objects(key: String): List<JsonObject> =
+        (get(key) as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
 
     companion object {
         /** The Stripe API version every request asks for. */

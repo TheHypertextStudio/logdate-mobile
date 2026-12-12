@@ -163,7 +163,8 @@ private class InMemoryKeyValueStorage : KeyValueStorage {
         floats.remove(key)
     }
 
-    override suspend fun contains(key: String): Boolean = key in strings || key in booleans || key in ints || key in longs || key in floats
+    override suspend fun contains(key: String): Boolean =
+        key in strings || key in booleans || key in ints || key in longs || key in floats
 
     override suspend fun clear() {
         strings.clear()

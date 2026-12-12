@@ -18,7 +18,8 @@ class CleanupExpiredDraftsUseCase(
      *
      * @return The number of drafts deleted.
      */
-    suspend operator fun invoke(maxAge: Duration = DEFAULT_MAX_AGE): Int = entryDraftRepository.deleteExpiredDrafts(maxAge)
+    suspend operator fun invoke(maxAge: Duration = DEFAULT_MAX_AGE): Int =
+        entryDraftRepository.deleteExpiredDrafts(maxAge)
 
     companion object {
         val DEFAULT_MAX_AGE: Duration = 30.days

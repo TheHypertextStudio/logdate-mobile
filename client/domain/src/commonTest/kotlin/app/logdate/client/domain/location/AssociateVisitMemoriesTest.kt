@@ -27,7 +27,8 @@ class AssociateVisitMemoriesTest {
 
     @Test
     fun `a morning memory does not appear on the afternoon return`() {
-        val afternoon = visit.copy(id = "afternoon", start = start + 4.hours, end = start + 5.hours, evidenceIds = listOf("b"))
+        val afternoon =
+            visit.copy(id = "afternoon", start = start + 4.hours, end = start + 5.hours, evidenceIds = listOf("b"))
         val result = AssociateVisitMemories()(listOf(visit, afternoon), listOf(note), emptyList())
         assertEquals(listOf(note.uid), result.first().memoryIds)
         assertEquals(emptyList(), result.last().memoryIds)
@@ -36,7 +37,12 @@ class AssociateVisitMemoriesTest {
     @Test
     fun `explicit retrospective link overrides creation time without changing note`() {
         val laterNote = note.copy(creationTimestamp = start + 5.hours, location = null)
-        val result = AssociateVisitMemories()(listOf(visit), listOf(laterNote), listOf(VisitMemoryLink(note.uid.toString(), "a")))
+        val result =
+            AssociateVisitMemories()(
+                listOf(visit),
+                listOf(laterNote),
+                listOf(VisitMemoryLink(note.uid.toString(), "a")),
+            )
         assertEquals(listOf(note.uid), result.single().memoryIds)
         assertEquals(start + 5.hours, laterNote.creationTimestamp)
     }

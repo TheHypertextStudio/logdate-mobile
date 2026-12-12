@@ -13,7 +13,8 @@ internal object ContentSyncSchemaDocs {
                         "id" to "The entry's ID. Must equal the `contentId` in the path.",
                         "type" to "What kind of entry: `TEXT`, `IMAGE`, `VIDEO`, `AUDIO` or `HANDWRITING`.",
                         "content" to "The entry's text, or `null` for entries without text. $ENCRYPTED_BY_APPS",
-                        "mediaUri" to "Reference to the entry's media (usually a `downloadUrl` from **Upload a media file**), or `null`.",
+                        "mediaUri" to
+                            "Reference to the entry's media (usually a `downloadUrl` from **Upload a media file**), or `null`.",
                         "durationMs" to "Length of an audio or video entry in milliseconds; `0` otherwise.",
                         "createdAt" to "When the entry was written on the device. $EPOCH_MS",
                         "lastUpdated" to "When the entry was last edited on the device. $EPOCH_MS",
@@ -25,7 +26,8 @@ internal object ContentSyncSchemaDocs {
                         "location" to "Where the entry was written, or `null`. $ENCRYPTED_BY_APPS",
                         "transcript" to
                             "Structured audio transcript encrypted by the app; omitted values survive only while media is unchanged. $ENCRYPTED_BY_APPS",
-                        "capturedOn" to "The device that captured the entry, or `null` when not recorded. $ENCRYPTED_BY_APPS",
+                        "capturedOn" to
+                            "The device that captured the entry, or `null` when not recorded. $ENCRYPTED_BY_APPS",
                         "capturedDuring" to
                             "What the person was doing at capture, or `null` when not recorded. $ENCRYPTED_BY_APPS",
                     ),
@@ -45,7 +47,8 @@ internal object ContentSyncSchemaDocs {
                     mapOf(
                         "content" to "New text, or omit to keep the current text. $ENCRYPTED_BY_APPS",
                         "mediaUri" to "New media reference, or omit to keep the current one.",
-                        "durationMs" to "New duration in milliseconds, or omit to keep the current duration. An explicit `0` is retained.",
+                        "durationMs" to
+                            "New duration in milliseconds, or omit to keep the current duration. An explicit `0` is retained.",
                         "lastUpdated" to "When the edit was made on the device. $EPOCH_MS",
                         "syncVersion" to SYNC_VERSION_IGNORED,
                         "deviceId" to DEVICE_ID,
@@ -54,9 +57,12 @@ internal object ContentSyncSchemaDocs {
                             "Photo or video layout: `EdgeToEdge` or `Framed`. Omit on updates to preserve the current layout.",
                         "caption" to "New caption, or omit to keep the current one. $ENCRYPTED_BY_APPS",
                         "location" to "New location, or omit to keep the current one. $ENCRYPTED_BY_APPS",
-                        "transcript" to "Encrypted audio transcript; omit to preserve it while media is unchanged. $ENCRYPTED_BY_APPS",
-                        "capturedOn" to "The device that captured the entry; omit it to leave it unchanged. $ENCRYPTED_BY_APPS",
-                        "capturedDuring" to "What the person was doing at capture; omit it to leave it unchanged. $ENCRYPTED_BY_APPS",
+                        "transcript" to
+                            "Encrypted audio transcript; omit to preserve it while media is unchanged. $ENCRYPTED_BY_APPS",
+                        "capturedOn" to
+                            "The device that captured the entry; omit it to leave it unchanged. $ENCRYPTED_BY_APPS",
+                        "capturedDuring" to
+                            "What the person was doing at capture; omit it to leave it unchanged. $ENCRYPTED_BY_APPS",
                     ),
                 ),
             "ContentUpdateResponse" to
@@ -88,7 +94,8 @@ internal object ContentSyncSchemaDocs {
                         "mediaUri" to "Reference to the entry's media, or `null`.",
                         "durationMs" to "Length of an audio or video entry in milliseconds; `0` otherwise.",
                         "createdAt" to "When the entry was written on the device. $EPOCH_MS",
-                        "lastUpdated" to "The `lastUpdated` the client sent on its last write, stored as given. $EPOCH_MS",
+                        "lastUpdated" to
+                            "The `lastUpdated` the client sent on its last write, stored as given. $EPOCH_MS",
                         "serverVersion" to SERVER_VERSION_ASSIGNED,
                         "isDeleted" to IS_DELETED_ALWAYS_FALSE,
                         "photoPresentation" to
@@ -97,7 +104,8 @@ internal object ContentSyncSchemaDocs {
                         "location" to "Where the entry was written, or `null`. $ENCRYPTED_BY_APPS",
                         "transcript" to
                             "Structured audio transcript encrypted by the app; omitted values survive only while media is unchanged. $ENCRYPTED_BY_APPS",
-                        "capturedOn" to "The device that captured the entry, or `null` when not recorded. $ENCRYPTED_BY_APPS",
+                        "capturedOn" to
+                            "The device that captured the entry, or `null` when not recorded. $ENCRYPTED_BY_APPS",
                         "capturedDuring" to
                             "What the person was doing at capture, or `null` when not recorded. $ENCRYPTED_BY_APPS",
                     ),

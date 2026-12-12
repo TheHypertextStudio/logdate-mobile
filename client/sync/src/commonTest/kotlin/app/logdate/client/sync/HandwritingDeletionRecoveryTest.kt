@@ -25,7 +25,8 @@ import kotlin.uuid.Uuid
 
 class HandwritingDeletionRecoveryTest {
     @Test
-    fun `saved note recovery retains original strokes after restarting recovery storage`() = runTest { verifyNoteRecovery(null) }
+    fun `saved note recovery retains original strokes after restarting recovery storage`() =
+        runTest { verifyNoteRecovery(null) }
 
     @Test
     fun `saved note recovery retains opaque future handwriting bytes`() =

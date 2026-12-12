@@ -102,8 +102,9 @@ class PhoneLinkInitiator(
                     }.collectLatest { records ->
                         val dueTimes =
                             records.values
-                                .mapNotNull { if (it.failure != null) it.nextAttemptAt else it.accountWait?.nextAttemptAt }
-                                .distinct()
+                                .mapNotNull {
+                                    if (it.failure != null) it.nextAttemptAt else it.accountWait?.nextAttemptAt
+                                }.distinct()
                                 .sorted()
                         dueTimes.forEach { due ->
                             delay((due - clock.now().toEpochMilliseconds()).coerceAtLeast(0L))
@@ -191,7 +192,8 @@ class PhoneLinkInitiator(
                 // The pairing stands when only the account link is due: as a pairing it needs nothing done.
                 val pairStands =
                     record?.isWorkingPair == true &&
-                        PhoneLinkDecision.decide(record, LinkPlan(LinkMode.PAIR), document, now) != PhoneLinkDecision.Exchange
+                        PhoneLinkDecision.decide(record, LinkPlan(LinkMode.PAIR), document, now) !=
+                        PhoneLinkDecision.Exchange
                 runExchange(target, plan, record, pairStands, document, now, generation)
             }
 
@@ -214,9 +216,24 @@ class PhoneLinkInitiator(
         generation: Long,
     ) {
         val record =
-            store.recordFailure(target, plan, failure, at = now, seenWatchDocAt = document.writtenAt, generation = generation) ?: return
-        Napier.w("${target.displayName} could not install the account link: $failure; it is tried again after ${record.nextAttemptAt}")
-        if (failure.needsAttention && store.claimAttention(target.nodeId, failure)) notifier.needsAttention(target, failure)
+            store.recordFailure(
+                target,
+                plan,
+                failure,
+                at = now,
+                seenWatchDocAt = document.writtenAt,
+                generation = generation,
+            )
+                ?: return
+        Napier
+            .w(
+                "${target.displayName} could not install the account link: $failure; it is tried again after ${record.nextAttemptAt}",
+            )
+        if (failure.needsAttention &&
+            store.claimAttention(target.nodeId, failure)
+        ) {
+            notifier.needsAttention(target, failure)
+        }
     }
 
     private suspend fun runExchange(
@@ -256,8 +273,19 @@ class PhoneLinkInitiator(
 
             is ExchangeOutcome.Failed -> {
                 val record =
-                    store.recordFailure(target, plan, outcome.failure, at = now, seenWatchDocAt = seen, generation = generation) ?: return
-                Napier.w("Linking ${target.displayName} failed with ${outcome.failure}; it is tried again after ${record.nextAttemptAt}")
+                    store.recordFailure(
+                        target,
+                        plan,
+                        outcome.failure,
+                        at = now,
+                        seenWatchDocAt = seen,
+                        generation = generation,
+                    )
+                        ?: return
+                Napier
+                    .w(
+                        "Linking ${target.displayName} failed with ${outcome.failure}; it is tried again after ${record.nextAttemptAt}",
+                    )
                 if (outcome.failure.needsAttention &&
                     store.claimAttention(target.nodeId, outcome.failure)
                 ) {
@@ -298,9 +326,19 @@ class PhoneLinkInitiator(
 
             is ExchangeOutcome.Failed -> {
                 val record =
-                    store.recordFailure(target, pairPlan, outcome.failure, at = now, seenWatchDocAt = seen, generation = generation)
+                    store.recordFailure(
+                        target,
+                        pairPlan,
+                        outcome.failure,
+                        at = now,
+                        seenWatchDocAt = seen,
+                        generation = generation,
+                    )
                         ?: return
-                Napier.w("Pairing ${target.displayName} again failed with ${outcome.failure}; next try after ${record.nextAttemptAt}")
+                Napier
+                    .w(
+                        "Pairing ${target.displayName} again failed with ${outcome.failure}; next try after ${record.nextAttemptAt}",
+                    )
             }
         }
     }
@@ -403,15 +441,24 @@ class PhoneLinkInitiator(
         }
         val bundle =
             when (val result = bundles.bundle(plan)) {
-                is LinkBundleResult.Ready -> result.bundle
-                is LinkBundleResult.Unavailable -> return ExchangeOutcome.Failed(result.failure, result.serverUnreachable)
+                is LinkBundleResult.Ready -> {
+                    result.bundle
+                }
+
+                is LinkBundleResult.Unavailable -> {
+                    return ExchangeOutcome
+                        .Failed(result.failure, result.serverUnreachable)
+                }
             }
         val sealed =
             when (val step = exchange.seal(started, accept, target.nodeId, bundle)) {
                 is LinkStep.Ok -> step.value
                 is LinkStep.Failed -> return ExchangeOutcome.Failed(step.failure.toFailure())
             }
-        if (!store.isAttemptCurrent(target.nodeId, generation)) return ExchangeOutcome.Failed(PhoneLinkFailure.WATCH_CANNOT_LINK)
+        if (!store.isAttemptCurrent(target.nodeId, generation)) {
+            return ExchangeOutcome
+                .Failed(PhoneLinkFailure.WATCH_CANNOT_LINK)
+        }
         return finish(target, sealed, generation)
     }
 
@@ -427,8 +474,11 @@ class PhoneLinkInitiator(
         }
         val bundleAnswer =
             requester
-                .request(target.nodeId, WearPaths.LINK_BUNDLE, LinkWire.write(SealedLinkBundle.serializer(), sealed.bundle))
-                .getOrElse { return unreachable(target, it) }
+                .request(
+                    target.nodeId,
+                    WearPaths.LINK_BUNDLE,
+                    LinkWire.write(SealedLinkBundle.serializer(), sealed.bundle),
+                ).getOrElse { return unreachable(target, it) }
         val confirm =
             when (val answer = LinkWire.read(bundleAnswer, LinkConfirm.serializer())) {
                 is LinkAnswer.Answered -> answer.value

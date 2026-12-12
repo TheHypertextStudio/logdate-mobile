@@ -64,7 +64,8 @@ class MigrationVersionsTest {
         }
 
     private fun migrationFolder(): File {
-        val url = assertNotNull(javaClass.classLoader.getResource(MIGRATION_PATH), "$MIGRATION_PATH is not on the classpath")
+        val url =
+            assertNotNull(javaClass.classLoader.getResource(MIGRATION_PATH), "$MIGRATION_PATH is not on the classpath")
         return File(url.toURI())
     }
 

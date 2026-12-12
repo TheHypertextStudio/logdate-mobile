@@ -139,7 +139,13 @@ internal data class PictureSize(
 }
 
 internal fun pictureSize(screenHeightDp: Int): PictureSize =
-    if (screenHeightDp < LARGE_WATCH_HEIGHT_DP) PictureSize(slot = 40.dp, icon = 22.dp) else PictureSize(slot = 64.dp, icon = 32.dp)
+    if (screenHeightDp <
+        LARGE_WATCH_HEIGHT_DP
+    ) {
+        PictureSize(slot = 40.dp, icon = 22.dp)
+    } else {
+        PictureSize(slot = 64.dp, icon = 32.dp)
+    }
 
 private const val LARGE_WATCH_HEIGHT_DP = 210
 

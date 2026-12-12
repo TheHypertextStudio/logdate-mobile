@@ -35,9 +35,21 @@ class WorkoutWatcherTest {
         runTest {
             var enabled = false
             val read = CompletableDeferred<Unit>()
-            val waking = WorkoutWatcher(transitions, dispatcher, experienceEnabled = { enabled }, awaitExperience = { read.await() })
-            val exercise = async(start = CoroutineStart.UNDISPATCHED) { waking.onActivityWhenReady(ActivityKind.EXERCISE, berlin(10, 17)) }
-            val ended = async(start = CoroutineStart.UNDISPATCHED) { waking.onActivityWhenReady(ActivityKind.PASSIVE, berlin(10, 17, 50)) }
+            val waking =
+                WorkoutWatcher(
+                    transitions,
+                    dispatcher,
+                    experienceEnabled = { enabled },
+                    awaitExperience = { read.await() },
+                )
+            val exercise =
+                async(start = CoroutineStart.UNDISPATCHED) {
+                    waking.onActivityWhenReady(ActivityKind.EXERCISE, berlin(10, 17))
+                }
+            val ended =
+                async(start = CoroutineStart.UNDISPATCHED) {
+                    waking.onActivityWhenReady(ActivityKind.PASSIVE, berlin(10, 17, 50))
+                }
             assertFalse(exercise.isCompleted)
             assertFalse(ended.isCompleted)
             assertNull(transitions.last())
@@ -69,7 +81,10 @@ class WorkoutWatcherTest {
     @Test
     fun `exercise then passive ends a workout at the change`() =
         runTest {
-            assertEquals(berlin(10, 17, 50), workoutEndedAt(ActivityKind.EXERCISE, ActivityKind.PASSIVE, berlin(10, 17, 50)))
+            assertEquals(
+                berlin(10, 17, 50),
+                workoutEndedAt(ActivityKind.EXERCISE, ActivityKind.PASSIVE, berlin(10, 17, 50)),
+            )
         }
 
     @Test
@@ -135,7 +150,10 @@ class WorkoutWatcherTest {
 
             assertEquals(listOf(WatchReminder.MOVING_ENDED), notifier.posted)
             // The tracker's clock reads 18:00, past the end grace, so the walk has already ended there.
-            assertEquals(Activity(AwarenessKind.MOVING, berlin(10, 17), berlin(10, 17, 50)), tracker.local.value.lastEnded)
+            assertEquals(
+                Activity(AwarenessKind.MOVING, berlin(10, 17), berlin(10, 17, 50)),
+                tracker.local.value.lastEnded,
+            )
         }
 
     @Test

@@ -76,7 +76,9 @@ class BlueskySignInViewModel(
                 previousOrigin = origin
                 val available = locallyAllowed && availableSafely()
                 val wasAvailable = mutableUi.value.available
-                if (changedServer || wasAvailable && !available && repository.state.value !is BlueskySignInState.Complete) {
+                if (changedServer ||
+                    wasAvailable && !available && repository.state.value !is BlueskySignInState.Complete
+                ) {
                     action?.cancelAndJoin()
                     completion?.cancelAndJoin()
                     repository.cancel()
@@ -94,7 +96,10 @@ class BlueskySignInViewModel(
                 } else {
                     mutableUi.update { it.copy(available = available, availabilityResolved = true) }
                     if (available &&
-                        (repository.state.value is BlueskySignInState.Idle || repository.state.value is BlueskySignInState.Failed)
+                        (
+                            repository.state.value is BlueskySignInState.Idle ||
+                                repository.state.value is BlueskySignInState.Failed
+                        )
                     ) {
                         repository.restore()
                     }
@@ -134,7 +139,8 @@ class BlueskySignInViewModel(
                         .removePrefix("@"),
                 )
             result.onSuccess { url -> mutableUi.update { it.copy(browserUrl = url) } }.onFailure {
-                val reason = (repository.state.value as? BlueskySignInState.Failed)?.reason ?: BlueskySignInFailure.UNAVAILABLE
+                val reason =
+                    (repository.state.value as? BlueskySignInState.Failed)?.reason ?: BlueskySignInFailure.UNAVAILABLE
                 mutableUi.update { it.copy(failure = reason) }
             }
         }
@@ -215,7 +221,11 @@ class BlueskySignInViewModel(
         }
 
     fun leaveCompletedFlow(onComplete: () -> Unit) {
-        if (!mutableUi.value.finished || repository.state.value !is BlueskySignInState.Complete || leavingCompletedFlow) return
+        if (!mutableUi.value.finished || repository.state.value !is BlueskySignInState.Complete ||
+            leavingCompletedFlow
+        ) {
+            return
+        }
         leavingCompletedFlow = true
         cancel(onComplete)
     }

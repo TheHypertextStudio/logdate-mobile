@@ -133,7 +133,8 @@ private fun Context.buildShareIntent(request: ShareContentRequest): Intent {
                 Intent(Intent.ACTION_SEND).apply {
                     type = resolveMimeType(request.mediaUris)
                     putExtra(Intent.EXTRA_STREAM, request.mediaUris.first())
-                    clipData = ClipData.newUri(contentResolver, request.title ?: "shared media", request.mediaUris.first())
+                    clipData =
+                        ClipData.newUri(contentResolver, request.title ?: "shared media", request.mediaUris.first())
                 }
             }
 

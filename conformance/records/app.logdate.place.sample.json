@@ -21,32 +21,130 @@
   "valid": [
     {
       "name": "minimal",
-      "record": {"$type":"app.logdate.place.sample","device":"Pancakes at the lake","startsAt":"2026-10-16T18:30:00.000Z"},
+      "record": {
+        "$type": "app.logdate.place.sample",
+        "device": "Pancakes at the lake",
+        "startsAt": "2026-10-16T18:30:00.000Z"
+      },
       "dagCbor": "a365247479706578186170702e6c6f67646174652e706c6163652e73616d706c65666465766963657450616e63616b657320617420746865206c616b656873746172747341747818323032362d31302d31365431383a33303a30302e3030305a",
       "cid": "bafyreiar722ir2ytd7zwumgsjiq5j7yfmdcdehikwipvqhu34avczc2hye"
     },
     {
       "name": "every-field",
-      "record": {"$type":"app.logdate.place.sample","device":"Pancakes at the lake","startsAt":"2026-10-16T18:30:00.000Z","part":7,"samples":[{"id":"b1","at":"2026-10-16T18:30:00.000Z","latitude":"44.9778","longitude":"-93.2650","altitudeMeters":"Pancakes at the lake","accuracyCentimeters":7,"speedCentimetersPerSecond":7,"bearingCentidegrees":7,"activity":"still","timeZone":"America/Chicago","source":"backgroundPeriodic","mock":true}],"transitions":[{"id":"b1","at":"2026-10-16T18:30:00.000Z","activity":"still","transition":"enter","timeZone":"America/Chicago"}],"deletedSampleIds":["Pancakes at the lake"],"deletedTransitionIds":["Pancakes at the lake"]},
+      "record": {
+        "$type": "app.logdate.place.sample",
+        "device": "Pancakes at the lake",
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "part": 7,
+        "samples": [
+          {
+            "id": "b1",
+            "at": "2026-10-16T18:30:00.000Z",
+            "latitude": "44.9778",
+            "longitude": "-93.2650",
+            "altitudeMeters": "Pancakes at the lake",
+            "accuracyCentimeters": 7,
+            "speedCentimetersPerSecond": 7,
+            "bearingCentidegrees": 7,
+            "activity": "still",
+            "timeZone": "America/Chicago",
+            "source": "backgroundPeriodic",
+            "mock": true
+          }
+        ],
+        "transitions": [
+          {
+            "id": "b1",
+            "at": "2026-10-16T18:30:00.000Z",
+            "activity": "still",
+            "transition": "enter",
+            "timeZone": "America/Chicago"
+          }
+        ],
+        "deletedSampleIds": ["Pancakes at the lake"],
+        "deletedTransitionIds": ["Pancakes at the lake"]
+      },
       "dagCbor": "a864706172740765247479706578186170702e6c6f67646174652e706c6163652e73616d706c65666465766963657450616e63616b657320617420746865206c616b656773616d706c657381ac6261747818323032362d31302d31365431383a33303a30302e3030305a626964626231646d6f636bf566736f75726365726261636b67726f756e64506572696f646963686163746976697479657374696c6c686c617469747564656734342e393737386874696d655a6f6e656f416d65726963612f4368696361676f696c6f6e676974756465682d39332e323635306e616c7469747564654d65746572737450616e63616b657320617420746865206c616b6573616363757261637943656e74696d6574657273077362656172696e6743656e746964656772656573077819737065656443656e74696d65746572735065725365636f6e64076873746172747341747818323032362d31302d31365431383a33303a30302e3030305a6b7472616e736974696f6e7381a56261747818323032362d31302d31365431383a33303a30302e3030305a626964626231686163746976697479657374696c6c6874696d655a6f6e656f416d65726963612f4368696361676f6a7472616e736974696f6e65656e7465727064656c6574656453616d706c65496473817450616e63616b657320617420746865206c616b657464656c657465645472616e736974696f6e496473817450616e63616b657320617420746865206c616b65",
       "cid": "bafyreidhltjbpxhlsdmtban5h4f2cyr42kyl6q45nogqnxd25u5xmqu32e"
     },
     {
       "name": "unknown-field-from-a-newer-version",
-      "record": {"$type":"app.logdate.place.sample","device":"Pancakes at the lake","startsAt":"2026-10-16T18:30:00.000Z","unknownFutureField":"ignored"},
+      "record": {
+        "$type": "app.logdate.place.sample",
+        "device": "Pancakes at the lake",
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "unknownFutureField": "ignored"
+      },
       "dagCbor": "a465247479706578186170702e6c6f67646174652e706c6163652e73616d706c65666465766963657450616e63616b657320617420746865206c616b656873746172747341747818323032362d31302d31365431383a33303a30302e3030305a72756e6b6e6f776e4675747572654669656c646769676e6f726564",
       "cid": "bafyreidyj2avunu6q5o7hmxrtmlk3imolexurp7z46yhpssgryxqvz7ovi",
       "modelRoundTrip": false
     },
     {
       "name": "example-place-sample-part",
-      "record": {"$type":"app.logdate.place.sample","device":"6f1c2b0e-8a4d-4f3e-9b21-5c7d8e9f0a1b","startsAt":"2026-10-10T13:00:00.000Z","part":2,"samples":[{"id":"d1f4c5b6-7a8e-4f9d-a0b2-becd3f405162","at":"2026-10-10T13:59:59.000Z","latitude":"44.98013","longitude":"-93.26011","accuracyCentimeters":488,"bearingCentidegrees":0,"activity":"train","source":"foregroundStream"}]},
+      "record": {
+        "$type": "app.logdate.place.sample",
+        "device": "6f1c2b0e-8a4d-4f3e-9b21-5c7d8e9f0a1b",
+        "startsAt": "2026-10-10T13:00:00.000Z",
+        "part": 2,
+        "samples": [
+          {
+            "id": "d1f4c5b6-7a8e-4f9d-a0b2-becd3f405162",
+            "at": "2026-10-10T13:59:59.000Z",
+            "latitude": "44.98013",
+            "longitude": "-93.26011",
+            "accuracyCentimeters": 488,
+            "bearingCentidegrees": 0,
+            "activity": "train",
+            "source": "foregroundStream"
+          }
+        ]
+      },
       "dagCbor": "a564706172740265247479706578186170702e6c6f67646174652e706c6163652e73616d706c6566646576696365782436663163326230652d386134642d346633652d396232312d3563376438653966306131626773616d706c657381a86261747818323032362d31302d31305431333a35393a35392e3030305a626964782464316634633562362d376138652d346639642d613062322d62656364336634303531363266736f7572636570666f726567726f756e6453747265616d68616374697669747965747261696e686c617469747564656834342e3938303133696c6f6e676974756465692d39332e323630313173616363757261637943656e74696d65746572731901e87362656172696e6743656e746964656772656573006873746172747341747818323032362d31302d31305431333a30303a30302e3030305a",
       "cid": "bafyreih3ddbz4r5q7dxgd6s7oaj4ql5dqulvyltp7o7qd65u5ukhmj2bym"
     },
     {
       "name": "example-place-sample",
-      "record": {"$type":"app.logdate.place.sample","device":"6f1c2b0e-8a4d-4f3e-9b21-5c7d8e9f0a1b","startsAt":"2026-10-10T13:00:00.000Z","samples":[{"id":"a8c1f2e3-4d5b-4c6a-9e7f-8b9a0c1d2e3f","at":"2026-10-10T13:58:00.000Z","latitude":"44.97781","longitude":"-93.26502","accuracyCentimeters":912,"activity":"still","timeZone":"America/Chicago","source":"backgroundPeriodic","mock":false},{"id":"b9d2a3f4-5e6c-4d7b-8f80-9cab1d2e3f40","at":"2026-10-10T13:59:30.000Z","latitude":"44.97802","longitude":"-93.26411","altitudeMeters":"262.8","accuracyCentimeters":1430,"speedCentimetersPerSecond":131,"bearingCentidegrees":7250,"activity":"walking","timeZone":"America/Chicago","source":"activityTransition"}],"transitions":[{"id":"e7f8091a-2b3c-4d4e-9f5a-6b7c8d9e0f1a","at":"2026-10-10T13:59:12.000Z","activity":"walking","transition":"enter","timeZone":"America/Chicago"}],"deletedSampleIds":["c0e3b4a5-6f7d-4e8c-9091-adbc2e3f4051"]},
+      "record": {
+        "$type": "app.logdate.place.sample",
+        "device": "6f1c2b0e-8a4d-4f3e-9b21-5c7d8e9f0a1b",
+        "startsAt": "2026-10-10T13:00:00.000Z",
+        "samples": [
+          {
+            "id": "a8c1f2e3-4d5b-4c6a-9e7f-8b9a0c1d2e3f",
+            "at": "2026-10-10T13:58:00.000Z",
+            "latitude": "44.97781",
+            "longitude": "-93.26502",
+            "accuracyCentimeters": 912,
+            "activity": "still",
+            "timeZone": "America/Chicago",
+            "source": "backgroundPeriodic",
+            "mock": false
+          },
+          {
+            "id": "b9d2a3f4-5e6c-4d7b-8f80-9cab1d2e3f40",
+            "at": "2026-10-10T13:59:30.000Z",
+            "latitude": "44.97802",
+            "longitude": "-93.26411",
+            "altitudeMeters": "262.8",
+            "accuracyCentimeters": 1430,
+            "speedCentimetersPerSecond": 131,
+            "bearingCentidegrees": 7250,
+            "activity": "walking",
+            "timeZone": "America/Chicago",
+            "source": "activityTransition"
+          }
+        ],
+        "transitions": [
+          {
+            "id": "e7f8091a-2b3c-4d4e-9f5a-6b7c8d9e0f1a",
+            "at": "2026-10-10T13:59:12.000Z",
+            "activity": "walking",
+            "transition": "enter",
+            "timeZone": "America/Chicago"
+          }
+        ],
+        "deletedSampleIds": ["c0e3b4a5-6f7d-4e8c-9091-adbc2e3f4051"]
+      },
       "dagCbor": "a665247479706578186170702e6c6f67646174652e706c6163652e73616d706c6566646576696365782436663163326230652d386134642d346633652d396232312d3563376438653966306131626773616d706c657382a96261747818323032362d31302d31305431333a35383a30302e3030305a626964782461386331663265332d346435622d346336612d396537662d386239613063316432653366646d6f636bf466736f75726365726261636b67726f756e64506572696f646963686163746976697479657374696c6c686c617469747564656834342e39373738316874696d655a6f6e656f416d65726963612f4368696361676f696c6f6e676974756465692d39332e323635303273616363757261637943656e74696d6574657273190390ab6261747818323032362d31302d31305431333a35393a33302e3030305a626964782462396432613366342d356536632d346437622d386638302d39636162316432653366343066736f757263657261637469766974795472616e736974696f6e6861637469766974796777616c6b696e67686c617469747564656834342e39373830326874696d655a6f6e656f416d65726963612f4368696361676f696c6f6e676974756465692d39332e32363431316e616c7469747564654d6574657273653236322e3873616363757261637943656e74696d65746572731905967362656172696e6743656e746964656772656573191c527819737065656443656e74696d65746572735065725365636f6e6418836873746172747341747818323032362d31302d31305431333a30303a30302e3030305a6b7472616e736974696f6e7381a56261747818323032362d31302d31305431333a35393a31322e3030305a626964782465376638303931612d326233632d346434652d396635612d3662376338643965306631616861637469766974796777616c6b696e676874696d655a6f6e656f416d65726963612f4368696361676f6a7472616e736974696f6e65656e7465727064656c6574656453616d706c6549647381782463306533623461352d366637642d346538632d393039312d616462633265336634303531",
       "cid": "bafyreia32duj5xgpbk3xw5kewdrr7xxbryeytqpft466u46pxg3bctqmbq"
     }
@@ -54,63 +152,119 @@
   "invalid": [
     {
       "name": "wrong-record-type",
-      "record": {"$type":"app.logdate.not.this","device":"Pancakes at the lake","startsAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"wrong-record-type","path":"/$type"}
+      "record": {
+        "$type": "app.logdate.not.this",
+        "device": "Pancakes at the lake",
+        "startsAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "wrong-record-type", "path": "/$type" }
     },
     {
       "name": "missing-device",
-      "record": {"$type":"app.logdate.place.sample","startsAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"missing-required","path":"/device"}
+      "record": { "$type": "app.logdate.place.sample", "startsAt": "2026-10-16T18:30:00.000Z" },
+      "failure": { "kind": "missing-required", "path": "/device" }
     },
     {
       "name": "wrong-type-device",
-      "record": {"$type":"app.logdate.place.sample","device":42,"startsAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"wrong-type","path":"/device"}
+      "record": {
+        "$type": "app.logdate.place.sample",
+        "device": 42,
+        "startsAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "wrong-type", "path": "/device" }
     },
     {
       "name": "too-long-device",
-      "record": {"$type":"app.logdate.place.sample","device":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","startsAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"too-long","path":"/device"}
+      "record": {
+        "$type": "app.logdate.place.sample",
+        "device": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "startsAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "too-long", "path": "/device" }
     },
     {
       "name": "missing-startsAt",
-      "record": {"$type":"app.logdate.place.sample","device":"Pancakes at the lake"},
-      "failure": {"kind":"missing-required","path":"/startsAt"}
+      "record": { "$type": "app.logdate.place.sample", "device": "Pancakes at the lake" },
+      "failure": { "kind": "missing-required", "path": "/startsAt" }
     },
     {
       "name": "invalid-format-startsAt",
-      "record": {"$type":"app.logdate.place.sample","device":"Pancakes at the lake","startsAt":"yesterday afternoon"},
-      "failure": {"kind":"invalid-format","path":"/startsAt"}
+      "record": {
+        "$type": "app.logdate.place.sample",
+        "device": "Pancakes at the lake",
+        "startsAt": "yesterday afternoon"
+      },
+      "failure": { "kind": "invalid-format", "path": "/startsAt" }
     },
     {
       "name": "wrong-type-part",
-      "record": {"$type":"app.logdate.place.sample","device":"Pancakes at the lake","startsAt":"2026-10-16T18:30:00.000Z","part":"seven"},
-      "failure": {"kind":"wrong-type","path":"/part"}
+      "record": {
+        "$type": "app.logdate.place.sample",
+        "device": "Pancakes at the lake",
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "part": "seven"
+      },
+      "failure": { "kind": "wrong-type", "path": "/part" }
     },
     {
       "name": "below-minimum-part",
-      "record": {"$type":"app.logdate.place.sample","device":"Pancakes at the lake","startsAt":"2026-10-16T18:30:00.000Z","part":0},
-      "failure": {"kind":"out-of-range","path":"/part"}
+      "record": {
+        "$type": "app.logdate.place.sample",
+        "device": "Pancakes at the lake",
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "part": 0
+      },
+      "failure": { "kind": "out-of-range", "path": "/part" }
     },
     {
       "name": "above-maximum-part",
-      "record": {"$type":"app.logdate.place.sample","device":"Pancakes at the lake","startsAt":"2026-10-16T18:30:00.000Z","part":1001},
-      "failure": {"kind":"out-of-range","path":"/part"}
+      "record": {
+        "$type": "app.logdate.place.sample",
+        "device": "Pancakes at the lake",
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "part": 1001
+      },
+      "failure": { "kind": "out-of-range", "path": "/part" }
     },
     {
       "name": "wrong-type-samples",
-      "record": {"$type":"app.logdate.place.sample","device":"Pancakes at the lake","startsAt":"2026-10-16T18:30:00.000Z","samples":"not the right type"},
-      "failure": {"kind":"wrong-type","path":"/samples"}
+      "record": {
+        "$type": "app.logdate.place.sample",
+        "device": "Pancakes at the lake",
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "samples": "not the right type"
+      },
+      "failure": { "kind": "wrong-type", "path": "/samples" }
     },
     {
       "name": "missing-samples-0-id",
-      "record": {"$type":"app.logdate.place.sample","device":"Pancakes at the lake","startsAt":"2026-10-16T18:30:00.000Z","samples":[{"at":"2026-10-16T18:30:00.000Z","latitude":"44.9778","longitude":"-93.2650"}]},
-      "failure": {"kind":"missing-required","path":"/samples/0/id"}
+      "record": {
+        "$type": "app.logdate.place.sample",
+        "device": "Pancakes at the lake",
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "samples": [
+          { "at": "2026-10-16T18:30:00.000Z", "latitude": "44.9778", "longitude": "-93.2650" }
+        ]
+      },
+      "failure": { "kind": "missing-required", "path": "/samples/0/id" }
     },
     {
       "name": "wrong-type-samples-0-mock",
-      "record": {"$type":"app.logdate.place.sample","device":"Pancakes at the lake","startsAt":"2026-10-16T18:30:00.000Z","samples":[{"id":"b1","at":"2026-10-16T18:30:00.000Z","latitude":"44.9778","longitude":"-93.2650","mock":"yes"}]},
-      "failure": {"kind":"wrong-type","path":"/samples/0/mock"}
+      "record": {
+        "$type": "app.logdate.place.sample",
+        "device": "Pancakes at the lake",
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "samples": [
+          {
+            "id": "b1",
+            "at": "2026-10-16T18:30:00.000Z",
+            "latitude": "44.9778",
+            "longitude": "-93.2650",
+            "mock": "yes"
+          }
+        ]
+      },
+      "failure": { "kind": "wrong-type", "path": "/samples/0/mock" }
     }
   ]
 }

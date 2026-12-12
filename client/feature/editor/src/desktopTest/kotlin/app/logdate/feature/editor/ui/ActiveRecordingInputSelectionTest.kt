@@ -42,9 +42,21 @@ class ActiveRecordingInputSelectionTest {
     fun `switcher only appears for distinct available controllable recording inputs and closes on disconnect`() =
         runSkikoComposeUiTest(size = Size(390f, 780f)) {
             val builtIn =
-                MediaDeviceUiState("built-in", "Phone microphone".toUiText(), MediaDeviceKind.AUDIO_INPUT, MediaDeviceCategory.BUILT_IN)
-            val usb = MediaDeviceUiState("usb", "USB microphone".toUiText(), MediaDeviceKind.AUDIO_INPUT, MediaDeviceCategory.USB)
-            val selection = mutableStateOf(MediaDeviceSelectionUiState(MediaDeviceKind.AUDIO_INPUT, listOf(builtIn), builtIn.id))
+                MediaDeviceUiState(
+                    "built-in",
+                    "Phone microphone".toUiText(),
+                    MediaDeviceKind.AUDIO_INPUT,
+                    MediaDeviceCategory.BUILT_IN,
+                )
+            val usb =
+                MediaDeviceUiState(
+                    "usb",
+                    "USB microphone".toUiText(),
+                    MediaDeviceKind.AUDIO_INPUT,
+                    MediaDeviceCategory.USB,
+                )
+            val selection =
+                mutableStateOf(MediaDeviceSelectionUiState(MediaDeviceKind.AUDIO_INPUT, listOf(builtIn), builtIn.id))
             var changes = 0
             setContent {
                 LogDateTheme(dynamicColor = false) {
@@ -96,7 +108,12 @@ class ActiveRecordingInputSelectionTest {
     private fun verifySelection(paused: Boolean) =
         runSkikoComposeUiTest(size = Size(390f, 780f)) {
             val builtIn =
-                MediaDeviceUiState("built-in", "Built-in microphone".toUiText(), MediaDeviceKind.AUDIO_INPUT, MediaDeviceCategory.BUILT_IN)
+                MediaDeviceUiState(
+                    "built-in",
+                    "Built-in microphone".toUiText(),
+                    MediaDeviceKind.AUDIO_INPUT,
+                    MediaDeviceCategory.BUILT_IN,
+                )
             val usb =
                 MediaDeviceUiState(
                     "usb",
@@ -105,7 +122,10 @@ class ActiveRecordingInputSelectionTest {
                     MediaDeviceCategory.USB,
                     isExternal = true,
                 )
-            val selection = mutableStateOf(MediaDeviceSelectionUiState(MediaDeviceKind.AUDIO_INPUT, listOf(builtIn, usb), builtIn.id))
+            val selection =
+                mutableStateOf(
+                    MediaDeviceSelectionUiState(MediaDeviceKind.AUDIO_INPUT, listOf(builtIn, usb), builtIn.id),
+                )
             var restarts = 0
             var finishes = 0
             setContent {
@@ -134,7 +154,10 @@ class ActiveRecordingInputSelectionTest {
             } else {
                 onNodeWithContentDescription("Restart recording").assertDoesNotExist()
             }
-            assertTrue((finish.right - finish.left) > (pause.right - pause.left) * 1.5f, "Finish owns the primary surface width")
+            assertTrue(
+                (finish.right - finish.left) > (pause.right - pause.left) * 1.5f,
+                "Finish owns the primary surface width",
+            )
             val input = onNodeWithTag(MediaDeviceSelectorTags.chip("Microphone")).getUnclippedBoundsInRoot()
             val transcript = onNodeWithText("A memory worth keeping.").getUnclippedBoundsInRoot()
             assertTrue(input.top > transcript.bottom, "Microphone control stays in the bottom recording dock")

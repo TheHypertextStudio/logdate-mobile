@@ -76,6 +76,9 @@ class CaptureLaunchTest {
             EntryEditorRoute(launchMode = EditorLaunchMode.Text, initialText = "Dinner on the steps"),
             captureRoute(mode = "text", journalId = null, text = "Dinner on the steps"),
         )
-        assertEquals(EntryEditorRoute(launchMode = EditorLaunchMode.Text), captureRoute(mode = "text", journalId = null, text = "  "))
+        assertEquals(
+            EntryEditorRoute(launchMode = EditorLaunchMode.Text),
+            captureRoute(mode = "text", journalId = null, text = "  "),
+        )
     }
 }

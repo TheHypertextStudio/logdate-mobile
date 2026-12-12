@@ -75,7 +75,8 @@ class WebAuthnPasskeyStepUp(
 ) : PasskeyStepUp {
     override suspend fun credentialsFor(accountId: Uuid): List<String> = webAuthnService.getUserCredentials(accountId)
 
-    override suspend fun begin(accountId: Uuid): PasskeyAuthenticationOptions = webAuthnService.generateStepUpOptions(accountId)
+    override suspend fun begin(accountId: Uuid): PasskeyAuthenticationOptions =
+        webAuthnService.generateStepUpOptions(accountId)
 
     override suspend fun verify(
         accountId: Uuid,

@@ -34,7 +34,8 @@ data class EntryDrop(
 private val mediaPrefixes = listOf("image/", "video/", "audio/")
 
 /** Whether a drag carrying [mimeType] can become part of an entry. */
-fun acceptsDroppedMimeType(mimeType: String): Boolean = mimeType.startsWith("text/") || mediaPrefixes.any(mimeType::startsWith)
+fun acceptsDroppedMimeType(mimeType: String): Boolean =
+    mimeType.startsWith("text/") || mediaPrefixes.any(mimeType::startsWith)
 
 /** Splits a drop into media to import and text to insert, ignoring anything an entry cannot hold. */
 fun routeDroppedItems(items: List<DroppedItem>): EntryDrop =

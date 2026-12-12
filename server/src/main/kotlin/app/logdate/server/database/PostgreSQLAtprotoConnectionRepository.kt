@@ -24,7 +24,8 @@ internal class PostgreSQLAtprotoConnectionRepository(
     private val source: DataSource,
     private val clock: Clock = Clock.System,
 ) : AtprotoConnectionRepository {
-    override suspend fun snapshot(did: AtprotoDid): ConnectionSnapshot? = source.blueskyTransaction { atprotoConnectionSnapshot(did) }
+    override suspend fun snapshot(did: AtprotoDid): ConnectionSnapshot? =
+        source.blueskyTransaction { atprotoConnectionSnapshot(did) }
 
     override suspend fun createDecision(decision: DisconnectDecision) {
         val now = clock.now()
@@ -131,10 +132,11 @@ internal class PostgreSQLAtprotoConnectionRepository(
     override suspend fun confirmRemote(decisionId: String): DisconnectReceipt =
         withDecision(decisionId) { rows ->
             val receipt = rows.receipt(decisionId) ?: throw ConnectionChanged()
-            prepareStatement("UPDATE atproto_disconnect_decisions SET remote_confirmed = TRUE WHERE decision_key = ?").use {
-                it.setString(1, key(decisionId))
-                it.executeUpdate()
-            }
+            prepareStatement("UPDATE atproto_disconnect_decisions SET remote_confirmed = TRUE WHERE decision_key = ?")
+                .use {
+                    it.setString(1, key(decisionId))
+                    it.executeUpdate()
+                }
             receipt.copy(remoteConfirmed = true)
         } ?: throw ConnectionChanged()
 
@@ -143,11 +145,12 @@ internal class PostgreSQLAtprotoConnectionRepository(
         decisionId: String,
     ): DisconnectReceipt? =
         source.blueskyTransaction {
-            prepareStatement("SELECT * FROM atproto_disconnect_decisions WHERE decision_key = ? AND account_id = ?").use {
-                it.setString(1, key(decisionId))
-                it.setObject(2, accountId.toJavaUUID())
-                it.executeQuery().use { rows -> if (rows.next()) rows.receipt(decisionId) else null }
-            }
+            prepareStatement("SELECT * FROM atproto_disconnect_decisions WHERE decision_key = ? AND account_id = ?")
+                .use {
+                    it.setString(1, key(decisionId))
+                    it.setObject(2, accountId.toJavaUUID())
+                    it.executeQuery().use { rows -> if (rows.next()) rows.receipt(decisionId) else null }
+                }
         }
 
     private suspend fun <T> withDecision(
@@ -196,5 +199,6 @@ internal class PostgreSQLAtprotoConnectionRepository(
         return DisconnectReceipt(id, getLong("disconnected_revision"), completed, getBoolean("remote_confirmed"))
     }
 
-    private fun key(id: String): String = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(id.encodeToByteArray()))
+    private fun key(id: String): String =
+        HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(id.encodeToByteArray()))
 }

@@ -41,7 +41,11 @@ class OwnerCasingContinuityTest {
             val guard = CanonicalOwnerBindingGuard(owner, { true }, DefaultLogDateConfigRepository(), history::adopt)
             assertEquals(
                 CanonicalOwnerBindingGuard.OwnerBinding.ALLOWED,
-                guard.ownerBindingFor(LogDateAccount(id = Uuid.parse(raw), username = "person", displayName = "Person"), false),
+                guard
+                    .ownerBindingFor(
+                        LogDateAccount(id = Uuid.parse(raw), username = "person", displayName = "Person"),
+                        false,
+                    ),
             )
             assertEquals(raw, owner.getCanonicalOwnerId())
             assertNull(storage.getString("identity.pending_history_owner_adoption.v1"))
@@ -111,7 +115,11 @@ class OwnerCasingContinuityTest {
             val guard = CanonicalOwnerBindingGuard(owner, { false }, DefaultLogDateConfigRepository())
             assertEquals(
                 CanonicalOwnerBindingGuard.OwnerBinding.REFUSED,
-                guard.ownerBindingFor(LogDateAccount(id = Uuid.parse(old), username = "other", displayName = "Other"), true),
+                guard
+                    .ownerBindingFor(
+                        LogDateAccount(id = Uuid.parse(old), username = "other", displayName = "Other"),
+                        true,
+                    ),
             )
             assertFalse(guard.sessionBelongsToCanonicalOwner(UserSession("a", "r", old)))
             assertEquals(raw, owner.getCanonicalOwnerId())
@@ -125,7 +133,8 @@ class OwnerCasingContinuityTest {
             val account = LogDateAccount(id = Uuid.parse(raw), username = "person", displayName = "Person")
             val api =
                 DefaultPasskeyAccountRepositoryTest().FakePasskeyApiClient().apply {
-                    completeAccountCreationResponse = Result.success(CompleteAccountCreationData(account, AccountTokens("a", "r")))
+                    completeAccountCreationResponse =
+                        Result.success(CompleteAccountCreationData(account, AccountTokens("a", "r")))
                 }
             val sessions = DefaultPasskeyAccountRepositoryTest.FakeSessionStorage()
             val repository =
@@ -141,7 +150,10 @@ class OwnerCasingContinuityTest {
                     repositoryScope = backgroundScope,
                     createsRestoreKey = false,
                 )
-            assertEquals(account, repository.createAccountWithPasskey(AccountCreationRequest("person", "Person")).getOrThrow())
+            assertEquals(
+                account,
+                repository.createAccountWithPasskey(AccountCreationRequest("person", "Person")).getOrThrow(),
+            )
             runCurrent()
             assertEquals(account.id.toString(), sessions.getSession()?.accountId)
             assertEquals(raw, owner.getCanonicalOwnerId())

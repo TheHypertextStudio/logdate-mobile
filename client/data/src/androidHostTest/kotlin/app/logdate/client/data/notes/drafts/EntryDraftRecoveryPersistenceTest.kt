@@ -35,7 +35,10 @@ class EntryDraftRecoveryPersistenceTest {
             assertEquals(replacement, repository.getDraft(original.id).first().getOrThrow())
             assertEquals(original.createdAt, replacement.createdAt)
             assertEquals(original.updatedAt, replacement.updatedAt)
-            assertEquals(listOf(replacement), OfflineFirstEntryDraftRepository(store, backgroundScope).getDraftSnapshotsForRecovery())
+            assertEquals(
+                listOf(replacement),
+                OfflineFirstEntryDraftRepository(store, backgroundScope).getDraftSnapshotsForRecovery(),
+            )
         }
 
     @Test
@@ -139,7 +142,8 @@ class EntryDraftRecoveryPersistenceTest {
 
     private fun quarantine(draft: EntryDraft): EntryDraft {
         val image = draft.notes.single() as JournalNote.Image
-        return draft.copy(notes = listOf(image.copy(mediaRef = UnavailableMediaReferences.nativeRestore(image.mediaRef))))
+        return draft
+            .copy(notes = listOf(image.copy(mediaRef = UnavailableMediaReferences.nativeRestore(image.mediaRef))))
     }
 }
 

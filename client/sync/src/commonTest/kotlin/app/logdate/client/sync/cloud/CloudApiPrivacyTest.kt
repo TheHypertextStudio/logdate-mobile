@@ -62,7 +62,8 @@ class CloudApiPrivacyTest {
                     assertFalse(result.exceptionOrNull().toString().contains("private-"))
                 }
                 HttpClient(MockEngine { throw IllegalStateException("private-path-and-token") }).use { http ->
-                    val result = LogDateCloudApiClient(DefaultLogDateConfigRepository(), http).getAccountInfo("tokensecret")
+                    val result =
+                        LogDateCloudApiClient(DefaultLogDateConfigRepository(), http).getAccountInfo("tokensecret")
                     assertFalse(
                         result
                             .exceptionOrNull()

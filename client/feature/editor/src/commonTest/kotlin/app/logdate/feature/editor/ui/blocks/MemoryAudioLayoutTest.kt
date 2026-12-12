@@ -13,12 +13,18 @@ class MemoryAudioLayoutTest {
 
     @Test
     fun `expanded Add choices reserve room beside the recording controls`() {
-        assertEquals(524.dp, unfinishedAudioHeight(viewportHeight = 780.dp, viewportWidth = 390.dp, footerHeight = 232.dp))
+        assertEquals(
+            524.dp,
+            unfinishedAudioHeight(viewportHeight = 780.dp, viewportWidth = 390.dp, footerHeight = 232.dp),
+        )
     }
 
     @Test
     fun `focused recording reclaims footer space without leaving its spacer`() {
-        assertEquals(772.dp, unfinishedAudioHeight(viewportHeight = 780.dp, viewportWidth = 390.dp, footerHeight = 0.dp))
+        assertEquals(
+            772.dp,
+            unfinishedAudioHeight(viewportHeight = 780.dp, viewportWidth = 390.dp, footerHeight = 0.dp),
+        )
     }
 
     @Test

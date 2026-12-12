@@ -509,7 +509,13 @@ class NoteDataMapperTest {
     fun `multiple notes serialize and deserialize independently`() {
         val notes =
             listOf(
-                JournalNote.Text(uid = Uuid.random(), creationTimestamp = fixedTime, lastUpdated = fixedTime, content = "Note 1"),
+                JournalNote
+                    .Text(
+                        uid = Uuid.random(),
+                        creationTimestamp = fixedTime,
+                        lastUpdated = fixedTime,
+                        content = "Note 1",
+                    ),
                 JournalNote.Audio(
                     uid = Uuid.random(),
                     creationTimestamp = fixedTime,
@@ -517,7 +523,13 @@ class NoteDataMapperTest {
                     mediaRef = "/audio1.aac",
                     durationMs = 3000,
                 ),
-                JournalNote.Text(uid = Uuid.random(), creationTimestamp = fixedTime, lastUpdated = fixedTime, content = "Note 3"),
+                JournalNote
+                    .Text(
+                        uid = Uuid.random(),
+                        creationTimestamp = fixedTime,
+                        lastUpdated = fixedTime,
+                        content = "Note 3",
+                    ),
                 JournalNote.Audio(
                     uid = Uuid.random(),
                     creationTimestamp = fixedTime,

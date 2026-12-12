@@ -27,13 +27,19 @@ class AccountSyncStatusTest {
         )) {
             assertNotEquals(AccountSyncStatus.UP_TO_DATE, accountSyncStatus(status))
         }
-        assertNotEquals(AccountSyncStatus.UP_TO_DATE, accountSyncStatus(clear, setOf(SyncDeadLetterReason.MISSING_FILE)))
+        assertNotEquals(
+            AccountSyncStatus.UP_TO_DATE,
+            accountSyncStatus(clear, setOf(SyncDeadLetterReason.MISSING_FILE)),
+        )
         assertEquals(AccountSyncStatus.UP_TO_DATE, accountSyncStatus(clear))
     }
 
     @Test
     fun `pending restored downloads are reported as recovery in progress`() {
-        assertEquals(AccountSyncStatus.RECOVERING, accountSyncStatus(clear.copy(pendingDownloads = 2, hasErrors = true)))
+        assertEquals(
+            AccountSyncStatus.RECOVERING,
+            accountSyncStatus(clear.copy(pendingDownloads = 2, hasErrors = true)),
+        )
         assertEquals(
             AccountSyncStatus.KEY_RECOVERY_REQUIRED,
             accountSyncStatus(
@@ -48,7 +54,10 @@ class AccountSyncStatusTest {
     @Test
     fun `actual syncing takes priority over an earlier failure`() {
         assertEquals(AccountSyncStatus.SYNCING, accountSyncStatus(clear.copy(isSyncing = true, hasErrors = true)))
-        assertEquals(AccountSyncStatus.SYNCING, accountSyncStatus(clear.copy(requestState = BackupRequestState.RUNNING)))
+        assertEquals(
+            AccountSyncStatus.SYNCING,
+            accountSyncStatus(clear.copy(requestState = BackupRequestState.RUNNING)),
+        )
     }
 
     @Test
@@ -93,8 +102,14 @@ class AccountSyncStatusTest {
 
     @Test
     fun `retained failures explain the cause without exposing operations or raw errors`() {
-        assertEquals(AccountSyncStatus.LOCAL_DATA_UNAVAILABLE, accountSyncStatus(clear, setOf(SyncDeadLetterReason.MISSING_FILE)))
-        assertEquals(AccountSyncStatus.MEDIA_TOO_LARGE, accountSyncStatus(clear, setOf(SyncDeadLetterReason.FILE_TOO_LARGE)))
+        assertEquals(
+            AccountSyncStatus.LOCAL_DATA_UNAVAILABLE,
+            accountSyncStatus(clear, setOf(SyncDeadLetterReason.MISSING_FILE)),
+        )
+        assertEquals(
+            AccountSyncStatus.MEDIA_TOO_LARGE,
+            accountSyncStatus(clear, setOf(SyncDeadLetterReason.FILE_TOO_LARGE)),
+        )
         assertEquals(AccountSyncStatus.DEVICE_ACCESS_REQUIRED, accountSyncStatus(clear.copy(unreadableCloudCount = 1)))
     }
 }

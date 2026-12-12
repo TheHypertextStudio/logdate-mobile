@@ -89,13 +89,19 @@ class LinkedDeviceInstallerTest {
         runTest {
             val outcome = installer.install(bundle())
 
-            assertEquals(InstallOutcome.Installed(ACCOUNT, LINKED_ORIGIN, leftBehind = 0, sessionId = "session"), outcome)
+            assertEquals(
+                InstallOutcome.Installed(ACCOUNT, LINKED_ORIGIN, leftBehind = 0, sessionId = "session"),
+                outcome,
+            )
             assertContentEquals(identityKey, identity.getIdentityKey())
             assertContentEquals(mediaKey, mediaKeys.getOrCreateKey())
             assertEquals(UserSession("access", "refresh", ACCOUNT), vault.sessions[LINKED_ORIGIN])
             assertEquals(ACCOUNT, owner.id)
             assertEquals(LINKED_ORIGIN, config.getCurrentBackendUrl().trimEnd('/'))
-            assertEquals(listOf(Triple(OwnerScope(LOCAL_OWNER, DEFAULT_ORIGIN), OwnerScope(ACCOUNT, LINKED_ORIGIN), "device")), moves)
+            assertEquals(
+                listOf(Triple(OwnerScope(LOCAL_OWNER, DEFAULT_ORIGIN), OwnerScope(ACCOUNT, LINKED_ORIGIN), "device")),
+                moves,
+            )
             assertTrue(journal.values.isEmpty())
         }
 
@@ -171,7 +177,10 @@ class LinkedDeviceInstallerTest {
             assertTrue(journal.values.isNotEmpty())
             moveFails = false
 
-            assertEquals(InstallOutcome.Installed(ACCOUNT, LINKED_ORIGIN, leftBehind = 0, sessionId = "session"), installer.resume())
+            assertEquals(
+                InstallOutcome.Installed(ACCOUNT, LINKED_ORIGIN, leftBehind = 0, sessionId = "session"),
+                installer.resume(),
+            )
             assertEquals(ACCOUNT, owner.id)
             assertTrue(journal.values.isEmpty())
         }
@@ -199,7 +208,10 @@ class LinkedDeviceInstallerTest {
     @Test
     fun `preflight refuses a mismatched fingerprint without installing keys`() =
         runTest {
-            assertEquals(LinkProblem.KEY_CONFLICT, installer.bindingProblem(bundle().copy(identityKeyFingerprint = "wrong")))
+            assertEquals(
+                LinkProblem.KEY_CONFLICT,
+                installer.bindingProblem(bundle().copy(identityKeyFingerprint = "wrong")),
+            )
             assertFalse(identity.hasIdentityKey())
             assertTrue(journal.values.isEmpty())
         }
@@ -290,7 +302,10 @@ class LinkedDeviceInstallerTest {
             moveFails = true
             installer.install(bundle())
             moveFails = false
-            assertEquals(InstallOutcome.Installed(ACCOUNT, LINKED_ORIGIN, 0, sessionId = "session"), installer.install(bundle()))
+            assertEquals(
+                InstallOutcome.Installed(ACCOUNT, LINKED_ORIGIN, 0, sessionId = "session"),
+                installer.install(bundle()),
+            )
             assertEquals(1, redeemCalls)
             assertEquals(1, moves.size)
         }

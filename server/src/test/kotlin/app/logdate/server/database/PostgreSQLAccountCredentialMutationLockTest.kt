@@ -35,7 +35,11 @@ class PostgreSQLAccountCredentialMutationLockTest {
                         ).use { statement ->
                             statement.executeQuery().use { rows ->
                                 rows.next()
-                                assertEquals(0, rows.getInt(1), "Provider work must not retain an idle database transaction")
+                                assertEquals(
+                                    0,
+                                    rows.getInt(1),
+                                    "Provider work must not retain an idle database transaction",
+                                )
                             }
                         }
                 }
@@ -79,7 +83,8 @@ class PostgreSQLAccountCredentialMutationLockTest {
     @Test
     fun `credential changes for one account are serialized across server instances`() =
         withBlueskyOAuthDatabase { source ->
-            val locks = listOf(PostgreSQLAccountCredentialMutationLock(source), PostgreSQLAccountCredentialMutationLock(source))
+            val locks =
+                listOf(PostgreSQLAccountCredentialMutationLock(source), PostgreSQLAccountCredentialMutationLock(source))
             val owner = Uuid.random()
             val active = AtomicInteger()
             val peak = AtomicInteger()

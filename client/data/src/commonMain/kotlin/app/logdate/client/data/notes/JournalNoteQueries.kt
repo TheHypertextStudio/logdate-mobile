@@ -158,7 +158,12 @@ internal class JournalNoteQueries(
         val transcript = transcriptionRepository?.observeTranscription(noteId) ?: return stored.distinctUntilChanged()
         return stored
             .combine(transcript) { note, transcription ->
-                if (note is JournalNote.Audio) note.copy(transcript = transcription?.transcriptDocument ?: note.transcript) else note
+                if (note is JournalNote.Audio) {
+                    note
+                        .copy(transcript = transcription?.transcriptDocument ?: note.transcript)
+                } else {
+                    note
+                }
             }.distinctUntilChanged()
     }
 
@@ -188,9 +193,19 @@ internal class JournalNoteQueries(
             .flatMapLatest { (current, notes) ->
                 val captioned = current.mediaIds()
                 when {
-                    captioned.isEmpty() -> flowOf(notes)
-                    captioned.size > QUERY_BATCH_SIZE -> mediaCaptionDao.observeAll().map { captions -> notes.withCaptions(captions) }
-                    else -> mediaCaptionDao.observeCaptions(captioned).map { captions -> notes.withCaptions(captions) }
+                    captioned.isEmpty() -> {
+                        flowOf(notes)
+                    }
+
+                    captioned.size > QUERY_BATCH_SIZE -> {
+                        mediaCaptionDao.observeAll().map { captions ->
+                            notes.withCaptions(captions)
+                        }
+                    }
+
+                    else -> {
+                        mediaCaptionDao.observeCaptions(captioned).map { captions -> notes.withCaptions(captions) }
+                    }
                 }
             }.withTranscripts(transcriptionRepository)
 
@@ -394,7 +409,9 @@ internal class JournalNoteQueries(
                         .mapNotNull { placeId -> notePlaceResolver.get(placeId)?.let { placeId to it } }
                         .toMap()
                 val captions = mediaCaptionDao.getCaptions(ids).associate { it.noteId to it.caption }
-                buckets.toNotes(places).map { note -> note.withCaption(captions).withTranscript(transcriptionRepository) }
+                buckets.toNotes(places).map { note ->
+                    note.withCaption(captions).withTranscript(transcriptionRepository)
+                }
             }.associateBy(JournalNote::uid)
 
     private fun observeNoteBuckets(

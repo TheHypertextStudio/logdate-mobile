@@ -38,7 +38,9 @@ internal object SyncJournalMergeDocs {
             """,
         )
         request {
-            pathParameter<String>("journalId") { description = "Source journal ID, including a journal created offline." }
+            pathParameter<String>("journalId") {
+                description = "Source journal ID, including a journal created offline."
+            }
             jsonBody(
                 JournalMergeRequest("merge-operation-id", SyncExamples.JOURNAL_ID, listOf(SyncExamples.CONTENT_ID)),
                 "Stable operation ID, destination journal ID, and complete locally known source membership IDs.",
@@ -49,7 +51,10 @@ internal object SyncJournalMergeDocs {
                 "The merge completed or was already completed.",
                 JournalMergeResponse("merge-operation-id", "source-journal-id", SyncExamples.JOURNAL_ID),
             )
-            syncError(HttpStatusCode.BadRequest, ErrorCase("VALIDATION_ERROR", "A merge ID is empty.", "Merge IDs must be non-empty"))
+            syncError(
+                HttpStatusCode.BadRequest,
+                ErrorCase("VALIDATION_ERROR", "A merge ID is empty.", "Merge IDs must be non-empty"),
+            )
             syncError(
                 HttpStatusCode.NotFound,
                 ErrorCase(
@@ -67,7 +72,12 @@ internal object SyncJournalMergeDocs {
                 ),
             )
             syncUnauthorized()
-            syncError(HttpStatusCode.Forbidden, mergeScopeDenied, SyncExamples.storageModeMismatch, SyncExamples.formatUpgradeRequired)
+            syncError(
+                HttpStatusCode.Forbidden,
+                mergeScopeDenied,
+                SyncExamples.storageModeMismatch,
+                SyncExamples.formatUpgradeRequired,
+            )
             syncMigrationHold()
             syncServerError()
         }

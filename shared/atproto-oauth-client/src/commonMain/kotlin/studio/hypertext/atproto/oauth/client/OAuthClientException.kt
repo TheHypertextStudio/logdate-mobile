@@ -273,4 +273,8 @@ public class OAuthClientKeyRemovedException(
 public class OAuthRevocationException(
     did: AtprotoDid,
     cause: Throwable,
-) : OAuthSessionException(did, "The session for $did was removed locally, but the server did not confirm revocation", cause)
+) : OAuthSessionException(
+        did,
+        "The session for $did was removed locally, but the server did not confirm revocation",
+        cause,
+    )

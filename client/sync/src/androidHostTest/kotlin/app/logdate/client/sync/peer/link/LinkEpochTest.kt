@@ -39,6 +39,7 @@ class LinkEpochTest {
     private suspend fun link(): String {
         val started = phone.start(LinkMode.PAIR, "phone")
         val accepted = assertNotNull(watch.accept(started.offer, "watch", "phone").valueOrNull())
-        return assertNotNull(phone.seal(started, accepted.reply, "watch", LinkBundle(LinkMode.PAIR)).valueOrNull()).linkId
+        return assertNotNull(phone.seal(started, accepted.reply, "watch", LinkBundle(LinkMode.PAIR)).valueOrNull())
+            .linkId
     }
 }

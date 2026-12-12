@@ -70,7 +70,12 @@ internal class NativePendingCameraDraftImporter(
                     val target =
                         File(
                             File(filesDir, "camera-captures"),
-                            importedCaptureName(generation, draft.id.toString(), record.blockId.toString(), transferPath),
+                            importedCaptureName(
+                                generation,
+                                draft.id.toString(),
+                                record.blockId.toString(),
+                                transferPath,
+                            ),
                         )
                     copyDurably(sourceFile, target, entry)
                     requireCurrent()
@@ -84,7 +89,13 @@ internal class NativePendingCameraDraftImporter(
             ) {
                 return false
             }
-            if (RetainedPendingCameraDraftAcceptance(drafts).accept(generation, draft, recoveredReferences, canCommit, scopeFence) ==
+            if (RetainedPendingCameraDraftAcceptance(drafts).accept(
+                    generation,
+                    draft,
+                    recoveredReferences,
+                    canCommit,
+                    scopeFence,
+                ) ==
                 null
             ) {
                 return false
@@ -232,4 +243,6 @@ internal suspend fun entryDraftCameraMediaIsComplete(
 }
 
 internal fun hasPendingCameraOriginal(draft: app.logdate.client.repository.journals.EntryDraft): Boolean =
-    draft.pendingMedia.any { it.mediaType == PendingMediaType.CAMERA_PHOTO || it.mediaType == PendingMediaType.CAMERA_VIDEO }
+    draft.pendingMedia.any {
+        it.mediaType == PendingMediaType.CAMERA_PHOTO || it.mediaType == PendingMediaType.CAMERA_VIDEO
+    }

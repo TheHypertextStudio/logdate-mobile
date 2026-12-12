@@ -29,7 +29,8 @@ import kotlin.uuid.Uuid
 class PhoneReceiptBookTest {
     private val notes = mockk<JournalNotesRepository>()
     private val outbox = mockk<SyncMetadataService>()
-    private val sessions = FakeSessions(OriginBoundSession("https://logdate.test", UserSession("access", "refresh", "account")))
+    private val sessions =
+        FakeSessions(OriginBoundSession("https://logdate.test", UserSession("access", "refresh", "account")))
     private val ledger = PeerDeliveryLedger(MemoryPeerDeliveryDao())
     private val book = PhoneReceiptBook(notes, outbox, sessions, ledger)
     private val id = Uuid.random()
@@ -47,7 +48,10 @@ class PhoneReceiptBookTest {
         runTest {
             stored(updated = 5, syncVersion = 7, pending = false)
 
-            assertEquals(Receipt(RecordKind.NOTE, id.toString(), 5, ReceiptState.BACKED_UP, serverVersion = 7), book.receiptFor(query(5)))
+            assertEquals(
+                Receipt(RecordKind.NOTE, id.toString(), 5, ReceiptState.BACKED_UP, serverVersion = 7),
+                book.receiptFor(query(5)),
+            )
         }
 
     @Test
@@ -89,7 +93,12 @@ class PhoneReceiptBookTest {
     fun `a kind this phone does not take this way is rejected for every version`() =
         runTest {
             assertEquals(
-                Receipt(RecordKind.MOMENT, id.toString(), PhoneReceiptBook.ANY_VERSION, ReceiptState.REJECTED_UNSUPPORTED),
+                Receipt(
+                    RecordKind.MOMENT,
+                    id.toString(),
+                    PhoneReceiptBook.ANY_VERSION,
+                    ReceiptState.REJECTED_UNSUPPORTED,
+                ),
                 book.receiptFor(ReceiptQuery(RecordKind.MOMENT, id.toString(), 5)),
             )
         }

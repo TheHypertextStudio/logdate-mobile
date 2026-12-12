@@ -20,7 +20,15 @@ class VisitMemoryDraftPersistenceTest {
             val first = OfflineFirstEntryDraftRepository(store, backgroundScope)
             val draftId = Uuid.parse("00000000-0000-0000-0000-000000000071")
             val created = Instant.parse("2026-09-29T22:00:00Z")
-            val visit = VisitMemoryContext("observation", "cafe", "Mothership Coffee", 36.1, -115.1, Instant.parse("2026-09-28T16:00:00Z"))
+            val visit =
+                VisitMemoryContext(
+                    "observation",
+                    "cafe",
+                    "Mothership Coffee",
+                    36.1,
+                    -115.1,
+                    Instant.parse("2026-09-28T16:00:00Z"),
+                )
             val note =
                 JournalNote.Text(
                     uid = Uuid.random(),
@@ -38,6 +46,9 @@ class VisitMemoryDraftPersistenceTest {
             val changed = note.copy(content = "A little more about yesterday")
             reopened.updateDraft(draftId, listOf(changed), emptyList(), emptyList(), visit)
             assertEquals(visit, store.getDraft(draftId)?.visitContext)
-            assertEquals("A little more about yesterday", (store.getDraft(draftId)?.notes?.single() as JournalNote.Text).content)
+            assertEquals(
+                "A little more about yesterday",
+                (store.getDraft(draftId)?.notes?.single() as JournalNote.Text).content,
+            )
         }
 }

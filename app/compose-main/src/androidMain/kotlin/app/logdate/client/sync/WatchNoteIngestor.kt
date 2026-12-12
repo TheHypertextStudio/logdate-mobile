@@ -155,7 +155,10 @@ class WatchNoteIngestor(
         if (existing != null) {
             val metadata = audioStore.stashedMetadata(noteId)
             if (metadata != null) {
-                acknowledgeExisting(noteDataMapper.fromDataMap(metadata).capturedOnWatchUnlessNamed() as? JournalNote.Audio, metadata)
+                acknowledgeExisting(
+                    noteDataMapper.fromDataMap(metadata).capturedOnWatchUnlessNamed() as? JournalNote.Audio,
+                    metadata,
+                )
             } else if (proveExistingAudio == null || proveExistingAudio.invoke(existing, null)) {
                 acknowledger.acknowledge(noteId, existing.lastUpdated)
             }
@@ -234,7 +237,9 @@ class WatchNoteIngestor(
         val watchNote = noteDataMapper.fromDataMap(data) as? JournalNote.Audio ?: return
         if (!audioMatchesWhatTheWatchSent(noteId, data)) return
 
-        val note = watchNote.copy(mediaRef = audioStore.audioPath(noteId), capturedOn = watchNote.capturedOn ?: CaptureDevice.WATCH)
+        val note =
+            watchNote
+                .copy(mediaRef = audioStore.audioPath(noteId), capturedOn = watchNote.capturedOn ?: CaptureDevice.WATCH)
         notesRepository.create(note)
         audioStore.clearMetadata(noteId)
         acknowledger.acknowledge(noteId, note.lastUpdated, data[WearAudioRequestPaths.KEY_TRANSFER_ID])
@@ -258,7 +263,10 @@ class WatchNoteIngestor(
         }
         val received = audioStore.storedDigest(noteId)
         if (received == expected) return true
-        Napier.w("Audio for watch note $noteId is $received, but the watch sent $expected; waiting for it to be sent again")
+        Napier
+            .w(
+                "Audio for watch note $noteId is $received, but the watch sent $expected; waiting for it to be sent again",
+            )
         audioStore.discard(noteId)
         return false
     }

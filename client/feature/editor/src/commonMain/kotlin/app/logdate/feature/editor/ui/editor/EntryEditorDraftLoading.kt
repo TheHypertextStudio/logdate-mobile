@@ -126,7 +126,9 @@ internal fun EntryEditorViewModel.resumeFirstEntryDraftImpl() {
                     compareBy<IndexedValue<EntryDraft>> { it.value.updatedAt }.thenBy { it.index },
                 )?.value ?: return@launch
         val current = mutableEditorState.value
-        if (current.draftState is DraftState.Active || current.entryEditBase != null || current.blocks.any { it.hasContent() }) {
+        if (current.draftState is DraftState.Active || current.entryEditBase != null ||
+            current.blocks.any { it.hasContent() }
+        ) {
             return@launch
         }
         loadDraft(latest.id)
@@ -173,7 +175,10 @@ internal fun EntryEditorViewModel.loadDraftImpl(draftId: Uuid) {
             throw cancelled
         } catch (error: Exception) {
             Napier.e("Failed to load draft: $draftId", error)
-            finishRejectedEditorContentLoad(load, Res.string.editor_error_load_draft_failed.toUiText(error.message.toString()))
+            finishRejectedEditorContentLoad(
+                load,
+                Res.string.editor_error_load_draft_failed.toUiText(error.message.toString()),
+            )
         } finally {
             if (!accepted) finishRejectedEditorContentLoad(load)
         }
@@ -188,7 +193,9 @@ internal fun EntryEditorViewModel.loadDraftImpl(draftId: Uuid) {
  * No-op when [pendingAudioRecoverer] is not wired — blocks remain Stopping,
  * which the editor's UI surfaces as a recovery affordance.
  */
-internal suspend fun EntryEditorViewModel.recoverPendingAudio(blocks: List<EntryBlockUiState>): List<EntryBlockUiState> {
+internal suspend fun EntryEditorViewModel.recoverPendingAudio(
+    blocks: List<EntryBlockUiState>,
+): List<EntryBlockUiState> {
     val recoverer = pendingAudioRecoverer ?: return blocks
     return blocks.map { block ->
         val capture = (block as? AudioBlockUiState)?.captureState
@@ -238,7 +245,12 @@ internal fun EntryEditorViewModel.deleteDraftImpl(draftId: Uuid) {
                 onFailure = { e ->
                     Napier.e("Failed to delete draft: ${e.message}", e)
                     mutableEditorState.update {
-                        it.copy(errorMessage = Res.string.editor_error_delete_draft_failed.toUiText(e.message.toString()))
+                        it
+                            .copy(
+                                errorMessage =
+                                    Res.string.editor_error_delete_draft_failed
+                                        .toUiText(e.message.toString()),
+                            )
                     }
                 },
             )
@@ -282,7 +294,12 @@ internal fun EntryEditorViewModel.deleteAllDraftsImpl() {
                 onFailure = { e ->
                     Napier.e("Failed to delete all drafts: ${e.message}", e)
                     mutableEditorState.update {
-                        it.copy(errorMessage = Res.string.editor_error_delete_drafts_failed.toUiText(e.message.toString()))
+                        it
+                            .copy(
+                                errorMessage =
+                                    Res.string.editor_error_delete_drafts_failed
+                                        .toUiText(e.message.toString()),
+                            )
                     }
                 },
             )

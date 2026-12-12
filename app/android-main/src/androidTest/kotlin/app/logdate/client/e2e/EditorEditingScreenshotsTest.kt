@@ -76,7 +76,9 @@ class EditorEditingScreenshotsTest {
         val oldImeSetting = device.executeShellCommand("settings get secure show_ime_with_hard_keyboard").trim()
         device.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1")
         val photoFile = File(context.cacheDir, "editor-screenshot-photo.jpg")
-        context.assets.open("sample_note_photo.jpg").use { source -> photoFile.outputStream().use { source.copyTo(it) } }
+        context.assets.open("sample_note_photo.jpg").use { source ->
+            photoFile.outputStream().use { source.copyTo(it) }
+        }
         val text = TextBlockUiState(content = "Milo's first camping trip\n\nWe found a quiet spot by the trees.")
         val photo = ImageBlockUiState(uri = photoFile.toURI().toString(), caption = "Our campsite")
         val journal = Journal(title = "Life with Milo")
@@ -103,12 +105,15 @@ class EditorEditingScreenshotsTest {
                                             onBlockFocused = { expanded.value = it },
                                             onJournalSelectionChanged = {},
                                             onUpdateBlock = { updated ->
-                                                blocks.value = blocks.value.map { if (it.id == updated.id) updated else it }
+                                                blocks.value =
+                                                    blocks.value.map { if (it.id == updated.id) updated else it }
                                             },
                                             onCreateBlock = { _, id ->
                                                 TextBlockUiState(id = id).also { blocks.value = blocks.value + it }
                                             },
-                                            onDeleteBlock = { id -> blocks.value = blocks.value.filterNot { it.id == id } },
+                                            onDeleteBlock = { id ->
+                                                blocks.value = blocks.value.filterNot { it.id == id }
+                                            },
                                         ),
                                     shouldReturnToPickerOnBack = false,
                                     onDismissExpanded = { expanded.value = null },
@@ -156,7 +161,10 @@ class EditorEditingScreenshotsTest {
                 capture(device, "$variant-photo")
                 val photoBounds = compose.onNodeWithTag("memory_block_${photo.id}").getUnclippedBoundsInRoot()
                 val listBounds = compose.onNodeWithTag("editor_block_list").getBoundsInRoot()
-                assertTrue(photoBounds.bottom <= listBounds.bottom + 2.dp, "Selected photo is clipped: $photoBounds in $listBounds")
+                assertTrue(
+                    photoBounds.bottom <= listBounds.bottom + 2.dp,
+                    "Selected photo is clipped: $photoBounds in $listBounds",
+                )
                 compose.onNodeWithTag("block_menu_${photo.id}").performClick()
                 compose.onNodeWithText("Framed").performClick()
                 compose.waitForIdle()
@@ -214,9 +222,18 @@ class EditorEditingScreenshotsTest {
                 val addBounds = compose.onNodeWithTag("add_memory_surface").getUnclippedBoundsInRoot()
                 val framedBounds = compose.onNodeWithTag("memory_block_${photo.id}").getUnclippedBoundsInRoot()
                 val expandedListBounds = compose.onNodeWithTag("editor_block_list").getBoundsInRoot()
-                assertTrue(framedBounds.bottom <= addBounds.top + 2.dp, "Add block overlaps the photo: $framedBounds and $addBounds")
-                assertTrue(abs(framedBounds.left.value - addBounds.left.value) <= 2f, "Add block and photo have different left edges")
-                assertTrue(abs(framedBounds.right.value - addBounds.right.value) <= 2f, "Add block and photo have different right edges")
+                assertTrue(
+                    framedBounds.bottom <= addBounds.top + 2.dp,
+                    "Add block overlaps the photo: $framedBounds and $addBounds",
+                )
+                assertTrue(
+                    abs(framedBounds.left.value - addBounds.left.value) <= 2f,
+                    "Add block and photo have different left edges",
+                )
+                assertTrue(
+                    abs(framedBounds.right.value - addBounds.right.value) <= 2f,
+                    "Add block and photo have different right edges",
+                )
                 val journalBounds = compose.onNodeWithTag("editor_journal_selector").getBoundsInRoot()
                 assertTrue(
                     abs(journalBounds.left.value - addBounds.left.value) <= 2f,
@@ -316,7 +333,15 @@ class EditorEditingScreenshotsTest {
                     orientation = if (vertical) FoldableHingeOrientation.Vertical else FoldableHingeOrientation.Horizontal,
                     state = FoldableHingeState.HalfOpened,
                     occlusionType = FoldableOcclusionType.None,
-                    bounds = FoldableHingeBounds(left.dp, top.dp, right.dp, bottom.dp, (right - left).dp, (bottom - top).dp),
+                    bounds =
+                        FoldableHingeBounds(
+                            left.dp,
+                            top.dp,
+                            right.dp,
+                            bottom.dp,
+                            (right - left).dp,
+                            (bottom - top).dp,
+                        ),
                     isSeparating = true,
                 ),
         )

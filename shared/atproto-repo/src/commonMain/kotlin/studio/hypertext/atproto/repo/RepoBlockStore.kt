@@ -36,7 +36,8 @@ public interface RepoBlockStore {
     public suspend fun readBlock(cid: Cid): Result<RepoBlock?>
 
     /** Reads blocks in request order, preserving duplicates and nulls for missing blocks. */
-    public suspend fun readBlocks(cids: List<Cid>): Result<List<RepoBlock?>> = runCatching { cids.map { readBlock(it).getOrThrow() } }
+    public suspend fun readBlocks(cids: List<Cid>): Result<List<RepoBlock?>> =
+        runCatching { cids.map { readBlock(it).getOrThrow() } }
 
     /**
      * Persists [block] and associates it with [repo].
@@ -153,5 +154,6 @@ public class InMemoryRepoBlockStore : RepoBlockStore {
             },
         )
 
-    override suspend fun listCommits(repo: AtprotoDid): Result<List<SignedRepoCommit>> = Result.success(commits[repo].orEmpty().toList())
+    override suspend fun listCommits(repo: AtprotoDid): Result<List<SignedRepoCommit>> =
+        Result.success(commits[repo].orEmpty().toList())
 }

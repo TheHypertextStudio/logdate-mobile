@@ -101,7 +101,8 @@ interface PasskeyAccountRepository {
      * A platform failure -- including the person cancelling -- is passed on as the platform's
      * `PasskeyException`, so the caller can tell a cancellation from an error.
      */
-    suspend fun addPasskey(): Result<PasskeyInfo> = Result.failure(UnsupportedOperationException("Adding passkeys is not supported"))
+    suspend fun addPasskey(): Result<PasskeyInfo> =
+        Result.failure(UnsupportedOperationException("Adding passkeys is not supported"))
 
     /**
      * Lists the non-passkey ways this account can sign in, such as a linked Google account.
@@ -115,7 +116,8 @@ interface PasskeyAccountRepository {
      * signs this device out. The journal on this device is left alone. A refusal leaves the
      * device signed in.
      */
-    suspend fun deleteAccount(): Result<Unit> = Result.failure(UnsupportedOperationException("Deleting accounts is not supported"))
+    suspend fun deleteAccount(): Result<Unit> =
+        Result.failure(UnsupportedOperationException("Deleting accounts is not supported"))
 
     /**
      * Enroll a restore key backed by native device backup. Android persists the enrollment
@@ -170,7 +172,8 @@ data class AccountCreationRequest(
  * the account, which is usually what the user wants on a second device -- but not something to do
  * behind their back.
  */
-class LocalDataAdoptionRequiredException : IllegalStateException("Signing in would add this device's existing entries to the account")
+class LocalDataAdoptionRequiredException :
+    IllegalStateException("Signing in would add this device's existing entries to the account")
 
 /**
  * A way to sign in to the account other than a passkey.

@@ -23,7 +23,10 @@ class SearchSectionTest {
     fun `results are sectioned as journals then people then notes`() {
         val sections = sectionSearchResults(listOf(note, person, journal, voice))
 
-        assertEquals(listOf(SearchSection.Journals, SearchSection.People, SearchSection.Notes), sections.map { it.first })
+        assertEquals(
+            listOf(SearchSection.Journals, SearchSection.People, SearchSection.Notes),
+            sections.map { it.first },
+        )
         assertEquals(listOf(journal), sections[0].second)
         assertEquals(listOf(person), sections[1].second)
         assertEquals(listOf(note, voice), sections[2].second)

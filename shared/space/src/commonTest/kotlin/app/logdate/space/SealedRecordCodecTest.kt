@@ -92,7 +92,9 @@ class SealedRecordCodecTest {
             val write = SealedRecordCodec.seal(keys, space, owner, entry)
             val swapped = SealedRecordCodec.seal(keys, space, owner, entry.copy(rkey = "other"))
             // Same envelope stored under the first record's key: the AAD check catches it.
-            assertFailsWith<SealedRecordException> { SealedRecordCodec.open(keys, space, owner, write.rkey, swapped.record) }
+            assertFailsWith<SealedRecordException> {
+                SealedRecordCodec.open(keys, space, owner, write.rkey, swapped.record)
+            }
         }
 
     @Test
@@ -122,7 +124,8 @@ class SealedRecordCodecTest {
                     .toByteArray()
                     .also { it[0] = (it[0].toInt() xor 1).toByte() }
             assertFailsWith<SealedRecordException> {
-                SealedRecordCodec.open(keys, space, owner, write.rkey, write.record.copy(ciphertext = Bytes(ciphertext)))
+                SealedRecordCodec
+                    .open(keys, space, owner, write.rkey, write.record.copy(ciphertext = Bytes(ciphertext)))
             }
             assertFailsWith<SealedRecordException> {
                 SealedRecordCodec.open(keys, space, owner, write.rkey, write.record.copy(nonce = Bytes(nonce)))
@@ -170,10 +173,12 @@ class SealedRecordCodecTest {
             val rkey = SealedRecordCodec.sealedRkey(keys, entry.collection, entry.rkey)
             val badPadding = ByteArray(512).also { it[1] = 1 }
             val notCbor = SealedPadding.pad(byteArrayOf(0xff.toByte(), 0x00))
-            val notPayload = SealedPadding.pad(LexiconData.encodeToDagCbor(JsonPrimitive.serializer(), JsonPrimitive("Pancakes")))
+            val notPayload =
+                SealedPadding.pad(LexiconData.encodeToDagCbor(JsonPrimitive.serializer(), JsonPrimitive("Pancakes")))
             listOf(badPadding, notCbor, notPayload).forEach { plaintext ->
                 val record = SealedRecordCodec.encrypt(keys, space, owner, rkey, plaintext)
-                val error = assertFailsWith<SealedRecordException> { SealedRecordCodec.open(keys, space, owner, rkey, record) }
+                val error =
+                    assertFailsWith<SealedRecordException> { SealedRecordCodec.open(keys, space, owner, rkey, record) }
                 assertNoPlaintextIn(error)
             }
         }
@@ -182,7 +187,8 @@ class SealedRecordCodecTest {
     fun `a record the envelope can't encode is refused without echoing it`() =
         runTest {
             val withFloat = entry.copy(record = buildJsonObject { put("mood", JsonPrimitive(0.75)) })
-            val error = assertFailsWith<SealedRecordException> { SealedRecordCodec.seal(keys(), space, owner, withFloat) }
+            val error =
+                assertFailsWith<SealedRecordException> { SealedRecordCodec.seal(keys(), space, owner, withFloat) }
             assertTrue("0.75" !in generateSequence<Throwable>(error) { it.cause }.joinToString { it.message.orEmpty() })
         }
 

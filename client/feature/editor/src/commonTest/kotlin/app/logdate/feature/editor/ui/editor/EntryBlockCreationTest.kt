@@ -49,12 +49,18 @@ class EntryBlockCreationTest {
             AudioBlockUiState(captureState = AudioCaptureState.Stopping()),
             AudioBlockUiState(captureState = AudioCaptureState.Ready("content://recovered/audio", 8000)),
             AudioBlockUiState(
-                captureState = AudioCaptureState.Failed(Res.string.editor_error_recording_not_finalized, "/synthetic/recover.m4a"),
+                captureState =
+                    AudioCaptureState
+                        .Failed(Res.string.editor_error_recording_not_finalized, "/synthetic/recover.m4a"),
             ),
             HandwritingBlockUiState(
                 page =
                     HandwritingPage(
-                        strokes = listOf(CanvasElement.Ink(Uuid.random(), InkTool.PEN, "#263044", 3f, listOf(InkPoint(1f, 2f, 1f)))),
+                        strokes =
+                            listOf(
+                                CanvasElement
+                                    .Ink(Uuid.random(), InkTool.PEN, "#263044", 3f, listOf(InkPoint(1f, 2f, 1f))),
+                            ),
                     ),
             ),
         )) {
@@ -110,7 +116,11 @@ class EntryBlockCreationTest {
         )) {
             assertSame(state, state.replaceEmptyCreationBlock(target.id, BlockType.IMAGE, Uuid.random()))
         }
-        assertSame(focused, focused.replaceEmptyCreationBlock(target.id, BlockType.TEXT, Uuid.random()), "Same mode is a no-op")
+        assertSame(
+            focused,
+            focused.replaceEmptyCreationBlock(target.id, BlockType.TEXT, Uuid.random()),
+            "Same mode is a no-op",
+        )
     }
 
     @Test

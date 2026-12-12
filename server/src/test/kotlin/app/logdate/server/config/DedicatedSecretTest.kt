@@ -28,7 +28,11 @@ class DedicatedSecretTest {
 
     @Test
     fun `production without the secret refuses to resolve even when JWT_SECRET is set`() {
-        val env = mapOf("LOGDATE_ENV" to "production", "JWT_SECRET" to "a-jwt-secret-that-must-never-stand-in-for-another-secret")
+        val env =
+            mapOf(
+                "LOGDATE_ENV" to "production",
+                "JWT_SECRET" to "a-jwt-secret-that-must-never-stand-in-for-another-secret",
+            )
         secrets.forEach { secret ->
             val failure = assertFailsWith<IllegalStateException> { secret.resolve(readEnv = env::get) }
 

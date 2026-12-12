@@ -46,6 +46,8 @@ class SealingKeysTest {
         runTest {
             val sizes = ConformanceFixtures.keySchedule.ints("refusedIdentityKeyLengths")
             assertTrue(sizes.isNotEmpty())
-            sizes.forEach { size -> assertFailsWith<IllegalArgumentException>("$size bytes") { SealingKeys.personal(ByteArray(size)) } }
+            sizes.forEach { size ->
+                assertFailsWith<IllegalArgumentException>("$size bytes") { SealingKeys.personal(ByteArray(size)) }
+            }
         }
 }

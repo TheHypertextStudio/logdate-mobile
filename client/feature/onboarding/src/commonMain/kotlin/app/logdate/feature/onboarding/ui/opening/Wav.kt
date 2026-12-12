@@ -17,7 +17,11 @@ internal class Wav(
                 val size = bytes.int(at + 4)
                 val body = at + 8
                 if (id == "fmt ") sampleRate = bytes.int(body + 4)
-                if (id == "data") return if (sampleRate > 0) Wav(sampleRate, body, minOf(size, bytes.size - body)) else null
+                if (id ==
+                    "data"
+                ) {
+                    return if (sampleRate > 0) Wav(sampleRate, body, minOf(size, bytes.size - body)) else null
+                }
                 at = body + size + (size and 1)
             }
             return null

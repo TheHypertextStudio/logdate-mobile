@@ -23,7 +23,14 @@ data class TodaySummary(
     val feelingTag: String?,
 ) {
     companion object {
-        val Empty = TodaySummary(momentCount = 0, placeCount = 0, voiceDuration = Duration.ZERO, latestMoment = null, feelingTag = null)
+        val Empty =
+            TodaySummary(
+                momentCount = 0,
+                placeCount = 0,
+                voiceDuration = Duration.ZERO,
+                latestMoment = null,
+                feelingTag = null,
+            )
     }
 }
 
@@ -44,7 +51,11 @@ object TodaySummaryCalculator {
         return TodaySummary(
             momentCount = moments.size,
             placeCount = countPlaces(moments),
-            voiceDuration = moments.filterIsInstance<JournalNote.Audio>().sumOf { it.durationMs.coerceAtLeast(0) }.milliseconds,
+            voiceDuration =
+                moments
+                    .filterIsInstance<JournalNote.Audio>()
+                    .sumOf { it.durationMs.coerceAtLeast(0) }
+                    .milliseconds,
             latestMoment = moments.maxByOrNull(JournalNote::creationTimestamp),
             feelingTag = MoodNoteTag.latestTag(notes, isKnownFeeling),
         )

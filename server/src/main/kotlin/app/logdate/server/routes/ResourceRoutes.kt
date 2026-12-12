@@ -65,7 +65,11 @@ fun Route.resourceRoutes(
 
             val searchKey = "resource-search:${call.clientAddress()}"
             if (!searchRateLimiter.allow(searchKey, RESOURCE_SEARCH_RATE_LIMIT)) {
-                call.response.header(HttpHeaders.RetryAfter, searchRateLimiter.retryAfterSeconds(searchKey).coerceAtLeast(1).toString())
+                call.response
+                    .header(
+                        HttpHeaders.RetryAfter,
+                        searchRateLimiter.retryAfterSeconds(searchKey).coerceAtLeast(1).toString(),
+                    )
                 call.respond(HttpStatusCode.TooManyRequests)
                 return@get
             }

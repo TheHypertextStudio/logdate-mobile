@@ -58,7 +58,16 @@ class NativeArchive31SnapshotWriterTest {
     @Test
     fun `unfinished work makes a 3_1 archive bound to the recording's archived bytes`() =
         withArchive(
-            work = listOf(NativeArchive3TranscriptionWork(WORK_ID, unfinished, NativeArchive3TranscriptionWork.Phase.REFINING, 2, 0)),
+            work =
+                listOf(
+                    NativeArchive3TranscriptionWork(
+                        WORK_ID,
+                        unfinished,
+                        NativeArchive3TranscriptionWork.Phase.REFINING,
+                        2,
+                        0,
+                    ),
+                ),
         ) { bundle, root ->
             assertEquals("3.1", bundle.schemaVersion)
             assertTrue(FileSystem.SYSTEM.exists(root / "schema/transcription-work.schema.json"))
@@ -100,7 +109,13 @@ class NativeArchive31SnapshotWriterTest {
             withArchive(
                 work =
                     listOf(
-                        NativeArchive3TranscriptionWork(WORK_ID, unfinished, NativeArchive3TranscriptionWork.Phase.valueOf(phase), null, 1),
+                        NativeArchive3TranscriptionWork(
+                            WORK_ID,
+                            unfinished,
+                            NativeArchive3TranscriptionWork.Phase.valueOf(phase),
+                            null,
+                            1,
+                        ),
                     ),
             ) { bundle, _ ->
                 assertEquals(
@@ -119,10 +134,30 @@ class NativeArchive31SnapshotWriterTest {
     fun `work for a missing or repeated recording leaves no archive`() {
         val cases =
             listOf(
-                listOf(NativeArchive3TranscriptionWork(WORK_ID, Uuid.random(), NativeArchive3TranscriptionWork.Phase.QUEUED, null, 0)),
                 listOf(
-                    NativeArchive3TranscriptionWork(WORK_ID, unfinished, NativeArchive3TranscriptionWork.Phase.QUEUED, null, 0),
-                    NativeArchive3TranscriptionWork(Uuid.random(), unfinished, NativeArchive3TranscriptionWork.Phase.RETRY, null, 1),
+                    NativeArchive3TranscriptionWork(
+                        WORK_ID,
+                        Uuid.random(),
+                        NativeArchive3TranscriptionWork.Phase.QUEUED,
+                        null,
+                        0,
+                    ),
+                ),
+                listOf(
+                    NativeArchive3TranscriptionWork(
+                        WORK_ID,
+                        unfinished,
+                        NativeArchive3TranscriptionWork.Phase.QUEUED,
+                        null,
+                        0,
+                    ),
+                    NativeArchive3TranscriptionWork(
+                        Uuid.random(),
+                        unfinished,
+                        NativeArchive3TranscriptionWork.Phase.RETRY,
+                        null,
+                        1,
+                    ),
                 ),
             )
         for (work in cases) {
@@ -171,7 +206,10 @@ class NativeArchive31SnapshotWriterTest {
             journals = listOf(Journal(id = journalId, title = "December", created = timestamp, lastUpdated = timestamp)),
             notes =
                 listOf(
-                    recording(finished, document("We walked to the lake.", TranscriptDocumentStatus.FINAL, revision = 1)),
+                    recording(
+                        finished,
+                        document("We walked to the lake.", TranscriptDocumentStatus.FINAL, revision = 1),
+                    ),
                     recording(unfinished, document("And then", TranscriptDocumentStatus.REFINING, revision = 2)),
                 ),
             journalIdsByNote = mapOf(finished to listOf(journalId), unfinished to listOf(journalId)),

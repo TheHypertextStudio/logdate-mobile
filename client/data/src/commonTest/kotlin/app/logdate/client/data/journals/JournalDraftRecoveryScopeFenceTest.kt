@@ -95,7 +95,14 @@ class JournalDraftRecoveryScopeFenceTest {
                 }
             }
         val persistence =
-            JournalDraftPersistence(drafts, metadata, { it }, {}, transactions = transactions, currentOutboxScope = { outbox })
+            JournalDraftPersistence(
+                drafts,
+                metadata,
+                { it },
+                {},
+                transactions = transactions,
+                currentOutboxScope = { outbox },
+            )
         val captured = persistence.captureScope { outbox }
         assertFailsWith<IllegalStateException> {
             persistence.compareAndSet(

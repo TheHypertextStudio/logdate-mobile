@@ -13,7 +13,8 @@ internal fun readNativePrivacyRepairIdentity(directory: File): NativePrivacyRepa
         check(privacy.size in 2..3 && privacy[0] in setOf("pending", "received"))
         val generation = repairIdentifier(privacy[1])
         check(privacy.size == 2 || privacy[2] == "prefs-v1")
-        val account = repairIdentifier(checkNotNull(optionalRepairMarker(directory, ".logdate_account_admission_$generation")))
+        val account =
+            repairIdentifier(checkNotNull(optionalRepairMarker(directory, ".logdate_account_admission_$generation")))
         val initialized = optionalRepairMarker(directory, INITIALIZED)?.also { check(it == "initialized") } != null
         val content = repairContentIdentity(directory, account, initialized)
         NativePrivacyRepairIdentity(

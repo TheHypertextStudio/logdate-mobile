@@ -20,7 +20,9 @@ class WatchReminderRulesTest {
     @Test fun `learned evening is before learned sleep rather than fixed twenty thirty`() {
         assertFalse(WatchReminderRules.eveningReminderDue(berlin(10, 21), null, 0, false, REMINDER_ZONE, learned))
         assertTrue(WatchReminderRules.eveningReminderDue(berlin(11, 0), null, 0, false, REMINDER_ZONE, learned))
-        assertTrue(WatchReminderRules.workoutReminderDue(berlin(11, 1), berlin(11, 0, 45), null, REMINDER_ZONE, learned))
+        assertTrue(
+            WatchReminderRules.workoutReminderDue(berlin(11, 1), berlin(11, 0, 45), null, REMINDER_ZONE, learned),
+        )
     }
 
     @Test
@@ -69,9 +71,18 @@ class WatchReminderRulesTest {
 
     @Test
     fun `one reminder a streak day`() {
-        assertTrue(WatchReminderRules.remindedToday(now = berlin(10, 18), lastReminderAt = berlin(10, 9), timeZone = REMINDER_ZONE))
-        assertFalse(WatchReminderRules.remindedToday(now = berlin(10, 18), lastReminderAt = berlin(9, 21), timeZone = REMINDER_ZONE))
-        assertFalse(WatchReminderRules.remindedToday(now = berlin(10, 18), lastReminderAt = berlin(10, 2), timeZone = REMINDER_ZONE))
+        assertTrue(
+            WatchReminderRules
+                .remindedToday(now = berlin(10, 18), lastReminderAt = berlin(10, 9), timeZone = REMINDER_ZONE),
+        )
+        assertFalse(
+            WatchReminderRules
+                .remindedToday(now = berlin(10, 18), lastReminderAt = berlin(9, 21), timeZone = REMINDER_ZONE),
+        )
+        assertFalse(
+            WatchReminderRules
+                .remindedToday(now = berlin(10, 18), lastReminderAt = berlin(10, 2), timeZone = REMINDER_ZONE),
+        )
     }
 
     @Test

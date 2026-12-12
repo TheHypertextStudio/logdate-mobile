@@ -144,7 +144,8 @@ class DefaultPasskeyAccountRepositoryTest {
                     saveSession(testSession)
                 }
 
-            val repository = createRepository(sessionStorage = sessionStorage, repositoryScope = repositoryObserverScope())
+            val repository =
+                createRepository(sessionStorage = sessionStorage, repositoryScope = repositoryObserverScope())
 
             advanceUntilIdle()
 
@@ -445,7 +446,10 @@ class DefaultPasskeyAccountRepositoryTest {
 
             val result = repository.authenticateWithPasskey("testuser")
 
-            assertTrue(result.isSuccess, "authentication must still succeed even though the platform account was missing")
+            assertTrue(
+                result.isSuccess,
+                "authentication must still succeed even though the platform account was missing",
+            )
             assertEquals(1, platformAccountManager.addAccountCalls)
             assertEquals(testAccount.username, platformAccountManager.lastAddAccountUsername)
         }
@@ -743,7 +747,8 @@ class DefaultPasskeyAccountRepositoryTest {
                 }
             val apiClient =
                 FakePasskeyApiClient().apply {
-                    refreshTokenResponse = Result.failure(PasskeyApiException("INVALID_REFRESH_TOKEN", "Invalid refresh token"))
+                    refreshTokenResponse =
+                        Result.failure(PasskeyApiException("INVALID_REFRESH_TOKEN", "Invalid refresh token"))
                 }
 
             val repository =
@@ -1192,12 +1197,16 @@ class DefaultPasskeyAccountRepositoryTest {
         private var deletePasskeyCallCount = 0
         var beginAuthenticationCalls = 0
 
-        override suspend fun checkUsernameAvailability(username: String): Result<UsernameAvailabilityData> = usernameAvailabilityResponse
+        override suspend fun checkUsernameAvailability(username: String): Result<UsernameAvailabilityData> =
+            usernameAvailabilityResponse
 
-        override suspend fun beginAccountCreation(request: BeginAccountCreationRequest): Result<BeginAccountCreationData> =
-            beginAccountCreationResponse
+        override suspend fun beginAccountCreation(
+            request: BeginAccountCreationRequest,
+        ): Result<BeginAccountCreationData> = beginAccountCreationResponse
 
-        override suspend fun completeAccountCreation(request: CompleteAccountCreationRequest): Result<CompleteAccountCreationData> {
+        override suspend fun completeAccountCreation(
+            request: CompleteAccountCreationRequest,
+        ): Result<CompleteAccountCreationData> {
             lastCompleteAccountCreationRequest = request
             return completeAccountCreationResponse
         }
@@ -1219,15 +1228,17 @@ class DefaultPasskeyAccountRepositoryTest {
             return completeAddPasskeyResponse
         }
 
-        override suspend fun listSignInIdentities(accessToken: String): Result<List<AccountSignInIdentity>> = signInIdentitiesResponse
+        override suspend fun listSignInIdentities(accessToken: String): Result<List<AccountSignInIdentity>> =
+            signInIdentitiesResponse
 
         override suspend fun beginAuthentication(request: BeginAuthenticationRequest): Result<BeginAuthenticationData> {
             beginAuthenticationCalls++
             return beginAuthenticationResponse
         }
 
-        override suspend fun completeAuthentication(request: CompleteAuthenticationRequest): Result<CompleteAuthenticationData> =
-            completeAuthenticationResponse
+        override suspend fun completeAuthentication(
+            request: CompleteAuthenticationRequest,
+        ): Result<CompleteAuthenticationData> = completeAuthenticationResponse
 
         override suspend fun getAccountInfo(accessToken: String): Result<LogDateAccount> =
             getAccountInfoResponses?.let { responses ->
@@ -1276,8 +1287,9 @@ class DefaultPasskeyAccountRepositoryTest {
 
         override suspend fun beginRestoreSignIn(): Result<BeginAuthenticationData> = beginAuthenticationResponse
 
-        override suspend fun completeRestoreSignIn(request: CompleteAuthenticationRequest): Result<CompleteAuthenticationData> =
-            completeAuthenticationResponse
+        override suspend fun completeRestoreSignIn(
+            request: CompleteAuthenticationRequest,
+        ): Result<CompleteAuthenticationData> = completeAuthenticationResponse
 
         override suspend fun deleteAccount(accessToken: String): Result<Unit> {
             deletedAccountAccessToken = accessToken
@@ -1480,7 +1492,8 @@ class DefaultPasskeyAccountRepositoryTest {
         override val apiVersion: StateFlow<String> = _apiVersion.asStateFlow()
         override val apiBaseUrl: Flow<String> = _apiBaseUrl.asStateFlow()
         override val localServerAddress: StateFlow<String> = _localServerAddress.asStateFlow()
-        override val serverDescriptor: StateFlow<app.logdate.shared.model.ServerDescriptor?> = _serverDescriptor.asStateFlow()
+        override val serverDescriptor: StateFlow<app.logdate.shared.model.ServerDescriptor?> =
+            _serverDescriptor.asStateFlow()
 
         override suspend fun updateBackendUrl(url: String) {
             _backendUrl.value = url

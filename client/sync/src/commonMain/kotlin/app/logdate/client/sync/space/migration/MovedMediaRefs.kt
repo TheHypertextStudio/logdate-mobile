@@ -50,7 +50,12 @@ internal class MovedMediaRefs(
         for (owner in owners) {
             val moved = checkpoints.media(scope, owner.key) ?: continue
             if (SpaceMediaReference.parse(moved.spaceReference) == null) continue
-            write(owner, moved.localUri.orEmpty(), moved.spaceReference, SpaceMediaReference.parse(moved.spaceReference)?.cid.orEmpty())
+            write(
+                owner,
+                moved.localUri.orEmpty(),
+                moved.spaceReference,
+                SpaceMediaReference.parse(moved.spaceReference)?.cid.orEmpty(),
+            )
         }
     }
 
@@ -65,7 +70,12 @@ internal class MovedMediaRefs(
             val spaceOnly = current != null && SpaceMediaReference.parse(current.remoteUrl) != null
             if (moved == null && !spaceOnly) continue
             val legacyUrl = moved?.legacyRemoteUrl
-            write(owner, moved?.localUri ?: current?.localUri.orEmpty(), legacyUrl.orEmpty(), moved?.legacyMediaId.orEmpty())
+            write(
+                owner,
+                moved?.localUri ?: current?.localUri.orEmpty(),
+                legacyUrl.orEmpty(),
+                moved?.legacyMediaId.orEmpty(),
+            )
         }
     }
 

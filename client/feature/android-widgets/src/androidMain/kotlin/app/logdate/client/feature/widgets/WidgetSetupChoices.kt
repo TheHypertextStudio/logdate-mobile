@@ -35,7 +35,8 @@ internal fun WidgetSetupChoice(
 
 internal fun systemWidgetCornerRadiusDp(context: Context): Float =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        context.resources.getDimension(android.R.dimen.system_app_widget_background_radius) / context.resources.displayMetrics.density
+        context.resources.getDimension(android.R.dimen.system_app_widget_background_radius) /
+            context.resources.displayMetrics.density
     } else {
         24f
     }

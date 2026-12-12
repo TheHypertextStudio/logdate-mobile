@@ -23,15 +23,30 @@ import kotlin.time.Instant
 class TranscriptMediaReplacementTest {
     @Test
     fun `same media omitted transcript survives hydration to a different local URI`() =
-        download(remoteRef = "https://server.example/media/original", duration = 4000, fileName = "hydrated.m4a", preserve = true)
+        download(
+            remoteRef = "https://server.example/media/original",
+            duration = 4000,
+            fileName = "hydrated.m4a",
+            preserve = true,
+        )
 
     @Test
     fun `replaced media cannot inherit transcript when hydration reuses the local URI`() =
-        download(remoteRef = "https://server.example/media/replacement", duration = 4000, fileName = "original.m4a", preserve = false)
+        download(
+            remoteRef = "https://server.example/media/replacement",
+            duration = 4000,
+            fileName = "original.m4a",
+            preserve = false,
+        )
 
     @Test
     fun `changed duration with unchanged media URI does not preserve omitted transcript`() =
-        download(remoteRef = "https://server.example/media/original", duration = 5000, fileName = "original.m4a", preserve = false)
+        download(
+            remoteRef = "https://server.example/media/original",
+            duration = 5000,
+            fileName = "original.m4a",
+            preserve = false,
+        )
 
     private fun download(
         remoteRef: String,
@@ -55,13 +70,30 @@ class TranscriptMediaReplacementTest {
         val notes = FakeJournalNotesRepository().apply { create(original) }
         val refs =
             InMemoryMediaSyncRefStore().apply {
-                upsert(MediaSyncRef(original.uid.toString(), localUri, "https://server.example/media/original", "original", 2))
+                upsert(
+                    MediaSyncRef(
+                        original.uid.toString(),
+                        localUri,
+                        "https://server.example/media/original",
+                        "original",
+                        2,
+                    ),
+                )
             }
         if (preserve) media.deleteOwnedMedia(localUri)
         val api =
             FakeCloudApiClient().apply {
                 downloadMediaResponse =
-                    Result.success(MediaDownloadResponse(original.uid.toString(), fileName, "audio/mp4", 1, byteArrayOf(2), remoteRef))
+                    Result.success(
+                        MediaDownloadResponse(
+                            original.uid.toString(),
+                            fileName,
+                            "audio/mp4",
+                            1,
+                            byteArrayOf(2),
+                            remoteRef,
+                        ),
+                    )
                 getContentChangesResponse =
                     Result.success(
                         ContentChangesResponse(

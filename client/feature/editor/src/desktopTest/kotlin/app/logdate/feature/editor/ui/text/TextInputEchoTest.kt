@@ -60,7 +60,9 @@ class TextInputEchoTest {
             val block = TextBlockUiState()
             setContent {
                 val holder = rememberSaveableStateHolder()
-                CompositionLocalProvider(LocalEditorTextInputSession provides EditorTextInputSession(0) { _, _, _ -> 1L }) {
+                CompositionLocalProvider(
+                    LocalEditorTextInputSession provides EditorTextInputSession(0) { _, _, _ -> 1L },
+                ) {
                     if (mounted) {
                         holder.SaveableStateProvider("input") {
                             LogDateTheme(dynamicColor = false) {
@@ -127,7 +129,9 @@ class TextInputEchoTest {
         runDesktopComposeUiTest {
             val block = TextBlockUiState(content = "Retain")
             setContent {
-                CompositionLocalProvider(LocalEditorTextInputSession provides EditorTextInputSession(7) { _, _, _ -> null }) {
+                CompositionLocalProvider(
+                    LocalEditorTextInputSession provides EditorTextInputSession(7) { _, _, _ -> null },
+                ) {
                     LogDateTheme(dynamicColor = false) {
                         TextBlockContent(block, onTextChanged = {}, onFocused = {})
                     }

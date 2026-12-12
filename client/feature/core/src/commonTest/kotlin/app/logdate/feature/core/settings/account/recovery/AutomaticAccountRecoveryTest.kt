@@ -109,10 +109,16 @@ class AutomaticAccountRecoveryTest {
             val setup = setup(identity)
 
             setup.signIn(withConfirmation = true)
-            assertEquals(AccountRecoveryUiState.Retrying(IdentityRecoveryFailure.UNREACHABLE), setup.recovery.state.value)
+            assertEquals(
+                AccountRecoveryUiState.Retrying(IdentityRecoveryFailure.UNREACHABLE),
+                setup.recovery.state.value,
+            )
 
             advanceTimeBy(RETRY + 1.seconds)
-            assertEquals(AccountRecoveryUiState.Retrying(IdentityRecoveryFailure.UNREACHABLE), setup.recovery.state.value)
+            assertEquals(
+                AccountRecoveryUiState.Retrying(IdentityRecoveryFailure.UNREACHABLE),
+                setup.recovery.state.value,
+            )
 
             advanceTimeBy(RETRY + 1.seconds)
             assertEquals(AccountRecoveryUiState.Ready, setup.recovery.state.value)
@@ -129,7 +135,10 @@ class AutomaticAccountRecoveryTest {
             setup.signIn(withConfirmation = true)
             advanceTimeBy(10.minutes)
 
-            assertEquals(AccountRecoveryUiState.SetupFailed(IdentityRecoveryFailure.UNREACHABLE), setup.recovery.state.value)
+            assertEquals(
+                AccountRecoveryUiState.SetupFailed(IdentityRecoveryFailure.UNREACHABLE),
+                setup.recovery.state.value,
+            )
 
             identity.transientFailures = 0
             setup.recovery.checkAgain()
@@ -147,7 +156,10 @@ class AutomaticAccountRecoveryTest {
             setup.signIn(withConfirmation = true)
             advanceTimeBy(10.minutes)
 
-            assertEquals(AccountRecoveryUiState.SetupFailed(IdentityRecoveryFailure.PASSKEY_REQUIRED), setup.recovery.state.value)
+            assertEquals(
+                AccountRecoveryUiState.SetupFailed(IdentityRecoveryFailure.PASSKEY_REQUIRED),
+                setup.recovery.state.value,
+            )
             assertEquals(1, identity.registrationPrompts.size)
         }
 
@@ -263,7 +275,8 @@ class AutomaticAccountRecoveryTest {
             return Result.success(AccountRegisteredPlcRecoveryKey("did:plc:alice123", "alice.logdate.app", DERIVED))
         }
 
-        override suspend fun replaceRecoveryKey(recoveryPhrase: List<String>): Result<AccountRegisteredPlcRecoveryKey> = unused()
+        override suspend fun replaceRecoveryKey(recoveryPhrase: List<String>): Result<AccountRegisteredPlcRecoveryKey> =
+            unused()
 
         override suspend fun recoverIdentity(recoveryPhrase: List<String>): Result<AccountImportedSigningKey> = unused()
 

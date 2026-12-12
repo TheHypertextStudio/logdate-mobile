@@ -19,7 +19,9 @@ class LogDateLexiconsTest {
 
         val issues =
             documents.flatMap { document ->
-                LexiconValidator.validate(document, LogDateLexicons.registry).issues.map { "${document.id} ${it.path}: ${it.message}" }
+                LexiconValidator.validate(document, LogDateLexicons.registry).issues.map {
+                    "${document.id} ${it.path}: ${it.message}"
+                }
             }
 
         assertTrue(documents.size > 40, "Expected the whole family, found ${documents.size} schemas")

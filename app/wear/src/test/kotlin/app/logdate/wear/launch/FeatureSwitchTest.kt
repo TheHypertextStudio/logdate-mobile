@@ -18,7 +18,8 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class FeatureSwitchTest {
     private val flag = MutableStateFlow(true)
-    private val featureFlags = mockk<FeatureFlagStore> { every { observe(FeatureFlag.WATCH_EXPERIENCE_V2) } returns flag }
+    private val featureFlags =
+        mockk<FeatureFlagStore> { every { observe(FeatureFlag.WATCH_EXPERIENCE_V2) } returns flag }
 
     @Test
     fun `readiness waits for the saved flag rather than the initial false placeholder`() =
@@ -68,7 +69,8 @@ class FeatureSwitchTest {
     @Test
     fun `a flag that cannot be read leaves the switch off`() =
         runTest {
-            every { featureFlags.observe(FeatureFlag.WATCH_EXPERIENCE_V2) } returns flow { throw IllegalStateException("datastore closed") }
+            every { featureFlags.observe(FeatureFlag.WATCH_EXPERIENCE_V2) } returns
+                flow { throw IllegalStateException("datastore closed") }
             val switch = FeatureSwitch(featureFlags, FeatureFlag.WATCH_EXPERIENCE_V2)
 
             switch.start(backgroundScope)

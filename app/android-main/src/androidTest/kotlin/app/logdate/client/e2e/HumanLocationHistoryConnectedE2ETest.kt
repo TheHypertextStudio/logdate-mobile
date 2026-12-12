@@ -43,7 +43,8 @@ class HumanLocationHistoryConnectedE2ETest {
         val koin = GlobalContext.get()
         val history = koin.get<LocationHistoryService>()
         val start = Clock.System.now() - 1.hours
-        val place = SemanticPlace(Uuid.random().toString(), "History integration cafe", 36.167, -115.148, userConfirmed = true)
+        val place =
+            SemanticPlace(Uuid.random().toString(), "History integration cafe", 36.167, -115.148, userConfirmed = true)
         runBlocking { history.addVisit(start, start + 15.minutes, place) }
         lateinit var viewModel: HumanLocationHistoryViewModel
         var context: VisitMemoryContext? = null
@@ -69,7 +70,9 @@ class HumanLocationHistoryConnectedE2ETest {
             assertEquals(start, context?.visitStart)
         }
         val notes = koin.get<JournalNotesRepository>()
-        val memory = JournalNote.Text(creationTimestamp = start, lastUpdated = start, content = "An unplaced memory to remember here")
+        val memory =
+            JournalNote
+                .Text(creationTimestamp = start, lastUpdated = start, content = "An unplaced memory to remember here")
         runBlocking { notes.create(memory) }
         composeRule.waitUntil(15_000) {
             viewModel.snapshot.value

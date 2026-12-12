@@ -53,7 +53,8 @@ internal class FakePeopleDaos {
                 return people[id]?.takeIf { it.deletedAt == null }
             }
 
-            override fun observeById(id: Uuid): Flow<PersonEntity?> = flow { emit(people[id]?.takeIf { it.deletedAt == null }) }
+            override fun observeById(id: Uuid): Flow<PersonEntity?> =
+                flow { emit(people[id]?.takeIf { it.deletedAt == null }) }
 
             override fun observeAll(): Flow<List<PersonEntity>> = flow { emit(currentPeople()) }
 
@@ -68,7 +69,8 @@ internal class FakePeopleDaos {
                 return currentPeople()
             }
 
-            override fun observeCountByOrigin(origin: String): Flow<Int> = flow { emit(currentPeople().count { it.origin == origin }) }
+            override fun observeCountByOrigin(origin: String): Flow<Int> =
+                flow { emit(currentPeople().count { it.origin == origin }) }
 
             override suspend fun softDelete(
                 id: Uuid,
@@ -176,7 +178,11 @@ internal class FakePeopleDaos {
                 status: String,
             ): Flow<List<PersonLinkEntity>> =
                 flow {
-                    emit(links.values.filter { it.targetType == targetType && it.targetId == targetId && it.status == status })
+                    emit(
+                        links.values.filter {
+                            it.targetType == targetType && it.targetId == targetId && it.status == status
+                        },
+                    )
                 }
 
             override suspend fun deleteForPerson(personId: Uuid) {
@@ -197,11 +203,14 @@ internal class FakePeopleDaos {
                 return decisions.values.toList()
             }
 
-            override suspend fun getByNormalizedName(normalizedName: String): PersonResolutionDecisionEntity? = decisions[normalizedName]
+            override suspend fun getByNormalizedName(normalizedName: String): PersonResolutionDecisionEntity? =
+                decisions[normalizedName]
         }
 
     private fun currentPeople(): List<PersonEntity> = people.values.filter { it.deletedAt == null }
 
     private fun existingLink(link: PersonLinkEntity): PersonLinkEntity? =
-        links.values.firstOrNull { it.personId == link.personId && it.targetType == link.targetType && it.targetId == link.targetId }
+        links.values.firstOrNull {
+            it.personId == link.personId && it.targetType == link.targetType && it.targetId == link.targetId
+        }
 }

@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """Contract checks for the hosted watch-to-phone deployment journey."""
+
 import importlib.util
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-SPEC = importlib.util.spec_from_file_location("wear_smoke", ROOT / "scripts/wear-companion-smoke.py")
+SPEC = importlib.util.spec_from_file_location(
+    "wear_smoke", ROOT / "scripts/wear-companion-smoke.py"
+)
 smoke = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(smoke)
-FAKE_SPEC = importlib.util.spec_from_file_location("personal_space_fake", ROOT / "scripts/tests/lib/personal_space_fake.py")
+FAKE_SPEC = importlib.util.spec_from_file_location(
+    "personal_space_fake", ROOT / "scripts/tests/lib/personal_space_fake.py"
+)
 space_fake = importlib.util.module_from_spec(FAKE_SPEC)
 FAKE_SPEC.loader.exec_module(space_fake)
 ORIGIN = "https://cloud.example.test"
@@ -18,19 +23,32 @@ ACCOUNT = "11111111-1111-4111-8111-111111111111"
 class WearSmokeTest(unittest.TestCase):
     def setUp(self):
         self.fixture = smoke.fixture()
-        self.fixture.update(sessionId="watch-session", watchToken="watch-token", watchRefreshToken="watch-refresh")
+        self.fixture.update(
+            sessionId="watch-session",
+            watchToken="watch-token",
+            watchRefreshToken="watch-refresh",
+        )
         self.calls = []
         self.deleted = False
         self.patched = False
         self.revoked = False
         self.corrupt = None
-        self.probe = smoke.WearProbe("https://cloud.example.test", {"accessToken": "phone-token"}, self.request, None)
+        self.probe = smoke.WearProbe(
+            "https://cloud.example.test",
+            {"accessToken": "phone-token"},
+            self.request,
+            None,
+        )
 
     def request(self, method, url, headers, body):
         self.calls.append((method, url, dict(headers), body))
         path = url.split("/api/v1")[-1]
         if path == "/auth/devices":
-            return 200, {"devices": [] if self.revoked and self.corrupt != "device-list" else [{"id": "watch-session"}]}
+            return 200, {
+                "devices": []
+                if self.revoked and self.corrupt != "device-list"
+                else [{"id": "watch-session"}]
+            }
         if path == "/auth/devices/watch-session":
             self.revoked = True
             return 204, {}
@@ -43,8 +61,12 @@ class WearSmokeTest(unittest.TestCase):
         if path.startswith("/contents?"):
             return 200, {"changes": [self.fixture["capture"]]}
         if path.startswith("/moments?"):
-            return 200, {"changes": [self.fixture["moment"]],
-                         "deletions": [] if self.corrupt == "tombstone" else [{"id": self.fixture["moment"]["id"]}]}
+            return 200, {
+                "changes": [self.fixture["moment"]],
+                "deletions": []
+                if self.corrupt == "tombstone"
+                else [{"id": self.fixture["moment"]["id"]}],
+            }
         if path.startswith("/moments/"):
             if method == "GET":
                 if self.deleted:
@@ -64,19 +86,35 @@ class WearSmokeTest(unittest.TestCase):
                 return 204, {}
             if method == "PUT":
                 if "?ifAbsent=true" not in path:
-                    raise AssertionError("Watch retry must use strict tombstone-aware create")
+                    raise AssertionError(
+                        "Watch retry must use strict tombstone-aware create"
+                    )
                 return 410, {}
         raise AssertionError("Unexpected request")
 
     def test_caption_conflict_tombstone_and_revocation_are_verified(self):
         self.probe.finish(self.fixture)
         self.assertTrue(self.revoked)
-        watch_calls = [call for call in self.calls if call[2]["Authorization"] == "Bearer watch-token"]
+        watch_calls = [
+            call
+            for call in self.calls
+            if call[2]["Authorization"] == "Bearer watch-token"
+        ]
         self.assertTrue(watch_calls)
-        self.assertTrue(any(call[0] == "PUT" and "ifAbsent=true" in call[1] for call in watch_calls))
+        self.assertTrue(
+            any(call[0] == "PUT" and "ifAbsent=true" in call[1] for call in watch_calls)
+        )
 
     def test_revoked_access_refresh_tombstones_and_payload_fail_closed(self):
-        for corruption in ("refresh", "revocation", "tombstone", "payload", "caption", "deleted-body", "device-list"):
+        for corruption in (
+            "refresh",
+            "revocation",
+            "tombstone",
+            "payload",
+            "caption",
+            "deleted-body",
+            "device-list",
+        ):
             with self.subTest(corruption=corruption):
                 self.setUp()
                 self.corrupt = corruption
@@ -86,19 +124,33 @@ class WearSmokeTest(unittest.TestCase):
     def test_private_candidate_invoker_is_retained_on_watch_requests(self):
         self.probe.headers["X-Serverless-Authorization"] = "Bearer private-candidate"
         self.probe.finish(self.fixture)
-        self.assertTrue(all(call[2]["X-Serverless-Authorization"] == "Bearer private-candidate" for call in self.calls))
+        self.assertTrue(
+            all(
+                call[2]["X-Serverless-Authorization"] == "Bearer private-candidate"
+                for call in self.calls
+            )
+        )
 
     def test_failures_name_the_wear_journey_and_server_request(self):
         self.probe.transport = lambda *_: (404, {}, "wear-request")
-        with self.assertRaisesRegex(smoke.common.SmokeError, r"^Wear companion smoke GET /contents returned HTTP 404 \(request wear-request\)$"):
+        with self.assertRaisesRegex(
+            smoke.common.SmokeError,
+            r"^Wear companion smoke GET /contents returned HTTP 404 \(request wear-request\)$",
+        ):
             self.probe.request("GET", "/contents?since=0&limit=100")
 
 
 class WearSpaceSmokeTest(unittest.TestCase):
     def setUp(self):
-        self.server = space_fake.PersonalSpaceServer(ACCOUNT, "smoketest_fixture", ORIGIN)
-        self.state = {"accessToken": "phone-token", "canonicalOrigin": ORIGIN, "accountId": ACCOUNT,
-                      "username": "smoketest_fixture"}
+        self.server = space_fake.PersonalSpaceServer(
+            ACCOUNT, "smoketest_fixture", ORIGIN
+        )
+        self.state = {
+            "accessToken": "phone-token",
+            "canonicalOrigin": ORIGIN,
+            "accountId": ACCOUNT,
+            "username": "smoketest_fixture",
+        }
         self.probe = smoke.WearProbe(ORIGIN, self.state, self.server.request, None)
 
     def prepared(self):
@@ -112,11 +164,21 @@ class WearSpaceSmokeTest(unittest.TestCase):
         self.assertEqual("personalSpaceV1", fixture["storageMode"])
         self.probe.finish(fixture)
         self.assertEqual([], self.server.legacy_calls)
-        allowed = tuple("/api/v1" + path for path in space_fake.ACCOUNT_ROUTES + ("/auth/devices/link",))
+        allowed = tuple(
+            "/api/v1" + path
+            for path in space_fake.ACCOUNT_ROUTES + ("/auth/devices/link",)
+        )
         for _method, url, _headers, _body in self.server.calls:
             path = url.removeprefix(ORIGIN)
-            self.assertTrue(path.startswith("/xrpc/app.logdate.space.") or path.startswith(allowed), path)
-        watch_calls = [call for call in self.server.calls if call[2]["Authorization"] == "Bearer " + space_fake.WATCH_TOKEN]
+            self.assertTrue(
+                path.startswith("/xrpc/app.logdate.space.") or path.startswith(allowed),
+                path,
+            )
+        watch_calls = [
+            call
+            for call in self.server.calls
+            if call[2]["Authorization"] == "Bearer " + space_fake.WATCH_TOKEN
+        ]
         self.assertTrue(any(call[1].endswith("putRecord") for call in watch_calls))
         self.assertTrue(self.server.records[fixture["moment"]["rkey"]]["deleted"])
         self.assertFalse(self.server.records[fixture["capture"]["rkey"]]["deleted"])
@@ -139,13 +201,17 @@ class WearSpaceSmokeTest(unittest.TestCase):
                     self.probe.finish(self.prepared())
 
     def test_unknown_mode_and_missing_protocol_fail_before_any_write(self):
-        cases = (({"mode": "personalSpaceV2"}, "not covered by this smoke test"),
-                 ({"mode": None}, "did not report a storageMode"),
-                 ({"features": ["personalSpaceV1"]}, "missing a Wear companion protocol"))
+        cases = (
+            ({"mode": "personalSpaceV2"}, "not covered by this smoke test"),
+            ({"mode": None}, "did not report a storageMode"),
+            ({"features": ["personalSpaceV1"]}, "missing a Wear companion protocol"),
+        )
         for overrides, message in cases:
             with self.subTest(overrides=overrides):
                 self.setUp()
-                server = space_fake.PersonalSpaceServer(ACCOUNT, "smoketest_fixture", ORIGIN, **overrides)
+                server = space_fake.PersonalSpaceServer(
+                    ACCOUNT, "smoketest_fixture", ORIGIN, **overrides
+                )
                 probe = smoke.WearProbe(ORIGIN, self.state, server.request, None)
                 with self.assertRaisesRegex(smoke.common.SmokeError, message):
                     probe.verify_identity()

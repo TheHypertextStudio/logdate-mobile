@@ -56,7 +56,11 @@ class WidgetLifecycleStartupTest {
             assertNotEquals(caller, diskThread.get(), "Inbox IO must not run on the startup caller")
             release.countDown()
             runBlocking { withTimeout(5_000) { job.join() } }
-            assertEquals(event, inbox.pending().single().event, "Scheduling must retain the original event until worker admission")
+            assertEquals(
+                event,
+                inbox.pending().single().event,
+                "Scheduling must retain the original event until worker admission",
+            )
             assertTrue(context.getSystemService(JobScheduler::class.java).allPendingJobs.isNotEmpty())
         } finally {
             release.countDown()

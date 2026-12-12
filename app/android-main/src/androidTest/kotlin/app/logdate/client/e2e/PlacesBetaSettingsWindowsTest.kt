@@ -44,7 +44,10 @@ class PlacesBetaSettingsWindowsTest {
     fun publicLabsKeepsPlacesReachableAtThreeWindowSizes() =
         runBlocking {
             val instrumentation = InstrumentationRegistry.getInstrumentation()
-            check(Build.HARDWARE in setOf("ranchu", "goldfish") && instrumentation.targetContext.packageName.endsWith(".debug"))
+            check(
+                Build.HARDWARE in setOf("ranchu", "goldfish") &&
+                    instrumentation.targetContext.packageName.endsWith(".debug"),
+            )
             val device = UiDevice.getInstance(instrumentation)
             val oldSize = overrideValue(device.executeShellCommand("wm size"))
             val oldDensity = overrideValue(device.executeShellCommand("wm density"))
@@ -53,11 +56,19 @@ class PlacesBetaSettingsWindowsTest {
             val developer = preferences.observeDeveloperModeEnabled().first()
             val original = flags.isEnabled(FeatureFlag.PLACES_BETA)
             val output =
-                File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")), "places-settings-windows")
+                File(
+                    checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")),
+                    "places-settings-windows",
+                )
             check(output.mkdirs() || output.isDirectory)
             try {
                 preferences.setDeveloperModeEnabled(false)
-                val windows = listOf("normal-phone" to 0, "foldable-sized-window" to 1000, "landscape-tablet-sized-window" to 1280)
+                val windows =
+                    listOf(
+                        "normal-phone" to 0,
+                        "foldable-sized-window" to 1000,
+                        "landscape-tablet-sized-window" to 1280,
+                    )
                 for ((label, width) in windows) {
                     if (width != 0) {
                         device.executeShellCommand("wm density 160")
@@ -85,11 +96,16 @@ class PlacesBetaSettingsWindowsTest {
                             }
                             matches
                         }
-                        compose.waitUntil(10_000) { compose.onAllNodesWithText("Labs").fetchSemanticsNodes().isNotEmpty() }
+                        compose.waitUntil(10_000) {
+                            compose.onAllNodesWithText("Labs").fetchSemanticsNodes().isNotEmpty()
+                        }
                         compose.onNodeWithText("Developer Tools").assertDoesNotExist()
                         compose.onNodeWithText("Labs").performScrollTo().performClick()
                         compose.waitUntil(10_000) {
-                            compose.onAllNodesWithText("Places & location history · Beta").fetchSemanticsNodes().isNotEmpty()
+                            compose
+                                .onAllNodesWithText("Places & location history · Beta")
+                                .fetchSemanticsNodes()
+                                .isNotEmpty()
                         }
                         compose.onNodeWithText("Places & location history · Beta").performScrollTo().assertIsDisplayed()
                         compose.onNodeWithText("Redesigned watch app").assertDoesNotExist()

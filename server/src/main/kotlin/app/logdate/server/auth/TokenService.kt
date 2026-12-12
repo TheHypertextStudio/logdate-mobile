@@ -63,10 +63,12 @@ interface TokenService {
     fun validateRefreshToken(token: String): String?
 
     /** Every claim of a valid access token, full or linked device; null when invalid or expired. */
-    fun decodeAccessToken(token: String): AccessTokenClaims? = validateAccessToken(token)?.let { AccessTokenClaims.full(it) }
+    fun decodeAccessToken(token: String): AccessTokenClaims? =
+        validateAccessToken(token)?.let { AccessTokenClaims.full(it) }
 
     /** Every claim of a valid refresh token, full or linked device; null when invalid or expired. */
-    fun decodeRefreshToken(token: String): AccessTokenClaims? = validateRefreshToken(token)?.let { AccessTokenClaims.full(it) }
+    fun decodeRefreshToken(token: String): AccessTokenClaims? =
+        validateRefreshToken(token)?.let { AccessTokenClaims.full(it) }
 
     /**
      * Generate a temporary session token for account creation flow.

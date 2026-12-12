@@ -26,7 +26,8 @@ class WindowBodyHydrator(
     private val directory: File,
     private val ranges: (WindowBodyRequest) -> MediaRangeSource,
 ) : WindowItemSource {
-    override suspend fun items(peer: PeerDeliveryContext): List<WindowItem> = source.items(peer).map { hydrate(peer, it) }
+    override suspend fun items(peer: PeerDeliveryContext): List<WindowItem> =
+        source.items(peer).map { hydrate(peer, it) }
 
     private suspend fun hydrate(
         peer: PeerDeliveryContext,
@@ -68,7 +69,8 @@ class WindowBodyHydrator(
                 )
             val identity = WatchMediaIdentity(peer, path.id, envelope.contentVersion, ref.sizeBytes, ref.sha256)
             if (!MediaStreamClient(ranges(request), { peers.isCurrent(it.peer) }).copyTo(identity, partial) {}) return item
-            val body = WearJson.json.parseToJsonElement(partial.readBytes().decodeToString(throwOnInvalidSequence = true))
+            val body =
+                WearJson.json.parseToJsonElement(partial.readBytes().decodeToString(throwOnInvalidSequence = true))
             if (!peers.isCurrent(peer)) return item
             // This map is local input, never a wire write; encoding it as a DataItem would exceed the inline limit.
             item.copy(

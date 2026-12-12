@@ -58,7 +58,8 @@ class PhoneReminderDeliveryRuntimeTest {
             val previousReminders = shared.get(SharedPreferenceKey.RemindersEnabled)
             val previousPlaces = shared.get(SharedPreferenceKey.CapturePlaces)
             val now = Clock.System.now()
-            val fixture = JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Reminder runtime fixture")
+            val fixture =
+                JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Reminder runtime fixture")
             try {
                 shared.set(SharedPreferenceKey.CapturePlaces, false)
                 shared.set(SharedPreferenceKey.RemindersEnabled, true)
@@ -143,7 +144,9 @@ class PhoneReminderDeliveryRuntimeTest {
                 )
             } finally {
                 manager.cancel("logdate.reminder", 4005)
-                before.forEach { (key, value) -> if (value == null) storage.remove(key) else storage.putString(key, value) }
+                before.forEach { (key, value) ->
+                    if (value == null) storage.remove(key) else storage.putString(key, value)
+                }
             }
         }
 
@@ -156,7 +159,8 @@ class PhoneReminderDeliveryRuntimeTest {
                 .grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
             val koin = KoinJavaComponent.getKoin()
             val storage = koin.get<KeyValueStorage>()
-            val keys = listOf(DeviceReminderBudget.STORAGE_KEY, ReminderPostedHistory.STORAGE_KEY, "ambient_prompt_history")
+            val keys =
+                listOf(DeviceReminderBudget.STORAGE_KEY, ReminderPostedHistory.STORAGE_KEY, "ambient_prompt_history")
             val before = keys.associateWith { storage.getString(it) }
             val manager = context.getSystemService(NotificationManager::class.java)
             val day =
@@ -195,7 +199,10 @@ class PhoneReminderDeliveryRuntimeTest {
                                 supplemental = candidate,
                             )
                         }
-                    assertEquals(PhoneReminderOutcome.PHONE_POSTED, koin.get<PhoneReminderDelivery> { parametersOf(source) }.run())
+                    assertEquals(
+                        PhoneReminderOutcome.PHONE_POSTED,
+                        koin.get<PhoneReminderDelivery> { parametersOf(source) }.run(),
+                    )
                     withTimeout(5_000) {
                         while (manager.activeNotifications.none {
                                 it.tag == "logdate.reminder" &&
@@ -214,7 +221,9 @@ class PhoneReminderDeliveryRuntimeTest {
                 }
             } finally {
                 manager.cancel("logdate.reminder", 4005)
-                before.forEach { (key, value) -> if (value == null) storage.remove(key) else storage.putString(key, value) }
+                before.forEach { (key, value) ->
+                    if (value == null) storage.remove(key) else storage.putString(key, value)
+                }
             }
         }
 }

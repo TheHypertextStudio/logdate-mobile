@@ -60,7 +60,8 @@ class ResolveLocationToPlaceUseCase(
                 emptyList()
             }
 
-        val bestSuggestion = selectBestExternalSuggestion(externalSuggestions, location, dwellDuration, isOvernightResidential)
+        val bestSuggestion =
+            selectBestExternalSuggestion(externalSuggestions, location, dwellDuration, isOvernightResidential)
         if (bestSuggestion != null) {
             return PlaceResolutionResult.ExternalSuggestion(bestSuggestion)
         }
@@ -86,7 +87,8 @@ class ResolveLocationToPlaceUseCase(
     ): PlaceSuggestion? {
         if (suggestions.isEmpty()) return null
         val isExtendedStay = dwellDuration != null && dwellDuration > UTILITY_POI_MAX_DWELL
-        val suppressCommercialOvernight = isOvernightResidential && dwellDuration != null && dwellDuration >= OVERNIGHT_MIN_DWELL
+        val suppressCommercialOvernight =
+            isOvernightResidential && dwellDuration != null && dwellDuration >= OVERNIGHT_MIN_DWELL
 
         val nonUtility =
             if (isExtendedStay) {
@@ -130,8 +132,10 @@ class ResolveLocationToPlaceUseCase(
 
         return nearbyUserPlaces
             .filter { place ->
-                val allowedRadius = maxOf(placeMatchingRadius, (place as? Place.UserDefined)?.radiusMeters ?: placeMatchingRadius)
-                calculateDistance(location.latitude, location.longitude, place.latitude, place.longitude) <= allowedRadius
+                val allowedRadius =
+                    maxOf(placeMatchingRadius, (place as? Place.UserDefined)?.radiusMeters ?: placeMatchingRadius)
+                calculateDistance(location.latitude, location.longitude, place.latitude, place.longitude) <=
+                    allowedRadius
             }.minByOrNull { userPlace ->
                 calculateDistance(
                     location.latitude,

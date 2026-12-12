@@ -189,7 +189,9 @@ class AmbientPromptSchedulerTest {
             reminders.value = false
             scheduler.refreshSchedules()
             scheduler.enqueueMomentEvaluation()
-            assertTrue(work.getWorkInfosForUniqueWork("logdate:moment-reminder:signal").get().none { !it.state.isFinished })
+            assertTrue(
+                work.getWorkInfosForUniqueWork("logdate:moment-reminder:signal").get().none { !it.state.isFinished },
+            )
         }
 
     @Test fun optOutWaitsForAnOlderEnqueueThenCancelsItsAcceptedWork() =
@@ -210,7 +212,10 @@ class AmbientPromptSchedulerTest {
                     }
                 }
             val delayedScheduler = AmbientPromptScheduler(context, delayedSettings, flags, shared)
-            val enqueue = backgroundScope.launch { delayedScheduler.enqueueImmediateEvaluation(AmbientPromptTriggerContext.PERIODIC) }
+            val enqueue =
+                backgroundScope.launch {
+                    delayedScheduler.enqueueImmediateEvaluation(AmbientPromptTriggerContext.PERIODIC)
+                }
             runCurrent()
             assertTrue(reading.isCompleted)
             savedSettings.value = MemoriesSettings(ambientPromptsEnabled = false)
@@ -255,7 +260,8 @@ class AmbientPromptSchedulerTest {
         runBlocking {
             enabled.value = true
             reminders.value = true
-            savedSettings.value = MemoriesSettings(contextualRecommendationsEnabled = false, ambientPromptsEnabled = false)
+            savedSettings.value =
+                MemoriesSettings(contextualRecommendationsEnabled = false, ambientPromptsEnabled = false)
             scheduler.refreshSchedules()
             assertEquals(0, alarms.size)
             assertEquals(TimeUnit.MINUTES.toMillis(15), scheduled().single().periodicityInfo?.repeatIntervalMillis)
@@ -294,7 +300,8 @@ class AmbientPromptSchedulerTest {
             enabled.value = true
             reminders.value = true
             scheduler.enqueueMomentEvaluation()
-            val first = work.getWorkInfosForUniqueWork("logdate:moment-reminder:signal").get(10, TimeUnit.SECONDS).single()
+            val first =
+                work.getWorkInfosForUniqueWork("logdate:moment-reminder:signal").get(10, TimeUnit.SECONDS).single()
             scheduler.enqueueMomentEvaluation()
             val queued = work.getWorkInfosForUniqueWork("logdate:moment-reminder:signal").get(10, TimeUnit.SECONDS)
             assertEquals(2, queued.size)

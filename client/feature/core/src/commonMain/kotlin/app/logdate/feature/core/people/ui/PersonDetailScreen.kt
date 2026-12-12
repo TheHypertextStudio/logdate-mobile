@@ -112,7 +112,11 @@ fun PersonDetailContent(
                         Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
                             PersonIdentity(person = shown, modifier = sectionModifier)
                             Presence(value = uiState.notice) { notice ->
-                                PeopleNoticeCard(notice = notice, onDismiss = onDismissNotice, modifier = sectionModifier)
+                                PeopleNoticeCard(
+                                    notice = notice,
+                                    onDismiss = onDismissNotice,
+                                    modifier = sectionModifier,
+                                )
                             }
                             RemovePersonButton(
                                 enabled = !uiState.isRemoving,
@@ -128,7 +132,11 @@ fun PersonDetailContent(
             PersonPane {
                 Presence(visible = person != null) {
                     Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
-                        PersonEntries(entries = uiState.linkedEntries, onOpenEntry = onOpenEntry, modifier = sectionModifier)
+                        PersonEntries(
+                            entries = uiState.linkedEntries,
+                            onOpenEntry = onOpenEntry,
+                            modifier = sectionModifier,
+                        )
                         Presence(visible = uiState.showEvents) {
                             PersonEvents(events = uiState.linkedEvents, modifier = sectionModifier)
                         }
@@ -152,7 +160,11 @@ fun PersonDetailContent(
                     }
                 }
                 item {
-                    PersonEntries(entries = uiState.linkedEntries, onOpenEntry = onOpenEntry, modifier = sectionModifier)
+                    PersonEntries(
+                        entries = uiState.linkedEntries,
+                        onOpenEntry = onOpenEntry,
+                        modifier = sectionModifier,
+                    )
                 }
                 if (uiState.showEvents) {
                     item { PersonEvents(events = uiState.linkedEvents, modifier = sectionModifier) }

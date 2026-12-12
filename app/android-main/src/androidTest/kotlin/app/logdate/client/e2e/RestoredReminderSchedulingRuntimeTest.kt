@@ -57,7 +57,10 @@ class RestoredReminderSchedulingRuntimeTest {
                         .bufferedReader()
                         .use { it.readText() }
                 assertTrue(!dump.contains("Permission Denial"), "AlarmManager inspection requires shell access")
-                return listOf(AmbientPromptScheduler.ACTION_MORNING_PROMPT, AmbientPromptScheduler.ACTION_EVENING_PROMPT).map { action ->
+                return listOf(
+                    AmbientPromptScheduler.ACTION_MORNING_PROMPT,
+                    AmbientPromptScheduler.ACTION_EVENING_PROMPT,
+                ).map { action ->
                     dump.lineSequence().count { it.trim() == "tag=*walarm*:$action" }
                 }
             }
@@ -74,13 +77,21 @@ class RestoredReminderSchedulingRuntimeTest {
                 flags.setEnabled(FeatureFlag.WATCH_EXPERIENCE_V2, false)
                 settings.updateSettings(MemoriesSettings())
                 repeat(3) { scheduler.refreshSchedules() }
-                assertEquals(listOf(1, 1), fixedAlarmCounts(), "Repeated reconciliation must register each fixed alarm once")
+                assertEquals(
+                    listOf(1, 1),
+                    fixedAlarmCounts(),
+                    "Repeated reconciliation must register each fixed alarm once",
+                )
                 assertEquals(
                     TimeUnit.HOURS.toMillis(6),
                     active("logdate:ambient:periodic").single().periodicityInfo?.repeatIntervalMillis,
                 )
                 AmbientPromptScheduler(context, settings, flags, shared).refreshSchedules()
-                assertEquals(listOf(1, 1), fixedAlarmCounts(), "A reconstructed scheduler must retain one registration per action")
+                assertEquals(
+                    listOf(1, 1),
+                    fixedAlarmCounts(),
+                    "A reconstructed scheduler must retain one registration per action",
+                )
 
                 settings.updateSettings(MemoriesSettings(ambientPromptsEnabled = false))
                 scheduler.refreshSchedules()

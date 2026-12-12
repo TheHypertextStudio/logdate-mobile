@@ -73,7 +73,9 @@ class PersonalSpaceSyncE2ETest {
             assertEquals("Every swim this summer", tablet.journals.getJournalById(journal.id)?.description)
 
             tablet.journals.update(
-                tablet.journals.getJournalById(journal.id)!!.copy(title = "Lake and river trips", lastUpdated = later(1)),
+                tablet.journals
+                    .getJournalById(journal.id)!!
+                    .copy(title = "Lake and river trips", lastUpdated = later(1)),
             )
             assertSynced(tablet.manager.uploadPendingChanges())
             assertSynced(phone.manager.downloadRemoteChanges())
@@ -81,9 +83,15 @@ class PersonalSpaceSyncE2ETest {
 
             // Both rename it before either downloads the other's change. The journal's resolver
             // won't pick between two titles, so the conflict is listed and the space keeps the first.
-            tablet.journals.update(tablet.journals.getJournalById(journal.id)!!.copy(title = "Tablet's name", lastUpdated = later(2)))
+            tablet.journals
+                .update(
+                    tablet.journals.getJournalById(journal.id)!!.copy(title = "Tablet's name", lastUpdated = later(2)),
+                )
             assertSynced(tablet.manager.uploadPendingChanges())
-            phone.journals.update(phone.journals.getJournalById(journal.id)!!.copy(title = "Phone's name", lastUpdated = later(3)))
+            phone.journals
+                .update(
+                    phone.journals.getJournalById(journal.id)!!.copy(title = "Phone's name", lastUpdated = later(3)),
+                )
             val raced = phone.manager.uploadPendingChanges()
             assertEquals(SyncErrorType.CONFLICT_ERROR, raced.errors.single().type)
             assertEquals(
@@ -131,7 +139,13 @@ class PersonalSpaceSyncE2ETest {
             assertEquals(journal.created.toEpochMilliseconds(), arrived.created.toEpochMilliseconds())
 
             tablet.journals.update(
-                arrived.copy(title = "Lac d'Annecy et Léman", description = "", isFavorited = false, lastUpdated = later(1)),
+                arrived
+                    .copy(
+                        title = "Lac d'Annecy et Léman",
+                        description = "",
+                        isFavorited = false,
+                        lastUpdated = later(1),
+                    ),
             )
             assertSynced(tablet.manager.uploadPendingChanges())
             assertSynced(phone.manager.downloadRemoteChanges())
@@ -220,12 +234,16 @@ class PersonalSpaceSyncE2ETest {
             val tablet = device(account)
             val picture = ByteArray(250_000) { (it % 173).toByte() }
             val local = phone.media.saveMedia(MediaPayload("cover.jpg", "image/jpeg", picture.size.toLong(), picture))
-            val journal = Journal(title = "Lake trips", coverImageUri = local, created = later(0), lastUpdated = later(0))
+            val journal =
+                Journal(title = "Lake trips", coverImageUri = local, created = later(0), lastUpdated = later(0))
             phone.journals.create(journal)
             val stored = assertNotNull(phone.journals.getJournalById(journal.id)?.coverImageUri)
 
             assertSynced(phone.manager.uploadPendingChanges())
-            assertTrue(phone.metadata.getPendingUploads(EntityType.JOURNAL).isEmpty(), "The journal is still waiting to upload")
+            assertTrue(
+                phone.metadata.getPendingUploads(EntityType.JOURNAL).isEmpty(),
+                "The journal is still waiting to upload",
+            )
             assertEquals(stored, phone.journals.getJournalById(journal.id)?.coverImageUri)
 
             assertSynced(tablet.manager.downloadRemoteChanges())
@@ -235,7 +253,9 @@ class PersonalSpaceSyncE2ETest {
             assertEquals(0, tablet.inbox.count())
 
             tablet.journals.update(
-                tablet.journals.getJournalById(journal.id)!!.copy(title = "Lake and river trips", lastUpdated = later(1)),
+                tablet.journals
+                    .getJournalById(journal.id)!!
+                    .copy(title = "Lake and river trips", lastUpdated = later(1)),
             )
             assertSynced(tablet.manager.uploadPendingChanges())
             assertSynced(phone.manager.downloadRemoteChanges())
@@ -264,7 +284,8 @@ class PersonalSpaceSyncE2ETest {
             assertSynced(phone.manager.uploadPendingChanges())
             assertSynced(tablet.manager.downloadRemoteChanges())
 
-            val merged = phone.journals.merge(assertNotNull(phone.journals.previewMerge(lake.id, river.id)), Uuid.random())
+            val merged =
+                phone.journals.merge(assertNotNull(phone.journals.previewMerge(lake.id, river.id)), Uuid.random())
             assertIs<JournalMergeResult.Merged>(merged)
             assertSynced(phone.manager.uploadPendingChanges())
             assertEquals(emptyList(), phone.journals.pendingJournalMerges(), "The merge is still waiting to upload")
@@ -494,10 +515,18 @@ class PersonalSpaceSyncE2ETest {
                 ).copy(transcript = TranscriptDocument.fromPlainText("Swam past the far buoy"), lastUpdated = later(1))
             phone.notes.deleteFromSync(note.uid)
             phone.notes.createFromSync(edited)
-            phone.metadata.enqueuePending(note.uid.toString(), EntityType.NOTE, app.logdate.client.sync.metadata.PendingOperation.UPDATE)
+            phone.metadata
+                .enqueuePending(
+                    note.uid.toString(),
+                    EntityType.NOTE,
+                    app.logdate.client.sync.metadata.PendingOperation.UPDATE,
+                )
             assertSynced(phone.manager.uploadPendingChanges())
             assertSynced(tablet.manager.downloadRemoteChanges())
-            assertEquals("Swam past the far buoy", (tablet.notes.getNoteById(note.uid) as JournalNote.Audio).transcript?.plainText)
+            assertEquals(
+                "Swam past the far buoy",
+                (tablet.notes.getNoteById(note.uid) as JournalNote.Audio).transcript?.plainText,
+            )
 
             phone.notes.removeById(note.uid)
             assertSynced(phone.manager.uploadPendingChanges())
@@ -543,7 +572,10 @@ class PersonalSpaceSyncE2ETest {
             phone.journals.delete(removed.id)
             assertSynced(phone.manager.uploadPendingChanges())
             purgeDeletions()
-            phone.journals.update(phone.journals.getJournalById(kept.id)!!.copy(title = "Kept and renamed", lastUpdated = later(1)))
+            phone.journals
+                .update(
+                    phone.journals.getJournalById(kept.id)!!.copy(title = "Kept and renamed", lastUpdated = later(1)),
+                )
             assertSynced(phone.manager.uploadPendingChanges())
             val result = tablet.manager.downloadRemoteChanges()
 
@@ -652,7 +684,10 @@ class PersonalSpaceSyncE2ETest {
 
         /** Runs the server's cleanup as if every deletion so far were old enough to purge. */
         suspend fun purgeDeletions() {
-            GlobalContext.get().get<SpaceStore>().purge(Clock.System.now() + 1.minutes, Instant.fromEpochMilliseconds(0)) {}
+            GlobalContext
+                .get()
+                .get<SpaceStore>()
+                .purge(Clock.System.now() + 1.minutes, Instant.fromEpochMilliseconds(0)) {}
         }
     }
 

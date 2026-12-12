@@ -47,7 +47,13 @@ object ArchiveSamples {
     private const val NOTE_ID = "0b6c1d2e-3f4a-4b5c-8d6e-7f8091a2b3c4"
 
     val location =
-        ArchiveLocation(latitude = 39.7392, longitude = -104.9903, altitudeMeters = 1609.3, accuracyMeters = 5.0, placeName = "Denver")
+        ArchiveLocation(
+            latitude = 39.7392,
+            longitude = -104.9903,
+            altitudeMeters = 1609.3,
+            accuracyMeters = 5.0,
+            placeName = "Denver",
+        )
 
     val includedMedia =
         ArchiveMediaRef(
@@ -56,7 +62,8 @@ object ArchiveSamples {
             mediaType = "image/jpeg",
         )
 
-    val omittedMedia = ArchiveMediaRef(status = ArchiveMediaStatus.OMITTED, omittedReason = ArchiveOmissionReason.UNREADABLE)
+    val omittedMedia =
+        ArchiveMediaRef(status = ArchiveMediaStatus.OMITTED, omittedReason = ArchiveOmissionReason.UNREADABLE)
 
     val note =
         ArchiveNote(
@@ -205,7 +212,16 @@ object ArchiveSamples {
                     dateRange = ArchiveDateRange(from = at, to = at),
                     omitted = listOf(ArchiveOmission(ArchiveCategory.PEOPLE, ArchiveOmissionReason.NOT_YET_SUPPORTED)),
                 ),
-            counts = ArchiveCounts(journals = 1, notes = 2, drafts = 1, media = 1, places = 1, locationSamples = 1, hasProfile = true),
+            counts =
+                ArchiveCounts(
+                    journals = 1,
+                    notes = 2,
+                    drafts = 1,
+                    media = 1,
+                    places = 1,
+                    locationSamples = 1,
+                    hasProfile = true,
+                ),
             contents =
                 listOf(
                     ArchiveContent(ArchiveRole.README, ArchiveLayout.README, ArchiveLayout.TEXT_MEDIA_TYPE),
@@ -215,7 +231,12 @@ object ArchiveSamples {
                         ArchiveLayout.JSON_MEDIA_TYPE,
                         ArchiveLayout.SCHEMA_JOURNALS,
                     ),
-                    ArchiveContent(ArchiveRole.NOTES, ArchiveLayout.NOTES, ArchiveLayout.JSON_MEDIA_TYPE, ArchiveLayout.SCHEMA_NOTES),
+                    ArchiveContent(
+                        ArchiveRole.NOTES,
+                        ArchiveLayout.NOTES,
+                        ArchiveLayout.JSON_MEDIA_TYPE,
+                        ArchiveLayout.SCHEMA_NOTES,
+                    ),
                     ArchiveContent(
                         ArchiveRole.MEDIA_INVENTORY,
                         ArchiveLayout.MEDIA_INVENTORY,

@@ -68,7 +68,14 @@ class PdsBlobUploadAdmissionPostgresTest {
             val restarted = PostgreSQLIdentityAdoptionRepository(source)
             assertEquals(
                 IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.MUTATION_PENDING),
-                restarted.transition(owner.id, operation.id, operation.revision, IdentityAdoptionPhase.FENCED, Clock.System.now()),
+                restarted
+                    .transition(
+                        owner.id,
+                        operation.id,
+                        operation.revision,
+                        IdentityAdoptionPhase.FENCED,
+                        Clock.System.now(),
+                    ),
             )
         }
 
@@ -250,7 +257,11 @@ class PdsBlobUploadAdmissionPostgresTest {
         val owner: Account,
     ) {
         val accounts = PostgreSQLAccountRepository()
-        val blobs = CompositeLogDateMediaBlobRepository(PostgreSQLLogDateMediaRepository(), PostgreSQLLogDateAtprotoBlobRepository())
+        val blobs =
+            CompositeLogDateMediaBlobRepository(
+                PostgreSQLLogDateMediaRepository(),
+                PostgreSQLLogDateAtprotoBlobRepository(),
+            )
         val memory = InMemoryLogDateBlobStorage()
         val attemptedPaths = mutableListOf<String>()
         var writes = 0
@@ -274,7 +285,8 @@ class PdsBlobUploadAdmissionPostgresTest {
                     return memory.putBlob(request).also { lastPath = it }
                 }
             }
-        val request = UploadBlobRequest(AtprotoDid.require(requireNotNull(owner.did)), "image/jpeg", byteArrayOf(1, 2, 3))
+        val request =
+            UploadBlobRequest(AtprotoDid.require(requireNotNull(owner.did)), "image/jpeg", byteArrayOf(1, 2, 3))
         val cid = Cid.rawSha256(request.bytes).toString()
         val store get() =
             LogDatePdsBlobStore(
@@ -301,7 +313,14 @@ class PdsBlobUploadAdmissionPostgresTest {
 
         fun hold(operation: IdentityAdoptionOperation) =
             runBlocking {
-                adoption.transition(owner.id, operation.id, operation.revision, IdentityAdoptionPhase.FENCED, Clock.System.now())
+                adoption
+                    .transition(
+                        owner.id,
+                        operation.id,
+                        operation.revision,
+                        IdentityAdoptionPhase.FENCED,
+                        Clock.System.now(),
+                    )
             }
 
         fun phases(): List<String> =

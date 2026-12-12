@@ -47,7 +47,10 @@ internal fun withPrivateAdoptionMedia(
         }
     }
     authorize()
-    val item = assertNotNull(PostgreSQLIdentityAdoptionSourceInventory(source).page(operation, kind, null, 32, clock.now())).items.single()
+    val item =
+        assertNotNull(PostgreSQLIdentityAdoptionSourceInventory(source).page(operation, kind, null, 32, clock.now()))
+            .items
+            .single()
     val bytes = ByteArray(65537) { (it * 13).toByte() }
     val upload =
         IdentityAdoptionMediaUpload(
@@ -84,7 +87,13 @@ internal class PrivateAdoptionMediaFixture(
         assertNotNull(
             auth.actions.issue(
                 current,
-                if (action in setOf("write", "discard")) IdentityAdoptionAction.BEGIN_BLOB else IdentityAdoptionAction.READ_STAGED,
+                if (action in
+                    setOf("write", "discard")
+                ) {
+                    IdentityAdoptionAction.BEGIN_BLOB
+                } else {
+                    IdentityAdoptionAction.READ_STAGED
+                },
                 mediaUploadActionDigest(upload.uploadId, action),
                 auth.clock.now(),
             ),
@@ -94,7 +103,8 @@ internal class PrivateAdoptionMediaFixture(
         body: ByteArray = bytes,
         provider: LogDateBlobStorage = storage,
     ) = ticket("write").let {
-        ingress(provider).write(current, it, auth.actionSignature(it, current), upload.uploadId, upload.size, body.inputStream())
+        ingress(provider)
+            .write(current, it, auth.actionSignature(it, current), upload.uploadId, upload.size, body.inputStream())
     }
 
     suspend fun verify(provider: LogDateBlobStorage = storage) =
@@ -109,7 +119,8 @@ internal class PrivateAdoptionMediaFixture(
     suspend fun transition(phase: IdentityAdoptionPhase) {
         current =
             (
-                auth.operations.transition(current.binding.accountId, current.id, current.revision, phase, auth.clock.now())
+                auth.operations
+                    .transition(current.binding.accountId, current.id, current.revision, phase, auth.clock.now())
                     as IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>
             ).value
     }

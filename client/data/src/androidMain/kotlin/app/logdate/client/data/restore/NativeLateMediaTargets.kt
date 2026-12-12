@@ -57,7 +57,13 @@ internal class NativeLateMediaTargets(
         notes.allNotesObserved.first().map { expected ->
             NativeLateMediaRepair.Target(expected.lateMediaReferences()) { replacements ->
                 requireCurrent()
-                notes.compareAndSetNoteForRetainedRestore(expected.uid, expected, expected.withLateMedia(replacements), scope)
+                notes
+                    .compareAndSetNoteForRetainedRestore(
+                        expected.uid,
+                        expected,
+                        expected.withLateMedia(replacements),
+                        scope,
+                    )
             }
         }
 
@@ -147,7 +153,10 @@ internal suspend fun repairNativeLateMedia(
                 RetainedJournalSourceScope(it.canonicalOwnerId, it.canonicalOwnerBound == "true", origin)
             }
         } ?: return NativeLateMediaRepair.Result(0, 0, emptySet(), retry = false)
-    if (!source.matchesCurrentOrAdopted(captured, preferences)) return NativeLateMediaRepair.Result(0, 0, emptySet(), retry = false)
+    if (!source.matchesCurrentOrAdopted(captured, preferences)) {
+        return NativeLateMediaRepair
+            .Result(0, 0, emptySet(), retry = false)
+    }
     val targets = NativeLateMediaTargets(repositories, scope, captured, source, isDeliveryCurrent)
     val media = repositories.media
     val repair =
@@ -162,7 +171,8 @@ internal suspend fun repairNativeLateMedia(
             authorizeUnreferenced = { reference, asset ->
                 val path = "files/media/" + reference.removePrefix("logdate-media://library/")
                 val expected = completedInventory?.entry(path)
-                expected != null && expected.size == asset.file.length() && expected.sha256 == retainedCanonicalMediaDigest(reference)
+                expected != null && expected.size == asset.file.length() &&
+                    expected.sha256 == retainedCanonicalMediaDigest(reference)
             },
         )
     val result = repair.repair(targets.read())
@@ -201,7 +211,9 @@ internal suspend fun acknowledgeNativeLateMedia(
     for (payload in custody.sealedPayloads()) {
         if (!payload.complete || !payload.path.startsWith("files/media/")) continue
         val reference = "logdate-media://library/" + payload.path.removePrefix("files/media/")
-        val recovered = recoveredSources.firstOrNull { it.path == payload.path && it.file == payload.file.canonicalPath } ?: continue
+        val recovered =
+            recoveredSources.firstOrNull { it.path == payload.path && it.file == payload.file.canonicalPath }
+                ?: continue
         requireCurrent()
         val source = RetainedManagedMediaSource(mapOf(payload.path to payload.file))
         if (

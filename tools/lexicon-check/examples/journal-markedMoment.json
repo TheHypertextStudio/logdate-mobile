@@ -5,8 +5,13 @@
     "$type": "app.logdate.journal.markedMoment",
     "state": "filled",
     "caption": "First snow of the year",
-    "resolvedEntries": [{ "collection": "app.logdate.journal.entry", "rkey": "8e9f0a1b-2c3d-4e5f-8a6b-7c8d9e0f1a2b" }],
-    "location": { "geo": { "latitude": "46.7867", "longitude": "-92.1005" }, "accuracyCentimeters": 820 },
+    "resolvedEntries": [
+      { "collection": "app.logdate.journal.entry", "rkey": "8e9f0a1b-2c3d-4e5f-8a6b-7c8d9e0f1a2b" }
+    ],
+    "location": {
+      "geo": { "latitude": "46.7867", "longitude": "-92.1005" },
+      "accuracyCentimeters": 820
+    },
     "timeZone": "America/Chicago",
     "heartRateBpm": 88,
     "capturedDuring": "moving",

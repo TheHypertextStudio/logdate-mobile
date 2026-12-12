@@ -69,7 +69,8 @@ internal class MigrationMediaRefs(
         draftId: Uuid,
         blockId: Uuid,
         kind: String,
-    ): MediaSyncRef? = read(assetMediaKey(draftId, blockId, kind), blockId, legacy.getDraftAsset(draftId, blockId, kind))
+    ): MediaSyncRef? =
+        read(assetMediaKey(draftId, blockId, kind), blockId, legacy.getDraftAsset(draftId, blockId, kind))
 
     override suspend fun upsert(ref: MediaSyncRef) = save(noteMediaKey(Uuid.parse(ref.noteId)), ref)
 

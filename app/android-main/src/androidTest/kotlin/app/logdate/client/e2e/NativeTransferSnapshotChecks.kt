@@ -49,7 +49,9 @@ internal suspend fun verifyDraftOnlyNativeSource(context: android.content.Contex
     AndroidLocalEntryDraftStore(context).saveDraft(
         EntryDraft(
             Uuid.random(),
-            listOf(JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = original.toURI().toString())),
+            listOf(
+                JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = original.toURI().toString()),
+            ),
             now,
             now,
         ),
@@ -179,7 +181,9 @@ internal suspend fun verifyPendingCameraTransferDraft(context: android.content.C
                 .count { it.isDirectory && File(it, "admitted").isFile }
         val pendingJob = context.getSystemService(JobScheduler::class.java).getPendingJob(0x4e4a5235) != null
         return "cameraDrafts=${observed.count { draft ->
-            draft.pendingMedia.any { it.mediaType == PendingMediaType.CAMERA_PHOTO || it.mediaType == PendingMediaType.CAMERA_VIDEO }
+            draft.pendingMedia.any {
+                it.mediaType == PendingMediaType.CAMERA_PHOTO || it.mediaType == PendingMediaType.CAMERA_VIDEO
+            }
         }}, " +
             "retainedFiles=${retained.size}, hasReceipt=${retained.any { it.path.endsWith("native_source_scope.json") }}, " +
             "hasDrafts=${retained.any { it.path.endsWith("entry_drafts.preferences_pb") }}, " +
@@ -197,7 +201,8 @@ internal suspend fun verifyPendingCameraTransferDraft(context: android.content.C
                     .getAllDrafts()
                     .filter { draft ->
                         draft.pendingMedia.any {
-                            it.mediaType == PendingMediaType.CAMERA_PHOTO || it.mediaType == PendingMediaType.CAMERA_VIDEO
+                            it.mediaType == PendingMediaType.CAMERA_PHOTO ||
+                                it.mediaType == PendingMediaType.CAMERA_VIDEO
                         }
                     }.takeIf { it.size >= 2 }
             }
@@ -207,8 +212,13 @@ internal suspend fun verifyPendingCameraTransferDraft(context: android.content.C
             )
         }
     val sourceId = Uuid.parse("00000000-0000-0000-0000-000000000020")
-    val sourceDraft = assertNotNull(cameraDrafts.singleOrNull { it.id == sourceId }, "Source camera draft was not restored")
-    val imported = assertNotNull(cameraDrafts.singleOrNull { it.id != sourceId }, "Pending camera draft was not admitted exactly once")
+    val sourceDraft =
+        assertNotNull(cameraDrafts.singleOrNull { it.id == sourceId }, "Source camera draft was not restored")
+    val imported =
+        assertNotNull(
+            cameraDrafts.singleOrNull { it.id != sourceId },
+            "Pending camera draft was not admitted exactly once",
+        )
     assertEquals(2, cameraDrafts.size, "Camera custody must leave one source draft and one imported draft")
     assertEquals(2, imported.pendingMedia.size)
     val expectedContents =
@@ -223,6 +233,9 @@ internal suspend fun verifyPendingCameraTransferDraft(context: android.content.C
         assertTrue(restoredPath.startsWith(File(context.filesDir, "camera-captures").absolutePath))
         val restoredOriginal = File(restoredPath)
         assertTrue(restoredOriginal.isFile, "Recovered camera original is missing")
-        assertContentEquals(requireNotNull(expectedContents[record.mediaType]).encodeToByteArray(), restoredOriginal.readBytes())
+        assertContentEquals(
+            requireNotNull(expectedContents[record.mediaType]).encodeToByteArray(),
+            restoredOriginal.readBytes(),
+        )
     }
 }

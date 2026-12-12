@@ -8,5 +8,7 @@ data class ReminderHours(
     val wakeSecond: Int,
     val sleepSecond: Int,
 ) {
-    val valid: Boolean get() = wakeSecond in 0 until 86_400 && sleepSecond in 0 until 86_400 && wakeSecond != sleepSecond
+    val valid: Boolean get() =
+        wakeSecond in 0 until 86_400 && sleepSecond in 0 until 86_400 &&
+            wakeSecond != sleepSecond
 }

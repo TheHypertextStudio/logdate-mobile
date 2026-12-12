@@ -165,7 +165,13 @@ class SetAsideJournalRecoveryTest {
             val recovery =
                 recovery(open = {
                     opens++
-                    if (fail) throw IOException("no room") else FakeJournal(content(listOf(note()), waitingToSend = null))
+                    if (fail) {
+                        throw IOException("no room")
+                    } else {
+                        FakeJournal(
+                            content(listOf(note()), waitingToSend = null),
+                        )
+                    }
                 })
 
             recovery.recoverAll()
@@ -202,10 +208,16 @@ class SetAsideJournalRecoveryTest {
             folder("1")
 
             recovery(
-                SetAsideContent(notes = emptyList(), waitingToSend = emptySet(), deletionsToSend = setOf(deleted, since)),
+                SetAsideContent(
+                    notes = emptyList(),
+                    waitingToSend = emptySet(),
+                    deletionsToSend = setOf(deleted, since),
+                ),
             ).recoverAll()
 
-            coVerify(exactly = 1) { outbox.enqueuePending(deleted.toString(), EntityType.NOTE, PendingOperation.DELETE) }
+            coVerify(exactly = 1) {
+                outbox.enqueuePending(deleted.toString(), EntityType.NOTE, PendingOperation.DELETE)
+            }
             coVerify(exactly = 0) { outbox.enqueuePending(since.toString(), any(), any()) }
         }
 

@@ -39,7 +39,8 @@ val generateLexiconSchemaFixtures =
     tasks.register<GenerateConformanceFixtures>("generateLexiconSchemaFixtures") {
         description = "Embed the lexicon schemas in the test sources."
         root.set(lexiconsDirectory)
-        fixtures.from(rootProject.fileTree(lexiconsDirectory) { include("app/logdate/**/*.json", "community/**/*.json") })
+        fixtures
+            .from(rootProject.fileTree(lexiconsDirectory) { include("app/logdate/**/*.json", "community/**/*.json") })
         packageName.set("app.logdate.lexicon")
         objectName.set("LexiconSchemaFixtures")
         outputDirectory.set(layout.buildDirectory.dir("generated/lexicon-schemas/kotlin"))

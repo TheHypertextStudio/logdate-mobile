@@ -67,12 +67,15 @@ class ScopedEntryDraftRecoveryTest {
             var fenceEntered = false
             val repair =
                 async {
-                    repository.compareAndSetDraftForScopedRecovery(expected, expected.copy(notes = emptyList()), { true }) { commit ->
-                        preferencesMutex.withLock {
-                            fenceEntered = true
-                            commit()
+                    repository
+                        .compareAndSetDraftForScopedRecovery(expected, expected.copy(notes = emptyList()), { true }) {
+                            commit,
+                            ->
+                            preferencesMutex.withLock {
+                                fenceEntered = true
+                                commit()
+                            }
                         }
-                    }
                 }
             runCurrent()
             assertFalse(fenceEntered, "Recovery must await the draft mutex before taking main preferences")

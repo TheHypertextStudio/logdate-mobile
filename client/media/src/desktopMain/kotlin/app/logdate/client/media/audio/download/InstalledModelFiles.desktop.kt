@@ -34,8 +34,16 @@ fun publishModelFiles(
     installedDirectory: String,
     requiredNames: List<String>,
 ) {
-    if (!checkedModelFilesReady(stagingDirectory, requiredNames)) throw InvalidModelArchiveException("Incomplete model files")
-    if (Files.isSymbolicLink(File(stagingDirectory).toPath())) throw InvalidModelArchiveException("Linked model staging directory")
+    if (!checkedModelFilesReady(stagingDirectory, requiredNames)) {
+        throw InvalidModelArchiveException(
+            "Incomplete model files",
+        )
+    }
+    if (Files.isSymbolicLink(File(stagingDirectory).toPath())) {
+        throw InvalidModelArchiveException(
+            "Linked model staging directory",
+        )
+    }
     val target = File(installedDirectory)
     deleteModelDirectory(target.path)
     Files.move(File(stagingDirectory).toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)

@@ -118,8 +118,9 @@ object ScreenshotComparisonSheet {
                             .resolve(requirement.sourcePath.substringBeforeLast('/', missingDelimiterValue = ""))
                             .resolve(fileClass)
                     directory
-                        .listFiles { file -> file.extension == "png" && file.name.startsWith("${requirement.function}_") }
-                        .orEmpty()
+                        .listFiles { file ->
+                            file.extension == "png" && file.name.startsWith("${requirement.function}_")
+                        }.orEmpty()
                         .sortedBy { it.name }
                         .map { file ->
                             val configuration =
@@ -134,11 +135,15 @@ object ScreenshotComparisonSheet {
 
                 is ScreenshotCoverage.Requirement.DesktopScene -> {
                     roots.desktopReferences
-                        .listFiles { file -> file.extension == "png" && file.name.startsWith("${requirement.sceneId}--") }
-                        .orEmpty()
+                        .listFiles { file ->
+                            file.extension == "png" && file.name.startsWith("${requirement.sceneId}--")
+                        }.orEmpty()
                         .sortedBy { it.name }
                         .map { file ->
-                            SheetTile("Desktop ${requirement.sceneId}: ${file.nameWithoutExtension.substringAfter("--")}", file)
+                            SheetTile(
+                                "Desktop ${requirement.sceneId}: ${file.nameWithoutExtension.substringAfter("--")}",
+                                file,
+                            )
                         }
                 }
 

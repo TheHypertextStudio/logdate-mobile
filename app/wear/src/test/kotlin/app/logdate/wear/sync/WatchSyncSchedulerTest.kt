@@ -30,7 +30,8 @@ class WatchSyncSchedulerTest {
     private val syncMetadataService = mockk<SyncMetadataService>(relaxed = true)
     private val retryScheduleStore = mockk<SyncRetryScheduleStore>(relaxed = true)
     private val dataLayerClient = mockk<WearDataLayerClient>(relaxed = true)
-    private val idle = SyncStatus(isEnabled = true, lastSyncTime = null, pendingUploads = 0, isSyncing = false, hasErrors = false)
+    private val idle =
+        SyncStatus(isEnabled = true, lastSyncTime = null, pendingUploads = 0, isSyncing = false, hasErrors = false)
     private val status = MutableStateFlow(idle)
 
     init {
@@ -44,7 +45,8 @@ class WatchSyncSchedulerTest {
         runTest {
             val pending = PendingUpload("note-1", PendingOperation.CREATE, operationId = "capture-1")
             coEvery { syncMetadataService.getPendingUploads(EntityType.NOTE) } returns listOf(pending)
-            coEvery { retryScheduleStore.nextAttemptAt(EntityType.NOTE, wearRetryKey(pending)) } returns now.toEpochMilliseconds() + 30_000
+            coEvery { retryScheduleStore.nextAttemptAt(EntityType.NOTE, wearRetryKey(pending)) } returns
+                now.toEpochMilliseconds() + 30_000
             scheduler().scheduleNext()
             assertEquals(listOf(30_000L), scheduled)
         }
@@ -206,7 +208,8 @@ class WatchSyncSchedulerTest {
         runTest {
             givenWaiting(EntityType.NOTE, "note-1")
 
-            scheduler(syncStatus = flow<SyncStatus> { throw IllegalStateException("database closed") }).start(backgroundScope)
+            scheduler(syncStatus = flow<SyncStatus> { throw IllegalStateException("database closed") })
+                .start(backgroundScope)
             advanceTimeBy(2_001)
 
             assertEquals(emptyList(), scheduled)
@@ -230,7 +233,8 @@ class WatchSyncSchedulerTest {
         entityId: String,
         retryAt: Long? = null,
     ) {
-        coEvery { syncMetadataService.getPendingUploads(type) } returns listOf(PendingUpload(entityId, PendingOperation.CREATE))
+        coEvery { syncMetadataService.getPendingUploads(type) } returns
+            listOf(PendingUpload(entityId, PendingOperation.CREATE))
         coEvery { retryScheduleStore.nextAttemptAt(type, entityId) } returns retryAt
     }
 }

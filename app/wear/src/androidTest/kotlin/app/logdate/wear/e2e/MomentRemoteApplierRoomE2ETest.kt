@@ -39,7 +39,8 @@ class MomentRemoteApplierRoomE2ETest {
     private val selected = DownloadScope("moment-apply-test-${Uuid.random()}", "isolated-server")
     private val at = Instant.fromEpochMilliseconds(100)
 
-    private fun mark() = MarkedMoment(Uuid.random(), at, "UTC", null, 72, MarkState.OPEN, "Capture", emptySet(), "test-watch", at, 7)
+    private fun mark() =
+        MarkedMoment(Uuid.random(), at, "UTC", null, 72, MarkState.OPEN, "Capture", emptySet(), "test-watch", at, 7)
 
     private fun inbox(
         dao: DownloadInboxDao = database.downloadInboxDao(),
@@ -49,7 +50,12 @@ class MomentRemoteApplierRoomE2ETest {
     private suspend fun stage(
         inbox: DownloadInbox,
         mark: MarkedMoment,
-    ) = inbox.stage("MOMENT", mark.syncVersion, listOf(WireDownload(mark.id.toString(), mark.syncVersion, false, "LDSE2:retained-private")))
+    ) = inbox
+        .stage(
+            "MOMENT",
+            mark.syncVersion,
+            listOf(WireDownload(mark.id.toString(), mark.syncVersion, false, "LDSE2:retained-private")),
+        )
 
     @Test fun installedRoomMergeRetainsQueuedResolutionAndAcknowledgesItsExactVersion() =
         runBlocking {
@@ -64,7 +70,10 @@ class MomentRemoteApplierRoomE2ETest {
             stage(inbox, remote)
             assertTrue(MomentRemoteApplier(repository, metadata, transactions, inbox).apply(remote, selected))
             assertEquals(setOf(localNote, remoteNote), repository.getMark(remote.id)!!.resolvedNoteIds)
-            assertEquals(pending, metadata.getPendingUploads(EntityType.MOMENT).single { it.entityId == remote.id.toString() })
+            assertEquals(
+                pending,
+                metadata.getPendingUploads(EntityType.MOMENT).single { it.entityId == remote.id.toString() },
+            )
             assertTrue(inbox.isAppliedVersion("MOMENT", remote.id.toString(), 7))
         }
 
@@ -125,7 +134,10 @@ class MomentRemoteApplierRoomE2ETest {
             assertEquals(null, repository.getMark(incoming.id))
             assertEquals(
                 "WAITING",
-                database.downloadInboxDao().get(selected.owner, selected.origin, "MOMENT", incoming.id.toString())!!.state,
+                database
+                    .downloadInboxDao()
+                    .get(selected.owner, selected.origin, "MOMENT", incoming.id.toString())!!
+                    .state,
             )
             assertFalse(metadata.hasPending(EntityType.MOMENT, incoming.id.toString()))
         }
@@ -137,15 +149,23 @@ class MomentRemoteApplierRoomE2ETest {
             val pending = metadata.getPendingUploads(EntityType.MOMENT).single { it.entityId == incoming.id.toString() }
             val inbox = inbox()
             inbox.stage("MOMENT", 9, listOf(WireDownload(incoming.id.toString(), 9, true, "retained-deletion")))
-            assertTrue(MomentRemoteApplier(repository, metadata, transactions, inbox).delete(incoming.id, at, 9, selected))
+            assertTrue(
+                MomentRemoteApplier(repository, metadata, transactions, inbox).delete(incoming.id, at, 9, selected),
+            )
             val tombstone = database.markedMomentDao().getById(incoming.id)!!
             assertEquals(at, tombstone.deletedAt)
             assertEquals(9L, tombstone.syncVersion)
             assertEquals(null, repository.applyFromSync(incoming))
-            assertEquals(pending, metadata.getPendingUploads(EntityType.MOMENT).single { it.entityId == incoming.id.toString() })
+            assertEquals(
+                pending,
+                metadata.getPendingUploads(EntityType.MOMENT).single { it.entityId == incoming.id.toString() },
+            )
             assertEquals(
                 "APPLIED",
-                database.downloadInboxDao().get(selected.owner, selected.origin, "MOMENT", incoming.id.toString())!!.state,
+                database
+                    .downloadInboxDao()
+                    .get(selected.owner, selected.origin, "MOMENT", incoming.id.toString())!!
+                    .state,
             )
         }
 

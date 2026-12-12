@@ -21,5 +21,11 @@ internal fun Modifier.handwritingSharedElement(
     if (LocalRetainedEditorSurface.current) return this
     val shared = LocalSharedTransitionScope.current ?: return this
     val visibility = LocalAnimatedVisibilityScope.current ?: return this
-    return editorBlockFocusElement(shared, visibility, blockId, EditorBlockCornerRadius, LocalBlockFocusProgress.current ?: focusProgress)
+    return editorBlockFocusElement(
+        shared,
+        visibility,
+        blockId,
+        EditorBlockCornerRadius,
+        LocalBlockFocusProgress.current ?: focusProgress,
+    )
 }

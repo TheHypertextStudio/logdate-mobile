@@ -58,7 +58,8 @@ internal class NativeEditorWritingWindows(
             ui.await("Original viewport restored") {
                 var restored = false
                 scenario.onActivity {
-                    restored = it.window.decorView.width == originalWidth && it.window.decorView.height == originalHeight
+                    restored =
+                        it.window.decorView.width == originalWidth && it.window.decorView.height == originalHeight
                 }
                 restored
             }

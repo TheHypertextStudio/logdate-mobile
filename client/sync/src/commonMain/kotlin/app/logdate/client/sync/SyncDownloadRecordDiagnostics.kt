@@ -20,7 +20,10 @@ internal class SyncDownloadRecordDiagnostics(
         try {
             provider().takeIf { captured ->
                 captured != null &&
-                    (scope == null || (captured.scope.ownerId == scope.owner && captured.scope.serverOrigin == scope.origin))
+                    (
+                        scope == null ||
+                            (captured.scope.ownerId == scope.owner && captured.scope.serverOrigin == scope.origin)
+                    )
             }
         } catch (error: Exception) {
             throwIfDeviceBlocked(error)
@@ -57,7 +60,15 @@ internal class SyncDownloadRecordDiagnostics(
         row: DownloadInboxEntity?,
         attemptId: String?,
         source: DiagnosticSource?,
-    ) = emit(row, attemptId, source, DiagnosticOutcome.FAILED, DiagnosticReason.LOCAL_STORAGE, DiagnosticAction.RETRY, true)
+    ) = emit(
+        row,
+        attemptId,
+        source,
+        DiagnosticOutcome.FAILED,
+        DiagnosticReason.LOCAL_STORAGE,
+        DiagnosticAction.RETRY,
+        true,
+    )
 
     private fun emit(
         row: DownloadInboxEntity?,

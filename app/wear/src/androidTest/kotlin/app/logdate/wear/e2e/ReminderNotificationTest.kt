@@ -90,7 +90,10 @@ class ReminderNotificationTest {
         assertTrue(WatchNudgeNotifier(context).post(WatchReminder.EVENING))
         val notification = posted().notification
         assertEquals("Nothing recorded today", notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
-        assertEquals("Record a moment before the day ends", notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals(
+            "Record a moment before the day ends",
+            notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString(),
+        )
         assertEquals(
             "Record",
             notification.actions

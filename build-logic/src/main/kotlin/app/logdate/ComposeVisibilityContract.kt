@@ -66,9 +66,23 @@ object ComposeVisibilityContract {
      */
     val windowPrimitives =
         setOf(
-            "Dialog", "AlertDialog", "BasicAlertDialog", "DatePickerDialog", "TimePickerDialog", "DateRangePickerDialog",
-            "ModalBottomSheet", "Popup", "DropdownMenu", "ExposedDropdownMenu", "DropdownMenuPopup", "PlatformSheet",
-            "ModalWideNavigationRail", "DialogWindow", "Window", "Tray", "MenuBar",
+            "Dialog",
+            "AlertDialog",
+            "BasicAlertDialog",
+            "DatePickerDialog",
+            "TimePickerDialog",
+            "DateRangePickerDialog",
+            "ModalBottomSheet",
+            "Popup",
+            "DropdownMenu",
+            "ExposedDropdownMenu",
+            "DropdownMenuPopup",
+            "PlatformSheet",
+            "ModalWideNavigationRail",
+            "DialogWindow",
+            "Window",
+            "Tray",
+            "MenuBar",
         )
 
     /** Side effects are not UI: `if (recording) KeepScreenOnEffect()` has nothing to animate. */
@@ -102,17 +116,30 @@ object ComposeVisibilityContract {
 
     private fun emittedCalls(body: KtExpression?): List<String> =
         when (body) {
-            null -> emptyList()
+            null -> {
+                emptyList()
+            }
+
             // Preview stand-ins for a window are inline content that only exists in inspection mode.
             is KtAnnotatedExpression -> {
                 val base = body.baseExpression
                 val inspection = body.annotationEntries.any { it.text.contains("StaticBranchReason.Inspection") }
                 if (inspection && base is KtIfExpression) emittedCalls(base.`else`) else emittedCalls(base)
             }
-            is KtBlockExpression -> body.statements.flatMap { emittedCalls(it) }
-            is KtIfExpression -> ifPaths(body).flatMap { emittedCalls(it) }
-            is KtWhenExpression -> body.entries.flatMap { emittedCalls(it.expression) }
-            is KtSafeQualifiedExpression ->
+
+            is KtBlockExpression -> {
+                body.statements.flatMap { emittedCalls(it) }
+            }
+
+            is KtIfExpression -> {
+                ifPaths(body).flatMap { emittedCalls(it) }
+            }
+
+            is KtWhenExpression -> {
+                body.entries.flatMap { emittedCalls(it.expression) }
+            }
+
+            is KtSafeQualifiedExpression -> {
                 (body.selectorExpression as? KtCallExpression)
                     ?.takeIf { it.calleeExpression?.text in presenceScopes }
                     ?.lambdaArguments
@@ -120,17 +147,34 @@ object ComposeVisibilityContract {
                     ?.getLambdaExpression()
                     ?.bodyExpression
                     .let { emittedCalls(it) }
+            }
+
             is KtCallExpression -> {
                 val name = body.calleeExpression?.text
                 when {
-                    name == null || !name.first().isUpperCase() || isEffect(name) -> emptyList()
+                    name == null || !name.first().isUpperCase() || isEffect(name) -> {
+                        emptyList()
+                    }
+
                     // A box that only hosts windows is transparent to them.
-                    name in transparentHosts ->
-                        emittedCalls(body.lambdaArguments.lastOrNull()?.getLambdaExpression()?.bodyExpression).ifEmpty { listOf(name) }
-                    else -> listOf(name)
+                    name in transparentHosts -> {
+                        emittedCalls(
+                            body.lambdaArguments
+                                .lastOrNull()
+                                ?.getLambdaExpression()
+                                ?.bodyExpression,
+                        ).ifEmpty { listOf(name) }
+                    }
+
+                    else -> {
+                        listOf(name)
+                    }
                 }
             }
-            else -> emptyList()
+
+            else -> {
+                emptyList()
+            }
         }
 
     private val transparentHosts = setOf("Box", "BoxWithConstraints", "key")
@@ -144,14 +188,16 @@ object ComposeVisibilityContract {
                     extensionsStorage = CompilerPluginRegistrar.ExtensionStorage()
                 }
             val environment =
-                KotlinCoreEnvironment.createForProduction(disposable, configuration, EnvironmentConfigFiles.JVM_CONFIG_FILES)
+                KotlinCoreEnvironment
+                    .createForProduction(disposable, configuration, EnvironmentConfigFiles.JVM_CONFIG_FILES)
             return block(KtPsiFactory(environment.project))
         } finally {
             Disposer.dispose(disposable)
         }
     }
 
-    fun inspect(source: String): List<Finding> = withParser { inspect(it, source, windowFunctions(it, listOf(source))).findings }
+    fun inspect(source: String): List<Finding> =
+        withParser { inspect(it, source, windowFunctions(it, listOf(source))).findings }
 
     /** What one file contributes: its banned branches and its `@StaticBranch` exemptions by reason. */
     data class Report(
@@ -171,7 +217,11 @@ object ComposeVisibilityContract {
 
         PsiTreeUtil.findChildrenOfType(file, KtIfExpression::class.java).forEach { branch ->
             // An `else if` is classified with the chain it belongs to.
-            if (branch.parent is KtContainerNodeForControlStructureBody && branch.parent.parent is KtIfExpression) return@forEach
+            if (branch.parent is KtContainerNodeForControlStructureBody &&
+                branch.parent.parent is KtIfExpression
+            ) {
+                return@forEach
+            }
             if (!isStatement(branch) || isExempt(branch)) return@forEach
             val paths = ifPaths(branch)
             val emitting = paths.count { emits(it) }
@@ -187,7 +237,9 @@ object ComposeVisibilityContract {
             if (emitting == 0) return@forEach
             val exhaustive = choice.elseExpression != null || choice.subjectExpression != null
             val rule = if (emitting == bodies.size && exhaustive) "branch-swap" else "branch-visibility"
-            val subject = choice.subjectExpression?.text ?: choice.entries.joinToString(" | ") { it.conditions.joinToString { c -> c.text } }
+            val subject =
+                choice.subjectExpression?.text
+                    ?: choice.entries.joinToString(" | ") { it.conditions.joinToString { c -> c.text } }
             findings += Finding(functionName(choice), rule, normalize("when ($subject)"), lineOf(choice))
         }
 
@@ -195,9 +247,19 @@ object ComposeVisibilityContract {
             val call = safe.selectorExpression as? KtCallExpression ?: return@forEach
             if (call.calleeExpression?.text !in presenceScopes) return@forEach
             if (!isStatement(safe) || isExempt(safe)) return@forEach
-            val body = call.lambdaArguments.singleOrNull()?.getLambdaExpression()?.bodyExpression ?: return@forEach
+            val body =
+                call.lambdaArguments
+                    .singleOrNull()
+                    ?.getLambdaExpression()
+                    ?.bodyExpression ?: return@forEach
             if (!emits(body)) return@forEach
-            findings += Finding(functionName(safe), "branch-visibility", normalize("${safe.receiverExpression.text}?"), lineOf(safe))
+            findings +=
+                Finding(
+                    functionName(safe),
+                    "branch-visibility",
+                    normalize("${safe.receiverExpression.text}?"),
+                    lineOf(safe),
+                )
         }
         // In a row or column spaced by `Arrangement.spacedBy`, a child that is growing from nothing already has its
         // full gap on its first frame, and keeps it until its last: the gap jumps. PresenceArrangement grows it.
@@ -208,21 +270,36 @@ object ComposeVisibilityContract {
                 container.valueArguments
                     .mapNotNull { it.getArgumentExpression() as? KtDotQualifiedExpression }
                     .firstOrNull { it.text.startsWith("Arrangement.spacedBy(") } ?: return@forEach
-            val content = container.lambdaArguments.lastOrNull()?.getLambdaExpression()?.bodyExpression ?: return@forEach
+            val content =
+                container.lambdaArguments
+                    .lastOrNull()
+                    ?.getLambdaExpression()
+                    ?.bodyExpression ?: return@forEach
             val animates =
                 content.statements.any { statement ->
-                    val call = (statement as? KtCallExpression) ?: (statement as? KtDotQualifiedExpression)?.selectorExpression as? KtCallExpression
+                    val call =
+                        (statement as? KtCallExpression)
+                            ?: (statement as? KtDotQualifiedExpression)?.selectorExpression as? KtCallExpression
                     call?.calleeExpression?.text in animatedChildren
                 }
             if (animates) {
-                findings += Finding(functionName(container), "spaced-presence", normalize(arrangement.text), lineOf(arrangement), arrangement.textOffset)
+                findings +=
+                    Finding(
+                        functionName(container),
+                        "spaced-presence",
+                        normalize(arrangement.text),
+                        lineOf(arrangement),
+                        arrangement.textOffset,
+                    )
             }
         }
 
         // An annotated branch is not a bare statement, so the scans above skip it. Each needs a named reason.
         val exemptions =
             PsiTreeUtil.findChildrenOfType(file, KtAnnotatedExpression::class.java).mapNotNull { annotated ->
-                val entry = annotated.annotationEntries.firstOrNull { it.shortName?.asString() == "StaticBranch" } ?: return@mapNotNull null
+                val entry =
+                    annotated.annotationEntries.firstOrNull { it.shortName?.asString() == "StaticBranch" }
+                        ?: return@mapNotNull null
                 val reason =
                     entry.valueArguments
                         .singleOrNull()
@@ -230,14 +307,26 @@ object ComposeVisibilityContract {
                         ?.text
                         ?.substringAfterLast('.')
                         .orEmpty()
-                Finding(functionName(annotated), reason.ifBlank { "missing-reason" }, normalize(annotated.baseExpression?.text?.lineSequence()?.first().orEmpty()), lineOf(annotated))
+                Finding(
+                    functionName(annotated),
+                    reason.ifBlank { "missing-reason" },
+                    normalize(
+                        annotated.baseExpression
+                            ?.text
+                            ?.lineSequence()
+                            ?.first()
+                            .orEmpty(),
+                    ),
+                    lineOf(annotated),
+                )
             }
         return Report(findings.sortedBy { it.line }, exemptions)
     }
 
     private val spacedContainers = setOf("Column", "Row", "FlowRow", "FlowColumn")
 
-    private val animatedChildren = setOf("Presence", "ContentSwap", "AnimatedVisibility", "AnimatedContent", "Crossfade")
+    private val animatedChildren =
+        setOf("Presence", "ContentSwap", "AnimatedVisibility", "AnimatedContent", "Crossfade")
 
     private fun ifPaths(branch: KtIfExpression): List<KtExpression?> {
         val paths = mutableListOf<KtExpression?>(branch.then)
@@ -259,17 +348,29 @@ object ComposeVisibilityContract {
         if (block.statements.lastOrNull() != expression) return true
         // The last statement of a block can be the block's value.
         return when (val owner = block.parent) {
-            is KtNamedFunction -> true
+            is KtNamedFunction -> {
+                true
+            }
+
             // In a composable content lambda the value is Unit; in `remember { if (a) X() else Y() }` it is kept.
             is KtFunctionLiteral -> {
                 val host = (owner.parent as? KtLambdaExpression)?.let(::hostCall)
                 val hostName = host?.calleeExpression?.text?.substringAfterLast('.') ?: return true
                 hostName !in valueProducers
             }
+
             // A branch body's value is the branch's value, so it is discarded only when the branch's is.
-            is KtContainerNodeForControlStructureBody -> (owner.parent as? KtIfExpression)?.let(::outermostIf)?.let(::isStatement) ?: false
-            is KtWhenEntry -> isStatement(owner.parent as KtWhenExpression)
-            else -> false
+            is KtContainerNodeForControlStructureBody -> {
+                (owner.parent as? KtIfExpression)?.let(::outermostIf)?.let(::isStatement) ?: false
+            }
+
+            is KtWhenEntry -> {
+                isStatement(owner.parent as KtWhenExpression)
+            }
+
+            else -> {
+                false
+            }
         }
     }
 
@@ -283,16 +384,41 @@ object ComposeVisibilityContract {
 
     private val valueProducers =
         setOf(
-            "remember", "rememberSaveable", "derivedStateOf", "mutableStateOf", "lazy", "map", "mapNotNull", "flatMap",
-            "mapIndexed", "associate", "associateWith", "buildList", "buildString", "fold", "filter", "first", "firstOrNull",
-            "getOrElse", "getOrPut", "runCatching", "produceState", "async", "withContext",
+            "remember",
+            "rememberSaveable",
+            "derivedStateOf",
+            "mutableStateOf",
+            "lazy",
+            "map",
+            "mapNotNull",
+            "flatMap",
+            "mapIndexed",
+            "associate",
+            "associateWith",
+            "buildList",
+            "buildString",
+            "fold",
+            "filter",
+            "first",
+            "firstOrNull",
+            "getOrElse",
+            "getOrPut",
+            "runCatching",
+            "produceState",
+            "async",
+            "withContext",
         )
 
     private fun isExempt(expression: KtExpression): Boolean {
         // Branching on the target state inside an animated-content host is the sanctioned swap.
         val block = expression.parent as? KtBlockExpression ?: return false
         val lambda = (block.parent as? KtFunctionLiteral)?.parent as? KtLambdaExpression
-        val host = lambda?.let(::hostCall)?.calleeExpression?.text?.substringAfterLast('.')
+        val host =
+            lambda
+                ?.let(::hostCall)
+                ?.calleeExpression
+                ?.text
+                ?.substringAfterLast('.')
         if (host in animatedContentHosts) return true
         // Previews pick fixtures with branches; they never change at runtime.
         val function = PsiTreeUtil.getParentOfType(expression, KtNamedFunction::class.java)

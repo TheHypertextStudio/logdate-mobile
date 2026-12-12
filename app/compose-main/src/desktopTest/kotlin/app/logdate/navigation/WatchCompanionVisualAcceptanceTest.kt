@@ -121,7 +121,12 @@ class WatchCompanionVisualAcceptanceTest {
                                         onNavigateToMemories = {},
                                         onNavigateToSync = {},
                                         onNavigateToExport = {},
-                                        userProfile = UserProfile(name = "Alex Rivera", username = "alex", isAuthenticated = true),
+                                        userProfile =
+                                            UserProfile(
+                                                name = "Alex Rivera",
+                                                username = "alex",
+                                                isAuthenticated = true,
+                                            ),
                                         selectedSection = "watch",
                                     )
                                 },
@@ -167,7 +172,8 @@ class WatchCompanionVisualAcceptanceTest {
                         WatchCompanionAcceptanceScene.REMOVE_FAILED -> "Check again"
                     }
                 val actionable =
-                    scene != WatchCompanionAcceptanceScene.DIAGNOSTICS && scene != WatchCompanionAcceptanceScene.REMOVED_WITH_UNSENT
+                    scene != WatchCompanionAcceptanceScene.DIAGNOSTICS &&
+                        scene != WatchCompanionAcceptanceScene.REMOVED_WITH_UNSENT
                 val terminalMatcher = if (actionable) hasText(terminal) and hasClickAction() else hasText(terminal)
                 onNode(
                     hasScrollAction() and hasAnyAncestor(hasTestTag("companion_visual_detail")),

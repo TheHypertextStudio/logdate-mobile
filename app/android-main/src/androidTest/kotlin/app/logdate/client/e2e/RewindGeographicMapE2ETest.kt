@@ -52,7 +52,13 @@ class RewindGeographicMapE2ETest {
     }
 
     @Test fun geographyLoadsBehindMarkersAndMapTapsStillAdvanceTheStory() {
-        showMap(listOf(MapPanelPoint(36.1699, -115.1398), MapPanelPoint(36.1716, -115.1460), MapPanelPoint(36.1740, -115.1320)))
+        showMap(
+            listOf(
+                MapPanelPoint(36.1699, -115.1398),
+                MapPanelPoint(36.1716, -115.1460),
+                MapPanelPoint(36.1740, -115.1320),
+            ),
+        )
         awaitMap()
         assertEquals(
             "Rewind details must fill their playback area without a decorative frame",
@@ -210,7 +216,12 @@ class RewindGeographicMapE2ETest {
             val samples = listOf(0.15f to 0.55f, 0.85f to 0.55f, 0.15f to 0.75f, 0.85f to 0.75f)
             val visible =
                 samples.count { (x, y) ->
-                    val pixel = image.getPixel((bounds.left + bounds.width * x).toInt(), (bounds.top + bounds.height * y).toInt())
+                    val pixel =
+                        image
+                            .getPixel(
+                                (bounds.left + bounds.width * x).toInt(),
+                                (bounds.top + bounds.height * y).toInt(),
+                            )
                     android.graphics.Color.red(pixel) > 25 &&
                         android.graphics.Color.green(pixel) > 30 &&
                         android.graphics.Color.blue(pixel) > 35

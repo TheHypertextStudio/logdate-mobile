@@ -57,7 +57,10 @@ internal class MarkedMomentViewModel(
                     writes.withLock {
                         if (!retainCaption()) return@withLock false
                         val accepted = action(mutableState.value.caption)
-                        if (accepted) resolved = marks.getMark(mark.id)?.state != app.logdate.client.repository.moments.MarkState.OPEN
+                        if (accepted) {
+                            resolved =
+                                marks.getMark(mark.id)?.state != app.logdate.client.repository.moments.MarkState.OPEN
+                        }
                         accepted
                     }
                 mutableState.update { it.copy(failed = !success) }

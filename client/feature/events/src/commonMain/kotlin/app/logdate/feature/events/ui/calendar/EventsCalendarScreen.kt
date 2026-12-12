@@ -125,7 +125,10 @@ fun EventsCalendarContent(
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(logdate.client.ui.generated.resources.Res.string.common_back),
+                            contentDescription =
+                                stringResource(
+                                    logdate.client.ui.generated.resources.Res.string.common_back,
+                                ),
                         )
                     }
                 },
@@ -430,7 +433,9 @@ private fun DayEventsList(
                             headlineContent = { Text(event.title) },
                             supportingContent = {
                                 Text(
-                                    text = event.startTime.dateAndClockTimeRange(end = event.endTime, isAllDay = event.isAllDay),
+                                    text =
+                                        event.startTime
+                                            .dateAndClockTimeRange(end = event.endTime, isAllDay = event.isAllDay),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             },

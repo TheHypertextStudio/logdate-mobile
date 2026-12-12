@@ -63,7 +63,9 @@ class DesktopLocationProvider(
             .getSettings()
             .defaultLocation
             ?.toLocation()
-            ?: throw UnsupportedOperationException("Configure a default location before using location features on this desktop build.")
+            ?: throw UnsupportedOperationException(
+                "Configure a default location before using location features on this desktop build.",
+            )
 
     override suspend fun refreshLocation() = locationFlowState.emit(getCurrentLocation())
 }

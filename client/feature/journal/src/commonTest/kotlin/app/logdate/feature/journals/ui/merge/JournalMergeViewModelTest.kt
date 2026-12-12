@@ -54,7 +54,10 @@ class JournalMergeViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) =
-        JournalMergeViewModel(MergeJournalsUseCase(repository, FakeDetailJournalContentRepository(), MergeSyncManagerFake()), handle)
+        JournalMergeViewModel(
+            MergeJournalsUseCase(repository, FakeDetailJournalContentRepository(), MergeSyncManagerFake()),
+            handle,
+        )
 
     @Test
     fun `picker excludes source sorts newest first searches title and returns from review with query intact`() =
@@ -347,7 +350,8 @@ class JournalMergeViewModelTest {
             destinationId: Uuid,
         ): JournalMergePreview? {
             val journals = candidates.value.map { it.journal }.associateBy { it.id }
-            return previewValue.copy(source = journals[sourceId] ?: return null, destination = journals[destinationId] ?: return null)
+            return previewValue
+                .copy(source = journals[sourceId] ?: return null, destination = journals[destinationId] ?: return null)
         }
 
         override suspend fun previewPendingMerge(

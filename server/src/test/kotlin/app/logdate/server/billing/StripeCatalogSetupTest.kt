@@ -92,7 +92,10 @@ class StripeCatalogSetupTest {
              "usage_type":"${price["recurring[usage_type]"] ?: "licensed"}"}}
             """.trimIndent()
 
-        fun setup() = StripeCatalogSetup(HttpStripeApi(HttpClient(engine), StripeConfig("sk_test_key", "", "https://stripe.test")))
+        fun setup() =
+            StripeCatalogSetup(
+                HttpStripeApi(HttpClient(engine), StripeConfig("sk_test_key", "", "https://stripe.test")),
+            )
     }
 
     @Test
@@ -125,14 +128,23 @@ class StripeCatalogSetupTest {
                     "logdate_cloud_plus_yearly" to ("7999" to "year"),
                     "logdate_cloud_plus_extra_storage" to ("100" to "month"),
                 ),
-                stripe.prices.associate { it.getValue("lookup_key") to (it.getValue("unit_amount") to it.getValue("recurring[interval]")) },
+                stripe.prices.associate {
+                    it.getValue("lookup_key") to (it.getValue("unit_amount") to it.getValue("recurring[interval]"))
+                },
             )
             assertTrue(stripe.prices.all { it["currency"] == "usd" })
-            assertEquals(listOf("LogDate Cloud", "LogDate Cloud Plus", "LogDate Cloud Plus extra storage (50 GB)"), stripe.products)
+            assertEquals(
+                listOf("LogDate Cloud", "LogDate Cloud Plus", "LogDate Cloud Plus extra storage (50 GB)"),
+                stripe.products,
+            )
 
             val meter = stripe.meters.single()
             assertEquals("logdate_cloud_extra_storage", meter["event_name"])
-            assertEquals("last", meter["default_aggregation[formula]"], "the charge follows the extra storage in use when it is billed")
+            assertEquals(
+                "last",
+                meter["default_aggregation[formula]"],
+                "the charge follows the extra storage in use when it is billed",
+            )
             val metered = stripe.prices.single { it["lookup_key"] == "logdate_cloud_plus_extra_storage" }
             assertEquals("metered", metered["recurring[usage_type]"])
             assertEquals(meter["id"], metered["recurring[meter]"])
@@ -194,11 +206,19 @@ class StripeCatalogSetupTest {
     fun `the command line names a subcommand and an https webhook address`() {
         assertEquals(StripeCatalogInvocation(apply = false), parseStripeCatalogArgs(listOf("status")))
         assertEquals(
-            StripeCatalogInvocation(apply = true, webhookUrl = "https://cloud.logdate.test/hook", reportFile = Path.of("/tmp/report.txt")),
-            parseStripeCatalogArgs(listOf("apply", "--webhook-url", "https://cloud.logdate.test/hook", "--report-file", "/tmp/report.txt")),
+            StripeCatalogInvocation(
+                apply = true,
+                webhookUrl = "https://cloud.logdate.test/hook",
+                reportFile = Path.of("/tmp/report.txt"),
+            ),
+            parseStripeCatalogArgs(
+                listOf("apply", "--webhook-url", "https://cloud.logdate.test/hook", "--report-file", "/tmp/report.txt"),
+            ),
         )
         assertFailsWith<StripeCatalogUsageException> { parseStripeCatalogArgs(emptyList()) }
-        assertFailsWith<StripeCatalogUsageException> { parseStripeCatalogArgs(listOf("apply", "--webhook-url", "http://insecure")) }
+        assertFailsWith<StripeCatalogUsageException> {
+            parseStripeCatalogArgs(listOf("apply", "--webhook-url", "http://insecure"))
+        }
         assertFailsWith<StripeCatalogUsageException> { parseStripeCatalogArgs(listOf("status", "--force")) }
     }
 
@@ -214,6 +234,14 @@ class StripeCatalogSetupTest {
                 ),
             )
 
-        assertEquals(listOf("ok       price a", "created  price b", "missing  price c", "differs  price d: amount 1 instead of 2"), lines)
+        assertEquals(
+            listOf(
+                "ok       price a",
+                "created  price b",
+                "missing  price c",
+                "differs  price d: amount 1 instead of 2",
+            ),
+            lines,
+        )
     }
 }

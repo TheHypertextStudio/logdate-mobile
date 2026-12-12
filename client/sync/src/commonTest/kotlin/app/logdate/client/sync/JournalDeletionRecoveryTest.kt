@@ -80,7 +80,8 @@ class JournalDeletionRecoveryTest {
         val externalUri = "content://photos/external-cover"
         var externalAvailable = true
 
-        override suspend fun exists(mediaId: String): Boolean = if (mediaId == externalUri) externalAvailable else super.exists(mediaId)
+        override suspend fun exists(mediaId: String): Boolean =
+            if (mediaId == externalUri) externalAvailable else super.exists(mediaId)
 
         override suspend fun readMedia(uri: String): MediaPayload =
             if (uri == externalUri && externalAvailable) {

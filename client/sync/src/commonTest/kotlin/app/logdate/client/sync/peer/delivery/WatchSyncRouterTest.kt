@@ -44,7 +44,10 @@ class WatchSyncRouterTest {
 
     @Test
     fun `a record on a signed-in phone waits for its backup`() {
-        assertEquals(Route.Wait(HoldReason.PHONE_BACKING_UP), router.route(input(state = DeliveryState.ON_PHONE, ageMs = 10 * 60_000L)))
+        assertEquals(
+            Route.Wait(HoldReason.PHONE_BACKING_UP),
+            router.route(input(state = DeliveryState.ON_PHONE, ageMs = 10 * 60_000L)),
+        )
     }
 
     @Test
@@ -66,12 +69,18 @@ class WatchSyncRouterTest {
     fun `a phone whose account is not known yet means waiting for a receipt`() {
         val unknown = ready.copy(phoneCloud = CloudPresence.UNKNOWN)
 
-        assertEquals(Route.Wait(HoldReason.AWAITING_RECEIPT), router.route(input(state = DeliveryState.ON_PHONE, conditions = unknown)))
+        assertEquals(
+            Route.Wait(HoldReason.AWAITING_RECEIPT),
+            router.route(input(state = DeliveryState.ON_PHONE, conditions = unknown)),
+        )
     }
 
     @Test
     fun `a record sent moments ago waits for its receipt`() {
-        assertEquals(Route.Wait(HoldReason.AWAITING_RECEIPT), router.route(input(state = DeliveryState.SENT, ageMs = 10_000)))
+        assertEquals(
+            Route.Wait(HoldReason.AWAITING_RECEIPT),
+            router.route(input(state = DeliveryState.SENT, ageMs = 10_000)),
+        )
     }
 
     @Test
@@ -116,26 +125,38 @@ class WatchSyncRouterTest {
     fun `audio on mobile data waits for wifi or the charger`() {
         val lte = ready.copy(phone = PhoneReach.UNREACHABLE, network = WatchNetwork.METERED)
 
-        assertEquals(Route.Wait(HoldReason.AUDIO_WAITS_FOR_WIFI), router.route(input(hasMedia = true, conditions = lte)))
+        assertEquals(
+            Route.Wait(HoldReason.AUDIO_WAITS_FOR_WIFI),
+            router.route(input(hasMedia = true, conditions = lte)),
+        )
         assertEquals(Route.UploadDirect, router.route(input(hasMedia = true, conditions = lte.copy(charging = true))))
         assertEquals(Route.UploadDirect, router.route(input(hasMedia = false, conditions = lte)))
     }
 
     @Test
     fun `audio with the phone reachable only through the relay goes to the cloud`() {
-        assertEquals(Route.UploadDirect, router.route(input(hasMedia = true, conditions = ready.copy(phone = PhoneReach.RELAY_ONLY))))
+        assertEquals(
+            Route.UploadDirect,
+            router.route(input(hasMedia = true, conditions = ready.copy(phone = PhoneReach.RELAY_ONLY))),
+        )
     }
 
     @Test
     fun `text with the phone reachable only through the relay goes over the relay`() {
-        assertEquals(Route.SendToPhone, router.route(input(hasMedia = false, conditions = ready.copy(phone = PhoneReach.RELAY_ONLY))))
+        assertEquals(
+            Route.SendToPhone,
+            router.route(input(hasMedia = false, conditions = ready.copy(phone = PhoneReach.RELAY_ONLY))),
+        )
     }
 
     @Test
     fun `an edit never goes straight to the cloud`() {
         val away = ready.copy(phone = PhoneReach.UNREACHABLE)
 
-        assertEquals(Route.Wait(HoldReason.EDIT_NEEDS_PHONE), router.route(input(operation = PendingOperation.UPDATE, conditions = away)))
+        assertEquals(
+            Route.Wait(HoldReason.EDIT_NEEDS_PHONE),
+            router.route(input(operation = PendingOperation.UPDATE, conditions = away)),
+        )
         assertEquals(Route.SendToPhone, router.route(input(operation = PendingOperation.UPDATE)))
     }
 
@@ -153,16 +174,23 @@ class WatchSyncRouterTest {
         assertEquals(Route.UploadDirect, router.route(input(state = DeliveryState.CLOUD_PENDING)))
         assertEquals(
             Route.Wait(HoldReason.NO_INTERNET),
-            router.route(input(state = DeliveryState.CLOUD_PENDING, conditions = ready.copy(network = WatchNetwork.NONE))),
+            router
+                .route(input(state = DeliveryState.CLOUD_PENDING, conditions = ready.copy(network = WatchNetwork.NONE))),
         )
     }
 
     @Test
     fun `the watch's network is read from its connection`() {
-        assertEquals(WatchNetwork.BLUETOOTH_PROXY, watchNetworkOf(NetworkSaverState(false, NetworkConnectionType.BLUETOOTH_PROXY)))
+        assertEquals(
+            WatchNetwork.BLUETOOTH_PROXY,
+            watchNetworkOf(NetworkSaverState(false, NetworkConnectionType.BLUETOOTH_PROXY)),
+        )
         assertEquals(WatchNetwork.METERED, watchNetworkOf(NetworkSaverState(false, NetworkConnectionType.CELLULAR)))
         assertEquals(WatchNetwork.UNMETERED, watchNetworkOf(NetworkSaverState(false, NetworkConnectionType.WIFI)))
-        assertEquals(WatchNetwork.NONE, watchNetworkOf(NetworkSaverState(false, NetworkConnectionType.WIFI, isValidated = false)))
+        assertEquals(
+            WatchNetwork.NONE,
+            watchNetworkOf(NetworkSaverState(false, NetworkConnectionType.WIFI, isValidated = false)),
+        )
     }
 
     private fun input(

@@ -19,7 +19,8 @@ open class ConfigurablePermissionManager(
 ) : PermissionManager {
     private val permissionStatusMap = MutableStateFlow<Map<PermissionType, PermissionStatus>>(emptyMap())
 
-    override fun isPermissionGranted(type: PermissionType): Boolean = permissionOverrides[type] ?: alwaysGrantPermissions
+    override fun isPermissionGranted(type: PermissionType): Boolean =
+        permissionOverrides[type] ?: alwaysGrantPermissions
 
     override fun arePermissionsGranted(types: Set<PermissionType>): Boolean = types.all { isPermissionGranted(it) }
 

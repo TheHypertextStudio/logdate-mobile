@@ -159,9 +159,18 @@ class EditorActivity : FragmentActivity() {
         lifecycleScope.launch {
             if (state.isDirty) viewModel.persistDraft(state)
             when (val result = draftRefresher.refresh()) {
-                DraftRefreshResult.Refreshed -> Napier.d("Uploaded the draft for handoff")
-                DraftRefreshResult.Unavailable -> Napier.w("The draft was not uploaded for handoff: backup is off or needs attention")
-                is DraftRefreshResult.Failed -> Napier.w("The draft was not uploaded for handoff: ${result.message}")
+                DraftRefreshResult.Refreshed -> {
+                    Napier.d("Uploaded the draft for handoff")
+                }
+
+                DraftRefreshResult.Unavailable -> {
+                    Napier
+                        .w("The draft was not uploaded for handoff: backup is off or needs attention")
+                }
+
+                is DraftRefreshResult.Failed -> {
+                    Napier.w("The draft was not uploaded for handoff: ${result.message}")
+                }
             }
         }
     }
@@ -171,7 +180,8 @@ class EditorActivity : FragmentActivity() {
      * apart in Recents, the taskbar, and desktop caption bars.
      */
     private fun followWindowTitle(isExistingEntry: Boolean) {
-        val fallback = getString(if (isExistingEntry) R.string.editor_window_existing_entry else R.string.editor_window_new_entry)
+        val fallback =
+            getString(if (isExistingEntry) R.string.editor_window_existing_entry else R.string.editor_window_new_entry)
         lifecycleScope.launch {
             viewModel.editorState
                 .map { state ->

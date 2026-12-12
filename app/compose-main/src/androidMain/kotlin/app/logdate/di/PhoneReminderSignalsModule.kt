@@ -61,7 +61,8 @@ val phoneReminderSignalsModule =
             createAndroidPhoneActivityConsentStore(context, portable = get()) {
                 !restore.hasNativeRestoreHistory() &&
                     !restore.shouldValidatePrivacyMetadata() &&
-                    context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+                    context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) ==
+                    PackageManager.PERMISSION_GRANTED
             }
         }
         single {
@@ -89,7 +90,9 @@ val phoneReminderSignalsModule =
             ActivityPresenter(
                 agreed = get<ActivityTracker>().agreed,
                 outcomes = get(),
-                capturedSince = { since -> notes.observeNotesInRange(since, Instant.DISTANT_FUTURE).map { it.isNotEmpty() } },
+                capturedSince = { since ->
+                    notes.observeNotesInRange(since, Instant.DISTANT_FUTURE).map { it.isNotEmpty() }
+                },
             )
         }
         single {
@@ -107,7 +110,10 @@ val phoneReminderSignalsModule =
             val shared = get<WatchPreferencesRepository>()
             LearnedReminderHours(
                 enabled =
-                    combine(flags.observe(FeatureFlag.WATCH_EXPERIENCE_V2), shared.observe(SharedPreferenceKey.RemindersEnabled)) {
+                    combine(
+                        flags.observe(FeatureFlag.WATCH_EXPERIENCE_V2),
+                        shared.observe(SharedPreferenceKey.RemindersEnabled),
+                    ) {
                         rollout,
                         reminders,
                         ->
@@ -136,7 +142,9 @@ val phoneReminderSignalsModule =
                 flags = get(),
                 peers = get(),
                 states = get(),
-                connectedNodes = { withTimeoutOrNull(2_000) { nodes.connectedNodes.await().mapTo(HashSet()) { it.id } }.orEmpty() },
+                connectedNodes = {
+                    withTimeoutOrNull(2_000) { nodes.connectedNodes.await().mapTo(HashSet()) { it.id } }.orEmpty()
+                },
                 locationAllowed = { permissions.isPermissionGranted(PermissionType.LOCATION) },
             )
         }

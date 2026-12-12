@@ -27,17 +27,20 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class ArchiveProgressRenderTest {
     @Test
-    fun phoneMeasuredExport() = render("archive-export", 411, 891, false, false, 1f, CloudArchiveStage.EXPORTING, "Creating backup…", 0.4f)
+    fun phoneMeasuredExport() =
+        render("archive-export", 411, 891, false, false, 1f, CloudArchiveStage.EXPORTING, "Creating backup…", 0.4f)
 
     @Test
-    fun tabletDarkEncryption() = render("archive-encrypt", 840, 1100, true, false, 1f, CloudArchiveStage.ENCRYPTING, "Encrypting backup…")
+    fun tabletDarkEncryption() =
+        render("archive-encrypt", 840, 1100, true, false, 1f, CloudArchiveStage.ENCRYPTING, "Encrypting backup…")
 
     @Test
     fun phoneLargeRtlUpload() =
         render("archive-upload-rtl-large", 411, 891, true, true, 2f, CloudArchiveStage.UPLOADING, "Uploading backup…")
 
     @Test
-    fun phoneChecking() = render("archive-checking", 411, 891, false, false, 1f, CloudArchiveStage.CHECKING, "Checking backup contents…")
+    fun phoneChecking() =
+        render("archive-checking", 411, 891, false, false, 1f, CloudArchiveStage.CHECKING, "Checking backup contents…")
 
     private fun render(
         name: String,
@@ -78,7 +81,13 @@ class ArchiveProgressRenderTest {
             onNode(
                 SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
             ).fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
-        if (fraction == null) assertEquals(ProgressBarRangeInfo.Indeterminate, actual) else assertEquals(fraction, actual.current)
+        if (fraction ==
+            null
+        ) {
+            assertEquals(ProgressBarRangeInfo.Indeterminate, actual)
+        } else {
+            assertEquals(fraction, actual.current)
+        }
         val bitmap = onRoot().captureToImage()
         val pixels = bitmap.toPixelMap()
         val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)

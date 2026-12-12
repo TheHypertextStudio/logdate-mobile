@@ -39,7 +39,11 @@ class AuthSigninStepUpGrantTest {
             val accountId = Uuid.random()
             val passkeys = signedInPasskeys(accountId)
             coEvery { passkeys.issueStepUpGrant(accountId) } returns "grant-for-account"
-            val env = configureAuthV1TestApp(webAuthnPasskeyService = passkeys, atprotoIdentityConfig = identityConfig(recoveryKeys = true))
+            val env =
+                configureAuthV1TestApp(
+                    webAuthnPasskeyService = passkeys,
+                    atprotoIdentityConfig = identityConfig(recoveryKeys = true),
+                )
             runBlocking { env.accountRepository.save(account(accountId)) }
 
             val complete = signIn()
@@ -55,7 +59,11 @@ class AuthSigninStepUpGrantTest {
             val accountId = Uuid.random()
             val passkeys = signedInPasskeys(accountId)
             coEvery { passkeys.issueStepUpGrant(accountId) } throws IllegalStateException("challenge store unavailable")
-            val env = configureAuthV1TestApp(webAuthnPasskeyService = passkeys, atprotoIdentityConfig = identityConfig(recoveryKeys = true))
+            val env =
+                configureAuthV1TestApp(
+                    webAuthnPasskeyService = passkeys,
+                    atprotoIdentityConfig = identityConfig(recoveryKeys = true),
+                )
             runBlocking { env.accountRepository.save(account(accountId)) }
 
             val complete = signIn()
@@ -70,7 +78,10 @@ class AuthSigninStepUpGrantTest {
             val accountId = Uuid.random()
             val passkeys = signedInPasskeys(accountId)
             val env =
-                configureAuthV1TestApp(webAuthnPasskeyService = passkeys, atprotoIdentityConfig = identityConfig(recoveryKeys = false))
+                configureAuthV1TestApp(
+                    webAuthnPasskeyService = passkeys,
+                    atprotoIdentityConfig = identityConfig(recoveryKeys = false),
+                )
             runBlocking { env.accountRepository.save(account(accountId)) }
 
             val complete = signIn()
@@ -97,7 +108,11 @@ class AuthSigninStepUpGrantTest {
     private fun signedInPasskeys(accountId: Uuid): WebAuthnPasskeyService =
         mockk<WebAuthnPasskeyService>(relaxed = true).also { passkeys ->
             coEvery { passkeys.verifyAuthentication(any(), any()) } returns
-                WebAuthnPasskeyService.AuthenticationResult(success = true, userId = accountId, credentialId = "cred-signin")
+                WebAuthnPasskeyService.AuthenticationResult(
+                    success = true,
+                    userId = accountId,
+                    credentialId = "cred-signin",
+                )
             coEvery { passkeys.getPasskeysForUser(any()) } returns emptyList()
         }
 
@@ -110,5 +125,10 @@ class AuthSigninStepUpGrantTest {
         )
 
     private fun account(id: Uuid) =
-        Account(id = id, username = "grant_${id.toHexString().take(6)}", displayName = "Grant", createdAt = Clock.System.now())
+        Account(
+            id = id,
+            username = "grant_${id.toHexString().take(6)}",
+            displayName = "Grant",
+            createdAt = Clock.System.now(),
+        )
 }

@@ -17,7 +17,10 @@ class RetainedDatabaseKeyRequirementTest {
 
     @Test
     fun `positively identified legacy plaintext permits creation of its first encryption key`() {
-        val file = File(folder, DATABASE_NAME).apply { writeBytes("SQLite format 3\u0000".encodeToByteArray() + ByteArray(4080)) }
+        val file =
+            File(folder, DATABASE_NAME).apply {
+                writeBytes("SQLite format 3\u0000".encodeToByteArray() + ByteArray(4080))
+            }
         assertFalse(retainedDatabaseNeedsExistingKey(file))
     }
 

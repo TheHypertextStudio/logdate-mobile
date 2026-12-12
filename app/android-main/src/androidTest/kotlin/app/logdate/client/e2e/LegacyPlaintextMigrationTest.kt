@@ -65,7 +65,8 @@ class LegacyPlaintextMigrationTest {
             val original = file.readBytes()
             assertFailsWith<NewerDatabaseVersionException> { getDatabaseBuilder(context, key.copyOf()) }
             assertContentEquals(original, file.readBytes())
-            CipherDatabase.openDatabase(file.absolutePath, key, null, CipherDatabase.OPEN_READONLY, null, hook).use { db ->
+            CipherDatabase.openDatabase(file.absolutePath, key, null, CipherDatabase.OPEN_READONLY, null, hook).use {
+                db ->
                 assertEquals(Int.MAX_VALUE, db.version)
                 db.rawQuery("SELECT content FROM retained_entries", emptyArray<String>()).use {
                     assertTrue(it.moveToFirst())
@@ -95,14 +96,19 @@ class LegacyPlaintextMigrationTest {
                 db.version = Int.MAX_VALUE
             }
             val original = file.readBytes()
-            val temporary = folder.resolve("logdate.sqlcipher-migrating").apply { writeText("Preserved interrupted output") }
+            val temporary =
+                folder.resolve("logdate.sqlcipher-migrating").apply { writeText("Preserved interrupted output") }
             val names = folder.list().orEmpty().toSet()
             assertFailsWith<NewerDatabaseVersionException> {
                 migratePlaintextDatabaseIfNeeded(context, ByteArray(32) { 19 })
             }
             assertContentEquals(original, file.readBytes())
             assertEquals("Preserved interrupted output", temporary.readText())
-            assertEquals(names, folder.list().orEmpty().toSet(), "Refusal must not create a replacement or plaintext backup")
+            assertEquals(
+                names,
+                folder.list().orEmpty().toSet(),
+                "Refusal must not create a replacement or plaintext backup",
+            )
             SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { db ->
                 assertEquals(Int.MAX_VALUE, db.version)
                 db.rawQuery("SELECT content FROM retained_entries", emptyArray<String>()).use {
@@ -146,7 +152,12 @@ class LegacyPlaintextMigrationTest {
                 assertContentEquals(key, backup.read())
                 assertTrue(folder.resolve("db_recovery/passphrase_backup").isFile)
                 migratePlaintextDatabaseIfNeeded(context, key)
-                assertFalse(file.inputStream().use { it.readNBytes(16) }.contentEquals("SQLite format 3\u0000".encodeToByteArray()))
+                assertFalse(
+                    file
+                        .inputStream()
+                        .use { it.readNBytes(16) }
+                        .contentEquals("SQLite format 3\u0000".encodeToByteArray()),
+                )
                 CipherDatabase
                     .openDatabase(file.absolutePath, key, null, CipherDatabase.OPEN_READONLY, null, null)
                     .use { db ->

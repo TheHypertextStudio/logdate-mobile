@@ -61,15 +61,18 @@ internal fun rememberCreationDockProgress(
     val state = remember { MutableTransitionState(if (inspection) target else CreationDockRole.Hidden) }
     state.targetState = target
     val transition = rememberTransition(state, label = "entryCreationDock")
-    val visible by transition.animateFloat(transitionSpec = { if (reduceMotion) snap() else blockFocusSpring() }, label = "visible") {
-        if (it == CreationDockRole.Hidden) 0f else 1f
-    }
-    val modes by transition.animateFloat(transitionSpec = { if (reduceMotion) snap() else blockFocusSpring() }, label = "modes") {
-        if (it == CreationDockRole.Modes) 1f else 0f
-    }
-    val add by transition.animateFloat(transitionSpec = { if (reduceMotion) snap() else blockFocusSpring() }, label = "add") {
-        if (it == CreationDockRole.Add) 1f else 0f
-    }
+    val visible by transition
+        .animateFloat(transitionSpec = { if (reduceMotion) snap() else blockFocusSpring() }, label = "visible") {
+            if (it == CreationDockRole.Hidden) 0f else 1f
+        }
+    val modes by transition
+        .animateFloat(transitionSpec = { if (reduceMotion) snap() else blockFocusSpring() }, label = "modes") {
+            if (it == CreationDockRole.Modes) 1f else 0f
+        }
+    val add by transition
+        .animateFloat(transitionSpec = { if (reduceMotion) snap() else blockFocusSpring() }, label = "add") {
+            if (it == CreationDockRole.Add) 1f else 0f
+        }
     return CreationDockProgress(visible.coerceIn(0f, 1f), modes.coerceIn(0f, 1f), add.coerceIn(0f, 1f))
 }
 
@@ -140,7 +143,11 @@ internal fun EntryCreationDock(
                         )
                     }
                 }
-                Presence(visible = wordRowProgress > 0f, modifier = Modifier.align(Alignment.Center), axis = PresenceAxis.None) {
+                Presence(
+                    visible = wordRowProgress > 0f,
+                    modifier = Modifier.align(Alignment.Center),
+                    axis = PresenceAxis.None,
+                ) {
                     StoriesCaptureWordRow(
                         mode = mode ?: fallbackMode,
                         onMode = onMode,

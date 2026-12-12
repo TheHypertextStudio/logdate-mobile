@@ -80,7 +80,11 @@ class SyncClientServerErrorMatrixE2ETest {
                 assertCloudError(updateConflict, expectedCode = "CONFLICT", expectedStatus = 409)
 
                 val mediaSizeMismatch =
-                    uploadMediaDeclaringSize(accessToken = accessToken, declaredSizeBytes = 99, data = byteArrayOf(1, 2, 3))
+                    uploadMediaDeclaringSize(
+                        accessToken = accessToken,
+                        declaredSizeBytes = 99,
+                        data = byteArrayOf(1, 2, 3),
+                    )
                 assertEquals(HttpStatusCode.BadRequest, mediaSizeMismatch.status)
                 assertTrue(mediaSizeMismatch.bodyAsText().contains("VALIDATION_ERROR"))
 

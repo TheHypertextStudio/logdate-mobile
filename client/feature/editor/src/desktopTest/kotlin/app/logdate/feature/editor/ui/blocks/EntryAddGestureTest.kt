@@ -111,7 +111,10 @@ class EntryAddGestureTest {
             val viewport = onRoot().getUnclippedBoundsInRoot()
             listOf("TEXT", "IMAGE", "AUDIO", "VIDEO", "CAMERA").forEach { type ->
                 val bounds = onNodeWithTag("add_memory_$type").getUnclippedBoundsInRoot()
-                assertTrue(bounds.top >= viewport.top && bounds.bottom <= viewport.bottom, "$type must be fully inside the viewport")
+                assertTrue(
+                    bounds.top >= viewport.top && bounds.bottom <= viewport.bottom,
+                    "$type must be fully inside the viewport",
+                )
             }
             assertTrue(listState.layoutInfo.visibleItemsInfo.any { it.key == "add_memory_footer" })
         }

@@ -60,7 +60,10 @@ class RestoreCredentialRenewalLifecycleTest {
             config.updateApiVersion("v2")
             advanceTimeBy(30_000)
             runCurrent()
-            assertEquals(listOf("${config.getCurrentBackendUrl()}/api/v1", "${config.getCurrentBackendUrl()}/api/v2"), endpoints)
+            assertEquals(
+                listOf("${config.getCurrentBackendUrl()}/api/v1", "${config.getCurrentBackendUrl()}/api/v2"),
+                endpoints,
+            )
             assertFalse(renewal.isPending(config.getCurrentBackendUrl(), owner))
         }
 

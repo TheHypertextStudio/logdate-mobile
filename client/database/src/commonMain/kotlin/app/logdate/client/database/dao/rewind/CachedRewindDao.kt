@@ -118,7 +118,9 @@ interface CachedRewindDao {
      * @param rewindId The ID of the rewind
      * @return List of text content entities
      */
-    @Query("SELECT * FROM rewind_text_content WHERE ${RewindConstants.COLUMN_REWIND_ID} = :rewindId ORDER BY timestamp ASC")
+    @Query(
+        "SELECT * FROM rewind_text_content WHERE ${RewindConstants.COLUMN_REWIND_ID} = :rewindId ORDER BY timestamp ASC",
+    )
     suspend fun getTextContentForRewind(rewindId: Uuid): List<RewindTextContentEntity>
 
     /**
@@ -127,7 +129,9 @@ interface CachedRewindDao {
      * @param rewindId The ID of the rewind
      * @return List of image content entities
      */
-    @Query("SELECT * FROM rewind_image_content WHERE ${RewindConstants.COLUMN_REWIND_ID} = :rewindId ORDER BY timestamp ASC")
+    @Query(
+        "SELECT * FROM rewind_image_content WHERE ${RewindConstants.COLUMN_REWIND_ID} = :rewindId ORDER BY timestamp ASC",
+    )
     suspend fun getImageContentForRewind(rewindId: Uuid): List<RewindImageContentEntity>
 
     /**
@@ -136,7 +140,9 @@ interface CachedRewindDao {
      * @param rewindId The ID of the rewind
      * @return List of video content entities
      */
-    @Query("SELECT * FROM rewind_video_content WHERE ${RewindConstants.COLUMN_REWIND_ID} = :rewindId ORDER BY timestamp ASC")
+    @Query(
+        "SELECT * FROM rewind_video_content WHERE ${RewindConstants.COLUMN_REWIND_ID} = :rewindId ORDER BY timestamp ASC",
+    )
     suspend fun getVideoContentForRewind(rewindId: Uuid): List<RewindVideoContentEntity>
 
     /**
@@ -253,9 +259,12 @@ interface CachedRewindDao {
     @Transaction
     suspend fun getContentForRewinds(rewindIds: List<Uuid>): Map<Uuid, RewindContent> {
         if (rewindIds.isEmpty()) return emptyMap()
-        val text = rewindIds.chunked(CONTENT_BATCH_SIZE).flatMap { getTextContentForRewinds(it) }.groupBy { it.rewindId }
-        val images = rewindIds.chunked(CONTENT_BATCH_SIZE).flatMap { getImageContentForRewinds(it) }.groupBy { it.rewindId }
-        val videos = rewindIds.chunked(CONTENT_BATCH_SIZE).flatMap { getVideoContentForRewinds(it) }.groupBy { it.rewindId }
+        val text =
+            rewindIds.chunked(CONTENT_BATCH_SIZE).flatMap { getTextContentForRewinds(it) }.groupBy { it.rewindId }
+        val images =
+            rewindIds.chunked(CONTENT_BATCH_SIZE).flatMap { getImageContentForRewinds(it) }.groupBy { it.rewindId }
+        val videos =
+            rewindIds.chunked(CONTENT_BATCH_SIZE).flatMap { getVideoContentForRewinds(it) }.groupBy { it.rewindId }
         return rewindIds.associateWith { id ->
             RewindContent(text[id].orEmpty(), images[id].orEmpty(), videos[id].orEmpty())
         }

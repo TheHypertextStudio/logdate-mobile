@@ -9,11 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "circle",
-          "subject",
-          "createdAt"
-        ],
+        "required": ["circle", "subject", "createdAt"],
         "properties": {
           "circle": {
             "type": "ref",

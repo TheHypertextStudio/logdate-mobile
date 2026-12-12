@@ -36,7 +36,8 @@ enum class CaptureActivity(
 @OptIn(ExperimentalSerializationApi::class)
 object LenientCaptureActivitySerializer : KSerializer<CaptureActivity?> {
     override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor("app.logdate.client.repository.journals.CaptureActivity", PrimitiveKind.STRING).nullable
+        PrimitiveSerialDescriptor("app.logdate.client.repository.journals.CaptureActivity", PrimitiveKind.STRING)
+            .nullable
 
     override fun serialize(
         encoder: Encoder,

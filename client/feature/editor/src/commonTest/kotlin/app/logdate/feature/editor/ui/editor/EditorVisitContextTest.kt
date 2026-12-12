@@ -7,7 +7,15 @@ import kotlin.test.assertNotEquals
 import kotlin.time.Instant
 
 class EditorVisitContextTest {
-    private val visit = VisitMemoryContext("observation", "cafe", "Mothership Coffee", 36.1, -115.1, Instant.parse("2026-09-28T16:00:00Z"))
+    private val visit =
+        VisitMemoryContext(
+            "observation",
+            "cafe",
+            "Mothership Coffee",
+            36.1,
+            -115.1,
+            Instant.parse("2026-09-28T16:00:00Z"),
+        )
 
     @Test
     fun `ordinary editor updates keep the visit context`() {

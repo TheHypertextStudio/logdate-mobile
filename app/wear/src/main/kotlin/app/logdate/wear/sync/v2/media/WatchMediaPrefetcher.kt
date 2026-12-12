@@ -55,7 +55,8 @@ class WatchMediaPrefetcher(
         return completed
     }
 
-    private suspend fun active(peer: PeerDeliveryContext): Boolean = enabled() && peers.isCurrent(peer) && supported(peer)
+    private suspend fun active(peer: PeerDeliveryContext): Boolean =
+        enabled() && peers.isCurrent(peer) && supported(peer)
 
     private suspend fun eligible(
         peer: PeerDeliveryContext,

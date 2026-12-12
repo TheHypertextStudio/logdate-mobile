@@ -41,8 +41,10 @@ class FileDiagnosticStorageTest {
                 val operational = File(root, "operational-state").apply { writeText("pending-retry") }
                 val protected = mutableListOf<String>()
 
-                fun storage() = FileDiagnosticStorage(Path(File(root, "diagnostics").path)) { path -> protected += path.toString() }
-                DiagnosticHistory(storage(), { 1000L }).append(SyncDiagnosticEvent(DiagnosticPhase.MEDIA, DiagnosticOutcome.FAILED))
+                fun storage() =
+                    FileDiagnosticStorage(Path(File(root, "diagnostics").path)) { path -> protected += path.toString() }
+                DiagnosticHistory(storage(), { 1000L })
+                    .append(SyncDiagnosticEvent(DiagnosticPhase.MEDIA, DiagnosticOutcome.FAILED))
                 val restarted = DiagnosticHistory(storage(), { 2000L })
                 assertEquals(
                     DiagnosticPhase.MEDIA,

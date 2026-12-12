@@ -103,7 +103,14 @@ class WatchNoteDelivery(
             val id = Uuid.parseOrNull(pending.entityId) ?: continue
             if (pending.operation != PendingOperation.DELETE && notes.getNoteById(id) == null) continue
             val identity = CaptureIdentity.of(pending.entityId, pending.operationId ?: continue) ?: continue
-            val key = if (pending.operation == PendingOperation.DELETE) identity.removalLedgerKey else identity.ledgerKey
+            val key =
+                if (pending.operation ==
+                    PendingOperation.DELETE
+                ) {
+                    identity.removalLedgerKey
+                } else {
+                    identity.ledgerKey
+                }
             val entry = ledger.get(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, key)
             if (entry == null || (entry.holdReason == null && entry.nextAttemptAt == null)) {
                 deadlines += entry?.nextAttemptAt ?: now()
@@ -144,7 +151,12 @@ class WatchNoteDelivery(
         val finishedAt = clock.now()
         if (isCurrent(peer)) outbox.updateLastSyncTime(EntityType.NOTE, finishedAt)
         releaseSpace()
-        return SyncResult(success = errors.isEmpty(), uploadedItems = settled, errors = errors, lastSyncTime = finishedAt)
+        return SyncResult(
+            success = errors.isEmpty(),
+            uploadedItems = settled,
+            errors = errors,
+            lastSyncTime = finishedAt,
+        )
     }
 
     private suspend fun captures(
@@ -179,7 +191,9 @@ class WatchNoteDelivery(
         conditions: RouteConditions,
         proof: ReceiptsResponse?,
     ): Step {
-        val entry = ledger.get(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, capture.ledgerKey) ?: return Step()
+        val entry =
+            ledger.get(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, capture.ledgerKey)
+                ?: return Step()
         if (entry.holdReason == HoldReason.SEND_FAILED && (entry.nextAttemptAt ?: 0L) > now()) return Step()
         val freshLocalProof =
             proof?.receipts?.any {
@@ -193,9 +207,23 @@ class WatchNoteDelivery(
         val phoneCloud = proof?.cloud ?: conditions.phoneCloud
         val routeConditions =
             conditions.copy(
-                phoneCloud = if (phoneCloud == CloudPresence.NO_ACCOUNT && !freshLocalProof) CloudPresence.UNKNOWN else phoneCloud,
+                phoneCloud =
+                    if (phoneCloud == CloudPresence.NO_ACCOUNT &&
+                        !freshLocalProof
+                    ) {
+                        CloudPresence.UNKNOWN
+                    } else {
+                        phoneCloud
+                    },
             )
-        val since = if (entry.state == DeliveryState.SENT) entry.lastAttemptAt ?: entry.stateChangedAt else entry.stateChangedAt
+        val since =
+            if (entry.state ==
+                DeliveryState.SENT
+            ) {
+                entry.lastAttemptAt ?: entry.stateChangedAt
+            } else {
+                entry.stateChangedAt
+            }
         val input =
             RouteInput(
                 capture.pending.operation,
@@ -215,7 +243,8 @@ class WatchNoteDelivery(
 
             Route.UploadDirect -> {
                 if (!isCurrent(peer) || !outbox.isCurrentOperation(EntityType.NOTE, capture.pending)) return Step()
-                val moved = ledger.moveTo(entry, DeliveryState.CLOUD_PENDING, nextAttemptAt = now() + HoldTimes.RECHECK_MS)
+                val moved =
+                    ledger.moveTo(entry, DeliveryState.CLOUD_PENDING, nextAttemptAt = now() + HoldTimes.RECHECK_MS)
                 if (moved.contentVersion == entry.contentVersion && moved.state == DeliveryState.CLOUD_PENDING) {
                     Step(release = CloudCapture(capture.pending, entry.contentVersion))
                 } else {
@@ -269,12 +298,17 @@ class WatchNoteDelivery(
     ): Step {
         return try {
             val audio = capture.note as? JournalNote.Audio
-            val audioPath = audio?.let { mediaFilePath(it.mediaRef) ?: return failed(entry, "its recording could not be read") }
+            val audioPath =
+                audio?.let {
+                    mediaFilePath(it.mediaRef) ?: return failed(entry, "its recording could not be read")
+                }
             val media =
                 if (audio == null) {
                     emptyList()
                 } else {
-                    val digest = digester.digest(checkNotNull(audioPath)) ?: return failed(entry, "its recording could not be read")
+                    val digest =
+                        digester.digest(checkNotNull(audioPath))
+                            ?: return failed(entry, "its recording could not be read")
                     listOf(MediaRef(sha256 = digest.sha256Hex, sizeBytes = digest.sizeBytes, mimeType = "audio/mp4"))
                 }
             if (!isCurrent(peer) || !outbox.isCurrentOperation(EntityType.NOTE, capture.pending)) return Step()
@@ -344,7 +378,13 @@ class WatchNoteDelivery(
         why: String,
     ): Step {
         val attempted = ledger.recordAttempt(entry, nextAttemptAt = null)
-        ledger.moveTo(attempted, attempted.state, HoldReason.SEND_FAILED, now() + HoldTimes.sendRetryDelay(attempted.attempts))
+        ledger
+            .moveTo(
+                attempted,
+                attempted.state,
+                HoldReason.SEND_FAILED,
+                now() + HoldTimes.sendRetryDelay(attempted.attempts),
+            )
         return Step(error = SyncError(SyncErrorType.NETWORK_ERROR, "Could not send a capture: $why", retryable = true))
     }
 
@@ -368,7 +408,10 @@ class WatchNoteDelivery(
                         },
                     context = peer,
                 )
-            val answer = transport.request(WearPaths.RECEIPTS, WearJson.encodeToBytes(ReceiptsRequest.serializer(), request)).getOrNull()
+            val answer =
+                transport
+                    .request(WearPaths.RECEIPTS, WearJson.encodeToBytes(ReceiptsRequest.serializer(), request))
+                    .getOrNull()
             if (answer == null || !isCurrent(peer)) return null
             val response =
                 (WearJson.decode(answer, WearProtocol.RECEIPTS_SCHEMA, ReceiptsResponse.serializer()) as? Decoded.Supported)?.value
@@ -404,7 +447,11 @@ class WatchNoteDelivery(
                 result.copy(
                     errors =
                         listOf(
-                            SyncError(SyncErrorType.UNKNOWN_ERROR, "The watch could not finish backing up its captures", retryable = true),
+                            SyncError(
+                                SyncErrorType.UNKNOWN_ERROR,
+                                "The watch could not finish backing up its captures",
+                                retryable = true,
+                            ),
                         ),
                 )
             } else {
@@ -415,7 +462,15 @@ class WatchNoteDelivery(
         } catch (e: Exception) {
             SyncResult(
                 success = false,
-                errors = listOf(SyncError(SyncErrorType.UNKNOWN_ERROR, "The watch could not back up its captures", e, retryable = true)),
+                errors =
+                    listOf(
+                        SyncError(
+                            SyncErrorType.UNKNOWN_ERROR,
+                            "The watch could not back up its captures",
+                            e,
+                            retryable = true,
+                        ),
+                    ),
             )
         }
 
@@ -427,7 +482,8 @@ class WatchNoteDelivery(
 internal object HoldTimes {
     const val RECHECK_MS = 15 * 60_000L
 
-    fun sendRetryDelay(attempts: Int): Long = (30_000L shl (attempts - 1).coerceIn(0, 20)).coerceAtMost(6 * 60 * 60_000L)
+    fun sendRetryDelay(attempts: Int): Long =
+        (30_000L shl (attempts - 1).coerceIn(0, 20)).coerceAtMost(6 * 60 * 60_000L)
 
     fun recheckAt(
         reason: HoldReason,
@@ -435,11 +491,28 @@ internal object HoldTimes {
         now: Long,
     ): Long? =
         when (reason) {
-            HoldReason.AWAITING_RECEIPT -> later((entry.lastAttemptAt ?: entry.stateChangedAt) + WatchSyncRouter.RECEIPT_WAIT_MS, now)
-            HoldReason.PHONE_BACKING_UP -> later(entry.stateChangedAt + WatchSyncRouter.BACKUP_GRACE_MS, now)
-            HoldReason.NO_INTERNET, HoldReason.BLUETOOTH_ONLY, HoldReason.AUDIO_WAITS_FOR_WIFI -> now + RECHECK_MS
-            HoldReason.SEND_FAILED -> now + sendRetryDelay(entry.attempts)
-            else -> null
+            HoldReason.AWAITING_RECEIPT -> {
+                later(
+                    (entry.lastAttemptAt ?: entry.stateChangedAt) + WatchSyncRouter.RECEIPT_WAIT_MS,
+                    now,
+                )
+            }
+
+            HoldReason.PHONE_BACKING_UP -> {
+                later(entry.stateChangedAt + WatchSyncRouter.BACKUP_GRACE_MS, now)
+            }
+
+            HoldReason.NO_INTERNET, HoldReason.BLUETOOTH_ONLY, HoldReason.AUDIO_WAITS_FOR_WIFI -> {
+                now + RECHECK_MS
+            }
+
+            HoldReason.SEND_FAILED -> {
+                now + sendRetryDelay(entry.attempts)
+            }
+
+            else -> {
+                null
+            }
         }
 
     private fun later(

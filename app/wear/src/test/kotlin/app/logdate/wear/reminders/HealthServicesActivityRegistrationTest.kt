@@ -38,7 +38,8 @@ class HealthServicesActivityRegistrationTest {
     @Test
     fun `a transient capability failure reaches the worker retry boundary`() =
         runTest {
-            every { client.getCapabilitiesAsync() } returns Futures.immediateFailedFuture(IllegalStateException("Health Services starting"))
+            every { client.getCapabilitiesAsync() } returns
+                Futures.immediateFailedFuture(IllegalStateException("Health Services starting"))
             assertFailsWith<IllegalStateException> { registration.register() }
         }
 

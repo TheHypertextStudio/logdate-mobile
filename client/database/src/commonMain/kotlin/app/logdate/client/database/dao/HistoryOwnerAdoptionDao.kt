@@ -147,8 +147,12 @@ abstract class HistoryOwnerAdoptionDao {
         transform: (HistoryRecordEntity) -> HistoryRecordEntity,
     ) {
         if (oldOwner == newOwner) return
-        check(malformedLocalDeletions(oldOwner, origin) == 0) { "History owner adoption has unrecognized deletion custody" }
-        check(conflictingLocalDeletions(oldOwner, newOwner, origin) == 0) { "History owner adoption has conflicting deletion custody" }
+        check(malformedLocalDeletions(oldOwner, origin) == 0) {
+            "History owner adoption has unrecognized deletion custody"
+        }
+        check(conflictingLocalDeletions(oldOwner, newOwner, origin) == 0) {
+            "History owner adoption has conflicting deletion custody"
+        }
         copyLocalDeletions(oldOwner, newOwner, origin)
         removeLocalDeletions(oldOwner, origin)
         while (true) {
@@ -159,7 +163,10 @@ abstract class HistoryOwnerAdoptionDao {
             val adopted =
                 page.map { source ->
                     val rewritten = transform(source)
-                    check(rewritten.id == source.id && rewritten.recordType == source.recordType && rewritten.deleted == source.deleted)
+                    check(
+                        rewritten.id == source.id && rewritten.recordType == source.recordType &&
+                            rewritten.deleted == source.deleted,
+                    )
                     rewritten.copy(ownerId = newOwner, origin = origin, serverVersion = 0, dirty = true)
                 }
             insertHistory(adopted)

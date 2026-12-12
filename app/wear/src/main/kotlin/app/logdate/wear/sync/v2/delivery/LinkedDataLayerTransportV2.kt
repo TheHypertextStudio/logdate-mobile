@@ -95,7 +95,11 @@ class LinkedDataLayerTransportV2(
     private suspend fun selectedPhone(): Node? =
         try {
             if (!peer.isValid() || !peers.isCurrent(peer)) return null
-            val nodes = capabilities.getCapability(WearProtocol.PHONE_CAPABILITY_V2, CapabilityClient.FILTER_REACHABLE).await().nodes
+            val nodes =
+                capabilities
+                    .getCapability(WearProtocol.PHONE_CAPABILITY_V2, CapabilityClient.FILTER_REACHABLE)
+                    .await()
+                    .nodes
             if (peers.isCurrent(peer)) nodes.firstOrNull { it.id == peer.phoneNode } else null
         } catch (e: CancellationException) {
             throw e

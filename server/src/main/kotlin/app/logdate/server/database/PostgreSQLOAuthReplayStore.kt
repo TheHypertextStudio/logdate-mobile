@@ -40,5 +40,6 @@ internal class PostgreSQLOAuthReplayStore(
                 }.insertedCount == 1
         }
 
-    override suspend fun purgeExpired(now: Instant): Int = dbQuery { OAuthUsedValuesTable.deleteWhere { expiresAt lessEq now } }
+    override suspend fun purgeExpired(now: Instant): Int =
+        dbQuery { OAuthUsedValuesTable.deleteWhere { expiresAt lessEq now } }
 }

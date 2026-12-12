@@ -18,10 +18,7 @@
           "type": "permission",
           "resource": "space",
           "spaceType": "app.logdate.space.circle",
-          "manage": [
-            "create",
-            "update"
-          ]
+          "manage": ["create", "update"]
         },
         {
           "type": "permission",

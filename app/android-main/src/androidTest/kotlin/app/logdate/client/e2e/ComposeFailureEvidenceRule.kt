@@ -68,7 +68,8 @@ class ComposeFailureEvidenceRule(
         }
 
     private fun record(description: Description) {
-        val name = "${description.testClass?.simpleName}-${description.methodName}".replace(Regex("[^A-Za-z0-9._-]+"), "_")
+        val name =
+            "${description.testClass?.simpleName}-${description.methodName}".replace(Regex("[^A-Za-z0-9._-]+"), "_")
         try {
             val tree = composeRule.onAllNodes(isRoot(), useUnmergedTree = true).printToString(maxDepth = Int.MAX_VALUE)
             // Logcat cuts long lines, so the tree goes out a line at a time.

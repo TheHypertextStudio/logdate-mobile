@@ -94,10 +94,17 @@ class NativeJournalMediaInventoryTest {
             write(files, orphanPending.removePrefix("files/"), orphanBytes)
             val inventoryFile = File(root, NATIVE_MEDIA_INVENTORY_PATH)
 
-            writeNativeJournalMediaInventory(inventoryFile, files, setOf(kept, keptLegacy, keptRecording, pendingRecording))
+            writeNativeJournalMediaInventory(
+                inventoryFile,
+                files,
+                setOf(kept, keptLegacy, keptRecording, pendingRecording),
+            )
 
             val inventory = verifyNativeJournalMediaInventory(inventoryFile, sha256(inventoryFile.readBytes()))
-            assertEquals(listOf(keptRecording, pendingRecording, kept, keptLegacy).sorted(), inventory.files.map { it.path })
+            assertEquals(
+                listOf(keptRecording, pendingRecording, kept, keptLegacy).sorted(),
+                inventory.files.map { it.path },
+            )
             assertNull(inventory.entry(orphan))
             assertNull(inventory.entry(orphanLegacy))
             assertNull(inventory.entry(orphanRecording))
@@ -196,7 +203,8 @@ class NativeJournalMediaInventoryTest {
             )
             assertEquals(
                 2,
-                verifyNativeJournalSourceReceipt(receipt, preferencesFile, mapOf("database/logdate" to database)).version,
+                verifyNativeJournalSourceReceipt(receipt, preferencesFile, mapOf("database/logdate" to database))
+                    .version,
             )
             writeNativeJournalSourceReceipt(
                 receipt,
@@ -243,7 +251,10 @@ class NativeJournalMediaInventoryTest {
                     payload("database/logdate", database),
                 )
             val delivered = core + payload(NATIVE_MEDIA_INVENTORY_PATH, inventory)
-            assertEquals(inventory, verifiedNativeJournalSources(delivered).values.single()[NATIVE_MEDIA_INVENTORY_PATH])
+            assertEquals(
+                inventory,
+                verifiedNativeJournalSources(delivered).values.single()[NATIVE_MEDIA_INVENTORY_PATH],
+            )
         }
 
     private fun fixture(block: (File) -> Unit) {
@@ -265,5 +276,6 @@ class NativeJournalMediaInventoryTest {
         destination.writeBytes(bytes)
     }
 
-    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 }

@@ -55,7 +55,8 @@ class AtprotoAccountDeletionPostgresTest {
         checkRemoval(remoteFailure = false)
 
     @Test
-    fun `unconfirmed remote revocation cannot retain a deleted account or provider credentials`() = checkRemoval(remoteFailure = true)
+    fun `unconfirmed remote revocation cannot retain a deleted account or provider credentials`() =
+        checkRemoval(remoteFailure = true)
 
     private fun checkRemoval(remoteFailure: Boolean) =
         withBlueskyOAuthDatabase { source ->
@@ -90,7 +91,8 @@ class AtprotoAccountDeletionPostgresTest {
             val provider =
                 if (remoteFailure) {
                     object : AtprotoConnectionProvider {
-                        override suspend fun restore(did: AtprotoDid): Boolean = error("Deletion must not renew provider authorization")
+                        override suspend fun restore(did: AtprotoDid): Boolean =
+                            error("Deletion must not renew provider authorization")
 
                         override suspend fun revokeIf(
                             did: AtprotoDid,
@@ -106,8 +108,22 @@ class AtprotoAccountDeletionPostgresTest {
                 } else {
                     null
                 }
-            val cleanup = PostgreSQLAtprotoAccountCleanup(accounts, source, InProcessAccountCredentialMutationLock(), lock, provider)
-            val service = AccountDeletionService(accounts, mockk(relaxed = true), mockk(relaxed = true), null, connectionCleanup = cleanup)
+            val cleanup =
+                PostgreSQLAtprotoAccountCleanup(
+                    accounts,
+                    source,
+                    InProcessAccountCredentialMutationLock(),
+                    lock,
+                    provider,
+                )
+            val service =
+                AccountDeletionService(
+                    accounts,
+                    mockk(relaxed = true),
+                    mockk(relaxed = true),
+                    null,
+                    connectionCleanup = cleanup,
+                )
             assertTrue(service.deleteAccount(account.id).accountRowDeleted)
             assertNull(accounts.findById(account.id))
             assertNull(tokens.get(did))

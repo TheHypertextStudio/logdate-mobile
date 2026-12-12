@@ -36,8 +36,12 @@ class RepoEngineScalingBenchmark {
                                 engine.putRecords(batch.map { BatchRecordWrite(record(it), value(it)) }).getOrThrow()
                             }
                         }
-                    val puts = List(SAMPLES) { n -> measureTime { engine.putRecord(record(size + n), value(n)).getOrThrow() } }
-                    val gets = List(SAMPLES) { n -> measureTime { engine.getRecord(record(n * (size / SAMPLES))).getOrThrow() } }
+                    val puts =
+                        List(SAMPLES) { n -> measureTime { engine.putRecord(record(size + n), value(n)).getOrThrow() } }
+                    val gets =
+                        List(SAMPLES) { n ->
+                            measureTime { engine.getRecord(record(n * (size / SAMPLES))).getOrThrow() }
+                        }
                     Result(size, build, puts.median(), gets.median())
                 }
 
@@ -49,7 +53,8 @@ class RepoEngineScalingBenchmark {
             assertTrue(results.last().put < MAX_PUT_AT_LARGEST, report)
         }
 
-    private fun record(n: Int) = RepoRecordId(repo, collection, RecordKey.require("entry-${n.toString().padStart(7, '0')}"))
+    private fun record(n: Int) =
+        RepoRecordId(repo, collection, RecordKey.require("entry-${n.toString().padStart(7, '0')}"))
 
     private fun value(n: Int) =
         buildJsonObject {

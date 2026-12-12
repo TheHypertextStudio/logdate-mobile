@@ -107,7 +107,8 @@ class DraftRecordMapperTest {
     private fun draftWith(vararg blocks: SerializableEntryBlock) =
         SpaceDraft(EditorDraft(draftId, blocks.toList(), emptyList(), created, created))
 
-    private fun recordWithBlock(block: JsonObject): JsonObject = JsonObject(mapper.toRecord(full) + ("blocks" to JsonArray(listOf(block))))
+    private fun recordWithBlock(block: JsonObject): JsonObject =
+        JsonObject(mapper.toRecord(full) + ("blocks" to JsonArray(listOf(block))))
 
     private fun textBlockRecord(): JsonObject =
         buildJsonObject {
@@ -216,7 +217,14 @@ class DraftRecordMapperTest {
     fun `a block with the largest and smallest coordinates round-trips`() {
         val edge =
             draftWith(
-                SerializableTextBlock(textId, created, locationLat = -90.0, locationLng = 180.0, altitude = -11_034.0, content = "deep"),
+                SerializableTextBlock(
+                    textId,
+                    created,
+                    locationLat = -90.0,
+                    locationLng = 180.0,
+                    altitude = -11_034.0,
+                    content = "deep",
+                ),
                 SerializableTextBlock(
                     Uuid.random(),
                     created,
@@ -235,9 +243,28 @@ class DraftRecordMapperTest {
             SerializableTextBlock(textId, created, altitude = 12.0, content = "secret words"),
             SerializableTextBlock(textId, created, locationLat = 12.0, content = "secret words"),
             SerializableTextBlock(textId, created, locationLng = 12.0, content = "secret words"),
-            SerializableTextBlock(textId, created, locationLat = Double.NaN, locationLng = 1.0, content = "secret words"),
-            SerializableTextBlock(textId, created, locationLat = 1.0, locationLng = Double.POSITIVE_INFINITY, content = "secret words"),
-            SerializableTextBlock(textId, created, locationLat = 1.0, locationLng = 1.0, altitude = Double.NaN, content = "secret words"),
+            SerializableTextBlock(
+                textId,
+                created,
+                locationLat = Double.NaN,
+                locationLng = 1.0,
+                content = "secret words",
+            ),
+            SerializableTextBlock(
+                textId,
+                created,
+                locationLat = 1.0,
+                locationLng = Double.POSITIVE_INFINITY,
+                content = "secret words",
+            ),
+            SerializableTextBlock(
+                textId,
+                created,
+                locationLat = 1.0,
+                locationLng = 1.0,
+                altitude = Double.NaN,
+                content = "secret words",
+            ),
         ).forEach { block ->
             val failure = assertFailsWith<SpaceRecordMappingException>("$block") { mapper.toRecord(draftWith(block)) }
 
@@ -261,7 +288,10 @@ class DraftRecordMapperTest {
     @Test
     fun `the blobs of every file in the draft are listed`() {
         assertEquals(listOf('a', 'b', 'c', 'd', 'e').map(::cidWith), mapper.blobCidsOf(full))
-        assertEquals(emptyList(), mapper.blobCidsOf(draftWith(SerializableTextBlock(textId, created, content = "secret words"))))
+        assertEquals(
+            emptyList(),
+            mapper.blobCidsOf(draftWith(SerializableTextBlock(textId, created, content = "secret words"))),
+        )
     }
 
     @Test
@@ -306,7 +336,10 @@ class DraftRecordMapperTest {
                 put("createdAt", "2026-10-12T07:41:09.512Z")
             }
 
-        val failure = assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(mapper.rkeyOf(full), recordWithBlock(unknown)) }
+        val failure =
+            assertFailsWith<SpaceRecordMappingException> {
+                mapper.fromRecord(mapper.rkeyOf(full), recordWithBlock(unknown))
+            }
 
         assertTrue("sketchBlock" in failure.message.orEmpty())
     }
@@ -342,7 +375,9 @@ class DraftRecordMapperTest {
         listOf(withAccuracy, withPlace).forEach { location ->
             val block = JsonObject(textBlockRecord() + ("location" to location))
 
-            assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(mapper.rkeyOf(full), recordWithBlock(block)) }
+            assertFailsWith<SpaceRecordMappingException> {
+                mapper.fromRecord(mapper.rkeyOf(full), recordWithBlock(block))
+            }
         }
     }
 
@@ -398,7 +433,11 @@ class DraftRecordMapperTest {
         val record = mapper.toRecord(full)
 
         assertFailsWith<SpaceRecordMappingException> {
-            mapper.fromRecord(mapper.rkeyOf(full), JsonObject(record + ("\$type" to JsonPrimitive("app.logdate.journal.journal"))))
+            mapper
+                .fromRecord(
+                    mapper.rkeyOf(full),
+                    JsonObject(record + ("\$type" to JsonPrimitive("app.logdate.journal.journal"))),
+                )
         }
         assertFailsWith<SpaceRecordMappingException> {
             mapper.fromRecord(

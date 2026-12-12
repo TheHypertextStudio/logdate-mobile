@@ -219,7 +219,9 @@ internal class PostgreSQLLogDateCollectionsMetadataStore(
                         (LogDateCollectionRecordsTable.collection eq collection.storageName) and
                         (LogDateCollectionRecordsTable.recordKey eq recordKey)
                 }.singleOrNull()
-        if (collection != LogDateCollectionKind.MOMENT && existing != null && existing[LogDateCollectionRecordsTable.deleted]) {
+        if (collection != LogDateCollectionKind.MOMENT && existing != null &&
+            existing[LogDateCollectionRecordsTable.deleted]
+        ) {
             throw StaleWriteException(recordKey, existing[LogDateCollectionRecordsTable.deletedAt] ?: 0L)
         }
         if (existing == null) {
@@ -266,7 +268,8 @@ internal class PostgreSQLLogDateCollectionsMetadataStore(
                                 (LogDateCollectionRecordsTable.recordKey eq recordKey)
                         }.singleOrNull()
                 if (existing == null && !allowMissing) return@transaction null
-                val retainedDeletedAt = maxOf(deletedAt, existing?.get(LogDateCollectionRecordsTable.deletedAt) ?: deletedAt)
+                val retainedDeletedAt =
+                    maxOf(deletedAt, existing?.get(LogDateCollectionRecordsTable.deletedAt) ?: deletedAt)
                 if (existing == null) {
                     LogDateCollectionRecordsTable.insert {
                         it[LogDateCollectionRecordsTable.userId] = userId
@@ -300,7 +303,8 @@ internal class PostgreSQLLogDateCollectionsMetadataStore(
                         .select(LogDateCollectionRecordsTable.userId)
                         .where {
                             (LogDateCollectionRecordsTable.collection eq LogDateCollectionKind.MOMENT.storageName) and
-                                (LogDateCollectionRecordsTable.deleted eq true) and (LogDateCollectionRecordsTable.deletedAt less olderThan)
+                                (LogDateCollectionRecordsTable.deleted eq true) and
+                                (LogDateCollectionRecordsTable.deletedAt less olderThan)
                         }.withDistinct()
                         .map { it[LogDateCollectionRecordsTable.userId] }
                         .sorted()
@@ -410,5 +414,7 @@ private fun ResultRow.toCollectionMetadata(): LogDateCollectionMetadata =
         version = this[LogDateCollectionRecordsTable.serverVersion],
         deletedAt =
             this[LogDateCollectionRecordsTable.deletedAt]
-                ?: this[LogDateCollectionRecordsTable.serverVersion].takeIf { this[LogDateCollectionRecordsTable.deleted] },
+                ?: this[LogDateCollectionRecordsTable.serverVersion].takeIf {
+                    this[LogDateCollectionRecordsTable.deleted]
+                },
     )

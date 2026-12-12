@@ -31,7 +31,8 @@ class WatchSyncFacade(
         combine(phone.syncStatusFlow, cloudStatus, ::combinedWatchSyncStatus)
             .stateIn(scope, SharingStarted.WhileSubscribed(STATUS_SUBSCRIPTION_TIMEOUT_MS), phone.syncStatusFlow.value)
 
-    override suspend fun getSyncStatus(): SyncStatus = combinedWatchSyncStatus(phone.getSyncStatus(), cloudStatus.first())
+    override suspend fun getSyncStatus(): SyncStatus =
+        combinedWatchSyncStatus(phone.getSyncStatus(), cloudStatus.first())
 
     private companion object {
         /** How long the status goes on following its sources after the last screen stops collecting it. */

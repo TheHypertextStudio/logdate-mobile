@@ -18,11 +18,15 @@ class BlockUpdateCallbackTest {
     @Test
     fun `old callback retains its rendered base and generation after editor recomposes`() =
         runSkikoComposeUiTest {
-            val original = AudioBlockUiState(captureState = AudioCaptureState.Ready("file:///audio", 1000L), caption = "Original")
+            val original =
+                AudioBlockUiState(captureState = AudioCaptureState.Ready("file:///audio", 1000L), caption = "Original")
             val changed = original.copy(caption = "Edited caption")
             val oldToken = Uuid.random()
             val newToken = Uuid.random()
-            val state = MutableStateFlow(EditorState(blocks = listOf(original), creationInputTokens = mapOf(original.id to oldToken)))
+            val state =
+                MutableStateFlow(
+                    EditorState(blocks = listOf(original), creationInputTokens = mapOf(original.id to oldToken)),
+                )
             val delivered = mutableListOf<Triple<EntryBlockUiState, EntryBlockUiState?, Uuid?>>()
             var latest: (EntryBlockUiState) -> Unit = {}
             setContent {
@@ -35,7 +39,8 @@ class BlockUpdateCallbackTest {
             lateinit var oldCallback: (EntryBlockUiState) -> Unit
             runOnIdle {
                 oldCallback = latest
-                state.value = state.value.copy(blocks = listOf(changed), creationInputTokens = mapOf(original.id to newToken))
+                state.value =
+                    state.value.copy(blocks = listOf(changed), creationInputTokens = mapOf(original.id to newToken))
             }
             waitForIdle()
             val transcriptUpdate = original.copy(transcription = "Final transcript")
@@ -58,7 +63,10 @@ class BlockUpdateCallbackTest {
             var latest: (EntryBlockUiState) -> Unit = {}
             setContent {
                 val editorState by state.collectAsState()
-                latest = blockUpdateCallback(editorState.blocks, editorState.creationInputTokens) { _, _, token -> delivered += token }
+                latest =
+                    blockUpdateCallback(editorState.blocks, editorState.creationInputTokens) { _, _, token ->
+                        delivered += token
+                    }
             }
             lateinit var oldCallback: (EntryBlockUiState) -> Unit
             runOnIdle {

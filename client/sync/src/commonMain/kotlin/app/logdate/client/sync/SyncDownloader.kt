@@ -101,14 +101,19 @@ internal class SyncDownloader(
         val downloadScope = downloadInbox?.currentScope()
         val requestScope = tokenRefresher.currentRequestScope()
         val mergeScope = requestScope?.let { JournalMergeScope(it.ownerId, it.serverOrigin) }
-        val spaceRead = spaceRead<SpaceJournal>(EntityType.JOURNAL, ::enqueueSpaceCover)?.let { JournalSpaceRead(it, mergeScope) }
+        val spaceRead =
+            spaceRead<SpaceJournal>(EntityType.JOURNAL, ::enqueueSpaceCover)?.let {
+                JournalSpaceRead(it, mergeScope)
+            }
         val result =
             downloadEngine.download(
                 strategy =
                     DownloadStrategy(
                         entityType = EntityType.JOURNAL,
                         logLabel = "journal",
-                        fetchChanges = { _, cursor -> spaceRead?.page() ?: fetchJournalChanges(cursor, requestScope, downloadScope) },
+                        fetchChanges = { _, cursor ->
+                            spaceRead?.page() ?: fetchJournalChanges(cursor, requestScope, downloadScope)
+                        },
                         localItem = journalRepository::getJournalById,
                         idOf = { it.id },
                         syncVersionOf = { it.syncVersion },
@@ -134,7 +139,14 @@ internal class SyncDownloader(
                         },
                         applyReplace = { existing, remote ->
                             // Only the personal space carries the favorite; a server's journal reads as never favorited.
-                            val replacement = if (spaceRead != null) remote else remote.copy(isFavorited = existing.isFavorited)
+                            val replacement =
+                                if (spaceRead !=
+                                    null
+                                ) {
+                                    remote
+                                } else {
+                                    remote.copy(isFavorited = existing.isFavorited)
+                                }
                             if (syncableRepository != null) {
                                 syncableRepository.updateFromSync(replacement)
                             } else {
@@ -142,7 +154,13 @@ internal class SyncDownloader(
                             }
                         },
                         applyDelete = { id ->
-                            if (syncableRepository != null) syncableRepository.deleteFromSync(id) else journalRepository.delete(id)
+                            if (syncableRepository !=
+                                null
+                            ) {
+                                syncableRepository.deleteFromSync(id)
+                            } else {
+                                journalRepository.delete(id)
+                            }
                         },
                         checkpoint = if (spaceRead != null) SPACE_CHECKPOINT else EntityType.JOURNAL.name,
                         settle = spaceRead?.let { read -> read.records::settle },
@@ -233,7 +251,8 @@ internal class SyncDownloader(
             val (merged, journals) = page.changes.partition { it.mergedInto != null }
             val failure = merged.mapNotNull { applyMerge(it) }.firstOrNull()
             if (failure != null) return Result.failure(failure)
-            return Result.success(ChangesPage(journals.map { it.journal }, page.deletions, page.lastSyncTimestamp, page.hasMore))
+            return Result
+                .success(ChangesPage(journals.map { it.journal }, page.deletions, page.lastSyncTimestamp, page.hasMore))
         }
 
         /** Applies the merge [item] records, or returns why it couldn't be applied. */
@@ -299,7 +318,9 @@ internal class SyncDownloader(
                 DownloadStrategy(
                     entityType = EntityType.NOTE,
                     logLabel = "note",
-                    fetchChanges = spaceRead?.let { read -> { _, _ -> read.page() } } ?: { _, cursor -> fetchContentChanges(cursor) },
+                    fetchChanges =
+                        spaceRead?.let { read -> { _, _ -> read.page() } }
+                            ?: { _, cursor -> fetchContentChanges(cursor) },
                     localItem = journalNotesRepository::getNoteById,
                     idOf = { it.uid },
                     syncVersionOf = { it.syncVersion },
@@ -376,7 +397,13 @@ internal class SyncDownloader(
         // Pending work must compare the original remote fields without replacing its media mapping.
         if (syncMetadataService.hasPending(EntityType.NOTE, note.uid.toString())) return note
         val accepted = preserveTranscript(note)
-        return if (downloadInbox == null && downloadsMedia) mediaTransfer.downloadIfNeeded(accessToken, accepted) else accepted
+        return if (downloadInbox == null &&
+            downloadsMedia
+        ) {
+            mediaTransfer.downloadIfNeeded(accessToken, accepted)
+        } else {
+            accepted
+        }
     }
 
     private suspend fun preserveTranscript(replacement: JournalNote): JournalNote {
@@ -418,13 +445,17 @@ internal class SyncDownloader(
         remote: JournalNote,
     ): Boolean {
         val ref = remoteMediaRef(local)
-        return local.uploadedFields(remote.syncVersion, ref) == remote.uploadedFields(remote.syncVersion, remote.mediaRefOrNull())
+        return local.uploadedFields(remote.syncVersion, ref) ==
+            remote.uploadedFields(remote.syncVersion, remote.mediaRefOrNull())
     }
 
     private suspend fun remoteMediaRef(note: JournalNote): String? {
         val mapping = mediaSyncRefStore.get(note.uid)
         val localRef = note.mediaRefOrNull()
-        return localRef?.let { mapping?.takeIf { cached -> mediaTransfer.sameLocalFile(cached.localUri, it) }?.remoteUrl } ?: localRef
+        return localRef?.let {
+            mapping?.takeIf { cached -> mediaTransfer.sameLocalFile(cached.localUri, it) }?.remoteUrl
+        }
+            ?: localRef
     }
 
     private suspend fun sameAudioCreateBaseFields(

@@ -25,7 +25,8 @@ class WearDeadLetterMigrationTest {
     @Test
     fun `a capture an older version set aside is queued again`() =
         runTest {
-            coEvery { deadLetterStore.list() } returns listOf(record(id = "NOTE_$noteId", entityType = "NOTE", entityId = noteId))
+            coEvery { deadLetterStore.list() } returns
+                listOf(record(id = "NOTE_$noteId", entityType = "NOTE", entityId = noteId))
 
             assertEquals(1, migration.migrate())
 
@@ -38,7 +39,14 @@ class WearDeadLetterMigrationTest {
         runTest {
             val pendingId = "770e8400-e29b-41d4-a716-446655440000::$noteId"
             coEvery { deadLetterStore.list() } returns
-                listOf(record(id = "ASSOCIATION_$pendingId", entityType = "ASSOCIATION", entityId = pendingId, operation = "DELETE"))
+                listOf(
+                    record(
+                        id = "ASSOCIATION_$pendingId",
+                        entityType = "ASSOCIATION",
+                        entityId = pendingId,
+                        operation = "DELETE",
+                    ),
+                )
 
             migration.migrate()
 

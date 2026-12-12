@@ -56,7 +56,10 @@ class DeviceLinkServiceTest {
             )
             assertEquals(linked.sessionId, tokens.decodeRefreshToken(linked.tokens.refreshToken)?.sessionId)
             assertFalse(linked.tokens.accessToken in linked.toString())
-            assertEquals(DeviceLinkRedemption.InvalidCode, service.redeem(DeviceLinkRedeemRequest(minted.code, "Second watch")))
+            assertEquals(
+                DeviceLinkRedemption.InvalidCode,
+                service.redeem(DeviceLinkRedeemRequest(minted.code, "Second watch")),
+            )
         }
 
     @Test
@@ -65,16 +68,31 @@ class DeviceLinkServiceTest {
             val owner = newAccount()
             val stale = assertIs<DeviceLinkMint.Minted>(service.mint(owner)).code
             clock.nowValue = start + 121.seconds
-            assertEquals(DeviceLinkRedemption.InvalidCode, service.redeem(DeviceLinkRedeemRequest(stale.code, "Pixel Watch 3")))
+            assertEquals(
+                DeviceLinkRedemption.InvalidCode,
+                service.redeem(DeviceLinkRedeemRequest(stale.code, "Pixel Watch 3")),
+            )
 
             val fresh = assertIs<DeviceLinkMint.Minted>(service.mint(owner)).code
             listOf("not-a-code", fresh.code + "=", fresh.code.dropLast(1)).forEach { code ->
-                assertEquals(DeviceLinkRedemption.InvalidCode, service.redeem(DeviceLinkRedeemRequest(code, "Pixel Watch 3")), code)
+                assertEquals(
+                    DeviceLinkRedemption.InvalidCode,
+                    service.redeem(DeviceLinkRedeemRequest(code, "Pixel Watch 3")),
+                    code,
+                )
             }
             assertEquals(DeviceLinkRedemption.InvalidDevice, service.redeem(DeviceLinkRedeemRequest(fresh.code, "   ")))
-            assertEquals(DeviceLinkRedemption.InvalidDevice, service.redeem(DeviceLinkRedeemRequest(fresh.code, "Bell\u0007")))
-            assertEquals(DeviceLinkRedemption.InvalidDevice, service.redeem(DeviceLinkRedeemRequest(fresh.code, "Watch", "Wear OS")))
-            assertIs<DeviceLinkRedemption.Redeemed>(service.redeem(DeviceLinkRedeemRequest(fresh.code, "  Pixel Watch 3 ")))
+            assertEquals(
+                DeviceLinkRedemption.InvalidDevice,
+                service.redeem(DeviceLinkRedeemRequest(fresh.code, "Bell\u0007")),
+            )
+            assertEquals(
+                DeviceLinkRedemption.InvalidDevice,
+                service.redeem(DeviceLinkRedeemRequest(fresh.code, "Watch", "Wear OS")),
+            )
+            assertIs<DeviceLinkRedemption.Redeemed>(
+                service.redeem(DeviceLinkRedeemRequest(fresh.code, "  Pixel Watch 3 ")),
+            )
         }
 
     @Test
@@ -101,17 +119,30 @@ class DeviceLinkServiceTest {
             val idle = linked.first()
             clock.nowValue = start + 13.days
             linked.drop(1).forEach { service.refresh(assertNotNull(tokens.decodeRefreshToken(it.tokens.refreshToken))) }
-            assertEquals(DeviceLinkMint.DeviceLimitReached, service.mint(owner), "no device has been idle for two weeks yet")
+            assertEquals(
+                DeviceLinkMint.DeviceLimitReached,
+                service.mint(owner),
+                "no device has been idle for two weeks yet",
+            )
 
             clock.nowValue = start + 14.days
             val added = link(owner, "New watch")
 
             val names = service.list(owner, currentSessionId = null).map { it.deviceName }
             assertEquals(listOf("Watch 1", "Watch 2", "Watch 3", "Watch 4", "Watch 5", "New watch"), names)
-            assertTrue(guard.isActive(owner.toString(), idle.sessionId), "the idle device is never signed out to make room")
-            assertIs<DeviceSessionRefresh.Refreshed>(service.refresh(assertNotNull(tokens.decodeRefreshToken(idle.tokens.refreshToken))))
+            assertTrue(
+                guard.isActive(owner.toString(), idle.sessionId),
+                "the idle device is never signed out to make room",
+            )
+            assertIs<DeviceSessionRefresh.Refreshed>(
+                service.refresh(assertNotNull(tokens.decodeRefreshToken(idle.tokens.refreshToken))),
+            )
             assertTrue(guard.isActive(owner.toString(), added.sessionId))
-            assertEquals(DeviceLinkMint.DeviceLimitReached, service.mint(owner), "the idle device counts again once it is used")
+            assertEquals(
+                DeviceLinkMint.DeviceLimitReached,
+                service.mint(owner),
+                "the idle device counts again once it is used",
+            )
         }
 
     @Test
@@ -125,7 +156,11 @@ class DeviceLinkServiceTest {
             assertEquals(DeviceSessionRefresh.Expired, service.refresh(claims))
 
             assertTrue(service.revoke(owner, UUID.fromString(linked.sessionId)))
-            assertEquals(DeviceSessionRefresh.Revoked, service.refresh(claims), "a removed session is revoked even after it ran out")
+            assertEquals(
+                DeviceSessionRefresh.Revoked,
+                service.refresh(claims),
+                "a removed session is revoked even after it ran out",
+            )
         }
 
     @Test
@@ -136,7 +171,10 @@ class DeviceLinkServiceTest {
 
             clock.nowValue = start + 59.minutes
             service.refresh(claims)
-            assertEquals(start.toEpochMilliseconds(), service.list(owner, currentSessionId = null).single().lastRefreshedAt)
+            assertEquals(
+                start.toEpochMilliseconds(),
+                service.list(owner, currentSessionId = null).single().lastRefreshedAt,
+            )
 
             clock.nowValue = start + 3.days
             assertIs<DeviceSessionRefresh.Refreshed>(service.refresh(claims))
@@ -160,10 +198,16 @@ class DeviceLinkServiceTest {
             val renewed = assertIs<DeviceSessionRefresh.Refreshed>(service.refresh(claims))
             assertEquals(linked.sessionId, tokens.decodeRefreshToken(assertNotNull(renewed.refreshToken))?.sessionId)
             val device = service.list(owner, currentSessionId = null).single()
-            assertEquals((start + 16.days).toEpochMilliseconds() + DeviceLinkService.SESSION_LIFETIME_MS, device.expiresAt)
+            assertEquals(
+                (start + 16.days).toEpochMilliseconds() + DeviceLinkService.SESSION_LIFETIME_MS,
+                device.expiresAt,
+            )
             assertEquals((start + 16.days).toEpochMilliseconds(), device.lastRefreshedAt)
 
-            assertEquals(DeviceSessionRefresh.Revoked, service.refresh(claims.copy(accountId = newAccount().toString())))
+            assertEquals(
+                DeviceSessionRefresh.Revoked,
+                service.refresh(claims.copy(accountId = newAccount().toString())),
+            )
             assertTrue(service.revoke(owner, UUID.fromString(linked.sessionId)))
             assertEquals(DeviceSessionRefresh.Revoked, service.refresh(claims))
         }
@@ -210,12 +254,21 @@ class DeviceLinkServiceTest {
     private suspend fun redeem(
         code: String,
         name: String,
-    ): DeviceLinkRedeemResponse = assertIs<DeviceLinkRedemption.Redeemed>(service.redeem(DeviceLinkRedeemRequest(code, name))).response
+    ): DeviceLinkRedeemResponse =
+        assertIs<DeviceLinkRedemption.Redeemed>(service.redeem(DeviceLinkRedeemRequest(code, name))).response
 
     private suspend fun newAccount(): UUID {
         val id = Uuid.random()
         accountCount += 1
-        accounts.create(Account(id = id, username = "owner_$accountCount", displayName = "Owner", createdAt = Clock.System.now()))
+        accounts
+            .create(
+                Account(
+                    id = id,
+                    username = "owner_$accountCount",
+                    displayName = "Owner",
+                    createdAt = Clock.System.now(),
+                ),
+            )
         return id.toJavaUUID()
     }
 }

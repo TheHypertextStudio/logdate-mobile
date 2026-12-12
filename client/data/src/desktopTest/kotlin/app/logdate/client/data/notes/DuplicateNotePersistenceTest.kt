@@ -98,7 +98,9 @@ class DuplicateNotePersistenceTest {
             val originals = listOf(image, audio, video).associate { it.uid to repository.getNoteById(it.uid) }
             metadata.clearPending()
 
-            listOf(image.copy(caption = ""), audio.copy(caption = ""), video.copy(caption = "Edited caption")).forEach { edited ->
+            listOf(image.copy(caption = ""), audio.copy(caption = ""), video.copy(caption = "Edited caption")).forEach {
+                edited,
+                ->
                 assertFailsWith<IllegalStateException> { repository.create(edited) }
                 assertEquals(originals.getValue(edited.uid), repository.getNoteById(edited.uid))
             }

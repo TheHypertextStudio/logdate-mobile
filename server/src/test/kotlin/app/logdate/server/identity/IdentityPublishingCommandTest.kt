@@ -40,13 +40,23 @@ class IdentityPublishingCommandTest {
     fun `publishing needs the server flag and the directory named exactly`() {
         val confirmed = parseIdentityPublishingArgs(listOf("publish", "--confirm-directory", "http://127.0.0.1:2582/"))
         val unconfirmed = parseIdentityPublishingArgs(listOf("publish"))
-        val wrongDirectory = parseIdentityPublishingArgs(listOf("publish", "--confirm-directory", "https://plc.directory"))
+        val wrongDirectory =
+            parseIdentityPublishingArgs(listOf("publish", "--confirm-directory", "https://plc.directory"))
 
         assertTrue(confirmed.options.writes)
         assertNull(identityPublishingRefusal(confirmed, publishingOn))
-        assertEquals(IdentityPublishingNotices.REFUSED_PUBLISHING_OFF, identityPublishingRefusal(confirmed, publishingOff))
-        assertEquals(IdentityPublishingNotices.REFUSED_DIRECTORY_UNCONFIRMED, identityPublishingRefusal(unconfirmed, publishingOn))
-        assertEquals(IdentityPublishingNotices.REFUSED_DIRECTORY_UNCONFIRMED, identityPublishingRefusal(wrongDirectory, publishingOn))
+        assertEquals(
+            IdentityPublishingNotices.REFUSED_PUBLISHING_OFF,
+            identityPublishingRefusal(confirmed, publishingOff),
+        )
+        assertEquals(
+            IdentityPublishingNotices.REFUSED_DIRECTORY_UNCONFIRMED,
+            identityPublishingRefusal(unconfirmed, publishingOn),
+        )
+        assertEquals(
+            IdentityPublishingNotices.REFUSED_DIRECTORY_UNCONFIRMED,
+            identityPublishingRefusal(wrongDirectory, publishingOn),
+        )
     }
 
     @Test

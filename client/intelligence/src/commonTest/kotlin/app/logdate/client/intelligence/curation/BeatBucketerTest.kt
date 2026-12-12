@@ -44,7 +44,8 @@ class BeatBucketerTest {
     @Test
     fun `empty inputs return candidates untouched`() {
         val candidate = image(atMs = 0L)
-        val outcome = bucketer.bucket(listOf(candidate), beats = emptyList(), textEntries = emptyList(), periodStart, periodEnd)
+        val outcome =
+            bucketer.bucket(listOf(candidate), beats = emptyList(), textEntries = emptyList(), periodStart, periodEnd)
         assertNull(outcome.single().assignedBeatIndex)
     }
 

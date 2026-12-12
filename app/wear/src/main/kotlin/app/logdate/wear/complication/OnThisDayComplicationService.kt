@@ -26,8 +26,11 @@ class OnThisDayComplicationService : SuspendingComplicationDataSourceService() {
         val label = PlainComplicationText.Builder(getString(R.string.wear_memory_on_this_day)).build()
         return LongTextComplicationData
             .Builder(text = label, contentDescription = label)
-            .setTitle(PlainComplicationText.Builder(resources.getQuantityString(R.plurals.wear_memory_years_ago, 1, 1)).build())
-            .build()
+            .setTitle(
+                PlainComplicationText
+                    .Builder(resources.getQuantityString(R.plurals.wear_memory_years_ago, 1, 1))
+                    .build(),
+            ).build()
     }
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {

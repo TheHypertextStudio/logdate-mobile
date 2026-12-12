@@ -11,10 +11,29 @@ class NoteObjectMappersTest {
 
     private val notes: List<JournalNote> =
         listOf(
-            JournalNote.Text(creationTimestamp = created, lastUpdated = created, content = "Walk", timeZoneId = "America/Denver"),
-            JournalNote.Image(creationTimestamp = created, lastUpdated = created, mediaRef = "media/a.jpg", timeZoneId = "Europe/Paris"),
-            JournalNote.Video(creationTimestamp = created, lastUpdated = created, mediaRef = "media/a.mp4", timeZoneId = "Asia/Kolkata"),
-            JournalNote.Audio(creationTimestamp = created, lastUpdated = created, mediaRef = "media/a.m4a", timeZoneId = "UTC"),
+            JournalNote
+                .Text(
+                    creationTimestamp = created,
+                    lastUpdated = created,
+                    content = "Walk",
+                    timeZoneId = "America/Denver",
+                ),
+            JournalNote
+                .Image(
+                    creationTimestamp = created,
+                    lastUpdated = created,
+                    mediaRef = "media/a.jpg",
+                    timeZoneId = "Europe/Paris",
+                ),
+            JournalNote
+                .Video(
+                    creationTimestamp = created,
+                    lastUpdated = created,
+                    mediaRef = "media/a.mp4",
+                    timeZoneId = "Asia/Kolkata",
+                ),
+            JournalNote
+                .Audio(creationTimestamp = created, lastUpdated = created, mediaRef = "media/a.m4a", timeZoneId = "UTC"),
         )
 
     @Test
@@ -56,7 +75,14 @@ class NoteObjectMappersTest {
 
     @Test
     fun aVideoKeepsItsLengthThroughTheEntity() {
-        val video = JournalNote.Video(creationTimestamp = created, lastUpdated = created, mediaRef = "media/a.mp4", durationMs = 12_345)
+        val video =
+            JournalNote
+                .Video(
+                    creationTimestamp = created,
+                    lastUpdated = created,
+                    mediaRef = "media/a.mp4",
+                    durationMs = 12_345,
+                )
 
         assertEquals(12_345, video.toEntity().durationMs)
         assertEquals(video, video.toEntity().toModel())

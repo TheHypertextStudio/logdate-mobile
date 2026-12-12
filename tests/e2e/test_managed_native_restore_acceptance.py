@@ -232,10 +232,12 @@ class ManagedDriverControllerTest(unittest.TestCase):
                 process_identity=lambda pid: candidate["identity"],
             )
         )
-        (arguments, options), = calls
+        ((arguments, options),) = calls
         self.assertEqual(["adb", "-s", "emulator-5556", "shell"], arguments[:4])
         script = shlex.split(arguments[4])
-        self.assertEqual(["run-as", "app.logdate.tools.restoredriver", "sh", "-c"], script[:4])
+        self.assertEqual(
+            ["run-as", "app.logdate.tools.restoredriver", "sh", "-c"], script[:4]
+        )
         self.assertIn("managed-restore-nonce-1-assignment.json.part", script[4])
         self.assertIn("&& mv", script[4])
         self.assertEqual(

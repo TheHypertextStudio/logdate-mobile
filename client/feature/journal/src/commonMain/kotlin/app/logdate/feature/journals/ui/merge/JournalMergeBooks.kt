@@ -84,7 +84,13 @@ internal fun JournalMergeBooks(
                 )
             }
         } else {
-            val heightLimit = if (constraints.hasBoundedHeight) ((maxHeight - 24.dp) * .5625f).coerceAtLeast(80.dp) else 256.dp
+            val heightLimit =
+                if (constraints.hasBoundedHeight) {
+                    ((maxHeight - 24.dp) * .5625f).coerceAtLeast(80.dp)
+                } else {
+                    256
+                        .dp
+                }
             val sourceWidth = (maxWidth * .48f).coerceAtMost(256.dp).coerceAtMost(heightLimit * .94f)
             val destinationWidth = (maxWidth * .56f).coerceAtMost(256.dp).coerceAtMost(heightLimit)
             val spread = with(density) { (maxWidth * .20f).coerceAtMost(150.dp).toPx() }

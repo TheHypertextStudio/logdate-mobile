@@ -145,9 +145,18 @@ class ArchiveIntegrityAdmissionTest {
                 )
             val changed =
                 when (defect) {
-                    "missing-role" -> manifest.contents.filterNot { it.role == ArchiveRole.CHECKSUMS }
-                    "duplicate-role" -> manifest.contents + manifest.contents.first()
-                    else -> manifest.contents + ArchiveContent(ArchiveRole.NOTES, manifest.contents.first().path, "application/json")
+                    "missing-role" -> {
+                        manifest.contents.filterNot { it.role == ArchiveRole.CHECKSUMS }
+                    }
+
+                    "duplicate-role" -> {
+                        manifest.contents + manifest.contents.first()
+                    }
+
+                    else -> {
+                        manifest.contents +
+                            ArchiveContent(ArchiveRole.NOTES, manifest.contents.first().path, "application/json")
+                    }
                 }
             files["manifest.json"] =
                 ArchiveJson.document

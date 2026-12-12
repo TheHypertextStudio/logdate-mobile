@@ -115,7 +115,10 @@ internal actual fun NativeHistoryMap(
                 ?: fallbackCenter?.let { it.toLatLng() to 11f }
                 ?: (LatLng(20.0, 0.0) to 2f)
         }
-    val camera = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(initialCamera.first, initialCamera.second) }
+    val camera =
+        rememberCameraPositionState {
+            position = CameraPosition.fromLatLngZoom(initialCamera.first, initialCamera.second)
+        }
     val overlap = LocalSupportingOverlap.current
     val reduceMotion by rememberSystemReduceMotion()
     val context = LocalContext.current
@@ -141,7 +144,8 @@ internal actual fun NativeHistoryMap(
     val mapStyle =
         remember(context, darkTheme) {
             runCatching {
-                MapStyleOptions.loadRawResourceStyle(context, if (darkTheme) R.raw.map_style_dark else R.raw.map_style_light)
+                MapStyleOptions
+                    .loadRawResourceStyle(context, if (darkTheme) R.raw.map_style_dark else R.raw.map_style_light)
             }.getOrNull()
         }
 
@@ -226,7 +230,10 @@ internal actual fun NativeHistoryMap(
         stringResource(if (loaded) Res.string.history_map_loaded_state else Res.string.history_map_loading_state)
     Box(modifier) {
         GoogleMap(
-            modifier = Modifier.fillMaxSize().testTag("history-native-map").semantics { stateDescription = mapStateDescription },
+            modifier =
+                Modifier.fillMaxSize().testTag("history-native-map").semantics {
+                    stateDescription = mapStateDescription
+                },
             cameraPositionState = camera,
             contentPadding = PaddingValues(bottom = overlap + 8.dp),
             properties =
@@ -283,7 +290,14 @@ internal actual fun NativeHistoryMap(
                     .filter { it.placeCount <= 1 }
                     .mapNotNull { cluster -> geometry.markers.firstOrNull { it.id == cluster.id } }
                     .forEach { marker ->
-                        RenderHistoryMarker(marker, marker.id == selectedId, darkTheme, primaryArgb, density, densityBucket) {
+                        RenderHistoryMarker(
+                            marker,
+                            marker.id == selectedId,
+                            darkTheme,
+                            primaryArgb,
+                            density,
+                            densityBucket,
+                        ) {
                             onInteraction()
                             onSelect(marker.id)
                         }
@@ -384,7 +398,10 @@ internal actual fun NativeHistoryMap(
                     )
                 }
             Marker(
-                state = rememberUpdatedMarkerState(position = puck?.let { LatLng(it.latitude, it.longitude) } ?: LatLng(0.0, 0.0)),
+                state =
+                    rememberUpdatedMarkerState(
+                        position = puck?.let { LatLng(it.latitude, it.longitude) } ?: LatLng(0.0, 0.0),
+                    ),
                 icon = icon,
                 zIndex = 100f,
                 flat = true,
@@ -408,7 +425,9 @@ internal actual fun NativeHistoryMap(
                 onFitDay = {
                     userExploring = false
                     onInteraction()
-                    scope.launch { fitDayBounds(camera, geometry.coordinates, animate = true, reduceMotion = reduceMotion) }
+                    scope.launch {
+                        fitDayBounds(camera, geometry.coordinates, animate = true, reduceMotion = reduceMotion)
+                    }
                 },
                 onToggleMapType = { useHybridMap = !useHybridMap },
             )

@@ -39,20 +39,28 @@ internal class PostgreSQLIdentityAdoptionMappings(
     ): IdentityAdoptionSourceMapping? {
         val prepared = prepareIdentityAdoptionMapping(request)
         stagingCheck(limitBytes >= 0, IdentityAdoptionStagingFailure.INVALID_REQUEST)
-        if (challenge.action != IdentityAdoptionAction.STAGE_RECORDS || challenge.bodyDigest != prepared.bodyDigest) return null
+        if (challenge.action != IdentityAdoptionAction.STAGE_RECORDS ||
+            challenge.bodyDigest != prepared.bodyDigest
+        ) {
+            return null
+        }
         val actions = PostgreSQLIdentityAdoptionActions(source, clock)
         return actions.consume(operation, challenge, signature, now) {
             val value = prepared.request
             val inventory = PostgreSQLIdentityAdoptionSourceInventory(source)
             val item = inventory.itemLocked(this, operation, value.source.kind, value.source.key, now)
             stagingCheck(item != null, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
-            val digest = HexFormat.of().formatHex(IdentityAdoptionSourceEvidence.item(value.source.kind, requireNotNull(item)))
+            val digest =
+                HexFormat.of().formatHex(IdentityAdoptionSourceEvidence.item(value.source.kind, requireNotNull(item)))
             stagingCheck(digest == value.sourceDigest, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
             val generation = generation(operation)
             val records =
                 value.targets.map { target ->
                     val record = target(operation, generation, target.rkey)
-                    stagingCheck(record != null && record.targetDigest == target.digest, IdentityAdoptionStagingFailure.CONFLICT)
+                    stagingCheck(
+                        record != null && record.targetDigest == target.digest,
+                        IdentityAdoptionStagingFailure.CONFLICT,
+                    )
                     requireNotNull(record)
                 }
             for (cid in value.media) requireMedia(operation, generation, cid)
@@ -62,7 +70,8 @@ internal class PostgreSQLIdentityAdoptionMappings(
             if (value.source.kind == IdentityAdoptionSourceKind.REPO_BLOCK && authority.retiresLegacyJournal) {
                 val repository = PostgreSQLIdentityAdoptionRepositoryInventory(source).readLocked(this, operation, now)
                 stagingCheck(repository != null, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
-                retired = authority.retainsRepositoryBlock(value.source.key.single(), requireNotNull(repository).inventory)
+                retired =
+                    authority.retainsRepositoryBlock(value.source.key.single(), requireNotNull(repository).inventory)
             }
             IdentityAdoptionMappingPolicy.staging(value, item, records, hasReferences(value), retired)
             val result = persist(operation, generation, prepared, limitBytes, now)
@@ -92,7 +101,11 @@ internal class PostgreSQLIdentityAdoptionMappings(
                     put("key", JsonArray(frozen.key.map(::JsonPrimitive)))
                 },
             )
-        if (challenge.action != IdentityAdoptionAction.READ_STAGED || challenge.bodyDigest != stagingHash(body)) return null
+        if (challenge.action != IdentityAdoptionAction.READ_STAGED ||
+            challenge.bodyDigest != stagingHash(body)
+        ) {
+            return null
+        }
         val actions = PostgreSQLIdentityAdoptionActions(source, clock)
         return actions.consume(operation, challenge, signature, now) {
             val result = existing(operation, generation(operation), frozen, stagingHash(key))
@@ -115,7 +128,8 @@ internal class PostgreSQLIdentityAdoptionMappings(
         if (previous != null) {
             if (previous.bodyDigest == prepared.bodyDigest) return previous
             stagingCheck(
-                operation.phase == IdentityAdoptionPhase.PREPARING && previous.request.sourceDigest != prepared.request.sourceDigest,
+                operation.phase == IdentityAdoptionPhase.PREPARING &&
+                    previous.request.sourceDigest != prepared.request.sourceDigest,
                 IdentityAdoptionStagingFailure.CONFLICT,
             )
             delete(operation, previous)
@@ -189,7 +203,9 @@ internal class PostgreSQLIdentityAdoptionMappings(
 
     private fun Connection.generation(operation: IdentityAdoptionOperation): Long {
         if (operation.phase == IdentityAdoptionPhase.PREPARING) return operation.revision
-        return prepareStatement("SELECT hold_generation FROM identity_adoption_operations WHERE id = ? AND account_id = ?").use {
+        return prepareStatement(
+            "SELECT hold_generation FROM identity_adoption_operations WHERE id = ? AND account_id = ?",
+        ).use {
             it.setString(1, operation.id)
             it.setObject(2, operation.binding.accountId.toJavaUUID())
             it.executeQuery().use { rows ->
@@ -233,7 +249,9 @@ internal class PostgreSQLIdentityAdoptionMappings(
             it.setString(4, prepared.request.source.kind.name)
             it.setString(5, prepared.keyHash)
             it.setString(6, prepared.bodyDigest)
-            it.executeQuery().use { rows -> if (rows.next()) rows.identityAdoptionSourceMapping(prepared.request.source) else null }
+            it.executeQuery().use { rows ->
+                if (rows.next()) rows.identityAdoptionSourceMapping(prepared.request.source) else null
+            }
         }
 
     private fun Connection.delete(

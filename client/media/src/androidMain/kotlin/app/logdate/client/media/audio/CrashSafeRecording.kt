@@ -84,11 +84,19 @@ object CrashSafeRecording {
         finalFile: File,
         moveFile: (File, File) -> Boolean,
     ): CompletedRecordingPublication {
-        if (!stagingFile.isFile || stagingFile.length() == 0L || finalFile.exists()) return CompletedRecordingPublication.FAILED
+        if (!stagingFile.isFile || stagingFile.length() == 0L ||
+            finalFile.exists()
+        ) {
+            return CompletedRecordingPublication.FAILED
+        }
         val marker = readyMarker(stagingFile)
         val markerWritten = markCompletedForRetry(stagingFile)
         if (moveFile(stagingFile, finalFile)) {
-            if (marker.exists() && !marker.delete()) Napier.w("Could not remove completed recording retry marker ${marker.name}")
+            if (marker.exists() &&
+                !marker.delete()
+            ) {
+                Napier.w("Could not remove completed recording retry marker ${marker.name}")
+            }
             return CompletedRecordingPublication.PUBLISHED
         }
         if (markerWritten) {
@@ -109,7 +117,13 @@ object CrashSafeRecording {
                 output.fd.sync()
             }
             try {
-                Files.move(temporary.toPath(), marker.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                Files
+                    .move(
+                        temporary.toPath(),
+                        marker.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING,
+                    )
             } catch (_: Exception) {
                 Files.move(temporary.toPath(), marker.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
@@ -124,7 +138,11 @@ object CrashSafeRecording {
     /** Removes the durable retry marker after its target has been published. */
     fun clearCompletedRetryMarker(stagingFile: File) {
         val marker = readyMarker(stagingFile)
-        if (marker.exists() && !marker.delete()) Napier.w("Could not remove completed recording retry marker ${marker.name}")
+        if (marker.exists() &&
+            !marker.delete()
+        ) {
+            Napier.w("Could not remove completed recording retry marker ${marker.name}")
+        }
     }
 
     /** Retries complete phone recordings and salvages raw AAC left by a process interruption. */
@@ -164,7 +182,8 @@ object CrashSafeRecording {
                 if (staged.length() != expectedLength) return@count false
                 val published =
                     if (staged.extension == IN_FLIGHT_EXTENSION) {
-                        remuxRawFile(staged, finalFile) && finalFile.isFile && finalFile.length() > 0L && staged.delete()
+                        remuxRawFile(staged, finalFile) && finalFile.isFile && finalFile.length() > 0L &&
+                            staged.delete()
                     } else {
                         moveFile(staged, finalFile)
                     }

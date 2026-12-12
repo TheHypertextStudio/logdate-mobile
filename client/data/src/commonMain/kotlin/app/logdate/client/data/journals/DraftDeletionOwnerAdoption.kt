@@ -75,13 +75,17 @@ internal class DraftDeletionOwnerAdoption(
     ) {
         // The completed identity proof is durable before consuming source shields.
         val snapshot = storage.getStringsOrThrow(request.sourceKeys + request.receiptKey)
-        check(snapshot[request.receiptKey] == Json.encodeToString(receipt)) { "Draft deletion custody changed during binding" }
+        check(snapshot[request.receiptKey] == Json.encodeToString(receipt)) {
+            "Draft deletion custody changed during binding"
+        }
         val updates =
             receipt.sources.mapValues { (key, ids) ->
                 val current = read(snapshot[key])
                 current.copy(localDeletionIds = current.localDeletionIds - ids).encode(Json)
             } + (request.receiptKey to Json.encodeToString(receipt.copy(consumed = true)))
-        check(storage.compareAndSetStringsOrThrow(snapshot, updates)) { "Draft deletion custody changed during completion" }
+        check(storage.compareAndSetStringsOrThrow(snapshot, updates)) {
+            "Draft deletion custody changed during completion"
+        }
     }
 
     private fun read(raw: String?) = ArchiveDraftStorageState.decode(Json, raw)

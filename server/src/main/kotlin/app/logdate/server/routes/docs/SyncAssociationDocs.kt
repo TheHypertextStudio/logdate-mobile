@@ -190,7 +190,13 @@ internal object SyncAssociationDocs {
         request {
             jsonBody(
                 AssociationDeleteRequest(
-                    associations = listOf(AssociationDeleteItem(journalId = SyncExamples.JOURNAL_ID, contentId = SyncExamples.CONTENT_ID)),
+                    associations =
+                        listOf(
+                            AssociationDeleteItem(
+                                journalId = SyncExamples.JOURNAL_ID,
+                                contentId = SyncExamples.CONTENT_ID,
+                            ),
+                        ),
                 ),
                 "The links to remove.",
             )

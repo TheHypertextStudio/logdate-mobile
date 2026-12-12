@@ -105,7 +105,11 @@ internal object DeviceLinkDocs {
         response {
             ok(
                 "The new device session.",
-                DeviceLinkRedeemResponse(accountId = DocExamples.ACCOUNT_ID, sessionId = EXAMPLE_SESSION_ID, tokens = DocExamples.tokens),
+                DeviceLinkRedeemResponse(
+                    accountId = DocExamples.ACCOUNT_ID,
+                    sessionId = EXAMPLE_SESSION_ID,
+                    tokens = DocExamples.tokens,
+                ),
             )
             apiError(
                 HttpStatusCode.BadRequest,
@@ -189,7 +193,10 @@ internal object DeviceLinkDocs {
         }
         response {
             noContent("The device's session has ended.")
-            apiError(HttpStatusCode.BadRequest, ErrorCase("VALIDATION_ERROR", "`id` is not a UUID.", "Device ID must be a UUID"))
+            apiError(
+                HttpStatusCode.BadRequest,
+                ErrorCase("VALIDATION_ERROR", "`id` is not a UUID.", "Device ID must be a UUID"),
+            )
             apiError(HttpStatusCode.Forbidden, scopeDenied)
             apiError(
                 HttpStatusCode.NotFound,

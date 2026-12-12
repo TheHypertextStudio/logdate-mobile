@@ -68,7 +68,8 @@ internal fun Route.syncMediaRoutes(
             val userId = extractSyncUserId(call, accessTokenVerifier, storageModes) ?: return@get
             val intent = call.parameters["intent"].orEmpty()
             if (!isMediaUploadIntent(intent)) {
-                return@get call.respond(HttpStatusCode.BadRequest, error("INVALID_UPLOAD_INTENT", "Invalid upload identity"))
+                return@get call
+                    .respond(HttpStatusCode.BadRequest, error("INVALID_UPLOAD_INTENT", "Invalid upload identity"))
             }
             val stored = mediaBlobRepository.getMedia(userId, receiptMediaId(userId, intent))
             val receipt =
@@ -96,7 +97,8 @@ internal fun Route.syncMediaRoutes(
 
                 val intent = call.request.headers["X-LogDate-Upload-Intent"]
                 if (intent != null && !isMediaUploadIntent(intent)) {
-                    return@post call.respond(HttpStatusCode.BadRequest, error("INVALID_UPLOAD_INTENT", "Invalid upload identity"))
+                    return@post call
+                        .respond(HttpStatusCode.BadRequest, error("INVALID_UPLOAD_INTENT", "Invalid upload identity"))
                 }
                 // Receipts are immutable. A replay cannot replace a previously committed version.
                 if (intent != null) {
@@ -235,7 +237,9 @@ internal fun Route.syncMediaRoutes(
                         )
                     }
                 val storagePath = candidate
-                if (!objectUploads.isDurable && intent != null && storagePath != null && stored.storagePath != storagePath) {
+                if (!objectUploads.isDurable && intent != null && storagePath != null &&
+                    stored.storagePath != storagePath
+                ) {
                     cleanupMediaObject(userId, storagePath, mediaBlobRepository, mediaStorage)
                 }
                 val previousPath = previous?.storagePath
@@ -256,7 +260,11 @@ internal fun Route.syncMediaRoutes(
                 success = true
             } catch (_: StaleWriteException) {
                 metrics.recordConflict()
-                call.respond(HttpStatusCode.Conflict, error("DELETION_CONFLICT", "This item was deleted; keep the edit for review"))
+                call
+                    .respond(
+                        HttpStatusCode.Conflict,
+                        error("DELETION_CONFLICT", "This item was deleted; keep the edit for review"),
+                    )
             } finally {
                 metrics.recordOperation(METRIC_MEDIA_UPLOAD, System.currentTimeMillis() - start, success, bytes)
             }

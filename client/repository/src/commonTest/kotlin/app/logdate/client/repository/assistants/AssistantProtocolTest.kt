@@ -20,7 +20,9 @@ class AssistantProtocolTest {
         }
         val page = AssistantSourcePage(id, "🌿".repeat(4000), "logdate://entry/$id", AssistantCoverage())
         AssistantProtocol.encodeSourcePage(page)
-        assertFailsWith<IllegalArgumentException> { AssistantProtocol.encodeSourcePage(page.copy(text = "🌿".repeat(4001))) }
+        assertFailsWith<IllegalArgumentException> {
+            AssistantProtocol.encodeSourcePage(page.copy(text = "🌿".repeat(4001)))
+        }
     }
 
     @Test
@@ -33,7 +35,9 @@ class AssistantProtocolTest {
         assertEquals(true, encoded.contains("\"eventTime\":\"2026-10-20T12:00:00Z\""))
         assertEquals(true, encoded.contains("\"createdAt\":\"2026-10-20T12:00:00Z\""))
         assertEquals(true, encoded.contains("\"partial\":true"))
-        assertFailsWith<IllegalArgumentException> { AssistantProtocol.encodeSearchResult(result.copy(sources = List(11) { hit })) }
+        assertFailsWith<IllegalArgumentException> {
+            AssistantProtocol.encodeSearchResult(result.copy(sources = List(11) { hit }))
+        }
     }
 
     @Test
@@ -63,9 +67,14 @@ class AssistantProtocolTest {
         val search = AssistantProtocol.decodeSearch("""{"query":"garden","limit":10,"fromDate":"2026-01-01"}""")
         assertEquals("garden", assertIs<AssistantDecodeResult.Decoded<AssistantSearchRequest>>(search).value.query)
         val source = AssistantProtocol.decodeSourceRead("""{"sourceId":"$id","limit":4000}""")
-        assertEquals(Uuid.parse(id), assertIs<AssistantDecodeResult.Decoded<AssistantSourceReadRequest>>(source).value.sourceId)
+        assertEquals(
+            Uuid.parse(id),
+            assertIs<AssistantDecodeResult.Decoded<AssistantSourceReadRequest>>(source).value.sourceId,
+        )
         assertIs<AssistantDecodeResult.Invalid>(AssistantProtocol.decodeSourceRead("""{"sourceId":"invalid"}"""))
-        assertIs<AssistantDecodeResult.Invalid>(AssistantProtocol.decodeSearch("""{"query":"garden","grantId":"other"}"""))
+        assertIs<AssistantDecodeResult.Invalid>(
+            AssistantProtocol.decodeSearch("""{"query":"garden","grantId":"other"}"""),
+        )
     }
 
     @Test

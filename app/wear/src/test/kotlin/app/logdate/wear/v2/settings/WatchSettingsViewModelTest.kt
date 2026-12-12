@@ -52,7 +52,9 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class WatchSettingsViewModelTest {
     private val syncStatus =
-        MutableStateFlow(SyncStatus(isEnabled = true, lastSyncTime = null, pendingUploads = 0, isSyncing = false, hasErrors = false))
+        MutableStateFlow(
+            SyncStatus(isEnabled = true, lastSyncTime = null, pendingUploads = 0, isSyncing = false, hasErrors = false),
+        )
     private val syncManager = mockk<SyncManager>(relaxed = true) { every { syncStatusFlow } returns syncStatus }
     private val phone = MutableStateFlow<ReachablePhone?>(ReachablePhone("Pixel"))
     private val linkState = MutableStateFlow(PeerLinkState.LINKED)
@@ -68,7 +70,12 @@ class WatchSettingsViewModelTest {
     private val activityRegistration = FakeActivityRegistration()
     private val reminderPermissions = FakeReminderPermissions()
     private val watchReminders =
-        WatchReminders(reminderPreferences, activityRegistration, reminderPermissions, EveningReminderScheduler(FakeEveningWork()))
+        WatchReminders(
+            reminderPreferences,
+            activityRegistration,
+            reminderPermissions,
+            EveningReminderScheduler(FakeEveningWork()),
+        )
 
     @Before
     fun setUp() {
@@ -231,7 +238,8 @@ class WatchSettingsViewModelTest {
     fun `opening the phone's watch page reports when it was sent`() =
         runTest {
             phoneFeatures.value = setOf(WearFeatures.PHONE_SETTINGS_LINK)
-            coEvery { phoneHandoff.open(WatchSettingsViewModel.PHONE_WATCH_SETTINGS_LINK, "phone-node") } returns HandoffResult.SENT
+            coEvery { phoneHandoff.open(WatchSettingsViewModel.PHONE_WATCH_SETTINGS_LINK, "phone-node") } returns
+                HandoffResult.SENT
             val viewModel = viewModel()
 
             viewModel.uiState.test {

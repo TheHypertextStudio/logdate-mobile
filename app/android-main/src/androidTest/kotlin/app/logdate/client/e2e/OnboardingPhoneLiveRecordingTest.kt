@@ -60,7 +60,8 @@ class OnboardingPhoneLiveRecordingTest {
         }
 
     @get:Rule
-    val ruleChain: RuleChain = RuleChain.outerRule(OnboardingKoinModuleOverrideRule(testModule)).around(OnboardingLaunchOverrideRule())
+    val ruleChain: RuleChain =
+        RuleChain.outerRule(OnboardingKoinModuleOverrideRule(testModule)).around(OnboardingLaunchOverrideRule())
 
     @Test(timeout = 180_000)
     fun recordLiveOnboardingPhoneFlow() =
@@ -94,8 +95,14 @@ class OnboardingPhoneLiveRecordingTest {
             device.tap(By.desc(SAVE_ENTRY))
             val deadline = SystemClock.elapsedRealtime() + 15_000
             while (!device.hasObject(By.text(SUGGESTIONS_STEP))) {
-                for (retired in RETIRED_SCREENS) check(!device.hasObject(By.textContains(retired))) { "\"$retired\" came back" }
-                check(SystemClock.elapsedRealtime() < deadline) { "Setup did not continue after the first entry was saved" }
+                for (retired in RETIRED_SCREENS) {
+                    check(!device.hasObject(By.textContains(retired))) {
+                        "\"$retired\" came back"
+                    }
+                }
+                check(SystemClock.elapsedRealtime() < deadline) {
+                    "Setup did not continue after the first entry was saved"
+                }
                 SystemClock.sleep(100)
             }
             SystemClock.sleep(2_400)
@@ -153,7 +160,10 @@ class OnboardingPhoneLiveRecordingTest {
             }
         } finally {
             settings.forEach { (key, previous) ->
-                device.executeShellCommand(if (previous == "null") "settings delete $key" else "settings put $key $previous")
+                device
+                    .executeShellCommand(
+                        if (previous == "null") "settings delete $key" else "settings put $key $previous",
+                    )
             }
         }
     }
@@ -184,7 +194,8 @@ class OnboardingPhoneLiveRecordingTest {
         const val SUGGESTIONS_STEP = "Personalized suggestions"
         val TEXT_FIELD: BySelector = By.clazz("android.widget.EditText")
         val HOME: BySelector = By.desc("Account, backup and settings")
-        val RETIRED_SCREENS = listOf("Your fire is lit", "Happy logging", "Your first entry is saved", "Welcome to LogDate")
+        val RETIRED_SCREENS =
+            listOf("Your fire is lit", "Happy logging", "Your first entry is saved", "Welcome to LogDate")
         val LIVE_SETTINGS =
             mapOf(
                 "global animator_duration_scale" to "1.0",
@@ -211,7 +222,12 @@ private object OnboardingFakeServerDiscoveryClient : ServerDiscoveryClient {
                 displayName = "LogDate Cloud",
                 handleDomain = "logdate.app",
                 passkey = ServerPasskeyConfig(rpId = "logdate.app", rpName = "LogDate Cloud"),
-                capabilities = listOf(ServerCapability.AUTH_PASSKEY, ServerCapability.SYNC_CONTENT, ServerCapability.SYNC_MEDIA),
+                capabilities =
+                    listOf(
+                        ServerCapability.AUTH_PASSKEY,
+                        ServerCapability.SYNC_CONTENT,
+                        ServerCapability.SYNC_MEDIA,
+                    ),
                 protocolFeatures = listOf(ServerProtocolFeature.CANONICAL_OWNER_BINDING_V1),
             ),
         )
@@ -269,7 +285,8 @@ private class OnboardingFakePasskeyAccountRepository : PasskeyAccountRepository 
 
     override suspend fun createRestoreKey(): Result<Unit> = Result.success(Unit)
 
-    override suspend fun signInWithRestoreKey(): Result<LogDateAccount> = Result.failure(IllegalStateException("Unavailable"))
+    override suspend fun signInWithRestoreKey(): Result<LogDateAccount> =
+        Result.failure(IllegalStateException("Unavailable"))
 
     override suspend fun deleteRestoreKey(): Result<Unit> = Result.success(Unit)
 }

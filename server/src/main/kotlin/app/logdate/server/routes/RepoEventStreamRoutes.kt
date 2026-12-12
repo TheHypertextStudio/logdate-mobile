@@ -130,7 +130,9 @@ private suspend fun DefaultWebSocketServerSession.follow(stream: RepoEventStream
         val sender =
             launch {
                 try {
-                    stream.frames(cursor).collect { frame -> withTimeout(SEND_TIMEOUT) { send(Frame.Binary(true, frame)) } }
+                    stream.frames(cursor).collect { frame ->
+                        withTimeout(SEND_TIMEOUT) { send(Frame.Binary(true, frame)) }
+                    }
                     close(CloseReason(CloseReason.Codes.NORMAL, "Done"))
                 } catch (_: TimeoutCancellationException) {
                     sendError(RepoErrorMessage("ConsumerTooSlow", "The follower stopped reading events"))

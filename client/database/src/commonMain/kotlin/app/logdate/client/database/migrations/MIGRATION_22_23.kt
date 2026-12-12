@@ -115,11 +115,13 @@ val MIGRATION_22_23 =
 
             connection.execSQL("DROP TABLE transcriptions")
             connection.execSQL("ALTER TABLE transcriptions_new RENAME TO transcriptions")
-            connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_transcriptions_noteId ON transcriptions(noteId)")
+            connection
+                .execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_transcriptions_noteId ON transcriptions(noteId)")
 
             connection.execSQL("DROP TABLE voice_notes")
 
             connection.execSQL("CREATE INDEX IF NOT EXISTS index_audio_notes_place_id ON audio_notes(place_id)")
-            connection.execSQL("CREATE INDEX IF NOT EXISTS index_audio_notes_coords ON audio_notes(latitude, longitude)")
+            connection
+                .execSQL("CREATE INDEX IF NOT EXISTS index_audio_notes_coords ON audio_notes(latitude, longitude)")
         }
     }

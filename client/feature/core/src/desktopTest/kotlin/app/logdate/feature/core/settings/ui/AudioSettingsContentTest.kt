@@ -39,7 +39,9 @@ class AudioSettingsContentTest {
             }
             onNodeWithText("Audio notes").assertExists()
             onNodeWithText("Download").assertDoesNotExist()
-            onNodeWithText("Transcription").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
+            onNodeWithText("Transcription")
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .performClick()
             onNodeWithText("Sound recognition").performClick()
             assertEquals(1, transcriptionOpens)
             assertEquals(1, recognitionOpens)
@@ -109,7 +111,9 @@ class AudioSettingsContentTest {
                     AudioModelSettingsContent(
                         AudioSettingsCapability.Transcription,
                         VoiceNotesSettingsViewModel.UiState(
-                            transcription = VoiceNotesSettingsViewModel.ModelRowState(ModelDownloadStatus.ManagedBySystem),
+                            transcription =
+                                VoiceNotesSettingsViewModel
+                                    .ModelRowState(ModelDownloadStatus.ManagedBySystem),
                         ),
                         {},
                         {},

@@ -191,7 +191,14 @@ fun MainEditorContent(
             0f
         }
     val focusProgress = retainedMotion?.surfaceProgress ?: legacyProgress
-    val focusTarget = if (retainedMotion != null) retainedMotion.targetId != null else transition.targetState is EditorDisplay.Expanded
+    val focusTarget =
+        if (retainedMotion !=
+            null
+        ) {
+            retainedMotion.targetId != null
+        } else {
+            transition.targetState is EditorDisplay.Expanded
+        }
     val progressById = retainedMotion?.progress ?: emptyMap()
     val continuity = retainedMotion?.let { EditorBlockContinuity(retainedBlocks, it.targetId, progressById) }
     SideEffect {
@@ -204,7 +211,9 @@ fun MainEditorContent(
         }
     }
 
-    EditorSharedTransitionContainer(modifier = modifier.fillMaxSize().semantics { this[BlockFocusProgressKey] = focusProgress }) {
+    EditorSharedTransitionContainer(
+        modifier = modifier.fillMaxSize().semantics { this[BlockFocusProgressKey] = focusProgress },
+    ) {
         val sts = this
         CompositionLocalProvider(
             LocalSharedTransitionScope provides sts,
@@ -258,7 +267,15 @@ fun MainEditorContent(
                                 val liveBlock =
                                     uiState.blocks.find { it.id == target.block.id }
                                         ?: target.block
-                                FocusedEditorBlockContent(liveBlock, uiState, focusProgress, floatingChrome, sts, avs, onAudioResolverReady)
+                                FocusedEditorBlockContent(
+                                    liveBlock,
+                                    uiState,
+                                    focusProgress,
+                                    floatingChrome,
+                                    sts,
+                                    avs,
+                                    onAudioResolverReady,
+                                )
                             }
                         }
 

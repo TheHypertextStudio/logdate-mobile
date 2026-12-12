@@ -55,9 +55,16 @@ fun ArchiveScreen(
 ) {
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = listState, timeText = { TimeText(timeSource = timeSource) }) { contentPadding ->
-        TransformingLazyColumn(state = listState, contentPadding = contentPadding, modifier = modifier.testTag(ArchiveTags.LIST)) {
+        TransformingLazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            modifier = modifier.testTag(ArchiveTags.LIST),
+        ) {
             item {
-                ListHeader(modifier = Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                ListHeader(
+                    modifier = Modifier.transformedHeight(this, spec),
+                    transformation = SurfaceTransformation(spec),
+                ) {
                     Text(stringResource(R.string.wear_archive_title))
                 }
             }
@@ -130,7 +137,9 @@ private fun ArchiveMessage(text: String) {
 private fun archiveDayText(date: LocalDate): String {
     val locale = LocalConfiguration.current.locales[0]
     return remember(locale, date) {
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, DAY_SKELETON), locale).format(date.toJavaLocalDate())
+        DateTimeFormatter
+            .ofPattern(DateFormat.getBestDateTimePattern(locale, DAY_SKELETON), locale)
+            .format(date.toJavaLocalDate())
     }
 }
 

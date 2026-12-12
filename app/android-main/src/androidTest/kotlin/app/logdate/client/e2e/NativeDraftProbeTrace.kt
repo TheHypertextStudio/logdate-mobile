@@ -31,12 +31,16 @@ internal class NativeDraftProbeTrace(
         runCatching(sampleRuntime).onFailure { Log.w(tag, "Runtime state unavailable: ${it.javaClass.name}") }
         val all = Thread.getAllStackTraces()
         val holders = journalFenceHolders()
-        if (includeRuntimeWorkers) Log.i(tag, "journal_fence_holders=${holders.joinToString { "${it.name}:${it.state}" }}")
+        if (includeRuntimeWorkers) {
+            Log
+                .i(tag, "journal_fence_holders=${holders.joinToString { "${it.name}:${it.state}" }}")
+        }
         val selected =
             all.entries
                 .filter { (thread, stack) -> thread in holders || priority(thread, stack) < 4 }
-                .sortedBy { (thread, stack) -> "${if (thread in holders) 0 else priority(thread, stack)}-${thread.name}" }
-                .take(48)
+                .sortedBy { (thread, stack) ->
+                    "${if (thread in holders) 0 else priority(thread, stack)}-${thread.name}"
+                }.take(48)
         if (includeRuntimeWorkers) Log.i(tag, "thread_count=${all.size} captured=${selected.size}")
         selected.forEach { (thread, stack) ->
             Log.i(tag, "thread=${thread.name} state=${thread.state}")

@@ -54,7 +54,8 @@ class ScopedCaptureIngestion(
         }
         if (removals?.isRemoved(peer, record.id) == true) return
         using(peer, envelope.operationId) { ingestor ->
-            val unbound = data + (EnvelopeDataMap.KEY_ENVELOPE to RecordEnvelopeCodec.encode(envelope.copy(context = null)))
+            val unbound =
+                data + (EnvelopeDataMap.KEY_ENVELOPE to RecordEnvelopeCodec.encode(envelope.copy(context = null)))
             ingestor.onRecord(WearPaths.watchRecord(record.kind, record.id), unbound)
         }
     }
@@ -77,7 +78,8 @@ class ScopedCaptureIngestion(
         block: suspend (WatchRecordIngestorV2) -> Unit,
     ) {
         val key = peer to operationId
-        val lease = synchronized(leases) { leases.getOrPut(key) { Lease(create(peer, operationId)) }.also { it.users++ } }
+        val lease =
+            synchronized(leases) { leases.getOrPut(key) { Lease(create(peer, operationId)) }.also { it.users++ } }
         try {
             if (peers.isCurrent(peer)) block(lease.ingestor)
         } finally {

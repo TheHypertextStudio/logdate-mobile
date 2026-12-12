@@ -146,7 +146,9 @@ internal class ArchiveValidationRestoreTest : RestoreArchiveTestFixture() {
                     metadataJson = json.encodeToString(metadata),
                     journalsJson = json.encodeToString(mapOf("journals" to emptyList<Journal>())),
                     notesJson = json.encodeToString(mapOf("notes" to emptyList<ExportNote>())),
-                    journalNotesJson = json.encodeToString(mapOf("journal_notes" to emptyList<ExportJournalNoteRelation>())),
+                    journalNotesJson =
+                        json
+                            .encodeToString(mapOf("journal_notes" to emptyList<ExportJournalNoteRelation>())),
                     draftsJson =
                         json.encodeToString(
                             mapOf(

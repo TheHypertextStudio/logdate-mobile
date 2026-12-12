@@ -29,13 +29,19 @@ class AssistantInputValidationTest {
 
     @Test
     fun `calendar dates must be real and ordered`() {
-        assertValid(validation.search(AssistantSearchRequest("garden", fromDate = "2026-02-01", throughDate = "2026-02-28")))
-        assertValid(validation.search(AssistantSearchRequest("garden", fromDate = "2026-02-01", throughDate = "2026-02-01")))
+        assertValid(
+            validation.search(AssistantSearchRequest("garden", fromDate = "2026-02-01", throughDate = "2026-02-28")),
+        )
+        assertValid(
+            validation.search(AssistantSearchRequest("garden", fromDate = "2026-02-01", throughDate = "2026-02-01")),
+        )
         listOf("2026-02-30", "tomorrow", "2026-13-01", "").forEach {
             assertInvalid(validation.search(AssistantSearchRequest("garden", fromDate = it)))
             assertInvalid(validation.search(AssistantSearchRequest("garden", throughDate = it)))
         }
-        assertInvalid(validation.search(AssistantSearchRequest("garden", fromDate = "2026-02-02", throughDate = "2026-02-01")))
+        assertInvalid(
+            validation.search(AssistantSearchRequest("garden", fromDate = "2026-02-02", throughDate = "2026-02-01")),
+        )
     }
 
     @Test

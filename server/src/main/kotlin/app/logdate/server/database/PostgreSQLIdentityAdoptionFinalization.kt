@@ -25,7 +25,12 @@ internal class PostgreSQLIdentityAdoptionFinalization(
         action: IdentityAdoptionAction,
         commitments: IdentityAdoptionCommitRequest,
     ): IdentityAdoptionActionChallenge? {
-        if (!listOf(commitments.manifestDigest, commitments.coverageDigest).all { it.matches(Regex("[0-9a-f]{64}")) }) return null
+        if (!listOf(commitments.manifestDigest, commitments.coverageDigest).all {
+                it.matches(Regex("[0-9a-f]{64}"))
+            }
+        ) {
+            return null
+        }
         val digest =
             when (action) {
                 IdentityAdoptionAction.VERIFY -> {

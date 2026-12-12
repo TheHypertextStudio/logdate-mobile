@@ -104,7 +104,12 @@ class RestoredApplicationUnlockRecoveryTest {
                 val state = active.state.value
                 assertEquals(0, storageReads.get(), "Locked startup must not read credential-backed files")
                 assertEquals(0, databaseReads.get(), "Locked startup must not open the database")
-                if (state is ApplicationStartupState.Failed) throw AssertionError("Locked startup failed before unlocking", state.cause)
+                if (state is ApplicationStartupState.Failed) {
+                    throw AssertionError(
+                        "Locked startup failed before unlocking",
+                        state.cause,
+                    )
+                }
                 assertTrue(broadcasts.awaitsUnlock(), "Locked startup must await the platform unlock signal")
                 assertEquals(ApplicationStartupState.Loading, active.state.value)
 

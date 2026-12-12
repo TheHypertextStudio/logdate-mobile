@@ -77,7 +77,8 @@ class WatchMomentIngestor(
             return
         }
         if (queued) onUpdated()
-        receipts.push(peer, envelope.id, envelope.contentVersion, identity.operationId, envelope.removed, RecordKind.MOMENT)
+        receipts
+            .push(peer, envelope.id, envelope.contentVersion, identity.operationId, envelope.removed, RecordKind.MOMENT)
     }
 
     private fun isValidRemoval(envelope: RecordEnvelope): Boolean =

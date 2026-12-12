@@ -317,8 +317,16 @@ private fun StandardStep(slots: StepSlots) {
 
         @StaticBranch(StaticBranchReason.LayoutStructure)
         if (maxWidth < defaults.PanelMinWindowSize || short) {
-            StepWithScene(scene = slots.scene, reachesActions = true, fillsWindow = true, modifier = Modifier.fillMaxSize()) {
-                StackedStep(slots = slots, modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
+            StepWithScene(
+                scene = slots.scene,
+                reachesActions = true,
+                fillsWindow = true,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                StackedStep(
+                    slots = slots,
+                    modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+                )
             }
             return@BoxWithConstraints
         }

@@ -168,7 +168,8 @@ private val EntriesOnlyTimelineDay =
 private class FakeDayBoundarySettingsRepository : DayBoundarySettingsRepository {
     override suspend fun getSettings(): DayBoundarySettings = DayBoundarySettings(sleepBasedBoundariesEnabled = false)
 
-    override fun observeSettings(): Flow<DayBoundarySettings> = flowOf(DayBoundarySettings(sleepBasedBoundariesEnabled = false))
+    override fun observeSettings(): Flow<DayBoundarySettings> =
+        flowOf(DayBoundarySettings(sleepBasedBoundariesEnabled = false))
 
     override suspend fun setSleepBasedBoundariesEnabled(enabled: Boolean) = Unit
 }
@@ -263,7 +264,8 @@ private class FakeJournalNotesRepository(
         limit: Int,
     ): List<JournalNote> = notesDescending.filter { it.creationTimestamp < beforeExclusive }.take(limit)
 
-    override suspend fun hasNotesBefore(beforeExclusive: Instant): Boolean = notesDescending.any { it.creationTimestamp < beforeExclusive }
+    override suspend fun hasNotesBefore(beforeExclusive: Instant): Boolean =
+        notesDescending.any { it.creationTimestamp < beforeExclusive }
 }
 
 private fun buildTimelineNotes(timeZone: TimeZone): List<JournalNote> =
@@ -271,13 +273,58 @@ private fun buildTimelineNotes(timeZone: TimeZone): List<JournalNote> =
         repeat(TIMELINE_DAYS) { dayOffset ->
             val day = START_DATE.plus(dayOffset, DateTimeUnit.DAY)
             add(textNote(day, 7, 20, "Wake up and plan the day #$dayOffset", timeZone))
-            add(textNote(day, 8, 45, "Breakfast and notes #$dayOffset", timeZone, location = locationFor(dayOffset % PLACES.size)))
-            add(imageNote(day, 11, 30, "photo-$dayOffset", timeZone, location = locationFor((dayOffset + 1) % PLACES.size)))
+            add(
+                textNote(
+                    day,
+                    8,
+                    45,
+                    "Breakfast and notes #$dayOffset",
+                    timeZone,
+                    location = locationFor(dayOffset % PLACES.size),
+                ),
+            )
+            add(
+                imageNote(
+                    day,
+                    11,
+                    30,
+                    "photo-$dayOffset",
+                    timeZone,
+                    location = locationFor((dayOffset + 1) % PLACES.size),
+                ),
+            )
             add(audioNote(day, 13, 15, "audio-$dayOffset", timeZone))
-            add(videoNote(day, 16, 40, "video-$dayOffset", timeZone, location = locationFor((dayOffset + 2) % PLACES.size)))
+            add(
+                videoNote(
+                    day,
+                    16,
+                    40,
+                    "video-$dayOffset",
+                    timeZone,
+                    location = locationFor((dayOffset + 2) % PLACES.size),
+                ),
+            )
             add(textNote(day, 18, 10, "Afternoon wrap-up #$dayOffset", timeZone))
-            add(textNote(day, 21, 5, "Evening reflection #$dayOffset", timeZone, location = locationFor(dayOffset % PLACES.size)))
-            add(textNote(day, 23, 20, "Late-night note #$dayOffset", timeZone, location = locationFor((dayOffset + 1) % PLACES.size)))
+            add(
+                textNote(
+                    day,
+                    21,
+                    5,
+                    "Evening reflection #$dayOffset",
+                    timeZone,
+                    location = locationFor(dayOffset % PLACES.size),
+                ),
+            )
+            add(
+                textNote(
+                    day,
+                    23,
+                    20,
+                    "Late-night note #$dayOffset",
+                    timeZone,
+                    location = locationFor((dayOffset + 1) % PLACES.size),
+                ),
+            )
         }
     }.sortedByDescending { it.creationTimestamp }
 
@@ -362,7 +409,11 @@ private fun benchmarkInstant(
 private fun locationFor(index: Int): NoteLocation {
     val place = PLACES[index % PLACES.size]
     return NoteLocation(
-        coordinates = NoteCoordinates(latitude = checkNotNull(place.latitude), longitude = checkNotNull(place.longitude)),
+        coordinates =
+            NoteCoordinates(
+                latitude = checkNotNull(place.latitude),
+                longitude = checkNotNull(place.longitude),
+            ),
         place = place,
     )
 }

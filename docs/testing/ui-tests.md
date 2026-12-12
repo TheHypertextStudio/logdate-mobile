@@ -5,6 +5,7 @@ UI tests verify Compose components render correctly and respond to user interact
 ## Scope
 
 UI tests cover:
+
 - Component rendering with different states
 - User interactions (clicks, text input, scrolling)
 - State updates in response to user actions
@@ -53,6 +54,7 @@ composeTestRule.onNodeWithText("Username").assertIsDisplayed()
 ### By Test Tag
 
 Tag components in code:
+
 ```kotlin
 Button(
     onClick = { },
@@ -63,6 +65,7 @@ Button(
 ```
 
 Find in tests:
+
 ```kotlin
 composeTestRule.onNodeWithTag("submit_button").performClick()
 ```
@@ -78,6 +81,7 @@ Icon(
 ```
 
 Find:
+
 ```kotlin
 composeTestRule.onNodeWithContentDescription("Close dialog").performClick()
 ```
@@ -401,18 +405,21 @@ fun buttonHasCorrectSize() {
 ## Screenshot Differences
 
 ### Unit/Integration UI Tests
+
 - For behavioral testing
 - Fast execution
 - Good for state verification
 - Can't capture visual appearance
 
 ### Screenshot Tests (Separate)
+
 - For visual regression
 - Compare rendered images
 - Slower execution
 - Detects visual bugs
 
 Use both:
+
 - UI tests for behavior
 - Screenshot tests for appearance
 
@@ -432,6 +439,7 @@ Use both:
 ## Best Practices
 
 1. **Use Semantic Matchers**: More maintainable than coordinates
+
    ```kotlin
    // Good
    composeTestRule.onNodeWithText("Submit").performClick()
@@ -441,6 +449,7 @@ Use both:
    ```
 
 2. **Test User Journeys**: Not individual implementation details
+
    ```kotlin
    // Good - user journey
    @Test
@@ -452,6 +461,7 @@ Use both:
    ```
 
 3. **Use Test Tags Strategically**: For hard-to-find components
+
    ```kotlin
    // Icon buttons benefit from test tag
    IconButton(
@@ -464,6 +474,7 @@ Use both:
    ```
 
 4. **Separate UI and Logic Tests**: Different scopes
+
    ```kotlin
    // UI test - verify rendering and interaction
    @Test

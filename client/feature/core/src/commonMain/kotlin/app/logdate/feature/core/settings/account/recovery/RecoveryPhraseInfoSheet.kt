@@ -90,7 +90,10 @@ internal fun RecoveryPhraseInfoSheet(onDismiss: () -> Unit) {
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 IconButton(onClick = ::dismiss, enabled = !closing) {
-                    Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.recovery_phrase_close_help))
+                    Icon(
+                        Icons.Outlined.Close,
+                        contentDescription = stringResource(Res.string.recovery_phrase_close_help),
+                    )
                 }
             }
             Column(
@@ -130,8 +133,16 @@ internal fun RecoveryPhraseInfoSheet(onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     shapes = ButtonDefaults.shapes(),
                 ) {
-                    Text(stringResource(Res.string.recovery_phrase_policy), modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
-                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(
+                        stringResource(Res.string.recovery_phrase_policy),
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Start,
+                    )
+                    Icon(
+                        Icons.AutoMirrored.Outlined.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
                 Presence(visible = linkFailed) {
                     Text(

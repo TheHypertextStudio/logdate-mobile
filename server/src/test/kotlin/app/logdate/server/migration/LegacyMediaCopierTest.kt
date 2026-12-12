@@ -28,7 +28,11 @@ class LegacyMediaCopierTest {
             assertEquals(Cid.fromBytes(byteArrayOf(0x01, 0x55, 0x12, 0x20) + sha256(bytes)).value, registered.cid)
             assertEquals(bytes.size.toLong(), registered.size)
             val blob = assertNotNull(fixture.spaces.getBlob(space, registered.cid))
-            assertNotEquals(media.storagePath, blob.storagePath, "The blob is a copy, so deleting the legacy file can't take it")
+            assertNotEquals(
+                media.storagePath,
+                blob.storagePath,
+                "The blob is a copy, so deleting the legacy file can't take it",
+            )
             assertContentEquals(bytes, fixture.storage.getBlob(blob.storagePath))
 
             val again = fixture.copier.copy(account, space, media.mediaId).done()
@@ -75,7 +79,10 @@ class LegacyMediaCopierTest {
                 SpaceMigrationErrorCodes.MEDIA_NOT_CLIENT_ENCRYPTED,
                 fixture.copier.copy(account, space, serverEncrypted.mediaId).code(),
             )
-            assertEquals(SpaceMigrationErrorCodes.MEDIA_NOT_CLIENT_ENCRYPTED, fixture.copier.copy(account, space, plain.mediaId).code())
+            assertEquals(
+                SpaceMigrationErrorCodes.MEDIA_NOT_CLIENT_ENCRYPTED,
+                fixture.copier.copy(account, space, plain.mediaId).code(),
+            )
             assertEquals(LegacyMediaCopier.MEDIA_NOT_FOUND, fixture.copier.copy(account, space, theirs.mediaId).code())
             assertEquals(LegacyMediaCopier.MEDIA_NOT_FOUND, fixture.copier.copy(account, space, "missing").code())
         }

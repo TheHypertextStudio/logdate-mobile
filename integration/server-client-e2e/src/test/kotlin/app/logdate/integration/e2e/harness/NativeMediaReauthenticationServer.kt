@@ -33,7 +33,11 @@ internal class NativeMediaReauthenticationServer(
     private val observedClientRefresh = AtomicBoolean(false)
 
     fun observeRequest(path: String) {
-        if (path != "/api/v1/auth/token/refresh" || !Files.isRegularFile(control.resolve("media-reauth-expired-session.json"))) return
+        if (path != "/api/v1/auth/token/refresh" ||
+            !Files.isRegularFile(control.resolve("media-reauth-expired-session.json"))
+        ) {
+            return
+        }
         if (observedClientRefresh.compareAndSet(false, true)) {
             Files.createFile(
                 control.resolve("media-reauth-client-refresh-observed"),
@@ -84,7 +88,8 @@ internal class NativeMediaReauthenticationServer(
             "The production refresh route must reject the revoked token"
         }
         val operationId = request.getValue("operationId").jsonPrimitive.content
-        val expired = tokens.generateEnrollmentTokens(owner, null, operationId, Clock.System.now() - 2.hours).accessToken
+        val expired =
+            tokens.generateEnrollmentTokens(owner, null, operationId, Clock.System.now() - 2.hours).accessToken
         check(tokens.validateAccessToken(expired) == null) { "The fixture access token must already be expired" }
         publish(
             destination,

@@ -3,6 +3,7 @@
 This document is the human-readable launch reference for sync endpoints.
 
 Canonical sources:
+
 - `GET /docs` (interactive reference)
 - `GET /openapi.json` and `GET /openapi.yaml` (machine-readable)
 - `server/docs/openapi.md` (how the reference is maintained)
@@ -15,14 +16,17 @@ Sync status sections), and the sync model is explained in its overview. This pag
 hidden maintenance contracts, which are not published.
 
 ## Maintenance Purge Contract
+
 `POST /api/v1/ops/sync/tombstones:purge?retentionDays=30`
 
 Rules:
+
 - `retentionDays` defaults to `30` when omitted.
 - `retentionDays` must be greater than `0`; otherwise `400 INVALID_PARAMETER`.
 - `retentionDays` is clamped to `3650` max.
 
 Response:
+
 ```json
 {
   "contentPurged": 0,
@@ -71,9 +75,11 @@ clears its cache at once, so a removed watch can keep reaching the sync routes a
 methods for up to 30 seconds on the other instances.
 
 ## Backup Purge Contract
+
 `POST /api/v1/ops/backups:purge?keepPerDevice=3&maxAgeDays=90`
 
 Rules:
+
 - `keepPerDevice` (optional) is how many of each device's newest backups to keep; it defaults to
   the server's retention policy and must be `0` or more.
 - `maxAgeDays` (optional) deletes backups older than this many days; it must be greater than `0`

@@ -119,12 +119,16 @@ fun RewindScreenContent(
     val generationFailedMessage = stringResource(Res.string.rewind_generation_failed)
     val generatingMessage = stringResource(Res.string.rewind_current_week_generating)
     val isThisWeek = selectedPeriod == RewindOverviewPeriod.ThisWeek
-    val emptyWeekMessage = stringResource(if (isThisWeek) Res.string.rewind_this_week_empty else Res.string.rewind_current_week_empty)
-    val currentWeekLabel = stringResource(if (isThisWeek) Res.string.rewind_this_week_so_far else Res.string.rewind_last_week)
-    val currentWeekTitle = stringResource(if (isThisWeek) Res.string.rewind_current_week_title else Res.string.rewind_last_week_title)
+    val emptyWeekMessage =
+        stringResource(if (isThisWeek) Res.string.rewind_this_week_empty else Res.string.rewind_current_week_empty)
+    val currentWeekLabel =
+        stringResource(if (isThisWeek) Res.string.rewind_this_week_so_far else Res.string.rewind_last_week)
+    val currentWeekTitle =
+        stringResource(if (isThisWeek) Res.string.rewind_current_week_title else Res.string.rewind_last_week_title)
     val loadingMessage = stringResource(Res.string.rewind_loading_message)
     val loadingTitle = stringResource(Res.string.rewind_loading_title)
-    val emptyPeriod = state is RewindOverviewScreenUiState.NotReady && !state.isGeneratingRewind && !state.generationFailed
+    val emptyPeriod =
+        state is RewindOverviewScreenUiState.NotReady && !state.isGeneratingRewind && !state.generationFailed
     val preparationAction =
         when {
             emptyPeriod && !isThisWeek && onSelectPeriod != null -> ({ onSelectPeriod(RewindOverviewPeriod.ThisWeek) })
@@ -298,7 +302,10 @@ private fun PeriodControls(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f)) {
-                TextButton(onClick = { showWeeks = true }, modifier = Modifier.semantics { contentDescription = jumpLabel }) {
+                TextButton(
+                    onClick = { showWeeks = true },
+                    modifier = Modifier.semantics { contentDescription = jumpLabel },
+                ) {
                     Text(stringResource(Res.string.rewind_weeks))
                     Icon(PlatformIcons.expandMore(), contentDescription = null, modifier = Modifier.size(18.dp))
                 }
@@ -345,7 +352,10 @@ private fun PeriodControls(
             }
         }
         Presence(visible = currentWeek?.isRefreshing == true) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 LoadingIndicator(Modifier.size(24.dp))
                 Text(stringResource(Res.string.rewind_updating), style = MaterialTheme.typography.bodyMedium)
             }
@@ -510,11 +520,17 @@ private fun RewindCardScrollPane(
             }
         }
 
-        Presence(visible = showNextCardIndicator, modifier = Modifier.align(Alignment.BottomCenter), axis = PresenceAxis.None) {
+        Presence(
+            visible = showNextCardIndicator,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            axis = PresenceAxis.None,
+        ) {
             NextCardIndicator(
                 listState = listState,
                 itemCount = rewinds.size,
-                modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = indicatorBottom, top = Spacing.lg),
+                modifier =
+                    Modifier
+                        .padding(start = Spacing.lg, end = Spacing.lg, bottom = indicatorBottom, top = Spacing.lg),
             )
         }
     }
@@ -565,7 +581,9 @@ fun FloatingRewindCard(
                     val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
                     val viewportCenter = (layout.viewportStartOffset + layout.viewportEndOffset) / 2f
                     val viewportHalfHeight = (layout.viewportEndOffset - layout.viewportStartOffset) / 2f
-                    val distance = item?.let { (it.offset + it.size / 2f - viewportCenter) / viewportHalfHeight.coerceAtLeast(1f) } ?: 1f
+                    val distance =
+                        item?.let { (it.offset + it.size / 2f - viewportCenter) / viewportHalfHeight.coerceAtLeast(1f) }
+                            ?: 1f
                     rewindCoverElevation(distance, reduceMotion)
                 }
             }
@@ -760,7 +778,12 @@ fun NextCardIndicator(
         Surface(
             onClick = {
                 scope.launch {
-                    if (reduceMotion) listState.scrollToItem(currentIndex + 1) else listState.animateScrollToItem(currentIndex + 1)
+                    if (reduceMotion) {
+                        listState.scrollToItem(currentIndex + 1)
+                    } else {
+                        listState
+                            .animateScrollToItem(currentIndex + 1)
+                    }
                 }
             },
             modifier =

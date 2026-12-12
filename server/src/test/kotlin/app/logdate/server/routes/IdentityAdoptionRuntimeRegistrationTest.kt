@@ -40,7 +40,9 @@ class IdentityAdoptionRuntimeRegistrationTest {
                     listOf(
                         module {
                             single { runtime }
-                            single { ServerDescriptorConfig(encryptedAccountKeysEnabled = true, personalSpaceEnabled = true) }
+                            single {
+                                ServerDescriptorConfig(encryptedAccountKeysEnabled = true, personalSpaceEnabled = true)
+                            }
                         },
                     ),
                 )
@@ -50,9 +52,20 @@ class IdentityAdoptionRuntimeRegistrationTest {
             try {
                 val prefix = "/api/v1/account/identity-adoption"
                 assertEquals(HttpStatusCode.Unauthorized, client.post("$prefix/begin").status)
-                assertEquals(HttpStatusCode.Unauthorized, client.get("$prefix/11111111-1111-4111-8111-111111111111").status)
-                for (route in listOf("begin-private-blob", "verify-private-blob", "discard-private-blob", "read-source-media")) {
-                    assertEquals(HttpStatusCode.Unauthorized, client.post("$prefix/11111111-1111-4111-8111-111111111111/$route").status)
+                assertEquals(
+                    HttpStatusCode.Unauthorized,
+                    client.get("$prefix/11111111-1111-4111-8111-111111111111").status,
+                )
+                for (route in listOf(
+                    "begin-private-blob",
+                    "verify-private-blob",
+                    "discard-private-blob",
+                    "read-source-media",
+                )) {
+                    assertEquals(
+                        HttpStatusCode.Unauthorized,
+                        client.post("$prefix/11111111-1111-4111-8111-111111111111/$route").status,
+                    )
                 }
                 assertTrue(client.get("/api/v1/server/info").bodyAsText().contains("identityAdoptionV1"))
             } finally {

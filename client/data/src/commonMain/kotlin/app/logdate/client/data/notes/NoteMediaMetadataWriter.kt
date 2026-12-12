@@ -30,7 +30,8 @@ internal class NoteMediaMetadataWriter(
     ): Boolean {
         if (durationMs <= 0L) return false
         return transactions.withTransaction {
-            val changed = audioNotes.updateDurationIfUnknown(noteId, mediaReferences.storedReference(mediaRef), durationMs) > 0
+            val changed =
+                audioNotes.updateDurationIfUnknown(noteId, mediaReferences.storedReference(mediaRef), durationMs) > 0
             if (changed) metadata.enqueuePending(noteId.toString(), EntityType.NOTE, PendingOperation.UPDATE)
             changed
         }

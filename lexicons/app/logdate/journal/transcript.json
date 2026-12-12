@@ -9,12 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "entry",
-          "blockId",
-          "status",
-          "revision"
-        ],
+        "required": ["entry", "blockId", "status", "revision"],
         "properties": {
           "entry": {
             "type": "ref",
@@ -69,13 +64,7 @@
           "status": {
             "type": "string",
             "maxLength": 32,
-            "knownValues": [
-              "pending",
-              "inProgress",
-              "refining",
-              "complete",
-              "failed"
-            ],
+            "knownValues": ["pending", "inProgress", "refining", "complete", "failed"],
             "description": "Where the transcript is in its life. pending: requested but not started, with no segments yet. inProgress: the first recognition pass is still producing segments. refining: a more accurate second pass is improving a transcript that already exists. complete: every segment is stable. failed: recognition stopped with an error."
           },
           "createdAt": {
@@ -93,12 +82,7 @@
     "segment": {
       "type": "object",
       "description": "One timed stretch of speech.",
-      "required": [
-        "id",
-        "startMs",
-        "endMs",
-        "text"
-      ],
+      "required": ["id", "startMs", "endMs", "text"],
       "properties": {
         "id": {
           "type": "string",
@@ -160,11 +144,7 @@
     "word": {
       "type": "object",
       "description": "One recognized word and when it was spoken.",
-      "required": [
-        "text",
-        "startMs",
-        "endMs"
-      ],
+      "required": ["text", "startMs", "endMs"],
       "properties": {
         "text": {
           "type": "string",
@@ -200,10 +180,7 @@
     "speaker": {
       "type": "object",
       "description": "Someone who speaks in the recording.",
-      "required": [
-        "id",
-        "label"
-      ],
+      "required": ["id", "label"],
       "properties": {
         "id": {
           "type": "string",
@@ -221,9 +198,7 @@
     "engine": {
       "type": "object",
       "description": "The speech recognizer that produced the transcript.",
-      "required": [
-        "name"
-      ],
+      "required": ["name"],
       "properties": {
         "name": {
           "type": "string",
@@ -245,10 +220,7 @@
     "soundTag": {
       "type": "object",
       "description": "A non-speech sound detected in the recording, such as laughter or rain.",
-      "required": [
-        "name",
-        "startMs"
-      ],
+      "required": ["name", "startMs"],
       "properties": {
         "name": {
           "type": "string",

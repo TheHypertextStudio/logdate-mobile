@@ -78,7 +78,10 @@ class ApplyHistoryEdits {
                     start = validStart,
                     end = validEnd,
                     mode =
-                        unique[HistoryField.ACTIVITY]?.let { name -> TravelMode.entries.firstOrNull { it.name == name } } ?: item.mode,
+                        unique[HistoryField.ACTIVITY]?.let { name ->
+                            TravelMode.entries.firstOrNull { it.name == name }
+                        }
+                            ?: item.mode,
                     userConfirmed = unique[HistoryField.ACTIVITY] != null,
                 )
             }
@@ -99,8 +102,9 @@ class ApplyHistoryEdits {
             if (item !is PlaceVisit) return@flatMap listOf(item)
             val splitAt =
                 splitEdits
-                    .filter { it.targetEvidenceId == item.evidenceIds.firstOrNull() || it.targetEvidenceId in item.evidenceIds }
-                    .mapNotNull { runCatching { Instant.parse(it.value) }.getOrNull() }
+                    .filter {
+                        it.targetEvidenceId == item.evidenceIds.firstOrNull() || it.targetEvidenceId in item.evidenceIds
+                    }.mapNotNull { runCatching { Instant.parse(it.value) }.getOrNull() }
                     .distinct()
                     .singleOrNull()
             if (splitAt == null || splitAt <= item.start || splitAt >= item.end) {
@@ -180,7 +184,11 @@ class ApplyHistoryEdits {
         next: LocationDayItem?,
         deleted: List<Pair<String, String>>,
     ): Boolean {
-        if (this !is JourneyLeg || route.isNotEmpty() || evidenceIds.none { it.startsWith(CONNECTOR_PREFIX) }) return false
+        if (this !is JourneyLeg || route.isNotEmpty() ||
+            evidenceIds.none { it.startsWith(CONNECTOR_PREFIX) }
+        ) {
+            return false
+        }
         if (previous == null || next == null) return false
         return deleted.any { (before, after) -> before in previous.evidenceIds && after in next.evidenceIds }
     }

@@ -37,7 +37,9 @@ class PeriodicSyncScheduleControllerTest {
             runCurrent()
 
             assertEquals(
-                listOf<PeriodicSyncScheduleChange>(PeriodicSyncScheduleChange.Enable(PeriodicNetworkRequirement.CONNECTED)),
+                listOf<PeriodicSyncScheduleChange>(
+                    PeriodicSyncScheduleChange.Enable(PeriodicNetworkRequirement.CONNECTED),
+                ),
                 persisted,
             )
         }
@@ -96,7 +98,10 @@ class PeriodicSyncScheduleControllerTest {
             targets.value = target("owner-a")
             runCurrent()
 
-            assertEquals(PeriodicSyncScheduleChange.Enable(PeriodicNetworkRequirement.CONNECTED, ownerChanged = true), persisted.last())
+            assertEquals(
+                PeriodicSyncScheduleChange.Enable(PeriodicNetworkRequirement.CONNECTED, ownerChanged = true),
+                persisted.last(),
+            )
         }
 
     @Test
@@ -130,7 +135,11 @@ class PeriodicSyncScheduleControllerTest {
             val persisted = mutableListOf<PeriodicSyncScheduleChange>()
             val controller =
                 PeriodicSyncScheduleController(isCurrent = { true }) { change ->
-                    if (change is PeriodicSyncScheduleChange.Enable) throw IOException("Storage temporarily unavailable")
+                    if (change is PeriodicSyncScheduleChange.Enable) {
+                        throw IOException(
+                            "Storage temporarily unavailable",
+                        )
+                    }
                     persisted += change
                 }
             backgroundScope.launch { controller.collect(targets) }
@@ -163,7 +172,9 @@ class PeriodicSyncScheduleControllerTest {
             runCurrent()
 
             assertEquals(
-                listOf<PeriodicSyncScheduleChange>(PeriodicSyncScheduleChange.Enable(PeriodicNetworkRequirement.CONNECTED)),
+                listOf<PeriodicSyncScheduleChange>(
+                    PeriodicSyncScheduleChange.Enable(PeriodicNetworkRequirement.CONNECTED),
+                ),
                 persisted,
             )
         }
@@ -196,7 +207,9 @@ class PeriodicSyncScheduleControllerTest {
 
             assertEquals(2, attempts)
             assertEquals(
-                listOf<PeriodicSyncScheduleChange>(PeriodicSyncScheduleChange.Enable(PeriodicNetworkRequirement.CONNECTED)),
+                listOf<PeriodicSyncScheduleChange>(
+                    PeriodicSyncScheduleChange.Enable(PeriodicNetworkRequirement.CONNECTED),
+                ),
                 persisted,
             )
         }

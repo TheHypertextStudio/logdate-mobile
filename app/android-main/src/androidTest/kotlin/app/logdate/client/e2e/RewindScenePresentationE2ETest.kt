@@ -98,7 +98,8 @@ class RewindScenePresentationE2ETest {
         assertTrue(memoryBounds.width < sceneBounds.width && memoryBounds.height < sceneBounds.height)
         assertTrue(memoryBounds.left > sceneBounds.left && memoryBounds.right < sceneBounds.right)
         val directory =
-            InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: error("Managed capture directory required")
+            InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
+                ?: error("Managed capture directory required")
         val capture = File(directory, "rewind-${if (dark) "dark" else "bright"}-media-flat.png")
         capture.parentFile?.mkdirs()
         compose.waitForIdle()

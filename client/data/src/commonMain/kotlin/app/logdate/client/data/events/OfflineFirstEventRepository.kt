@@ -38,9 +38,11 @@ class OfflineFirstEventRepository(
     private val dispatcher: CoroutineDispatcher = platformDataDispatcher,
     private val mediaClaimFence: MediaClaimFence = MediaClaimFence.Disabled,
 ) : EventRepository {
-    override fun observeAllEvents(): Flow<List<Event>> = eventDao.observeAll().map { entities -> entities.map { it.toModel() } }
+    override fun observeAllEvents(): Flow<List<Event>> =
+        eventDao.observeAll().map { entities -> entities.map { it.toModel() } }
 
-    override fun observeEvent(eventId: Uuid): Flow<Event?> = eventDao.observeById(eventId).map { entity -> entity?.toModel() }
+    override fun observeEvent(eventId: Uuid): Flow<Event?> =
+        eventDao.observeById(eventId).map { entity -> entity?.toModel() }
 
     override fun observeEventsForDateRange(
         start: Instant,

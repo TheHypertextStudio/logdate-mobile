@@ -56,7 +56,8 @@ class OfflineFirstEntryDraftRepositoryTest {
         runTest(testDispatcher) {
             val recorded = mutableListOf<String>()
             val journal = MediaReclamationJournal { reference -> recorded += reference }
-            val local = OfflineFirstEntryDraftRepository(draftStore, CoroutineScope(testDispatcher), mediaReclamation = journal)
+            val local =
+                OfflineFirstEntryDraftRepository(draftStore, CoroutineScope(testDispatcher), mediaReclamation = journal)
             val owned = "file:///data/user/0/studio.hypertext.logdate/files/media/draft.jpg"
             val draftId = local.createDraft(listOf(createTestImageNote().copy(mediaRef = owned)))
 
@@ -77,10 +78,14 @@ class OfflineFirstEntryDraftRepositoryTest {
     fun `failed candidate journal leaves the original draft intact`() =
         runTest(testDispatcher) {
             val journal = MediaReclamationJournal { error("Cannot make candidate durable") }
-            val local = OfflineFirstEntryDraftRepository(draftStore, CoroutineScope(testDispatcher), mediaReclamation = journal)
+            val local =
+                OfflineFirstEntryDraftRepository(draftStore, CoroutineScope(testDispatcher), mediaReclamation = journal)
             val draftId =
                 local.createDraft(
-                    listOf(createTestImageNote().copy(mediaRef = "file:///data/user/0/studio.hypertext.logdate/files/media/draft.jpg")),
+                    listOf(
+                        createTestImageNote()
+                            .copy(mediaRef = "file:///data/user/0/studio.hypertext.logdate/files/media/draft.jpg"),
+                    ),
                 )
 
             assertFailsWith<IllegalStateException> { local.deleteDraft(draftId) }
@@ -121,7 +126,8 @@ class OfflineFirstEntryDraftRepositoryTest {
         runTest(testDispatcher) {
             val recorded = mutableListOf<String>()
             val journal = MediaReclamationJournal { reference -> recorded += reference }
-            val local = OfflineFirstEntryDraftRepository(draftStore, CoroutineScope(testDispatcher), mediaReclamation = journal)
+            val local =
+                OfflineFirstEntryDraftRepository(draftStore, CoroutineScope(testDispatcher), mediaReclamation = journal)
             val owned = "file:///data/user/0/studio.hypertext.logdate/files/media/draft.jpg"
             val image = createTestImageNote().copy(mediaRef = owned)
             val draftId = local.createDraft(listOf(image))
@@ -171,7 +177,11 @@ class OfflineFirstEntryDraftRepositoryTest {
             val savesAfterCreate = saveCalls
 
             assertEquals(draftId, local.prepareRecording(blockId, path, "owner"))
-            assertEquals(savesAfterCreate, saveCalls, "Already-durable recording draft must be adopted without rewriting storage")
+            assertEquals(
+                savesAfterCreate,
+                saveCalls,
+                "Already-durable recording draft must be adopted without rewriting storage",
+            )
             assertTrue(recorded.isEmpty())
             assertNull(local.prepareRecording(blockId, path, "other-owner"))
         }

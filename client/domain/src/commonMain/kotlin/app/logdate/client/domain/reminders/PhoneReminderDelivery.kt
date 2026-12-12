@@ -69,11 +69,17 @@ class PhoneReminderDelivery(
                 watch != null &&
                     (
                         final.supplemental?.reminderTrigger() != trigger.trigger ||
-                            (confirmed.watch?.supportsSupplementalReminders == true && final.watch?.supportsSupplementalReminders == true)
+                            (
+                                confirmed.watch?.supportsSupplementalReminders == true &&
+                                    final.watch?.supportsSupplementalReminders == true
+                            )
                     ) &&
                     (
                         trigger.trigger !in ACTIVITY_TRIGGERS ||
-                            (confirmed.watch?.supportsActivityReminders == true && final.watch?.supportsActivityReminders == true)
+                            (
+                                confirmed.watch?.supportsActivityReminders == true &&
+                                    final.watch?.supportsActivityReminders == true
+                            )
                     ),
                 reading,
                 final.clock.now.toEpochMilliseconds(),

@@ -37,7 +37,9 @@ class JournalNoteCaptureActivityConflictTest {
     @Test
     fun `a remote copy without an activity keeps the local activity when the content matches`() {
         val resolved =
-            assertIs<ConflictResolution.KeepRemote<JournalNote>>(resolve(text("Walk", CaptureActivity.IN_VEHICLE), text("Walk", null)))
+            assertIs<ConflictResolution.KeepRemote<JournalNote>>(
+                resolve(text("Walk", CaptureActivity.IN_VEHICLE), text("Walk", null)),
+            )
 
         assertEquals(CaptureActivity.IN_VEHICLE, resolved.value.capturedDuring)
     }
@@ -87,7 +89,8 @@ class JournalNoteCaptureActivityConflictTest {
                 capturedDuring = CaptureActivity.IN_VEHICLE,
             )
 
-        val resolved = assertIs<ConflictResolution.KeepRemote<JournalNote>>(resolve(local, local.copy(capturedDuring = null)))
+        val resolved =
+            assertIs<ConflictResolution.KeepRemote<JournalNote>>(resolve(local, local.copy(capturedDuring = null)))
         assertEquals(CaptureActivity.IN_VEHICLE, resolved.value.capturedDuring)
     }
 }

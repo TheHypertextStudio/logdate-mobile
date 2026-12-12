@@ -100,7 +100,8 @@ class AudioRecordingE2ETest {
     private val composeRule = createAndroidComposeRule<EditorActivity>()
 
     @get:Rule
-    val ruleChain: RuleChain = RuleChain.outerRule(koinRule).around(composeRule).around(ComposeFailureEvidenceRule(composeRule))
+    val ruleChain: RuleChain =
+        RuleChain.outerRule(koinRule).around(composeRule).around(ComposeFailureEvidenceRule(composeRule))
 
     @Test
     fun `record audio shows duration in block`() {
@@ -216,7 +217,8 @@ private class FakeAudioPlaybackManager : AudioPlaybackManager {
 private class EmptyEntryDraftRepository : EntryDraftRepository {
     override fun getDrafts(): Flow<List<EntryDraft>> = flowOf(emptyList())
 
-    override fun getDraft(uid: Uuid): Flow<Result<EntryDraft>> = flowOf(Result.failure(NoSuchElementException("Draft not found")))
+    override fun getDraft(uid: Uuid): Flow<Result<EntryDraft>> =
+        flowOf(Result.failure(NoSuchElementException("Draft not found")))
 
     override suspend fun createDraft(notes: List<JournalNote>): Uuid = Uuid.random()
 
@@ -246,7 +248,8 @@ private class FakeTranscriptionService : TranscriptionService {
 
     override suspend fun stopLiveTranscription(): TranscriptionResult = TranscriptionResult.Cancelled
 
-    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult = TranscriptionResult.Success("Test transcription")
+    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult =
+        TranscriptionResult.Success("Test transcription")
 
     override suspend fun cancelTranscription() = Unit
 

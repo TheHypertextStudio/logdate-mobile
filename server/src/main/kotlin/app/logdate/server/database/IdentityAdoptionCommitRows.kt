@@ -87,7 +87,10 @@ internal class IdentityAdoptionCommitRows(
         prepared: PreparedIdentityAdoptionCommit,
         now: Instant,
     ): IdentityAdoptionReceipt {
-        stagingCheck(binding.sourceEpoch < Long.MAX_VALUE && operation.revision < Long.MAX_VALUE, IdentityAdoptionStagingFailure.CONFLICT)
+        stagingCheck(
+            binding.sourceEpoch < Long.MAX_VALUE && operation.revision < Long.MAX_VALUE,
+            IdentityAdoptionStagingFailure.CONFLICT,
+        )
         IdentityAdoptionCutover(connection, operation).apply(now)
         return connection
             .prepareStatement(

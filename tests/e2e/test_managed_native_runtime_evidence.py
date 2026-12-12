@@ -14,7 +14,6 @@ MODULE = runpy.run_path(
 )
 
 
-
 DRIVER_XML = (
     '<testcase classname="app.logdate.tools.restoredriver.NativeRestoreDriverTest" '
     'name="retainsManagedLifecycle" time="1.25"/>'
@@ -56,7 +55,10 @@ def write_pair_results(directory, *, shard_one=None, report=None):
         (device / f"shard_{shard}" / "test-result.pb").write_bytes(
             protobuf_field(2, 3) + b"".join(results)
         )
-    (device / "TEST-pair.xml").write_text(report or f"<testsuite>{DRIVER_XML}</testsuite>")
+    (device / "TEST-pair.xml").write_text(
+        report or f"<testsuite>{DRIVER_XML}</testsuite>"
+    )
+
 
 class ManagedDriverControllerTest(unittest.TestCase):
     def test_process_snapshot_retries_a_transient_host_ps_timeout(self):
@@ -361,7 +363,9 @@ class ManagedDriverControllerTest(unittest.TestCase):
                 case.replace("retainsManaged", "unrelated"),
             ):
                 with self.subTest(bad=bad):
-                    write_pair_results(directory, report=f"<testsuite>{bad}</testsuite>")
+                    write_pair_results(
+                        directory, report=f"<testsuite>{bad}</testsuite>"
+                    )
                     with self.assertRaises(RuntimeError):
                         MODULE["require_outer_results"](directory)
 
@@ -392,7 +396,7 @@ class ManagedDriverControllerTest(unittest.TestCase):
                 directory = Path(temporary)
                 write_pair_results(
                     directory,
-                    report=f'<testsuite>{DRIVER_XML.replace("1.25", duration)}</testsuite>',
+                    report=f"<testsuite>{DRIVER_XML.replace('1.25', duration)}</testsuite>",
                 )
                 with self.assertRaisesRegex(RuntimeError, "duration"):
                     MODULE["require_outer_results"](directory)

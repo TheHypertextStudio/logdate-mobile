@@ -43,7 +43,13 @@ import kotlin.uuid.Uuid
 class JournalMergeRenderTest {
     private val source = Journal(id = id(201), title = "Summer in the mountains")
     private val destination = Journal(id = id(202), title = "Journeys with friends and family")
-    private val preview = JournalMergePreview(source, destination, (1..12).mapTo(mutableSetOf(), ::id), (9..36).mapTo(mutableSetOf(), ::id))
+    private val preview =
+        JournalMergePreview(
+            source,
+            destination,
+            (1..12).mapTo(mutableSetOf(), ::id),
+            (9..36).mapTo(mutableSetOf(), ::id),
+        )
     private val picker =
         JournalMergeUiState(
             sourceTitle = source.title,
@@ -53,7 +59,10 @@ class JournalMergeRenderTest {
                 listOf(
                     JournalMergeCandidate(destination, 28),
                     JournalMergeCandidate(Journal(id = id(203), title = "Weekend field notes"), 16),
-                    JournalMergeCandidate(Journal(id = id(204), title = "The road to the coast and everything we found"), 42),
+                    JournalMergeCandidate(
+                        Journal(id = id(204), title = "The road to the coast and everything we found"),
+                        42,
+                    ),
                 ),
         )
 
@@ -119,7 +128,9 @@ class JournalMergeRenderTest {
                     LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                 ) {
                     provideFoldableLayoutInfo(foldable ?: FoldableLayoutInfo()) {
-                        JournalMergeScreenContent(if (review) picker.copy(stage = JournalMergeStage.Review(preview)) else picker)
+                        JournalMergeScreenContent(
+                            if (review) picker.copy(stage = JournalMergeStage.Review(preview)) else picker,
+                        )
                     }
                 }
             }

@@ -19,4 +19,5 @@ fun googleClaims(
         issuedAtEpochSeconds = 1L,
     )
 
-fun googleClaimsByToken(vararg entries: Pair<String, GoogleIdTokenClaims>): Map<String, GoogleIdTokenClaims> = mapOf(*entries)
+fun googleClaimsByToken(vararg entries: Pair<String, GoogleIdTokenClaims>): Map<String, GoogleIdTokenClaims> =
+    mapOf(*entries)

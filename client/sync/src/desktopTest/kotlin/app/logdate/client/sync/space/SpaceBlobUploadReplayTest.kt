@@ -60,7 +60,11 @@ class SpaceBlobUploadReplayTest {
                 assertEquals(1, f.home.server.blobs.size)
                 f.reopen()
                 assertTrue(f.transfer().uploadIfNeeded("test-access-token", f.note).isSuccess)
-                assertEquals(committedBytes, f.home.uploadedBytes, "An already committed ciphertext must not cross the network again")
+                assertEquals(
+                    committedBytes,
+                    f.home.uploadedBytes,
+                    "An already committed ciphertext must not cross the network again",
+                )
                 assertEquals(1, f.home.uploadCalls)
                 assertEquals(1, f.home.server.blobs.size, "Retry must not create a second randomly encrypted object")
             }

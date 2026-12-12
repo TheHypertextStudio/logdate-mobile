@@ -21,7 +21,10 @@ class XrpcBlobErrorsTest {
     }
 
     @Test fun providerAndValidationErrorsNeverExposeTheirRawMessage() {
-        for (error in listOf(IllegalStateException("private storage path"), IllegalArgumentException("private request value"))) {
+        for (error in listOf(
+            IllegalStateException("private storage path"),
+            IllegalArgumentException("private request value"),
+        )) {
             val response = blobFailureResponse(error)
             assertFalse(response.body.message.contains("private"))
         }

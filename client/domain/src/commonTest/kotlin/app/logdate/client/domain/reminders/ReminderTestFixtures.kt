@@ -48,7 +48,13 @@ internal fun clock(
     wakingHours: WakingHours = WakingHours.Fallback,
     dayStartHour: Int = 4,
     lastReminderAt: Instant? = null,
-) = ReminderClock(now = now, zone = denver, wakingHours = wakingHours, dayStartHour = dayStartHour, lastReminderAt = lastReminderAt)
+) = ReminderClock(
+    now = now,
+    zone = denver,
+    wakingHours = wakingHours,
+    dayStartHour = dayStartHour,
+    lastReminderAt = lastReminderAt,
+)
 
 /** Reminders on, something written, the fire burning: nothing to remind about. */
 internal val quiet = ReminderSignals(enabled = true, writtenToday = true, campfire = FirePhase.BURNING)

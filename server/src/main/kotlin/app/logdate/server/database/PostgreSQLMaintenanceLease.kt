@@ -18,7 +18,8 @@ internal class PostgreSQLMaintenanceLease(
     dataSource: DataSource? = null,
 ) : MaintenanceLease {
     private val source: DataSource by lazy {
-        dataSource ?: checkNotNull(DatabaseConfig.initializedDataSource) { "Maintenance database has not been initialized" }
+        dataSource
+            ?: checkNotNull(DatabaseConfig.initializedDataSource) { "Maintenance database has not been initialized" }
     }
 
     override suspend fun runExclusively(pass: suspend () -> Unit): Boolean {

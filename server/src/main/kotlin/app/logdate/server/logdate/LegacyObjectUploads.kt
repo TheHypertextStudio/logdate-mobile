@@ -91,7 +91,14 @@ class LegacyObjectUploads internal constructor(
         for (path in paths) {
             try {
                 val upload = store?.stagedPart(owner, path)
-                val deleted = if (store == null || upload == null) deleteObject(path) else store.cleanup(upload, deleteObject)
+                val deleted =
+                    if (store == null ||
+                        upload == null
+                    ) {
+                        deleteObject(path)
+                    } else {
+                        store.cleanup(upload, deleteObject)
+                    }
                 if (!deleted) Napier.w("Staged part remains for recovery")
             } catch (canceled: CancellationException) {
                 throw canceled

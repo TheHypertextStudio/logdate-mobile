@@ -21,7 +21,8 @@ class WearLocationCaptureCoordinatorTest {
     private val locationProvider = mockk<ClientLocationProvider>(relaxed = true)
     private val settingsRepository = mockk<LocationTrackingSettingsRepository>(relaxed = true)
 
-    private fun coordinator(): WearLocationCaptureCoordinator = WearLocationCaptureCoordinator(locationProvider, settingsRepository)
+    private fun coordinator(): WearLocationCaptureCoordinator =
+        WearLocationCaptureCoordinator(locationProvider, settingsRepository)
 
     @Test
     fun `turning Places off during a location lookup discards the coordinates`() =
@@ -32,16 +33,19 @@ class WearLocationCaptureCoordinatorTest {
                 enabled = false
                 Location(37.0, -122.0, LocationAltitude(0.0, AltitudeUnit.METERS))
             }
-            val coordinator = WearLocationCaptureCoordinator(locationProvider, settingsRepository, captureEnabled = { enabled })
+            val coordinator =
+                WearLocationCaptureCoordinator(locationProvider, settingsRepository, captureEnabled = { enabled })
             assertNull(coordinator.captureForJournalEntry())
         }
 
     @Test
     fun `shared Places off never reads location even when legacy capture and permission are on`() =
         runTest {
-            coEvery { settingsRepository.getSettings() } returns LocationTrackingSettings(autoTrackForJournalEntries = true)
+            coEvery { settingsRepository.getSettings() } returns
+                LocationTrackingSettings(autoTrackForJournalEntries = true)
             every { locationProvider.hasLocationPermission() } returns true
-            val coordinator = WearLocationCaptureCoordinator(locationProvider, settingsRepository, captureEnabled = { false })
+            val coordinator =
+                WearLocationCaptureCoordinator(locationProvider, settingsRepository, captureEnabled = { false })
             assertNull(coordinator.captureForJournalEntry())
             coVerify(exactly = 0) { locationProvider.getCurrentLocation() }
         }
@@ -50,7 +54,8 @@ class WearLocationCaptureCoordinatorTest {
     fun `shared Places on is still constrained by runtime permission`() =
         runTest {
             every { locationProvider.hasLocationPermission() } returns false
-            val coordinator = WearLocationCaptureCoordinator(locationProvider, settingsRepository, captureEnabled = { true })
+            val coordinator =
+                WearLocationCaptureCoordinator(locationProvider, settingsRepository, captureEnabled = { true })
             assertNull(coordinator.captureForJournalEntry())
             coVerify(exactly = 0) { locationProvider.getCurrentLocation() }
         }
@@ -70,7 +75,8 @@ class WearLocationCaptureCoordinatorTest {
     @Test
     fun `note location is null when location permission is missing`() =
         runTest {
-            coEvery { settingsRepository.getSettings() } returns LocationTrackingSettings(autoTrackForJournalEntries = true)
+            coEvery { settingsRepository.getSettings() } returns
+                LocationTrackingSettings(autoTrackForJournalEntries = true)
             every { locationProvider.hasLocationPermission() } returns false
 
             val location = coordinator().captureForJournalEntry()
@@ -82,7 +88,8 @@ class WearLocationCaptureCoordinatorTest {
     @Test
     fun `note location contains current watch coordinates when enabled and permitted`() =
         runTest {
-            coEvery { settingsRepository.getSettings() } returns LocationTrackingSettings(autoTrackForJournalEntries = true)
+            coEvery { settingsRepository.getSettings() } returns
+                LocationTrackingSettings(autoTrackForJournalEntries = true)
             every { locationProvider.hasLocationPermission() } returns true
             every { locationProvider.currentLocation } returns MutableSharedFlow()
             coEvery { locationProvider.getCurrentLocation() } returns
@@ -107,7 +114,8 @@ class WearLocationCaptureCoordinatorTest {
     @Test
     fun `note location is null when provider fails`() =
         runTest {
-            coEvery { settingsRepository.getSettings() } returns LocationTrackingSettings(autoTrackForJournalEntries = true)
+            coEvery { settingsRepository.getSettings() } returns
+                LocationTrackingSettings(autoTrackForJournalEntries = true)
             every { locationProvider.hasLocationPermission() } returns true
             every { locationProvider.currentLocation } returns MutableSharedFlow()
             coEvery { locationProvider.getCurrentLocation() } throws RuntimeException("gps unavailable")

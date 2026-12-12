@@ -14,7 +14,9 @@ fun requireAccountBlobCleanupSchema(source: DataSource) {
                     AND tgname IN ('accounts_enqueue_blob_cleanup', 'accounts_prevent_deleted_id_reuse')
                     AND tgenabled IN ('O', 'A')) = 2""",
                 ).use { result ->
-                    check(result.next() && result.getBoolean(1)) { "Required account blob cleanup schema is unavailable" }
+                    check(result.next() && result.getBoolean(1)) {
+                        "Required account blob cleanup schema is unavailable"
+                    }
                 }
         }
     }

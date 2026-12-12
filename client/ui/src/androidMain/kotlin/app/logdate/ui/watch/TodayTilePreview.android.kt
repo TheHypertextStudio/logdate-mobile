@@ -34,7 +34,9 @@ actual fun NativeTodayTilePreview(
     modifier: Modifier,
 ) {
     if (presentation == null) return
-    NativeWatchTilePreview(presentation, modifier) { inactive -> logDateTodayTileLayout(presentation, inactive, inactive) }
+    NativeWatchTilePreview(presentation, modifier) { inactive ->
+        logDateTodayTileLayout(presentation, inactive, inactive)
+    }
 }
 
 @Composable

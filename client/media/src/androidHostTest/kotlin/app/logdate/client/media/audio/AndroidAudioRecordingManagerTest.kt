@@ -72,7 +72,14 @@ internal class AndroidAudioRecordingManagerTest : RecordingManagerTestFixture() 
             controller.connect(RecordingServiceState(isRecording = true))
             starter.join()
             controller.stopResult = null
-            controller.emit(RecordingServiceState(isRecording = false, quietSaveTriggered = true, failureMessage = "Cannot finalize"))
+            controller
+                .emit(
+                    RecordingServiceState(
+                        isRecording = false,
+                        quietSaveTriggered = true,
+                        failureMessage = "Cannot finalize",
+                    ),
+                )
             advanceUntilIdle()
             assertEquals(1, controller.shutdownCalls)
             assertFalse(controller.microphoneActive)
@@ -367,7 +374,11 @@ internal class AndroidAudioRecordingManagerTest : RecordingManagerTestFixture() 
             controller.connect(RecordingServiceState(isRecording = true))
             runCurrent()
 
-            assertEquals(true, started, "The next recording must start while the previous transcript is still finishing")
+            assertEquals(
+                true,
+                started,
+                "The next recording must start while the previous transcript is still finishing",
+            )
             next.join()
             assertTrue(order.isEmpty(), "The next live transcription must wait for the previous one to stop")
 
@@ -474,7 +485,10 @@ internal class AndroidAudioRecordingManagerTest : RecordingManagerTestFixture() 
 
             assertEquals(firstNoteId, saved.first)
             assertEquals("First note's final refinement", saved.second)
-            assertNull(manager.getTranscriptionFlow().first(), "An outgoing refinement must not appear in the new recording")
+            assertNull(
+                manager.getTranscriptionFlow().first(),
+                "An outgoing refinement must not appear in the new recording",
+            )
         }
 
     @Test

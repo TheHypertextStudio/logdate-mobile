@@ -292,7 +292,10 @@ class DiagnosticReportingTest {
     fun `temporary loss of server capability does not hide active consent from revocation controls`() =
         runTest {
             var available = true
-            val reporter = DiagnosticReporting(Storage(), { owner }, { available }, { 1000L }) { _, _ -> DiagnosticDelivery.ACCEPTED }
+            val reporter =
+                DiagnosticReporting(Storage(), { owner }, { available }, { 1000L }) { _, _ ->
+                    DiagnosticDelivery.ACCEPTED
+                }
             reporter.enable(owner)
             available = false
             assertTrue(reporter.status().enabled)

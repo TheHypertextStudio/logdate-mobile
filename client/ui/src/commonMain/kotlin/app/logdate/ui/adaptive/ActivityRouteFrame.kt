@@ -66,7 +66,14 @@ fun ActivityRouteFrame(
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
                 // The hosted screen binds and releases its search while on screen, so the header comes and goes with it.
-                val header = if (query != null || action != null) (query?.hint ?: action?.title.orEmpty()) to action?.onSearch else null
+                val header =
+                    if (query != null ||
+                        action != null
+                    ) {
+                        (query?.hint ?: action?.title.orEmpty()) to action?.onSearch
+                    } else {
+                        null
+                    }
                 Presence(value = header) { (title, onSearch) ->
                     ActivitySearchHeader(
                         title = title,

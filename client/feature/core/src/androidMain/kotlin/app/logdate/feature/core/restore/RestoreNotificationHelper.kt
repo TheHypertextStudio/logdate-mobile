@@ -41,18 +41,57 @@ class RestoreNotificationHelper(
 
     private fun resolveStageMessage(stage: RestoreStage): String =
         when (stage) {
-            RestoreStage.IDLE -> context.getString(R.string.restore_notification_stage_preparing)
-            RestoreStage.PREPARING -> context.getString(R.string.restore_notification_stage_preparing)
-            RestoreStage.COPYING_ARCHIVE -> context.getString(R.string.restore_notification_stage_copying)
-            RestoreStage.OPENING_ARCHIVE -> context.getString(R.string.restore_notification_stage_opening)
-            RestoreStage.READING_CONTENTS -> context.getString(R.string.restore_notification_stage_reading)
-            RestoreStage.RESTORING_JOURNALS -> context.getString(R.string.restore_notification_stage_journals)
-            RestoreStage.RESTORING_NOTES -> context.getString(R.string.restore_notification_stage_notes)
-            RestoreStage.RESTORING_LINKS -> context.getString(R.string.restore_notification_stage_links)
-            RestoreStage.RESTORING_DRAFTS -> context.getString(R.string.restore_notification_stage_drafts)
-            RestoreStage.RESTORING_PROFILE -> context.getString(R.string.restore_notification_stage_profile)
-            RestoreStage.RESTORING_PLACES -> context.getString(R.string.restore_notification_stage_places)
-            RestoreStage.RESTORING_LOCATION_HISTORY -> context.getString(R.string.restore_notification_stage_location_history)
-            RestoreStage.IMPORTING_MEDIA -> context.getString(R.string.restore_notification_stage_media)
+            RestoreStage.IDLE -> {
+                context.getString(R.string.restore_notification_stage_preparing)
+            }
+
+            RestoreStage.PREPARING -> {
+                context.getString(R.string.restore_notification_stage_preparing)
+            }
+
+            RestoreStage.COPYING_ARCHIVE -> {
+                context.getString(R.string.restore_notification_stage_copying)
+            }
+
+            RestoreStage.OPENING_ARCHIVE -> {
+                context.getString(R.string.restore_notification_stage_opening)
+            }
+
+            RestoreStage.READING_CONTENTS -> {
+                context.getString(R.string.restore_notification_stage_reading)
+            }
+
+            RestoreStage.RESTORING_JOURNALS -> {
+                context.getString(R.string.restore_notification_stage_journals)
+            }
+
+            RestoreStage.RESTORING_NOTES -> {
+                context.getString(R.string.restore_notification_stage_notes)
+            }
+
+            RestoreStage.RESTORING_LINKS -> {
+                context.getString(R.string.restore_notification_stage_links)
+            }
+
+            RestoreStage.RESTORING_DRAFTS -> {
+                context.getString(R.string.restore_notification_stage_drafts)
+            }
+
+            RestoreStage.RESTORING_PROFILE -> {
+                context.getString(R.string.restore_notification_stage_profile)
+            }
+
+            RestoreStage.RESTORING_PLACES -> {
+                context.getString(R.string.restore_notification_stage_places)
+            }
+
+            RestoreStage.RESTORING_LOCATION_HISTORY -> {
+                context
+                    .getString(R.string.restore_notification_stage_location_history)
+            }
+
+            RestoreStage.IMPORTING_MEDIA -> {
+                context.getString(R.string.restore_notification_stage_media)
+            }
         }
 }

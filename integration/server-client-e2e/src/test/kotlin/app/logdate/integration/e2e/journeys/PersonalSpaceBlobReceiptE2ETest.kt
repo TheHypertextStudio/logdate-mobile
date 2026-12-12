@@ -34,7 +34,8 @@ class PersonalSpaceBlobReceiptE2ETest {
     fun `real personal space HTTP recovers committed ciphertext without sending another body`() =
         runTest {
             withServerClientHarness {
-                val account = apiClient.createAccountWithSyntheticPasskey("space_receipt_" + Uuid.random().toString().take(8))
+                val account =
+                    apiClient.createAccountWithSyntheticPasskey("space_receipt_" + Uuid.random().toString().take(8))
                 val token = account.data.tokens.accessToken
                 val origin = baseUrl.removeSuffix("/api/v1")
                 val space = SpaceRef.personal(requireNotNull(account.data.account.did))
@@ -94,7 +95,10 @@ class PersonalSpaceBlobReceiptE2ETest {
                         intents = MediaUploadIntentStore(storage) { scope },
                     )
                 val bytes = ByteArray(4096) { 13 }
-                val file = MediaFileSource("synthetic-space.jpg", "image/jpeg", bytes.size.toLong()) { Buffer().apply { write(bytes) } }
+                val file =
+                    MediaFileSource("synthetic-space.jpg", "image/jpeg", bytes.size.toLong()) {
+                        Buffer().apply { write(bytes) }
+                    }
                 val id = Uuid.random()
                 val failed = source().uploadMedia(token, id, file)
                 assertTrue(failed.isFailure)

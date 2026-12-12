@@ -45,14 +45,19 @@ class EntryFocusMotionScenesTest(
                 }
             }
             val directory = File("build/reports/entry-focus-motion/$name/$kind").apply { mkdirs() }
-            directory.listFiles()?.filter { it.name.matches(Regex("frame-\\d{4}\\.png")) }?.forEach { check(it.delete()) }
+            directory.listFiles()?.filter { it.name.matches(Regex("frame-\\d{4}\\.png")) }?.forEach {
+                check(it.delete())
+            }
             var index = 0
 
             fun frames(count: Int) {
                 repeat(count) {
                     mainClock.advanceTimeBy(40)
                     File(directory, "frame-${(index++).toString().padStart(4, '0')}.png").writeBytes(
-                        Image.makeFromBitmap(onNodeWithTag("stories_editor").captureToImage().asSkiaBitmap()).encodeToData()!!.bytes,
+                        Image
+                            .makeFromBitmap(onNodeWithTag("stories_editor").captureToImage().asSkiaBitmap())
+                            .encodeToData()!!
+                            .bytes,
                     )
                 }
             }

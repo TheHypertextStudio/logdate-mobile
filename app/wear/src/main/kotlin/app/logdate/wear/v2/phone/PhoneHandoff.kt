@@ -34,7 +34,9 @@ class PhoneHandoff(
     ): HandoffResult =
         try {
             withContext(ioDispatcher) {
-                remoteActivityHelper.startRemoteActivity(viewIntent(link), nodeId).get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                remoteActivityHelper
+                    .startRemoteActivity(viewIntent(link), nodeId)
+                    .get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             }
             HandoffResult.SENT
         } catch (e: CancellationException) {

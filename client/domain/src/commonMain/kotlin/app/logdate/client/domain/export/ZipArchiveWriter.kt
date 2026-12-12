@@ -78,7 +78,9 @@ class ZipArchiveWriter(
 
             val centralDirectorySize = offset - centralDirectoryOffset
             val entryCount = centralDirectoryEntries.size.toLong()
-            if (entryCount >= MAX_SHORT_VALUE || centralDirectorySize >= ZIP64_MARKER || centralDirectoryOffset >= ZIP64_MARKER) {
+            if (entryCount >= MAX_SHORT_VALUE || centralDirectorySize >= ZIP64_MARKER ||
+                centralDirectoryOffset >= ZIP64_MARKER
+            ) {
                 sink.writeZip64EndOfCentralDirectory(
                     entryCount = entryCount,
                     centralDirectorySize = centralDirectorySize,

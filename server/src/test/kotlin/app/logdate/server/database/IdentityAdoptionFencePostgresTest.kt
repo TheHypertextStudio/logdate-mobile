@@ -69,7 +69,14 @@ class IdentityAdoptionFencePostgresTest {
             val blob = SpaceBlob("bafy-bound", "application/octet-stream", 3, "synthetic/bound", "intent-bound")
             val wrongOwner =
                 assertFailsWith<IdentityWriteRefusedException> {
-                    store.putBlob(input.accountId, input.space, blob, quota, reservation.copy(accountId = Uuid.random().toJavaUUID()))
+                    store
+                        .putBlob(
+                            input.accountId,
+                            input.space,
+                            blob,
+                            quota,
+                            reservation.copy(accountId = Uuid.random().toJavaUUID()),
+                        )
                 }
             assertEquals(IdentityFenceOutcome.CHANGED, wrongOwner.outcome)
             source.blueskyTransaction {
@@ -147,7 +154,8 @@ class IdentityAdoptionFencePostgresTest {
             val store = PostgreSQLSpaceStore()
             val reservation = store.reserveUpload(account.id.toJavaUUID(), 16, quota)
             hold(source, account, Clock.System.now())
-            val failure = assertFailsWith<IdentityWriteRefusedException> { PostgreSQLSpaceStore().releaseUpload(reservation) }
+            val failure =
+                assertFailsWith<IdentityWriteRefusedException> { PostgreSQLSpaceStore().releaseUpload(reservation) }
             assertEquals(IdentityFenceOutcome.HELD, failure.outcome)
             assertEquals(16L, reserved(source, account.id))
         }
@@ -227,7 +235,10 @@ class IdentityAdoptionFencePostgresTest {
                     }
                 }
             assertEquals(IdentityFenceOutcome.HELD, failure.outcome)
-            assertNull(PostgreSQLSpaceStore().get(preparedBeforeHold.space, preparedBeforeHold.author, preparedBeforeHold.rkey))
+            assertNull(
+                PostgreSQLSpaceStore()
+                    .get(preparedBeforeHold.space, preparedBeforeHold.author, preparedBeforeHold.rkey),
+            )
             assertEquals(0L, PostgreSQLSpaceStore().storedBytes(account.id.toJavaUUID()))
         }
 
@@ -272,7 +283,10 @@ class IdentityAdoptionFencePostgresTest {
             val operation = hold(source, account)
             assertEquals(IdentityFenceOutcome.HELD, check(source, account.id, 0))
             assertEquals(IdentityFenceOutcome.HELD, check(source, account.id, 0, operation.id))
-            assertEquals(IdentityAdoptionPhase.VERIFIED, PostgreSQLIdentityAdoptionRepository(source).get(account.id, operation.id)?.phase)
+            assertEquals(
+                IdentityAdoptionPhase.VERIFIED,
+                PostgreSQLIdentityAdoptionRepository(source).get(account.id, operation.id)?.phase,
+            )
         }
 
     @Test
@@ -318,7 +332,8 @@ class IdentityAdoptionFencePostgresTest {
             source.connection.use { connection ->
                 connection.autoCommit = true
                 assertFailsWith<IllegalStateException> {
-                    PostgreSQLAccountIdentityFence(connection).lockAndCheck(IdentityWriteExpectation(account.id, 0), now)
+                    PostgreSQLAccountIdentityFence(connection)
+                        .lockAndCheck(IdentityWriteExpectation(account.id, 0), now)
                 }
             }
         }
@@ -361,7 +376,8 @@ class IdentityAdoptionFencePostgresTest {
 
     private suspend fun account(): Account {
         val id = Uuid.random()
-        val account = Account(id, id.toHexString(), "Test account", createdAt = now, did = "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa")
+        val account =
+            Account(id, id.toHexString(), "Test account", createdAt = now, did = "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa")
         assertTrue(PostgreSQLAccountRepository().create(account))
         return account
     }
@@ -384,8 +400,10 @@ class IdentityAdoptionFencePostgresTest {
             }
         }
         val repository = PostgreSQLIdentityAdoptionRepository(source)
-        val binding = IdentityAdoptionBinding(account.id, requireNotNull(account.did), "did:web:target.test", "device", 0)
-        val preparing = assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(repository.begin(binding, at)).value
+        val binding =
+            IdentityAdoptionBinding(account.id, requireNotNull(account.did), "did:web:target.test", "device", 0)
+        val preparing =
+            assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(repository.begin(binding, at)).value
         val held =
             assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(
                 repository.transition(account.id, preparing.id, preparing.revision, IdentityAdoptionPhase.FENCED, at),
@@ -407,7 +425,8 @@ class IdentityAdoptionFencePostgresTest {
         at: Instant = now,
     ): IdentityFenceOutcome =
         source.blueskyTransaction {
-            PostgreSQLAccountIdentityFence(this).lockAndCheck(IdentityWriteExpectation(accountId, epoch, operationId), at)
+            PostgreSQLAccountIdentityFence(this)
+                .lockAndCheck(IdentityWriteExpectation(accountId, epoch, operationId), at)
         }
 
     private companion object {

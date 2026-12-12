@@ -165,7 +165,9 @@ internal class WearLegacyDelivery(
     suspend fun uploadNoteDelete(pending: PendingUpload): UploadOutcome {
         val noteId = parseUuid(pending.entityId) ?: return UploadOutcome.SKIPPED
 
-        return if (dataLayerClient.putDataItem(NoteDataMapper.noteDeletePath(noteId), deleteSignal(noteId), urgent = true)) {
+        return if (dataLayerClient
+                .putDataItem(NoteDataMapper.noteDeletePath(noteId), deleteSignal(noteId), urgent = true)
+        ) {
             UploadOutcome.SUCCESS
         } else {
             UploadOutcome.FAILED
@@ -266,7 +268,10 @@ internal class WearLegacyDelivery(
     fun notConnectedResult(): SyncResult =
         SyncResult(
             success = false,
-            errors = listOf(SyncError(type = SyncErrorType.NETWORK_ERROR, message = "Phone not connected", retryable = true)),
+            errors =
+                listOf(
+                    SyncError(type = SyncErrorType.NETWORK_ERROR, message = "Phone not connected", retryable = true),
+                ),
         )
 
     suspend fun handleOutcome(

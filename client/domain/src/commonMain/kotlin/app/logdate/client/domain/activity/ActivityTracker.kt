@@ -51,7 +51,8 @@ class KeyValueActivityLogStore(
         }
     }
 
-    override suspend fun write(log: ActivityLog) = storage.putString(key, json.encodeToString(ActivityLog.serializer(), log))
+    override suspend fun write(log: ActivityLog) =
+        storage.putString(key, json.encodeToString(ActivityLog.serializer(), log))
 
     private companion object {
         val json = LenientJson

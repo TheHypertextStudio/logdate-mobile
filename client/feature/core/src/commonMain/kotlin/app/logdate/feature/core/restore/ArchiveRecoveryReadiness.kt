@@ -85,7 +85,8 @@ private data class ArchiveRecoveryReadinessSnapshot<C, T>(
         )
 }
 
-internal fun RestoreSummary.shouldRetryMediaRecovery(): Boolean = recoveringMedia && (unavailableOriginals > 0 || unavailablePreviews > 0)
+internal fun RestoreSummary.shouldRetryMediaRecovery(): Boolean =
+    recoveringMedia && (unavailableOriginals > 0 || unavailablePreviews > 0)
 
 internal fun DiagnosticReason.shouldRetryArchiveMedia(hasSession: Boolean = true): Boolean =
     when (this) {
@@ -148,7 +149,8 @@ internal data class ArchiveRecoveryWorkState(
 internal fun List<ArchiveRecoveryWorkState>.hasQueuedArchiveRecoveryWork(): Boolean =
     any { it.phase == ArchiveRecoveryWorkPhase.ENQUEUED || it.phase == ArchiveRecoveryWorkPhase.BLOCKED }
 
-internal fun List<ArchiveRecoveryWorkState>.hasRunningArchiveRecoveryWork(): Boolean = any { it.phase == ArchiveRecoveryWorkPhase.RUNNING }
+internal fun List<ArchiveRecoveryWorkState>.hasRunningArchiveRecoveryWork(): Boolean =
+    any { it.phase == ArchiveRecoveryWorkPhase.RUNNING }
 
 internal fun List<ArchiveRecoveryWorkState>.hasDelayedArchiveRecoveryRetry(): Boolean =
     none { it.phase == ArchiveRecoveryWorkPhase.RUNNING } &&

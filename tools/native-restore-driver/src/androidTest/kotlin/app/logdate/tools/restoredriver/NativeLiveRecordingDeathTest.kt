@@ -28,7 +28,10 @@ class NativeLiveRecordingDeathTest {
     private val device get() = UiDevice.getInstance(instrumentation)
     private val app = "studio.hypertext.logdate.debug"
     private val component = "$app/app.logdate.client.MainActivity"
-    private val output get() = File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")))
+    private val output get() =
+        File(
+            checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")),
+        )
 
     @Test
     fun abruptLiveRecorderDeathRetainsAudioAndReopensThroughDraftsWithoutCapture() {
@@ -56,7 +59,9 @@ class NativeLiveRecordingDeathTest {
         }
         val draftBytes = shellBytes("run-as $app cat files/datastore/entry_drafts.preferences_pb")
         val draftId =
-            checkNotNull(Regex("""["]id["]:["]([a-f0-9-]{36})["]""").find(draftBytes.decodeToString())?.groupValues?.get(1))
+            checkNotNull(
+                Regex("""["]id["]:["]([a-f0-9-]{36})["]""").find(draftBytes.decodeToString())?.groupValues?.get(1),
+            )
         capture("live-before-sigkill")
         // SIGKILL bypasses activity/service destruction and MediaRecorder.stop(). No data is reset.
         shell("run-as $app kill -9 $pid")
@@ -66,13 +71,19 @@ class NativeLiveRecordingDeathTest {
         File(output, "interrupted.aac").writeBytes(captured)
         val expected = adtsPayload(captured)
         assertTrue(expected.isNotEmpty(), "The real microphone must have produced complete AAC frames")
-        assertTrue(shellBytes("run-as $app cat files/datastore/entry_drafts.preferences_pb").decodeToString().contains(draftId))
+        assertTrue(
+            shellBytes("run-as $app cat files/datastore/entry_drafts.preferences_pb")
+                .decodeToString()
+                .contains(draftId),
+        )
 
         // Natural launcher -> Add entry -> Drafts. No recording-return extra or capture intent.
         device.pressHome()
         device.waitForIdle()
         val launchResult =
-            shell("am start -W -n $component -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000")
+            shell(
+                "am start -W -n $component -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000",
+            )
         File(output, "launcher-return.txt").writeText(launchResult)
         assertTrue(launchResult.contains("Status: ok"), "Android must accept the normal launcher intent")
         check(device.wait(Until.hasObject(By.pkg(app)), 30_000))
@@ -90,7 +101,10 @@ class NativeLiveRecordingDeathTest {
             checkNotNull(device.findObject(By.textStartsWith("Drafts ("))).click()
             check(device.wait(Until.hasObject(By.text("Drafts")), 15_000))
             capture("interrupted-draft-discoverable")
-            val draft = checkNotNull(device.wait(Until.findObject(By.text(Pattern.compile("Empty draft|Record audio"))), 15_000))
+            val draft =
+                checkNotNull(
+                    device.wait(Until.findObject(By.text(Pattern.compile("Empty draft|Record audio"))), 15_000),
+                )
             draft.click()
         }
         waitFor("Recovered take must expose playback or an honest recovery failure") {
@@ -103,7 +117,11 @@ class NativeLiveRecordingDeathTest {
         val final = shellBytes("run-as $app cat $finalPath")
         assertTrue(final.size > 0, "This emulator's complete ADTS frames must be salvaged")
         val recovered = File(output, "recovered.m4a").apply { writeBytes(final) }
-        assertContentEquals(expected, encodedSamples(recovered), "Every complete encoded frame from the killed recording must survive")
+        assertContentEquals(
+            expected,
+            encodedSamples(recovered),
+            "Every complete encoded frame from the killed recording must survive",
+        )
         File(output, "live-death-receipt.json").writeText(
             JSONObject()
                 .put("sourcePid", pid)
@@ -130,7 +148,8 @@ class NativeLiveRecordingDeathTest {
             device.hasObject(By.desc("Create new entry")) ||
             device.hasObject(By.text("Create Entry"))
 
-    private fun hasRecoveryControls(): Boolean = device.hasObject(By.desc("Play")) || device.hasObject(By.text("Try recovery again"))
+    private fun hasRecoveryControls(): Boolean =
+        device.hasObject(By.desc("Play")) || device.hasObject(By.text("Try recovery again"))
 
     private fun clickDescription(description: String) {
         checkNotNull(device.wait(Until.findObject(By.desc(description)), 15_000)).click()
@@ -161,7 +180,9 @@ class NativeLiveRecordingDeathTest {
     private fun shell(command: String): String = shellBytes(command).decodeToString()
 
     private fun shellBytes(command: String): ByteArray =
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use {
+            it.readBytes()
+        }
 
     private fun adtsPayload(bytes: ByteArray): ByteArray {
         val payload = ByteArrayOutputStream()

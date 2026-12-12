@@ -171,5 +171,6 @@ class WatchRemovalEndpointTest {
         WearJson.encodeToBytes(WatchRemovalRequest.serializer(), WatchRemovalRequest(context = peer, action = action))
 
     private suspend fun reply(action: RemovalAction): WatchRemovalReply =
-        (WearJson.decode(subject.answer("phone", request(action))!!, 1, WatchRemovalReply.serializer()) as Decoded.Supported).value
+        (WearJson.decode(subject.answer("phone", request(action))!!, 1, WatchRemovalReply.serializer()) as Decoded.Supported)
+            .value
 }

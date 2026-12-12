@@ -86,7 +86,11 @@ If no names are present, return an empty array.
         useCached: Boolean = true,
     ): AIResult<List<Person>> =
         withContext(ioDispatcher) {
-            if (text.length > MAX_AI_INPUT_CHARACTERS) return@withContext AIResult.Unavailable(AIUnavailableReason.InputTooLarge)
+            if (text.length >
+                MAX_AI_INPUT_CHARACTERS
+            ) {
+                return@withContext AIResult.Unavailable(AIUnavailableReason.InputTooLarge)
+            }
             val cacheRequest =
                 GenerativeAICacheRequest(
                     contentType = GenerativeAICacheContentType.People,

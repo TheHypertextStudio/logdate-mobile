@@ -27,7 +27,8 @@ internal class ManagedEditorRecording(
             "#!/system/bin/sh\necho \$\$ > $remotePid\n" +
                 "exec screenrecord --size 720x1600 --bit-rate 4000000 --time-limit 60 $remoteVideo\n",
         )
-        val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("sh ${script.absolutePath}")
+        val descriptor =
+            InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("sh ${script.absolutePath}")
         reader =
             executor.submit {
                 ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->

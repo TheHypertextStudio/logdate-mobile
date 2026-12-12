@@ -59,7 +59,8 @@ class ModelDownloadAutomaticRetryTest {
         runTest {
             val request = InMemoryModelDownloadRequest()
             var downloads = 0
-            val firstScope = CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext[Job]))
+            val firstScope =
+                CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext[Job]))
             val first =
                 ModelDownloadController(
                     firstScope,
@@ -104,14 +105,18 @@ class ModelDownloadAutomaticRetryTest {
                 ModelDownloadController(
                     backgroundScope,
                     isReady = { if (++checks >= 3) probe.await() else false },
-                    download = { flowOf(if (++downloads == 1) ModelDownloadStatus.NoNetwork else ModelDownloadStatus.Completed) },
+                    download = {
+                        flowOf(if (++downloads == 1) ModelDownloadStatus.NoNetwork else ModelDownloadStatus.Completed)
+                    },
                     dispatcher = StandardTestDispatcher(testScheduler),
                 )
             runCurrent()
             controller.startDownload()
             runCurrent()
             val states = mutableListOf<ModelDownloadStatus>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { controller.status.collect { states += it } }
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                controller.status.collect { states += it }
+            }
             advanceTimeBy(5_000)
             runCurrent()
             assertEquals(ModelDownloadStatus.NoNetwork, controller.status.value)

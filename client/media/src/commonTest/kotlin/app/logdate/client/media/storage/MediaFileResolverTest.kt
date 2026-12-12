@@ -121,7 +121,10 @@ class MediaFileResolverTest {
         val resolver = resolverWithFiles()
 
         assertEquals("ph://ABC/L0/001", resolver.storedReference("ph://ABC/L0/001"))
-        assertEquals("https://cloud.logdate.app/media/abc", resolver.storedReference("https://cloud.logdate.app/media/abc"))
+        assertEquals(
+            "https://cloud.logdate.app/media/abc",
+            resolver.storedReference("https://cloud.logdate.app/media/abc"),
+        )
     }
 
     @Test

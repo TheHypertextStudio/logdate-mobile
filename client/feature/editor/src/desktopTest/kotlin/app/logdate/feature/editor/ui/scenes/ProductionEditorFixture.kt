@@ -42,7 +42,11 @@ internal fun productionEditorViewModel(scope: CoroutineScope): EntryEditorViewMo
     val locationProvider = FakeClientLocationProvider()
     val locationHistory = FakeLocationHistoryRepository()
     val retry =
-        LocationRetryWorker(locationProvider = locationProvider, locationHistoryRepository = locationHistory, coroutineScope = scope)
+        LocationRetryWorker(
+            locationProvider = locationProvider,
+            locationHistoryRepository = locationHistory,
+            coroutineScope = scope,
+        )
     val logLocation = LogLocationUseCase(locationProvider, FakeActivityTimelineRepository())
     val logCurrentLocation =
         LogCurrentLocationUseCase(

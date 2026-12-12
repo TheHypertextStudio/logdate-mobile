@@ -53,7 +53,8 @@ val wearIdentityModule =
         single<OwnerRowsMover> { OwnerAdoptionMover(get(), get()) }
         single<LinkCodeRedeemer> {
             LinkCodeRedeemer { origin, descriptor, code, deviceName ->
-                DeviceLinkApiClient(httpClient, PinnedLogDateConfigRepository(origin, descriptor)).redeem(code, deviceName)
+                DeviceLinkApiClient(httpClient, PinnedLogDateConfigRepository(origin, descriptor))
+                    .redeem(code, deviceName)
             }
         }
         single<LinkInstaller> {

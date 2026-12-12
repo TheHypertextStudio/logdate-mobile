@@ -13,8 +13,11 @@ class AndroidMediaCollector(
         fence.withExclusiveReclamation {
             val liveReferences = census.references().mapTo(mutableSetOf(), references::storedReference)
             val pendingTickets = tickets.pending()
-            check(pendingTickets.all { it.reference != null }) { "An unresolved media publication ticket blocks collection" }
-            val ticketReferences = pendingTickets.mapTo(mutableSetOf()) { references.storedReference(requireNotNull(it.reference)) }
+            check(pendingTickets.all { it.reference != null }) {
+                "An unresolved media publication ticket blocks collection"
+            }
+            val ticketReferences =
+                pendingTickets.mapTo(mutableSetOf()) { references.storedReference(requireNotNull(it.reference)) }
 
             pendingTickets
                 .filter { references.storedReference(requireNotNull(it.reference)) in liveReferences }

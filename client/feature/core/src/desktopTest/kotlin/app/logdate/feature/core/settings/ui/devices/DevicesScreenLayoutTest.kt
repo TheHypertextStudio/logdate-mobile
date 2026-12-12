@@ -115,7 +115,9 @@ class DevicesScreenLayoutTest {
     @Test
     fun `a failed rename is reported below the device list, not inside the row`() =
         runDesktopComposeUiTest(width = 411, height = 891) {
-            setContent { Screen(loaded(operations = mapOf(phone.id to DeviceOperationState.Failed(DeviceAction.Rename)))) }
+            setContent {
+                Screen(loaded(operations = mapOf(phone.id to DeviceOperationState.Failed(DeviceAction.Rename))))
+            }
 
             val failure = "Couldn’t rename this device. Try again."
             val row = onNodeWithTag("existing-device-card").fetchSemanticsNode().boundsInRoot
@@ -127,7 +129,9 @@ class DevicesScreenLayoutTest {
     @Test
     fun `a rename in progress replaces the options button`() =
         runDesktopComposeUiTest(width = 411, height = 891) {
-            setContent { Screen(loaded(operations = mapOf(phone.id to DeviceOperationState.Running(DeviceAction.Rename)))) }
+            setContent {
+                Screen(loaded(operations = mapOf(phone.id to DeviceOperationState.Running(DeviceAction.Rename))))
+            }
 
             onNodeWithContentDescription("Device options").assertDoesNotExist()
             onNode(

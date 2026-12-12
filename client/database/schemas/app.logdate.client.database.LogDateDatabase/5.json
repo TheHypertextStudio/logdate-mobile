@@ -35,9 +35,7 @@
         ],
         "primaryKey": {
           "autoGenerate": true,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       },
       {
@@ -71,9 +69,7 @@
         ],
         "primaryKey": {
           "autoGenerate": true,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       },
       {
@@ -113,9 +109,7 @@
         ],
         "primaryKey": {
           "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         }
       },
       {
@@ -137,27 +131,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id",
-            "uid"
-          ]
+          "columnNames": ["id", "uid"]
         },
         "indices": [
           {
             "name": "index_journal_notes_id",
             "unique": false,
-            "columnNames": [
-              "id"
-            ],
+            "columnNames": ["id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_journal_notes_id` ON `${TABLE_NAME}` (`id`)"
           },
           {
             "name": "index_journal_notes_uid",
             "unique": false,
-            "columnNames": [
-              "uid"
-            ],
+            "columnNames": ["uid"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_journal_notes_uid` ON `${TABLE_NAME}` (`uid`)"
           }
@@ -218,11 +205,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "user_id",
-            "device_id",
-            "timestamp"
-          ]
+          "columnNames": ["user_id", "device_id", "timestamp"]
         }
       },
       {
@@ -280,9 +263,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       },
       {
@@ -316,9 +297,7 @@
         ],
         "primaryKey": {
           "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         }
       },
       {
@@ -350,9 +329,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       }
     ],

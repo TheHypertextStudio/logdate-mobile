@@ -29,7 +29,8 @@ import kotlin.time.Instant
 /** Uses the installed app's DataStore without changing its active settings or onboarding metadata. */
 @RunWith(AndroidJUnit4::class)
 class LegacyReminderMigrationRuntimeTest {
-    private val storage = PrefixedKeyValueStorage(KoinJavaComponent.getKoin().get<KeyValueStorage>(), "migration_runtime_test:")
+    private val storage =
+        PrefixedKeyValueStorage(KoinJavaComponent.getKoin().get<KeyValueStorage>(), "migration_runtime_test:")
     private val users = MutableStateFlow(UserData())
     private val clock =
         object : Clock {
@@ -38,7 +39,8 @@ class LegacyReminderMigrationRuntimeTest {
 
     private fun repository(): DefaultWatchPreferencesRepository {
         val store = StampedPreferenceStore(storage, PeerRole.PHONE)
-        val migration = LegacyReminderMigration(storage, store, users, DefaultMemoriesSettingsRepository(storage), clock)
+        val migration =
+            LegacyReminderMigration(storage, store, users, DefaultMemoriesSettingsRepository(storage), clock)
         return DefaultWatchPreferencesRepository(store) { migration.ensure() }
     }
 

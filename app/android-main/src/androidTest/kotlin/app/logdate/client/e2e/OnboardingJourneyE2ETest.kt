@@ -86,9 +86,15 @@ class OnboardingJourneyE2ETest {
         // Saving the first memory continues into setup; onboarding finishes at the end of it.
         waitFor(hasTestTag(ONBOARDING_RECOMMENDATIONS_ROOT_TAG), timeoutMillis = 15_000)
         assertRetiredStepsAreGone()
-        assertFalse(environment.userStateRepository.current.value.isOnboarded, "Saving the first memory must not skip the rest of setup")
+        assertFalse(
+            environment.userStateRepository.current.value.isOnboarded,
+            "Saving the first memory must not skip the rest of setup",
+        )
         val saved = runBlocking { environment.journalNotesRepository.allNotesObserved.first() }
-        assertTrue(saved.any { it is JournalNote.Text && it.content == FIRST_MEMORY }, "The first memory was not saved: $saved")
+        assertTrue(
+            saved.any { it is JournalNote.Text && it.content == FIRST_MEMORY },
+            "The first memory was not saved: $saved",
+        )
     }
 
     @Test
@@ -156,8 +162,12 @@ class OnboardingJourneyE2ETest {
 
     /** The setup steps first launch used to walk through are no longer part of it. */
     private fun assertRetiredStepsAreGone() {
-        listOf(PERSONAL_INTRO_ROOT_TAG, MEMORIES_IMPORT_INFO_ROOT_TAG, CLOUD_ACCOUNT_SETUP_ROOT_TAG, ONBOARDING_BIRTHDAY_ROOT_TAG)
-            .forEach { tag -> check(!hasNode(hasTestTag(tag))) { "First launch showed the retired step $tag" } }
+        listOf(
+            PERSONAL_INTRO_ROOT_TAG,
+            MEMORIES_IMPORT_INFO_ROOT_TAG,
+            CLOUD_ACCOUNT_SETUP_ROOT_TAG,
+            ONBOARDING_BIRTHDAY_ROOT_TAG,
+        ).forEach { tag -> check(!hasNode(hasTestTag(tag))) { "First launch showed the retired step $tag" } }
     }
 
     private fun capture(

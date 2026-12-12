@@ -30,7 +30,10 @@ class CanonicalMediaRestoreRoundTripTest {
                             RetainedManagedMediaSource(mapOf("files/$logicalPath" to original)).resolve(canonical),
                             "Unrecognized original from $mimeType: $logicalPath",
                         )
-                    val importedUri = asset.file.inputStream().use { input -> receiver.store(input, asset.mimeType, bytes.size.toLong()) }
+                    val importedUri =
+                        asset.file.inputStream().use { input ->
+                            receiver.store(input, asset.mimeType, bytes.size.toLong())
+                        }
                     val imported = File(URI(importedUri))
                     assertEquals(
                         original.relativeTo(senderRoot).path,

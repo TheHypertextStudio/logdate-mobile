@@ -38,7 +38,9 @@ class BlueskyAccountRoutesFailureTest {
             coEvery { continuations.exchange(any(), any()) } throws IllegalArgumentException("private-provider-token")
             application {
                 install(ContentNegotiation) { json() }
-                routing { blueskyAccountRoutes(continuations, mockk()) { error("A failed proof must not issue a session") } }
+                routing {
+                    blueskyAccountRoutes(continuations, mockk()) { error("A failed proof must not issue a session") }
+                }
             }
             val unavailable =
                 client.post(PATH) {
@@ -64,7 +66,9 @@ class BlueskyAccountRoutesFailureTest {
             coEvery { continuations.exchange(any(), any()) } returns null
             application {
                 install(ContentNegotiation) { json() }
-                routing { blueskyAccountRoutes(continuations, mockk()) { error("An expired proof must not issue a session") } }
+                routing {
+                    blueskyAccountRoutes(continuations, mockk()) { error("An expired proof must not issue a session") }
+                }
             }
             repeat(10) {
                 assertEquals(

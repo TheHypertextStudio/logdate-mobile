@@ -47,9 +47,13 @@ class NativeMediaReauthenticationServerTest {
                         Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rw-------"))
                     }
                     val passkeys =
-                        PasskeyApiClient(httpClient, DefaultLogDateConfigRepository(initialBackendUrl = baseUrl.removeSuffix("/api/v1")))
+                        PasskeyApiClient(
+                            httpClient,
+                            DefaultLogDateConfigRepository(initialBackendUrl = baseUrl.removeSuffix("/api/v1")),
+                        )
                     val tokens = GlobalContext.get().get<TokenService>()
-                    val helper = NativeMediaReauthenticationServer(control, account, origin, tokens, passkeys, ::publish)
+                    val helper =
+                        NativeMediaReauthenticationServer(control, account, origin, tokens, passkeys, ::publish)
                     observer.set(helper)
                     val operation = Uuid.random().toString()
                     publish(
@@ -62,9 +66,14 @@ class NativeMediaReauthenticationServerTest {
                         }.toString(),
                     )
                     helper.processRequests()
-                    val expired = Json.parseToJsonElement(Files.readString(control.resolve("media-reauth-expired-session.json"))).jsonObject
+                    val expired =
+                        Json
+                            .parseToJsonElement(Files.readString(control.resolve("media-reauth-expired-session.json")))
+                            .jsonObject
                     assertEquals(operation, expired.getValue("operationId").jsonPrimitive.content)
-                    assertTrue(tokens.validateAccessToken(expired.getValue("expiredAccessToken").jsonPrimitive.content) == null)
+                    assertTrue(
+                        tokens.validateAccessToken(expired.getValue("expiredAccessToken").jsonPrimitive.content) == null,
+                    )
                     assertTrue(passkeys.refreshToken(account.response.data.tokens.refreshToken).isFailure)
                     assertTrue(Files.isRegularFile(control.resolve("media-reauth-client-refresh-observed")))
                     helper.processRequests() // Repeated host observations must not repeat the server ceremony.
@@ -88,7 +97,10 @@ class NativeMediaReauthenticationServerTest {
                         Json.decodeFromString<PasskeyAssertionResponse>(
                             Files.readString(control.resolve("media-reauth-assertion-response.json")),
                         )
-                    val signedIn = passkeys.completeAuthentication(CompleteAuthenticationRequest(assertion, begin.challenge)).getOrThrow()
+                    val signedIn =
+                        passkeys
+                            .completeAuthentication(CompleteAuthenticationRequest(assertion, begin.challenge))
+                            .getOrThrow()
                     assertEquals(owner, signedIn.account.id.toString())
                     assertTrue(tokens.validateAccessToken(signedIn.tokens.accessToken) == owner)
                     publish(control.resolve("media-reauth-complete"), "complete")

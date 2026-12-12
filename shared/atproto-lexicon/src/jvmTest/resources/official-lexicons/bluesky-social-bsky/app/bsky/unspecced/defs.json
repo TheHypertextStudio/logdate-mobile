@@ -35,14 +35,7 @@
     },
     "skeletonTrend": {
       "type": "object",
-      "required": [
-        "topic",
-        "displayName",
-        "link",
-        "startedAt",
-        "postCount",
-        "dids"
-      ],
+      "required": ["topic", "displayName", "link", "startedAt", "postCount", "dids"],
       "properties": {
         "topic": { "type": "string" },
         "displayName": { "type": "string" },
@@ -63,14 +56,7 @@
     },
     "trendView": {
       "type": "object",
-      "required": [
-        "topic",
-        "displayName",
-        "link",
-        "startedAt",
-        "postCount",
-        "actors"
-      ],
+      "required": ["topic", "displayName", "link", "startedAt", "postCount", "actors"],
       "properties": {
         "topic": { "type": "string" },
         "displayName": { "type": "string" },

@@ -103,7 +103,10 @@ class WatchSetupProgressTest {
         var previous = 0f
         steps.forEach { (step, ctx) ->
             val resolved = resolveWatchSetupProgress(step, status, ctx)
-            assertTrue(resolved != null && resolved.fraction > previous, "Step $step did not advance cleanly: $resolved vs $previous")
+            assertTrue(
+                resolved != null && resolved.fraction > previous,
+                "Step $step did not advance cleanly: $resolved vs $previous",
+            )
             previous = resolved.fraction
         }
         assertEquals(1f, previous)

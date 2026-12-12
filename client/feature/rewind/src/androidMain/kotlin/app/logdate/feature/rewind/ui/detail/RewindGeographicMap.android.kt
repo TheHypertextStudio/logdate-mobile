@@ -89,7 +89,10 @@ internal actual fun RewindGeographicMap(
                                 density.density,
                             )
                         val target = LatLng(center.latitude, center.longitude)
-                        MapView(mapContext, GoogleMapOptions().liteMode(true).camera(CameraPosition.fromLatLngZoom(target, zoom))).apply {
+                        MapView(
+                            mapContext,
+                            GoogleMapOptions().liteMode(true).camera(CameraPosition.fromLatLngZoom(target, zoom)),
+                        ).apply {
                             // Keep the staging renderer drawable without letting a
                             // native view cover story chrome before the snapshot arrives.
                             alpha = 0.01f
@@ -111,7 +114,10 @@ internal actual fun RewindGeographicMap(
                                         map.setPadding(leftInset, topInset, rightInset, bottomInset)
                                         map.isMyLocationEnabled = false
                                         geometry.points.forEach { point ->
-                                            map.addMarker(MarkerOptions().position(LatLng(point.latitude, point.longitude)))
+                                            map
+                                                .addMarker(
+                                                    MarkerOptions().position(LatLng(point.latitude, point.longitude)),
+                                                )
                                         }
                                         map.moveCamera(CameraUpdateFactory.newLatLngZoom(target, zoom))
                                         map.setOnMapLoadedCallback {

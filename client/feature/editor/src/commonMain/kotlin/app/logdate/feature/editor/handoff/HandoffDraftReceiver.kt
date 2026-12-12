@@ -83,9 +83,19 @@ class HandoffDraftReceiver(
             suspend fun awaitDraft(): HandoffDraftArrival {
                 while (true) {
                     when (val result = refresher.refresh()) {
-                        DraftRefreshResult.Unavailable -> return HandoffDraftArrival.Missing(HandoffDraftMissingReason.BackupUnavailable)
-                        is DraftRefreshResult.Failed -> lastReason = HandoffDraftMissingReason.FetchFailed(result.message)
-                        DraftRefreshResult.Refreshed -> lastReason = HandoffDraftMissingReason.NotUploaded
+                        DraftRefreshResult.Unavailable -> {
+                            return HandoffDraftArrival
+                                .Missing(HandoffDraftMissingReason.BackupUnavailable)
+                        }
+
+                        is DraftRefreshResult.Failed -> {
+                            lastReason =
+                                HandoffDraftMissingReason.FetchFailed(result.message)
+                        }
+
+                        DraftRefreshResult.Refreshed -> {
+                            lastReason = HandoffDraftMissingReason.NotUploaded
+                        }
                     }
                     if (hasDraft(draftId)) return HandoffDraftArrival.Ready(draftId)
                     delay(retryInterval)

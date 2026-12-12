@@ -119,7 +119,9 @@ class AuthSignupFlowContractsTest {
             val response =
                 client.post("/api/v1/auth/signup/google") {
                     contentType(ContentType.Application.Json)
-                    setBody("""{"idToken":"suffix-token","username":"takenbase","requestedOwnerId":"${Uuid.random()}"}""")
+                    setBody(
+                        """{"idToken":"suffix-token","username":"takenbase","requestedOwnerId":"${Uuid.random()}"}""",
+                    )
                 }
 
             assertEquals(HttpStatusCode.OK, response.status)
@@ -150,7 +152,9 @@ class AuthSignupFlowContractsTest {
             val response =
                 client.post("/api/v1/auth/signup/google") {
                     contentType(ContentType.Application.Json)
-                    setBody("""{"idToken":"exhaust-token","username":"takenbase","requestedOwnerId":"${Uuid.random()}"}""")
+                    setBody(
+                        """{"idToken":"exhaust-token","username":"takenbase","requestedOwnerId":"${Uuid.random()}"}""",
+                    )
                 }
 
             assertEquals(HttpStatusCode.Conflict, response.status)
@@ -216,7 +220,9 @@ class AuthSignupFlowContractsTest {
             val response =
                 client.post("/api/v1/auth/signup/passkey/complete") {
                     contentType(ContentType.Application.Json)
-                    setBody(signupPasskeyCompleteBody(sessionToken = sessionToken, credentialId = "cred-owner-collision"))
+                    setBody(
+                        signupPasskeyCompleteBody(sessionToken = sessionToken, credentialId = "cred-owner-collision"),
+                    )
                 }
 
             assertEquals(HttpStatusCode.Conflict, response.status)
@@ -347,7 +353,9 @@ class AuthSignupFlowContractsTest {
             val success =
                 client.post("/api/v1/auth/signup/passkey/complete") {
                     contentType(ContentType.Application.Json)
-                    setBody(signupPasskeyCompleteBody(sessionToken = sessionToken, credentialId = "cred-request-fallback"))
+                    setBody(
+                        signupPasskeyCompleteBody(sessionToken = sessionToken, credentialId = "cred-request-fallback"),
+                    )
                 }
             assertEquals(HttpStatusCode.Created, success.status)
             runBlocking {

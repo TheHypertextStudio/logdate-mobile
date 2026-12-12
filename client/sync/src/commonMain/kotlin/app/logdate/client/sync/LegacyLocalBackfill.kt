@@ -30,7 +30,8 @@ internal class LegacyLocalBackfill(
                 for (journal in journals) {
                     check(selected == inbox.currentScope()) { "Download scope changed" }
                     val id = AssociationPendingKey(journal.id, contentId).toPendingId()
-                    syncMetadataService.enqueueRepairIfAbsent(id, EntityType.ASSOCIATION, serverOrigin = selected.origin)
+                    syncMetadataService
+                        .enqueueRepairIfAbsent(id, EntityType.ASSOCIATION, serverOrigin = selected.origin)
                 }
             }
         }

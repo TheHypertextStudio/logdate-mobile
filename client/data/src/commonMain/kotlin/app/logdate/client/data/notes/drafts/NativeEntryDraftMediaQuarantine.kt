@@ -42,6 +42,9 @@ private suspend fun quarantineEntryDraft(
     return draft.copy(
         notes = draft.notes.map { repairNote(it) },
         editBase = draft.editBase?.let { it.copy(original = repairNote(it.original)) },
-        pendingMedia = draft.pendingMedia.map { it.copy(filePath = repair(it.filePath), fallbackFilePath = repair(it.fallbackFilePath)) },
+        pendingMedia =
+            draft.pendingMedia.map {
+                it.copy(filePath = repair(it.filePath), fallbackFilePath = repair(it.fallbackFilePath))
+            },
     )
 }

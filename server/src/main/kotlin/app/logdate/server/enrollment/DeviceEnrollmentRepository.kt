@@ -131,7 +131,9 @@ class InMemoryDeviceEnrollmentRepository : DeviceEnrollmentRepository {
     ): String? =
         synchronized(lock) {
             val existing = rows[id] ?: return@synchronized null
-            if (existing.accountId != accountId || existing.expiresAt <= now || existing.status != EnrollmentStatus.APPROVED) {
+            if (existing.accountId != accountId || existing.expiresAt <= now ||
+                existing.status != EnrollmentStatus.APPROVED
+            ) {
                 return@synchronized null
             }
             rows.remove(id)
@@ -154,7 +156,9 @@ class InMemoryDeviceEnrollmentRepository : DeviceEnrollmentRepository {
     ): Boolean =
         synchronized(lock) {
             val existing = rows[id] ?: return@synchronized false
-            if (existing.accountId != accountId || existing.expiresAt <= now || existing.status != EnrollmentStatus.PENDING) {
+            if (existing.accountId != accountId || existing.expiresAt <= now ||
+                existing.status != EnrollmentStatus.PENDING
+            ) {
                 return@synchronized false
             }
             rows[id] = existing.copy(status = EnrollmentStatus.REJECTED)

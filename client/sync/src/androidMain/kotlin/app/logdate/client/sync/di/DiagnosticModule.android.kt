@@ -38,12 +38,16 @@ actual val diagnosticsModule: Module =
             }
         }
         single<DiagnosticStorage>(named("verbose-diagnostic-storage")) {
-            FileDiagnosticStorage(Path(File(androidContext().noBackupFilesDir, "sync-diagnostics/verbose").path)) { path ->
+            FileDiagnosticStorage(Path(File(androidContext().noBackupFilesDir, "sync-diagnostics/verbose").path)) {
+                path,
+                ->
                 Os.chmod(path.toString(), if (File(path.toString()).isDirectory) 448 else 384)
             }
         }
         single<DiagnosticStorage>(named("reporting-diagnostic-storage")) {
-            FileDiagnosticStorage(Path(File(androidContext().noBackupFilesDir, "sync-diagnostics/reporting").path)) { path ->
+            FileDiagnosticStorage(Path(File(androidContext().noBackupFilesDir, "sync-diagnostics/reporting").path)) {
+                path,
+                ->
                 Os.chmod(path.toString(), if (File(path.toString()).isDirectory) 448 else 384)
             }
         }

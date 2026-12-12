@@ -81,7 +81,10 @@ class ApplicationStartupTest {
             runCurrent()
             assertTrue(startup.awaitReady())
             assertEquals(1, starts)
-            assertFalse(deviceWork.isCompleted, "Slow optional initialization must remain independent of journal access")
+            assertFalse(
+                deviceWork.isCompleted,
+                "Slow optional initialization must remain independent of journal access",
+            )
             repeat(3) { startup.start() }
             runCurrent()
             assertEquals(1, starts, "Repeated foreground startup cannot duplicate device initialization")
@@ -205,13 +208,18 @@ class ApplicationStartupTest {
 
     @Test
     fun `missing restored privacy metadata reaches its recovery guidance through dependency wrappers`() {
-        val failure = IllegalStateException("Startup dependency failed", NativeRestorePrivacyMetadataRequiredException())
-        assertEquals(ApplicationStartupFailureMessage.PRIVACY_METADATA_RECOVERY, applicationStartupFailureMessage(failure))
+        val failure =
+            IllegalStateException("Startup dependency failed", NativeRestorePrivacyMetadataRequiredException())
+        assertEquals(
+            ApplicationStartupFailureMessage.PRIVACY_METADATA_RECOVERY,
+            applicationStartupFailureMessage(failure),
+        )
     }
 
     @Test
     fun `database storage exhaustion gives a repair action before journal initialization`() {
-        val failure = IllegalStateException("Database initialization failed", IllegalStateException("no space left on device"))
+        val failure =
+            IllegalStateException("Database initialization failed", IllegalStateException("no space left on device"))
 
         assertEquals(ApplicationStartupFailureMessage.STORAGE_FULL, applicationStartupFailureMessage(failure))
     }

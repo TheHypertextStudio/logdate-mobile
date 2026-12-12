@@ -21,26 +21,47 @@
   "valid": [
     {
       "name": "minimal",
-      "record": {"$type":"app.logdate.place.entryLink","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"evidenceId":"Pancakes at the lake"},
+      "record": {
+        "$type": "app.logdate.place.entryLink",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "evidenceId": "Pancakes at the lake"
+      },
       "dagCbor": "a3652474797065781b6170702e6c6f67646174652e706c6163652e656e7472794c696e6b65656e747279a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e7472796a65766964656e636549647450616e63616b657320617420746865206c616b65",
       "cid": "bafyreibsiislxn2j26mgb2tnm2hxxdidwua35zc2okdc6j255dxyxqvary"
     },
     {
       "name": "every-field",
-      "record": {"$type":"app.logdate.place.entryLink","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"evidenceId":"Pancakes at the lake","createdAt":"2026-10-16T18:30:00.000Z"},
+      "record": {
+        "$type": "app.logdate.place.entryLink",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "evidenceId": "Pancakes at the lake",
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
       "dagCbor": "a4652474797065781b6170702e6c6f67646174652e706c6163652e656e7472794c696e6b65656e747279a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e747279696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a6a65766964656e636549647450616e63616b657320617420746865206c616b65",
       "cid": "bafyreififfjbcjuugw337h57dqe6w2emlqy6klualcweiq6smwbtoi2q34"
     },
     {
       "name": "unknown-field-from-a-newer-version",
-      "record": {"$type":"app.logdate.place.entryLink","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"evidenceId":"Pancakes at the lake","unknownFutureField":"ignored"},
+      "record": {
+        "$type": "app.logdate.place.entryLink",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "evidenceId": "Pancakes at the lake",
+        "unknownFutureField": "ignored"
+      },
       "dagCbor": "a4652474797065781b6170702e6c6f67646174652e706c6163652e656e7472794c696e6b65656e747279a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e7472796a65766964656e636549647450616e63616b657320617420746865206c616b6572756e6b6e6f776e4675747572654669656c646769676e6f726564",
       "cid": "bafyreifq3vw2xjaaot3yy2l6tkhhp3rtdgnboyb7eqz5fihxcvigcapz6e",
       "modelRoundTrip": false
     },
     {
       "name": "example-place-entryLink",
-      "record": {"$type":"app.logdate.place.entryLink","entry":{"collection":"app.logdate.journal.entry","rkey":"3a1c2b4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"},"evidenceId":"a8c1f2e3-4d5b-4c6a-9e7f-8b9a0c1d2e3f"},
+      "record": {
+        "$type": "app.logdate.place.entryLink",
+        "entry": {
+          "collection": "app.logdate.journal.entry",
+          "rkey": "3a1c2b4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        },
+        "evidenceId": "a8c1f2e3-4d5b-4c6a-9e7f-8b9a0c1d2e3f"
+      },
       "dagCbor": "a3652474797065781b6170702e6c6f67646174652e706c6163652e656e7472794c696e6b65656e747279a264726b6579782433613163326234642d356536662d346137622d386339642d3065316632613362346335646a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e7472796a65766964656e63654964782461386331663265332d346435622d346336612d396537662d386239613063316432653366",
       "cid": "bafyreigztyxckbacadpca5qg42d5rqlbcjb7cxvsmfmietf2x6uhyc5jl4"
     }
@@ -48,53 +69,89 @@
   "invalid": [
     {
       "name": "wrong-record-type",
-      "record": {"$type":"app.logdate.not.this","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"evidenceId":"Pancakes at the lake"},
-      "failure": {"kind":"wrong-record-type","path":"/$type"}
+      "record": {
+        "$type": "app.logdate.not.this",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "evidenceId": "Pancakes at the lake"
+      },
+      "failure": { "kind": "wrong-record-type", "path": "/$type" }
     },
     {
       "name": "missing-entry",
-      "record": {"$type":"app.logdate.place.entryLink","evidenceId":"Pancakes at the lake"},
-      "failure": {"kind":"missing-required","path":"/entry"}
+      "record": { "$type": "app.logdate.place.entryLink", "evidenceId": "Pancakes at the lake" },
+      "failure": { "kind": "missing-required", "path": "/entry" }
     },
     {
       "name": "wrong-type-entry",
-      "record": {"$type":"app.logdate.place.entryLink","entry":"not the right type","evidenceId":"Pancakes at the lake"},
-      "failure": {"kind":"wrong-type","path":"/entry"}
+      "record": {
+        "$type": "app.logdate.place.entryLink",
+        "entry": "not the right type",
+        "evidenceId": "Pancakes at the lake"
+      },
+      "failure": { "kind": "wrong-type", "path": "/entry" }
     },
     {
       "name": "missing-entry-collection",
-      "record": {"$type":"app.logdate.place.entryLink","entry":{"rkey":"3jzfcijpj2z2a"},"evidenceId":"Pancakes at the lake"},
-      "failure": {"kind":"missing-required","path":"/entry/collection"}
+      "record": {
+        "$type": "app.logdate.place.entryLink",
+        "entry": { "rkey": "3jzfcijpj2z2a" },
+        "evidenceId": "Pancakes at the lake"
+      },
+      "failure": { "kind": "missing-required", "path": "/entry/collection" }
     },
     {
       "name": "wrong-type-entry-collection",
-      "record": {"$type":"app.logdate.place.entryLink","entry":{"collection":42,"rkey":"3jzfcijpj2z2a"},"evidenceId":"Pancakes at the lake"},
-      "failure": {"kind":"wrong-type","path":"/entry/collection"}
+      "record": {
+        "$type": "app.logdate.place.entryLink",
+        "entry": { "collection": 42, "rkey": "3jzfcijpj2z2a" },
+        "evidenceId": "Pancakes at the lake"
+      },
+      "failure": { "kind": "wrong-type", "path": "/entry/collection" }
     },
     {
       "name": "invalid-format-entry-collection",
-      "record": {"$type":"app.logdate.place.entryLink","entry":{"collection":"not an nsid","rkey":"3jzfcijpj2z2a"},"evidenceId":"Pancakes at the lake"},
-      "failure": {"kind":"invalid-format","path":"/entry/collection"}
+      "record": {
+        "$type": "app.logdate.place.entryLink",
+        "entry": { "collection": "not an nsid", "rkey": "3jzfcijpj2z2a" },
+        "evidenceId": "Pancakes at the lake"
+      },
+      "failure": { "kind": "invalid-format", "path": "/entry/collection" }
     },
     {
       "name": "invalid-format-entry-rkey",
-      "record": {"$type":"app.logdate.place.entryLink","entry":{"collection":"app.logdate.journal.entry","rkey":"a/b"},"evidenceId":"Pancakes at the lake"},
-      "failure": {"kind":"invalid-format","path":"/entry/rkey"}
+      "record": {
+        "$type": "app.logdate.place.entryLink",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "a/b" },
+        "evidenceId": "Pancakes at the lake"
+      },
+      "failure": { "kind": "invalid-format", "path": "/entry/rkey" }
     },
     {
       "name": "missing-evidenceId",
-      "record": {"$type":"app.logdate.place.entryLink","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"}},
-      "failure": {"kind":"missing-required","path":"/evidenceId"}
+      "record": {
+        "$type": "app.logdate.place.entryLink",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" }
+      },
+      "failure": { "kind": "missing-required", "path": "/evidenceId" }
     },
     {
       "name": "too-long-evidenceId",
-      "record": {"$type":"app.logdate.place.entryLink","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"evidenceId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
-      "failure": {"kind":"too-long","path":"/evidenceId"}
+      "record": {
+        "$type": "app.logdate.place.entryLink",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "evidenceId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "failure": { "kind": "too-long", "path": "/evidenceId" }
     },
     {
       "name": "invalid-format-createdAt",
-      "record": {"$type":"app.logdate.place.entryLink","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"evidenceId":"Pancakes at the lake","createdAt":"yesterday afternoon"},
-      "failure": {"kind":"invalid-format","path":"/createdAt"}
+      "record": {
+        "$type": "app.logdate.place.entryLink",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "evidenceId": "Pancakes at the lake",
+        "createdAt": "yesterday afternoon"
+      },
+      "failure": { "kind": "invalid-format", "path": "/createdAt" }
     }
   ]
 }

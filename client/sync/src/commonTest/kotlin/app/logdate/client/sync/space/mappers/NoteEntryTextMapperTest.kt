@@ -38,7 +38,10 @@ class NoteEntryTextMapperTest : NoteEntryMapperFixture() {
 
         texts.forEach { (plain, markdown) ->
             val note = fullNotes[0] as JournalNote.Text
-            val record = mapper.toRecord(note).withBlock { it + ("text" to JsonPrimitive(plain)) + ("format" to JsonPrimitive("plain")) }
+            val record =
+                mapper.toRecord(note).withBlock {
+                    it + ("text" to JsonPrimitive(plain)) + ("format" to JsonPrimitive("plain"))
+                }
 
             val read = mapper.fromRecord(mapper.rkeyOf(note), record) as JournalNote.Text
 

@@ -80,7 +80,8 @@ class OperationCaptureIngestionTest {
         object : SyncTransactionManager {
             override suspend fun <T> withTransaction(block: suspend () -> T): T = block()
         }
-    private val removals = WatchCaptureRemovals(notes, transactions, dao, peers, notifier, mockk(relaxed = true), outbox)
+    private val removals =
+        WatchCaptureRemovals(notes, transactions, dao, peers, notifier, mockk(relaxed = true), outbox)
     private val ingestion =
         ScopedCaptureIngestion(peers, removals) { context, operation ->
             val guarded =
@@ -183,7 +184,12 @@ class OperationCaptureIngestionTest {
             assertNull(stored[text.uid])
             assertNull(receipt("audio-operation"))
             // Each event creates a fresh ingestor, exercising the persisted staging path.
-            ingestion.onMedia("watch", WearPaths.recordMedia(RecordKind.NOTE, note.uid, peer, "audio-operation"), source.inputStream())
+            ingestion
+                .onMedia(
+                    "watch",
+                    WearPaths.recordMedia(RecordKind.NOTE, note.uid, peer, "audio-operation"),
+                    source.inputStream(),
+                )
             val saved = stored[text.uid] as JournalNote.Audio
             assertContentEquals(byteArrayOf(1, 2, 3), File(saved.mediaRef).readBytes())
             assertEquals("audio-operation", receipt("audio-operation")?.operationId)
@@ -195,7 +201,12 @@ class OperationCaptureIngestionTest {
             stored.clear()
             val source = File(root, "watch.m4a").apply { writeBytes(byteArrayOf(4, 5, 6)) }
             val note = audio(source.absolutePath)
-            ingestion.onMedia("watch", WearPaths.recordMedia(RecordKind.NOTE, note.uid, peer, "audio-operation"), source.inputStream())
+            ingestion
+                .onMedia(
+                    "watch",
+                    WearPaths.recordMedia(RecordKind.NOTE, note.uid, peer, "audio-operation"),
+                    source.inputStream(),
+                )
             assertTrue(sent.isEmpty())
             send(note, "audio-operation", media(source))
             assertEquals(ReceiptState.ON_PHONE, receipt("audio-operation")?.state)
@@ -312,19 +323,35 @@ class OperationCaptureIngestionTest {
                     operationId = "remove-operation",
                     removed = true,
                 )
-            ingestion.onRecord("watch", WearPaths.watchRecord(RecordKind.NOTE, text.uid), EnvelopeDataMap.toDataMap(removal, 1))
+            ingestion
+                .onRecord(
+                    "watch",
+                    WearPaths.watchRecord(RecordKind.NOTE, text.uid),
+                    EnvelopeDataMap.toDataMap(removal, 1),
+                )
             assertNull(stored[text.uid])
             send(text, "late-operation")
             val source = File(root, "late.m4a").apply { writeBytes(byteArrayOf(7, 8)) }
             val note = audio(source.absolutePath)
-            ingestion.onMedia("watch", WearPaths.recordMedia(RecordKind.NOTE, note.uid, peer, "late-audio"), source.inputStream())
+            ingestion
+                .onMedia(
+                    "watch",
+                    WearPaths.recordMedia(RecordKind.NOTE, note.uid, peer, "late-audio"),
+                    source.inputStream(),
+                )
             send(note, "late-audio", media(source))
             assertNull(stored[text.uid])
             assertEquals(
                 ReceiptState.DELETED_ON_PHONE,
-                book.receiptFor(peer, ReceiptQuery(RecordKind.NOTE, text.uid.toString(), 0, "remove-operation", removed = true))?.state,
+                book
+                    .receiptFor(
+                        peer,
+                        ReceiptQuery(RecordKind.NOTE, text.uid.toString(), 0, "remove-operation", removed = true),
+                    )?.state,
             )
-            assertFalse(File(root, "incoming/v2/${peer.linkPathSegment}/operations/late-audio").walkTopDown().any { it.isFile })
+            assertFalse(
+                File(root, "incoming/v2/${peer.linkPathSegment}/operations/late-audio").walkTopDown().any { it.isFile },
+            )
         }
 
     @Test
@@ -401,7 +428,8 @@ class OperationCaptureIngestionTest {
             NoteEnvelopeBody
                 .envelope(note, RecordOrigin.WATCH, DeliveryPriority.URGENT, media = media)
                 .copy(context = peer, operationId = operation)
-        ingestion.onRecord("watch", WearPaths.watchRecord(RecordKind.NOTE, note.uid), EnvelopeDataMap.toDataMap(envelope, 1))
+        ingestion
+            .onRecord("watch", WearPaths.watchRecord(RecordKind.NOTE, note.uid), EnvelopeDataMap.toDataMap(envelope, 1))
     }
 
     private suspend fun receipt(operation: String) =

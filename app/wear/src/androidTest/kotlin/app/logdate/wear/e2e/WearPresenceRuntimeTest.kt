@@ -37,7 +37,8 @@ class WearPresenceRuntimeTest {
     @Test
     fun installedResponderRefusesAnUnlinkedPhone() =
         runBlocking {
-            val peer = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "foreign-phone", "watch", LinkMode.PAIR)
+            val peer =
+                PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "foreign-phone", "watch", LinkMode.PAIR)
             val request = WearJson.encodeToBytes(PresenceRequest.serializer(), PresenceRequest(context = peer))
             val responder = KoinJavaComponent.getKoin().get<WearPresenceResponder>()
             assertNull(responder.answer("foreign-phone", request))

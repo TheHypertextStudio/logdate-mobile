@@ -30,9 +30,14 @@ class WindowDataItemSourceTest {
                     .localNode
                     .await()
                     .id
-            val peer = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), local, "source-test-watch", LinkMode.PAIR)
+            val peer =
+                PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), local, "source-test-watch", LinkMode.PAIR)
             val id = Uuid.random()
-            val paths = listOf(WearPaths.windowItem(RecordKind.MOMENT, id, peer), WearPaths.windowTombstone(RecordKind.MOMENT, id, peer))
+            val paths =
+                listOf(
+                    WearPaths.windowItem(RecordKind.MOMENT, id, peer),
+                    WearPaths.windowTombstone(RecordKind.MOMENT, id, peer),
+                )
             val written = mutableListOf<android.net.Uri>()
             try {
                 for (path in paths) {

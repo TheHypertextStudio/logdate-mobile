@@ -35,9 +35,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       },
       {
@@ -71,9 +69,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       },
       {
@@ -112,9 +108,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       },
       {
@@ -153,9 +147,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       },
       {
@@ -195,9 +187,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         }
       },
       {
@@ -219,27 +209,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id",
-            "uid"
-          ]
+          "columnNames": ["id", "uid"]
         },
         "indices": [
           {
             "name": "index_journal_notes_id",
             "unique": false,
-            "columnNames": [
-              "id"
-            ],
+            "columnNames": ["id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_journal_notes_id` ON `${TABLE_NAME}` (`id`)"
           },
           {
             "name": "index_journal_notes_uid",
             "unique": false,
-            "columnNames": [
-              "uid"
-            ],
+            "columnNames": ["uid"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_journal_notes_uid` ON `${TABLE_NAME}` (`uid`)"
           }
@@ -300,11 +283,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "user_id",
-            "device_id",
-            "timestamp"
-          ]
+          "columnNames": ["user_id", "device_id", "timestamp"]
         }
       },
       {
@@ -356,9 +335,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "contentId"
-          ]
+          "columnNames": ["contentId"]
         }
       },
       {
@@ -416,9 +393,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       },
       {
@@ -452,9 +427,7 @@
         ],
         "primaryKey": {
           "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         }
       },
       {
@@ -476,27 +449,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "journal_id",
-            "content_id"
-          ]
+          "columnNames": ["journal_id", "content_id"]
         },
         "indices": [
           {
             "name": "index_journal_content_links_journal_id",
             "unique": false,
-            "columnNames": [
-              "journal_id"
-            ],
+            "columnNames": ["journal_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_journal_content_links_journal_id` ON `${TABLE_NAME}` (`journal_id`)"
           },
           {
             "name": "index_journal_content_links_content_id",
             "unique": false,
-            "columnNames": [
-              "content_id"
-            ],
+            "columnNames": ["content_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_journal_content_links_content_id` ON `${TABLE_NAME}` (`content_id`)"
           }
@@ -506,12 +472,8 @@
             "table": "journals",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "journal_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
+            "columns": ["journal_id"],
+            "referencedColumns": ["id"]
           }
         ]
       },
@@ -558,18 +520,13 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         },
         "indices": [
           {
             "name": "index_rewinds_startDate_endDate",
             "unique": true,
-            "columnNames": [
-              "startDate",
-              "endDate"
-            ],
+            "columnNames": ["startDate", "endDate"],
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_rewinds_startDate_endDate` ON `${TABLE_NAME}` (`startDate`, `endDate`)"
           }
@@ -612,26 +569,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_rewind_text_content_rewindId",
             "unique": false,
-            "columnNames": [
-              "rewindId"
-            ],
+            "columnNames": ["rewindId"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_rewind_text_content_rewindId` ON `${TABLE_NAME}` (`rewindId`)"
           },
           {
             "name": "index_rewind_text_content_sourceId",
             "unique": false,
-            "columnNames": [
-              "sourceId"
-            ],
+            "columnNames": ["sourceId"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_rewind_text_content_sourceId` ON `${TABLE_NAME}` (`sourceId`)"
           }
@@ -641,12 +592,8 @@
             "table": "rewinds",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "rewindId"
-            ],
-            "referencedColumns": [
-              "uid"
-            ]
+            "columns": ["rewindId"],
+            "referencedColumns": ["uid"]
           }
         ]
       },
@@ -692,26 +639,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_rewind_image_content_rewindId",
             "unique": false,
-            "columnNames": [
-              "rewindId"
-            ],
+            "columnNames": ["rewindId"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_rewind_image_content_rewindId` ON `${TABLE_NAME}` (`rewindId`)"
           },
           {
             "name": "index_rewind_image_content_sourceId",
             "unique": false,
-            "columnNames": [
-              "sourceId"
-            ],
+            "columnNames": ["sourceId"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_rewind_image_content_sourceId` ON `${TABLE_NAME}` (`sourceId`)"
           }
@@ -721,12 +662,8 @@
             "table": "rewinds",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "rewindId"
-            ],
-            "referencedColumns": [
-              "uid"
-            ]
+            "columns": ["rewindId"],
+            "referencedColumns": ["uid"]
           }
         ]
       },
@@ -778,26 +715,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_rewind_video_content_rewindId",
             "unique": false,
-            "columnNames": [
-              "rewindId"
-            ],
+            "columnNames": ["rewindId"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_rewind_video_content_rewindId` ON `${TABLE_NAME}` (`rewindId`)"
           },
           {
             "name": "index_rewind_video_content_sourceId",
             "unique": false,
-            "columnNames": [
-              "sourceId"
-            ],
+            "columnNames": ["sourceId"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_rewind_video_content_sourceId` ON `${TABLE_NAME}` (`sourceId`)"
           }
@@ -807,12 +738,8 @@
             "table": "rewinds",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "rewindId"
-            ],
-            "referencedColumns": [
-              "uid"
-            ]
+            "columns": ["rewindId"],
+            "referencedColumns": ["uid"]
           }
         ]
       },
@@ -863,18 +790,13 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_rewind_generation_requests_startTime_endTime",
             "unique": true,
-            "columnNames": [
-              "startTime",
-              "endTime"
-            ],
+            "columnNames": ["startTime", "endTime"],
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_rewind_generation_requests_startTime_endTime` ON `${TABLE_NAME}` (`startTime`, `endTime`)"
           }
@@ -884,12 +806,8 @@
             "table": "rewinds",
             "onDelete": "SET NULL",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "rewindId"
-            ],
-            "referencedColumns": [
-              "uid"
-            ]
+            "columns": ["rewindId"],
+            "referencedColumns": ["uid"]
           }
         ]
       },
@@ -958,17 +876,13 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         },
         "indices": [
           {
             "name": "index_indexed_media_images_uri",
             "unique": true,
-            "columnNames": [
-              "uri"
-            ],
+            "columnNames": ["uri"],
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_indexed_media_images_uri` ON `${TABLE_NAME}` (`uri`)"
           }
@@ -1045,17 +959,13 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         },
         "indices": [
           {
             "name": "index_indexed_media_videos_uri",
             "unique": true,
-            "columnNames": [
-              "uri"
-            ],
+            "columnNames": ["uri"],
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_indexed_media_videos_uri` ON `${TABLE_NAME}` (`uri`)"
           }
@@ -1108,17 +1018,13 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_transcriptions_noteId",
             "unique": true,
-            "columnNames": [
-              "noteId"
-            ],
+            "columnNames": ["noteId"],
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_transcriptions_noteId` ON `${TABLE_NAME}` (`noteId`)"
           }
@@ -1128,12 +1034,8 @@
             "table": "voice_notes",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "noteId"
-            ],
-            "referencedColumns": [
-              "uid"
-            ]
+            "columns": ["noteId"],
+            "referencedColumns": ["uid"]
           }
         ]
       }

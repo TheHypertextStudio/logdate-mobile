@@ -24,7 +24,8 @@ internal class NativeMediaQuarantineWorker(
     KoinComponent {
     override suspend fun doWork(): Result {
         val detector = PostRestoreDetector(applicationContext)
-        val deliveryId = inputData.getString(INPUT_DELIVERY_ID) ?: detector.pendingMediaQuarantineId() ?: return Result.success()
+        val deliveryId =
+            inputData.getString(INPUT_DELIVERY_ID) ?: detector.pendingMediaQuarantineId() ?: return Result.success()
         val recovery =
             NativeMediaQuarantineRecovery(
                 pendingDelivery = detector::pendingMediaQuarantineId,

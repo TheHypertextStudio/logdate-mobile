@@ -8,7 +8,8 @@ import java.io.File
 private val mainDataStores = AndroidMainDataStoreRegistry()
 
 /** Native backup callbacks may share a process with normal application preferences consumers. */
-fun createAndroidMainDataStore(context: Context): DataStore<Preferences> = mainDataStores.get(File(context.filesDir, DATA_STORE_FILE_NAME))
+fun createAndroidMainDataStore(context: Context): DataStore<Preferences> =
+    mainDataStores.get(File(context.filesDir, DATA_STORE_FILE_NAME))
 
 internal class AndroidMainDataStoreRegistry(
     private val create: (File) -> DataStore<Preferences> = { file -> createDataStore { file.path } },

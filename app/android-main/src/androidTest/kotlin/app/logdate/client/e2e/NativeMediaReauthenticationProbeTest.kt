@@ -127,13 +127,17 @@ class NativeMediaReauthenticationProbeTest {
                     return Result.success(awaitPrivate("media-reauth-assertion-response.json"))
                 }
 
-                override suspend fun authenticateWithUnlock(options: PasskeyAuthenticationOptions): Result<PasskeyAuthenticationResult> =
+                override suspend fun authenticateWithUnlock(
+                    options: PasskeyAuthenticationOptions,
+                ): Result<PasskeyAuthenticationResult> =
                     authenticateWithPasskey(options).map { PasskeyAuthenticationResult(it, null) }
             }
         val realApi = koin.get<PasskeyApiClientContract>()
         val observedApi =
             object : PasskeyApiClientContract by realApi {
-                override suspend fun completeAuthentication(request: CompleteAuthenticationRequest): Result<CompleteAuthenticationData> {
+                override suspend fun completeAuthentication(
+                    request: CompleteAuthenticationRequest,
+                ): Result<CompleteAuthenticationData> {
                     val result = realApi.completeAuthentication(request)
                     result.getOrThrow()
                     require(!File(context.noBackupFilesDir, "media-reauth-authentication-boundary.txt").exists())
@@ -177,7 +181,10 @@ class NativeMediaReauthenticationProbeTest {
     }
 
     private suspend fun assertRetainedSignedOut(scope: UploadScope) {
-        assertTrue(requireNotNull(sessions.captureAuthenticationSnapshot()).session == null, "Revoked authentication must remain absent")
+        assertTrue(
+            requireNotNull(sessions.captureAuthenticationSnapshot()).session == null,
+            "Revoked authentication must remain absent",
+        )
         val expected = JSONObject(checkpoint.readText())
         assertEquals(scope.ownerId, expected.getString("owner"))
         assertEquals(scope.serverOrigin, expected.getString("origin"))
@@ -233,6 +240,8 @@ class NativeMediaReauthenticationProbeTest {
         }
 
     private fun report(value: String) {
-        InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply { putString("nativeMediaReauthentication", value) })
+        InstrumentationRegistry
+            .getInstrumentation()
+            .sendStatus(0, Bundle().apply { putString("nativeMediaReauthentication", value) })
     }
 }

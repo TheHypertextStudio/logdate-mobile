@@ -16,7 +16,8 @@ class BackupOverviewStateTest {
     @Test
     fun `unsupported targets never offer a request that cannot run`() =
         runTest {
-            val archive = UnavailableCloudArchiveStatusSource.observe(UserSession("access", "refresh", "account")).first()
+            val archive =
+                UnavailableCloudArchiveStatusSource.observe(UserSession("access", "refresh", "account")).first()
             assertFalse(backupOverviewState(idle, archive).canBackUpNow)
             assertEquals(app.logdate.feature.core.sync.AccountSyncStatus.UP_TO_DATE, backupStatus(idle, archive))
         }
@@ -30,7 +31,8 @@ class BackupOverviewStateTest {
 
     @Test
     fun `previous confirmed archive remains separate from pending changes`() {
-        val state = backupOverviewState(idle.copy(pendingUploads = 3), CloudArchiveStatus(CloudArchivePhase.COMPLETE, 1234L))
+        val state =
+            backupOverviewState(idle.copy(pendingUploads = 3), CloudArchiveStatus(CloudArchivePhase.COMPLETE, 1234L))
         assertEquals(1234L, state.lastBackupAt)
         assertEquals(3, state.pendingChanges)
     }
@@ -91,7 +93,11 @@ class BackupOverviewStateTest {
 
     @Test
     fun `earlier metadata stays discoverable without blocking a current backup`() {
-        val state = backupOverviewState(idle.copy(earlierConflictCount = 1268), CloudArchiveStatus(CloudArchivePhase.NEVER_BACKED_UP))
+        val state =
+            backupOverviewState(
+                idle.copy(earlierConflictCount = 1268),
+                CloudArchiveStatus(CloudArchivePhase.NEVER_BACKED_UP),
+            )
         assertTrue(state.needsReview)
         assertTrue(state.canBackUpNow)
     }

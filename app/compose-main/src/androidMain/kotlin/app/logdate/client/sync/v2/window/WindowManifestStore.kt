@@ -44,7 +44,11 @@ class WindowManifestStore(
         return try {
             WearJson.json.decodeFromString(PublishedWindow.serializer(), text)
         } catch (e: IllegalArgumentException) {
-            Napier.e("The record of what this phone sent the watch's window could not be read; the whole window is sent again", e)
+            Napier
+                .e(
+                    "The record of what this phone sent the watch's window could not be read; the whole window is sent again",
+                    e,
+                )
             PublishedWindow()
         }
     }
@@ -80,7 +84,8 @@ class WindowManifestStore(
         return checkNotNull(saved.toLongOrNull()?.takeIf { it >= 0 }) { "The watch library revision is unreadable" }
     }
 
-    private fun key(peer: PeerDeliveryContext): String = "$KEY.${WearJson.encode(PeerDeliveryContext.serializer(), peer)}"
+    private fun key(peer: PeerDeliveryContext): String =
+        "$KEY.${WearJson.encode(PeerDeliveryContext.serializer(), peer)}"
 
     companion object {
         const val KEY = "phone.watch_window.published.v1"

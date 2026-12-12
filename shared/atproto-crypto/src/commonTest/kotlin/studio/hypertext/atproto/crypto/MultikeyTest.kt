@@ -220,7 +220,8 @@ class MultikeyTest {
 
     @Test
     fun `encode combines multicodec prefix and key bytes`() {
-        val encoded = Multikey.encode(multicodecPrefix = Multikey.ed25519PublicKeyPrefix, keyBytes = byteArrayOf(1, 2, 3))
+        val encoded =
+            Multikey.encode(multicodecPrefix = Multikey.ed25519PublicKeyPrefix, keyBytes = byteArrayOf(1, 2, 3))
 
         assertTrue(encoded.startsWith("z"))
         assertContentEquals(Multikey.ed25519PublicKeyPrefix + byteArrayOf(1, 2, 3), Multikey.decode(encoded))

@@ -76,7 +76,8 @@ class RestoreWorker(
     private val preservePopulatedProfile: Boolean = inputData.getBoolean(PRESERVE_POPULATED_PROFILE_KEY, false)
     private val deleteSourceAfterRestore: Boolean = inputData.getBoolean(DELETE_SOURCE_AFTER_RESTORE_KEY, false)
 
-    override suspend fun getForegroundInfo(): ForegroundInfo = notificationHelper.createForegroundInfo(RestoreStage.PREPARING)
+    override suspend fun getForegroundInfo(): ForegroundInfo =
+        notificationHelper.createForegroundInfo(RestoreStage.PREPARING)
 
     override suspend fun doWork(): Result =
         ArchiveRecoveryLocks.withLock(inputData.getString(RECOVERY_ID_KEY) ?: id.toString()) {
@@ -117,7 +118,9 @@ class RestoreWorker(
         val scope = currentArchiveRecoveryScope(getKoin())
         val expectedOwner = inputData.getString(EXPECTED_OWNER_KEY)
         val expectedOrigin = inputData.getString(EXPECTED_ORIGIN_KEY)
-        if ((expectedOwner != null && expectedOwner != scope.ownerId) || (expectedOrigin != null && expectedOrigin != scope.serverOrigin)) {
+        if ((expectedOwner != null && expectedOwner != scope.ownerId) ||
+            (expectedOrigin != null && expectedOrigin != scope.serverOrigin)
+        ) {
             completeRestore(RestoreOutcome.Cancelled)
             return Result.success()
         }
@@ -138,7 +141,10 @@ class RestoreWorker(
             )
         activeAttempt = attempt
         reportDiagnostic(DiagnosticOutcome.STARTED, attempt.source, attempt.diagnosticId)
-        if (!inputData.getBoolean(SILENT_RECOVERY_KEY, false)) (restoreLauncher as? AndroidRestoreLauncher)?.beginRestoreWork(id)
+        if (!inputData.getBoolean(SILENT_RECOVERY_KEY, false)) {
+            (restoreLauncher as? AndroidRestoreLauncher)
+                ?.beginRestoreWork(id)
+        }
         trySetForeground(getForegroundInfo())
         emitProgress(RestoreStage.PREPARING, 0)
         if (previous?.metadataApplied == true && !attempt.replacement) {
@@ -156,7 +162,14 @@ class RestoreWorker(
         }
 
     private suspend fun openAndRestore(attempt: Attempt): Result {
-        val retained = if (attempt.previous != null && !attempt.replacement) store.source(recoveryId).takeIf { it.isFile } else null
+        val retained =
+            if (attempt.previous != null &&
+                !attempt.replacement
+            ) {
+                store.source(recoveryId).takeIf { it.isFile }
+            } else {
+                null
+            }
         val uri = retained?.let(Uri::fromFile) ?: sourceUri ?: return missingSource(attempt.previous)
         val label =
             attempt.previous?.sourceLabel
@@ -190,8 +203,11 @@ class RestoreWorker(
         val archive =
             try {
                 RestoreArchiveReader
-                    .read(zip.entries().toList().map { it.name }, { readOptionalEntry(zip, it) }, { openOptionalEntry(zip, it) })
-                    .also {
+                    .read(
+                        zip.entries().toList().map { it.name },
+                        { readOptionalEntry(zip, it) },
+                        { openOptionalEntry(zip, it) },
+                    ).also {
                         app.logdate.client.domain.restore.ArchivePayloadValidator
                             .validate(it)
                     }
@@ -202,7 +218,16 @@ class RestoreWorker(
             }
         nativeValidationResult(attempt.native)?.let { return it }
         check(currentArchiveRecoveryScope(getKoin()) == attempt.scope) { "Archive recovery account changed" }
-        val record = store.begin(recoveryId, attempt.scope, file, ImportOptions(includeDrafts, includeMedia), label, takeSource = ownsFile)
+        val record =
+            store
+                .begin(
+                    recoveryId,
+                    attempt.scope,
+                    file,
+                    ImportOptions(includeDrafts, includeMedia),
+                    label,
+                    takeSource = ownsFile,
+                )
         if (store.read(recoveryId)?.pausedByUser == true) return Result.success()
         if (attempt.previous != null && attempt.replacement) store.replaceSource(recoveryId, file, id.toString())
         sourceAccepted = true
@@ -260,7 +285,9 @@ class RestoreWorker(
 
     private fun invalidArchive(): Result {
         sourceRejected = true
-        activeAttempt?.let { reportDiagnostic(DiagnosticOutcome.FAILED, it.source, it.diagnosticId, DiagnosticReason.CORRUPT_PAYLOAD) }
+        activeAttempt?.let {
+            reportDiagnostic(DiagnosticOutcome.FAILED, it.source, it.diagnosticId, DiagnosticReason.CORRUPT_PAYLOAD)
+        }
         val retainedId = runCatching { store.read(recoveryId)?.id }.getOrNull()
         if (retainedId != null) {
             store.requireSource(retainedId)
@@ -297,12 +324,20 @@ class RestoreWorker(
                         getKoin().get(),
                     ),
                 onProgress = { phase ->
-                    check(currentArchiveRecoveryScope(getKoin()) == attempt.scope) { "Archive recovery account changed" }
+                    check(currentArchiveRecoveryScope(getKoin()) == attempt.scope) {
+                        "Archive recovery account changed"
+                    }
                     val info = phase.toProgressInfo()
                     if (!inputData.getBoolean(SILENT_RECOVERY_KEY, false)) restoreLauncher.updateProgress(info)
-                    if (info is RestoreProgressInfo.Active) trySetForeground(notificationHelper.createForegroundInfo(info.stage))
+                    if (info is RestoreProgressInfo.Active) {
+                        trySetForeground(
+                            notificationHelper.createForegroundInfo(info.stage),
+                        )
+                    }
                 },
-                onPendingMedia = { store.recordPending(recoveryId, it.copy(expectedSha256 = index.expectedChecksum(it))) },
+                onPendingMedia = {
+                    store.recordPending(recoveryId, it.copy(expectedSha256 = index.expectedChecksum(it)))
+                },
                 mediaRecoveryId = recoveryId,
                 expectedNoteScope =
                     app.logdate.client.repository.journals
@@ -312,7 +347,11 @@ class RestoreWorker(
 
     private suspend fun repairSummary(base: RestoreSummary): RestoreSummary {
         val record = requireNotNull(store.read(recoveryId))
-        if (includeMedia && record.pending.isNotEmpty()) return ArchiveMediaRecoveryEngine(context, getKoin()).repair(record)
+        if (includeMedia &&
+            record.pending.isNotEmpty()
+        ) {
+            return ArchiveMediaRecoveryEngine(context, getKoin()).repair(record)
+        }
         val pending = record.pending
         return base
             .copy(
@@ -372,7 +411,10 @@ class RestoreWorker(
         stage: RestoreStage,
         percent: Int,
     ) {
-        if (!inputData.getBoolean(SILENT_RECOVERY_KEY, false)) restoreLauncher.updateProgress(stage.toProgressInfo(percent))
+        if (!inputData.getBoolean(SILENT_RECOVERY_KEY, false)) {
+            restoreLauncher
+                .updateProgress(stage.toProgressInfo(percent))
+        }
         trySetForeground(notificationHelper.createForegroundInfo(stage))
     }
 

@@ -272,7 +272,10 @@ class DeleteEntryDraftUseCaseTest : DeleteEntryDraftTestFixture() {
                 publishedPath in mediaCleaner.deletedPaths,
                 "a path a permanent note still references must not be deleted",
             )
-            assertTrue(orphanedPath in mediaCleaner.deletedPaths, "a genuinely orphaned path should still be cleaned up")
+            assertTrue(
+                orphanedPath in mediaCleaner.deletedPaths,
+                "a genuinely orphaned path should still be cleaned up",
+            )
             assertEquals(listOf(draftId), mockRepository.deletedDraftIds, "the draft record itself is still removed")
         }
 

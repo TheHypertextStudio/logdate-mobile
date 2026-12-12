@@ -81,7 +81,8 @@ class InterruptedUploadTest {
             retryScheduleStore = retrySchedule,
         )
 
-    private suspend fun isQueued(id: Uuid): Boolean = metadata.getPendingUploads(EntityType.NOTE).any { it.entityId == id.toString() }
+    private suspend fun isQueued(id: Uuid): Boolean =
+        metadata.getPendingUploads(EntityType.NOTE).any { it.entityId == id.toString() }
 
     @Test
     fun `an entry that takes the app down twice is set aside and the rest of the queue uploads`() =
@@ -150,7 +151,10 @@ class InterruptedUploadTest {
             }
             restartedApp(apiClient).fullSync()
 
-            assertTrue(deadLetters.list().isEmpty(), "being stopped says nothing about the entry: ${deadLetters.list()}")
+            assertTrue(
+                deadLetters.list().isEmpty(),
+                "being stopped says nothing about the entry: ${deadLetters.list()}",
+            )
             assertTrue(!isQueued(entry), "the entry should have uploaded once the backup ran to the end")
         }
 }

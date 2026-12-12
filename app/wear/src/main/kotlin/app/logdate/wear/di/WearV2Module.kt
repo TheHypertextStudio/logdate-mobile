@@ -155,7 +155,11 @@ val wearV2Module =
         single { WatchPlaybackReceiver(get(), get(), get()) }
         single<HapticsPreferenceStore> {
             SharedPreferencesHapticsPreferenceStore(
-                get<Context>().getSharedPreferences(SharedPreferencesHapticsPreferenceStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
+                get<Context>()
+                    .getSharedPreferences(
+                        SharedPreferencesHapticsPreferenceStore.PREFERENCES_NAME,
+                        Context.MODE_PRIVATE,
+                    ),
             )
         }
         single<LogDateHaptics> {
@@ -170,7 +174,8 @@ val wearV2Module =
         single<PermissionChecker> { AndroidPermissionChecker(get()) }
         single<PermissionPromptStore> {
             SharedPreferencesPermissionPromptStore(
-                get<Context>().getSharedPreferences(SharedPreferencesPermissionPromptStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
+                get<Context>()
+                    .getSharedPreferences(SharedPreferencesPermissionPromptStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
             )
         }
         single { PermissionPrompts(checker = get(), store = get()) }
@@ -244,7 +249,10 @@ val wearV2Module =
             ObserveCampfireUseCase(
                 notesRepository = get(),
                 streakSettingsRepository = WatchStreakSettings(),
-                dayBoundaryPreferences = WatchDayBoundaryPreferences(phoneDayStartHour = get<WindowProtocol>()::dayStartHour),
+                dayBoundaryPreferences =
+                    WatchDayBoundaryPreferences(
+                        phoneDayStartHour = get<WindowProtocol>()::dayStartHour,
+                    ),
             )
         }
         single {
@@ -369,7 +377,11 @@ val wearV2Module =
 
         single<PlaybackPreferencesStore> {
             SharedPreferencesPlaybackPreferencesStore(
-                get<Context>().getSharedPreferences(SharedPreferencesPlaybackPreferencesStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
+                get<Context>()
+                    .getSharedPreferences(
+                        SharedPreferencesPlaybackPreferencesStore.PREFERENCES_NAME,
+                        Context.MODE_PRIVATE,
+                    ),
             )
         }
         single<MomentPlaybackEngine> { AndroidMomentPlaybackEngine(manager = get(), scope = get()) }
@@ -438,11 +450,19 @@ val wearV2Module =
         }
         single<WatchReminderPreferences> {
             SharedPreferencesWatchReminderPreferences(
-                get<Context>().getSharedPreferences(SharedPreferencesWatchReminderPreferences.PREFERENCES_NAME, Context.MODE_PRIVATE),
+                get<Context>()
+                    .getSharedPreferences(
+                        SharedPreferencesWatchReminderPreferences.PREFERENCES_NAME,
+                        Context.MODE_PRIVATE,
+                    ),
             )
         }
         single<NudgeNotifier> { WatchNudgeNotifier(get()) }
-        single { WearPresenceSampler(SensorManagerOffBodyReadings(get<Context>().getSystemService(SensorManager::class.java))) }
+        single {
+            WearPresenceSampler(
+                SensorManagerOffBodyReadings(get<Context>().getSystemService(SensorManager::class.java)),
+            )
+        }
         single {
             val flags = get<FeatureFlagStore>()
             val peers = get<WatchDeliveryPeer>()
@@ -494,7 +514,9 @@ val wearV2Module =
             ActivityPresenter(
                 agreed = get<ActivityTracker>().agreed,
                 outcomes = get(),
-                capturedSince = { since -> notes.observeNotesInRange(since, Instant.DISTANT_FUTURE).map { it.isNotEmpty() } },
+                capturedSince = { since ->
+                    notes.observeNotesInRange(since, Instant.DISTANT_FUTURE).map { it.isNotEmpty() }
+                },
             )
         }
         single {
@@ -510,7 +532,11 @@ val wearV2Module =
         single<ActivityRegistration> { HealthServicesActivityRegistration(get()) }
         single<ActivityTransitionStore> {
             SharedPreferencesActivityTransitionStore(
-                get<Context>().getSharedPreferences(SharedPreferencesActivityTransitionStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
+                get<Context>()
+                    .getSharedPreferences(
+                        SharedPreferencesActivityTransitionStore.PREFERENCES_NAME,
+                        Context.MODE_PRIVATE,
+                    ),
             )
         }
         single { (get<Context>().applicationContext as LogDateWearApplication).newWatchApp }

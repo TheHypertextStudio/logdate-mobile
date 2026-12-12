@@ -17,10 +17,16 @@ class MediaRecoveryCompletionTest {
     @Test
     fun `partial legacy and unauthenticated success cannot prove full recovery`() {
         val scope = UploadScope("owner", "https://sync.example")
-        for (type in listOf(AndroidLogDateSyncWorker.SYNC_TYPE_UPLOAD, AndroidLogDateSyncWorker.SYNC_TYPE_DOWNLOAD, "legacy")) {
+        for (type in listOf(
+            AndroidLogDateSyncWorker.SYNC_TYPE_UPLOAD,
+            AndroidLogDateSyncWorker.SYNC_TYPE_DOWNLOAD,
+            "legacy",
+        )) {
             assertNull(completedMediaRecoveryScope(mediaRecoveryCompletionOutput(type, scope)))
         }
         assertNull(completedMediaRecoveryScope(Data.EMPTY))
-        assertNull(completedMediaRecoveryScope(mediaRecoveryCompletionOutput(AndroidLogDateSyncWorker.SYNC_TYPE_FULL, null)))
+        assertNull(
+            completedMediaRecoveryScope(mediaRecoveryCompletionOutput(AndroidLogDateSyncWorker.SYNC_TYPE_FULL, null)),
+        )
     }
 }

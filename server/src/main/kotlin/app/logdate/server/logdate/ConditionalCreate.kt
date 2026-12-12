@@ -61,7 +61,12 @@ internal inline fun <T> LogDateRecordState.createUnlessTaken(
         }
 
         is LogDateRecordState.Deleted -> {
-            if (respectTombstones) ConditionalCreate.Deleted(deletedAt, serverVersion) else ConditionalCreate.Created(create())
+            if (respectTombstones) {
+                ConditionalCreate.Deleted(deletedAt, serverVersion)
+            } else {
+                ConditionalCreate
+                    .Created(create())
+            }
         }
 
         LogDateRecordState.Absent -> {

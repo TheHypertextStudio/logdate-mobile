@@ -179,13 +179,20 @@ internal object IdentityDocs {
             passphrase is never stored. Keep the exported blob and the passphrase apart.
             """,
         )
-        request { jsonBody(ExportSigningKeyRequest(passphrase = PASSPHRASE), "The passphrase to encrypt the export with.") }
+        request {
+            jsonBody(ExportSigningKeyRequest(passphrase = PASSPHRASE), "The passphrase to encrypt the export with.")
+        }
         response {
             ok(
                 "The encrypted export. Store it somewhere safe.",
                 ExportSigningKeyResponse(
                     success = true,
-                    data = ExportSigningKeyData(did = DocExamples.DID, handle = DocExamples.HANDLE, exportedKey = exportedKey),
+                    data =
+                        ExportSigningKeyData(
+                            did = DocExamples.DID,
+                            handle = DocExamples.HANDLE,
+                            exportedKey = exportedKey,
+                        ),
                 ),
             )
             identityFailures(
@@ -214,7 +221,12 @@ internal object IdentityDocs {
             publish to the PLC directory, the rotation is recorded as a PLC operation.
             """,
         )
-        request { jsonBody(RotateSigningKeyRequest(passphrase = PASSPHRASE), "The passphrase to encrypt the new key's export with.") }
+        request {
+            jsonBody(
+                RotateSigningKeyRequest(passphrase = PASSPHRASE),
+                "The passphrase to encrypt the new key's export with.",
+            )
+        }
         response {
             ok(
                 "The key was rotated. The response carries the new key's encrypted export.",
@@ -270,7 +282,12 @@ internal object IdentityDocs {
                 "The key is installed and in use.",
                 ImportSigningKeyResponse(
                     success = true,
-                    data = ImportSigningKeyData(did = DocExamples.DID, handle = DocExamples.HANDLE, publicKeyDidKey = PUBLIC_DID_KEY),
+                    data =
+                        ImportSigningKeyData(
+                            did = DocExamples.DID,
+                            handle = DocExamples.HANDLE,
+                            publicKeyDidKey = PUBLIC_DID_KEY,
+                        ),
                 ),
             )
             identityFailures(
@@ -362,7 +379,12 @@ internal object IdentityDocs {
                 "The operation was published and the key is installed.",
                 ImportSigningKeyResponse(
                     success = true,
-                    data = ImportSigningKeyData(did = DocExamples.DID, handle = DocExamples.HANDLE, publicKeyDidKey = PUBLIC_DID_KEY),
+                    data =
+                        ImportSigningKeyData(
+                            did = DocExamples.DID,
+                            handle = DocExamples.HANDLE,
+                            publicKeyDidKey = PUBLIC_DID_KEY,
+                        ),
                 ),
             )
             identityFailures(
@@ -451,7 +473,9 @@ internal object IdentityDocs {
                     example("Example") { value = DocExamples.DID }
                 }
             }
-            code(HttpStatusCode.NotFound) { description = "No account has the handle named by the `Host` header. The body is empty." }
+            code(HttpStatusCode.NotFound) {
+                description = "No account has the handle named by the `Host` header. The body is empty."
+            }
         }
     }
 
@@ -473,7 +497,8 @@ internal object IdentityDocs {
         response {
             ok("The DID document for the identity named by the `Host` header.", didDocumentExample)
             code(HttpStatusCode.NotFound) {
-                description = "No hosted `did:web` identity has the handle named by the `Host` header. The body is empty."
+                description =
+                    "No hosted `did:web` identity has the handle named by the `Host` header. The body is empty."
             }
         }
     }

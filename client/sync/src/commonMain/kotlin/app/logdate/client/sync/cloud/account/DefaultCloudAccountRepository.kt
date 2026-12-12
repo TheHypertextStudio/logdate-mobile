@@ -88,19 +88,34 @@ class DefaultCloudAccountRepository(
 
             // Check if we have stored credentials
             val session = sessionStorage.getOriginBoundSession()?.takeIf { it.origin == backendUrl }
-            val accountId = accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_ID, backendUrl))
-            val username = accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_USERNAME, backendUrl))
-            val displayName = accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_DISPLAY_NAME, backendUrl))
+            val accountId =
+                accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_ID, backendUrl))
+            val username =
+                accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_USERNAME, backendUrl))
+            val displayName =
+                accountMetadata
+                    .getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_DISPLAY_NAME, backendUrl))
             val bio = accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_BIO, backendUrl))
-            val originalBio = accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_ORIGINAL_BIO, backendUrl))
+            val originalBio =
+                accountMetadata
+                    .getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_ORIGINAL_BIO, backendUrl))
             val did = accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_DID, backendUrl))
-            val handle = accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_HANDLE, backendUrl))
-            val userIdString = accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.USER_ID, backendUrl))
-            val createdAtString = accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.CREATED_AT, backendUrl))
-            val updatedAtString = accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.UPDATED_AT, backendUrl))
-            val passkeyIdsString = accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.PASSKEY_IDS, backendUrl))
-            val storageMode = accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_STORAGE_MODE, backendUrl))
-            val identityKind = accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_IDENTITY_KIND, backendUrl))
+            val handle =
+                accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_HANDLE, backendUrl))
+            val userIdString =
+                accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.USER_ID, backendUrl))
+            val createdAtString =
+                accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.CREATED_AT, backendUrl))
+            val updatedAtString =
+                accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.UPDATED_AT, backendUrl))
+            val passkeyIdsString =
+                accountMetadata.getString(cloudAccountScopedKey(CloudAccountStorageKeys.PASSKEY_IDS, backendUrl))
+            val storageMode =
+                accountMetadata
+                    .getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_STORAGE_MODE, backendUrl))
+            val identityKind =
+                accountMetadata
+                    .getString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_IDENTITY_KIND, backendUrl))
 
             if (session != null &&
                 accountId == session.session.accountId &&
@@ -127,8 +142,10 @@ class DefaultCloudAccountRepository(
                         createdAt = createdAt,
                         updatedAt = updatedAt,
                         passkeyCredentialIds = parseCloudPasskeyIds(passkeyIdsString),
-                        storageMode = storageMode?.let(AccountStorageMode::fromWireValue) ?: AccountStorageMode.UNRECOGNIZED,
-                        identityKind = identityKind?.let(AccountIdentityKind::fromWireValue) ?: AccountIdentityKind.UNRECOGNIZED,
+                        storageMode =
+                            storageMode?.let(AccountStorageMode::fromWireValue) ?: AccountStorageMode.UNRECOGNIZED,
+                        identityKind =
+                            identityKind?.let(AccountIdentityKind::fromWireValue) ?: AccountIdentityKind.UNRECOGNIZED,
                     )
 
                 sessionStorage.runIfSessionCurrent(session) {
@@ -192,7 +209,8 @@ class DefaultCloudAccountRepository(
             val result = apiClient.beginAccountCreation(request)
 
             result.map { response ->
-                val registrationUserId = decodeWebAuthnUserId(response.data.registrationOptions.user.id) ?: Uuid.random()
+                val registrationUserId =
+                    decodeWebAuthnUserId(response.data.registrationOptions.user.id) ?: Uuid.random()
                 BeginAccountCreationResult(
                     sessionToken = response.data.sessionToken,
                     challenge = response.data.registrationOptions.challenge,

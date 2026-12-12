@@ -82,7 +82,8 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
             val obsoleteDelivery = requireNotNull(detector.pendingContentRecoveryId())
             detector.recordRestoreCompleted()
             val session = FakeSessionStorage(UserSession("access", "refresh", "account"))
-            val input = NativeRestoreWorkState.bind(Data.Builder(), obsoleteDelivery, session.getOriginBoundSession()).build()
+            val input =
+                NativeRestoreWorkState.bind(Data.Builder(), obsoleteDelivery, session.getOriginBoundSession()).build()
 
             try {
                 for (activeChild in listOf(true, false)) {
@@ -155,7 +156,10 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
                 assertTrue(worker.doWork() is androidx.work.ListenableWorker.Result.Retry)
                 assertTrue(cloud.listAccessTokens.isEmpty())
                 assertEquals(0, cloud.fileDownloadCalls)
-                assertTrue(handedOffArchive.isFile, "Temporary session loss must not delete an archive owned by restore work")
+                assertTrue(
+                    handedOffArchive.isFile,
+                    "Temporary session loss must not delete an archive owned by restore work",
+                )
             } finally {
                 handedOffArchive.delete()
             }
@@ -663,10 +667,15 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
 
             assertTrue(worker.doWork() is androidx.work.ListenableWorker.Result.Success)
             assertEquals(listOf("access", "access-after-list-refresh"), cloud.listAccessTokens)
-            assertEquals(listOf("access-after-list-refresh", "access-after-download-refresh"), cloud.downloadAccessTokens)
+            assertEquals(
+                listOf("access-after-list-refresh", "access-after-download-refresh"),
+                cloud.downloadAccessTokens,
+            )
             assertEquals(2, cloud.refreshCalls)
             assertEquals("access-after-download-refresh", session.getSession()?.accessToken)
-            assertTrue(enqueued?.readBytes()?.contentEquals(byteArrayOf('P'.code.toByte(), 'K'.code.toByte(), 1, 2, 3)) == true)
+            assertTrue(
+                enqueued?.readBytes()?.contentEquals(byteArrayOf('P'.code.toByte(), 'K'.code.toByte(), 1, 2, 3)) == true,
+            )
             requireNotNull(enqueued).delete()
         }
 
@@ -790,7 +799,8 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
     fun `cloud restore streams and preserves legacy server encrypted zip`() =
         runTest {
             val legacyZip = byteArrayOf('P'.code.toByte(), 'K'.code.toByte(), 3, 4, 5)
-            val backup = BackupMetadata("legacy", "device", "legacy-manifest", 20L, legacyZip.size.toLong(), "https://unused")
+            val backup =
+                BackupMetadata("legacy", "device", "legacy-manifest", 20L, legacyZip.size.toLong(), "https://unused")
             val cloud =
                 FakeCloudBackupDataSource(Result.success(BackupUploadResult("unused", 1L, 1L))).apply {
                     backups = listOf(backup)

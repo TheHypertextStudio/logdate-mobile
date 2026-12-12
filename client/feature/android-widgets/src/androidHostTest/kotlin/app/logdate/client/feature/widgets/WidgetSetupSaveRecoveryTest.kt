@@ -106,7 +106,9 @@ class WidgetSetupSaveRecoveryTest {
             val recovery =
                 WidgetSetupSaveRecovery<String>(
                     backgroundScope,
-                    persist = { _, _ -> if (++attempts == 1) WidgetSetupSaveResult.StorageFull else WidgetSetupSaveResult.Saved },
+                    persist = { _, _ ->
+                        if (++attempts == 1) WidgetSetupSaveResult.StorageFull else WidgetSetupSaveResult.Saved
+                    },
                     onSaved = saved::add,
                     onFailure = { throw it },
                 )
@@ -151,7 +153,9 @@ class WidgetSetupSaveRecoveryTest {
             val recovery =
                 WidgetSetupSaveRecovery<String>(
                     backgroundScope,
-                    persist = { _, _ -> if (++attempts == 1) WidgetSetupSaveResult.StorageFull else WidgetSetupSaveResult.Saved },
+                    persist = { _, _ ->
+                        if (++attempts == 1) WidgetSetupSaveResult.StorageFull else WidgetSetupSaveResult.Saved
+                    },
                     onSaved = saved::add,
                     onFailure = { throw it },
                 )
@@ -175,7 +179,9 @@ class WidgetSetupSaveRecoveryTest {
             val recovery =
                 WidgetSetupSaveRecovery<String>(
                     backgroundScope,
-                    persist = { choice, _ -> if (choice == "old") WidgetSetupSaveResult.Retry else WidgetSetupSaveResult.Saved },
+                    persist = { choice, _ ->
+                        if (choice == "old") WidgetSetupSaveResult.Retry else WidgetSetupSaveResult.Saved
+                    },
                     onSaved = saved::add,
                     onFailure = { throw it },
                 )
@@ -249,7 +255,9 @@ class WidgetSetupSaveRecoveryTest {
             val recovery =
                 WidgetSetupSaveRecovery<String>(
                     backgroundScope,
-                    persist = { _, _ -> if (++attempts == 1) throw IOException("Storage unavailable") else WidgetSetupSaveResult.Saved },
+                    persist = { _, _ ->
+                        if (++attempts == 1) throw IOException("Storage unavailable") else WidgetSetupSaveResult.Saved
+                    },
                     onSaved = saved::add,
                     onFailure = errors::add,
                 )

@@ -28,7 +28,10 @@ val phoneReminderSchedulingModule =
             val permissions = get<PermissionManager>()
             val scheduler = get<AmbientPromptScheduler>()
             val enabled =
-                combine(flags.observe(FeatureFlag.WATCH_EXPERIENCE_V2), shared.observe(SharedPreferenceKey.RemindersEnabled)) {
+                combine(
+                    flags.observe(FeatureFlag.WATCH_EXPERIENCE_V2),
+                    shared.observe(SharedPreferenceKey.RemindersEnabled),
+                ) {
                     rollout,
                     reminders,
                     ->
@@ -36,7 +39,12 @@ val phoneReminderSchedulingModule =
                 }.distinctUntilChanged()
             ReminderSignalObserver(
                 enabled = enabled,
-                placesEnabled = reminderPlaceAvailability(enabled, shared.observe(SharedPreferenceKey.CapturePlaces), permissions),
+                placesEnabled =
+                    reminderPlaceAvailability(
+                        enabled,
+                        shared.observe(SharedPreferenceKey.CapturePlaces),
+                        permissions,
+                    ),
                 markChanges = { marks.observeOpenMarks().distinctUntilChanged().map { } },
                 locationChanges = { locations.observeLastLocation().distinctUntilChanged().map { } },
                 enqueue = scheduler::enqueueMomentEvaluation,

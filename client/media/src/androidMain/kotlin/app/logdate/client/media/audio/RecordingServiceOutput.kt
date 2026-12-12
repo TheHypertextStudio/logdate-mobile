@@ -43,7 +43,8 @@ internal fun AudioRecordingService.recordingFileFor(finalFile: File): File =
 internal fun AudioRecordingService.finalizeOutputFile(): String? {
     val finalFile = outputFile ?: return null
     if (options.crashSafe) {
-        val inFlight = CrashSafeRecording.inFlightFile(finalFile, isolateForBackup = options.excludeIncompleteFromBackup)
+        val inFlight =
+            CrashSafeRecording.inFlightFile(finalFile, isolateForBackup = options.excludeIncompleteFromBackup)
         if (AdtsToM4aRemuxer.remuxToM4a(inFlight, finalFile)) {
             inFlight.delete()
             CrashSafeRecording.clearCompletedRetryMarker(inFlight)
@@ -56,7 +57,8 @@ internal fun AudioRecordingService.finalizeOutputFile(): String? {
         return finalFile.absolutePath
     }
     if (options.excludeIncompleteFromBackup) {
-        val publication = CrashSafeRecording.publishCompletedRecording(CrashSafeRecording.backupExcludedFile(finalFile), finalFile)
+        val publication =
+            CrashSafeRecording.publishCompletedRecording(CrashSafeRecording.backupExcludedFile(finalFile), finalFile)
         check(publication != CompletedRecordingPublication.FAILED) {
             "Could not publish or preserve the completed recording"
         }

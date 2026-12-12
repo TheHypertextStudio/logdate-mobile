@@ -124,10 +124,25 @@ object ScreenshotCoverage {
     ): List<String> =
         requirements.flatMap { requirement ->
             when (requirement) {
-                is Requirement.AndroidPreview -> verifyAndroidPreview(requirement, roots, matrixSource)
-                is Requirement.DesktopScene -> verifyDesktopScene(requirement, roots)
-                is Requirement.SystemCapture -> verifySystemCapture(requirement, roots)
-                is Requirement.GlanceReference -> verifyPng(requirement.feature, roots.repoRoot.resolve(requirement.path), requirement.path)
+                is Requirement.AndroidPreview -> {
+                    verifyAndroidPreview(requirement, roots, matrixSource)
+                }
+
+                is Requirement.DesktopScene -> {
+                    verifyDesktopScene(requirement, roots)
+                }
+
+                is Requirement.SystemCapture -> {
+                    verifySystemCapture(requirement, roots)
+                }
+
+                is Requirement.GlanceReference -> {
+                    verifyPng(
+                        requirement.feature,
+                        roots.repoRoot.resolve(requirement.path),
+                        requirement.path,
+                    )
+                }
             }
         }
 
@@ -191,15 +206,17 @@ object ScreenshotCoverage {
         if ("@$MATRIX" !in annotations) return listOf("$label must use @$MATRIX")
 
         val required =
-            previewNames(matrixSource, MATRIX) + if ("@$BUBBLE" in annotations) previewNames(matrixSource, BUBBLE) else emptyList()
+            previewNames(matrixSource, MATRIX) +
+                if ("@$BUBBLE" in annotations) previewNames(matrixSource, BUBBLE) else emptyList()
         val referenceDirectory =
             roots.androidReferences
                 .resolve(requirement.sourcePath.substringBeforeLast('/', missingDelimiterValue = ""))
                 .resolve("${sourceFile.nameWithoutExtension}Kt")
         val references = referenceDirectory.listFiles().orEmpty().map { it.name }
         return required
-            .filter { preview -> references.none { it.startsWith("${requirement.function}_${preview}_") && it.endsWith(".png") } }
-            .map { preview -> "$label has no '$preview' reference; record it with updateDebugScreenshotTest" }
+            .filter { preview ->
+                references.none { it.startsWith("${requirement.function}_${preview}_") && it.endsWith(".png") }
+            }.map { preview -> "$label has no '$preview' reference; record it with updateDebugScreenshotTest" }
     }
 
     private fun verifyDesktopScene(
@@ -229,7 +246,9 @@ object ScreenshotCoverage {
             }
 
             else -> {
-                listOf("${requirement.feature}: system capture ${requirement.path} must be a .png image or .txt evidence")
+                listOf(
+                    "${requirement.feature}: system capture ${requirement.path} must be a .png image or .txt evidence",
+                )
             }
         }
     }

@@ -22,14 +22,20 @@ internal class ServerAccountRefresher(
     private val accounts: ServerAccountStore,
 ) {
     suspend fun refresh(): Result<ServerReportedAccount> {
-        val bound = sessions.getOriginBoundSession() ?: return Result.failure(ServerAccountUnavailableException("No one is signed in"))
+        val bound =
+            sessions.getOriginBoundSession()
+                ?: return Result.failure(ServerAccountUnavailableException("No one is signed in"))
         val account =
             tokens.withFreshToken({ token -> api.getAccountInfo(token) }, "read the account").getOrElse { error ->
                 if (error is CancellationException) throw error
-                return Result.failure(ServerAccountUnavailableException("The account could not be read from the server", error))
+                return Result
+                    .failure(ServerAccountUnavailableException("The account could not be read from the server", error))
             }
         if (account.id.toString() != bound.session.accountId) {
-            return Result.failure(ServerAccountUnavailableException("The server described a different account than the one signed in"))
+            return Result
+                .failure(
+                    ServerAccountUnavailableException("The server described a different account than the one signed in"),
+                )
         }
         val now = sessions.getOriginBoundSession()
         if (now?.origin != bound.origin || now.session.accountId != bound.session.accountId) {

@@ -64,7 +64,13 @@ internal suspend fun resolveAuthenticatedAccount(
     }
 
     if (!account.hasSupportedSessionIdentity()) {
-        call.respondApiError(HttpStatusCode.Unauthorized, "INVALID_TOKEN", "This account cannot start a session", metrics)
+        call
+            .respondApiError(
+                HttpStatusCode.Unauthorized,
+                "INVALID_TOKEN",
+                "This account cannot start a session",
+                metrics,
+            )
         return null
     }
     return account
@@ -99,7 +105,13 @@ internal suspend fun resolveAuthenticatedSession(
             }
 
             AccessCheck.Missing, AccessCheck.Invalid, AccessCheck.ScopeDenied -> {
-                call.respondApiError(HttpStatusCode.Unauthorized, "INVALID_TOKEN", "Invalid or expired access token", metrics)
+                call
+                    .respondApiError(
+                        HttpStatusCode.Unauthorized,
+                        "INVALID_TOKEN",
+                        "Invalid or expired access token",
+                        metrics,
+                    )
                 return null
             }
         }
@@ -109,7 +121,13 @@ internal suspend fun resolveAuthenticatedSession(
         return null
     }
     if (!account.hasSupportedSessionIdentity()) {
-        call.respondApiError(HttpStatusCode.Unauthorized, "INVALID_TOKEN", "This account cannot start a session", metrics)
+        call
+            .respondApiError(
+                HttpStatusCode.Unauthorized,
+                "INVALID_TOKEN",
+                "This account cannot start a session",
+                metrics,
+            )
         return null
     }
     return account to claims
@@ -125,12 +143,22 @@ internal suspend fun ApplicationCall.respondDeviceRefresh(
 ): Boolean {
     val claims = tokenService.decodeRefreshToken(refreshToken)?.takeIf { it.sessionId != null }
     if (claims == null) {
-        respondApiError(HttpStatusCode.Unauthorized, "INVALID_REFRESH_TOKEN", "Invalid or expired refresh token", metrics)
+        respondApiError(
+            HttpStatusCode.Unauthorized,
+            "INVALID_REFRESH_TOKEN",
+            "Invalid or expired refresh token",
+            metrics,
+        )
         return false
     }
     val account = Uuid.parseOrNull(claims.accountId)?.let { accountRepository.findById(it) }
     if (account == null || !account.hasSupportedSessionIdentity()) {
-        respondApiError(HttpStatusCode.Unauthorized, "INVALID_REFRESH_TOKEN", "This account cannot start a session", metrics)
+        respondApiError(
+            HttpStatusCode.Unauthorized,
+            "INVALID_REFRESH_TOKEN",
+            "This account cannot start a session",
+            metrics,
+        )
         return false
     }
     when (val refreshed = deviceLinkService?.refresh(claims.copy(did = account.did)) ?: DeviceSessionRefresh.Revoked) {
@@ -155,7 +183,10 @@ internal suspend fun ApplicationCall.respondDeviceRefresh(
         }
 
         is DeviceSessionRefresh.Refreshed -> {
-            respond(HttpStatusCode.OK, RefreshTokenResponseV1(true, RefreshTokenDataV1(refreshed.accessToken, refreshed.refreshToken)))
+            respond(
+                HttpStatusCode.OK,
+                RefreshTokenResponseV1(true, RefreshTokenDataV1(refreshed.accessToken, refreshed.refreshToken)),
+            )
         }
     }
     return true

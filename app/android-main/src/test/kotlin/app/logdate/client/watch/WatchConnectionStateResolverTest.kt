@@ -70,7 +70,10 @@ class WatchConnectionStateResolverTest {
             WatchConnectionState.NeedsAssociation(
                 "Galaxy Watch",
                 nodeId = "watch-1",
-                availableWatches = listOf(DiscoveredWatch("watch-1", "Galaxy Watch", isNearby = true, appInstalled = false)),
+                availableWatches =
+                    listOf(
+                        DiscoveredWatch("watch-1", "Galaxy Watch", isNearby = true, appInstalled = false),
+                    ),
             ),
             state,
         )
@@ -113,7 +116,10 @@ class WatchConnectionStateResolverTest {
             WatchConnectionState.AppUnknown(
                 "Pixel Watch",
                 nodeId = "watch-1",
-                availableWatches = listOf(DiscoveredWatch("watch-1", "Pixel Watch", isNearby = true, appInstalled = false)),
+                availableWatches =
+                    listOf(
+                        DiscoveredWatch("watch-1", "Pixel Watch", isNearby = true, appInstalled = false),
+                    ),
             ),
             state,
         )
@@ -212,7 +218,8 @@ class WatchConnectionStateResolverTest {
             )
 
         assertEquals(
-            WatchConnectionState.AppNotResponding(watchName = "Pixel Watch 5", nodeId = "pixel-watch-5", isNearby = true),
+            WatchConnectionState
+                .AppNotResponding(watchName = "Pixel Watch 5", nodeId = "pixel-watch-5", isNearby = true),
             state,
         )
     }

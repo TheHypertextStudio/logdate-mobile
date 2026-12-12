@@ -23,7 +23,11 @@ class NativeRestorePolicyTest {
             assertFalse(transferred.canRestore("$origin/"))
             assertTrue(transferred.canRestore("https://other.example"))
             policy.setAllowed(origin, false)
-            assertNotEquals(first, policy.decision(origin), "Repeated sign-out invalidates an older explicit authentication")
+            assertNotEquals(
+                first,
+                policy.decision(origin),
+                "Repeated sign-out invalidates an older explicit authentication",
+            )
             policy.setAllowed(origin, true)
             assertTrue(policy.canRestore(origin))
         }

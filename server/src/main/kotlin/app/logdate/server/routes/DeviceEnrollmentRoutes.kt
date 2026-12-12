@@ -117,7 +117,8 @@ private fun Route.createEnrollmentRoute(
             ) ||
             (request.claimSecret == null && request.confirmationCode != null)
         ) {
-            return@post call.respond(HttpStatusCode.BadRequest, error("INVALID_ENROLLMENT", "Invalid device name or public key"))
+            return@post call
+                .respond(HttpStatusCode.BadRequest, error("INVALID_ENROLLMENT", "Invalid device name or public key"))
         }
         val now = System.currentTimeMillis()
         val enrollment =
@@ -132,7 +133,8 @@ private fun Route.createEnrollmentRoute(
             )
         val saved =
             repository.create(enrollment)
-                ?: return@post call.respond(HttpStatusCode.Conflict, error("ENROLLMENT_CONFLICT", "Connection code already used"))
+                ?: return@post call
+                    .respond(HttpStatusCode.Conflict, error("ENROLLMENT_CONFLICT", "Connection code already used"))
         call.response.headers.append("Location", "/api/v1/device-enrollments/${saved.id}")
         call.respond(HttpStatusCode.Created, saved.toView())
     }
@@ -209,7 +211,8 @@ private fun Route.issueEnrollmentSessionRoute(
         val accountId = extractUserId(call, tokenService) ?: return@post
         val id =
             call.parameters["id"]?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-                ?: return@post call.respond(HttpStatusCode.BadRequest, error("INVALID_ENROLLMENT", "Invalid request ID"))
+                ?: return@post call
+                    .respond(HttpStatusCode.BadRequest, error("INVALID_ENROLLMENT", "Invalid request ID"))
         val account =
             accountRepository.findById(accountId.toKotlinUuid())
                 ?: return@post call.respond(HttpStatusCode.NotFound, error("NOT_FOUND", "Enrollment unavailable"))
@@ -248,7 +251,8 @@ private fun Route.approveEnrollmentRoute(
         val accountId = extractUserId(call, tokenService) ?: return@post
         val id =
             call.parameters["id"]?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-                ?: return@post call.respond(HttpStatusCode.BadRequest, error("INVALID_ENROLLMENT", "Invalid request ID"))
+                ?: return@post call
+                    .respond(HttpStatusCode.BadRequest, error("INVALID_ENROLLMENT", "Invalid request ID"))
         val request = call.receive<ApproveEnrollmentRequest>()
         if (
             !request.confirmationCode.matches(CONFIRMATION_CODE) ||
@@ -257,7 +261,9 @@ private fun Route.approveEnrollmentRoute(
         ) {
             return@post call.respond(HttpStatusCode.BadRequest, error("INVALID_ENROLLMENT", "Invalid approval"))
         }
-        if (!repository.approve(accountId, id, request.confirmationCode, request.encryptedEnvelope, System.currentTimeMillis())) {
+        if (!repository
+                .approve(accountId, id, request.confirmationCode, request.encryptedEnvelope, System.currentTimeMillis())
+        ) {
             return@post call.respond(HttpStatusCode.Conflict, error("ENROLLMENT_UNAVAILABLE", "Enrollment unavailable"))
         }
         call.respond(HttpStatusCode.NoContent)
@@ -272,10 +278,12 @@ private fun Route.consumeEnrollmentRoute(
         val accountId = extractUserId(call, tokenService) ?: return@post
         val id =
             call.parameters["id"]?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-                ?: return@post call.respond(HttpStatusCode.BadRequest, error("INVALID_ENROLLMENT", "Invalid request ID"))
+                ?: return@post call
+                    .respond(HttpStatusCode.BadRequest, error("INVALID_ENROLLMENT", "Invalid request ID"))
         val envelope =
             repository.consume(accountId, id, System.currentTimeMillis())
-                ?: return@post call.respond(HttpStatusCode.Conflict, error("ENROLLMENT_UNAVAILABLE", "Enrollment unavailable"))
+                ?: return@post call
+                    .respond(HttpStatusCode.Conflict, error("ENROLLMENT_UNAVAILABLE", "Enrollment unavailable"))
         call.respond(ConsumedEnrollment(envelope))
     }
 }
@@ -288,7 +296,8 @@ private fun Route.cancelEnrollmentRoute(
         val accountId = extractUserId(call, tokenService) ?: return@delete
         val id =
             call.parameters["id"]?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-                ?: return@delete call.respond(HttpStatusCode.BadRequest, error("INVALID_ENROLLMENT", "Invalid request ID"))
+                ?: return@delete call
+                    .respond(HttpStatusCode.BadRequest, error("INVALID_ENROLLMENT", "Invalid request ID"))
         if (!repository.cancel(accountId, id)) {
             return@delete call.respond(HttpStatusCode.NotFound, error("NOT_FOUND", "Enrollment unavailable"))
         }
@@ -304,7 +313,8 @@ private fun Route.rejectEnrollmentRoute(
         val accountId = extractUserId(call, tokenService) ?: return@post
         val id =
             call.parameters["id"]?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-                ?: return@post call.respond(HttpStatusCode.BadRequest, error("INVALID_ENROLLMENT", "Invalid request ID"))
+                ?: return@post call
+                    .respond(HttpStatusCode.BadRequest, error("INVALID_ENROLLMENT", "Invalid request ID"))
         if (!repository.reject(accountId, id, System.currentTimeMillis())) {
             return@post call.respond(HttpStatusCode.NotFound, error("NOT_FOUND", "Enrollment unavailable"))
         }

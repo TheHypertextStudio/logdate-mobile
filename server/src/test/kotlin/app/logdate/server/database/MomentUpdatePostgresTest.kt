@@ -53,7 +53,10 @@ class MomentUpdatePostgresTest {
                         AtprotoIdentityService(
                             accounts,
                             signing,
-                            AtprotoIdentityConfig(handleDomain = "logdate.test", pdsServiceEndpoint = "https://logdate.test"),
+                            AtprotoIdentityConfig(
+                                handleDomain = "logdate.test",
+                                pdsServiceEndpoint = "https://logdate.test",
+                            ),
                         )
                     identity.ensureIdentity(account)
                     val canonical =

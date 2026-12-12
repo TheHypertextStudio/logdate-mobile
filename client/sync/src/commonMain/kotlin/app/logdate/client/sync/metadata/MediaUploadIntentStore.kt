@@ -30,7 +30,9 @@ class MediaUploadIntentStore(
     ): String {
         val binding = currentCoroutineContext()[CloudRequestBinding]
         val scope = binding?.let { UploadScope(it.session.accountId, it.location.origin) } ?: currentScope()
-        require(scope.ownerId.isNotBlank() && scope.serverOrigin.isNotBlank()) { "Media upload ownership is unavailable" }
+        require(scope.ownerId.isNotBlank() && scope.serverOrigin.isNotBlank()) {
+            "Media upload ownership is unavailable"
+        }
         val scopeKey = "${scope.ownerId.length}:${scope.ownerId}${scope.serverOrigin.length}:${scope.serverOrigin}"
         val key = "media_upload_intent_v1_$scopeKey:$contentId:$fingerprint"
         storage.getStringOrThrow(key)?.let {

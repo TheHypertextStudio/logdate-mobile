@@ -92,7 +92,17 @@ class BlueskyIdentityResolverTest {
     fun `reserved handle and did web domains fail before any lookup`() =
         runBlocking<Unit> {
             Fixture().use { fixture ->
-                for (tld in listOf("alt", "arpa", "example", "internal", "invalid", "local", "localhost", "onion", "test")) {
+                for (tld in listOf(
+                    "alt",
+                    "arpa",
+                    "example",
+                    "internal",
+                    "invalid",
+                    "local",
+                    "localhost",
+                    "onion",
+                    "test",
+                )) {
                     assertTrue(fixture.resolver.resolveDid(Handle.require("alice.$tld")).isFailure)
                     assertTrue(fixture.resolver.resolveDocument(AtprotoDid.require("did:web:alice.$tld")).isFailure)
                 }
@@ -112,7 +122,12 @@ class BlueskyIdentityResolverTest {
     fun `a valid handle too long for the prefixed DNS name still uses HTTPS`() =
         runBlocking<Unit> {
             Fixture().use { fixture ->
-                val long = Handle.require(listOf("a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(56), "com").joinToString("."))
+                val long =
+                    Handle
+                        .require(
+                            listOf("a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(56), "com")
+                                .joinToString("."),
+                        )
                 assertEquals(PLC, fixture.resolver.resolveDid(long).getOrThrow())
                 assertTrue(fixture.queries.isEmpty())
                 assertEquals(listOf("https://$long/.well-known/atproto-did"), fixture.requests)
@@ -126,7 +141,10 @@ class BlueskyIdentityResolverTest {
                 fixture.redirect = "/resolved-did"
                 assertEquals(PLC, fixture.resolver.resolveDid(HANDLE).getOrThrow())
                 assertEquals(
-                    listOf("https://alice.example.com/.well-known/atproto-did", "https://alice.example.com/resolved-did"),
+                    listOf(
+                        "https://alice.example.com/.well-known/atproto-did",
+                        "https://alice.example.com/resolved-did",
+                    ),
                     fixture.requests,
                 )
             }

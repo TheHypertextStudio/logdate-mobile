@@ -265,14 +265,24 @@ class LexiconPermissionSetsAndSpacesTest {
         assertTrue(generated.contains("public object Journal {"), generated)
         assertTrue(generated.contains("public const val TYPE: String = \"com.example.journal\""), generated)
         assertTrue(generated.contains("public const val NAME: String = \"Your journal\""), generated)
-        assertTrue(generated.contains("public val KEY: LexiconRecordKey = LexiconRecordKey.Literal(\"self\")"), generated)
-        assertTrue(generated.contains("public val COLLECTIONS: List<String> = listOf(\"com.example.journal.sealed\")"), generated)
+        assertTrue(
+            generated.contains("public val KEY: LexiconRecordKey = LexiconRecordKey.Literal(\"self\")"),
+            generated,
+        )
+        assertTrue(
+            generated.contains("public val COLLECTIONS: List<String> = listOf(\"com.example.journal.sealed\")"),
+            generated,
+        )
         assertTrue(generated.contains("import studio.hypertext.atproto.lexicon.LexiconRecordKey"), generated)
     }
 
     @Test
     fun `a space name with quotes and dollar signs generates a valid string`() {
-        val space = document("com.example.journal", """{ "type": "space", "key": "any", "name": "Say \"${'$'}hi\"", "collections": [] }""")
+        val space =
+            document(
+                "com.example.journal",
+                """{ "type": "space", "key": "any", "name": "Say \"${'$'}hi\"", "collections": [] }""",
+            )
 
         val generated = LexiconCodegen.generate(LexiconParser.parse(space), "com.example.generated")
 
@@ -290,16 +300,23 @@ class LexiconPermissionSetsAndSpacesTest {
 
     @Test
     fun `the record validator says when a collection is a space or a permission set`() {
-        val validator = LexiconRecordValidator(LexiconRegistry(listOf(LexiconParser.parse(SPACE), LexiconParser.parse(PERMISSION_SET))))
+        val validator =
+            LexiconRecordValidator(
+                LexiconRegistry(listOf(LexiconParser.parse(SPACE), LexiconParser.parse(PERMISSION_SET))),
+            )
         val record = Json.parseToJsonElement("{}").jsonObject
 
         assertEquals(
             listOf(": com.example.journal is a space type, not a record type"),
-            validator.validateRecord(Nsid.require("com.example.journal"), record).issues.map { "${it.path}: ${it.message}" },
+            validator.validateRecord(Nsid.require("com.example.journal"), record).issues.map {
+                "${it.path}: ${it.message}"
+            },
         )
         assertEquals(
             listOf(": com.example.authFull is a permission set, not a record type"),
-            validator.validateRecord(Nsid.require("com.example.authFull"), record).issues.map { "${it.path}: ${it.message}" },
+            validator.validateRecord(Nsid.require("com.example.authFull"), record).issues.map {
+                "${it.path}: ${it.message}"
+            },
         )
     }
 
@@ -318,8 +335,10 @@ class LexiconPermissionSetsAndSpacesTest {
         val validator = LexiconRecordValidator(LexiconRegistry(listOf(LexiconParser.parse(schema))))
         val check = { value: String ->
             validator
-                .validateRecord(Nsid.require("com.example.pin"), Json.parseToJsonElement("""{ "space": "$value" }""").jsonObject)
-                .issues
+                .validateRecord(
+                    Nsid.require("com.example.pin"),
+                    Json.parseToJsonElement("""{ "space": "$value" }""").jsonObject,
+                ).issues
                 .map { "${it.path}: ${it.message}" }
         }
 
@@ -344,7 +363,10 @@ class LexiconPermissionSetsAndSpacesTest {
     ): String = """{ "lexicon": 1, "id": "$id", "defs": { "main": $main } }"""
 
     private fun permissionSet(vararg permissions: String): String =
-        document("com.example.authFull", """{ "type": "permission-set", "permissions": [${permissions.joinToString()}] }""")
+        document(
+            "com.example.authFull",
+            """{ "type": "permission-set", "permissions": [${permissions.joinToString()}] }""",
+        )
 
     private companion object {
         val SPACE =

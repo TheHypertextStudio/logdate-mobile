@@ -39,7 +39,9 @@ internal class SyncDraftMediaRecovery(
     private suspend fun isCurrent(
         scope: DownloadScope,
         row: DownloadInboxEntity,
-    ): Boolean = row.payload.startsWith(SPACE_DRAFT_MEDIA_PREFIX) || inbox.isCurrentVersion("DRAFT", row.entityId, row.version, scope)
+    ): Boolean =
+        row.payload.startsWith(SPACE_DRAFT_MEDIA_PREFIX) ||
+            inbox.isCurrentVersion("DRAFT", row.entityId, row.version, scope)
 
     /** Returns false when the download scope changed and the remaining rows must not be processed. */
     private suspend fun recoverRow(
@@ -71,7 +73,16 @@ internal class SyncDraftMediaRecovery(
             throw cancelled
         } catch (error: Exception) {
             throwIfDeviceBlocked(error)
-            inbox.failed("MEDIA_DRAFT", row.entityId, DiagnosticReason.LOCAL_STORAGE.name, row.version, scope, attemptId, source)
+            inbox
+                .failed(
+                    "MEDIA_DRAFT",
+                    row.entityId,
+                    DiagnosticReason.LOCAL_STORAGE.name,
+                    row.version,
+                    scope,
+                    attemptId,
+                    source,
+                )
             return true
         }
     }

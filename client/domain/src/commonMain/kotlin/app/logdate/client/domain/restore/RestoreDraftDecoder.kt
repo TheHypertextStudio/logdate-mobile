@@ -50,7 +50,13 @@ internal class RestoreDraftDecoder(
                     }
                     draft.mediaReferences.forEach { reference ->
                         val id = Uuid.random()
-                        add(SerializableCameraBlock(id, draft.updatedAt, uri = resolve(draft.id, id, reference, kind = "camera")))
+                        add(
+                            SerializableCameraBlock(
+                                id,
+                                draft.updatedAt,
+                                uri = resolve(draft.id, id, reference, kind = "camera"),
+                            ),
+                        )
                     }
                 }
             }
@@ -77,19 +83,40 @@ internal class RestoreDraftDecoder(
 
             is SerializableImageBlock -> {
                 block.copy(
-                    uri = resolve(draftId, block.id, block.uri, fallback = (existing as? SerializableImageBlock)?.uri, kind = "image"),
+                    uri =
+                        resolve(
+                            draftId,
+                            block.id,
+                            block.uri,
+                            fallback = (existing as? SerializableImageBlock)?.uri,
+                            kind = "image",
+                        ),
                 )
             }
 
             is SerializableAudioBlock -> {
                 block.copy(
-                    uri = resolve(draftId, block.id, block.uri, fallback = (existing as? SerializableAudioBlock)?.uri, kind = "audio"),
+                    uri =
+                        resolve(
+                            draftId,
+                            block.id,
+                            block.uri,
+                            fallback = (existing as? SerializableAudioBlock)?.uri,
+                            kind = "audio",
+                        ),
                 )
             }
 
             is SerializableCameraBlock -> {
                 block.copy(
-                    uri = resolve(draftId, block.id, block.uri, fallback = (existing as? SerializableCameraBlock)?.uri, kind = "camera"),
+                    uri =
+                        resolve(
+                            draftId,
+                            block.id,
+                            block.uri,
+                            fallback = (existing as? SerializableCameraBlock)?.uri,
+                            kind = "camera",
+                        ),
                 )
             }
 

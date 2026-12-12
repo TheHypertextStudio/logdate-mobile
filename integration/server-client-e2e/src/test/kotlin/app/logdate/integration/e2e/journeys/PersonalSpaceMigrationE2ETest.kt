@@ -120,7 +120,10 @@ class PersonalSpaceMigrationE2ETest {
                     .map { it.title }
                     .toSet(),
             )
-            assertEquals("Walked to the lake before work", (fresh.notes.getNoteById(written.text.uid) as JournalNote.Text).content)
+            assertEquals(
+                "Walked to the lake before work",
+                (fresh.notes.getNoteById(written.text.uid) as JournalNote.Text).content,
+            )
             val photo = assertIs<JournalNote.Image>(fresh.notes.getNoteById(written.photo.uid))
             assertEquals("The lake at dawn", photo.caption)
             assertContentEquals(written.photoBytes, fresh.media.readMedia(photo.mediaRef).data)
@@ -143,7 +146,10 @@ class PersonalSpaceMigrationE2ETest {
             assertEquals("Heron at the lake", fresh.marks.getMark(written.mark.id)?.caption)
             val history = fresh.historyStore.records(account.owner, account.origin)
             assertNotNull(history.firstOrNull { it.id == written.placeId && it.recordType == "place" })
-            assertEquals(written.sampleIds, history.filter { it.recordType == "observation" && !it.deleted }.map { it.id }.toSet())
+            assertEquals(
+                written.sampleIds,
+                history.filter { it.recordType == "observation" && !it.deleted }.map { it.id }.toSet(),
+            )
 
             val legacy = rawLegacy(account, "/contents")
             assertEquals(403, legacy.first)
@@ -180,7 +186,10 @@ class PersonalSpaceMigrationE2ETest {
             assertIs<JournalMoveState.Moved>(mover.manager.journalStorageMove.state.value)
             val resumedWrites = mover.requests.drop(before).count { it.endsWith("app.logdate.space.putRecord") }
             val allRecords = spaceRecordCount(account)
-            assertTrue(resumedWrites < allRecords, "The resumed upload wrote $resumedWrites of $allRecords records again")
+            assertTrue(
+                resumedWrites < allRecords,
+                "The resumed upload wrote $resumedWrites of $allRecords records again",
+            )
             assertEquals(AccountStorageMode.PERSONAL_SPACE_V1, storageMode(account))
         }
 
@@ -198,7 +207,11 @@ class PersonalSpaceMigrationE2ETest {
                 )
             mover.onRequest = { request ->
                 if (request.url.encodedPath.endsWith("app.logdate.space.putRecord") && lost in bodyOf(request)) {
-                    refuse(request, 200, """{"cid":"bafyreih5n4wqmtgxa3bqhmvp2u3gfhgr2b5fo5m4tgmukbgjyrjbpk7lfa","seq":1}""")
+                    refuse(
+                        request,
+                        200,
+                        """{"cid":"bafyreih5n4wqmtgxa3bqhmvp2u3gfhgr2b5fo5m4tgmukbgjyrjbpk7lfa","seq":1}""",
+                    )
                 } else {
                     null
                 }
@@ -213,7 +226,10 @@ class PersonalSpaceMigrationE2ETest {
             assertEquals(SpaceMigrationPhase.UPLOADING, migrationPhase(account))
             val legacyWriter = device(account, AppVersion.LEGACY_ONLY)
             legacyWriter.holdIdentityKey(account)
-            legacyWriter.notes.create(JournalNote.Text(creationTimestamp = later(9), lastUpdated = later(9), content = "Still syncing"))
+            legacyWriter.notes
+                .create(
+                    JournalNote.Text(creationTimestamp = later(9), lastUpdated = later(9), content = "Still syncing"),
+                )
             synced(legacyWriter.manager.fullSync())
         }
 
@@ -227,18 +243,30 @@ class PersonalSpaceMigrationE2ETest {
 
             val older = device(account, AppVersion.LEGACY_ONLY)
             older.holdIdentityKey(account)
-            older.notes.create(JournalNote.Text(creationTimestamp = later(5), lastUpdated = later(5), content = "Written on the old app"))
+            older.notes
+                .create(
+                    JournalNote
+                        .Text(creationTimestamp = later(5), lastUpdated = later(5), content = "Written on the old app"),
+                )
             val refused = older.manager.uploadPendingChanges()
             assertTrue(!refused.success)
             val upgrade = rawLegacy(account, "/journals")
             assertEquals(403, upgrade.first)
             assertEquals(StorageModeErrorCodes.SYNC_FORMAT_UPGRADE_REQUIRED, upgrade.second)
-            assertEquals(1, older.metadata.getPendingUploads(EntityType.NOTE).size, "The old app keeps its change queued")
+            assertEquals(
+                1,
+                older.metadata.getPendingUploads(EntityType.NOTE).size,
+                "The old app keeps its change queued",
+            )
 
             val blocked = device(account, AppVersion.CURRENT_WITHOUT_SPACES)
             blocked.holdIdentityKey(account)
             val result = blocked.manager.fullSync()
-            assertEquals(listOf(SyncErrorType.ACCOUNT_STORAGE_ERROR), result.errors.map { it.type }.distinct(), result.errors.toString())
+            assertEquals(
+                listOf(SyncErrorType.ACCOUNT_STORAGE_ERROR),
+                result.errors.map { it.type }.distinct(),
+                result.errors.toString(),
+            )
         }
 
     @Test
@@ -248,7 +276,9 @@ class PersonalSpaceMigrationE2ETest {
             val mover = device(account)
             mover.holdIdentityKey(account)
             moveJournal(mover)
-            val afterMove = JournalNote.Text(creationTimestamp = later(20), lastUpdated = later(20), content = "Written after the move")
+            val afterMove =
+                JournalNote
+                    .Text(creationTimestamp = later(20), lastUpdated = later(20), content = "Written after the move")
             mover.notes.create(afterMove)
             synced(mover.manager.uploadPendingChanges())
 
@@ -279,7 +309,11 @@ class PersonalSpaceMigrationE2ETest {
             mover.holdIdentityKey(account)
             moveJournal(mover)
             val withoutMoves =
-                descriptor.copy(protocolFeatures = descriptor.protocolFeatures - ServerProtocolFeature.PERSONAL_SPACE_MIGRATION_V1)
+                descriptor
+                    .copy(
+                        protocolFeatures =
+                            descriptor.protocolFeatures - ServerProtocolFeature.PERSONAL_SPACE_MIGRATION_V1,
+                    )
 
             val laptop = device(account)
             laptop.holdIdentityKey(account)
@@ -311,7 +345,10 @@ class PersonalSpaceMigrationE2ETest {
 
             assertEquals(0, cleanup.runOnce(Clock.System.now() + 29.days).erased)
             assertTrue(legacyCount(account, LegacyRecordKinds.ENTRIES) > 0, "The legacy copy is kept inside the window")
-            assertTrue(cleanup.runOnce(Clock.System.now() + 31.days).erased >= 1, "Moves from other tests share the database")
+            assertTrue(
+                cleanup.runOnce(Clock.System.now() + 31.days).erased >= 1,
+                "Moves from other tests share the database",
+            )
 
             LegacyRecordKinds.ALL.forEach { kind -> assertEquals(0, legacyCount(account, kind), kind) }
             assertEquals(SpaceMigrationPhase.CLEANED, migrationPhase(account))
@@ -345,7 +382,11 @@ class PersonalSpaceMigrationE2ETest {
             JournalNote.Image(
                 creationTimestamp = later(0),
                 lastUpdated = later(0),
-                mediaRef = old.media.saveMedia(MediaPayload("old.jpg", "image/jpeg", olderPhotoBytes.size.toLong(), olderPhotoBytes)),
+                mediaRef =
+                    old.media
+                        .saveMedia(
+                            MediaPayload("old.jpg", "image/jpeg", olderPhotoBytes.size.toLong(), olderPhotoBytes),
+                        ),
                 caption = "From the old phone",
             )
         old.notes.create(olderPhoto)
@@ -358,19 +399,25 @@ class PersonalSpaceMigrationE2ETest {
         val family = Journal(title = "Family", created = later(0), lastUpdated = later(0))
         phone.journals.create(travel)
         phone.journals.create(family)
-        val text = JournalNote.Text(creationTimestamp = later(1), lastUpdated = later(1), content = "Walked to the lake before work")
+        val text =
+            JournalNote
+                .Text(creationTimestamp = later(1), lastUpdated = later(1), content = "Walked to the lake before work")
         val photoBytes = ByteArray(300_000) { (it % 199).toByte() }
         val photo =
             JournalNote.Image(
                 creationTimestamp = later(2),
                 lastUpdated = later(2),
-                mediaRef = phone.media.saveMedia(MediaPayload("lake.jpg", "image/jpeg", photoBytes.size.toLong(), photoBytes)),
+                mediaRef =
+                    phone.media
+                        .saveMedia(MediaPayload("lake.jpg", "image/jpeg", photoBytes.size.toLong(), photoBytes)),
                 caption = "The lake at dawn",
             )
         val audioBytes = ByteArray(120_000) { (it % 61).toByte() }
         val recording =
             JournalNote.Audio(
-                mediaRef = phone.media.saveMedia(MediaPayload("swim.m4a", "audio/mp4", audioBytes.size.toLong(), audioBytes)),
+                mediaRef =
+                    phone.media
+                        .saveMedia(MediaPayload("swim.m4a", "audio/mp4", audioBytes.size.toLong(), audioBytes)),
                 durationMs = 42_000,
                 creationTimestamp = later(3),
                 lastUpdated = later(3),
@@ -388,7 +435,11 @@ class PersonalSpaceMigrationE2ETest {
                         SerializableImageBlock(
                             Uuid.random(),
                             later(4),
-                            uri = phone.media.saveMedia(MediaPayload("draft.jpg", "image/jpeg", draftPhoto.size.toLong(), draftPhoto)),
+                            uri =
+                                phone.media
+                                    .saveMedia(
+                                        MediaPayload("draft.jpg", "image/jpeg", draftPhoto.size.toLong(), draftPhoto),
+                                    ),
                             caption = "Unfinished",
                         ),
                     ),
@@ -439,7 +490,9 @@ class PersonalSpaceMigrationE2ETest {
                     source = "BACKGROUND_PERIODIC",
                 )
             }
-        samples.forEach { phone.history(account, "observation:${it.id}", "observation", HistoryPayload.Observation(it)) }
+        samples.forEach {
+            phone.history(account, "observation:${it.id}", "observation", HistoryPayload.Observation(it))
+        }
         synced(phone.manager.fullSync())
         synced(phone.manager.syncDrafts())
         return WrittenJournal(
@@ -546,7 +599,10 @@ class PersonalSpaceMigrationE2ETest {
         account: SpaceAccount,
         path: String,
     ): Pair<Int, String?> {
-        val response = harness.httpClient.get("${account.apiBaseUrl}$path") { header(HttpHeaders.Authorization, "Bearer ${account.token}") }
+        val response =
+            harness.httpClient.get("${account.apiBaseUrl}$path") {
+                header(HttpHeaders.Authorization, "Bearer ${account.token}")
+            }
         val code =
             runCatching {
                 json

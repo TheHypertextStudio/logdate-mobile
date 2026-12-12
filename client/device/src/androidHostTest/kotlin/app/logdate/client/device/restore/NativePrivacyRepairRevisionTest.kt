@@ -19,7 +19,13 @@ class NativePrivacyRepairRevisionTest {
             capture(custody, id, "database/logdate-wal", "old WAL")
             capture(custody, id, "database/logdate-wal", "accepted WAL")
             val hash = custody.sealCohort(id)
-            val selected = verifiedNativePrivacyRepairCohort(custody, id, hash, mapOf("database/logdate-wal" to sha("accepted WAL")))
+            val selected =
+                verifiedNativePrivacyRepairCohort(
+                    custody,
+                    id,
+                    hash,
+                    mapOf("database/logdate-wal" to sha("accepted WAL")),
+                )
             assertEquals("accepted WAL", selected.getValue("database/logdate-wal").readText())
             assertEquals(3, custody.verifiedCohort(id, hash).size, "Other complete revisions remain preserved")
         }
@@ -49,7 +55,12 @@ class NativePrivacyRepairRevisionTest {
             }
             val hash = custody.sealCohort(id)
             assertFailsWith<IllegalStateException> {
-                verifiedNativePrivacyRepairCohort(custody, id, hash, mapOf("database/logdate-wal" to sha("accepted WAL")))
+                verifiedNativePrivacyRepairCohort(
+                    custody,
+                    id,
+                    hash,
+                    mapOf("database/logdate-wal" to sha("accepted WAL")),
+                )
             }
         }
     }

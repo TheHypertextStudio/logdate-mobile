@@ -98,7 +98,11 @@ class DevicesViewModel(
                             if (it.availability == DeviceListAvailability.Available) {
                                 it.copy(refresh = DeviceRefreshState.Failed)
                             } else {
-                                it.copy(availability = DeviceListAvailability.Unavailable, refresh = DeviceRefreshState.Idle)
+                                it
+                                    .copy(
+                                        availability = DeviceListAvailability.Unavailable,
+                                        refresh = DeviceRefreshState.Idle,
+                                    )
                             }
                         }
                     }
@@ -246,7 +250,11 @@ class DevicesViewModel(
                         if (it.availability == DeviceListAvailability.Available) {
                             it.copy(refresh = DeviceRefreshState.Failed)
                         } else {
-                            it.copy(availability = DeviceListAvailability.Unavailable, refresh = DeviceRefreshState.Idle)
+                            it
+                                .copy(
+                                    availability = DeviceListAvailability.Unavailable,
+                                    refresh = DeviceRefreshState.Idle,
+                                )
                         }
                     }
                 }
@@ -279,7 +287,9 @@ class DevicesViewModel(
         observationGeneration++
         devicesJob?.cancel()
         devicesJob = null
-        _uiState.update { if (it.refresh == DeviceRefreshState.Running) it.copy(refresh = DeviceRefreshState.Idle) else it }
+        _uiState.update {
+            if (it.refresh == DeviceRefreshState.Running) it.copy(refresh = DeviceRefreshState.Idle) else it
+        }
     }
 
     fun renameDevice(newName: String) {
@@ -310,7 +320,12 @@ class DevicesViewModel(
 
     fun clearOperation(deviceId: Uuid) {
         _uiState.update {
-            if (it.operations[deviceId] is DeviceOperationState.Running) it else it.copy(operations = it.operations - deviceId)
+            if (it.operations[deviceId] is DeviceOperationState.Running) {
+                it
+            } else {
+                it
+                    .copy(operations = it.operations - deviceId)
+            }
         }
     }
 
@@ -337,7 +352,17 @@ class DevicesViewModel(
                 if (owner == scopeGeneration) {
                     val outcome = result
                     _uiState.update {
-                        it.copy(operations = if (outcome == null) it.operations - deviceId else it.operations + (deviceId to outcome))
+                        it
+                            .copy(
+                                operations =
+                                    if (outcome ==
+                                        null
+                                    ) {
+                                        it.operations - deviceId
+                                    } else {
+                                        it.operations + (deviceId to outcome)
+                                    },
+                            )
                     }
                     // A reset can change local identity before cloud registration fails or is cancelled.
                     if (action == DeviceAction.ResetIdentity) {

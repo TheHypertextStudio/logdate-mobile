@@ -31,7 +31,9 @@ class OsSurfaceDefaultsTest {
         PlatformComponentToggler.osIntegrationComponents.forEach { (flag, classNames) ->
             val expected = runBlocking { store.isEnabled(flag) }
             assertEquals("$flag on a fresh installation", flag.defaultEnabled, expected)
-            classNames.forEach { className -> assertComponentSettles(context.packageManager, ComponentName(context, className), expected) }
+            classNames.forEach { className ->
+                assertComponentSettles(context.packageManager, ComponentName(context, className), expected)
+            }
         }
     }
 
@@ -40,7 +42,8 @@ class OsSurfaceDefaultsTest {
         component: ComponentName,
         enabled: Boolean,
     ) {
-        val settleMs = InstrumentationRegistry.getArguments().getString("logdate.osSurfaceTimeoutMs")?.toLongOrNull() ?: SETTLE_MS
+        val settleMs =
+            InstrumentationRegistry.getArguments().getString("logdate.osSurfaceTimeoutMs")?.toLongOrNull() ?: SETTLE_MS
         val deadline = System.currentTimeMillis() + settleMs
         var state = packageManager.getComponentEnabledSetting(component)
         while (System.currentTimeMillis() < deadline) {
@@ -49,7 +52,9 @@ class OsSurfaceDefaultsTest {
             if ((state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) == enabled) return
             Thread.sleep(POLL_MS)
         }
-        throw AssertionError("${component.className} should be ${if (enabled) "enabled" else "disabled"}, but its state is $state")
+        throw AssertionError(
+            "${component.className} should be ${if (enabled) "enabled" else "disabled"}, but its state is $state",
+        )
     }
 
     private companion object {

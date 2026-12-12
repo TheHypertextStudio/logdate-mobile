@@ -93,8 +93,16 @@ class AudioViewModel(
     ) {
         if (audioRecordingManager.currentRecordingTargetNoteId != blockId) return
         val starting = audioRecordingManager.isStartingRecording && !audioRecordingManager.isRecording
-        if (!starting && !audioRecordingManager.isRecording && audioRecordingManager.currentRecordingPath == null) return
-        if ((mutableUiState.value.isRecording || mutableUiState.value.isStartingRecording) && lastTargetNoteId == blockId) return
+        if (!starting && !audioRecordingManager.isRecording &&
+            audioRecordingManager.currentRecordingPath == null
+        ) {
+            return
+        }
+        if ((mutableUiState.value.isRecording || mutableUiState.value.isStartingRecording) &&
+            lastTargetNoteId == blockId
+        ) {
+            return
+        }
         lastTargetNoteId = blockId
         mutableUiState.update {
             it.withAttachedRecording(
@@ -220,7 +228,14 @@ class AudioViewModel(
         resolvedDuration: Duration? = null,
     ) {
         mutableUiState.update {
-            it.withStoppedRecording(uri, targetNoteId, publishRecording, resolvedDuration, transcriptionService.supportsFileTranscription)
+            it
+                .withStoppedRecording(
+                    uri,
+                    targetNoteId,
+                    publishRecording,
+                    resolvedDuration,
+                    transcriptionService.supportsFileTranscription,
+                )
         }
     }
 
@@ -398,7 +413,13 @@ class AudioViewModel(
             val state = mutableUiState.value
             val activeOwner = audioRecordingManager.currentRecordingTargetNoteId
             val ownsSession =
-                if (activeOwner != null) activeOwner == lastTargetNoteId else state.isRecording || state.isStartingRecording
+                if (activeOwner !=
+                    null
+                ) {
+                    activeOwner == lastTargetNoteId
+                } else {
+                    state.isRecording || state.isStartingRecording
+                }
             if (ownsSession &&
                 !audioRecordingManager.continuesWithoutEditor &&
                 (audioRecordingManager.isRecording || state.isRecording || state.isStartingRecording)
@@ -428,7 +449,8 @@ class AudioViewModel(
      * Returns null when no recording state is associated with [blockId].
      * Drives an active recording to completion before returning.
      */
-    override suspend fun resolvePending(blockId: Uuid): AudioCaptureState? = pendingResolution.resolve(blockId, lastTargetNoteId)
+    override suspend fun resolvePending(blockId: Uuid): AudioCaptureState? =
+        pendingResolution.resolve(blockId, lastTargetNoteId)
 
     /**
      * Resets playback state for a new block. Call when the block being displayed changes

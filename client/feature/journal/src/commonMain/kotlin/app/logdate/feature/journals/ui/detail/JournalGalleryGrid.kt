@@ -86,7 +86,10 @@ private fun GalleryThumbnail(
     NoteMediaImage(
         mediaRef = mediaRef,
         kind = kind,
-        contentDescription = stringResource(if (kind == NoteMediaKind.Video) Res.string.video_note else Res.string.image_note),
+        contentDescription =
+            stringResource(
+                if (kind == NoteMediaKind.Video) Res.string.video_note else Res.string.image_note,
+            ),
         modifier =
             modifier
                 .aspectRatio(1f)

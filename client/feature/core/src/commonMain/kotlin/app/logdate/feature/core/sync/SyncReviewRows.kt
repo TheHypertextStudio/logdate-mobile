@@ -72,7 +72,10 @@ import kotlin.time.Instant
 @Composable
 internal fun EarlierSyncIssues(count: Int) {
     Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Text(pluralStringResource(Res.plurals.sync_review_earlier, count, count), style = MaterialTheme.typography.titleMedium)
+        Text(
+            pluralStringResource(Res.plurals.sync_review_earlier, count, count),
+            style = MaterialTheme.typography.titleMedium,
+        )
         Text(stringResource(Res.string.sync_review_earlier_explanation))
     }
 }
@@ -84,7 +87,11 @@ internal fun SavedWritingVersions(versions: TextConflictVersions) {
 
 @Composable
 internal fun SavedWritingVersions(versions: AudioConflictVersions) {
-    SavedWritingVersionsLayout(versions, { AudioWritingCandidate(versions.local) }, { AudioWritingCandidate(versions.remote) })
+    SavedWritingVersionsLayout(
+        versions,
+        { AudioWritingCandidate(versions.local) },
+        { AudioWritingCandidate(versions.remote) },
+    )
 }
 
 @Composable
@@ -124,7 +131,11 @@ private fun SavedWritingVersionsLayout(
         Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
             Text(stringResource(Res.string.sync_review_versions), style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = { expanded = !expanded }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(if (expanded) Res.string.sync_review_hide_versions else Res.string.sync_review_show_versions))
+                Text(
+                    stringResource(
+                        if (expanded) Res.string.sync_review_hide_versions else Res.string.sync_review_show_versions,
+                    ),
+                )
             }
             Presence(visible = expanded) {
                 SelectionContainer {
@@ -175,7 +186,9 @@ internal fun SyncRetryIssueRow(
             style = MaterialTheme.typography.labelLarge,
         )
         Text(stringResource(message), style = MaterialTheme.typography.bodyLarge)
-        TextButton(onClick = { onRetry(issue.id) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.sync_issue_retry)) }
+        TextButton(onClick = {
+            onRetry(issue.id)
+        }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.sync_issue_retry)) }
         HorizontalDivider()
     }
 }
@@ -190,7 +203,11 @@ internal fun SyncContactSupport(onContactSupport: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         OutlinedButton(onClick = onContactSupport, shapes = ButtonDefaults.shapes()) {
-            Icon(Icons.Rounded.SupportAgent, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Icon(
+                Icons.Rounded.SupportAgent,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize),
+            )
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             Text(stringResource(Res.string.feedback_contact_support))
         }

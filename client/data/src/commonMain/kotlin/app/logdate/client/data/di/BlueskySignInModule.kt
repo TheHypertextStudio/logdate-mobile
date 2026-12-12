@@ -62,7 +62,8 @@ internal val blueskySignInModule =
 private class UnavailableBlueskySignInRepository : BlueskySignInRepository {
     override val state = MutableStateFlow<BlueskySignInState>(BlueskySignInState.Idle).asStateFlow()
 
-    override suspend fun start(handle: String): Result<String> = Result.failure(IllegalStateException("Bluesky sign-in is unavailable"))
+    override suspend fun start(handle: String): Result<String> =
+        Result.failure(IllegalStateException("Bluesky sign-in is unavailable"))
 
     override suspend fun resume(returnUrl: String): Boolean = false
 

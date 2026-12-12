@@ -46,9 +46,18 @@ class JournalSelectionNavigationTest {
 
     @Test
     fun selectingAnotherJournalNoteKeepsItsJournalAdjacentAndBackReturnsToIt() {
-        val stack = mutableListOf<NavKey>(Caller, JournalsOverviewRoute, JournalDetailsRoute(journalA), journalNote(noteA, journalA))
+        val stack =
+            mutableListOf<NavKey>(
+                Caller,
+                JournalsOverviewRoute,
+                JournalDetailsRoute(journalA),
+                journalNote(noteA, journalA),
+            )
         stack.selectJournalNote(noteB, journalA)
-        assertEquals(listOf<NavKey>(Caller, JournalsOverviewRoute, JournalDetailsRoute(journalA), journalNote(noteB, journalA)), stack)
+        assertEquals(
+            listOf<NavKey>(Caller, JournalsOverviewRoute, JournalDetailsRoute(journalA), journalNote(noteB, journalA)),
+            stack,
+        )
         stack.removeAt(stack.lastIndex)
         assertEquals(listOf<NavKey>(Caller, JournalsOverviewRoute, JournalDetailsRoute(journalA)), stack)
     }
@@ -80,7 +89,12 @@ class JournalSelectionNavigationTest {
         val stack = mutableListOf<NavKey>(Caller, JournalDetailsRoute(journalA), journalNote(noteA, journalA))
         stack.selectJournalNote(noteB, journalB)
         assertEquals(
-            listOf<NavKey>(Caller, JournalDetailsRoute(journalA), journalNote(noteA, journalA), journalNote(noteB, journalB)),
+            listOf<NavKey>(
+                Caller,
+                JournalDetailsRoute(journalA),
+                journalNote(noteA, journalA),
+                journalNote(noteB, journalB),
+            ),
             stack,
         )
     }

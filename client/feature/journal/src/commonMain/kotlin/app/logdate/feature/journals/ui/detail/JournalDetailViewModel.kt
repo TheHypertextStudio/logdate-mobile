@@ -108,7 +108,11 @@ class JournalDetailViewModel(
                             }
                         }
                     }
-                combine(repository.observeJournalById(journalId), entries, sortOrderState) { journal, displayData, sortOrder ->
+                combine(repository.observeJournalById(journalId), entries, sortOrderState) {
+                    journal,
+                    displayData,
+                    sortOrder,
+                    ->
                     val sortedEntries =
                         when (sortOrder) {
                             SortOrder.NEWEST_FIRST -> displayData.sortedByDescending { it.timestamp }

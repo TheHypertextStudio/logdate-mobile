@@ -13,14 +13,20 @@ import kotlin.test.assertIs
  */
 class StateDocumentCodecTest {
     @Test fun `optional learned waking hours survive the state protocol`() {
-        val document = phoneDocument.copy(phone = phoneDocument.phone?.copy(reminderHours = ReminderHours(32_400, 7_200)))
+        val document =
+            phoneDocument.copy(phone = phoneDocument.phone?.copy(reminderHours = ReminderHours(32_400, 7_200)))
         assertEquals(Decoded.Supported(document), StateDocumentCodec.decode(StateDocumentCodec.encode(document)))
     }
 
     @Test
     fun `a watch's link problem reads back and is left out when there is none`() {
         val failed =
-            watchDocument.copy(watch = watchDocument.watch?.copy(link = PeerLinkState.NEEDS_RELINK, linkProblem = "DEVICE_LIMIT_REACHED"))
+            watchDocument
+                .copy(
+                    watch =
+                        watchDocument.watch
+                            ?.copy(link = PeerLinkState.NEEDS_RELINK, linkProblem = "DEVICE_LIMIT_REACHED"),
+                )
 
         assertEquals(Decoded.Supported(failed), StateDocumentCodec.decode(StateDocumentCodec.encode(failed)))
         assertEquals(false, StateDocumentCodec.encode(watchDocument).contains("linkProblem"))
@@ -29,7 +35,13 @@ class StateDocumentCodecTest {
     @Test
     fun `each device's activity reads back and is left out when there is none`() {
         val walking =
-            ActivitySnapshot(kind = "MOVING", startedAt = 1_000, lastEndedKind = "IN_VEHICLE", lastStartedAt = 100, lastEndedAt = 900)
+            ActivitySnapshot(
+                kind = "MOVING",
+                startedAt = 1_000,
+                lastEndedKind = "IN_VEHICLE",
+                lastStartedAt = 100,
+                lastEndedAt = 900,
+            )
         val phone = phoneDocument.copy(phone = phoneDocument.phone?.copy(activity = walking))
         val watch = watchDocument.copy(watch = watchDocument.watch?.copy(activity = walking.copy(kind = "SLEEP")))
 
@@ -75,7 +87,10 @@ class StateDocumentCodecTest {
 
     @Test
     fun `a watch document reads back`() {
-        assertEquals(Decoded.Supported(watchDocument), StateDocumentCodec.decode(StateDocumentCodec.encode(watchDocument)))
+        assertEquals(
+            Decoded.Supported(watchDocument),
+            StateDocumentCodec.decode(StateDocumentCodec.encode(watchDocument)),
+        )
     }
 
     @Test

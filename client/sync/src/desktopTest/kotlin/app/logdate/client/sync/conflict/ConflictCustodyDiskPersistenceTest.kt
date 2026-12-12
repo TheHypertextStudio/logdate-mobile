@@ -238,7 +238,8 @@ class ConflictCustodyDiskPersistenceTest {
             private set
         val database = DownloadInboxTest.Database()
         var now = 1L
-        val inbox = DownloadInbox(database, database, { DownloadScope("synthetic-owner", "https://sync.example") }, { now })
+        val inbox =
+            DownloadInbox(database, database, { DownloadScope("synthetic-owner", "https://sync.example") }, { now })
         val metadata =
             FakeSyncMetadataService(
                 trackOperationIdentity = true,

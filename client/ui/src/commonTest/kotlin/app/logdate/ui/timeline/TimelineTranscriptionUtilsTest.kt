@@ -110,7 +110,11 @@ class TimelineTranscriptionUtilsTest {
                             MomentUiState(
                                 id = "moment-2",
                                 label = "Night",
-                                audio = MomentAudioUiState(uri = "file://lookahead.m4a", noteId = lookaheadMomentAudioId),
+                                audio =
+                                    MomentAudioUiState(
+                                        uri = "file://lookahead.m4a",
+                                        noteId = lookaheadMomentAudioId,
+                                    ),
                             ),
                         ),
                 ),

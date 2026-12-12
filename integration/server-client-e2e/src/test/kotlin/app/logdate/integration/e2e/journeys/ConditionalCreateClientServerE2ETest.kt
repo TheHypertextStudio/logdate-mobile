@@ -50,7 +50,8 @@ class ConditionalCreateClientServerE2ETest {
                 val origin = baseUrl.removeSuffix("/api/v1")
                 val config = DefaultLogDateConfigRepository(initialBackendUrl = origin)
                 val client = LogDateCloudApiClient(config, httpClient)
-                val phone = apiClient.createAccountWithSyntheticPasskey("watch_create_${Random.nextInt(100000, 999999)}").data
+                val phone =
+                    apiClient.createAccountWithSyntheticPasskey("watch_create_${Random.nextInt(100000, 999999)}").data
                 val phoneToken = phone.tokens.accessToken
                 val code = DeviceLinkApiClient(httpClient, config).mintLinkCode(phoneToken).getOrThrow()
                 val watchToken =
@@ -74,19 +75,34 @@ class ConditionalCreateClientServerE2ETest {
                     )
                 val duplicate = client.createContentIfAbsent(watchToken, content(contentId, "replayed")).getOrThrow()
                 assertEquals(ConditionalCreateResult.AlreadyExists(created.serverVersion), duplicate)
-                assertEquals(ContentState.Present(created.serverVersion), client.contentState(watchToken, contentId).getOrThrow())
+                assertEquals(
+                    ContentState.Present(created.serverVersion),
+                    client.contentState(watchToken, contentId).getOrThrow(),
+                )
                 assertEquals("LDSE2:first", phoneReads(phoneToken, contentId))
-                assertEquals(ContentState.Absent, client.contentState(watchToken, Uuid.random().toString()).getOrThrow())
+                assertEquals(
+                    ContentState.Absent,
+                    client.contentState(watchToken, Uuid.random().toString()).getOrThrow(),
+                )
 
-                assertEquals(HttpStatusCode.NoContent, httpClient.delete("$baseUrl/contents/$contentId") { bearer(phoneToken) }.status)
+                assertEquals(
+                    HttpStatusCode.NoContent,
+                    httpClient.delete("$baseUrl/contents/$contentId") { bearer(phoneToken) }.status,
+                )
 
                 val deleted =
                     assertIs<ConditionalCreateResult.Deleted>(
                         client.createContentIfAbsent(watchToken, content(contentId, "again")).getOrThrow(),
                     )
                 assertTrue(deleted.deletedAt > Instant.fromEpochMilliseconds(0))
-                assertEquals(ContentState.Deleted(deleted.deletedAt), client.contentState(watchToken, contentId).getOrThrow())
-                assertEquals(HttpStatusCode.NotFound, httpClient.get("$baseUrl/contents/$contentId") { bearer(phoneToken) }.status)
+                assertEquals(
+                    ContentState.Deleted(deleted.deletedAt),
+                    client.contentState(watchToken, contentId).getOrThrow(),
+                )
+                assertEquals(
+                    HttpStatusCode.NotFound,
+                    httpClient.get("$baseUrl/contents/$contentId") { bearer(phoneToken) }.status,
+                )
             }
         }
 
@@ -97,7 +113,8 @@ class ConditionalCreateClientServerE2ETest {
                 val origin = baseUrl.removeSuffix("/api/v1")
                 val config = DefaultLogDateConfigRepository(initialBackendUrl = origin)
                 val client = LogDateCloudApiClient(config, httpClient)
-                val phone = apiClient.createAccountWithSyntheticPasskey("watch_journal_${Random.nextInt(100000, 999999)}").data
+                val phone =
+                    apiClient.createAccountWithSyntheticPasskey("watch_journal_${Random.nextInt(100000, 999999)}").data
                 val phoneToken = phone.tokens.accessToken
                 val links = DeviceLinkApiClient(httpClient, config)
                 val watchToken =
@@ -108,7 +125,10 @@ class ConditionalCreateClientServerE2ETest {
                         ).getOrThrow()
                         .tokens.accessToken
                 config.updateServerDescriptor(
-                    DefaultServerDiscoveryClient(httpClient).discoverServer(origin).getOrThrow().copy(serverOrigin = origin),
+                    DefaultServerDiscoveryClient(httpClient)
+                        .discoverServer(origin)
+                        .getOrThrow()
+                        .copy(serverOrigin = origin),
                 )
                 val journalId = Uuid.random().toString()
                 val alreadyLinked = Uuid.random().toString()
@@ -123,17 +143,26 @@ class ConditionalCreateClientServerE2ETest {
                     ConditionalCreateResult.AlreadyExists(created.serverVersion),
                     client.createJournalIfAbsent(watchToken, journal(journalId, "Other")).getOrThrow(),
                 )
-                assertEquals(HttpStatusCode.NoContent, httpClient.delete("$baseUrl/journals/$journalId") { bearer(phoneToken) }.status)
-                assertIs<ConditionalCreateResult.Deleted>(client.createJournalIfAbsent(watchToken, journal(journalId, "Back")).getOrThrow())
+                assertEquals(
+                    HttpStatusCode.NoContent,
+                    httpClient.delete("$baseUrl/journals/$journalId") { bearer(phoneToken) }.status,
+                )
+                assertIs<ConditionalCreateResult.Deleted>(
+                    client.createJournalIfAbsent(watchToken, journal(journalId, "Back")).getOrThrow(),
+                )
 
-                val first = client.uploadAssociationsIfAbsent(watchToken, links(journalId, alreadyLinked, removed)).getOrThrow()
+                val first =
+                    client.uploadAssociationsIfAbsent(watchToken, links(journalId, alreadyLinked, removed)).getOrThrow()
                 assertEquals(2, first.uploadedCount)
                 assertEquals(
                     HttpStatusCode.NoContent,
                     httpClient.delete("$baseUrl/associations/$journalId/$removed") { bearer(phoneToken) }.status,
                 )
 
-                val second = client.uploadAssociationsIfAbsent(watchToken, links(journalId, alreadyLinked, removed, fresh)).getOrThrow()
+                val second =
+                    client
+                        .uploadAssociationsIfAbsent(watchToken, links(journalId, alreadyLinked, removed, fresh))
+                        .getOrThrow()
 
                 assertEquals(1, second.uploadedCount)
                 assertEquals(listOf(AssociationDeleteItem(journalId, alreadyLinked)), second.existing)
@@ -149,10 +178,16 @@ class ConditionalCreateClientServerE2ETest {
                 val config = DefaultLogDateConfigRepository(initialBackendUrl = origin)
                 val client = LogDateCloudApiClient(config, httpClient)
                 config.updateServerDescriptor(
-                    DefaultServerDiscoveryClient(httpClient).discoverServer(origin).getOrThrow().copy(serverOrigin = origin),
+                    DefaultServerDiscoveryClient(httpClient)
+                        .discoverServer(origin)
+                        .getOrThrow()
+                        .copy(serverOrigin = origin),
                 )
 
-                val rejected = client.createContentIfAbsent("not-a-token", content(Uuid.random().toString(), "x")).exceptionOrNull()
+                val rejected =
+                    client
+                        .createContentIfAbsent("not-a-token", content(Uuid.random().toString(), "x"))
+                        .exceptionOrNull()
 
                 assertEquals(401, assertIs<CloudApiException>(rejected).statusCode)
                 assertEquals("UNAUTHORIZED", rejected.errorCode)
@@ -172,12 +207,20 @@ class ConditionalCreateClientServerE2ETest {
             .jsonPrimitive.content
     }
 
-    private fun io.ktor.client.request.HttpRequestBuilder.bearer(token: String) = header(HttpHeaders.Authorization, "Bearer $token")
+    private fun io.ktor.client.request.HttpRequestBuilder.bearer(token: String) =
+        header(HttpHeaders.Authorization, "Bearer $token")
 
     private fun content(
         id: String,
         text: String,
-    ) = ContentUploadRequest(id = id, type = "TEXT", content = "LDSE2:$text", mediaUri = null, createdAt = 1, lastUpdated = 1)
+    ) = ContentUploadRequest(
+        id = id,
+        type = "TEXT",
+        content = "LDSE2:$text",
+        mediaUri = null,
+        createdAt = 1,
+        lastUpdated = 1,
+    )
 
     private fun journal(
         id: String,

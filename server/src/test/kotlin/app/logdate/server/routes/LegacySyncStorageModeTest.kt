@@ -72,7 +72,11 @@ class LegacySyncStorageModeTest {
             listOf(space, unknown).forEach { account ->
                 everyLegacyRoute(account).forEach { (route, response) ->
                     assertEquals(HttpStatusCode.Forbidden, response.status, "$route for $account")
-                    assertEquals(StorageModeErrorCodes.SYNC_STORAGE_MODE_MISMATCH, response.code(), "$route for $account")
+                    assertEquals(
+                        StorageModeErrorCodes.SYNC_STORAGE_MODE_MISMATCH,
+                        response.code(),
+                        "$route for $account",
+                    )
                 }
             }
         }
@@ -120,7 +124,9 @@ class LegacySyncStorageModeTest {
         testApplication {
             application {
                 install(ContentNegotiation) { json() }
-                routing { route("/api/v1") { locationHistoryRoutes(tokenService, InMemoryLocationHistoryRepository(), modes) } }
+                routing {
+                    route("/api/v1") { locationHistoryRoutes(tokenService, InMemoryLocationHistoryRepository(), modes) }
+                }
             }
 
             val refused = client.get("/api/v1/location-history") { bearer(space) }
@@ -149,7 +155,9 @@ class LegacySyncStorageModeTest {
             "DELETE /media/{id}" to client.delete("/api/v1/media/m1") { bearer(account) },
         )
 
-    private fun io.ktor.client.request.HttpRequestBuilder.bearer(account: UUID): io.ktor.client.request.HttpRequestBuilder {
+    private fun io.ktor.client.request.HttpRequestBuilder.bearer(
+        account: UUID,
+    ): io.ktor.client.request.HttpRequestBuilder {
         header(HttpHeaders.Authorization, "Bearer ${tokenService.generateAccessToken(account.toString())}")
         return this
     }

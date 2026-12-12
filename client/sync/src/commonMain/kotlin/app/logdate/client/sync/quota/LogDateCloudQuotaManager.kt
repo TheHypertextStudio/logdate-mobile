@@ -158,7 +158,14 @@ class LogDateCloudQuotaManager(
                 if (category.category == objectType) {
                     category.copy(
                         sizeBytes = (category.sizeBytes + deltaBytes).coerceAtLeast(0),
-                        objectCount = if (deltaBytes > 0) category.objectCount + 1 else maxOf(0, category.objectCount - 1),
+                        objectCount =
+                            if (deltaBytes >
+                                0
+                            ) {
+                                category.objectCount + 1
+                            } else {
+                                maxOf(0, category.objectCount - 1)
+                            },
                     )
                 } else {
                     category

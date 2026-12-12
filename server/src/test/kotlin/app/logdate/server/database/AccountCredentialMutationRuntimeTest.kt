@@ -63,7 +63,9 @@ class AccountCredentialMutationRuntimeTest {
     @Test
     fun `a borrowed application pool cannot be claimed or closed as a lock pool`() {
         HikariDataSource().use { borrowed ->
-            assertFailsWith<IllegalArgumentException> { createAccountCredentialMutationRuntime(true, { borrowed }, { borrowed }) }
+            assertFailsWith<IllegalArgumentException> {
+                createAccountCredentialMutationRuntime(true, { borrowed }, { borrowed })
+            }
             assertFalse(borrowed.isClosed)
         }
     }

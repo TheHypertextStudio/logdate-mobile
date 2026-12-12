@@ -44,7 +44,10 @@ class DiagnosticReportServiceTest {
             val stored = assertNotNull(store.find(alice, id, 1_000L))
             assertFalse(stored.encryptedPayload.contentEquals(wire.encodeToByteArray()))
             assertFalse(stored.encryptedPayload.decodeToString().contains("reportId"))
-            assertFalse(stored.encryptedFingerprint.contentEquals(MessageDigest.getInstance("SHA-256").digest(wire.encodeToByteArray())))
+            assertFalse(
+                stored.encryptedFingerprint
+                    .contentEquals(MessageDigest.getInstance("SHA-256").digest(wire.encodeToByteArray())),
+            )
             assertEquals(report, service.read(alice, id))
             assertNull(service.read(bob, id))
             assertFalse(service.delete(bob, id))
@@ -77,19 +80,38 @@ class DiagnosticReportServiceTest {
             val first = report()
 
             assertEquals(DiagnosticSaveResult.CREATED, service.create(alice, DiagnosticReportCodec.encode(first)))
-            repeat(19) { assertEquals(DiagnosticSaveResult.CREATED, service.create(alice, DiagnosticReportCodec.encode(report()))) }
-            assertEquals(DiagnosticSaveResult.DAILY_LIMIT, service.create(alice, DiagnosticReportCodec.encode(report())))
+            repeat(19) {
+                assertEquals(
+                    DiagnosticSaveResult.CREATED,
+                    service.create(alice, DiagnosticReportCodec.encode(report())),
+                )
+            }
+            assertEquals(
+                DiagnosticSaveResult.DAILY_LIMIT,
+                service.create(alice, DiagnosticReportCodec.encode(report())),
+            )
             assertEquals(20, service.list(alice).size)
 
             repeat(5) {
                 time += day
-                repeat(20) { assertEquals(DiagnosticSaveResult.CREATED, service.create(alice, DiagnosticReportCodec.encode(report()))) }
+                repeat(20) {
+                    assertEquals(
+                        DiagnosticSaveResult.CREATED,
+                        service.create(alice, DiagnosticReportCodec.encode(report())),
+                    )
+                }
             }
             assertEquals(100, service.list(alice).size)
             assertNull(service.read(alice, Uuid.parse(first.reportId)))
             assertEquals(DiagnosticSaveResult.EXISTING, service.create(alice, DiagnosticReportCodec.encode(first)))
-            assertNull(service.read(alice, Uuid.parse(first.reportId)), "An idempotent retry must not restore an evicted body")
-            assertEquals(DiagnosticSaveResult.CONFLICT, service.create(alice, DiagnosticReportCodec.encode(first.copy(droppedEvents = 1))))
+            assertNull(
+                service.read(alice, Uuid.parse(first.reportId)),
+                "An idempotent retry must not restore an evicted body",
+            )
+            assertEquals(
+                DiagnosticSaveResult.CONFLICT,
+                service.create(alice, DiagnosticReportCodec.encode(first.copy(droppedEvents = 1))),
+            )
 
             time += 8 * day
             assertTrue(service.list(alice).isEmpty())
@@ -187,7 +209,9 @@ class DiagnosticReportServiceTest {
                     """{"reportId":"${Uuid.random()}","events":[],"secret":"private"}""",
                 )
             }
-            assertFailsWith<IllegalArgumentException> { service.create(alice, "x".repeat(DiagnosticReportCodec.MAX_REPORT_BYTES + 1)) }
+            assertFailsWith<IllegalArgumentException> {
+                service.create(alice, "x".repeat(DiagnosticReportCodec.MAX_REPORT_BYTES + 1))
+            }
             assertTrue(store.list(alice, System.currentTimeMillis()).isEmpty())
         }
 
@@ -195,11 +219,19 @@ class DiagnosticReportServiceTest {
     fun `deleting reports does not reset the daily upload allowance`() =
         runTest {
             val service = DiagnosticReportService(InMemoryDiagnosticReportStore(), keyring) { 1_000L }
-            repeat(20) { assertEquals(DiagnosticSaveResult.CREATED, service.create(alice, DiagnosticReportCodec.encode(report()))) }
+            repeat(20) {
+                assertEquals(
+                    DiagnosticSaveResult.CREATED,
+                    service.create(alice, DiagnosticReportCodec.encode(report())),
+                )
+            }
 
             assertEquals(20, service.deleteAll(alice))
             assertTrue(service.list(alice).isEmpty())
-            assertEquals(DiagnosticSaveResult.DAILY_LIMIT, service.create(alice, DiagnosticReportCodec.encode(report())))
+            assertEquals(
+                DiagnosticSaveResult.DAILY_LIMIT,
+                service.create(alice, DiagnosticReportCodec.encode(report())),
+            )
         }
 
     @Test
@@ -222,7 +254,9 @@ class DiagnosticReportServiceTest {
             val service = DiagnosticReportService(InMemoryDiagnosticReportStore(), keyring)
             val predictable = report().copy(reportId = "11111111-1111-1111-1111-111111111111")
 
-            assertFailsWith<IllegalArgumentException> { service.create(alice, DiagnosticReportCodec.encode(predictable)) }
+            assertFailsWith<IllegalArgumentException> {
+                service.create(alice, DiagnosticReportCodec.encode(predictable))
+            }
         }
 
     private fun report() =

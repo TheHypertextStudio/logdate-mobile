@@ -145,7 +145,9 @@ class ActivityOwnershipE2ETest {
                                         onNavigateToAccount = {},
                                         onNavigateToDevices = {},
                                         onNavigateToReset = {},
-                                        onNavigateToLocation = { stack.navigateToSettingsCategory(LocationSettingsRoute) },
+                                        onNavigateToLocation = {
+                                            stack.navigateToSettingsCategory(LocationSettingsRoute)
+                                        },
                                         onNavigateToPrivacy = { stack.navigateToSettingsCategory(PrivacySettingsRoute) },
                                         onNavigateToMemories = {},
                                         onNavigateToSync = {},
@@ -154,7 +156,9 @@ class ActivityOwnershipE2ETest {
                                     )
                                 }
                             }
-                            taggedEntry<PrivacySettingsRoute>(settingsDetailMetadata(SettingsCategory.Privacy, categories)) {
+                            taggedEntry<PrivacySettingsRoute>(
+                                settingsDetailMetadata(SettingsCategory.Privacy, categories),
+                            ) {
                                 Box(Modifier.fillMaxSize().testTag("privacy_detail")) {
                                     PrivacySettingsContent(
                                         onBack = back,
@@ -164,7 +168,9 @@ class ActivityOwnershipE2ETest {
                                     )
                                 }
                             }
-                            taggedEntry<LocationSettingsRoute>(settingsDetailMetadata(SettingsCategory.Location, categories)) {
+                            taggedEntry<LocationSettingsRoute>(
+                                settingsDetailMetadata(SettingsCategory.Location, categories),
+                            ) {
                                 Box(Modifier.fillMaxSize().testTag("location_detail")) {
                                     LocationSettingsContent(
                                         settings = LocationTrackingSettings(),

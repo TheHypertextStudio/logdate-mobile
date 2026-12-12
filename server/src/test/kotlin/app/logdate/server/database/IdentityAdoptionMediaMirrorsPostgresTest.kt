@@ -62,7 +62,15 @@ class IdentityAdoptionMediaMirrorsPostgresTest {
             )
             val write = action(mirror, "write")
             assertNotNull(
-                ingress().write(current, write, auth.actionSignature(write, current), mirror.uploadId, mirror.size, bytes.inputStream()),
+                ingress()
+                    .write(
+                        current,
+                        write,
+                        auth.actionSignature(write, current),
+                        mirror.uploadId,
+                        mirror.size,
+                        bytes.inputStream(),
+                    ),
             )
             val verify = action(mirror, "verify")
             assertNotNull(ingress().verify(current, verify, auth.actionSignature(verify, current), mirror.uploadId))
@@ -97,7 +105,8 @@ class IdentityAdoptionMediaMirrorsPostgresTest {
                     ),
                 )
             }
-            val coverage = assertNotNull(PostgreSQLIdentityAdoptionCoverage(auth.source).read(current, auth.clock.now()))
+            val coverage =
+                assertNotNull(PostgreSQLIdentityAdoptionCoverage(auth.source).read(current, auth.clock.now()))
             assertEquals(1L, coverage.targetMedia)
             assertEquals(3L, coverage.mappingCount)
             val retainedMetadata = used() - upload.size * 2

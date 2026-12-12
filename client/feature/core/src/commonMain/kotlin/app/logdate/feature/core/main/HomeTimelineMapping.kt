@@ -115,7 +115,10 @@ private fun Moment.toMomentUiState(
                     recordedAt = estimatedStart,
                 )
             },
-        places = places.map { PlaceUiState(id = it.id, title = it.name, latitude = it.latitude, longitude = it.longitude) },
+        places =
+            places.map {
+                PlaceUiState(id = it.id, title = it.name, latitude = it.latitude, longitude = it.longitude)
+            },
         people = resolvedPeople,
         isHero = isHero,
         capturedOnWatch = capturedOnWatch(),
@@ -136,7 +139,9 @@ private fun JournalNote.Handwriting.toHandwritingUiState(
         capturedDuring = capturedDuring,
     )
 
-private fun List<JournalNote>.toUiState(membershipMap: Map<Uuid, List<Journal>> = emptyMap()): List<app.logdate.ui.timeline.NoteUiState> =
+private fun List<JournalNote>.toUiState(
+    membershipMap: Map<Uuid, List<Journal>> = emptyMap(),
+): List<app.logdate.ui.timeline.NoteUiState> =
     sortedByDescending { note -> note.creationTimestamp }.map { note ->
         val noteJournals =
             membershipMap[note.uid]

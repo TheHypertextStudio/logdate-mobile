@@ -55,16 +55,24 @@ internal class DraftCustodyStore(
             val source = read(sourceKey)
             for (draft in source.drafts) {
                 val current = service.getPendingUploadForScope(EntityType.DRAFT, draft.id.toString(), uploadScope)
-                val prior = adoptedFrom?.let { service.getPendingUploadForScope(EntityType.DRAFT, draft.id.toString(), it) }
+                val prior =
+                    adoptedFrom?.let {
+                        service.getPendingUploadForScope(EntityType.DRAFT, draft.id.toString(), it)
+                    }
                 val proof =
                     current?.operation != PendingOperation.DELETE &&
                         listOfNotNull(current, prior).any {
-                            it.scope in listOfNotNull(uploadScope, adoptedFrom) && it.operation != PendingOperation.DELETE
+                            it.scope in listOfNotNull(uploadScope, adoptedFrom) &&
+                                it.operation != PendingOperation.DELETE
                         }
                 val destination = read(destinationKey)
                 val copy = destination.custodyCopies.find { it.matches(sourceKey, draft) }
                 val mappedId = copy?.destinationId ?: draft.id.toString()
-                if (draft.id.toString() in destination.localDeletionIds || mappedId in destination.localDeletionIds) continue
+                if (draft.id.toString() in destination.localDeletionIds ||
+                    mappedId in destination.localDeletionIds
+                ) {
+                    continue
+                }
                 val explicit = destination.pendingMutations.any { it.entityId == copy?.destinationId }
                 if (!explicit && (proof || copy != null)) transfer(scope, destinationKey, sourceKey, draft, uploadScope)
             }
@@ -122,7 +130,9 @@ internal class DraftCustodyStore(
         val destination = read(destinationKey)
         val receipt = destination.custodyCopies.find { it.matches(sourceKey, draft) } ?: return
         if (destination.drafts.none { it.id.toString() == receipt.destinationId } ||
-            destination.pendingMutations.any { it.entityId == receipt.destinationId && it.operation == PendingOperation.DELETE.name }
+            destination.pendingMutations.any {
+                it.entityId == receipt.destinationId && it.operation == PendingOperation.DELETE.name
+            }
         ) {
             return
         }
@@ -132,7 +142,10 @@ internal class DraftCustodyStore(
         write(sourceKey, source.copy(drafts = remaining, custodyCopies = aliases))
         requireCurrent(scope)
         val completed = read(destinationKey)
-        write(destinationKey, completed.copy(custodyCopies = completed.custodyCopies.filterNot { it.matches(sourceKey, draft) }))
+        write(
+            destinationKey,
+            completed.copy(custodyCopies = completed.custodyCopies.filterNot { it.matches(sourceKey, draft) }),
+        )
     }
 
     /** Unknown historical origin remains local; display aliases never confer upload custody. */
@@ -159,7 +172,11 @@ internal class DraftCustodyStore(
                 val existing = result.find { it.id == draft.id }
                 val alias = source.custodyCopies.find { it.matches(key, draft) }
                 val mappedId = alias?.destinationId?.let(Uuid::parse) ?: draft.id
-                if (draft.id.toString() in destination.localDeletionIds || mappedId.toString() in destination.localDeletionIds) continue
+                if (draft.id.toString() in destination.localDeletionIds ||
+                    mappedId.toString() in destination.localDeletionIds
+                ) {
+                    continue
+                }
                 val visibleId =
                     if (alias != null) {
                         mappedId
@@ -183,7 +200,8 @@ internal class DraftCustodyStore(
         sourceKeys.any { key ->
             val state = read(key)
             state.drafts.any { draft ->
-                draft.id == id || state.custodyCopies.any { it.matches(key, draft) && it.destinationId == id.toString() }
+                draft.id == id ||
+                    state.custodyCopies.any { it.matches(key, draft) && it.destinationId == id.toString() }
             }
         }
 

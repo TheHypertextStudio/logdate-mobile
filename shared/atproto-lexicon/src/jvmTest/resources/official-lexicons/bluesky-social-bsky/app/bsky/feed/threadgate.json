@@ -21,12 +21,7 @@
             "maxLength": 5,
             "items": {
               "type": "union",
-              "refs": [
-                "#mentionRule",
-                "#followerRule",
-                "#followingRule",
-                "#listRule"
-              ]
+              "refs": ["#mentionRule", "#followerRule", "#followingRule", "#listRule"]
             }
           },
           "createdAt": { "type": "string", "format": "datetime" },

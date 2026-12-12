@@ -167,8 +167,17 @@ class PhoneDataLayerListenerServiceTest : PhoneDataLayerListenerFixture() {
     fun `a state document from the watch is stored for the protocol gate`() =
         runTest {
             val peerStates = PeerStateStore()
-            val service = TestPhoneDataLayerListenerService(serviceScope = this, syncDependencies = dependencies(peerStates = peerStates))
-            val document = StateDocument(role = PeerRole.WATCH, writtenAt = 1, watch = WatchState(features = setOf(WearFeatures.RECEIPTS)))
+            val service =
+                TestPhoneDataLayerListenerService(
+                    serviceScope = this,
+                    syncDependencies = dependencies(peerStates = peerStates),
+                )
+            val document =
+                StateDocument(
+                    role = PeerRole.WATCH,
+                    writtenAt = 1,
+                    watch = WatchState(features = setOf(WearFeatures.RECEIPTS)),
+                )
 
             service.processEvents(
                 PhoneDataLayerSnapshotEvent(
@@ -185,7 +194,11 @@ class PhoneDataLayerListenerServiceTest : PhoneDataLayerListenerFixture() {
     fun `the phone's own state document is never taken for a watch's`() =
         runTest {
             val peerStates = PeerStateStore()
-            val service = TestPhoneDataLayerListenerService(serviceScope = this, syncDependencies = dependencies(peerStates = peerStates))
+            val service =
+                TestPhoneDataLayerListenerService(
+                    serviceScope = this,
+                    syncDependencies = dependencies(peerStates = peerStates),
+                )
             val document = StateDocument(role = PeerRole.PHONE, writtenAt = 1, phone = PhoneState())
 
             service.processEvents(
@@ -204,7 +217,11 @@ class PhoneDataLayerListenerServiceTest : PhoneDataLayerListenerFixture() {
     fun `a phone document from another node is not taken for a watch's`() =
         runTest {
             val peerStates = PeerStateStore()
-            val service = TestPhoneDataLayerListenerService(serviceScope = this, syncDependencies = dependencies(peerStates = peerStates))
+            val service =
+                TestPhoneDataLayerListenerService(
+                    serviceScope = this,
+                    syncDependencies = dependencies(peerStates = peerStates),
+                )
             val document = StateDocument(role = PeerRole.PHONE, writtenAt = 1, phone = PhoneState())
 
             service.processEvents(
@@ -229,7 +246,8 @@ class PhoneDataLayerListenerServiceTest : PhoneDataLayerListenerFixture() {
                     mapOf("envelope" to "x"),
                     sourceNodeId = "watch",
                 )
-            val disabled = TestPhoneDataLayerListenerService(this, syncDependencies = dependencies(recordIngestorV2 = ingestor))
+            val disabled =
+                TestPhoneDataLayerListenerService(this, syncDependencies = dependencies(recordIngestorV2 = ingestor))
             disabled.processEvents(event)
             coVerify(exactly = 0) { ingestor.onRecord(any(), any(), any()) }
             val enabled =
@@ -248,7 +266,8 @@ class PhoneDataLayerListenerServiceTest : PhoneDataLayerListenerFixture() {
             val ingestor = mockk<WatchRecordIngestorV2>(relaxed = true)
             val expectedPath = WearPaths.recordMedia(RecordKind.NOTE, Uuid.random())
             val transfer = channel(expectedPath)
-            val disabled = TestPhoneDataLayerListenerService(this, syncDependencies = dependencies(recordIngestorV2 = ingestor))
+            val disabled =
+                TestPhoneDataLayerListenerService(this, syncDependencies = dependencies(recordIngestorV2 = ingestor))
             disabled.onChannelOpened(transfer)
             advanceUntilIdle()
             coVerify(exactly = 0) { ingestor.onMedia(any(), any(), any()) }

@@ -31,7 +31,8 @@ internal fun sameIdentityAdoptionRecords(
     a: IdentityAdoptionRecordSummary,
     b: IdentityAdoptionRecordSummary,
 ): Boolean =
-    a.count == b.count && a.live == b.live && a.tombstones == b.tombstones && a.digest.toByteArray().contentEquals(b.digest.toByteArray())
+    a.count == b.count && a.live == b.live && a.tombstones == b.tombstones &&
+        a.digest.toByteArray().contentEquals(b.digest.toByteArray())
 
 internal fun sameIdentityAdoptionBlobs(
     a: IdentityAdoptionBlobSummary,

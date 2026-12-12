@@ -45,7 +45,9 @@ class PostgreSQLRepoEventStore : RepoEventStore {
                     .single()[AtprotoRepoEventSequenceTable.lastSeq]
             val seq = last + 1
             val frame = draft.encode(seq)
-            AtprotoRepoEventSequenceTable.update({ AtprotoRepoEventSequenceTable.id eq SEQUENCE_ROW }) { it[lastSeq] = seq }
+            AtprotoRepoEventSequenceTable.update({ AtprotoRepoEventSequenceTable.id eq SEQUENCE_ROW }) {
+                it[lastSeq] = seq
+            }
             AtprotoRepoAnnouncedTable.insertIgnore {
                 it[repoDid] = draft.repo.toString()
                 it[firstAnnouncedAt] = draft.time
@@ -116,7 +118,8 @@ class PostgreSQLRepoEventStore : RepoEventStore {
                 .empty()
         }
 
-    override suspend fun deleteBefore(time: Instant): Int = dbQuery { AtprotoRepoEventsTable.deleteWhere { createdAt less time } }
+    override suspend fun deleteBefore(time: Instant): Int =
+        dbQuery { AtprotoRepoEventsTable.deleteWhere { createdAt less time } }
 
     private companion object {
         const val SEQUENCE_ROW: Short = 1

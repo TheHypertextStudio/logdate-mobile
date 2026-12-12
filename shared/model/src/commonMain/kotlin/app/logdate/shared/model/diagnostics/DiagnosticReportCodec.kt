@@ -17,7 +17,9 @@ object DiagnosticReportCodec {
         }
 
     fun decode(value: String): SyncDiagnosticReport {
-        require(value.length <= MAX_REPORT_BYTES && value.encodeToByteArray().size <= MAX_REPORT_BYTES) { "Diagnostic report too large" }
+        require(value.length <= MAX_REPORT_BYTES && value.encodeToByteArray().size <= MAX_REPORT_BYTES) {
+            "Diagnostic report too large"
+        }
         return try {
             json.decodeFromString<SyncDiagnosticReport>(value).also(::validate)
         } catch (_: Exception) {
@@ -47,7 +49,10 @@ object DiagnosticReportCodec {
             },
         ) { "Invalid diagnostic version" }
         require(context.serverBuild == null || SERVER_BUILD.matches(context.serverBuild)) { "Invalid server build" }
-        require(context.protocols.size <= DiagnosticProtocol.entries.size && context.protocols.distinct().size == context.protocols.size) {
+        require(
+            context.protocols.size <= DiagnosticProtocol.entries.size &&
+                context.protocols.distinct().size == context.protocols.size,
+        ) {
             "Invalid protocol versions"
         }
     }
@@ -55,7 +60,12 @@ object DiagnosticReportCodec {
     fun validateEvent(event: SyncDiagnosticEvent) {
         require(event.schemaVersion == 1) { "Unsupported event version" }
         event.context?.let(::validateContext)
-        require(event.frames.size <= 8 && event.frames.all { it.line == null || it.line in 1..100000 }) { "Invalid frame metadata" }
+        require(
+            event.frames.size <= 8 &&
+                event.frames.all {
+                    it.line == null || it.line in 1..100000
+                },
+        ) { "Invalid frame metadata" }
         require(
             listOf(event.runId, event.operationId, event.attemptId, event.requestId, event.recordAlias).all {
                 it == null ||
@@ -64,7 +74,10 @@ object DiagnosticReportCodec {
         ) {
             "Invalid diagnostic reference"
         }
-        require(event.elapsedMs >= 0 && event.durationMs >= 0 && event.bytes >= 0 && event.attemptCount >= 0 && event.pendingCount >= 0) {
+        require(
+            event.elapsedMs >= 0 && event.durationMs >= 0 && event.bytes >= 0 && event.attemptCount >= 0 &&
+                event.pendingCount >= 0,
+        ) {
             "Invalid diagnostic counter"
         }
         require(event.httpStatus == null || event.httpStatus in 100..599) { "Invalid response status" }

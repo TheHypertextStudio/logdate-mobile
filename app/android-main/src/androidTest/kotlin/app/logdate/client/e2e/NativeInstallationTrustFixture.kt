@@ -65,7 +65,9 @@ internal class NativeInstallationTrustFixture(
     suspend fun seed() {
         assertNull(keys.get(PEER), "Trust preparation requires a fresh synthetic source")
         assertNull(links.get(PEER))
-        assertNotNull(links.recordSuccess(LinkTarget(PEER, "Fixture watch"), LinkPlan(LinkMode.PAIR), oldKey, 1, 1, oldLink))
+        assertNotNull(
+            links.recordSuccess(LinkTarget(PEER, "Fixture watch"), LinkPlan(LinkMode.PAIR), oldKey, 1, 1, oldLink),
+        )
         assertTrue(links.markConfirmed(PEER, 2, 2, oldLink, SOURCE_SESSION))
         repeat(3) { manifests.reserveRevision(sourcePeer(device)) }
         // Retain the old portable format so native delivery exercises released backups too.
@@ -89,20 +91,40 @@ internal class NativeInstallationTrustFixture(
 
     suspend fun verifyDestination(sourceDevice: String) {
         assertNotEquals(sourceDevice, device)
-        val copied = Json.decodeFromString<Map<String, PhoneWatchLink>>(assertNotNull(portable.getString("phone.watch_links.v1")))
+        val copied =
+            Json
+                .decodeFromString<Map<String, PhoneWatchLink>>(
+                    assertNotNull(portable.getString("phone.watch_links.v1")),
+                )
         assertEquals(oldLink, copied[PEER]?.linkId, "Android must actually deliver the legacy source metadata")
         assertEquals(3L, WindowManifestStore(portable).revision(sourcePeer(sourceDevice)))
-        assertNull(koin.get<DefaultDeviceManager>().getNotificationToken(), "Source push registration must not become destination state")
-        assertEquals(0L, manifests.revision(sourcePeer(sourceDevice)), "A replacement must not inherit installation counters")
+        assertNull(
+            koin.get<DefaultDeviceManager>().getNotificationToken(),
+            "Source push registration must not become destination state",
+        )
+        assertEquals(
+            0L,
+            manifests.revision(sourcePeer(sourceDevice)),
+            "A replacement must not inherit installation counters",
+        )
         assertTrue(links.removalSuppressed(FORGOTTEN_PEER), "Transfer must retain an explicit forget choice")
         val firstVerification = !receipt.exists()
         if (firstVerification) {
             assertNull(keys.get(PEER), "A fresh destination must not contain the source's pair key")
             val peers =
-                PhoneDeliveryPeers(links, koin.get<SessionStorage>(), koin.get<LogDateConfigRepository>(), { device }, { true })
+                PhoneDeliveryPeers(
+                    links,
+                    koin.get<SessionStorage>(),
+                    koin.get<LogDateConfigRepository>(),
+                    { device },
+                    { true },
+                )
             assertNull(peers.current(PEER), "Copied link metadata must not authorize delivery on the replacement")
             assertNull(peers.forRemoval(PEER), "Copied link metadata must not authorize removal on the replacement")
-            assertNull(links.getForReconciliation(PEER), "Copied link metadata must not authenticate the replacement installation")
+            assertNull(
+                links.getForReconciliation(PEER),
+                "Copied link metadata must not authenticate the replacement installation",
+            )
             assertFalse(links.markConfirmed(PEER, 3, 3, oldLink, SOURCE_SESSION))
             createDestinationTrust()
         }
@@ -116,9 +138,17 @@ internal class NativeInstallationTrustFixture(
         val destinationPeer = PeerDeliveryContext(assertNotNull(record.linkId), device, PEER, LinkMode.PAIR)
         if (firstVerification) {
             assertEquals(0L, manifests.revision(destinationPeer))
-            assertEquals(1L, manifests.reserveRevision(destinationPeer), "The replacement exchange starts with its own counter")
+            assertEquals(
+                1L,
+                manifests.reserveRevision(destinationPeer),
+                "The replacement exchange starts with its own counter",
+            )
         }
-        assertEquals(1L, manifests.revision(destinationPeer), "Duplicate restore and restart must retain the new exchange's counter")
+        assertEquals(
+            1L,
+            manifests.revision(destinationPeer),
+            "Duplicate restore and restart must retain the new exchange's counter",
+        )
         assertEquals(0L, manifests.revision(sourcePeer(sourceDevice)))
         val observed =
             JSONObject()
@@ -152,11 +182,22 @@ internal class NativeInstallationTrustFixture(
         val watch = WatchLinkExchange(handshake, LinkNonceLedger())
         val started = phone.start(LinkMode.PAIR, device)
         val accepted = assertNotNull(watch.accept(started.offer, PEER, device).valueOrNull())
-        val sealed = assertNotNull(phone.seal(started, accepted.reply, PEER, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+        val sealed =
+            assertNotNull(phone.seal(started, accepted.reply, PEER, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
         val opened = assertNotNull(watch.open(accepted, sealed.bundle).valueOrNull())
         assertTrue(phone.verify(sealed, opened.confirm))
         assertTrue(sealed.pairKey.contentEquals(opened.pairKey), "Both endpoints must derive the same fresh pair key")
-        assertNotNull(links.recordSuccess(LinkTarget(PEER, "Fixture watch"), LinkPlan(LinkMode.PAIR), sealed.pairKey, 3, 3, sealed.linkId))
+        assertNotNull(
+            links
+                .recordSuccess(
+                    LinkTarget(PEER, "Fixture watch"),
+                    LinkPlan(LinkMode.PAIR),
+                    sealed.pairKey,
+                    3,
+                    3,
+                    sealed.linkId,
+                ),
+        )
         assertTrue(links.markConfirmed(PEER, 4, 4, sealed.linkId, destinationSession()))
     }
 

@@ -45,12 +45,15 @@ class CollectionVersionPostgresTest {
                 }
                 source.connection.use { lock ->
                     lock.autoCommit = false
-                    lock.prepareStatement("SELECT user_id FROM logdate_collection_states WHERE user_id = ? FOR UPDATE").use {
-                        it.setObject(1, owner)
-                        it.executeQuery().close()
-                    }
+                    lock
+                        .prepareStatement("SELECT user_id FROM logdate_collection_states WHERE user_id = ? FOR UPDATE")
+                        .use {
+                            it.setObject(1, owner)
+                            it.executeQuery().close()
+                        }
                     val first = async(Dispatchers.IO) { store.upsert(owner, did, LogDateCollectionKind.ENTRY, "first") }
-                    val second = async(Dispatchers.IO) { store.upsert(owner, did, LogDateCollectionKind.ENTRY, "second") }
+                    val second =
+                        async(Dispatchers.IO) { store.upsert(owner, did, LogDateCollectionKind.ENTRY, "second") }
                     try {
                         withTimeout(15_000) {
                             while (true) {
@@ -87,7 +90,10 @@ class CollectionVersionPostgresTest {
                         async(Dispatchers.IO) { store.upsert(owner, did, LogDateCollectionKind.ENTRY, "third").version },
                         async(
                             Dispatchers.IO,
-                        ) { requireNotNull(store.delete(owner, did, LogDateCollectionKind.ENTRY, "first", floor)).version },
+                        ) {
+                            requireNotNull(store.delete(owner, did, LogDateCollectionKind.ENTRY, "first", floor))
+                                .version
+                        },
                     ).awaitAll()
                 assertEquals(2, mixed.distinct().size)
                 val deleted = store.changes(owner, LogDateCollectionKind.ENTRY, page2.lastTimestamp, 10)
@@ -99,7 +105,9 @@ class CollectionVersionPostgresTest {
                 val initial =
                     (1..8)
                         .map { index ->
-                            async(Dispatchers.IO) { store.upsert(owner, did, LogDateCollectionKind.ENTRY, "initial-$index").version }
+                            async(Dispatchers.IO) {
+                                store.upsert(owner, did, LogDateCollectionKind.ENTRY, "initial-$index").version
+                            }
                         }.awaitAll()
                 assertEquals(8, initial.distinct().size)
             } finally {

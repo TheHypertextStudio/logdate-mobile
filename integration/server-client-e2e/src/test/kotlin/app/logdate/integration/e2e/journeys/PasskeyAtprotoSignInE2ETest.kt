@@ -82,12 +82,14 @@ class PasskeyAtprotoSignInE2ETest {
                             )
                         assertEquals(HttpStatusCode.BadRequest, passwordAttempt.status, "sign-in is passkey-only")
 
-                        val session = http.signInThroughBrowser(logDate, app, account, scope = "atproto transition:generic")
+                        val session =
+                            http.signInThroughBrowser(logDate, app, account, scope = "atproto transition:generic")
                         assertEquals(did, session.subject)
                         assertEquals("atproto transition:generic", session.scope)
 
                         // Explicit sign-in does not make the identity discoverable to strangers.
-                        val description = http.get("$logDate/xrpc/com.atproto.repo.describeRepo?repo=${session.subject}").json()
+                        val description =
+                            http.get("$logDate/xrpc/com.atproto.repo.describeRepo?repo=${session.subject}").json()
                         assertEquals("RepoNotFound", description["error"]?.jsonPrimitive?.content)
 
                         // Uploads stay closed to apps until a collection open to apps refers to files.
@@ -116,7 +118,8 @@ class PasskeyAtprotoSignInE2ETest {
                     seedJournal(token)
 
                     HttpClient(OkHttp) { followRedirects = false }.use { http ->
-                        val session = http.signInThroughBrowser(logDate, app, account, scope = "atproto transition:generic")
+                        val session =
+                            http.signInThroughBrowser(logDate, app, account, scope = "atproto transition:generic")
                         val contentList = "$logDate/xrpc/com.atproto.repo.listRecords?repo=$did&collection=$CONTENT"
                         val draftRecord = "$logDate/xrpc/com.atproto.repo.getRecord?repo=$did&collection=$DRAFT&rkey=$DRAFT_ID"
 
@@ -159,9 +162,13 @@ class PasskeyAtprotoSignInE2ETest {
                             )
                         assertEquals(HttpStatusCode.Forbidden, journalLexicon.status, journalLexicon.bodyAsText())
                         val entries = apiClient.getContentChanges(token, 0).getOrThrow().changes
-                        assertTrue(entries.any { it.id == ENTRY_ID && !it.isDeleted }, "the entry is still in the journal")
+                        assertTrue(
+                            entries.any { it.id == ENTRY_ID && !it.isDeleted },
+                            "the entry is still in the journal",
+                        )
 
-                        val export = session.get(http, "$logDate/xrpc/com.atproto.sync.getRepo?did=${did.encodeURLParameter()}")
+                        val export =
+                            session.get(http, "$logDate/xrpc/com.atproto.sync.getRepo?did=${did.encodeURLParameter()}")
                         assertEquals(HttpStatusCode.Forbidden, export.status, export.bodyAsText())
 
                         val description = http.get("$logDate/xrpc/com.atproto.repo.describeRepo?repo=$did").json()
@@ -189,7 +196,10 @@ class PasskeyAtprotoSignInE2ETest {
                         assertEquals(HttpStatusCode.OK, identity.status, identity.bodyAsText())
                         val identityBody = identity.json()
                         assertEquals(did, identityBody.getValue("did").jsonPrimitive.content)
-                        assertEquals(account.response.data.account.handle, identityBody.getValue("handle").jsonPrimitive.content)
+                        assertEquals(
+                            account.response.data.account.handle,
+                            identityBody.getValue("handle").jsonPrimitive.content,
+                        )
                         assertFalse(identityBody.containsKey("email"))
 
                         val upload =
@@ -201,7 +211,9 @@ class PasskeyAtprotoSignInE2ETest {
                             )
 
                         assertEquals(HttpStatusCode.Forbidden, upload.status, upload.bodyAsText())
-                        val read = session.get(http, "$logDate/xrpc/com.atproto.repo.listRecords?repo=$did&collection=$CONTENT")
+                        val read =
+                            session
+                                .get(http, "$logDate/xrpc/com.atproto.repo.listRecords?repo=$did&collection=$CONTENT")
                         assertEquals(HttpStatusCode.Forbidden, read.status, read.bodyAsText())
                         assertTrue("InsufficientScope" in read.bodyAsText(), read.bodyAsText())
                     }
@@ -223,7 +235,10 @@ class PasskeyAtprotoSignInE2ETest {
         ): HttpResponse =
             http.get(url) {
                 header(HttpHeaders.Authorization, "DPoP $accessToken")
-                header("DPoP", dpop.proof("GET", publicUrl(url.substringBefore('?')), nonce = nonce, accessToken = accessToken))
+                header(
+                    "DPoP",
+                    dpop.proof("GET", publicUrl(url.substringBefore('?')), nonce = nonce, accessToken = accessToken),
+                )
             }
 
         suspend fun post(

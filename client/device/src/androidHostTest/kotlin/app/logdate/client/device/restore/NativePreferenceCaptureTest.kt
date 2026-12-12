@@ -17,7 +17,12 @@ class NativePreferenceCaptureTest {
         store.failWrites = true
 
         assertFailsWith<IOException> {
-            capture.restore({ "incoming choices".encodeToByteArray() }, { destination = "incoming choices" }, { error("Not a duplicate") })
+            capture
+                .restore(
+                    { "incoming choices".encodeToByteArray() },
+                    { destination = "incoming choices" },
+                    { error("Not a duplicate") },
+                )
         }
 
         assertEquals("existing choices", destination)
@@ -32,7 +37,12 @@ class NativePreferenceCaptureTest {
         store.failedState = "delivered"
 
         assertFailsWith<IOException> {
-            capture.restore({ "incoming choices".encodeToByteArray() }, { destination = "incoming choices" }, { error("Not a duplicate") })
+            capture
+                .restore(
+                    { "incoming choices".encodeToByteArray() },
+                    { destination = "incoming choices" },
+                    { error("Not a duplicate") },
+                )
         }
 
         assertEquals("incoming choices", destination)
@@ -48,7 +58,12 @@ class NativePreferenceCaptureTest {
         capture.begin()
         store.failedState = "delivered"
         assertFailsWith<IOException> {
-            capture.restore({ "incoming choices".encodeToByteArray() }, { destination = "incoming choices" }, { error("Not a duplicate") })
+            capture
+                .restore(
+                    { "incoming choices".encodeToByteArray() },
+                    { destination = "incoming choices" },
+                    { error("Not a duplicate") },
+                )
         }
         store.failedState = null
 
@@ -72,7 +87,12 @@ class NativePreferenceCaptureTest {
         var completed = false
         val capture = NativePreferenceCapture("generation", store, { destination.encodeToByteArray() }, { completed })
         capture.begin()
-        capture.restore({ "incoming choices".encodeToByteArray() }, { destination = "incoming choices" }, { error("Not a duplicate") })
+        capture
+            .restore(
+                { "incoming choices".encodeToByteArray() },
+                { destination = "incoming choices" },
+                { error("Not a duplicate") },
+            )
         store.failedState = "captured"
         assertFailsWith<IOException> { capture.capture() }
         assertEquals("delivered", store.value?.state)
@@ -103,8 +123,18 @@ class NativePreferenceCaptureTest {
         var drained = false
         val capture = NativePreferenceCapture("generation", store, { destination.encodeToByteArray() }, { true })
         capture.begin()
-        capture.restore({ "incoming choices".encodeToByteArray() }, { destination = "incoming choices" }, { error("Not a duplicate") })
-        capture.restore({ "different duplicate".encodeToByteArray() }, { destination = "different duplicate" }, { drained = true })
+        capture
+            .restore(
+                { "incoming choices".encodeToByteArray() },
+                { destination = "incoming choices" },
+                { error("Not a duplicate") },
+            )
+        capture
+            .restore(
+                { "different duplicate".encodeToByteArray() },
+                { destination = "different duplicate" },
+                { drained = true },
+            )
 
         assertEquals(true, drained)
         assertEquals("incoming choices", destination)
@@ -159,7 +189,8 @@ class NativePreferenceCaptureTest {
         store.failWrites = false
         assertContentEquals(source, NativePreferenceCapture("generation", store, { source }, { true }).read())
         assertEquals("captured", store.value?.state)
-        val newer = NativePreferenceCapture("generation", store, { "edited after capture".encodeToByteArray() }, { true })
+        val newer =
+            NativePreferenceCapture("generation", store, { "edited after capture".encodeToByteArray() }, { true })
         assertContentEquals(source, newer.read())
         newer.finish(delivered = true)
         assertContentEquals(source, newer.read())
@@ -168,7 +199,8 @@ class NativePreferenceCaptureTest {
     @Test
     fun `observed metadata cannot read an incomplete native payload`() {
         val store = MemoryStore()
-        val capture = NativePreferenceCapture("generation", store, { error("Incomplete payload must not be read") }, { false })
+        val capture =
+            NativePreferenceCapture("generation", store, { error("Incomplete payload must not be read") }, { false })
         capture.begin()
         capture.observe()
         assertFailsWith<IOException> { capture.read() }
@@ -177,12 +209,15 @@ class NativePreferenceCaptureTest {
     @Test
     fun `omitted preferences stay distinct from pending capture and previous deliveries`() {
         val store = MemoryStore()
-        val capture = NativePreferenceCapture("generation", store, { error("Omitted payload must not be read") }, { true })
+        val capture =
+            NativePreferenceCapture("generation", store, { error("Omitted payload must not be read") }, { true })
         capture.begin()
         assertFailsWith<IOException> { capture.read() }
         capture.finish(delivered = false)
         assertNull(capture.read())
-        assertFailsWith<IOException> { NativePreferenceCapture("replacement generation", store, { byteArrayOf() }, { true }).read() }
+        assertFailsWith<IOException> {
+            NativePreferenceCapture("replacement generation", store, { byteArrayOf() }, { true }).read()
+        }
     }
 
     @Test
@@ -221,7 +256,13 @@ class NativePreferenceCaptureTest {
     fun `completed omission decision repairs an absent snapshot without reading destination defaults`() {
         val store = MemoryStore()
         val capture =
-            NativePreferenceCapture("generation", store, { error("Missing source was not delivered") }, { true }, { false })
+            NativePreferenceCapture(
+                "generation",
+                store,
+                { error("Missing source was not delivered") },
+                { true },
+                { false },
+            )
 
         assertNull(capture.read())
         assertEquals("omitted", store.value?.state)
@@ -230,7 +271,8 @@ class NativePreferenceCaptureTest {
     @Test
     fun `final decision cannot authorize pending snapshot recovery before Android finishes delivery`() {
         val store = MemoryStore()
-        val capture = NativePreferenceCapture("generation", store, { error("Delivery is incomplete") }, { false }, { false })
+        val capture =
+            NativePreferenceCapture("generation", store, { error("Delivery is incomplete") }, { false }, { false })
         capture.begin()
 
         assertFailsWith<IOException> { capture.read() }
@@ -261,7 +303,12 @@ class NativePreferenceCaptureTest {
         store.failedState = "prepared"
 
         assertFailsWith<IOException> {
-            capture.restore({ "incoming choices".encodeToByteArray() }, { destination = it.decodeToString() }, { error("Duplicate") })
+            capture
+                .restore(
+                    { "incoming choices".encodeToByteArray() },
+                    { destination = it.decodeToString() },
+                    { error("Duplicate") },
+                )
         }
 
         assertEquals("existing choices", destination)
@@ -314,7 +361,12 @@ class NativePreferenceCaptureTest {
         capture().begin()
         store.failedState = "delivered"
         assertFailsWith<IOException> {
-            capture().restore({ "incoming choices".encodeToByteArray() }, { destination = it.decodeToString() }, { error("Duplicate") })
+            capture()
+                .restore(
+                    { "incoming choices".encodeToByteArray() },
+                    { destination = it.decodeToString() },
+                    { error("Duplicate") },
+                )
         }
         destination = "partial destination"
 
@@ -344,10 +396,20 @@ class NativePreferenceCaptureTest {
             )
         capture.begin()
         assertFailsWith<IOException> {
-            capture.restore({ "first choices".encodeToByteArray() }, { throw IOException("Copy interrupted") }, { error("Duplicate") })
+            capture
+                .restore(
+                    { "first choices".encodeToByteArray() },
+                    { throw IOException("Copy interrupted") },
+                    { error("Duplicate") },
+                )
         }
 
-        capture.restore({ error("Duplicate input cannot replace prepared bytes") }, { error("Not a new delivery") }, { drained = true })
+        capture
+            .restore(
+                { error("Duplicate input cannot replace prepared bytes") },
+                { error("Not a new delivery") },
+                { drained = true },
+            )
 
         assertEquals(true, drained)
         assertEquals("first choices", destination)

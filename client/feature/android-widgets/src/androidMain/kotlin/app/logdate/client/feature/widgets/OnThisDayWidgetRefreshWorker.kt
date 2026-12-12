@@ -115,7 +115,9 @@ class OnThisDayWidgetRefreshWorker(
                                 ?.let { note ->
                                     val transcript =
                                         if (note is JournalNote.Audio) {
-                                            runCatching { transcriptionRepository.getTranscription(note.uid)?.displayText() }.getOrNull()
+                                            runCatching {
+                                                transcriptionRepository.getTranscription(note.uid)?.displayText()
+                                            }.getOrNull()
                                         } else {
                                             null
                                         }

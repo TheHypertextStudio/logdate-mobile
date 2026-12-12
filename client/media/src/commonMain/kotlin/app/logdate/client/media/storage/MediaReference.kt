@@ -47,7 +47,13 @@ private fun localFile(value: String): MediaReference.LocalFile? {
             else -> return null
         }
     val decoded = percentDecode(written)
-    return if (decoded == written) MediaReference.LocalFile(written) else MediaReference.LocalFile(decoded, alternatePath = written)
+    return if (decoded ==
+        written
+    ) {
+        MediaReference.LocalFile(written)
+    } else {
+        MediaReference.LocalFile(decoded, alternatePath = written)
+    }
 }
 
 /** The path in the part of a `file:` URI after the scheme, or `null` when it names another host. */
@@ -63,4 +69,5 @@ private fun fileUriPath(afterScheme: String): String? {
     return if (windowsPath.isDriveLetterPath()) windowsPath else path
 }
 
-private fun String.isDriveLetterPath(): Boolean = length > 2 && this[0].isLetter() && this[1] == ':' && (this[2] == '/' || this[2] == '\\')
+private fun String.isDriveLetterPath(): Boolean =
+    length > 2 && this[0].isLetter() && this[1] == ':' && (this[2] == '/' || this[2] == '\\')

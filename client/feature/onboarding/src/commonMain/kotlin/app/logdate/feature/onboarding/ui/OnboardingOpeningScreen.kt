@@ -83,9 +83,19 @@ internal fun OnboardingOpeningScreen(
                     ),
         ) {
             StepScaffold(
-                title = stringResource(if (overview) Res.string.onboarding_opening_overview_title else Res.string.onboarding_opening_title),
+                title =
+                    stringResource(
+                        if (overview) Res.string.onboarding_opening_overview_title else Res.string.onboarding_opening_title,
+                    ),
                 // A short phone keeps the standard type, so the table still reaches the sides around the words.
-                words = if (maxHeight >= PROMINENT_WORDS_MIN_HEIGHT) StepWordsScale.Prominent else StepWordsScale.Standard,
+                words =
+                    if (maxHeight >=
+                        PROMINENT_WORDS_MIN_HEIGHT
+                    ) {
+                        StepWordsScale.Prominent
+                    } else {
+                        StepWordsScale.Standard
+                    },
                 supportingText =
                     stringResource(
                         if (overview) Res.string.onboarding_opening_overview_description else Res.string.onboarding_opening_description,
@@ -156,16 +166,24 @@ private fun OpeningActions(
     onSignIn: () -> Unit,
 ) {
     StepPrimaryButton(
-        text = stringResource(if (overview) Res.string.onboarding_opening_continue else Res.string.onboarding_opening_overview_action),
+        text =
+            stringResource(
+                if (overview) Res.string.onboarding_opening_continue else Res.string.onboarding_opening_overview_action,
+            ),
         onClick = onContinue,
         // "Add your first memory" grows into the first entry, as the create button does from Home.
         modifier =
             Modifier
-                .entryCreationBounds(if (overview) FIRST_ENTRY_CREATION_SOURCE else null, sourceShape = EntryCreationShape.Round)
-                .testTag(if (overview) ONBOARDING_OVERVIEW_CONTINUE_TAG else ONBOARDING_START_GET_STARTED_TAG),
+                .entryCreationBounds(
+                    if (overview) FIRST_ENTRY_CREATION_SOURCE else null,
+                    sourceShape = EntryCreationShape.Round,
+                ).testTag(if (overview) ONBOARDING_OVERVIEW_CONTINUE_TAG else ONBOARDING_START_GET_STARTED_TAG),
     )
     StepSecondaryButton(
-        text = stringResource(if (overview) Res.string.onboarding_opening_back else Res.string.onboarding_action_sign_in),
+        text =
+            stringResource(
+                if (overview) Res.string.onboarding_opening_back else Res.string.onboarding_action_sign_in,
+            ),
         onClick = if (overview) onBack else onSignIn,
         modifier = Modifier.testTag(if (overview) "onboarding_overview_back" else ONBOARDING_START_FROM_BACKUP_TAG),
     )

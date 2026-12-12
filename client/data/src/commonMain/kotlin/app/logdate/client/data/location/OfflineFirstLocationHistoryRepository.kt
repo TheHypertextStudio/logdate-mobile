@@ -46,7 +46,9 @@ class OfflineFirstLocationHistoryRepository(
         startTime: Instant,
         endTime: Instant,
     ): Flow<List<LocationHistoryItem>> =
-        locationHistoryDao.observeLocationHistoryBetween(startTime, endTime).map { entities -> entities.map { it.toDomainModel() } }
+        locationHistoryDao.observeLocationHistoryBetween(startTime, endTime).map { entities ->
+            entities.map { it.toDomainModel() }
+        }
 
     override suspend fun getLocationHistoryPage(
         userId: String,
@@ -77,7 +79,9 @@ class OfflineFirstLocationHistoryRepository(
         beforeSampleId: String,
         limit: Int,
     ): List<LocationHistoryItem> =
-        locationHistoryDao.before(userId, deviceId, before, beforeSampleId, limit.coerceIn(1, 256)).map { it.toDomainModel() }
+        locationHistoryDao.before(userId, deviceId, before, beforeSampleId, limit.coerceIn(1, 256)).map {
+            it.toDomainModel()
+        }
 
     override suspend fun getRecentLocationHistory(limit: Int): List<LocationHistoryItem> =
         locationHistoryDao.getRecentLocationHistory(limit).map {
@@ -94,7 +98,8 @@ class OfflineFirstLocationHistoryRepository(
 
     override suspend fun getLastLocation(): LocationHistoryItem? = locationHistoryDao.getLastLocation()?.toDomainModel()
 
-    override fun observeLastLocation(): Flow<LocationHistoryItem?> = locationHistoryDao.observeLastLocation().map { it?.toDomainModel() }
+    override fun observeLastLocation(): Flow<LocationHistoryItem?> =
+        locationHistoryDao.observeLastLocation().map { it?.toDomainModel() }
 
     override suspend fun logLocation(
         location: Location,
@@ -165,7 +170,11 @@ class OfflineFirstLocationHistoryRepository(
         runCatchingUnlessCancelled {
             transactionManager.withTransaction {
                 check(currentRecoveryScope() == scope) { "Location recovery account changed" }
-                if (scope != null && recoveryReceipts.contains(scope, "LOCATION", recoveryId, record.sampleId)) return@withTransaction
+                if (scope != null &&
+                    recoveryReceipts.contains(scope, "LOCATION", recoveryId, record.sampleId)
+                ) {
+                    return@withTransaction
+                }
                 if (locationHistoryDao.getBySampleId(record.sampleId) == null) logLocation(record).getOrThrow()
                 if (scope != null) recoveryReceipts.record(scope, "LOCATION", recoveryId, record.sampleId)
                 check(currentRecoveryScope() == scope) { "Location recovery account changed" }

@@ -236,7 +236,8 @@ private fun Summary(
             AnimatedContent(
                 targetState = formatByteSize(state.totalBytes),
                 transitionSpec = {
-                    (slideInVertically(arrive) { it / 2 } + fadeIn()) togetherWith (slideOutVertically(leave) { -it / 2 } + fadeOut())
+                    (slideInVertically(arrive) { it / 2 } + fadeIn()) togetherWith
+                        (slideOutVertically(leave) { -it / 2 } + fadeOut())
                 },
             ) { total ->
                 Text(total, style = MaterialTheme.typography.displaySmall)
@@ -263,7 +264,12 @@ private fun NothingStored(kind: StoredKind) {
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(EMPTY_MARK_SIZE).clip(kind.shape()).background(colors.surfaceContainerHigh),
         ) {
-            Icon(kind.icon(), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(EMPTY_MARK_ICON))
+            Icon(
+                kind.icon(),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(EMPTY_MARK_ICON),
+            )
         }
         Text(stringResource(kind.emptyLabel()), style = MaterialTheme.typography.titleLarge)
     }
@@ -290,7 +296,11 @@ private fun ConfirmDelete(
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.testTag(STORAGE_CLEANUP_CONFIRM_TAG), shapes = ButtonDefaults.shapes()) {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.testTag(STORAGE_CLEANUP_CONFIRM_TAG),
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 Text(stringResource(Res.string.storage_cleanup_delete), color = MaterialTheme.colorScheme.error)
             }
         },

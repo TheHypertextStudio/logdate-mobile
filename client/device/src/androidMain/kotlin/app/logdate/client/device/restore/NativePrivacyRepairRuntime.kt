@@ -46,7 +46,12 @@ suspend fun resumeNativePrivacyRepairUnderDeliveryLock(context: Context) {
                 id,
                 hash,
                 ->
-                readNativePrivacyRepairCohortPreferences(custody, id, hash, captureNativePrivacyRepairInventory(context)) {
+                readNativePrivacyRepairCohortPreferences(
+                    custody,
+                    id,
+                    hash,
+                    captureNativePrivacyRepairInventory(context),
+                ) {
                     readNativePrivacyRepairPreferences(context, it)
                 }
             },
@@ -65,7 +70,9 @@ internal suspend fun readNativePrivacyRepairPreferences(
     context: Context,
     source: File,
 ): Preferences {
-    check(Files.isRegularFile(source.toPath(), LinkOption.NOFOLLOW_LINKS) && source.length() in 1..MAX_PREFERENCES_BYTES)
+    check(
+        Files.isRegularFile(source.toPath(), LinkOption.NOFOLLOW_LINKS) && source.length() in 1..MAX_PREFERENCES_BYTES,
+    )
     val root = context.noBackupFilesDir.toPath()
     check(Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS))
     val directory = Files.createTempDirectory(root, "privacy-policy-read-").toFile()
@@ -111,7 +118,9 @@ internal suspend fun readNativePrivacyRepairPreferences(
             }
             check(checked == size)
         }
-        check(MessageDigest.isEqual(expected, current.digest())) { "Incoming privacy preferences changed during inspection" }
+        check(MessageDigest.isEqual(expected, current.digest())) {
+            "Incoming privacy preferences changed during inspection"
+        }
         snapshot
     } finally {
         withContext(NonCancellable) {

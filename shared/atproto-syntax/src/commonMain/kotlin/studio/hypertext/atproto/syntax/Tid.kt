@@ -77,7 +77,9 @@ public value class Tid(
         ): Tid {
             require(clockId in 0..MAX_CLOCK_ID) { "TID clock identifiers must be in 0..$MAX_CLOCK_ID, got $clockId" }
             val epochMicros = instant.epochSeconds * MICROS_PER_SECOND + instant.nanosecondsOfSecond / NANOS_PER_MICRO
-            require(epochMicros in 0..MAX_TIMESTAMP_MICROS) { "TID timestamps must fall between 1970 and 2255, got $instant" }
+            require(epochMicros in 0..MAX_TIMESTAMP_MICROS) {
+                "TID timestamps must fall between 1970 and 2255, got $instant"
+            }
             return fromLong((epochMicros shl CLOCK_ID_BITS) or clockId.toLong())
         }
     }
@@ -121,4 +123,5 @@ private const val NANOS_PER_MICRO: Int = 1_000
 private const val TID_BITS_PER_DIGIT: Int = 5
 private const val TID_DIGIT_MASK: ULong = 31UL
 private const val TID_ALPHABET: String = "234567abcdefghijklmnopqrstuvwxyz"
-private val tidAlphabetIndex: Map<Char, Int> = TID_ALPHABET.withIndex().associate { (index, character) -> character to index }
+private val tidAlphabetIndex: Map<Char, Int> =
+    TID_ALPHABET.withIndex().associate { (index, character) -> character to index }

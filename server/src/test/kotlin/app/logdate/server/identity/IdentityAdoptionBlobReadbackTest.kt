@@ -116,7 +116,9 @@ class IdentityAdoptionBlobReadbackTest {
         runBlocking {
             val source = Probe(ciphertext)
             withContext(RawJdbcTransactionContext()) {
-                assertFailsWith<IdentityLifecycleConflictException> { IdentityAdoptionVerifiedBlob.read(admission, source) }
+                assertFailsWith<IdentityLifecycleConflictException> {
+                    IdentityAdoptionVerifiedBlob.read(admission, source)
+                }
             }
             assertEquals(0, source.opens)
         }

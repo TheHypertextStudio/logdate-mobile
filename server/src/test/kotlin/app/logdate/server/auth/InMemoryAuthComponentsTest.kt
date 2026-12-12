@@ -167,7 +167,8 @@ class InMemoryAuthComponentsTest {
             assertFalse(manager.markSessionUsed("missing"))
             assertNull(manager.validateSession(accountSession.id, SessionType.ACCOUNT_CREATION))
 
-            val authSession = manager.createAuthenticationSession(challenge = "challenge-2", accountHint = "alice", deviceInfo = null)
+            val authSession =
+                manager.createAuthenticationSession(challenge = "challenge-2", accountHint = "alice", deviceInfo = null)
             assertNotNull(manager.validateSession(authSession.id, SessionType.AUTHENTICATION))
 
             assertTrue(manager.removeSession(authSession.id))
@@ -227,7 +228,8 @@ class InMemoryAuthComponentsTest {
             assertNull(accountCreation.deviceInfo)
             assertNull(accountCreation.bio)
 
-            val authentication = manager.createAuthenticationSession(challenge = "auth-default", accountHint = null, deviceInfo = null)
+            val authentication =
+                manager.createAuthenticationSession(challenge = "auth-default", accountHint = null, deviceInfo = null)
             assertEquals(SessionType.AUTHENTICATION, authentication.sessionType)
             assertEquals("", authentication.username)
             assertNull(authentication.deviceInfo)

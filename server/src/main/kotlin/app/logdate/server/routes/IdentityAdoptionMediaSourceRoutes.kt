@@ -12,7 +12,8 @@ internal suspend fun IdentityAdoptionCopyContext.readSourceMedia(call: Applicati
     withOperation(call) { account, current, service ->
         val ingress = service.privateMedia ?: return@withOperation missing(call)
         val request = call.receiveAccountRequest<IdentityAdoptionMediaSourceRequest>(metrics) ?: return@withOperation
-        val operation = expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
+        val operation =
+            expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
         val challenge =
             finalizationChallenge(request.challenge, IdentityAdoptionAction.READ_STAGED, request.signature)
                 ?: return@withOperation invalid(call)
@@ -25,7 +26,8 @@ internal suspend fun IdentityAdoptionCopyContext.readSourceMedia(call: Applicati
         }
         val source =
             try {
-                ingress.readSource(operation, challenge, request.signature, request.source.domain(), request.sourceDigest)
+                ingress
+                    .readSource(operation, challenge, request.signature, request.source.domain(), request.sourceDigest)
             } catch (error: Throwable) {
                 buffered.release()
                 download.release()
@@ -49,7 +51,8 @@ internal suspend fun IdentityAdoptionCopyContext.readSourceMedia(call: Applicati
                     }
                 }
             }
-        val content = SpaceBlobContent(LogDateBlobStream(source.stream.size, input), download, transfers.limits.idleTimeout)
+        val content =
+            SpaceBlobContent(LogDateBlobStream(source.stream.size, input), download, transfers.limits.idleTimeout)
         try {
             call.respond(content)
         } catch (error: Throwable) {

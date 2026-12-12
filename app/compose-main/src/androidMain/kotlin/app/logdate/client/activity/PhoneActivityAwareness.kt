@@ -123,7 +123,8 @@ class PhoneActivityAwareness(
     private suspend fun register(): Boolean {
         val transitions =
             FOLLOWED.flatMap { activity ->
-                listOf(PlayTransition.ACTIVITY_TRANSITION_ENTER, PlayTransition.ACTIVITY_TRANSITION_EXIT).map { transition ->
+                listOf(PlayTransition.ACTIVITY_TRANSITION_ENTER, PlayTransition.ACTIVITY_TRANSITION_EXIT).map {
+                    transition ->
                     PlayTransition
                         .Builder()
                         .setActivityType(activity)
@@ -197,7 +198,13 @@ class PhoneActivityTransitionReceiver : BroadcastReceiver() {
         val elapsedNow = SystemClock.elapsedRealtimeNanos()
         val transitions =
             result.transitionEvents.mapNotNull { event ->
-                activityTransitionOf(event.activityType, event.transitionType, event.elapsedRealTimeNanos, now, elapsedNow)
+                activityTransitionOf(
+                    event.activityType,
+                    event.transitionType,
+                    event.elapsedRealTimeNanos,
+                    now,
+                    elapsedNow,
+                )
             }
         if (transitions.isEmpty()) return
         val koin = GlobalContext.getOrNull()

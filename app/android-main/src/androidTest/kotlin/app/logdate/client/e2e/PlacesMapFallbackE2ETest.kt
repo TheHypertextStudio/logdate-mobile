@@ -29,7 +29,11 @@ class PlacesMapFallbackE2ETest {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val oldSize = overrideValue(device.executeShellCommand("wm size"))
         val oldDensity = overrideValue(device.executeShellCommand("wm density"))
-        val output = File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")), "places-fallback")
+        val output =
+            File(
+                checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")),
+                "places-fallback",
+            )
         check(output.mkdirs() || output.isDirectory)
         val opened = AtomicReference<String?>()
         try {
@@ -51,7 +55,9 @@ class PlacesMapFallbackE2ETest {
                         activity.setContent { PlacesSheetFixture(nativeMap = true, onOpenPlace = opened::set) }
                     }
                     device.waitForIdle(2_000)
-                    scenario.onActivity { check(it.window.decorView.width == size.first && it.window.decorView.height == size.second) }
+                    scenario.onActivity {
+                        check(it.window.decorView.width == size.first && it.window.decorView.height == size.second)
+                    }
                     val cafe = checkNotNull(device.wait(Until.findObject(By.text("Riverside Café")), 10_000))
                     assertTrue(cafe.visibleBounds.top < size.second / 2, "Cards must use the former map area")
                     assertNull(device.findObject(By.textContains("Map unavailable")))
@@ -76,7 +82,9 @@ class PlacesMapFallbackE2ETest {
                         device.waitForIdle(1_000)
                         checkNotNull(device.findObject(By.text("Riverside Café")))
                     }
-                    check(device.takeScreenshot(File(output, "$label-places-fallback-${size.first}x${size.second}.png")))
+                    check(
+                        device.takeScreenshot(File(output, "$label-places-fallback-${size.first}x${size.second}.png")),
+                    )
                     File(output, "$label-window.txt").writeText(
                         "viewport=${size.first}x${size.second}; requested density=160; resized API34 window\n" +
                             device.executeShellCommand("wm size") + device.executeShellCommand("wm density") +

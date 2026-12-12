@@ -140,7 +140,10 @@ class DefaultCloudAccountRepositoryTest {
             repository.completeAccountCreation("session", "cred-1", "client", "attestation")
 
             assertEquals(AccountStorageMode.PERSONAL_SPACE_V1, repository.getCurrentAccount()?.storageMode)
-            assertEquals("personalSpaceV1", storage.getString(scopedKey("cloud_account_storage_mode", "https://test.logdate.app")))
+            assertEquals(
+                "personalSpaceV1",
+                storage.getString(scopedKey("cloud_account_storage_mode", "https://test.logdate.app")),
+            )
             assertNull(storage.getString(scopedKey("cloud_account_storage_mode", "https://other.logdate.app")))
             val reloaded = repository(storage, configRepository)
             testScheduler.advanceUntilIdle()
@@ -177,7 +180,8 @@ class DefaultCloudAccountRepositoryTest {
                 app.logdate.client.sync.test
                     .FakeSessionStorage(false)
                     .apply { currentOrigin = config.getCurrentBackendUrl() }
-            val account = DefaultCloudAccountRepository(FakeCloudApiClient(), metadata, config, backgroundScope, sessions)
+            val account =
+                DefaultCloudAccountRepository(FakeCloudApiClient(), metadata, config, backgroundScope, sessions)
             testScheduler.runCurrent()
             assertNull(account.getCurrentAccount())
 
@@ -204,7 +208,8 @@ class DefaultCloudAccountRepositoryTest {
             val sessions =
                 app.logdate.client.sync.test
                     .FakeSessionStorage(false)
-            val account = DefaultCloudAccountRepository(FakeCloudApiClient(), metadata, config, backgroundScope, sessions)
+            val account =
+                DefaultCloudAccountRepository(FakeCloudApiClient(), metadata, config, backgroundScope, sessions)
             testScheduler.runCurrent()
             assertNull(account.getCurrentAccount())
         }
@@ -287,7 +292,10 @@ class DefaultCloudAccountRepositoryTest {
             val config = DefaultLogDateConfigRepository(initialBackendUrl = "https://test.logdate.app")
             val repository =
                 DefaultCloudAccountRepository(
-                    apiClient = FakeCloudApiClient(refreshSessionResult = Result.success(RefreshedSession("access-2", "refresh-2"))),
+                    apiClient =
+                        FakeCloudApiClient(
+                            refreshSessionResult = Result.success(RefreshedSession("access-2", "refresh-2")),
+                        ),
                     accountMetadata = storage,
                     configRepository = config,
                     sessionStorage = accountSessions(config),
@@ -400,7 +408,8 @@ class DefaultCloudAccountRepositoryTest {
 private fun scopedKey(
     baseKey: String,
     backendUrl: String,
-): String = "${baseKey}_${backendUrl.trim().removePrefix("https://").removePrefix("http://").replace(Regex("[^A-Za-z0-9]"), "_")}"
+): String =
+    "${baseKey}_${backendUrl.trim().removePrefix("https://").removePrefix("http://").replace(Regex("[^A-Za-z0-9]"), "_")}"
 
 /*
  * A fake [CloudApiClient] for testing account repository operations.

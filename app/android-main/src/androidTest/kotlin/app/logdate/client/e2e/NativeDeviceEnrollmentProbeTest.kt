@@ -76,7 +76,17 @@ class NativeDeviceEnrollmentProbeTest {
             val arguments = InstrumentationRegistry.getArguments()
             assumeTrue(arguments.getString("nativeDeviceEnrollment") == "true")
             val stage = arguments.getString("nativeDeviceEnrollmentStage")
-            require(stage in setOf("source-prepare", "source-enroll", "destination-edit", "destination-enroll", "replay", "cleanup")) {
+            require(
+                stage in
+                    setOf(
+                        "source-prepare",
+                        "source-enroll",
+                        "destination-edit",
+                        "destination-enroll",
+                        "replay",
+                        "cleanup",
+                    ),
+            ) {
                 "Explicit enrollment fixture stage required"
             }
             require(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish") { "Owned emulator required" }
@@ -113,13 +123,19 @@ class NativeDeviceEnrollmentProbeTest {
         )
         val owner = koin.get<CanonicalOwnerProvider>()
         assertFalse(owner.hasBoundOwner(), "Preparation must not replace a bound journal owner")
-        assertFalse(koin.get<IdentityKeyManager>().hasIdentityKey(), "Existing identity must be preserved by refusing preparation")
+        assertFalse(
+            koin.get<IdentityKeyManager>().hasIdentityKey(),
+            "Existing identity must be preserved by refusing preparation",
+        )
         assertNoSession()
         assertTrue(owner.adoptRemoteOwnerIfUninitialized(fixture.owner))
         selectFixtureServer()
         assertEquals(fixture.owner, owner.getCanonicalOwnerId())
         assertNoSession()
-        assertFalse(koin.get<IdentityKeyManager>().hasIdentityKey(), "Preparation must not create an encryption identity")
+        assertFalse(
+            koin.get<IdentityKeyManager>().hasIdentityKey(),
+            "Preparation must not create an encryption identity",
+        )
     }
 
     private suspend fun enrollSource() {
@@ -151,7 +167,9 @@ class NativeDeviceEnrollmentProbeTest {
         val journals = retainedJournals()
         val proof = localTransferProof(destination = true)
         val sourceProof = requireNotNull(fixture.sourceProof) { "Source provenance baseline required" }
-        listOf("historicalCreatedAt", "draftCreatedAt").forEach { assertEquals(sourceProof.getLong(it), proof.getLong(it)) }
+        listOf("historicalCreatedAt", "draftCreatedAt").forEach {
+            assertEquals(sourceProof.getLong(it), proof.getLong(it))
+        }
         if (replay) {
             require(receiptFile.isFile) { "A completed destination enrollment receipt is required for replay" }
             val receipt = JSONObject(receiptFile.readText())
@@ -192,7 +210,10 @@ class NativeDeviceEnrollmentProbeTest {
         )
         journals.saveDraft(
             original.copy(
-                blocks = original.blocks.map { if (it is SerializableTextBlock) it.copy(content = OFFLINE_DRAFT_EDIT) else it },
+                blocks =
+                    original.blocks.map {
+                        if (it is SerializableTextBlock) it.copy(content = OFFLINE_DRAFT_EDIT) else it
+                    },
                 lastModifiedAt = Clock.System.now(),
             ),
         )
@@ -200,7 +221,10 @@ class NativeDeviceEnrollmentProbeTest {
         assertEquals(original.createdAt, saved.createdAt)
         assertEquals(original.selectedJournalIds, saved.selectedJournalIds)
         assertEquals(original.blocks.map { it.id }, saved.blocks.map { it.id })
-        assertEquals(original.blocks.filterNot { it is SerializableTextBlock }, saved.blocks.filterNot { it is SerializableTextBlock })
+        assertEquals(
+            original.blocks.filterNot { it is SerializableTextBlock },
+            saved.blocks.filterNot { it is SerializableTextBlock },
+        )
         assertEquals(
             OFFLINE_DRAFT_EDIT,
             saved.blocks
@@ -271,7 +295,9 @@ class NativeDeviceEnrollmentProbeTest {
     private suspend fun installFixtureSession() {
         val config = koin.get<LogDateConfigRepository>()
         config.updateBackendUrl(fixture.origin)
-        koin.get<SessionStorage>().saveExplicitSession(UserSession(fixture.accessToken, fixture.refreshToken, fixture.owner))
+        koin
+            .get<SessionStorage>()
+            .saveExplicitSession(UserSession(fixture.accessToken, fixture.refreshToken, fixture.owner))
         assertFixtureSession()
     }
 
@@ -280,7 +306,8 @@ class NativeDeviceEnrollmentProbeTest {
         val config = koin.get<LogDateConfigRepository>()
         config.updateBackendUrl(fixture.origin)
         nativeTransferPhase("enrollment_before_server_discovery")
-        val descriptor = awaitNativeEnrollmentServer { koin.get<ServerDiscoveryClient>().discoverServer(fixture.origin) }
+        val descriptor =
+            awaitNativeEnrollmentServer { koin.get<ServerDiscoveryClient>().discoverServer(fixture.origin) }
         nativeTransferPhase("enrollment_server_discovered")
         assertEquals(fixture.origin, descriptor.serverOrigin)
         config.updateServerDescriptor(descriptor)
@@ -298,8 +325,9 @@ class NativeDeviceEnrollmentProbeTest {
             .getInstance(context)
             .getWorkInfosForUniqueWork(AndroidLogDateSyncWorker.WORK_NAME_IMMEDIATE_SYNC)
             .get(10, TimeUnit.SECONDS)
-            .filter { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.SUCCEEDED || it.runAttemptCount > 0 }
-            .map { it.id.toString() }
+            .filter {
+                it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.SUCCEEDED || it.runAttemptCount > 0
+            }.map { it.id.toString() }
             .toSet()
     }
 
@@ -312,10 +340,14 @@ class NativeDeviceEnrollmentProbeTest {
     private suspend fun assertFixtureSession() {
         val sessions = koin.get<SessionStorage>()
         assertTrue(sessions.hasValidSession(), "The fixture session must be durable")
-        val current = requireNotNull(sessions.getOriginBoundSession()) { "The fixture session must retain origin provenance" }
+        val current =
+            requireNotNull(sessions.getOriginBoundSession()) { "The fixture session must retain origin provenance" }
         assertTrue(current.origin == fixture.origin, "Only the fixture server session is eligible")
         assertTrue(current.session.accountId == fixture.owner, "Only the fixture owner session is eligible")
-        assertTrue(current.session.refreshToken == fixture.refreshToken, "Only the fixture credential family is eligible")
+        assertTrue(
+            current.session.refreshToken == fixture.refreshToken,
+            "Only the fixture credential family is eligible",
+        )
     }
 
     private suspend fun registerAndList(expected: Set<String>): Set<String> {
@@ -332,7 +364,9 @@ class NativeDeviceEnrollmentProbeTest {
         val listed =
             withTimeout(30_000) {
                 // CloudDeviceRepository emits its cached snapshot before reading the real server.
-                manager.getAssociatedDevices().drop(1).first { devices -> expected.all { id -> devices.any { it.id.toString() == id } } }
+                manager.getAssociatedDevices().drop(1).first { devices ->
+                    expected.all { id -> devices.any { it.id.toString() == id } }
+                }
             }
         assertEquals(expected.size, listed.size, "The real server must retain each installation exactly once")
         assertEquals(expected, listed.map { it.id.toString() }.toSet())
@@ -343,7 +377,10 @@ class NativeDeviceEnrollmentProbeTest {
     private suspend fun prepareHistoricalCapture() {
         val notes = koin.get<JournalNotesRepository>()
         val note = requireNotNull(notes.getNoteById(fixtureId(3))) as JournalNote.Text
-        assertTrue(note.capturedOn == null && note.capturedDuring == null, "Only the fresh synthetic source can acquire provenance")
+        assertTrue(
+            note.capturedOn == null && note.capturedDuring == null,
+            "Only the fresh synthetic source can acquire provenance",
+        )
         assertTrue(
             notes.compareAndSetNoteForRestore(
                 note,
@@ -401,7 +438,8 @@ class NativeDeviceEnrollmentProbeTest {
                             .orEmpty()
                     val historical = notes.singleOrNull { it.id == fixtureId(3).toString() }
                     val offline = notes.singleOrNull { it.id == fixtureId(8).toString() }
-                    observation = "draftDevice=${draft?.deviceId?.value}; historical=${historical != null}; offline=${offline != null}; " +
+                    observation =
+                        "draftDevice=${draft?.deviceId?.value}; historical=${historical != null}; offline=${offline != null}; " +
                         "draftFailure=${draftResult.exceptionOrNull()?.javaClass?.simpleName}; " +
                         "contentFailure=${contentResult.exceptionOrNull()?.javaClass?.simpleName}"
                     if (draft?.deviceId?.value == device && historical != null && offline != null) {
@@ -416,19 +454,30 @@ class NativeDeviceEnrollmentProbeTest {
                 }
             }
         } catch (_: TimeoutCancellationException) {
-            throw AssertionError("Production startup sync did not upload replacement attribution within 120s; $observation")
+            throw AssertionError(
+                "Production startup sync did not upload replacement attribution within 120s; $observation",
+            )
         }
     }
 
     private suspend fun assertCloudCapture(token: String) {
         val api = koin.get<CloudApiClient>()
         val cipher = koin.get<SyncPayloadCipher>()
-        val decoded = DefaultCloudContentDataSource(api, cipher).getContentChanges(token, Instant.fromEpochMilliseconds(0)).getOrThrow()
-        assertTrue(decoded.unreadable.isEmpty() && decoded.failures.isEmpty(), "The server content snapshot must decode completely")
+        val decoded =
+            DefaultCloudContentDataSource(api, cipher)
+                .getContentChanges(token, Instant.fromEpochMilliseconds(0))
+                .getOrThrow()
+        assertTrue(
+            decoded.unreadable.isEmpty() && decoded.failures.isEmpty(),
+            "The server content snapshot must decode completely",
+        )
         val retained = decoded.changes.single { it.uid == fixtureId(3) }
         assertEquals(CaptureDevice.WATCH, retained.capturedOn)
         assertEquals(CaptureActivity.MOVING, retained.capturedDuring)
-        val drafts = DefaultCloudDraftDataSource(api, cipher).getDraftChanges(token, Instant.fromEpochMilliseconds(0)).getOrThrow()
+        val drafts =
+            DefaultCloudDraftDataSource(api, cipher)
+                .getDraftChanges(token, Instant.fromEpochMilliseconds(0))
+                .getOrThrow()
         assertTrue(drafts.unreadable.isEmpty() && drafts.incompatible.isEmpty() && drafts.failures.isEmpty())
         val draft = drafts.changes.single { it.id == fixtureId(10) }
         assertEquals(

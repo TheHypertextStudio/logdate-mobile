@@ -72,7 +72,9 @@ actual val audioModule: Module =
                 audioRouteRepository = get(),
                 serviceController = get(),
                 draftSession = get(),
-                quietSaveEnabled = { flags.isEnabled(FeatureFlag.QUIET_SAVE) && preferences.observeQuietSaveEnabled().first() },
+                quietSaveEnabled = {
+                    flags.isEnabled(FeatureFlag.QUIET_SAVE) && preferences.observeQuietSaveEnabled().first()
+                },
                 onQuietSave = notifier::saved,
             )
         }

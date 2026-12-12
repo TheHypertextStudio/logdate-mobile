@@ -52,9 +52,16 @@ class DeviceLinkApiClientTest {
                     assertEquals(HttpMethod.Post, request.method)
                     assertEquals("/api/v1/auth/devices/link/redeem", request.url.encodedPath)
                     assertNull(request.headers[HttpHeaders.Authorization])
-                    assertEquals("""{"code":"one-time-code","deviceName":"Pixel Watch 3"}""", (request.body as TextContent).text)
+                    assertEquals(
+                        """{"code":"one-time-code","deviceName":"Pixel Watch 3"}""",
+                        (request.body as TextContent).text,
+                    )
                     val tokens = """{"accessToken":"watch-access","refreshToken":"watch-refresh"}"""
-                    respond("""{"accountId":"account-1","sessionId":"$sessionId","tokens":$tokens}""", HttpStatusCode.OK, jsonHeaders)
+                    respond(
+                        """{"accountId":"account-1","sessionId":"$sessionId","tokens":$tokens}""",
+                        HttpStatusCode.OK,
+                        jsonHeaders,
+                    )
                 }
 
             val linked = client.redeem("one-time-code", "Pixel Watch 3").getOrThrow()

@@ -85,7 +85,9 @@ internal class AccountTransitionFixture(
 
     suspend fun signOutAndAwaitDisabled() {
         sessions.current.value = null
-        awaitCondition("Signing out must retire periodic sync before reauthentication") { unfinished(PERIODIC).isEmpty() }
+        awaitCondition("Signing out must retire periodic sync before reauthentication") {
+            unfinished(PERIODIC).isEmpty()
+        }
     }
 
     suspend fun awaitReplacement(previous: UUID): UUID {
@@ -129,9 +131,16 @@ internal class AccountTransitionFixture(
             workManager.getWorkInfoById(predecessor).get(10, TimeUnit.SECONDS)?.state != WorkInfo.State.RUNNING
         }
         val replacement = workManager.getWorkInfoById(successor).get(10, TimeUnit.SECONDS)
-        assertEquals(WorkInfo.State.ENQUEUED, replacement?.state, "Old-owner failure/backoff must not propagate to new-owner work")
+        assertEquals(
+            WorkInfo.State.ENQUEUED,
+            replacement?.state,
+            "Old-owner failure/backoff must not propagate to new-owner work",
+        )
         val old = workManager.getWorkInfoById(predecessor).get(10, TimeUnit.SECONDS)
-        assertTrue(old == null || old.state == WorkInfo.State.CANCELLED, "Scope replacement must retire the old owner's request")
+        assertTrue(
+            old == null || old.state == WorkInfo.State.CANCELLED,
+            "Scope replacement must retire the old owner's request",
+        )
         assertEquals(listOf(successor), unfinished(IMMEDIATE).map { it.id })
     }
 
@@ -199,7 +208,8 @@ class AccountTransitionGateWorker(
 }
 
 internal class AccountTransitionSessions : SessionStorage {
-    val current = MutableStateFlow<UserSession?>(UserSession("synthetic-access", "synthetic-refresh", "synthetic-owner-a"))
+    val current =
+        MutableStateFlow<UserSession?>(UserSession("synthetic-access", "synthetic-refresh", "synthetic-owner-a"))
 
     @Volatile
     var origin = FIRST_ORIGIN

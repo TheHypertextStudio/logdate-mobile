@@ -35,7 +35,9 @@ fun noteSpaceKind(
     val transcript =
         SpacePart<JournalNote, NoteTranscript>(
             mapper = NoteTranscriptMapper(),
-            recordsOf = { note -> (note as? JournalNote.Audio)?.transcript?.let { listOf(NoteTranscript(note.uid, it)) }.orEmpty() },
+            recordsOf = { note ->
+                (note as? JournalNote.Audio)?.transcript?.let { listOf(NoteTranscript(note.uid, it)) }.orEmpty()
+            },
             ownerOf = { rkey -> canonicalRecordKey(rkey.substringBefore(':')) },
             rkeysOf = { id -> listOf(canonicalRecordKey(id).let { "$it:$it" }) },
         )
@@ -70,7 +72,8 @@ private class StoredNotes(
     private val notes: SyncableJournalNotesRepository,
     override val conflictResolver: ConflictResolver<JournalNote>,
 ) : SpaceLocalRecords<JournalNote> {
-    override suspend fun load(entityId: String): JournalNote? = Uuid.parseOrNull(entityId)?.let { notes.getNoteById(it) }
+    override suspend fun load(entityId: String): JournalNote? =
+        Uuid.parseOrNull(entityId)?.let { notes.getNoteById(it) }
 
     override fun lastUpdatedOf(item: JournalNote): Instant = item.lastUpdated
 

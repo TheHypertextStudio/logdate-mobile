@@ -185,32 +185,52 @@ fun StorageUsageCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
                 Presence(value = status) { shownStatus ->
-                    Text(text = shownStatus, style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = QUIET_INK))
+                    Text(
+                        text = shownStatus,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ink.copy(alpha = QUIET_INK),
+                    )
                 }
             }
             Presence(visible = shown.isNotEmpty(), axis = PresenceAxis.Horizontal) {
-                val turn by animateFloatAsState(if (expanded) HALF_TURN else 0f, MaterialTheme.motionScheme.fastSpatialSpec())
+                val turn by animateFloatAsState(
+                    if (expanded) HALF_TURN else 0f,
+                    MaterialTheme.motionScheme.fastSpatialSpec(),
+                )
                 IconButton(
                     onClick = {
                         expanded = !expanded
                         if (!expanded) selected = null
                     },
-                    colors = IconButtonDefaults.iconButtonColors(containerColor = ink.copy(alpha = BUTTON_INK), contentColor = ink),
+                    colors =
+                        IconButtonDefaults
+                            .iconButtonColors(containerColor = ink.copy(alpha = BUTTON_INK), contentColor = ink),
                     modifier = Modifier.size(TOGGLE_SIZE).testTag(STORAGE_USAGE_TOGGLE_TAG),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription =
-                            stringResource(if (expanded) Res.string.storage_usage_hide_details else Res.string.storage_usage_show_details),
+                            stringResource(
+                                if (expanded) Res.string.storage_usage_hide_details else Res.string.storage_usage_show_details,
+                            ),
                         modifier = Modifier.rotate(turn),
                     )
                 }
             }
         }
         // The shapes keep the kinds they were drawn for while they leave.
-        Presence(value = Triple(shares, marks, palette).takeIf { shown.isNotEmpty() }) { (shownShares, shownMarks, shownPalette) ->
+        Presence(
+            value =
+                Triple(shares, marks, palette).takeIf {
+                    shown.isNotEmpty()
+                },
+        ) { (shownShares, shownMarks, shownPalette) ->
             val look by rememberDeviceParallax()
             KindShapes(
                 shares = shownShares,
@@ -230,7 +250,9 @@ fun StorageUsageCard(
                     .clearAndSetSemantics { contentDescription = usageDescription },
         ) {
             Text(used, style = MaterialTheme.typography.displaySmall, modifier = Modifier.weight(1f).alignByBaseline())
-            Presence(value = total, modifier = Modifier.alignByBaseline(), axis = PresenceAxis.Horizontal) { shownTotal ->
+            Presence(value = total, modifier = Modifier.alignByBaseline(), axis = PresenceAxis.Horizontal) {
+                shownTotal,
+                ->
                 Text(
                     shownTotal,
                     style = MaterialTheme.typography.labelLarge,
@@ -252,7 +274,8 @@ fun StorageUsageCard(
         AnimatedVisibility(
             visible = expanded && shown.isNotEmpty(),
             enter =
-                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                    fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
             exit =
                 shrinkVertically(
                     MaterialTheme.motionScheme.defaultSpatialSpec(),
@@ -367,9 +390,18 @@ private fun KindShapes(
                 },
                 MaterialTheme.motionScheme.defaultSpatialSpec(),
             )
-            val lean by animateFloatAsState(if (isChosen) 0f else LEANS[index % LEANS.size], MaterialTheme.motionScheme.slowSpatialSpec())
-            val tone by animateColorAsState(palette.toneFor(index, selected), MaterialTheme.motionScheme.fastEffectsSpec())
-            val iconTone by animateColorAsState(palette.iconToneFor(index, selected), MaterialTheme.motionScheme.fastEffectsSpec())
+            val lean by animateFloatAsState(
+                if (isChosen) 0f else LEANS[index % LEANS.size],
+                MaterialTheme.motionScheme.slowSpatialSpec(),
+            )
+            val tone by animateColorAsState(
+                palette.toneFor(index, selected),
+                MaterialTheme.motionScheme.fastEffectsSpec(),
+            )
+            val iconTone by animateColorAsState(
+                palette.iconToneFor(index, selected),
+                MaterialTheme.motionScheme.fastEffectsSpec(),
+            )
             // Smaller shapes sit nearer, so they travel further when the device tilts.
             val depth = PARALLAX_STEP * (index + 1)
             // Alternate high and low so the row reads as a cluster, not a line.
@@ -441,7 +473,10 @@ private fun UsageBar(
         widths.forEachIndexed { index, width ->
             if (width <= 0f) return@forEachIndexed
             val isChosen = selected == index
-            val height by animateDpAsState(if (isChosen) BAR_CHOSEN_HEIGHT else BAR_HEIGHT, MaterialTheme.motionScheme.fastSpatialSpec())
+            val height by animateDpAsState(
+                if (isChosen) BAR_CHOSEN_HEIGHT else BAR_HEIGHT,
+                MaterialTheme.motionScheme.fastSpatialSpec(),
+            )
             val start by cornerAsState(
                 if (isChosen) {
                     CHOSEN_CORNER
@@ -460,7 +495,10 @@ private fun UsageBar(
                     INNER_CORNER
                 },
             )
-            val tone by animateColorAsState(palette.toneFor(index, selected), MaterialTheme.motionScheme.fastEffectsSpec())
+            val tone by animateColorAsState(
+                palette.toneFor(index, selected),
+                MaterialTheme.motionScheme.fastEffectsSpec(),
+            )
             BoxWithConstraints(
                 contentAlignment = Alignment.Center,
                 modifier =
@@ -490,8 +528,9 @@ private fun UsageBar(
                         Modifier
                             .fillMaxWidth()
                             .height(height)
-                            .clip(RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end))
-                            .background(tone),
+                            .clip(
+                                RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end),
+                            ).background(tone),
                 ) {
                     androidx.compose.animation.AnimatedVisibility(
                         visible = isChosen && fits && index < labels.size,
@@ -513,14 +552,24 @@ private fun UsageBar(
             }
         }
         // A weight must be positive, so the leaving track keeps the narrowest width the bar still draws.
-        Presence(visible = rest > 0f, modifier = Modifier.weight(rest.coerceAtLeast(MIN_REST)), axis = PresenceAxis.None) {
+        Presence(
+            visible = rest > 0f,
+            modifier = Modifier.weight(rest.coerceAtLeast(MIN_REST)),
+            axis = PresenceAxis.None,
+        ) {
             val start = if (lastRun >= 0) INNER_CORNER else END_CORNER
             Box(
                 Modifier
                     .fillMaxWidth()
                     .height(BAR_HEIGHT)
-                    .clip(RoundedCornerShape(topStart = start, bottomStart = start, topEnd = END_CORNER, bottomEnd = END_CORNER))
-                    .background(track),
+                    .clip(
+                        RoundedCornerShape(
+                            topStart = start,
+                            bottomStart = start,
+                            topEnd = END_CORNER,
+                            bottomEnd = END_CORNER,
+                        ),
+                    ).background(track),
             )
         }
     }
@@ -582,7 +631,8 @@ private fun CategoryRow(
         AnimatedVisibility(
             visible = isSelected && action != null,
             enter =
-                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                    fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
             exit =
                 shrinkVertically(
                     MaterialTheme.motionScheme.defaultSpatialSpec(),

@@ -56,7 +56,9 @@ class AndroidAudioRecordingManager(
     internal val draftSession: RecordingDraftLifecycle? = null,
     internal val quietSaveEnabled: suspend () -> Boolean = { false },
     internal val onQuietSave: suspend (Uuid) -> Unit = {},
-    internal val finalizedFileAvailable: (String) -> Boolean = { path -> java.io.File(path).let { it.isFile && it.length() > 0 } },
+    internal val finalizedFileAvailable: (
+        String,
+    ) -> Boolean = { path -> java.io.File(path).let { it.isFile && it.length() > 0 } },
 ) : AudioRecordingManager {
     internal val scope = CoroutineScope(SupervisorJob() + workDispatcher)
     internal val sessionMutex = Mutex()
@@ -242,7 +244,10 @@ class AndroidAudioRecordingManager(
         }
         if (!confirmed) return false
         val totalMs = startMark.elapsedNow().inWholeMilliseconds
-        Napier.i("Audio recording started in ${totalMs}ms (target=${targetMs}ms, draft=${draftMs}ms, service=${serviceMs}ms)")
+        Napier
+            .i(
+                "Audio recording started in ${totalMs}ms (target=${targetMs}ms, draft=${draftMs}ms, service=${serviceMs}ms)",
+            )
         recordingStateFlow.value = true
         observeService()
         transcriptionStartJob = scope.launch { startLiveTranscription() }
@@ -332,8 +337,17 @@ class AndroidAudioRecordingManager(
     }
 
     private fun onServiceState(state: RecordingServiceState?) {
-        audioRouteRepository.updateRecordingInputDevice(state?.routedInputDeviceId, state?.isRecording == true, state?.inputRoutingError)
-        if (state?.isRecording == true && state.routedInputDeviceId != null) updateTranscriptionInput(state.routedInputDeviceId)
+        audioRouteRepository
+            .updateRecordingInputDevice(
+                state?.routedInputDeviceId,
+                state?.isRecording == true,
+                state?.inputRoutingError,
+            )
+        if (state?.isRecording == true &&
+            state.routedInputDeviceId != null
+        ) {
+            updateTranscriptionInput(state.routedInputDeviceId)
+        }
         if (state == null) {
             recordingPausedFlow.value = false
             if (recordingStateFlow.value) {
@@ -345,7 +359,9 @@ class AndroidAudioRecordingManager(
         recordingPausedFlow.value = state.isRecording && state.isPaused
         audioLevelFlow.value = state.audioLevel
         durationFlow.value = state.durationSeconds.toLong() * 1000
-        if (state.isRecording && (state.durationSeconds - lastCheckpointSeconds >= 30 || state.isPaused != lastCheckpointPaused)) {
+        if (state.isRecording &&
+            (state.durationSeconds - lastCheckpointSeconds >= 30 || state.isPaused != lastCheckpointPaused)
+        ) {
             lastCheckpointSeconds = state.durationSeconds
             lastCheckpointPaused = state.isPaused
             val generation = sessionGeneration
@@ -367,7 +383,8 @@ class AndroidAudioRecordingManager(
         if (!state.isRecording && recordingStateFlow.value) {
             // The service ended the session on its own (notification action or recorder
             // failure). Keep the file it produced for the editor's stop call.
-            Napier.d("Recording service stopped on its own; file=${state.recordedFilePath} error=${state.failureMessage}")
+            Napier
+                .d("Recording service stopped on its own; file=${state.recordedFilePath} error=${state.failureMessage}")
             externallyRecordedPath = state.recordedFilePath
             serviceEnded = true
             quietSaveTriggered = state.quietSaveTriggered
@@ -452,7 +469,8 @@ class AndroidAudioRecordingManager(
 
     override fun getTranscriptionFlow(): Flow<String?> = transcriptionFlow
 
-    override fun getStructuredTranscriptionFlow(): Flow<TranscriptionResult> = structuredTranscriptionFlow.filterNotNull()
+    override fun getStructuredTranscriptionFlow(): Flow<TranscriptionResult> =
+        structuredTranscriptionFlow.filterNotNull()
 
     override fun requestStopRecording() {
         // Caller is in a context with no usable coroutine scope (typically
@@ -460,7 +478,11 @@ class AndroidAudioRecordingManager(
         // the singleton's own scope so the foreground service is released and
         // the Whisper refinement coroutine — already launched on the long-lived
         // transcription service scope — keeps running to completion.
-        if (!recordingStateFlow.value && !recordingStartingFlow.value && externallyRecordedPath == null && !serviceEnded) return
+        if (!recordingStateFlow.value && !recordingStartingFlow.value && externallyRecordedPath == null &&
+            !serviceEnded
+        ) {
+            return
+        }
         val requestedSession = sessionGeneration
         scope.launch {
             try {
@@ -483,7 +505,8 @@ class AndroidAudioRecordingManager(
      * the transcription service it was handed, so neither is torn down here.
      */
     override fun release() {
-        val pendingWrite = synchronized(transcriptPersistenceLock) { transcriptPersistenceJobs.remove(sessionTargetNoteId) }
+        val pendingWrite =
+            synchronized(transcriptPersistenceLock) { transcriptPersistenceJobs.remove(sessionTargetNoteId) }
         pendingWrite?.cancel()
         requestStopRecording()
     }

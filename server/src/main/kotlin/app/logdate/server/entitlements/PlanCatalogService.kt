@@ -68,7 +68,10 @@ class StoredPlanCatalogService(
                             backupCountLimit = row[PlansTable.backupCountLimit],
                             features = parseFeatures(row[PlansTable.features]),
                             playProductId = row[PlansTable.playProductId],
-                            extraStorage = row[PlansTable.extraStorageStepBytes]?.let { ExtraStorageOffer(stepBytes = it) },
+                            extraStorage =
+                                row[PlansTable.extraStorageStepBytes]?.let {
+                                    ExtraStorageOffer(stepBytes = it)
+                                },
                         )
                     }.sortedWith(compareBy({ it.tier.ordinal }, { it.storageBytesLimit ?: Long.MAX_VALUE }))
             }
@@ -83,9 +86,12 @@ class StoredPlanCatalogService(
                 prices = planPrices,
                 extraStorage =
                     plan.extraStorage?.copy(
-                        monthlyPrice = stripePrices[StripeCatalogNames.extraStorageLookupKey(plan.id)]?.toPlanPrice(BillingInterval.MONTH),
+                        monthlyPrice =
+                            stripePrices[StripeCatalogNames.extraStorageLookupKey(plan.id)]
+                                ?.toPlanPrice(BillingInterval.MONTH),
                     ),
-                onSale = planPrices.isNotEmpty() && (launch.launched || plan.id != StoredEntitlementService.BASE_PLAN_ID),
+                onSale =
+                    planPrices.isNotEmpty() && (launch.launched || plan.id != StoredEntitlementService.BASE_PLAN_ID),
             )
         }
     }

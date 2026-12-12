@@ -100,7 +100,10 @@ class IdentityAdoptionSourceInventoryPostgresTest {
             val keys = mutableListOf<List<String>>()
             var cursor: List<String>? = null
             do {
-                val page = assertNotNull(reader.page(held, IdentityAdoptionSourceKind.SYNC_ASSOCIATION, cursor, 1, clock.now()))
+                val page =
+                    assertNotNull(
+                        reader.page(held, IdentityAdoptionSourceKind.SYNC_ASSOCIATION, cursor, 1, clock.now()),
+                    )
                 assertEquals(3L, page.count)
                 keys += page.items.map { it.key }
                 cursor = page.next
@@ -120,7 +123,9 @@ class IdentityAdoptionSourceInventoryPostgresTest {
                     it.setString(1, operation.binding.sourceDid)
                     it.executeUpdate()
                 }
-                createStatement().use { it.execute("INSERT INTO atproto_repo_blocks(cid,bytes) VALUES ('unowned',decode('00','hex'))") }
+                createStatement().use {
+                    it.execute("INSERT INTO atproto_repo_blocks(cid,bytes) VALUES ('unowned',decode('00','hex'))")
+                }
             }
             val page = assertNotNull(reader.page(held, IdentityAdoptionSourceKind.REPO_BLOCK, now = clock.now()))
             assertEquals(1L, page.count)
@@ -129,7 +134,8 @@ class IdentityAdoptionSourceInventoryPostgresTest {
             assertContentEquals(bytes, binary.bytes)
             assertEquals(hash(bytes), binary.digest)
             assertEquals(bytes.size.toLong(), binary.size)
-            val states = assertNotNull(reader.page(held, IdentityAdoptionSourceKind.COLLECTION_STATE, now = clock.now()))
+            val states =
+                assertNotNull(reader.page(held, IdentityAdoptionSourceKind.COLLECTION_STATE, now = clock.now()))
             assertEquals(0L, states.count)
         }
 
@@ -182,7 +188,14 @@ class IdentityAdoptionSourceInventoryPostgresTest {
 
     @Test fun originalAuthorityAndCurrentLeaseAreRequiredForEveryPage() =
         fixture {
-            assertNull(reader.page(held.copy(revision = held.revision + 1), IdentityAdoptionSourceKind.SYNC_CONTENT, now = clock.now()))
+            assertNull(
+                reader
+                    .page(
+                        held.copy(revision = held.revision + 1),
+                        IdentityAdoptionSourceKind.SYNC_CONTENT,
+                        now = clock.now(),
+                    ),
+            )
             assertNull(
                 reader.page(
                     held.copy(binding = held.binding.copy(sourceDid = "did:web:other.example")),
@@ -228,12 +241,13 @@ class IdentityAdoptionSourceInventoryPostgresTest {
         fixture {
             val space = SpaceRef.personal(operation.binding.sourceDid).uri
             source.blueskyTransaction {
-                prepareStatement("INSERT INTO space_states(space_uri,author_did,account_id,last_seq) VALUES (?,?,?,2)").use {
-                    it.setString(1, space)
-                    it.setString(2, operation.binding.sourceDid)
-                    it.setObject(3, operation.binding.accountId.toJavaUUID())
-                    it.executeUpdate()
-                }
+                prepareStatement("INSERT INTO space_states(space_uri,author_did,account_id,last_seq) VALUES (?,?,?,2)")
+                    .use {
+                        it.setString(1, space)
+                        it.setString(2, operation.binding.sourceDid)
+                        it.setObject(3, operation.binding.accountId.toJavaUUID())
+                        it.executeUpdate()
+                    }
                 for (deleted in listOf(false, true)) {
                     prepareStatement(
                         "INSERT INTO space_records(space_uri,author_did,account_id,rkey,seq,cid,record,size_bytes,deleted,deleted_at) " +
@@ -265,7 +279,9 @@ class IdentityAdoptionSourceInventoryPostgresTest {
                         it.executeUpdate()
                     }
                 }
-                prepareStatement("INSERT INTO space_record_blobs(space_uri,author_did,rkey,cid) VALUES (?,?,'future','referenced')").use {
+                prepareStatement(
+                    "INSERT INTO space_record_blobs(space_uri,author_did,rkey,cid) VALUES (?,?,'future','referenced')",
+                ).use {
                     it.setString(1, space)
                     it.setString(2, operation.binding.sourceDid)
                     it.executeUpdate()
@@ -390,10 +406,16 @@ class IdentityAdoptionSourceInventoryPostgresTest {
             assertTrue(first.items.size in 1..3)
             assertTrue(first.items.sumOf { assertNotNull(it.binary).bytes!!.size.toLong() } < 8L * 1024 * 1024)
             val second =
-                assertNotNull(reader.page(held, IdentityAdoptionSourceKind.REPO_BLOCK, assertNotNull(first.next), now = clock.now()))
+                assertNotNull(
+                    reader
+                        .page(held, IdentityAdoptionSourceKind.REPO_BLOCK, assertNotNull(first.next), now = clock.now()),
+                )
             assertEquals(4L, second.count)
             assertNull(second.next)
-            assertEquals(listOf("block0", "block1", "block2", "block3"), (first.items + second.items).map { it.key.single() })
+            assertEquals(
+                listOf("block0", "block1", "block2", "block3"),
+                (first.items + second.items).map { it.key.single() },
+            )
         }
 
     @Test fun validLargePrivateSpaceRecordsAreReturnedWithoutTruncation() =
@@ -435,11 +457,12 @@ class IdentityAdoptionSourceInventoryPostgresTest {
     ) {
         source.blueskyTransaction {
             for (index in 0 until count) {
-                prepareStatement("INSERT INTO atproto_repo_blocks(cid,bytes) VALUES (?,decode(repeat('01',?),'hex'))").use {
-                    it.setString(1, "block$index")
-                    it.setInt(2, size)
-                    it.executeUpdate()
-                }
+                prepareStatement("INSERT INTO atproto_repo_blocks(cid,bytes) VALUES (?,decode(repeat('01',?),'hex'))")
+                    .use {
+                        it.setString(1, "block$index")
+                        it.setInt(2, size)
+                        it.executeUpdate()
+                    }
                 prepareStatement("INSERT INTO atproto_repo_block_links(repo_did,cid) VALUES (?,?)").use {
                     it.setString(1, operation.binding.sourceDid)
                     it.setString(2, "block$index")
@@ -474,5 +497,6 @@ class IdentityAdoptionSourceInventoryPostgresTest {
         val reader = PostgreSQLIdentityAdoptionSourceInventory(source)
     }
 
-    private fun hash(bytes: ByteArray): String = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+    private fun hash(bytes: ByteArray): String =
+        HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
 }

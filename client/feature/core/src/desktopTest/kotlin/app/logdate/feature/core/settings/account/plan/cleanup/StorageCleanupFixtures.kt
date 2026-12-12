@@ -40,19 +40,33 @@ internal object StorageCleanupFixtures {
             }
 
     val videos: List<StoredItem> =
-        listOf(412.0 to 204_000L, 268.0 to 131_000L, 190.0 to 95_000L, 122.0 to 61_000L, 77.0 to 38_000L, 41.0 to 20_000L, 18.0 to 9_000L)
-            .mapIndexed { index, (size, length) ->
-                StoredItem(
-                    Uuid.random(),
-                    StoredKind.Videos,
-                    megabytes(size),
-                    day(index),
-                    mediaRef = "picture-${index + 5}",
-                    durationMs = length,
-                )
-            } +
+        listOf(
+            412.0 to 204_000L,
+            268.0 to 131_000L,
+            190.0 to 95_000L,
+            122.0 to 61_000L,
+            77.0 to 38_000L,
+            41.0 to 20_000L,
+            18.0 to 9_000L,
+        ).mapIndexed { index, (size, length) ->
+            StoredItem(
+                Uuid.random(),
+                StoredKind.Videos,
+                megabytes(size),
+                day(index),
+                mediaRef = "picture-${index + 5}",
+                durationMs = length,
+            )
+        } +
             // One whose file is on another device: no picture and no size.
-            StoredItem(Uuid.random(), StoredKind.Videos, sizeBytes = null, createdAt = day(7), mediaRef = "elsewhere", durationMs = 12_000L)
+            StoredItem(
+                Uuid.random(),
+                StoredKind.Videos,
+                sizeBytes = null,
+                createdAt = day(7),
+                mediaRef = "elsewhere",
+                durationMs = 12_000L,
+            )
 
     val recordings: List<StoredItem> =
         listOf(
@@ -65,7 +79,15 @@ internal object StorageCleanupFixtures {
             Triple("Rain on the tent, first night", megabytes(1.9), 118_000L),
             Triple("Checking the mic before the interview", null, 46_000L),
         ).mapIndexed { index, (said, size, length) ->
-            StoredItem(Uuid.random(), StoredKind.Recordings, size, day(index), mediaRef = "memo-$index", text = said, durationMs = length)
+            StoredItem(
+                Uuid.random(),
+                StoredKind.Recordings,
+                size,
+                day(index),
+                mediaRef = "memo-$index",
+                text = said,
+                durationMs = length,
+            )
         }
 
     val entries: List<StoredItem> =
@@ -87,9 +109,11 @@ internal object StorageCleanupFixtures {
         val pug = load(checkNotNull(javaClass.getResourceAsStream("/recovery/photo.jpg")).readBytes())
         // The onboarding sheet holds four photographs; it is read from the module beside this one.
         val sheet =
-            File("../onboarding/src/commonMain/composeResources/drawable/onboarding_scene_photo.jpg").takeIf(File::exists)?.let {
-                load(it.readBytes())
-            }
+            File("../onboarding/src/commonMain/composeResources/drawable/onboarding_scene_photo.jpg")
+                .takeIf(File::exists)
+                ?.let {
+                    load(it.readBytes())
+                }
         val fromSheet =
             sheet
                 ?.let {
@@ -116,7 +140,9 @@ internal object StorageCleanupFixtures {
                 crop(pug, 0.48, 0.62, 0.30),
             )
         // Alternated so neighbours in the grid come from different photographs.
-        (0 until maxOf(fromSheet.size, fromPug.size)).flatMap { listOfNotNull(fromSheet.getOrNull(it), fromPug.getOrNull(it)) }
+        (0 until maxOf(fromSheet.size, fromPug.size)).flatMap {
+            listOfNotNull(fromSheet.getOrNull(it), fromPug.getOrNull(it))
+        }
     }
 
     fun picture(item: StoredItem): BitmapPainter? {

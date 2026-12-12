@@ -124,7 +124,9 @@ class FeatureFlagStoreTest {
 
             deferred.forEach { flag ->
                 assertFalse(store.isEnabled(flag), "${flag.key} with nothing stored")
-                preferences.updateData { it.toMutablePreferences().apply { this[booleanPreferencesKey(flag.key)] = true } }
+                preferences.updateData {
+                    it.toMutablePreferences().apply { this[booleanPreferencesKey(flag.key)] = true }
+                }
                 assertFalse(store.isEnabled(flag), "${flag.key} with a stored preference of on")
                 assertFalse(internalStore.isEnabled(flag), "${flag.key} with a default override of on")
             }
@@ -302,7 +304,9 @@ class FeatureFlagStoreTest {
     @Test
     fun `an installation that already stored People as on stays on`() =
         runTest {
-            preferences.updateData { it.toMutablePreferences().apply { this[booleanPreferencesKey("people_enabled")] = true } }
+            preferences.updateData {
+                it.toMutablePreferences().apply { this[booleanPreferencesKey("people_enabled")] = true }
+            }
 
             assertTrue(store.isEnabled(FeatureFlag.PEOPLE))
         }

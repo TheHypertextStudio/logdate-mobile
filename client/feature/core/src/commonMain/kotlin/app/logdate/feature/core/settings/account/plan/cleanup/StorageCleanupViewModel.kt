@@ -69,8 +69,14 @@ class StorageCleanupViewModel(
                     val ids = items.mapTo(mutableSetOf()) { it.id }
                     _state.update { current ->
                         when (current) {
-                            StorageCleanupUiState.Loading -> StorageCleanupUiState.Ready(items)
-                            is StorageCleanupUiState.Ready -> current.copy(items = items, selected = current.selected intersect ids)
+                            StorageCleanupUiState.Loading -> {
+                                StorageCleanupUiState.Ready(items)
+                            }
+
+                            is StorageCleanupUiState.Ready -> {
+                                current
+                                    .copy(items = items, selected = current.selected intersect ids)
+                            }
                         }
                     }
                 }
@@ -81,7 +87,8 @@ class StorageCleanupViewModel(
     fun toggle(id: Uuid) {
         updateReady { state ->
             if (state.deleting) return@updateReady state
-            state.copy(selected = if (id in state.selected) state.selected - id else state.selected + id, outcome = null)
+            state
+                .copy(selected = if (id in state.selected) state.selected - id else state.selected + id, outcome = null)
         }
     }
 
@@ -100,7 +107,9 @@ class StorageCleanupViewModel(
             updateReady { state ->
                 state.copy(
                     deleting = false,
-                    selected = result.failed.mapTo(mutableSetOf()) { it.id } intersect state.items.mapTo(mutableSetOf()) { it.id },
+                    selected =
+                        result.failed.mapTo(mutableSetOf()) { it.id } intersect
+                            state.items.mapTo(mutableSetOf()) { it.id },
                     outcome = CleanupOutcome(result.freedBytes, result.deleted.size, result.failed.size),
                 )
             }

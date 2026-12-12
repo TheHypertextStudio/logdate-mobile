@@ -106,7 +106,8 @@ class AutomaticAccountRecovery(
                 return
             }
             if (attempt == retryDelays.size) {
-                _state.value = next.failure?.let(AccountRecoveryUiState::SetupFailed) ?: AccountRecoveryUiState.CheckFailed
+                _state.value =
+                    next.failure?.let(AccountRecoveryUiState::SetupFailed) ?: AccountRecoveryUiState.CheckFailed
                 return
             }
             _state.value = next

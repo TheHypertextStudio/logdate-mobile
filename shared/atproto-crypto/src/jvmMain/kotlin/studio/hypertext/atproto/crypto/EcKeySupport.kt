@@ -58,7 +58,8 @@ public object EcKeySupport {
     public fun toEcPrivateKey(
         privateKey: PrivateKey,
         curve: EcCurve,
-    ): EcPrivateKey = EcPrivateKey.fromByteArray(curve, (privateKey as ECPrivateKey).s.toFixedWidth(curve.coordinateBytes))
+    ): EcPrivateKey =
+        EcPrivateKey.fromByteArray(curve, (privateKey as ECPrivateKey).s.toFixedWidth(curve.coordinateBytes))
 
     /**
      * Converts a `java.security` EC [publicKey] on [curve] to the multiplatform key type.

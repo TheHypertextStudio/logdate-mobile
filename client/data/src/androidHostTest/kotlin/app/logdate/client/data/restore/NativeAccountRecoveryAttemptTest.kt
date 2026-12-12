@@ -147,7 +147,8 @@ class NativeAccountRecoveryAttemptTest {
         runTest {
             fixture { state ->
                 state.epoch.initialize()
-                val original = assertNotNull(nativeRestoreConfiguration(state.preferences.data.first())).getCurrentBackendUrl()
+                val original =
+                    assertNotNull(nativeRestoreConfiguration(state.preferences.data.first())).getCurrentBackendUrl()
                 assertFalse(
                     state
                         .attempt {
@@ -318,7 +319,9 @@ class NativeAccountRecoveryAttemptTest {
                         generation = "528c7e1d-4e2c-4fb5-af7c-0cd3891770db",
                     )
                 assertTrue(inbox.retain(next))
-                assertFalse(recoverNativeAccountRecoveryCustody(state.request, state.preferences.data.first(), inbox, false))
+                assertFalse(
+                    recoverNativeAccountRecoveryCustody(state.request, state.preferences.data.first(), inbox, false),
+                )
                 assertEquals(next, inbox.pending())
             }
         }
@@ -377,7 +380,8 @@ class NativeAccountRecoveryAttemptTest {
     ) {
         val directory = Files.createTempDirectory("native-account-attempt").toFile()
         try {
-            val preferences = PreferenceDataStoreFactory.create(scope = backgroundScope) { File(directory, "main.preferences_pb") }
+            val preferences =
+                PreferenceDataStoreFactory.create(scope = backgroundScope) { File(directory, "main.preferences_pb") }
             if (bound) {
                 preferences.edit {
                     it[ownerKey] = owner

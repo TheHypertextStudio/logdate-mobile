@@ -73,7 +73,9 @@ fun SettingsOverviewScreen(
     flags: FeatureFlagStore = koinInject(),
     featureSwitches: FeatureSwitches = koinInject(),
 ) {
-    val watchRedesign by remember(flags) { flags.observe(FeatureFlag.WATCH_EXPERIENCE_V2) }.collectAsStateWithLifecycle(false)
+    val watchRedesign by remember(flags) {
+        flags.observe(FeatureFlag.WATCH_EXPERIENCE_V2)
+    }.collectAsStateWithLifecycle(false)
     val optionalRows = rememberOptionalSettingsRows(featureSwitches)
     val deviceCards: (@Composable () -> Unit)? =
         if (watchRedesign && onNavigateToWatch != null) {
@@ -173,7 +175,10 @@ fun SettingsOverviewContent(
     selectedSection: String? = null,
 ) {
     val listState = rememberLazyListState()
-    val selectedItem = selectedSection?.let { section -> overviewItemIndex(section, hasDeviceCards = deviceCards != null) }
+    val selectedItem =
+        selectedSection?.let { section ->
+            overviewItemIndex(section, hasDeviceCards = deviceCards != null)
+        }
     LaunchedEffect(selectedItem) {
         if (selectedItem == null) return@LaunchedEffect
         // Before the first layout nothing counts as visible, so wait for it rather than scroll an

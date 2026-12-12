@@ -56,7 +56,8 @@ class IdentityAdoptionSourceCensusPostgresTest {
             seed()
             authorize()
             val pages = PostgreSQLIdentityAdoptionSourceInventory(source)
-            val beforePage = assertNotNull(pages.page(operation, IdentityAdoptionSourceKind.COLLECTION_RECORD, now = clock.now()))
+            val beforePage =
+                assertNotNull(pages.page(operation, IdentityAdoptionSourceKind.COLLECTION_RECORD, now = clock.now()))
             val before = beforePage.items.first()
             assertEquals(JsonNull, before.fields["census_extension"])
             assertTrue("census_extension" in before.sqlNullColumns)
@@ -71,7 +72,8 @@ class IdentityAdoptionSourceCensusPostgresTest {
                     assertEquals(1, it.executeUpdate())
                 }
             }
-            val afterPage = assertNotNull(pages.page(operation, IdentityAdoptionSourceKind.COLLECTION_RECORD, now = clock.now()))
+            val afterPage =
+                assertNotNull(pages.page(operation, IdentityAdoptionSourceKind.COLLECTION_RECORD, now = clock.now()))
             val after = afterPage.items.first()
             assertEquals(before.fields, after.fields)
             assertFalse("census_extension" in after.sqlNullColumns)
@@ -104,7 +106,9 @@ class IdentityAdoptionSourceCensusPostgresTest {
 
     private suspend fun IdentityAdoptionAuthorizedFixture.seed() {
         source.blueskyTransaction {
-            createStatement().use { it.execute("ALTER TABLE logdate_collection_records ADD COLUMN IF NOT EXISTS census_extension JSONB") }
+            createStatement().use {
+                it.execute("ALTER TABLE logdate_collection_records ADD COLUMN IF NOT EXISTS census_extension JSONB")
+            }
             for (i in 0..34) {
                 prepareStatement(
                     "INSERT INTO logdate_collection_records(user_id,collection,record_key," +

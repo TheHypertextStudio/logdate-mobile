@@ -38,7 +38,10 @@ internal suspend fun DefaultSyncManager.runFullSyncPhase(
             Napier.w("$operationName attempted without authentication")
             return SyncResult(
                 success = false,
-                errors = listOf(SyncError(SyncErrorType.AUTHENTICATION_ERROR, "Not authenticated. Please sign in to sync.")),
+                errors =
+                    listOf(
+                        SyncError(SyncErrorType.AUTHENTICATION_ERROR, "Not authenticated. Please sign in to sync."),
+                    ),
             )
         }
 
@@ -159,7 +162,11 @@ private suspend fun DefaultSyncManager.pendingUploadsForRun(entityType: EntityTy
     var count = 0
     for (type in types) {
         for (pending in syncMetadataService.getPendingUploads(type)) {
-            if (pending.operation == app.logdate.client.sync.metadata.PendingOperation.UPDATE && !profile.uploadsUpdates) continue
+            if (pending.operation == app.logdate.client.sync.metadata.PendingOperation.UPDATE &&
+                !profile.uploadsUpdates
+            ) {
+                continue
+            }
             if (retryCoordinator.shouldAttempt(type, pending) && uploader.isEligibleForRun(type, pending)) count++
         }
     }
@@ -219,7 +226,14 @@ private suspend fun DefaultSyncManager.fetchRemoteDownloads(accessToken: String)
                 } else {
                     SyncResult(success = false)
                 }
-            val history = if (readinessGate.reason.value == null) downloadLocationHistory(accessToken) else SyncResult(success = false)
+            val history =
+                if (readinessGate.reason.value ==
+                    null
+                ) {
+                    downloadLocationHistory(accessToken)
+                } else {
+                    SyncResult(success = false)
+                }
             val moments =
                 if (readinessGate.reason.value ==
                     null
@@ -382,22 +396,58 @@ internal suspend fun DefaultSyncManager.runCompleteSync(): SyncResult {
     val selected = tokenRefresher.currentUploadScope()
     return withContext(FullSyncScope(selected)) {
         run.phase(DiagnosticPhase.RECOVERY) recovery@{
-            if (!tokenRefresher.isFullSyncScopeCurrent()) return@recovery SyncResult(success = false, hasMorePending = true)
+            if (!tokenRefresher.isFullSyncScopeCurrent()) {
+                return@recovery SyncResult(
+                    success = false,
+                    hasMorePending = true,
+                )
+            }
             val accountErrors = refreshAccountForSync()
-            if (!tokenRefresher.isFullSyncScopeCurrent()) return@recovery SyncResult(success = false, hasMorePending = true)
+            if (!tokenRefresher.isFullSyncScopeCurrent()) {
+                return@recovery SyncResult(
+                    success = false,
+                    hasMorePending = true,
+                )
+            }
             val routeErrors = prepareRouteForSync(selected, accountErrors.isEmpty())
-            if (!tokenRefresher.isFullSyncScopeCurrent()) return@recovery SyncResult(success = false, hasMorePending = true)
-            if (routeErrors.isNotEmpty()) return@recovery SyncResult(success = false, errors = routeErrors, hasMorePending = true)
+            if (!tokenRefresher.isFullSyncScopeCurrent()) {
+                return@recovery SyncResult(
+                    success = false,
+                    hasMorePending = true,
+                )
+            }
+            if (routeErrors.isNotEmpty()) {
+                return@recovery SyncResult(
+                    success = false,
+                    errors = routeErrors,
+                    hasMorePending = true,
+                )
+            }
             if (profile.sweepsOnFirstSync) uploader.enqueueEverythingOnFirstSync()
             val downloadResult = run.phase(DiagnosticPhase.FETCH) { downloadRemoteChanges() }
-            if (!tokenRefresher.isFullSyncScopeCurrent()) return@recovery SyncResult(success = false, hasMorePending = true)
+            if (!tokenRefresher.isFullSyncScopeCurrent()) {
+                return@recovery SyncResult(
+                    success = false,
+                    hasMorePending = true,
+                )
+            }
             if (readinessGate.reason.value != null) return@recovery downloadResult
             val uploadResult = run.phase(DiagnosticPhase.UPLOAD) { uploadPendingChanges() }
-            if (!tokenRefresher.isFullSyncScopeCurrent()) return@recovery SyncResult(success = false, hasMorePending = true)
+            if (!tokenRefresher.isFullSyncScopeCurrent()) {
+                return@recovery SyncResult(
+                    success = false,
+                    hasMorePending = true,
+                )
+            }
             if (readinessGate.reason.value != null) return@recovery uploadResult
             val draftResult = run.phase(DiagnosticPhase.RECOVERY) { syncDrafts() }
             if (readinessGate.reason.value != null) return@recovery draftResult
-            if (!tokenRefresher.isFullSyncScopeCurrent()) return@recovery SyncResult(success = false, hasMorePending = true)
+            if (!tokenRefresher.isFullSyncScopeCurrent()) {
+                return@recovery SyncResult(
+                    success = false,
+                    hasMorePending = true,
+                )
+            }
 
             enrollDeviceIfPossible()
 
@@ -482,7 +532,13 @@ private suspend fun DefaultSyncManager.prepareRouteForSync(
         throw cancelled
     } catch (error: Exception) {
         Napier.e("Preparing this device for the account's storage failed", error)
-        listOf(SyncError(SyncErrorType.UNKNOWN_ERROR, "Preparing this device for the account's storage failed: ${error.message}", error))
+        listOf(
+            SyncError(
+                SyncErrorType.UNKNOWN_ERROR,
+                "Preparing this device for the account's storage failed: ${error.message}",
+                error,
+            ),
+        )
     }
 }
 

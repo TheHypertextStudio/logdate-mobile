@@ -53,7 +53,8 @@ class IdentityAdoptionConverterTest {
                     val original = payload(type, record)
                     val sealed = seal(keys, source, original)
                     val changed = IdentityAdoptionConverter.reseal(keys, source, target, sealed.rkey, wire(sealed))
-                    val actual = LosslessSealedRecordCodec.open(keys, target, target.authority, changed.rkey, changed.record)
+                    val actual =
+                        LosslessSealedRecordCodec.open(keys, target, target.authority, changed.rkey, changed.record)
                     val mapped = if (did == source.authority) target.authority else did
                     val expectedRecord = JsonObject(record + (field to JsonPrimitive(mapped)))
                     assertEquals(JsonObject(original.value + ("record" to expectedRecord)), actual.value)
@@ -144,7 +145,9 @@ class IdentityAdoptionConverterTest {
             assertEquals(digest(wire(after)), evidence.targetDigest)
             assertFailsWith<IdentityAdoptionException> { verify(keys, expected, before, unchanged) }
             assertFailsWith<IdentityAdoptionException> { verify(keys, expected.copy(version = 2), before, after) }
-            assertFailsWith<IdentityAdoptionException> { verify(keys, expected.copy(digest = Bytes(ByteArray(32))), before, after) }
+            assertFailsWith<IdentityAdoptionException> {
+                verify(keys, expected.copy(digest = Bytes(ByteArray(32))), before, after)
+            }
         }
 
     @Test
@@ -200,10 +203,17 @@ class IdentityAdoptionConverterTest {
             val desired = buildJsonObject { put("audience", JsonArray(listOf(mappedPerson, circle, peerGroup))) }
             assertEquals(JsonObject(original.value + ("record" to desired)), opened.value)
             for (unsupported in listOf(
-                JsonObject(peerGroup + ("space" to JsonPrimitive(SpaceRef(source.authority, "app.logdate.space.group", "g").uri))),
+                JsonObject(
+                    peerGroup +
+                        ("space" to JsonPrimitive(SpaceRef(source.authority, "app.logdate.space.group", "g").uri)),
+                ),
                 buildJsonObject { put("\$type", "app.logdate.share.share#futureAudience") },
             )) {
-                val record = payload("app.logdate.share.share", buildJsonObject { put("audience", JsonArray(listOf(unsupported))) })
+                val record =
+                    payload(
+                        "app.logdate.share.share",
+                        buildJsonObject { put("audience", JsonArray(listOf(unsupported))) },
+                    )
                 val sealed = seal(keys, source, record)
                 assertFailsWith<IdentityAdoptionException> {
                     IdentityAdoptionConverter.reseal(keys, source, target, sealed.rkey, wire(sealed))
@@ -248,12 +258,14 @@ class IdentityAdoptionConverterTest {
             for (field in fields) {
                 val raw = JsonObject(wire(after) + field)
                 assertFailsWith<IdentityAdoptionException> {
-                    IdentityAdoptionRecordVerifier.verify(keys, source, target, expected, 1, wire(before), key(after), raw)
+                    IdentityAdoptionRecordVerifier
+                        .verify(keys, source, target, expected, 1, wire(before), key(after), raw)
                 }
                 val rawSource = JsonObject(wire(before) + field)
                 val extended = expected.copy(digest = digest(rawSource))
                 assertFailsWith<IdentityAdoptionException> {
-                    IdentityAdoptionRecordVerifier.verify(keys, source, target, extended, 1, rawSource, key(after), wire(after))
+                    IdentityAdoptionRecordVerifier
+                        .verify(keys, source, target, extended, 1, rawSource, key(after), wire(after))
                 }
             }
             assertFailsWith<IdentityAdoptionException> {
@@ -272,7 +284,8 @@ class IdentityAdoptionConverterTest {
             bytes[0] = (bytes[0].toInt() xor 1).toByte()
             val damaged = wire(after.copy(record = after.record.copy(ciphertext = Bytes(bytes))))
             assertFailsWith<IdentityAdoptionException> {
-                IdentityAdoptionRecordVerifier.verify(keys, source, target, expected, 1, wire(before), key(after), damaged)
+                IdentityAdoptionRecordVerifier
+                    .verify(keys, source, target, expected, 1, wire(before), key(after), damaged)
             }
         }
 
@@ -287,18 +300,24 @@ class IdentityAdoptionConverterTest {
                     put("ref", buildJsonObject { put("\$link", cid) })
                     put("size", 123)
                 }
-            val original = payload("app.logdate.future.record", buildJsonObject { put("future", JsonArray(listOf(blob))) })
+            val original =
+                payload("app.logdate.future.record", buildJsonObject { put("future", JsonArray(listOf(blob))) })
             val before = seal(keys, source, original)
             val after = seal(keys, target, original)
             val expected = IdentityAdoptionExpectedRecord(key(before), 1, digest(wire(before)), false, setOf(cid))
             assertEquals(digest(wire(after)), verify(keys, expected, before, after).targetDigest)
-            assertFailsWith<IdentityAdoptionException> { verify(keys, expected.copy(blobs = emptySet()), before, after) }
-            assertFailsWith<IdentityAdoptionException> { verify(keys, expected.copy(blobs = setOf("missing")), before, after) }
+            assertFailsWith<IdentityAdoptionException> {
+                verify(keys, expected.copy(blobs = emptySet()), before, after)
+            }
+            assertFailsWith<IdentityAdoptionException> {
+                verify(keys, expected.copy(blobs = setOf("missing")), before, after)
+            }
             val malformed = JsonObject(blob - "ref")
             val badPayload = payload("app.logdate.future.record", buildJsonObject { put("future", malformed) })
             val badBefore = seal(keys, source, badPayload)
             val badAfter = seal(keys, target, badPayload)
-            val badExpected = IdentityAdoptionExpectedRecord(key(badBefore), 1, digest(wire(badBefore)), false, emptySet())
+            val badExpected =
+                IdentityAdoptionExpectedRecord(key(badBefore), 1, digest(wire(badBefore)), false, emptySet())
             assertFailsWith<IdentityAdoptionException> { verify(keys, badExpected, badBefore, badAfter) }
         }
 
@@ -340,7 +359,8 @@ class IdentityAdoptionConverterTest {
         payload: LosslessSealedPayload,
     ): SealedWrite = LosslessSealedRecordCodec.seal(keys, space, space.authority, payload)
 
-    private fun wire(write: SealedWrite): JsonObject = LexiconData.json.encodeToJsonElement(Sealed.serializer(), write.record).jsonObject
+    private fun wire(write: SealedWrite): JsonObject =
+        LexiconData.json.encodeToJsonElement(Sealed.serializer(), write.record).jsonObject
 
     private fun key(write: SealedWrite): IdentityAdoptionWireKey = IdentityAdoptionWireKey(collection, write.rkey)
 

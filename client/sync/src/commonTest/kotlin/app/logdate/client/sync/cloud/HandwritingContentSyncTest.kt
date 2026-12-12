@@ -31,7 +31,10 @@ class HandwritingContentSyncTest {
                                         "pen",
                                         "#263044",
                                         3.5f,
-                                        listOf(HandwritingPoint(2.5f, 4.25f, 0.2f), HandwritingPoint(50.75f, 80.5f, 0.9f)),
+                                        listOf(
+                                            HandwritingPoint(2.5f, 4.25f, 0.2f),
+                                            HandwritingPoint(50.75f, 80.5f, 0.9f),
+                                        ),
                                     ),
                                 ),
                         ),
@@ -101,10 +104,16 @@ class HandwritingContentSyncTest {
                         lastTimestamp = 4,
                     ),
                 )
-            val result = DefaultCloudContentDataSource(api).getContentChanges("test-token", Instant.fromEpochMilliseconds(0)).getOrThrow()
+            val result =
+                DefaultCloudContentDataSource(api)
+                    .getContentChanges("test-token", Instant.fromEpochMilliseconds(0))
+                    .getOrThrow()
             assertEquals(id.toString(), result.failures.single().entityId)
             assertEquals(3L, result.failures.single().serverVersion)
-            assertEquals(app.logdate.shared.model.diagnostics.DiagnosticReason.UNSUPPORTED_FORMAT, result.failures.single().reason)
+            assertEquals(
+                app.logdate.shared.model.diagnostics.DiagnosticReason.UNSUPPORTED_FORMAT,
+                result.failures.single().reason,
+            )
             assertEquals("Readable neighbor", (result.changes.single() as JournalNote.Text).content)
         }
 }

@@ -63,7 +63,12 @@ fun resolveWorkspaceComposition(
             FoldableHingeOrientation.Vertical -> {
                 listOf(
                     PanelBounds(0.dp, 0.dp, hinge.bounds.left.coerceIn(0.dp, width), height),
-                    PanelBounds(hinge.bounds.right.coerceIn(0.dp, width), 0.dp, (width - hinge.bounds.right).coerceAtLeast(0.dp), height),
+                    PanelBounds(
+                        hinge.bounds.right.coerceIn(0.dp, width),
+                        0.dp,
+                        (width - hinge.bounds.right).coerceAtLeast(0.dp),
+                        height,
+                    ),
                 )
             }
 
@@ -88,7 +93,8 @@ fun resolveWorkspaceComposition(
             regions,
             focus,
             browse,
-            (browseOnStart != (layoutDirection == LayoutDirection.Rtl)) && hinge?.orientation == FoldableHingeOrientation.Vertical,
+            (browseOnStart != (layoutDirection == LayoutDirection.Rtl)) &&
+                hinge?.orientation == FoldableHingeOrientation.Vertical,
             hinge?.orientation == FoldableHingeOrientation.Vertical,
         )
     }
@@ -96,7 +102,11 @@ fun resolveWorkspaceComposition(
     if (layoutDirection == LayoutDirection.Ltr) return composition
 
     fun PanelBounds.mirror() = copy(x = width - x - this.width)
-    return WorkspaceComposition(composition.focus.mirror(), composition.browse?.mirror(), composition.inspector?.mirror())
+    return WorkspaceComposition(
+        composition.focus.mirror(),
+        composition.browse?.mirror(),
+        composition.inspector?.mirror(),
+    )
 }
 
 private fun resolveHingeComposition(
@@ -121,7 +131,10 @@ private fun resolveHingeComposition(
         regions.all { it.height >= 180.dp }
     ) {
         // Each half of a vertical hinge is filled, so neither the navigation nor the fold has a gap beside it.
-        return WorkspaceComposition(if (vertical) focusRegion else focusRegion.limitWidth(focus.maximumWidth), supportingRegion)
+        return WorkspaceComposition(
+            if (vertical) focusRegion else focusRegion.limitWidth(focus.maximumWidth),
+            supportingRegion,
+        )
     }
     return WorkspaceComposition(regions.maxBy { it.width.value * it.height.value }.limitWidth(focus.maximumWidth))
 }
@@ -144,11 +157,14 @@ private fun resolveLinearComposition(
             (if (fitBrowse) browse.minimumWidth + gutter else 0.dp)
     if (!fitBrowse && !fitInspector) {
         val bounds = PanelBounds(0.dp, 0.dp, width, height)
-        val wideBounds = PanelBounds(gutter, 0.dp, (width - gutter * 2).coerceAtLeast(0.dp), (height - gutter).coerceAtLeast(0.dp))
+        val wideBounds =
+            PanelBounds(gutter, 0.dp, (width - gutter * 2).coerceAtLeast(0.dp), (height - gutter).coerceAtLeast(0.dp))
         return WorkspaceComposition((if (width >= 600.dp) wideBounds else bounds).limitWidth(focus.maximumWidth))
     }
     val supporting = listOfNotNull(browse.takeIf { fitBrowse }, inspector.takeIf { fitInspector })
-    var remaining = available - focus.minimumWidth - supporting.fold(0.dp) { total, constraint -> total + constraint.minimumWidth + gutter }
+    var remaining =
+        available - focus.minimumWidth -
+            supporting.fold(0.dp) { total, constraint -> total + constraint.minimumWidth + gutter }
 
     fun supportingWidth(constraint: PanelConstraints): Dp {
         val target = constraint.preferredWidth.coerceAtMost(constraint.maximumWidth ?: constraint.preferredWidth)
@@ -163,7 +179,8 @@ private fun resolveLinearComposition(
     val contentHeight = (height - gutter).coerceAtLeast(0.dp)
     var x = gutter
 
-    fun nextBounds(panelWidth: Dp): PanelBounds = PanelBounds(x, 0.dp, panelWidth, contentHeight).also { x += panelWidth + gutter }
+    fun nextBounds(panelWidth: Dp): PanelBounds =
+        PanelBounds(x, 0.dp, panelWidth, contentHeight).also { x += panelWidth + gutter }
     val leadingBrowse = browseWidth?.takeIf { browseOnStart }?.let(::nextBounds)
     val focusBounds = nextBounds(focusWidth.coerceAtMost(focus.maximumWidth ?: focusWidth))
     val browseBounds = leadingBrowse ?: browseWidth?.let(::nextBounds)
@@ -179,4 +196,5 @@ private fun PanelBounds.inset(amount: Dp) =
         (height - amount * 2).coerceAtLeast(0.dp),
     )
 
-private fun PanelBounds.limitWidth(maximum: Dp?) = if (maximum == null) this else copy(width = width.coerceAtMost(maximum))
+private fun PanelBounds.limitWidth(maximum: Dp?) =
+    if (maximum == null) this else copy(width = width.coerceAtMost(maximum))

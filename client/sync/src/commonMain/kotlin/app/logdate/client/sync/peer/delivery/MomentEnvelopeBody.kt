@@ -66,7 +66,9 @@ object MomentEnvelopeBody {
                 syncVersion = envelope.syncVersion,
                 capturedDuring = CaptureActivity.fromWireName(body.capturedDuring),
             )
-        require(moment.id.toString() == envelope.id && moment.lastUpdated.toEpochMilliseconds() == envelope.contentVersion)
+        require(
+            moment.id.toString() == envelope.id && moment.lastUpdated.toEpochMilliseconds() == envelope.contentVersion,
+        )
         return moment
     }
 

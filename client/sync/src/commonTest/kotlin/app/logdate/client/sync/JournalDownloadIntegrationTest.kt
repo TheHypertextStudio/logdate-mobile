@@ -187,7 +187,10 @@ class JournalDownloadIntegrationTest {
             val result = syncManager.downloadRemoteChanges()
             val remainingJournals = mockJournalRepository.allJournalsObserved.first()
 
-            assertTrue(remainingJournals.none { it.id == localJournal.id }, "The original deleted identity must stay deleted")
+            assertTrue(
+                remainingJournals.none { it.id == localJournal.id },
+                "The original deleted identity must stay deleted",
+            )
             assertEquals(
                 localJournal,
                 syncManager.deletionRecovery
@@ -281,7 +284,10 @@ class JournalDownloadIntegrationTest {
             val result = syncManager.downloadRemoteChanges()
             val remainingJournals = mockJournalRepository.allJournalsObserved.first()
 
-            assertTrue(remainingJournals.none { it.id == localJournal.id }, "The original deleted identity must stay deleted")
+            assertTrue(
+                remainingJournals.none { it.id == localJournal.id },
+                "The original deleted identity must stay deleted",
+            )
             assertEquals(
                 localJournal,
                 syncManager.deletionRecovery

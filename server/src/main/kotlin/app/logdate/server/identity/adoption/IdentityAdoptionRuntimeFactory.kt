@@ -15,7 +15,9 @@ internal fun createIdentityAdoptionRuntime(
 ): IdentityAdoptionRuntime? {
     if (readEnv("LOGDATE_IDENTITY_ADOPTION_ENABLED") != "true") return null
     require(isDatabaseAvailable) { "Identity adoption requires the application database" }
-    require(readEnv("LOGDATE_ENCRYPTED_ACCOUNT_KEYS_ENABLED") == "true") { "Identity adoption requires encrypted account keys" }
+    require(readEnv("LOGDATE_ENCRYPTED_ACCOUNT_KEYS_ENABLED") == "true") {
+        "Identity adoption requires encrypted account keys"
+    }
     require(readEnv("LOGDATE_PERSONAL_SPACE_ENABLED") == "true") { "Identity adoption requires personal-space storage" }
     val oauth = requireNotNull(bluesky) { "Identity adoption requires protected Bluesky sign-in" }
     val source = requireNotNull(sourceProvider()) { "Identity adoption requires the initialized application database" }

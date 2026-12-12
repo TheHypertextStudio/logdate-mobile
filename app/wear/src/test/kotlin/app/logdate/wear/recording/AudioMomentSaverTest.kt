@@ -70,7 +70,9 @@ class AudioMomentSaverTest {
     @Test
     fun `a recording made while moving records it`() =
         runTest {
-            val result = saver(activity = { CaptureActivity.MOVING }).save("/files/audio_notes/walk.m4a", recorderElapsed = 9.seconds)
+            val result =
+                saver(activity = { CaptureActivity.MOVING })
+                    .save("/files/audio_notes/walk.m4a", recorderElapsed = 9.seconds)
 
             assertEquals(CaptureActivity.MOVING, (result as AudioSaveResult.Saved).note.capturedDuring)
         }

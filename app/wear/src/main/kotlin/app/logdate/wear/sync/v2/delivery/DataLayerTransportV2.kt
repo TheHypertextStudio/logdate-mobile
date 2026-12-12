@@ -65,7 +65,13 @@ class GoogleDataLayerTransportV2(
         val phone = selectPhone() ?: return Result.failure(IllegalStateException("No phone is in reach for $path"))
         return try {
             val answer = withTimeoutOrNull(timeoutMs) { messageClient.sendRequest(phone.id, path, payload).await() }
-            if (answer == null) Result.failure(IllegalStateException("The phone did not answer $path in time")) else Result.success(answer)
+            if (answer ==
+                null
+            ) {
+                Result.failure(IllegalStateException("The phone did not answer $path in time"))
+            } else {
+                Result.success(answer)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

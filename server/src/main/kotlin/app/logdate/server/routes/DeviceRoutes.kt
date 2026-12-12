@@ -106,7 +106,8 @@ private fun Route.redeemLinkRoute(
         }
         val request =
             call.receiveRedeemRequest()
-                ?: return@post call.respondDeviceError(HttpStatusCode.BadRequest, "INVALID_REQUEST", "Request body is invalid")
+                ?: return@post call
+                    .respondDeviceError(HttpStatusCode.BadRequest, "INVALID_REQUEST", "Request body is invalid")
         when (val redeemed = linkService.redeem(request)) {
             is DeviceLinkRedemption.Redeemed -> {
                 call.respond(HttpStatusCode.OK, redeemed.response)
@@ -121,7 +122,12 @@ private fun Route.redeemLinkRoute(
             }
 
             DeviceLinkRedemption.InvalidDevice -> {
-                call.respondDeviceError(HttpStatusCode.BadRequest, "VALIDATION_ERROR", "Device name or platform is invalid")
+                call
+                    .respondDeviceError(
+                        HttpStatusCode.BadRequest,
+                        "VALIDATION_ERROR",
+                        "Device name or platform is invalid",
+                    )
             }
 
             DeviceLinkRedemption.DeviceLimitReached -> {
@@ -174,9 +180,15 @@ private fun Route.revokeDeviceRoute(
         val accountId = call.accountUuid(claims) ?: return@delete
         val sessionId =
             call.parameters["id"]?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-                ?: return@delete call.respondDeviceError(HttpStatusCode.BadRequest, "VALIDATION_ERROR", "Device ID must be a UUID")
+                ?: return@delete call
+                    .respondDeviceError(HttpStatusCode.BadRequest, "VALIDATION_ERROR", "Device ID must be a UUID")
         if (!linkService.revoke(accountId, sessionId)) {
-            return@delete call.respondDeviceError(HttpStatusCode.NotFound, DeviceLinkErrorCodes.DEVICE_NOT_FOUND, "Linked device not found")
+            return@delete call
+                .respondDeviceError(
+                    HttpStatusCode.NotFound,
+                    DeviceLinkErrorCodes.DEVICE_NOT_FOUND,
+                    "Linked device not found",
+                )
         }
         call.respond(HttpStatusCode.NoContent)
     }
@@ -197,7 +209,11 @@ private suspend fun ApplicationCall.requireAccess(
         }
 
         AccessCheck.SessionRevoked -> {
-            respondDeviceError(HttpStatusCode.Unauthorized, DeviceLinkErrorCodes.DEVICE_SESSION_REVOKED, REVOKED_MESSAGE)
+            respondDeviceError(
+                HttpStatusCode.Unauthorized,
+                DeviceLinkErrorCodes.DEVICE_SESSION_REVOKED,
+                REVOKED_MESSAGE,
+            )
         }
 
         AccessCheck.ScopeDenied -> {
@@ -213,7 +229,11 @@ private suspend fun ApplicationCall.requireAccess(
 
 private suspend fun ApplicationCall.accountUuid(claims: AccessTokenClaims): UUID? {
     val accountId = runCatching { UUID.fromString(claims.accountId) }.getOrNull()
-    if (accountId == null) respondDeviceError(HttpStatusCode.Unauthorized, "INVALID_TOKEN", "Invalid or expired access token")
+    if (accountId ==
+        null
+    ) {
+        respondDeviceError(HttpStatusCode.Unauthorized, "INVALID_TOKEN", "Invalid or expired access token")
+    }
     return accountId
 }
 

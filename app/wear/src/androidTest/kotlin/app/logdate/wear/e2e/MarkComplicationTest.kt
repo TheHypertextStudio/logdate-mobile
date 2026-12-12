@@ -25,12 +25,13 @@ class MarkComplicationTest {
 
     @Test
     fun every_offered_slot_marks_through_the_receiver() {
-        listOf(ComplicationType.SHORT_TEXT, ComplicationType.MONOCHROMATIC_IMAGE, ComplicationType.SMALL_IMAGE).forEach { type ->
-            val data = requireNotNull(markComplicationData(context, type, mark)) { "No data for $type" }
+        listOf(ComplicationType.SHORT_TEXT, ComplicationType.MONOCHROMATIC_IMAGE, ComplicationType.SMALL_IMAGE)
+            .forEach { type ->
+                val data = requireNotNull(markComplicationData(context, type, mark)) { "No data for $type" }
 
-            assertEquals(type, data.type)
-            assertEquals(mark, data.tapAction)
-        }
+                assertEquals(type, data.type)
+                assertEquals(mark, data.tapAction)
+            }
     }
 
     @Test
@@ -51,7 +52,8 @@ class MarkComplicationTest {
         val info =
             context.packageManager.getServiceInfo(
                 ComponentName(context, MarkComplicationService::class.java),
-                PackageManager.ComponentInfoFlags.of((PackageManager.GET_META_DATA or PackageManager.MATCH_DISABLED_COMPONENTS).toLong()),
+                PackageManager.ComponentInfoFlags
+                    .of((PackageManager.GET_META_DATA or PackageManager.MATCH_DISABLED_COMPONENTS).toLong()),
             )
 
         assertEquals(false, info.enabled)

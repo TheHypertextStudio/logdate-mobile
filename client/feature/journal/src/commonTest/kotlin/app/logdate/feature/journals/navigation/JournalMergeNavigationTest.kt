@@ -59,7 +59,12 @@ class JournalMergeNavigationTest {
                 "From",
                 "Into",
             )
-        val stack = mutableListOf<NavKey>(JournalsOverviewRoute, JournalDetailsRoute(original), JournalMergeRoute(original.toString()))
+        val stack =
+            mutableListOf<NavKey>(
+                JournalsOverviewRoute,
+                JournalDetailsRoute(original),
+                JournalMergeRoute(original.toString()),
+            )
         stack.completeJournalMerge(operation)
         assertEquals(
             listOf(

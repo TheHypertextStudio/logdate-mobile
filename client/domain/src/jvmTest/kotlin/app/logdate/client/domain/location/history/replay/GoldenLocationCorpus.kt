@@ -77,7 +77,15 @@ internal object GoldenLocationCorpus {
             title = "90m highway trip with single ENTER IN_VEHICLE at t=0",
             activities =
                 listOf(
-                    ActivityObservation("act-b02-enter", "owner", "phone-1", base, "IN_VEHICLE", "ENTER", "America/Los_Angeles"),
+                    ActivityObservation(
+                        "act-b02-enter",
+                        "owner",
+                        "phone-1",
+                        base,
+                        "IN_VEHICLE",
+                        "ENTER",
+                        "America/Los_Angeles",
+                    ),
                 ),
             observations = observations,
             expected =
@@ -93,11 +101,21 @@ internal object GoldenLocationCorpus {
     private fun b03AdjacentUrbanStops(): GoldenLocationVector {
         val (cafeLat, cafeLon) = offset(ORIGIN_LAT, ORIGIN_LON, 0.0, 0.0)
         val (bookLat, bookLon) = offset(ORIGIN_LAT, ORIGIN_LON, 0.0, 65.0)
-        val cafe = SemanticPlace("place-cafe", "Cedar Street Coffee", cafeLat, cafeLon, userConfirmed = true, radiusMeters = 35.0)
-        val bookstore = SemanticPlace("place-book", "Harbor Books", bookLat, bookLon, userConfirmed = true, radiusMeters = 35.0)
+        val cafe =
+            SemanticPlace(
+                "place-cafe",
+                "Cedar Street Coffee",
+                cafeLat,
+                cafeLon,
+                userConfirmed = true,
+                radiusMeters = 35.0,
+            )
+        val bookstore =
+            SemanticPlace("place-book", "Harbor Books", bookLat, bookLon, userConfirmed = true, radiusMeters = 35.0)
         val cafeObs = (0..14).map { i -> obs("b03-cafe-$i", base + (i * 2).minutes, (i % 3) * 3.0, 2.0, 10f) }
         val walkBetween = listOf(obs("b03-walk-0", base + 29.minutes, 0.0, 32.0, 10f, 1.4f, TravelMode.WALKING))
-        val bookObs = (0..12).map { i -> obs("b03-book-$i", base + 30.minutes + (i * 2).minutes, (i % 3) * 3.0, 65.0, 10f) }
+        val bookObs =
+            (0..12).map { i -> obs("b03-book-$i", base + 30.minutes + (i * 2).minutes, (i % 3) * 3.0, 65.0, 10f) }
         return GoldenLocationVector(
             scenarioId = "B03",
             title = "Two adjacent urban stops 65m apart",
@@ -134,17 +152,36 @@ internal object GoldenLocationCorpus {
     }
 
     private fun b04QuickCoffeeStop(): GoldenLocationVector {
-        val walk1 = (0..19).map { i -> obs("b04-w1-$i", base + (i * 30).seconds, i * 40.0, 0.0, 12f, 1.35f, TravelMode.WALKING) }
+        val walk1 =
+            (0..19).map { i ->
+                obs("b04-w1-$i", base + (i * 30).seconds, i * 40.0, 0.0, 12f, 1.35f, TravelMode.WALKING)
+            }
         val stopNorth = 800.0
         val stopStart = base + 10.minutes
         val coffeeStop =
             (0..3).map { i ->
-                obs("b04-stop-$i", stopStart + (i * 75).seconds, stopNorth + (i % 2) * 3.0, 0.0, 12f, 0.1f, TravelMode.STILL)
+                obs(
+                    "b04-stop-$i",
+                    stopStart + (i * 75).seconds,
+                    stopNorth + (i % 2) * 3.0,
+                    0.0,
+                    12f,
+                    0.1f,
+                    TravelMode.STILL,
+                )
             }
         val walk2Start = base + 14.minutes + 15.seconds
         val walk2 =
             (1..20).map { i ->
-                obs("b04-w2-$i", walk2Start + (i * 30).seconds, stopNorth + i * 40.0, 0.0, 12f, 1.35f, TravelMode.WALKING)
+                obs(
+                    "b04-w2-$i",
+                    walk2Start + (i * 30).seconds,
+                    stopNorth + i * 40.0,
+                    0.0,
+                    12f,
+                    1.35f,
+                    TravelMode.WALKING,
+                )
             }
         val (stopLat, stopLon) = offset(ORIGIN_LAT, ORIGIN_LON, stopNorth, 0.0)
         return GoldenLocationVector(
@@ -168,18 +205,39 @@ internal object GoldenLocationCorpus {
                     journeys =
                         listOf(
                             ExpectedJourneyVector(base, base + 570.seconds, TravelMode.WALKING, 760.0),
-                            ExpectedJourneyVector(walk2Start + 30.seconds, walk2Start + 600.seconds, TravelMode.WALKING, 760.0),
+                            ExpectedJourneyVector(
+                                walk2Start + 30.seconds,
+                                walk2Start + 600.seconds,
+                                TravelMode.WALKING,
+                                760.0,
+                            ),
                         ),
                 ),
         )
     }
 
     private fun b05CampusEnvelopeWalk(): GoldenLocationVector {
-        val campus = SemanticPlace("place-campus", "North Campus", ORIGIN_LAT, ORIGIN_LON, userConfirmed = true, radiusMeters = 350.0)
+        val campus =
+            SemanticPlace(
+                "place-campus",
+                "North Campus",
+                ORIGIN_LAT,
+                ORIGIN_LON,
+                userConfirmed = true,
+                radiusMeters = 350.0,
+            )
         val observations =
             (0..30).map { i ->
                 val angle = i * (2 * PI / 15.0)
-                obs("b05-$i", base + (i * 90).seconds, 160.0 * sin(angle), 160.0 * cos(angle), 15f, 0.9f, TravelMode.WALKING)
+                obs(
+                    "b05-$i",
+                    base + (i * 90).seconds,
+                    160.0 * sin(angle),
+                    160.0 * cos(angle),
+                    15f,
+                    0.9f,
+                    TravelMode.WALKING,
+                )
             }
         return GoldenLocationVector(
             scenarioId = "B05",
@@ -217,7 +275,10 @@ internal object GoldenLocationCorpus {
             }
         val walk2StartNorth = driveStartNorth + 72 * 210.0
         val walk2Start = driveStart + (72 * 15).seconds + 20.seconds
-        val walk2 = (0..12).map { i -> obs("b06-w2-$i", walk2Start + (i * 20).seconds, walk2StartNorth + i * 26.0, 0.0, 10f, 1.3f) }
+        val walk2 =
+            (0..12).map { i ->
+                obs("b06-w2-$i", walk2Start + (i * 20).seconds, walk2StartNorth + i * 26.0, 0.0, 10f, 1.3f)
+            }
         return GoldenLocationVector(
             scenarioId = "B06",
             title = "Multimodal commute inferred without activity events",
@@ -227,7 +288,12 @@ internal object GoldenLocationCorpus {
                     journeys =
                         listOf(
                             ExpectedJourneyVector(base, base + 360.seconds, TravelMode.WALKING, 468.0),
-                            ExpectedJourneyVector(driveStart + 15.seconds, driveStart + (72 * 15).seconds, TravelMode.VEHICLE, 71 * 210.0),
+                            ExpectedJourneyVector(
+                                driveStart + 15.seconds,
+                                driveStart + (72 * 15).seconds,
+                                TravelMode.VEHICLE,
+                                71 * 210.0,
+                            ),
                             ExpectedJourneyVector(walk2Start, walk2Start + 240.seconds, TravelMode.WALKING, 312.0),
                         ),
                 ),

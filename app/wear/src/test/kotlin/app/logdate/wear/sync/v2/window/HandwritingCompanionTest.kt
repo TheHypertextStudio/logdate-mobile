@@ -32,7 +32,10 @@ class HandwritingCompanionTest {
     @Test
     fun `window fingerprints ignore transport versions and retain original bytes`() {
         assertEquals(windowNoteFingerprint(note), windowNoteFingerprint(note.copy(syncVersion = 10)))
-        assertNotEquals(windowNoteFingerprint(note), windowNoteFingerprint(note.copy(unreadableContent = "changed original")))
+        assertNotEquals(
+            windowNoteFingerprint(note),
+            windowNoteFingerprint(note.copy(unreadableContent = "changed original")),
+        )
     }
 
     @Test

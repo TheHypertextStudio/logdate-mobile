@@ -28,11 +28,7 @@
           "type": "permission",
           "resource": "repo",
           "action": ["create"],
-          "collection": [
-            "app.bsky.feed.post",
-            "app.bsky.feed.postgate",
-            "app.bsky.feed.threadgate"
-          ]
+          "collection": ["app.bsky.feed.post", "app.bsky.feed.postgate", "app.bsky.feed.threadgate"]
         }
       ]
     }

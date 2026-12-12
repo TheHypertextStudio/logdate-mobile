@@ -68,7 +68,10 @@ class ManualDownloadDiagnosticInstrumentationTest {
                         limit: Int?,
                     ) = Result.success(
                         DraftSyncResult(
-                            changes = listOf(SyncedDraft(id, "", DeviceId("device"), timestamp, timestamp, 4, richDraft = draft)),
+                            changes =
+                                listOf(
+                                    SyncedDraft(id, "", DeviceId("device"), timestamp, timestamp, 4, richDraft = draft),
+                                ),
                             deletions = emptyList(),
                             lastSyncTimestamp = Instant.fromEpochMilliseconds(4),
                         ),
@@ -85,7 +88,10 @@ class ManualDownloadDiagnosticInstrumentationTest {
                 ).syncDrafts()
             assertTrue(result.success)
             assertNotNull(local.getDraft(id))
-            val applied = events.single { it.first.phase == DiagnosticPhase.APPLY && it.first.outcome == DiagnosticOutcome.SUCCEEDED }
+            val applied =
+                events.single {
+                    it.first.phase == DiagnosticPhase.APPLY && it.first.outcome == DiagnosticOutcome.SUCCEEDED
+                }
             assertEquals(operation, applied.first.operationId)
             assertNotNull(applied.first.attemptId)
             assertEquals(0, applied.second, "draft was reported applied before the page transaction committed")
@@ -154,13 +160,17 @@ class ManualDownloadDiagnosticInstrumentationTest {
                 ).syncAssociations()
             assertTrue(result.success)
             assertEquals(listOf(content), applied)
-            val success = events.single { it.first.phase == DiagnosticPhase.APPLY && it.first.outcome == DiagnosticOutcome.SUCCEEDED }
+            val success =
+                events.single {
+                    it.first.phase == DiagnosticPhase.APPLY && it.first.outcome == DiagnosticOutcome.SUCCEEDED
+                }
             assertEquals(operation, success.first.operationId)
             assertNotNull(success.first.attemptId)
             assertEquals(0, success.second)
             assertTrue(success.third === source, "apply was reattributed after consent changed during the transaction")
 
-            val throwingInbox = DownloadInbox(db, transactions, { selected }, { 1L }, { source }, { _, _ -> error("sink unavailable") })
+            val throwingInbox =
+                DownloadInbox(db, transactions, { selected }, { 1L }, { source }, { _, _ -> error("sink unavailable") })
             throwingInbox.stage("ASSOCIATION", 5, listOf(WireDownload(key, 5, false, "new encrypted wire")))
             assertEquals(5L, throwingInbox.cursor("ASSOCIATION"))
         }

@@ -652,7 +652,10 @@ private fun EditorTopBar(
                     state = rememberTooltipState(),
                 ) {
                     IconButton(onClick = onToggleFullscreen) {
-                        Icon(Icons.Filled.Fullscreen, contentDescription = stringResource(Res.string.postcards_fullscreen))
+                        Icon(
+                            Icons.Filled.Fullscreen,
+                            contentDescription = stringResource(Res.string.postcards_fullscreen),
+                        )
                     }
                 }
             }

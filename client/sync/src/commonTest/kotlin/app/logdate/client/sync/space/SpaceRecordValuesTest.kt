@@ -27,7 +27,10 @@ class SpaceRecordValuesTest {
     @Test
     fun `NaN and infinity are refused instead of written as a number`() {
         for (value in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
-            val failure = assertFailsWith<SpaceRecordMappingException> { roundHalfAwayFromZero("app.logdate.place.sample/1 speed", value) }
+            val failure =
+                assertFailsWith<SpaceRecordMappingException> {
+                    roundHalfAwayFromZero("app.logdate.place.sample/1 speed", value)
+                }
             assertFalse(failure.retryable)
             assertTrue(failure.message!!.startsWith("app.logdate.place.sample/1 speed"))
         }
@@ -111,7 +114,9 @@ class SpaceRecordValuesTest {
             encodeRecord(Journal.serializer(), decodeRecord(Journal.serializer(), Journal.TYPE, "j1", record))["title"],
         )
         val wrongType =
-            assertFailsWith<SpaceRecordMappingException> { decodeRecord(Journal.serializer(), "app.logdate.journal.entry", "j1", record) }
+            assertFailsWith<SpaceRecordMappingException> {
+                decodeRecord(Journal.serializer(), "app.logdate.journal.entry", "j1", record)
+            }
         assertTrue(wrongType.message!!.startsWith("app.logdate.journal.entry/j1"))
         val missing = buildJsonObject { put("\$type", Journal.TYPE) }
         assertFailsWith<SpaceRecordMappingException> { decodeRecord(Journal.serializer(), Journal.TYPE, "j1", missing) }

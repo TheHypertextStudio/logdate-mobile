@@ -100,7 +100,9 @@ private class ArchiveZipNames(
             }
             actual
         } else {
-            require(diskCount == count && count != 0xffffL && length != 0xffffffffL && offset != 0xffffffffL) { "Missing ZIP64 directory" }
+            require(diskCount == count && count != 0xffffL && length != 0xffffffffL && offset != 0xffffffffL) {
+                "Missing ZIP64 directory"
+            }
             Directory(count, length, offset, end)
         }
     }

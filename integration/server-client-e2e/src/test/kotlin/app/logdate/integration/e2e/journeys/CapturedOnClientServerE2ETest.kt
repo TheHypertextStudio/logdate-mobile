@@ -47,8 +47,11 @@ class CapturedOnClientServerE2ETest {
                 )
 
                 apiClient
-                    .updateContent(token, "watch-capture", ContentUpdateRequest(lastUpdated = 2000, caption = "At the station"))
-                    .getOrThrow()
+                    .updateContent(
+                        token,
+                        "watch-capture",
+                        ContentUpdateRequest(lastUpdated = 2000, caption = "At the station"),
+                    ).getOrThrow()
 
                 val updated =
                     apiClient

@@ -40,7 +40,11 @@ private class MarkdownDocumentBuilder(
         root.descendants().filter { it.type == MarkdownElementTypes.LINK_DEFINITION }.forEach { definition ->
             val label = definition.children.firstOrNull { it.type == MarkdownElementTypes.LINK_LABEL }
             val destination = definition.children.firstOrNull { it.type == MarkdownElementTypes.LINK_DESTINATION }
-            if (label != null && destination != null) referenceLinks.getOrPut(raw(label).referenceKey()) { raw(destination).trim('<', '>') }
+            if (label != null &&
+                destination != null
+            ) {
+                referenceLinks.getOrPut(raw(label).referenceKey()) { raw(destination).trim('<', '>') }
+            }
         }
         val visibleNodes = root.children.takeWhileLastDefinitionIsHidden()
         visibleNodes.forEach(::render)
@@ -48,10 +52,17 @@ private class MarkdownDocumentBuilder(
         return MarkdownDocument(
             source = source,
             plainText = text.toString(),
-            blocks = root.children.mapNotNull { node -> node.blockKind()?.let { MarkdownBlock(it, node.startOffset, node.endOffset) } },
+            blocks =
+                root.children.mapNotNull { node ->
+                    node.blockKind()?.let { MarkdownBlock(it, node.startOffset, node.endOffset) }
+                },
             spans =
                 spans.sortedWith(
-                    compareBy(MarkdownSemanticSpan::sourceStart, MarkdownSemanticSpan::sourceEnd, MarkdownSemanticSpan::kind),
+                    compareBy(
+                        MarkdownSemanticSpan::sourceStart,
+                        MarkdownSemanticSpan::sourceEnd,
+                        MarkdownSemanticSpan::kind,
+                    ),
                 ),
             root = root,
             projections = projections,
@@ -116,8 +127,15 @@ private class MarkdownDocumentBuilder(
 
             MarkdownElementTypes.BLOCK_QUOTE -> {
                 if (node.children.isNotEmpty()) {
-                    val first = node.children.firstOrNull { it.type == MarkdownElementTypes.PARAGRAPH || it.children.isNotEmpty() }
-                    if (first != null) styled(MarkdownStyleKind.BLOCK_QUOTE, first.startOffset, node.endOffset) { children(node) }
+                    val first =
+                        node.children.firstOrNull {
+                            it.type == MarkdownElementTypes.PARAGRAPH || it.children.isNotEmpty()
+                        }
+                    if (first !=
+                        null
+                    ) {
+                        styled(MarkdownStyleKind.BLOCK_QUOTE, first.startOffset, node.endOffset) { children(node) }
+                    }
                 }
             }
 
@@ -128,9 +146,15 @@ private class MarkdownDocumentBuilder(
             }
 
             MarkdownElementTypes.AUTOLINK -> {
-                val content = node.children.filterNot { it.type == MarkdownTokenTypes.LT || it.type == MarkdownTokenTypes.GT }
+                val content =
+                    node.children.filterNot { it.type == MarkdownTokenTypes.LT || it.type == MarkdownTokenTypes.GT }
                 if (content.isNotEmpty()) {
-                    styled(MarkdownStyleKind.LINK, content.first().startOffset, content.last().endOffset, raw(node).trim('<', '>')) {
+                    styled(
+                        MarkdownStyleKind.LINK,
+                        content.first().startOffset,
+                        content.last().endOffset,
+                        raw(node).trim('<', '>'),
+                    ) {
                         text.append(source.substring(content.first().startOffset, content.last().endOffset))
                     }
                 }
@@ -206,14 +230,20 @@ private class MarkdownDocumentBuilder(
         kind: MarkdownStyleKind,
     ) {
         val content =
-            node.children.firstOrNull { it.type == MarkdownTokenTypes.ATX_CONTENT || it.type == MarkdownTokenTypes.SETEXT_CONTENT }
+            node.children.firstOrNull {
+                it.type == MarkdownTokenTypes.ATX_CONTENT || it.type == MarkdownTokenTypes.SETEXT_CONTENT
+            }
                 ?: return
         val visible =
             content.children.dropWhile { it.type == MarkdownTokenTypes.WHITE_SPACE }.dropLastWhile {
                 it.type ==
                     MarkdownTokenTypes.WHITE_SPACE
             }
-        if (visible.isNotEmpty()) styled(kind, visible.first().startOffset, visible.last().endOffset) { visible.forEach(::render) }
+        if (visible.isNotEmpty()) {
+            styled(kind, visible.first().startOffset, visible.last().endOffset) {
+                visible.forEach(::render)
+            }
+        }
     }
 
     private fun delimited(
@@ -237,7 +267,11 @@ private class MarkdownDocumentBuilder(
         if (start >= end) return
         styled(MarkdownStyleKind.INLINE_CODE, start, end) {
             var value = source.substring(start, end).replace("\r\n", " ").replace('\n', ' ')
-            if (value.startsWith(' ') && value.endsWith(' ') && value.any { it != ' ' }) value = value.drop(1).dropLast(1)
+            if (value.startsWith(' ') && value.endsWith(' ') &&
+                value.any { it != ' ' }
+            ) {
+                value = value.drop(1).dropLast(1)
+            }
             text.append(value)
         }
     }
@@ -247,7 +281,10 @@ private class MarkdownDocumentBuilder(
             fencedCode(node)
             return
         }
-        val code = node.children.filter { it.type == MarkdownTokenTypes.CODE_FENCE_CONTENT || it.type == MarkdownTokenTypes.CODE_LINE }
+        val code =
+            node.children.filter {
+                it.type == MarkdownTokenTypes.CODE_FENCE_CONTENT || it.type == MarkdownTokenTypes.CODE_LINE
+            }
         if (code.isEmpty()) return
         val start = code.first().startOffset
         val end = code.last().endOffset
@@ -355,7 +392,16 @@ private class MarkdownDocumentBuilder(
                         child.endOffset - raw(child).takeLastWhile(Char::isWhitespace).length,
                     ) {
                         if (task == null) {
-                            text.append(if (child.type == MarkdownTokenTypes.LIST_BULLET) "• " else number?.let { "$it. " } ?: raw(child))
+                            text
+                                .append(
+                                    if (child.type ==
+                                        MarkdownTokenTypes.LIST_BULLET
+                                    ) {
+                                        "• "
+                                    } else {
+                                        number?.let { "$it. " } ?: raw(child)
+                                    },
+                                )
                         }
                     }
                 }
@@ -374,20 +420,23 @@ private class MarkdownDocumentBuilder(
     }
 
     private fun table(node: ASTNode) {
-        node.children.filter { it.type == GFMElementTypes.HEADER || it.type == GFMElementTypes.ROW }.forEachIndexed { rowIndex, row ->
-            if (rowIndex > 0) text.append('\n')
-            row.children.filter { it.type == GFMTokenTypes.CELL }.forEachIndexed { cellIndex, cell ->
-                if (cellIndex > 0) text.append('\t')
-                val start = text.length
-                cell.children
-                    .dropWhile { it.type == MarkdownTokenTypes.WHITE_SPACE }
-                    .dropLastWhile {
-                        it.type ==
-                            MarkdownTokenTypes.WHITE_SPACE
-                    }.forEach(::render)
-                projections[cell] = start..<text.length
+        node.children
+            .filter {
+                it.type == GFMElementTypes.HEADER || it.type == GFMElementTypes.ROW
+            }.forEachIndexed { rowIndex, row ->
+                if (rowIndex > 0) text.append('\n')
+                row.children.filter { it.type == GFMTokenTypes.CELL }.forEachIndexed { cellIndex, cell ->
+                    if (cellIndex > 0) text.append('\t')
+                    val start = text.length
+                    cell.children
+                        .dropWhile { it.type == MarkdownTokenTypes.WHITE_SPACE }
+                        .dropLastWhile {
+                            it.type ==
+                                MarkdownTokenTypes.WHITE_SPACE
+                        }.forEach(::render)
+                    projections[cell] = start..<text.length
+                }
             }
-        }
     }
 
     private fun styled(
@@ -399,7 +448,11 @@ private class MarkdownDocumentBuilder(
     ) {
         val start = text.length
         render()
-        if (sourceStart < sourceEnd) spans += MarkdownSemanticSpan(kind, sourceStart, sourceEnd, start, text.length, destination)
+        if (sourceStart <
+            sourceEnd
+        ) {
+            spans += MarkdownSemanticSpan(kind, sourceStart, sourceEnd, start, text.length, destination)
+        }
     }
 
     private fun raw(node: ASTNode): String = source.substring(node.startOffset, node.endOffset)
@@ -420,7 +473,11 @@ private class MarkdownDocumentBuilder(
         val value = raw(node)
         var index = 0
         while (index < value.length) {
-            if (unescape && value[index] == '\\' && index + 1 < value.length && value[index + 1] in ESCAPABLE_MARKDOWN) index++
+            if (unescape && value[index] == '\\' && index + 1 < value.length &&
+                value[index + 1] in ESCAPABLE_MARKDOWN
+            ) {
+                index++
+            }
             if (value[index] != '\r') text.append(value[index])
             index++
         }
@@ -435,7 +492,8 @@ private class MarkdownDocumentBuilder(
         return take(end)
     }
 
-    private fun ASTNode.descendants(): Sequence<ASTNode> = children.asSequence().flatMap { sequenceOf(it) + it.descendants() }
+    private fun ASTNode.descendants(): Sequence<ASTNode> =
+        children.asSequence().flatMap { sequenceOf(it) + it.descendants() }
 
     private fun ASTNode.blockKind(): MarkdownBlockKind? =
         when (type) {

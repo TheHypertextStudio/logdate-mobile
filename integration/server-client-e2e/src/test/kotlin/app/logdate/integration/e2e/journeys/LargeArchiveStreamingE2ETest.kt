@@ -34,11 +34,15 @@ class LargeArchiveStreamingE2ETest {
             assumeTrue(System.getenv("LOGDATE_LARGE_BACKUP_TEST") == "1")
             check(System.getenv("DATABASE_URL").orEmpty().startsWith("jdbc:postgresql://127.0.0.1:"))
             check(!System.getenv("SERVER_ENCRYPTION_KEY").isNullOrBlank())
-            assertTrue(Runtime.getRuntime().maxMemory() <= 512L * 1024 * 1024, "proof requires a bounded test-worker heap")
+            assertTrue(
+                Runtime.getRuntime().maxMemory() <= 512L * 1024 * 1024,
+                "proof requires a bounded test-worker heap",
+            )
             val temporary = Files.createTempDirectory("archive-http-proof-")
             try {
                 withServerClientHarness {
-                    val account = apiClient.createAccountWithSyntheticPasskey("archive_${Uuid.random().toString().take(8)}")
+                    val account =
+                        apiClient.createAccountWithSyntheticPasskey("archive_${Uuid.random().toString().take(8)}")
                     val token = account.data.tokens.accessToken
                     try {
                         for (size in listOf(100L * 1024 * 1024, 1024L * 1024 * 1024)) {
@@ -114,7 +118,10 @@ class LargeArchiveStreamingE2ETest {
                             }
                         }
                     } finally {
-                        assertEquals(HttpStatusCode.NoContent, httpClient.delete("$baseUrl/auth/me") { bearerAuth(token) }.status)
+                        assertEquals(
+                            HttpStatusCode.NoContent,
+                            httpClient.delete("$baseUrl/auth/me") { bearerAuth(token) }.status,
+                        )
                         assertTrue(
                             httpClient.get("$baseUrl/auth/me") { bearerAuth(token) }.status in
                                 listOf(HttpStatusCode.Unauthorized, HttpStatusCode.NotFound),

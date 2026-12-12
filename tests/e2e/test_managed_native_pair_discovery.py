@@ -340,7 +340,9 @@ class ManagedPairDiscoveryTest(unittest.TestCase):
     def test_host_assigns_one_role_per_discovered_driver_before_reading_receipts(self):
         f = DiscoveryFixture([{p: candidate(p) for p in (101, 202)}])
         f.run()
-        assigned = [detail for _, operation, detail in f.operations if operation == "assign"]
+        assigned = [
+            detail for _, operation, detail in f.operations if operation == "assign"
+        ]
         self.assertEqual(
             [("emulator-5554", "source", 0), ("emulator-5556", "destination", 1)],
             assigned,

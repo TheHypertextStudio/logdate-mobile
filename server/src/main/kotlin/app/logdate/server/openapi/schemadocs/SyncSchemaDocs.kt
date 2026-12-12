@@ -55,14 +55,18 @@ internal object SyncSchemaDocs {
                     ),
                 ),
             "VersionConstraint.None" to
-                SchemaDoc("No check: the update always applies, even over newer changes.", mapOf("type" to "Always `none`.")),
+                SchemaDoc(
+                    "No check: the update always applies, even over newer changes.",
+                    mapOf("type" to "Always `none`."),
+                ),
             *ContentSyncSchemaDocs.entries,
             // ---- Journals -------------------------------------------------------------------------
             "JournalMergeRequest" to
                 SchemaDoc(
                     "A durable request to retire the source journal into a surviving destination while retaining every membership.",
                     mapOf(
-                        "operationId" to "A stable operation ID. Retries must preserve this ID and the exact submitted request.",
+                        "operationId" to
+                            "A stable operation ID. Retries must preserve this ID and the exact submitted request.",
                         "destinationId" to
                             "The surviving journal's ID. Its metadata stays unchanged; merged destinations resolve to their survivor.",
                         "contentIds" to
@@ -139,7 +143,8 @@ internal object SyncSchemaDocs {
                         "title" to "The journal's name.",
                         "description" to "Its description; may be empty.",
                         "createdAt" to "When it was created on the device. $EPOCH_MS",
-                        "lastUpdated" to "The `lastUpdated` the client sent on its last write, stored as given. $EPOCH_MS",
+                        "lastUpdated" to
+                            "The `lastUpdated` the client sent on its last write, stored as given. $EPOCH_MS",
                         "serverVersion" to SERVER_VERSION_ASSIGNED,
                         "isDeleted" to IS_DELETED_ALWAYS_FALSE,
                     ),
@@ -151,11 +156,13 @@ internal object SyncSchemaDocs {
                         "id" to "The deleted journal's ID.",
                         "deletedAt" to "When it was deleted. $EPOCH_MS",
                         "serverVersion" to DELETION_VERSION,
-                        "mergedIntoJournalId" to "The surviving journal's ID for a merge tombstone, or `null` for an ordinary deletion.",
+                        "mergedIntoJournalId" to
+                            "The surviving journal's ID for a merge tombstone, or `null` for an ordinary deletion.",
                     ),
                 ),
             // ---- Associations ---------------------------------------------------------------------
-            "AssociationUploadRequest" to SchemaDoc("Links to create or refresh in bulk.", mapOf("associations" to "The links.")),
+            "AssociationUploadRequest" to
+                SchemaDoc("Links to create or refresh in bulk.", mapOf("associations" to "The links.")),
             "Association" to
                 SchemaDoc(
                     "A link between one entry and one journal. The pair `(journalId, contentId)` is its identity.",
@@ -176,10 +183,13 @@ internal object SyncSchemaDocs {
                 SchemaDoc(
                     "Confirmation that links were saved.",
                     mapOf(
-                        "uploadedCount" to "How many links were in the request; with `?ifAbsent=true`, how many were new.",
+                        "uploadedCount" to
+                            "How many links were in the request; with `?ifAbsent=true`, how many were new.",
                         "uploadedAt" to "When the server accepted them. $EPOCH_MS",
-                        "existing" to "With `?ifAbsent=true`: links that already existed and were left alone. Absent when there are none.",
-                        "deleted" to "With `?ifAbsent=true`: links that were deleted and stay deleted. Absent when there are none.",
+                        "existing" to
+                            "With `?ifAbsent=true`: links that already existed and were left alone. Absent when there are none.",
+                        "deleted" to
+                            "With `?ifAbsent=true`: links that were deleted and stay deleted. Absent when there are none.",
                     ),
                 ),
             "AssociationChangesResponse" to
@@ -216,7 +226,10 @@ internal object SyncSchemaDocs {
             "AssociationDeleteRequest" to
                 SchemaDoc("Links to remove in bulk.", mapOf("associations" to "The links, by journal and entry ID.")),
             "AssociationDeleteItem" to
-                SchemaDoc("One link to remove.", mapOf("journalId" to "The journal's ID.", "contentId" to "The entry's ID.")),
+                SchemaDoc(
+                    "One link to remove.",
+                    mapOf("journalId" to "The journal's ID.", "contentId" to "The entry's ID."),
+                ),
             // ---- Drafts ---------------------------------------------------------------------------
             "DraftUploadRequest" to
                 SchemaDoc(
@@ -280,8 +293,10 @@ internal object SyncSchemaDocs {
                         "lastUpdated" to "When it was last edited on the device. $EPOCH_MS",
                         "deviceId" to "Which device last saved it.",
                         "serverVersion" to SERVER_VERSION_ASSIGNED,
-                        "encryptedBlocksVersion" to "The format of `encryptedBlocks`: `1`, or `null` for a text-only draft.",
-                        "encryptedBlocks" to "The draft's blocks as one `LDSE2:` encrypted value, or `null`. $ENCRYPTED_BY_APPS",
+                        "encryptedBlocksVersion" to
+                            "The format of `encryptedBlocks`: `1`, or `null` for a text-only draft.",
+                        "encryptedBlocks" to
+                            "The draft's blocks as one `LDSE2:` encrypted value, or `null`. $ENCRYPTED_BY_APPS",
                         "is_deleted" to "Always `false`; deleted drafts arrive in `deletions` instead.",
                     ),
                 ),
@@ -294,7 +309,8 @@ internal object SyncSchemaDocs {
                         "capturedAt" to "When the moment was marked. $EPOCH_MS",
                         "lastUpdated" to "When it was last edited on the device. $EPOCH_MS",
                         "deviceId" to DEVICE_ID,
-                        "payload" to "Everything else about the moment as one `LDSE2:` encrypted value, at most 64 KiB. $ENCRYPTED_BY_APPS",
+                        "payload" to
+                            "Everything else about the moment as one `LDSE2:` encrypted value, at most 64 KiB. $ENCRYPTED_BY_APPS",
                         "schema" to "The version of the payload's format. Starts at `1`.",
                     ),
                 ),
@@ -316,7 +332,8 @@ internal object SyncSchemaDocs {
                         "capturedAt" to "A corrected capture time, or absent to keep the stored one. $EPOCH_MS",
                         "lastUpdated" to "When it was edited on the device. $EPOCH_MS",
                         "deviceId" to DEVICE_ID,
-                        "versionConstraint" to "Send `known` with the version you last saw to get `409 CONFLICT` instead of overwriting.",
+                        "versionConstraint" to
+                            "Send `known` with the version you last saw to get `409 CONFLICT` instead of overwriting.",
                     ),
                 ),
             "MomentUpdateResponse" to
@@ -369,7 +386,8 @@ internal object SyncSchemaDocs {
                         "mediaId" to "The file's ID, derived from the account, entry and file name.",
                         "downloadUrl" to
                             "Where to fetch the bytes: a short-lived signed storage URL or this API's download endpoint. Treat as opaque.",
-                        "uploadIntentId" to "The opaque random intent echoed for a receipt-backed upload; null for legacy uploads.",
+                        "uploadIntentId" to
+                            "The opaque random intent echoed for a receipt-backed upload; null for legacy uploads.",
                         "uploadedAt" to "When the server stored the file. $EPOCH_MS",
                     ),
                 ),

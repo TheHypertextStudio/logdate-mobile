@@ -51,12 +51,21 @@ internal object RetainedTranscriptionFixtureSupport {
                 .getInstrumentation()
                 .targetContext
         val bytes = wave()
-        val uri = koin.get<MediaManager>().saveMedia(MediaPayload("retained.wav", "audio/wav", bytes.size.toLong(), bytes))
+        val uri =
+            koin.get<MediaManager>().saveMedia(MediaPayload("retained.wav", "audio/wav", bytes.size.toLong(), bytes))
         val ref = androidMediaFileResolver(context).storedReference(uri)
         state.put("transcriptMedia", ref)
         state.put("transcriptMediaSha256", RetainedJournalMergeFixtureSupport.sha256(bytes))
         for (kind in listOf("full", "conflict", "deleted")) {
-            val note = JournalNote.Audio(uid = Uuid.random(), creationTimestamp = now, lastUpdated = now, mediaRef = ref, durationMs = 2)
+            val note =
+                JournalNote
+                    .Audio(
+                        uid = Uuid.random(),
+                        creationTimestamp = now,
+                        lastUpdated = now,
+                        mediaRef = ref,
+                        durationMs = 2,
+                    )
             koin.get<app.logdate.client.sync.SyncTransactionManager>().withTransaction {
                 notes.create(note, journal)
                 val document = Json.encodeToString(TranscriptDocument.fromPlainText("source $kind words"))
@@ -79,7 +88,9 @@ internal object RetainedTranscriptionFixtureSupport {
                         now,
                     )
                 database.transcriptionDao().insertTranscription(row)
-                database.transcriptionDao().replaceSegmentsForNote(note.uid, listOf(segment(note.uid, "source $kind words")))
+                database
+                    .transcriptionDao()
+                    .replaceSegmentsForNote(note.uid, listOf(segment(note.uid, "source $kind words")))
                 state.put("transcript-$kind", note.uid.toString()).put("transcript-$kind-id", row.id.toString())
             }
         }
@@ -117,11 +128,14 @@ internal object RetainedTranscriptionFixtureSupport {
             val id = Uuid.parse(state.getString("transcript-$kind"))
             koin.get<app.logdate.client.sync.SyncTransactionManager>().withTransaction {
                 notes.create(
-                    JournalNote.Audio(uid = id, creationTimestamp = now, lastUpdated = now, mediaRef = ref, durationMs = 2),
+                    JournalNote
+                        .Audio(uid = id, creationTimestamp = now, lastUpdated = now, mediaRef = ref, durationMs = 2),
                     journal,
                 )
                 assertTrue(
-                    koin.get<TranscriptionRepository>().acceptSyncedTranscript(id, TranscriptDocument.fromPlainText("working $kind words")),
+                    koin
+                        .get<TranscriptionRepository>()
+                        .acceptSyncedTranscript(id, TranscriptDocument.fromPlainText("working $kind words")),
                 )
             }
         }
@@ -131,7 +145,9 @@ internal object RetainedTranscriptionFixtureSupport {
         state.put(
             "workingTranscriptId",
             checkNotNull(
-                database.transcriptionDao().getTranscriptionByNoteId(Uuid.parse(state.getString("transcript-conflict"))),
+                database
+                    .transcriptionDao()
+                    .getTranscriptionByNoteId(Uuid.parse(state.getString("transcript-conflict"))),
             ).id.toString(),
         )
     }
@@ -162,7 +178,10 @@ internal object RetainedTranscriptionFixtureSupport {
             assertEquals(listOf(segment(row.noteId, "source $kind words")), segments)
             val note = assertNotNull(notes.getNoteById(row.noteId) as? JournalNote.Audio)
             val media = koin.get<MediaManager>().readMedia(note.mediaRef)
-            assertEquals(state.getString("transcriptMediaSha256"), RetainedJournalMergeFixtureSupport.sha256(media.data))
+            assertEquals(
+                state.getString("transcriptMediaSha256"),
+                RetainedJournalMergeFixtureSupport.sha256(media.data),
+            )
             assertTrue(notes.getAllJournalNoteLinks().any { it.second == row.noteId })
         }
         val conflict = Uuid.parse(state.getString("transcript-conflict"))
@@ -178,7 +197,10 @@ internal object RetainedTranscriptionFixtureSupport {
         val deleted = Uuid.parse(state.getString("transcript-deleted"))
         assertNull(database.transcriptionDao().getTranscriptionByNoteId(deleted))
         assertTrue(database.transcriptionDao().getSegmentsByNoteId(deleted).isEmpty())
-        assertFalse(rows.any { it.text == "source deleted words" }, "A settled transcript-only deletion must not reappear as a variant")
+        assertFalse(
+            rows.any { it.text == "source deleted words" },
+            "A settled transcript-only deletion must not reappear as a variant",
+        )
         assertEquals(1, rows.count { it.text == "source full words" })
         assertEquals(1, rows.count { it.text == "source conflict words" })
         val all = notes.allNotesObserved.first()
@@ -204,11 +226,15 @@ internal object RetainedTranscriptionFixtureSupport {
         val segments = before.associate { it.id to database.transcriptionDao().getSegmentsByNoteId(it.noteId) }
         before.forEach { row ->
             assertTrue(
-                UnavailableMediaReferences.isUnavailable(assertNotNull(notes.getNoteById(row.noteId) as? JournalNote.Audio).mediaRef),
+                UnavailableMediaReferences
+                    .isUnavailable(assertNotNull(notes.getNoteById(row.noteId) as? JournalNote.Audio).mediaRef),
             )
         }
         val held = File(state.getString("transcriptHeldOriginal"))
-        assertEquals(state.getString("transcriptMediaSha256"), RetainedJournalMergeFixtureSupport.sha256(held.readBytes()))
+        assertEquals(
+            state.getString("transcriptMediaSha256"),
+            RetainedJournalMergeFixtureSupport.sha256(held.readBytes()),
+        )
         val workspace = retainedJournalWorkspace(context)
         val delivery = Uuid.random().toString()
         koin.get<NativeRestoreDeliveryGate>().withLock {
@@ -236,7 +262,10 @@ internal object RetainedTranscriptionFixtureSupport {
         for (original in before) {
             val recovered = assertNotNull(database.transcriptionDao().getTranscriptionByNoteId(original.noteId))
             assertEquals(original.copy(mediaUri = recovered.mediaUri), recovered, "Late media may rebind only the URI")
-            assertEquals(segments.getValue(original.id), database.transcriptionDao().getSegmentsByNoteId(original.noteId))
+            assertEquals(
+                segments.getValue(original.id),
+                database.transcriptionDao().getSegmentsByNoteId(original.noteId),
+            )
         }
         assertTrue(workspace.coherentIncomingPayloads().containsKey(delivery))
         state.put("transcriptOriginalDelivered", true).put("transcriptOriginalDelivery", delivery)

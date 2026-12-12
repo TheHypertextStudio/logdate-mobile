@@ -91,7 +91,12 @@ internal fun Route.syncBackupRoutes(
                 val slot = transfers.tryBuffered() ?: return@post call.respondTransferBusy(transfers.limits)
                 try {
                     if (rateLimiter != null && !rateLimiter.allow("backup-upload:$userId", BACKUP_UPLOAD_RATE_LIMIT)) {
-                        return@post respondRateLimited(call, rateLimiter, "backup-upload:$userId", BACKUP_UPLOAD_RATE_LIMIT)
+                        return@post respondRateLimited(
+                            call,
+                            rateLimiter,
+                            "backup-upload:$userId",
+                            BACKUP_UPLOAD_RATE_LIMIT,
+                        )
                     }
 
                     val req = call.receiveBackupMultipartFile(transfers.limits.idleTimeout) ?: return@post
@@ -209,7 +214,8 @@ internal fun Route.syncBackupRoutes(
                                 )
                             }
                         if (!found) {
-                            return@get call.respond(HttpStatusCode.NotFound, error("NOT_FOUND", "Backup file not found"))
+                            return@get call
+                                .respond(HttpStatusCode.NotFound, error("NOT_FOUND", "Backup file not found"))
                         }
                         try {
                             encryptionService.processBackupDownload(
@@ -311,6 +317,9 @@ internal suspend fun ApplicationCall.respondTransferBusy(limits: TransferLimits)
     response.header(HttpHeaders.RetryAfter, limits.retryAfterSeconds.toString())
     respond(
         HttpStatusCode.ServiceUnavailable,
-        error("SERVER_BUSY", "The server is busy with other file transfers. Try again in ${limits.retryAfterSeconds} seconds."),
+        error(
+            "SERVER_BUSY",
+            "The server is busy with other file transfers. Try again in ${limits.retryAfterSeconds} seconds.",
+        ),
     )
 }

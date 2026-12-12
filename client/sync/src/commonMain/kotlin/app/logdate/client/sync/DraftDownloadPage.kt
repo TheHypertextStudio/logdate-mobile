@@ -44,7 +44,13 @@ internal class DraftDownloadPage(
             val row = stagedRows[id]
             val attemptId = applyAttempts[id]
             if (row != null && attemptId != null) {
-                recordApply(row, attemptId, DiagnosticOutcome.CONFLICT, DiagnosticReason.CONFLICT, DiagnosticAction.REVIEW_CONFLICT)
+                recordApply(
+                    row,
+                    attemptId,
+                    DiagnosticOutcome.CONFLICT,
+                    DiagnosticReason.CONFLICT,
+                    DiagnosticAction.REVIEW_CONFLICT,
+                )
             }
         }
     }
@@ -67,13 +73,21 @@ internal class DraftDownloadPage(
         for (id in result.unreadable) {
             val version = result.unreadableVersions[id] ?: continue
             if (downloadScope != null) {
-                downloadInbox?.failed("DRAFT", id.toString(), DiagnosticReason.KEY_RECOVERY_REQUIRED.name, version, downloadScope)
+                downloadInbox
+                    ?.failed(
+                        "DRAFT",
+                        id.toString(),
+                        DiagnosticReason.KEY_RECOVERY_REQUIRED.name,
+                        version,
+                        downloadScope,
+                    )
             }
         }
         for (id in result.incompatible) {
             val version = stagedRows[id.toString()]?.version ?: continue
             if (downloadScope != null) {
-                downloadInbox?.failed("DRAFT", id.toString(), DiagnosticReason.CORRUPT_PAYLOAD.name, version, downloadScope)
+                downloadInbox
+                    ?.failed("DRAFT", id.toString(), DiagnosticReason.CORRUPT_PAYLOAD.name, version, downloadScope)
             }
         }
     }

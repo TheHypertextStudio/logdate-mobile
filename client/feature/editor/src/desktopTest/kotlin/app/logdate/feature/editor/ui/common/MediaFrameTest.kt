@@ -31,7 +31,10 @@ class MediaFrameTest {
             val media = onNodeWithTag(MediaFrameDefaults.MEDIA_TAG).getBoundsInRoot()
             val caption = onNodeWithText(CAPTION).getBoundsInRoot()
             assertEquals(400.dp, media.right - media.left, "edge to edge fills the width")
-            assertTrue(caption.top >= media.top && caption.bottom <= media.bottom, "caption $caption must lie on the picture $media")
+            assertTrue(
+                caption.top >= media.top && caption.bottom <= media.bottom,
+                "caption $caption must lie on the picture $media",
+            )
             assertTrue(media.bottom - caption.bottom <= 24.dp, "caption $caption must sit at the bottom edge of $media")
         }
 
@@ -42,9 +45,15 @@ class MediaFrameTest {
             val paper = onNodeWithTag(MediaFrameDefaults.FRAMED_TAG).getBoundsInRoot()
             val media = onNodeWithTag(MediaFrameDefaults.MEDIA_TAG).getBoundsInRoot()
             val caption = onNodeWithText(CAPTION).getBoundsInRoot()
-            assertTrue(media.left - paper.left >= 11.dp && paper.right - media.right >= 11.dp, "paper $paper borders the picture $media")
+            assertTrue(
+                media.left - paper.left >= 11.dp && paper.right - media.right >= 11.dp,
+                "paper $paper borders the picture $media",
+            )
             assertTrue(caption.top >= media.bottom, "caption $caption must sit under the picture $media")
-            assertTrue(caption.bottom <= paper.bottom && caption.left >= paper.left, "caption $caption must stay on the paper $paper")
+            assertTrue(
+                caption.bottom <= paper.bottom && caption.left >= paper.left,
+                "caption $caption must stay on the paper $paper",
+            )
         }
 
     @Test
@@ -57,7 +66,10 @@ class MediaFrameTest {
                 waitForIdle()
                 val media = onNodeWithTag(MediaFrameDefaults.MEDIA_TAG).getBoundsInRoot()
                 val root = onNodeWithTag(ROOT).getBoundsInRoot()
-                assertTrue(media.bottom <= root.bottom && media.top >= root.top, "$presentation picture $media must fit $root")
+                assertTrue(
+                    media.bottom <= root.bottom && media.top >= root.top,
+                    "$presentation picture $media must fit $root",
+                )
                 val ratio = (media.right - media.left) / (media.bottom - media.top)
                 assertTrue(abs(ratio - 1.5f) < 0.02f, "$presentation keeps 3:2, got $ratio")
             }

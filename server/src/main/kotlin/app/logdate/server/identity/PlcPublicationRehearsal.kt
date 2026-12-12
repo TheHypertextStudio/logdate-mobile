@@ -34,7 +34,9 @@ internal data class PlcPublicationRehearsal(
             val rawUrl = env("ATPROTO_PLC_DIRECTORY_URL") ?: return null
             if (!isLoopbackPlcFixture(rawUrl)) return null
             val key = env("LOGDATE_PLC_REHEARSAL_ROTATION_KEY") ?: return null
-            if (!key.startsWith("did:key:") || runCatching { EcKeySupport.decodePublicKey(key.removePrefix("did:key:")) }.isFailure) {
+            if (!key.startsWith("did:key:") ||
+                runCatching { EcKeySupport.decodePublicKey(key.removePrefix("did:key:")) }.isFailure
+            ) {
                 return null
             }
             return PlcPublicationRehearsal(rawUrl.removeSuffix("/"), key)
@@ -46,7 +48,8 @@ internal fun isPlcRehearsalDatabase(jdbcUrl: String): Boolean {
     if (!jdbcUrl.startsWith("jdbc:")) return false
     val uri = runCatching { URI(jdbcUrl.removePrefix("jdbc:")) }.getOrNull() ?: return false
     return uri.scheme == "postgresql" && uri.host == "127.0.0.1" && uri.port in 1..65535 &&
-        uri.rawAuthority == "127.0.0.1:${uri.port}" && uri.rawPath?.matches(Regex("/logdate_plc_rehearsal_[a-z0-9_]+")) == true &&
+        uri.rawAuthority == "127.0.0.1:${uri.port}" &&
+        uri.rawPath?.matches(Regex("/logdate_plc_rehearsal_[a-z0-9_]+")) == true &&
         uri.rawQuery == null && uri.rawFragment == null
 }
 
@@ -62,7 +65,12 @@ internal fun Application.installPlcPublicationRehearsal(isDatabaseAvailable: Boo
         route("/api/v1") {
             plcPublicationRoutes(accounts, tokens, consent)
             if (store != null) {
-                atprotoAppPasswordRoutes(accounts, tokens, store, PlcPublicationPasskey(webAuthn, purpose = "app_password"))
+                atprotoAppPasswordRoutes(
+                    accounts,
+                    tokens,
+                    store,
+                    PlcPublicationPasskey(webAuthn, purpose = "app_password"),
+                )
             }
         }
     }

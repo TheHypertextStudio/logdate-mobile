@@ -56,7 +56,9 @@ fun deviceBlockReason(error: Throwable): SyncPausedReason? {
                                 it.contains("unable to open database file", ignoreCase = true)
                         } == true
                 ) ||
-                current.message?.let { it.contains("SQLITE_FULL") || it.contains("ENOSPC") || it.contains("No space left on device") } ==
+                current.message?.let {
+                    it.contains("SQLITE_FULL") || it.contains("ENOSPC") || it.contains("No space left on device")
+                } ==
                 true -> {
                 return SyncPausedReason.LOCAL_STORAGE_UNAVAILABLE
             }

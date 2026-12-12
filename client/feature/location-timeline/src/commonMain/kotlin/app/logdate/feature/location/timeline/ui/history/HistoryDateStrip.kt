@@ -135,7 +135,14 @@ internal fun HistoryWeekStrip(
                 shape = MaterialTheme.shapes.medium,
                 color = containerColor,
                 contentColor = contentColor,
-                border = if (day.isToday && !isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+                border =
+                    if (day.isToday &&
+                        !isSelected
+                    ) {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    } else {
+                        null
+                    },
             ) {
                 Column(
                     modifier = Modifier.padding(vertical = 6.dp),
@@ -207,7 +214,11 @@ internal fun HistoryCalendarSheet(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, dragHandle = { BottomSheetDefaults.DragHandle() }) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+    ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).padding(bottom = Spacing.xl),
             verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
@@ -220,10 +231,16 @@ internal fun HistoryCalendarSheet(
                     fontWeight = FontWeight.SemiBold,
                 )
                 IconButton(onClick = { onMonthOffset(-1) }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.history_previous_month))
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(Res.string.history_previous_month),
+                    )
                 }
                 IconButton(onClick = { onMonthOffset(1) }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(Res.string.history_next_month))
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = stringResource(Res.string.history_next_month),
+                    )
                 }
             }
             Row(modifier = Modifier.fillMaxWidth()) {
@@ -275,7 +292,14 @@ internal fun HistoryCalendarSheet(
                                         Text(
                                             text = cell.dayOfMonth.toString(),
                                             style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = if (isSelected || cell.isToday) FontWeight.Bold else FontWeight.Normal,
+                                            fontWeight =
+                                                if (isSelected ||
+                                                    cell.isToday
+                                                ) {
+                                                    FontWeight.Bold
+                                                } else {
+                                                    FontWeight.Normal
+                                                },
                                         )
                                         DayActivityDot(hasVisits = cell.hasVisits, hasMemories = cell.hasMemories)
                                     }
@@ -373,7 +397,11 @@ internal fun formatTimezoneBadge(
         if (minutes == 0) {
             UiText.Resource(Res.string.history_timezone_utc_whole, listOf(sign, absHours))
         } else {
-            UiText.Resource(Res.string.history_timezone_utc_hm, listOf(sign, absHours, minutes.toString().padStart(2, '0')))
+            UiText
+                .Resource(
+                    Res.string.history_timezone_utc_hm,
+                    listOf(sign, absHours, minutes.toString().padStart(2, '0')),
+                )
         }
     val region = zone.id.substringAfterLast('/').replace('_', ' ')
     return UiText.Resource(Res.string.history_timezone_badge, listOf(region, offset))

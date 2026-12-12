@@ -52,7 +52,10 @@ class WidgetAudioPlaybackTest {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
 
-                assertTrue(playback.started.await(10, TimeUnit.SECONDS), "The widget play action did not start playback")
+                assertTrue(
+                    playback.started.await(10, TimeUnit.SECONDS),
+                    "The widget play action did not start playback",
+                )
                 assertEquals(note.mediaRef, playback.uri)
                 assertEquals(note.uid, playback.metadata?.noteId)
             } finally {

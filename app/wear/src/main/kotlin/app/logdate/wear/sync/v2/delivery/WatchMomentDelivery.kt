@@ -85,10 +85,23 @@ class WatchMomentDelivery(
                 entry.nextAttemptAt?.let(due::add)
             } else {
                 val routeConditions = routing ?: conditions(peer, transportFor(peer)).also { routing = it }
-                val since = if (entry.state == DeliveryState.SENT) entry.lastAttemptAt ?: entry.stateChangedAt else entry.stateChangedAt
+                val since =
+                    if (entry.state ==
+                        DeliveryState.SENT
+                    ) {
+                        entry.lastAttemptAt ?: entry.stateChangedAt
+                    } else {
+                        entry.stateChangedAt
+                    }
                 val route =
                     router.route(
-                        RouteInput(capture.pending.operation, false, entry.state, (now() - since).coerceAtLeast(0), routeConditions),
+                        RouteInput(
+                            capture.pending.operation,
+                            false,
+                            entry.state,
+                            (now() - since).coerceAtLeast(0),
+                            routeConditions,
+                        ),
                     )
                 if (route !is Route.Wait) due += now()
             }
@@ -110,14 +123,28 @@ class WatchMomentDelivery(
         for (capture in captures) {
             if (!usable(peer)) break
             if (!outbox.isCurrentOperation(EntityType.MOMENT, capture.pending)) continue
-            val entry = ledger.get(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.MOMENT, capture.key) ?: continue
+            val entry =
+                ledger.get(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.MOMENT, capture.key) ?: continue
             if (entry.holdReason == HoldReason.SEND_FAILED && (entry.nextAttemptAt ?: 0) > now()) continue
             val fresh = routingConditions(conditions, proof, capture)
-            val since = if (entry.state == DeliveryState.SENT) entry.lastAttemptAt ?: entry.stateChangedAt else entry.stateChangedAt
+            val since =
+                if (entry.state ==
+                    DeliveryState.SENT
+                ) {
+                    entry.lastAttemptAt ?: entry.stateChangedAt
+                } else {
+                    entry.stateChangedAt
+                }
             when (
                 val route =
                     router.route(
-                        RouteInput(capture.pending.operation, false, entry.state, (now() - since).coerceAtLeast(0), fresh),
+                        RouteInput(
+                            capture.pending.operation,
+                            false,
+                            entry.state,
+                            (now() - since).coerceAtLeast(0),
+                            fresh,
+                        ),
                     )
             ) {
                 Route.Settle -> {
@@ -129,7 +156,8 @@ class WatchMomentDelivery(
                 }
 
                 Route.UploadDirect -> {
-                    val moved = ledger.moveTo(entry, DeliveryState.CLOUD_PENDING, nextAttemptAt = now() + HoldTimes.RECHECK_MS)
+                    val moved =
+                        ledger.moveTo(entry, DeliveryState.CLOUD_PENDING, nextAttemptAt = now() + HoldTimes.RECHECK_MS)
                     if (moved.state == DeliveryState.CLOUD_PENDING && moved.contentVersion == capture.version) {
                         toCloud += CloudCapture(capture.pending, capture.version, EntityType.MOMENT)
                     }
@@ -146,7 +174,12 @@ class WatchMomentDelivery(
             errors += result.errors
         }
         if (usable(peer)) cleanup(peer, transport)
-        return SyncResult(success = errors.isEmpty(), uploadedItems = settled, errors = errors, lastSyncTime = clock.now())
+        return SyncResult(
+            success = errors.isEmpty(),
+            uploadedItems = settled,
+            errors = errors,
+            lastSyncTime = clock.now(),
+        )
     }
 
     private fun routingConditions(
@@ -188,7 +221,15 @@ class WatchMomentDelivery(
         if (!accepts(peer)) {
             for (capture in captures) {
                 if (!current(peer)) break
-                val entry = ledger.track(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.MOMENT, capture.key, capture.version)
+                val entry =
+                    ledger
+                        .track(
+                            peer.ledgerScope,
+                            DeliveryDirection.TO_PHONE,
+                            EntityType.MOMENT,
+                            capture.key,
+                            capture.version,
+                        )
                 ledger.moveTo(entry, entry.state, HoldReason.PHONE_CANNOT_READ)
             }
             return false
@@ -206,11 +247,19 @@ class WatchMomentDelivery(
         for (pending in outbox.getPendingUploads(EntityType.MOMENT)) {
             if (!current(peer)) break
             val scope = pending.scope ?: continue
-            if (peer.mode == LinkMode.CLOUD && (scope.ownerId != peer.accountId || scope.serverOrigin != peer.serverOrigin)) continue
+            if (peer.mode == LinkMode.CLOUD &&
+                (scope.ownerId != peer.accountId || scope.serverOrigin != peer.serverOrigin)
+            ) {
+                continue
+            }
             val id = Uuid.parseOrNull(pending.entityId)?.takeIf { it.toString() == pending.entityId } ?: continue
             val identity = CaptureIdentity.of(pending.entityId, pending.operationId) ?: continue
             val moment = if (pending.operation == PendingOperation.DELETE) null else moments.getMark(id) ?: continue
-            if (current(peer) && outbox.isCurrentOperation(EntityType.MOMENT, pending)) captures += Capture(pending, moment, identity)
+            if (current(peer) &&
+                outbox.isCurrentOperation(EntityType.MOMENT, pending)
+            ) {
+                captures += Capture(pending, moment, identity)
+            }
         }
         return captures
     }
@@ -237,7 +286,8 @@ class WatchMomentDelivery(
                 }
             val data =
                 try {
-                    EnvelopeDataMap.toDataMap(envelope.copy(context = peer, operationId = capture.identity.operationId), now())
+                    EnvelopeDataMap
+                        .toDataMap(envelope.copy(context = peer, operationId = capture.identity.operationId), now())
                 } catch (_: IllegalArgumentException) {
                     ledger.moveTo(entry, DeliveryState.REJECTED, nextAttemptAt = now())
                     return null
@@ -291,7 +341,13 @@ class WatchMomentDelivery(
                 ReceiptsRequest(
                     items =
                         captures.map {
-                            ReceiptQuery(RecordKind.MOMENT, it.pending.entityId, it.version, it.identity.operationId, it.removed)
+                            ReceiptQuery(
+                                RecordKind.MOMENT,
+                                it.pending.entityId,
+                                it.version,
+                                it.identity.operationId,
+                                it.removed,
+                            )
                         },
                     context = peer,
                 )
@@ -352,7 +408,9 @@ class WatchMomentDelivery(
             val identity = CaptureIdentity.fromLedgerKey(entry.entityId.removeSuffix(":remove")) ?: continue
             val id = Uuid.parseOrNull(identity.recordId) ?: continue
             try {
-                if (transport.deleteOwn(WearPaths.watchRecord(RecordKind.MOMENT, id, peer, identity.operationId)) && usable(peer)) {
+                if (transport.deleteOwn(WearPaths.watchRecord(RecordKind.MOMENT, id, peer, identity.operationId)) &&
+                    usable(peer)
+                ) {
                     ledger.forget(entry.scope, entry.direction, entry.entityType, entry.entityId)
                 }
             } catch (
@@ -367,7 +425,13 @@ class WatchMomentDelivery(
 
     private suspend fun failed(entry: PeerDelivery): SyncError {
         val attempted = ledger.recordAttempt(entry, nextAttemptAt = null)
-        ledger.moveTo(attempted, attempted.state, HoldReason.SEND_FAILED, now() + HoldTimes.sendRetryDelay(attempted.attempts))
+        ledger
+            .moveTo(
+                attempted,
+                attempted.state,
+                HoldReason.SEND_FAILED,
+                now() + HoldTimes.sendRetryDelay(attempted.attempts),
+            )
         return SyncError(SyncErrorType.NETWORK_ERROR, "Could not send a marked moment to the phone", retryable = true)
     }
 
@@ -383,7 +447,11 @@ class WatchMomentDelivery(
                 result.copy(
                     errors =
                         listOf(
-                            SyncError(SyncErrorType.UNKNOWN_ERROR, "The watch could not back up its marked moments", retryable = true),
+                            SyncError(
+                                SyncErrorType.UNKNOWN_ERROR,
+                                "The watch could not back up its marked moments",
+                                retryable = true,
+                            ),
                         ),
                 )
             }

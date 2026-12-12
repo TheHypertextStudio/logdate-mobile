@@ -94,7 +94,9 @@ class AtprotoDisconnectPasskeysTest {
             key.registerWith(service, owner, "owner")
             val disconnect = AtprotoDisconnectPasskeys(service)
             val challenge = disconnect.begin(owner).challenge
-            assertFalse(disconnect.verify(owner, PasskeyStepUpProof(challenge, key.assert(challenge, tamperSignature = true))))
+            assertFalse(
+                disconnect.verify(owner, PasskeyStepUpProof(challenge, key.assert(challenge, tamperSignature = true))),
+            )
             assertFalse(disconnect.verify(owner, PasskeyStepUpProof(challenge, key.assert(challenge))))
         }
 

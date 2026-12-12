@@ -127,7 +127,10 @@ class BackupMultipartStreamingTest {
                             override val contentType = ContentType.MultiPart.FormData.withParameter("boundary", "stall")
 
                             override suspend fun writeTo(channel: ByteWriteChannel) {
-                                channel.writeStringUtf8("--stall\r\nContent-Disposition: form-data; name=\"deviceId\"\r\n\r\nphone")
+                                channel
+                                    .writeStringUtf8(
+                                        "--stall\r\nContent-Disposition: form-data; name=\"deviceId\"\r\n\r\nphone",
+                                    )
                                 channel.flush()
                                 delay(5_000)
                             }
@@ -153,7 +156,8 @@ class BackupMultipartStreamingTest {
         override val contentType = ContentType.parse("multipart/form-data; boundary=$boundary")
 
         override suspend fun writeTo(channel: ByteWriteChannel) {
-            channel.writeStringUtf8("--$boundary\r\nContent-Disposition: form-data; name=\"deviceId\"\r\n\r\nfixture\r\n")
+            channel
+                .writeStringUtf8("--$boundary\r\nContent-Disposition: form-data; name=\"deviceId\"\r\n\r\nfixture\r\n")
             channel.writeStringUtf8("--$boundary\r\nContent-Disposition: form-data; name=\"manifest\"\r\n\r\n")
             channel.writeFully(ByteArray(manifestBytes) { 120 })
             channel.writeStringUtf8(

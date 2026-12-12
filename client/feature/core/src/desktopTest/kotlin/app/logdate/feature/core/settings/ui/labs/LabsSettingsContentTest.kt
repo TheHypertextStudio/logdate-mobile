@@ -212,9 +212,11 @@ class LabsSettingsContentTest {
         }
 }
 
-private fun watchFlag(enabled: Boolean): LabsUiState = LabsUiState.Ready(listOf(LabsFlag(FeatureFlag.WATCH_EXPERIENCE_V2, enabled)))
+private fun watchFlag(enabled: Boolean): LabsUiState =
+    LabsUiState.Ready(listOf(LabsFlag(FeatureFlag.WATCH_EXPERIENCE_V2, enabled)))
 
-private fun activityFlag(enabled: Boolean): LabsUiState = LabsUiState.Ready(listOf(LabsFlag(FeatureFlag.ACTIVITY_AWARENESS, enabled)))
+private fun activityFlag(enabled: Boolean): LabsUiState =
+    LabsUiState.Ready(listOf(LabsFlag(FeatureFlag.ACTIVITY_AWARENESS, enabled)))
 
 private fun peopleFlag(enabled: Boolean): LabsUiState = LabsUiState.Ready(listOf(LabsFlag(FeatureFlag.PEOPLE, enabled)))
 

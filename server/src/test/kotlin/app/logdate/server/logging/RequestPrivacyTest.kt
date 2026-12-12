@@ -70,7 +70,10 @@ class RequestPrivacyTest {
             assertEquals(app.logdate.shared.model.diagnostics.DiagnosticCode.REQUEST_COMPLETED, captured?.code)
             assertEquals(app.logdate.shared.model.diagnostics.DiagnosticPlatform.SERVER, captured?.context?.platform)
             assertTrue(
-                captured?.context?.protocols?.contains(app.logdate.shared.model.diagnostics.DiagnosticProtocol.DIAGNOSTICS_V1) == true,
+                captured?.context?.protocols?.contains(
+                    app.logdate.shared.model.diagnostics.DiagnosticProtocol.DIAGNOSTICS_V1,
+                ) ==
+                    true,
             )
         } finally {
             io.github.aakira.napier.Napier
@@ -105,7 +108,11 @@ class RequestPrivacyTest {
 
             val snapshot = metrics.snapshot()
             assertEquals(2L, snapshot.diagnostics.sumOf { it.count })
-            assertTrue(snapshot.diagnostics.any { it.outcome == app.logdate.shared.model.diagnostics.DiagnosticOutcome.SUCCEEDED })
+            assertTrue(
+                snapshot.diagnostics.any {
+                    it.outcome == app.logdate.shared.model.diagnostics.DiagnosticOutcome.SUCCEEDED
+                },
+            )
             assertFalse(snapshot.toString().contains(id))
             assertFalse(snapshot.toString().contains("private-route-marker"))
         }

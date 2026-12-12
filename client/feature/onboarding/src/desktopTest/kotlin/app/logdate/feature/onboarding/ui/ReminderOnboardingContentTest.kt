@@ -26,7 +26,9 @@ class ReminderOnboardingContentTest {
                 )
             }
             onNodeWithText("Turn on reminders").assertIsEnabled()
-            onNodeWithText("At most one reminder a day, on your phone or watch. You can change this anytime in Settings.").assertExists()
+            onNodeWithText(
+                "At most one reminder a day, on your phone or watch. You can change this anytime in Settings.",
+            ).assertExists()
             assertEquals(0, selected)
             onNodeWithText("Turn on reminders").performClick()
             assertEquals(1, selected)

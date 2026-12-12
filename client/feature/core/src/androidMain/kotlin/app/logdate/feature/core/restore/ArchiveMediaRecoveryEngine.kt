@@ -109,11 +109,13 @@ internal class ArchiveMediaRecoveryEngine(
         reasons: MutableMap<String, DiagnosticReason>,
     ): MediaImporter =
         object : MediaImporter {
-            override suspend fun isAvailable(reference: String) = media.isRecoveredOriginal(reference, koin.get<StoredMediaReferences>())
+            override suspend fun isAvailable(reference: String) =
+                media.isRecoveredOriginal(reference, koin.get<StoredMediaReferences>())
 
             override suspend fun importMedia(exportPath: String) = sources.importMedia(exportPath)
 
-            override suspend fun recoverMedia(asset: UnavailableMediaAsset): String? = recoverFromCloud(scope, asset, cloud, reasons)
+            override suspend fun recoverMedia(asset: UnavailableMediaAsset): String? =
+                recoverFromCloud(scope, asset, cloud, reasons)
         }
 
     private suspend fun recoverFromCloud(

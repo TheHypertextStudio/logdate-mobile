@@ -69,7 +69,9 @@ class ServerConfigurationCoordinatorTest {
     @Test
     fun `a server that does not answer is unreachable`() =
         runTest {
-            val check = coordinator(healthChecker = FakeServerHealthChecker(reachable = false)).check("https://journal.example.com")
+            val check =
+                coordinator(healthChecker = FakeServerHealthChecker(reachable = false))
+                    .check("https://journal.example.com")
 
             assertEquals(ServerCheck.Unusable(ServerProblem.UNREACHABLE), check)
         }
@@ -77,7 +79,9 @@ class ServerConfigurationCoordinatorTest {
     @Test
     fun `a server that answers but does not describe itself is not a LogDate server`() =
         runTest {
-            val check = coordinator(discoveryClient = FakeServerDiscoveryClient(describesItself = false)).check("https://example.com")
+            val check =
+                coordinator(discoveryClient = FakeServerDiscoveryClient(describesItself = false))
+                    .check("https://example.com")
 
             assertEquals(ServerCheck.Unusable(ServerProblem.NOT_LOGDATE), check)
         }
@@ -97,8 +101,9 @@ class ServerConfigurationCoordinatorTest {
     fun `a server without passkey sign-in or sync is out of date`() =
         runTest {
             val check =
-                coordinator(discoveryClient = FakeServerDiscoveryClient(capabilities = listOf(ServerCapability.AUTH_PASSKEY)))
-                    .check("https://old.example.com")
+                coordinator(
+                    discoveryClient = FakeServerDiscoveryClient(capabilities = listOf(ServerCapability.AUTH_PASSKEY)),
+                ).check("https://old.example.com")
 
             assertEquals(ServerCheck.Unusable(ServerProblem.OUT_OF_DATE), check)
         }
@@ -106,7 +111,10 @@ class ServerConfigurationCoordinatorTest {
     @Test
     fun `a server whose passkeys this device cannot use is reported as such`() =
         runTest {
-            val check = coordinator(passkeysWorkWith = { rpId -> rpId.endsWith("logdate.app") }).check("https://journal.example.com")
+            val check =
+                coordinator(passkeysWorkWith = { rpId ->
+                    rpId.endsWith("logdate.app")
+                }).check("https://journal.example.com")
 
             assertEquals(ServerCheck.Unusable(ServerProblem.PASSKEYS_UNAVAILABLE_HERE), check)
         }
@@ -156,7 +164,11 @@ class ServerConfigurationCoordinatorTest {
                     deploymentKind = DeploymentKind.SELF_HOSTED,
                     displayName = "Test Server",
                     handleDomain = "example.com",
-                    passkey = ServerPasskeyConfig(rpId = serverOrigin.substringAfter("://").substringBefore(':'), rpName = "Test Server"),
+                    passkey =
+                        ServerPasskeyConfig(
+                            rpId = serverOrigin.substringAfter("://").substringBefore(':'),
+                            rpName = "Test Server",
+                        ),
                     capabilities = capabilities,
                     protocolFeatures = protocolFeatures,
                 ),

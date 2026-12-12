@@ -44,7 +44,9 @@ class JournalDraftRecoveryDeletionTest {
                 }
             val metadata = FakeSyncMetadataService()
             val replacement = expected.copy(lastModifiedAt = kotlin.time.Instant.DISTANT_PAST)
-            assertFalse(JournalDraftPersistence(drafts, metadata, { it }, {}).compareAndSet(expected.id, expected, replacement))
+            assertFalse(
+                JournalDraftPersistence(drafts, metadata, { it }, {}).compareAndSet(expected.id, expected, replacement),
+            )
             assertEquals(expected, base.getDraft(expected.id))
             assertEquals(0, metadata.getPendingCount())
         }

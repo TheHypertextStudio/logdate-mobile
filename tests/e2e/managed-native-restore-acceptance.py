@@ -470,7 +470,9 @@ def require_outer_results(directory):
             try:
                 duration = float(case.get("time", "0"))
             except ValueError as error:
-                raise RuntimeError("The managed case has an invalid duration") from error
+                raise RuntimeError(
+                    "The managed case has an invalid duration"
+                ) from error
             if not math.isfinite(duration) or duration < 0:
                 raise RuntimeError(
                     "The managed case did not complete with a valid duration"

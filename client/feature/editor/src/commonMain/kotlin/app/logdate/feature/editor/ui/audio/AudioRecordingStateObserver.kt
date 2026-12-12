@@ -32,10 +32,14 @@ internal class AudioRecordingStateObserver(
         recordingStateJob = scope.launch { observeRecordingState() }
         recordingStartingJob = scope.launch { observeRecordingStart() }
         recordingPausedJob =
-            scope.launch { manager.getRecordingPausedFlow().collect { paused -> state.update { it.copy(isPaused = paused) } } }
+            scope.launch {
+                manager.getRecordingPausedFlow().collect { paused -> state.update { it.copy(isPaused = paused) } }
+            }
         audioLevelJob = scope.launch { observeAudioLevels() }
         durationJob =
-            scope.launch { manager.getRecordingDurationFlow().collect { duration -> state.update { it.copy(duration = duration) } } }
+            scope.launch {
+                manager.getRecordingDurationFlow().collect { duration -> state.update { it.copy(duration = duration) } }
+            }
         transcriptionJob = scope.launch { observeTranscription() }
     }
 

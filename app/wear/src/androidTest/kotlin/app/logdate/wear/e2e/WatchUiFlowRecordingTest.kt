@@ -87,7 +87,8 @@ class WatchUiFlowRecordingTest {
             KoinJavaComponent.getKoin().get<FeatureFlagStore>().setEnabled(FeatureFlag.WATCH_EXPERIENCE_V2, enabled)
         }
 
-    private fun exists(matcher: SemanticsMatcher): Boolean = composeRule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+    private fun exists(matcher: SemanticsMatcher): Boolean =
+        composeRule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
 
     private fun waitFor(matcher: SemanticsMatcher) {
         composeRule.waitUntil(WAIT_MS) { exists(matcher) }
@@ -145,7 +146,8 @@ class WatchUiFlowRecordingTest {
     }
 
     private fun shell(command: String): String =
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { stream ->
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use {
+            stream ->
             stream.readBytes().decodeToString()
         }
 

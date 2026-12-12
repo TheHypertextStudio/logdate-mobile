@@ -133,7 +133,8 @@ class WatchWindowPublisherTest {
             val after = (EnvelopeDataMap.fromDataMap(next) as Decoded.Supported).value
             assertTrue(before.bodyRef != after.bodyRef)
             assertTrue(
-                next.getValue(WindowTombstoneDataMap.KEY_REVISION).toLong() > first.getValue(WindowTombstoneDataMap.KEY_REVISION).toLong(),
+                next.getValue(WindowTombstoneDataMap.KEY_REVISION).toLong() >
+                    first.getValue(WindowTombstoneDataMap.KEY_REVISION).toLong(),
             )
         }
 
@@ -197,7 +198,13 @@ class WatchWindowPublisherTest {
             assertEquals(setOf(WindowReason.RECENT), envelope.reasons)
             assertEquals(RecordOrigin.PHONE, envelope.origin)
             assertEquals(peer, envelope.context)
-            val expected = WindowMemberRef(RecordKind.NOTE, recent.uid.toString(), recent.lastUpdated.toEpochMilliseconds(), revision = 1)
+            val expected =
+                WindowMemberRef(
+                    RecordKind.NOTE,
+                    recent.uid.toString(),
+                    recent.lastUpdated.toEpochMilliseconds(),
+                    revision = 1,
+                )
             assertEquals(listOf(expected), result.members)
         }
 

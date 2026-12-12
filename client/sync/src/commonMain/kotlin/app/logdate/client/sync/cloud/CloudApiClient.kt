@@ -28,7 +28,8 @@ interface CloudApiClient {
     suspend fun getMoment(
         accessToken: String,
         momentId: String,
-    ): Result<app.logdate.shared.model.sync.MomentChange> = Result.failure(UnsupportedOperationException("Moments are not supported"))
+    ): Result<app.logdate.shared.model.sync.MomentChange> =
+        Result.failure(UnsupportedOperationException("Moments are not supported"))
 
     suspend fun getMomentChanges(
         accessToken: String,
@@ -52,13 +53,15 @@ interface CloudApiClient {
     suspend fun uploadBackupFile(
         accessToken: String,
         backup: BackupUploadFileRequest,
-    ): Result<BackupUploadResponse> = Result.failure(UnsupportedOperationException("Streaming backup uploads are not supported"))
+    ): Result<BackupUploadResponse> =
+        Result.failure(UnsupportedOperationException("Streaming backup uploads are not supported"))
 
     suspend fun downloadBackupToFile(
         accessToken: String,
         backupId: String,
         destination: kotlinx.io.files.Path,
-    ): Result<BackupInfoResponse> = Result.failure(UnsupportedOperationException("Streaming backup downloads are not supported"))
+    ): Result<BackupInfoResponse> =
+        Result.failure(UnsupportedOperationException("Streaming backup downloads are not supported"))
 
     /**
      * Checks if a username is available for registration.
@@ -91,7 +94,9 @@ interface CloudApiClient {
      * @return Response with the created account details and authentication tokens.
      * @throws CloudApiException If the request fails.
      */
-    suspend fun completeAccountCreation(request: CompleteAccountCreationRequest): Result<CompleteAccountCreationResponse>
+    suspend fun completeAccountCreation(
+        request: CompleteAccountCreationRequest,
+    ): Result<CompleteAccountCreationResponse>
 
     /**
      * Refreshes an expired access token.
@@ -238,7 +243,8 @@ interface CloudApiClient {
     suspend fun contentState(
         accessToken: String,
         contentId: String,
-    ): Result<ContentState> = Result.failure(UnsupportedOperationException("Content state is not supported by this cloud client"))
+    ): Result<ContentState> =
+        Result.failure(UnsupportedOperationException("Content state is not supported by this cloud client"))
 
     /**
      * Uploads the associations the server has never had. Links it already holds or deleted are named in
@@ -272,7 +278,8 @@ interface CloudApiClient {
     suspend fun getMediaUploadReceipt(
         accessToken: String,
         uploadIntentId: String,
-    ): Result<MediaUploadResponse?> = Result.failure(UnsupportedOperationException("Media upload receipts are not supported"))
+    ): Result<MediaUploadResponse?> =
+        Result.failure(UnsupportedOperationException("Media upload receipts are not supported"))
 
     /**
      * Uploads a media file to the cloud, streaming its body from [MediaUpload.openBody].
@@ -295,7 +302,8 @@ interface CloudApiClient {
     suspend fun uploadBackup(
         accessToken: String,
         backup: BackupUploadRequest,
-    ): Result<BackupUploadResponse> = Result.failure(UnsupportedOperationException("Backup uploads are not supported by this cloud client"))
+    ): Result<BackupUploadResponse> =
+        Result.failure(UnsupportedOperationException("Backup uploads are not supported by this cloud client"))
 
     suspend fun listBackups(accessToken: String): Result<BackupListResponse> =
         Result.failure(UnsupportedOperationException("Backup listing is not supported by this cloud client"))
@@ -303,7 +311,8 @@ interface CloudApiClient {
     suspend fun getBackup(
         accessToken: String,
         backupId: String,
-    ): Result<BackupInfoResponse> = Result.failure(UnsupportedOperationException("Backup metadata is not supported by this cloud client"))
+    ): Result<BackupInfoResponse> =
+        Result.failure(UnsupportedOperationException("Backup metadata is not supported by this cloud client"))
 
     suspend fun downloadBackup(
         accessToken: String,
@@ -314,7 +323,8 @@ interface CloudApiClient {
     suspend fun deleteBackup(
         accessToken: String,
         backupId: String,
-    ): Result<Unit> = Result.failure(UnsupportedOperationException("Backup deletion is not supported by this cloud client"))
+    ): Result<Unit> =
+        Result.failure(UnsupportedOperationException("Backup deletion is not supported by this cloud client"))
 }
 
 /**

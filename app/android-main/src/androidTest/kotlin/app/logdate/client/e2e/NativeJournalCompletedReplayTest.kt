@@ -33,8 +33,18 @@ class NativeJournalCompletedReplayTest {
             val agent = agent(context)
             try {
                 deliver(agent, context.getDatabasePath("logdate"), "old raw database".encodeToByteArray(), source)
-                deliver(agent, File(context.filesDir, "logdate.preferences_pb"), "old preferences".encodeToByteArray(), source)
-                deliver(agent, File(context.filesDir, "media/original.png"), "old original media".encodeToByteArray(), source)
+                deliver(
+                    agent,
+                    File(context.filesDir, "logdate.preferences_pb"),
+                    "old preferences".encodeToByteArray(),
+                    source,
+                )
+                deliver(
+                    agent,
+                    File(context.filesDir, "media/original.png"),
+                    "old original media".encodeToByteArray(),
+                    source,
+                )
                 agent.onRestoreFinished()
                 assertEquals("new local edit", context.getDatabasePath("logdate").readText())
                 assertEquals("new preferences", File(context.filesDir, "logdate.preferences_pb").readText())
@@ -89,7 +99,8 @@ class NativeJournalCompletedReplayTest {
 
                 override fun getNoBackupFilesDir() = File(root, "no-backup").apply { mkdirs() }
 
-                override fun getDatabasePath(name: String) = File(root, "databases/$name").apply { checkNotNull(parentFile).mkdirs() }
+                override fun getDatabasePath(name: String) =
+                    File(root, "databases/$name").apply { checkNotNull(parentFile).mkdirs() }
 
                 override fun getApplicationContext(): Context = this
             }

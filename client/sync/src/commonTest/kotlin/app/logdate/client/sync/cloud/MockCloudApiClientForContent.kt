@@ -75,9 +75,11 @@ internal class MockCloudApiClientForContent : CloudApiClient {
         request: app.logdate.shared.model.CompleteAccountCreationRequest,
     ): Result<app.logdate.shared.model.CompleteAccountCreationResponse> = Result.failure(NotImplementedError())
 
-    override suspend fun refreshAccessToken(refreshToken: String): Result<String> = Result.failure(NotImplementedError())
+    override suspend fun refreshAccessToken(refreshToken: String): Result<String> =
+        Result.failure(NotImplementedError())
 
-    override suspend fun getAccountInfo(accessToken: String): Result<LogDateAccount> = Result.failure(NotImplementedError())
+    override suspend fun getAccountInfo(accessToken: String): Result<LogDateAccount> =
+        Result.failure(NotImplementedError())
 
     override suspend fun uploadJournal(
         accessToken: String,

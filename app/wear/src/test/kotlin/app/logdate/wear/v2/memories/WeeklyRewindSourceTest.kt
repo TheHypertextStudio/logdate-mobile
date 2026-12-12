@@ -34,7 +34,8 @@ class WeeklyRewindSourceTest {
     private val rewinds = mockk<RewindRepository>()
     private val notesRepository = mockk<JournalNotesRepository>()
     private val at = Instant.fromEpochMilliseconds(1_791_000_000_000)
-    private val walk = JournalNote.Audio(mediaRef = "v.m4a", durationMs = 30_000L, creationTimestamp = at, lastUpdated = at)
+    private val walk =
+        JournalNote.Audio(mediaRef = "v.m4a", durationMs = 30_000L, creationTimestamp = at, lastUpdated = at)
 
     init {
         every { notesRepository.observeNoteById(any()) } returns flowOf(null)
@@ -70,7 +71,8 @@ class WeeklyRewindSourceTest {
                 val id = firstArg<Uuid>()
                 notes.map { current -> current.firstOrNull { it.uid == id } }
             }
-            every { rewinds.getAllRewinds() } returns flowOf(listOf(rewind("A quiet week", LocalDate(2026, 10, 4), walk.uid)))
+            every { rewinds.getAllRewinds() } returns
+                flowOf(listOf(rewind("A quiet week", LocalDate(2026, 10, 4), walk.uid)))
             WeeklyRewindSource(rewinds, notesRepository).observe(today).test {
                 assertEquals(walk, awaitItem()?.leadMoment)
                 val edited = walk.copy(transcription = "A changed memory")
@@ -110,7 +112,8 @@ class WeeklyRewindSourceTest {
     @Test
     fun `no Rewind this week means no card`() =
         runTest {
-            every { rewinds.getAllRewinds() } returns flowOf(listOf(rewind("Two weeks ago", endedOn = LocalDate(2026, 9, 27))))
+            every { rewinds.getAllRewinds() } returns
+                flowOf(listOf(rewind("Two weeks ago", endedOn = LocalDate(2026, 9, 27))))
 
             WeeklyRewindSource(rewinds, notesRepository).observe(today).test {
                 assertNull(awaitItem())
@@ -122,7 +125,8 @@ class WeeklyRewindSourceTest {
     fun `a Rewind with none of its moments on the watch has no card`() =
         runTest {
             val gone = Uuid.random()
-            every { rewinds.getAllRewinds() } returns flowOf(listOf(rewind("A quiet week", endedOn = LocalDate(2026, 10, 4), gone)))
+            every { rewinds.getAllRewinds() } returns
+                flowOf(listOf(rewind("A quiet week", endedOn = LocalDate(2026, 10, 4), gone)))
 
             WeeklyRewindSource(rewinds, notesRepository).observe(today).test {
                 assertNull(awaitItem())
@@ -143,7 +147,8 @@ class WeeklyRewindSourceTest {
         title = title,
         content =
             sources.map { source ->
-                source as? RewindContent ?: RewindContent.TextNote(timestamp = at, sourceId = source as Uuid, content = "note")
+                source as? RewindContent
+                    ?: RewindContent.TextNote(timestamp = at, sourceId = source as Uuid, content = "note")
             },
     )
 }

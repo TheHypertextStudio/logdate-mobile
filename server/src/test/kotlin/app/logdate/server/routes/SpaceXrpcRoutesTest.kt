@@ -117,7 +117,10 @@ class SpaceXrpcRoutesTest {
                     setBody(ByteArray(512) { 8 })
                 }
             assertEquals(first.bodyAsText(), replay.bodyAsText())
-            assertContentEquals(bytes, client.get("/xrpc/app.logdate.space.getBlob?space=$space&cid=$cid") { bearer(token) }.bodyAsBytes())
+            assertContentEquals(
+                bytes,
+                client.get("/xrpc/app.logdate.space.getBlob?space=$space&cid=$cid") { bearer(token) }.bodyAsBytes(),
+            )
             assertEquals(HttpStatusCode.Unauthorized, client.get(path).status)
             assertEquals(HttpStatusCode.BadRequest, client.get(path) { bearer(stranger) }.status)
         }
@@ -134,7 +137,10 @@ class SpaceXrpcRoutesTest {
                     json("""{"space":"$space","rkey":"abc","record":${sealedJson()}}""")
                 }
             assertEquals(HttpStatusCode.OK, put.status)
-            assertEquals(HttpStatusCode.OK, client.get("/xrpc/app.logdate.space.getRecord?space=$space&rkey=abc") { bearer(token) }.status)
+            assertEquals(
+                HttpStatusCode.OK,
+                client.get("/xrpc/app.logdate.space.getRecord?space=$space&rkey=abc") { bearer(token) }.status,
+            )
             val list = client.get("/xrpc/app.logdate.space.listRepoOps?space=$space") { bearer(token) }.bodyAsText()
             assertTrue(""""rkey":"abc"""" in list.replace(" ", ""))
         }
@@ -160,7 +166,10 @@ class SpaceXrpcRoutesTest {
                 }
             assertEquals(HttpStatusCode.BadRequest, write.status)
             assertTrue("RecordNotFound" in write.bodyAsText())
-            assertEquals(HttpStatusCode.Unauthorized, client.get("/xrpc/app.logdate.space.getRecord?space=$space&rkey=abc").status)
+            assertEquals(
+                HttpStatusCode.Unauthorized,
+                client.get("/xrpc/app.logdate.space.getRecord?space=$space&rkey=abc").status,
+            )
         }
 
     @Test
@@ -172,7 +181,9 @@ class SpaceXrpcRoutesTest {
             val response =
                 client.post("/xrpc/app.logdate.space.putRecord") {
                     bearer(token)
-                    json("""{"space":"$space","rkey":"abc","record":{"${'$'}type":"app.logdate.journal.entry","text":"plain"}}""")
+                    json(
+                        """{"space":"$space","rkey":"abc","record":{"${'$'}type":"app.logdate.journal.entry","text":"plain"}}""",
+                    )
                 }
             assertEquals(HttpStatusCode.BadRequest, response.status)
             assertTrue("InvalidRecord" in response.bodyAsText())
@@ -308,7 +319,11 @@ class SpaceXrpcRoutesTest {
                 val put =
                     client.post("/xrpc/app.logdate.space.putRecord") {
                         bearer(token)
-                        json("""{"space":"$space","rkey":"$rkey","record":${sealedJson(ciphertextBytes = 61 * 65_536 + 16)}}""")
+                        json(
+                            """{"space":"$space","rkey":"$rkey","record":${sealedJson(
+                                ciphertextBytes = 61 * 65_536 + 16,
+                            )}}""",
+                        )
                     }
                 assertEquals(HttpStatusCode.OK, put.status)
             }
@@ -453,7 +468,10 @@ class SpaceXrpcRoutesTest {
                 assertEquals(missing.status, response.status)
                 assertContentEquals(missing.bodyAsBytes(), response.bodyAsBytes())
             }
-            assertEquals(HttpStatusCode.BadRequest, getRecord(other, "at://$otherDid/space/app.logdate.space.personal/self", "abc").status)
+            assertEquals(
+                HttpStatusCode.BadRequest,
+                getRecord(other, "at://$otherDid/space/app.logdate.space.personal/self", "abc").status,
+            )
         }
 
     @Test
@@ -561,7 +579,10 @@ class SpaceXrpcRoutesTest {
             val env = configureAuthV1TestApp(personalSpaceEnabled = false)
             val (did, token) = env.signedInAccount("alice")
             val response =
-                client.get("/xrpc/app.logdate.space.listRepoOps?space=at://$did/space/app.logdate.space.personal/self") { bearer(token) }
+                client
+                    .get("/xrpc/app.logdate.space.listRepoOps?space=at://$did/space/app.logdate.space.personal/self") {
+                        bearer(token)
+                    }
             assertEquals(HttpStatusCode.NotImplemented, response.status)
             assertTrue("MethodNotImplemented" in response.bodyAsText())
             val space = "at://$did/space/app.logdate.space.personal/self"
@@ -643,7 +664,11 @@ class SpaceXrpcRoutesTest {
                 everySpaceMethod(space, authorize).forEach { (method, response) ->
                     assertEquals(HttpStatusCode.Unauthorized, response.status, "$kind token on $method")
                     assertEquals("AuthRequired", response.errorCode(), "$kind token on $method")
-                    assertContentEquals(unauthenticated.getValue(method).bodyAsBytes(), response.bodyAsBytes(), "$kind token on $method")
+                    assertContentEquals(
+                        unauthenticated.getValue(method).bodyAsBytes(),
+                        response.bodyAsBytes(),
+                        "$kind token on $method",
+                    )
                 }
             }
             everySpaceMethod(space) { _, _ -> bearer(token) }.forEach { (method, response) ->
@@ -668,7 +693,11 @@ class SpaceXrpcRoutesTest {
                 bearer(owner)
                 json("""{"space":"$space","rkey":"from-phone","record":${sealedJson()}}""")
             }
-            assertEquals(HttpStatusCode.OK, getRecord(watch, space, "from-phone").status, "the watch reads what the phone wrote")
+            assertEquals(
+                HttpStatusCode.OK,
+                getRecord(watch, space, "from-phone").status,
+                "the watch reads what the phone wrote",
+            )
         }
 
     @Test
@@ -815,7 +844,10 @@ class SpaceXrpcRoutesTest {
             val (did, token) = env.signedInAccount("alice")
             val space = "at://$did/space/app.logdate.space.personal/self"
             val outcome = runCatching { uploadBlob(token, space, ByteArray(600)) }
-            assertTrue(outcome.isFailure || outcome.getOrThrow().status == HttpStatusCode.InternalServerError, "$outcome")
+            assertTrue(
+                outcome.isFailure || outcome.getOrThrow().status == HttpStatusCode.InternalServerError,
+                "$outcome",
+            )
             val ownerId = runBlocking { requireNotNull(env.accountRepository.findByDid(did)) }.id.toString()
             assertEquals(emptyList(), env.blobStorage.listOwnerBlobPaths(java.util.UUID.fromString(ownerId)))
         }
@@ -963,9 +995,17 @@ class SpaceXrpcRoutesTest {
             assertEquals("RateLimitExceeded", delete.errorCode(), "deletes share the record write budget")
 
             assertEquals(HttpStatusCode.OK, getRecord(token, space, "r0").status, "reads have their own budget")
-            assertEquals(HttpStatusCode.OK, uploadBlob(token, space, ByteArray(10)).status, "uploads have their own budget")
+            assertEquals(
+                HttpStatusCode.OK,
+                uploadBlob(token, space, ByteArray(10)).status,
+                "uploads have their own budget",
+            )
             val otherSpace = "at://$otherDid/space/app.logdate.space.personal/self"
-            assertEquals(HttpStatusCode.OK, putRecord(other, otherSpace, "r0").status, "each account has its own budget")
+            assertEquals(
+                HttpStatusCode.OK,
+                putRecord(other, otherSpace, "r0").status,
+                "each account has its own budget",
+            )
         }
 
     @Test
@@ -973,7 +1013,10 @@ class SpaceXrpcRoutesTest {
         testApplication {
             val tight = RateLimitPolicy(maxRequests = 3, windowSeconds = 60)
             val env =
-                configureAuthV1TestApp(personalSpaceEnabled = true, spaceRateLimits = SpaceRateLimits(reads = tight, blobUploads = tight))
+                configureAuthV1TestApp(
+                    personalSpaceEnabled = true,
+                    spaceRateLimits = SpaceRateLimits(reads = tight, blobUploads = tight),
+                )
             val (did, token) = env.signedInAccount("alice")
             val space = "at://$did/space/app.logdate.space.personal/self"
             val bytes = ByteArray(10) { 3 }
@@ -983,7 +1026,10 @@ class SpaceXrpcRoutesTest {
             val cid = Cid.rawSha256(bytes).value
             assertEquals("RecordNotFound", getRecord(token, space, "missing").errorCode())
             assertEquals(HttpStatusCode.OK, getBlob(token, space, cid).status)
-            assertEquals(HttpStatusCode.OK, client.get("/xrpc/app.logdate.space.listRepoOps?space=$space") { bearer(token) }.status)
+            assertEquals(
+                HttpStatusCode.OK,
+                client.get("/xrpc/app.logdate.space.listRepoOps?space=$space") { bearer(token) }.status,
+            )
             val limited = getBlob(token, space, cid)
             assertEquals(HttpStatusCode.TooManyRequests, limited.status)
             assertEquals("RateLimitExceeded", limited.errorCode())
@@ -1021,7 +1067,11 @@ class SpaceXrpcRoutesTest {
     fun `parallel requests from two devices share one account budget`() =
         testApplication {
             val tight = RateLimitPolicy(maxRequests = 5, windowSeconds = 60)
-            val env = configureAuthV1TestApp(personalSpaceEnabled = true, spaceRateLimits = SpaceRateLimits(recordWrites = tight))
+            val env =
+                configureAuthV1TestApp(
+                    personalSpaceEnabled = true,
+                    spaceRateLimits = SpaceRateLimits(recordWrites = tight),
+                )
             val (did, phone) = env.signedInAccount("alice")
             val ownerId = runBlocking { requireNotNull(env.accountRepository.findByDid(did)) }.id.toString()
             val tablet = env.tokenService.generateAccessToken(ownerId)
@@ -1041,7 +1091,11 @@ class SpaceXrpcRoutesTest {
     fun `a record write that would pass the storage quota answers QuotaExceeded`() =
         testApplication {
             val usage = MutableUsage()
-            val env = configureAuthV1TestApp(personalSpaceEnabled = true, spaceEntitlementEnforcer = enforcer(limit = 10_000, usage))
+            val env =
+                configureAuthV1TestApp(
+                    personalSpaceEnabled = true,
+                    spaceEntitlementEnforcer = enforcer(limit = 10_000, usage),
+                )
             val (did, token) = env.signedInAccount("alice")
             val space = "at://$did/space/app.logdate.space.personal/self"
             assertEquals(HttpStatusCode.OK, putRecord(token, space, "kept").status)
@@ -1052,7 +1106,11 @@ class SpaceXrpcRoutesTest {
             assertEquals("QuotaExceeded", refused.errorCode())
             assertEquals(HttpStatusCode.BadRequest, getRecord(token, space, "new").status, "nothing was stored")
 
-            assertEquals(HttpStatusCode.OK, putRecord(token, space, "kept", fill = 2).status, "a same-size replacement adds nothing")
+            assertEquals(
+                HttpStatusCode.OK,
+                putRecord(token, space, "kept", fill = 2).status,
+                "a same-size replacement adds nothing",
+            )
             val delete =
                 client.post("/xrpc/app.logdate.space.deleteRecord") {
                     bearer(token)
@@ -1065,7 +1123,11 @@ class SpaceXrpcRoutesTest {
     fun `a record that grows past the storage quota is refused but a smaller one is stored`() =
         testApplication {
             val usage = MutableUsage()
-            val env = configureAuthV1TestApp(personalSpaceEnabled = true, spaceEntitlementEnforcer = enforcer(limit = 10_000, usage))
+            val env =
+                configureAuthV1TestApp(
+                    personalSpaceEnabled = true,
+                    spaceEntitlementEnforcer = enforcer(limit = 10_000, usage),
+                )
             val (did, token) = env.signedInAccount("alice")
             val space = "at://$did/space/app.logdate.space.personal/self"
             assertEquals(HttpStatusCode.OK, putRecord(token, space, "grow", ciphertextBytes = 2_048 + 16).status)
@@ -1079,7 +1141,11 @@ class SpaceXrpcRoutesTest {
     fun `a write that fails its swap condition is a swap conflict even past the quota`() =
         testApplication {
             val usage = MutableUsage()
-            val env = configureAuthV1TestApp(personalSpaceEnabled = true, spaceEntitlementEnforcer = enforcer(limit = 10_000, usage))
+            val env =
+                configureAuthV1TestApp(
+                    personalSpaceEnabled = true,
+                    spaceEntitlementEnforcer = enforcer(limit = 10_000, usage),
+                )
             val (did, token) = env.signedInAccount("alice")
             val space = "at://$did/space/app.logdate.space.personal/self"
             assertEquals(HttpStatusCode.OK, putRecord(token, space, "taken").status)
@@ -1087,7 +1153,9 @@ class SpaceXrpcRoutesTest {
             val conflict =
                 client.post("/xrpc/app.logdate.space.putRecord") {
                     bearer(token)
-                    json("""{"space":"$space","rkey":"taken","record":${sealedJson(ciphertextBytes = 4_096 + 16)},"createOnly":true}""")
+                    json(
+                        """{"space":"$space","rkey":"taken","record":${sealedJson(ciphertextBytes = 4_096 + 16)},"createOnly":true}""",
+                    )
                 }
             assertEquals(HttpStatusCode.Conflict, conflict.status)
             assertEquals("InvalidSwap", conflict.errorCode())
@@ -1097,11 +1165,17 @@ class SpaceXrpcRoutesTest {
     fun `a blob upload past the storage quota is refused before anything is stored`() =
         testApplication {
             val usage = MutableUsage()
-            val env = configureAuthV1TestApp(personalSpaceEnabled = true, spaceEntitlementEnforcer = enforcer(limit = 10_000, usage))
+            val env =
+                configureAuthV1TestApp(
+                    personalSpaceEnabled = true,
+                    spaceEntitlementEnforcer = enforcer(limit = 10_000, usage),
+                )
             val (did, token) = env.signedInAccount("alice")
             val space = "at://$did/space/app.logdate.space.personal/self"
             assertEquals(HttpStatusCode.OK, uploadBlob(token, space, ByteArray(600) { 1 }).status)
-            val ownerId = java.util.UUID.fromString(runBlocking { requireNotNull(env.accountRepository.findByDid(did)) }.id.toString())
+            val ownerId =
+                java.util.UUID
+                    .fromString(runBlocking { requireNotNull(env.accountRepository.findByDid(did)) }.id.toString())
             val before = env.blobStorage.listOwnerBlobPaths(ownerId)
 
             usage.outsideSpaces = 9_000
@@ -1116,17 +1190,27 @@ class SpaceXrpcRoutesTest {
     fun `uploading a file the space already holds adds nothing to the stored bytes`() =
         testApplication {
             val usage = MutableUsage()
-            val env = configureAuthV1TestApp(personalSpaceEnabled = true, spaceEntitlementEnforcer = enforcer(limit = 10_000, usage))
+            val env =
+                configureAuthV1TestApp(
+                    personalSpaceEnabled = true,
+                    spaceEntitlementEnforcer = enforcer(limit = 10_000, usage),
+                )
             val (did, token) = env.signedInAccount("alice")
             val space = "at://$did/space/app.logdate.space.personal/self"
             val stored = ByteArray(600) { 1 }
             assertEquals(HttpStatusCode.OK, uploadBlob(token, space, stored).status)
-            val ownerId = java.util.UUID.fromString(runBlocking { requireNotNull(env.accountRepository.findByDid(did)) }.id.toString())
+            val ownerId =
+                java.util.UUID
+                    .fromString(runBlocking { requireNotNull(env.accountRepository.findByDid(did)) }.id.toString())
 
             usage.outsideSpaces = 10_000 - 600 - 600
             assertEquals(HttpStatusCode.OK, uploadBlob(token, space, stored).status)
             assertEquals(600L, runBlocking { env.spaceStore.storedBytes(ownerId) })
-            assertEquals(HttpStatusCode.OK, uploadBlob(token, space, ByteArray(600) { 3 }).status, "the repeat upload held no room")
+            assertEquals(
+                HttpStatusCode.OK,
+                uploadBlob(token, space, ByteArray(600) { 3 }).status,
+                "the repeat upload held no room",
+            )
             assertEquals(1_200L, runBlocking { env.spaceStore.storedBytes(ownerId) })
         }
 
@@ -1156,7 +1240,10 @@ class SpaceXrpcRoutesTest {
                     personalSpaceEnabled = true,
                     spaceStore = store,
                     spaceTransferLimits = TransferLimits(streamedUploads = 1, downloads = 1, retryAfterSeconds = 7),
-                    spaceRateLimits = SpaceRateLimits(blobUploads = RateLimitPolicy(maxRequests = 2, windowSeconds = 60)),
+                    spaceRateLimits =
+                        SpaceRateLimits(
+                            blobUploads = RateLimitPolicy(maxRequests = 2, windowSeconds = 60),
+                        ),
                     spaceEntitlementEnforcer = enforcer(limit = 1_000_000, MutableUsage()),
                 )
             val (did, token) = env.signedInAccount("alice")
@@ -1171,7 +1258,11 @@ class SpaceXrpcRoutesTest {
                 proceed.complete(Unit)
                 assertEquals(HttpStatusCode.OK, first.await().status)
             }
-            assertEquals(HttpStatusCode.OK, uploadBlob(token, space, ByteArray(600) { 6 }).status, "the slot is free again")
+            assertEquals(
+                HttpStatusCode.OK,
+                uploadBlob(token, space, ByteArray(600) { 6 }).status,
+                "the slot is free again",
+            )
             assertEquals(
                 HttpStatusCode.TooManyRequests,
                 uploadBlob(token, space, ByteArray(600) { 7 }).status,
@@ -1230,7 +1321,9 @@ class SpaceXrpcRoutesTest {
                 )
             val (did, token) = env.signedInAccount("alice")
             val space = "at://$did/space/app.logdate.space.personal/self"
-            val ownerId = java.util.UUID.fromString(runBlocking { requireNotNull(env.accountRepository.findByDid(did)) }.id.toString())
+            val ownerId =
+                java.util.UUID
+                    .fromString(runBlocking { requireNotNull(env.accountRepository.findByDid(did)) }.id.toString())
 
             val short = uploadSized(token, space, declared = 600, body = ByteArray(300))
             assertEquals(HttpStatusCode.BadRequest, short.status)
@@ -1269,7 +1362,11 @@ class SpaceXrpcRoutesTest {
 
             assertEquals(HttpStatusCode.RequestTimeout, stalled.status)
             assertEquals("UploadStalled", stalled.errorCode())
-            assertEquals(HttpStatusCode.OK, uploadBlob(token, space, ByteArray(600) { 4 }).status, "slot and room are free again")
+            assertEquals(
+                HttpStatusCode.OK,
+                uploadBlob(token, space, ByteArray(600) { 4 }).status,
+                "slot and room are free again",
+            )
         }
 
     @Test
@@ -1318,7 +1415,11 @@ class SpaceXrpcRoutesTest {
                 assertContentEquals(bytes, first.await().bodyAsBytes())
             }
 
-            assertContentEquals(bytes, getBlob(token, space, cid).bodyAsBytes(), "the slot is free after the body was sent")
+            assertContentEquals(
+                bytes,
+                getBlob(token, space, cid).bodyAsBytes(),
+                "the slot is free after the body was sent",
+            )
             assertContentEquals(bytes, getBlob(token, space, cid).bodyAsBytes(), "and again")
             assertEquals(
                 HttpStatusCode.TooManyRequests,
@@ -1346,7 +1447,10 @@ class SpaceXrpcRoutesTest {
             assertEquals(bytes.size.toString(), read.headers[HttpHeaders.ContentLength])
             assertContentEquals(bytes, read.bodyAsBytes())
 
-            assertEquals(HttpStatusCode.PayloadTooLarge, uploadChunked(token, space, ByteArray(8 * 1024 * 1024 + 1)).status)
+            assertEquals(
+                HttpStatusCode.PayloadTooLarge,
+                uploadChunked(token, space, ByteArray(8 * 1024 * 1024 + 1)).status,
+            )
             assertEquals(before, spaceTempFiles())
         }
 
@@ -1557,7 +1661,8 @@ private suspend fun HttpResponse.errorCode(): String? =
         ?.jsonPrimitive
         ?.content
 
-private fun AuthV1TestEnvironment.accountId(did: String): Uuid = runBlocking { requireNotNull(accountRepository.findByDid(did)).id }
+private fun AuthV1TestEnvironment.accountId(did: String): Uuid =
+    runBlocking { requireNotNull(accountRepository.findByDid(did)).id }
 
 private fun AuthV1TestEnvironment.signedInAccount(username: String): Pair<String, String> =
     runBlocking {

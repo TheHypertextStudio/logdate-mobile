@@ -51,7 +51,11 @@ internal class NativePrivacyRepairIntent(
         val incoming = readIncoming(cohort, manifestSha256)
         val current = preferences.data.first()
         val repaired =
-            nativePrivacyRepairPolicy(current, incoming, currentPolicyReceived = requireCurrent(identity, protected).privacyReceived)
+            nativePrivacyRepairPolicy(
+                current,
+                incoming,
+                currentPolicyReceived = requireCurrent(identity, protected).privacyReceived,
+            )
                 ?: return false
         val intent =
             Intent(
@@ -92,7 +96,11 @@ internal class NativePrivacyRepairIntent(
                 intent.before -> {
                     val repaired =
                         checkNotNull(
-                            nativePrivacyRepairPolicy(current, incoming, currentPolicyReceived = currentIdentity.privacyReceived),
+                            nativePrivacyRepairPolicy(
+                                current,
+                                incoming,
+                                currentPolicyReceived = currentIdentity.privacyReceived,
+                            ),
                         ) {
                             "Native privacy repair is no longer current"
                         }
@@ -109,7 +117,9 @@ internal class NativePrivacyRepairIntent(
         currentCoroutineContext().ensureActive()
         preferences.updateData { current ->
             currentCoroutineContext().ensureActive()
-            check(nativePrivacyPreferenceFingerprint(current) == intent.after) { "Preferences changed before privacy acknowledgement" }
+            check(nativePrivacyPreferenceFingerprint(current) == intent.after) {
+                "Preferences changed before privacy acknowledgement"
+            }
             readIncoming(intent.cohort, intent.manifestSha256)
             requireCurrent(intent.identity, intent.protected)
             currentCoroutineContext().ensureActive()
@@ -121,7 +131,13 @@ internal class NativePrivacyRepairIntent(
         afterDurableStep("acknowledged")
         currentCoroutineContext().ensureActive()
         accountSource(
-            NativePrivacyRepairAcknowledgement(intent.identity, intent.cohort, intent.manifestSha256, intent.protected, intent.after),
+            NativePrivacyRepairAcknowledgement(
+                intent.identity,
+                intent.cohort,
+                intent.manifestSha256,
+                intent.protected,
+                intent.after,
+            ),
         )
         afterDurableStep("accounted")
         currentCoroutineContext().ensureActive()
@@ -135,8 +151,12 @@ internal class NativePrivacyRepairIntent(
         protected: Map<String, String>,
     ): NativePrivacyRepairIdentity {
         val current =
-            checkNotNull(PostRestoreDetector(context).capturePrivacyRepairIdentity()) { "Completed native delivery is no longer available" }
-        check(nativePrivacyRepairIdentityMayAdvance(identity, current)) { "Native privacy repair belongs to another delivery" }
+            checkNotNull(PostRestoreDetector(context).capturePrivacyRepairIdentity()) {
+                "Completed native delivery is no longer available"
+            }
+        check(nativePrivacyRepairIdentityMayAdvance(identity, current)) {
+            "Native privacy repair belongs to another delivery"
+        }
         check(protectedInventory() == protected) { "Protected journal inputs changed during native privacy repair" }
         return current
     }

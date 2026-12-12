@@ -22,7 +22,8 @@ class PhoneLinkClientFactory(
         return LinkCodeMinter.Clients(
             DeviceLinkApiClient(http, pinned),
             object : SessionRefreshingAccountRepository {
-                override suspend fun refreshSession(refreshToken: String): Result<RefreshedSession> = cloud.refreshSession(refreshToken)
+                override suspend fun refreshSession(refreshToken: String): Result<RefreshedSession> =
+                    cloud.refreshSession(refreshToken)
             },
         )
     }

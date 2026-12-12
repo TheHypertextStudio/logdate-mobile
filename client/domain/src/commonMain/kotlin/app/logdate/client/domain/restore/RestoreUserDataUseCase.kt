@@ -54,8 +54,22 @@ class RestoreUserDataUseCase(
         mediaRecoveryId: String = Uuid.random().toString(),
         expectedNoteScope: app.logdate.client.repository.journals.JournalMergeScope? = null,
     ): RestoreResult {
-        val adapted = bundle.adaptForRestore(canonicalOwnerProvider.getCanonicalOwnerId(), deviceIdProvider.getDeviceId().value.toString())
-        val restored = restore(adapted.legacy, options, mediaImporter, onProgress, onPendingMedia, mediaRecoveryId, expectedNoteScope)
+        val adapted =
+            bundle
+                .adaptForRestore(
+                    canonicalOwnerProvider.getCanonicalOwnerId(),
+                    deviceIdProvider.getDeviceId().value.toString(),
+                )
+        val restored =
+            restore(
+                adapted.legacy,
+                options,
+                mediaImporter,
+                onProgress,
+                onPendingMedia,
+                mediaRecoveryId,
+                expectedNoteScope,
+            )
         return restored.copy(
             metadata = adapted.metadata,
             warnings = adapted.warnings + restored.warnings,
@@ -122,7 +136,10 @@ class RestoreUserDataUseCase(
     ): RestoreResult {
         val noteRecoveryScope = journalNotesRepository.getNoteRecoveryScope()
         val journalRecoveryScope = journalRepository.getJournalRecoveryScope()
-        check(expectedNoteScope == null || (noteRecoveryScope == expectedNoteScope && journalRecoveryScope == expectedNoteScope)) {
+        check(
+            expectedNoteScope == null ||
+                (noteRecoveryScope == expectedNoteScope && journalRecoveryScope == expectedNoteScope),
+        ) {
             "Archive recovery account changed"
         }
         val metadata = json.decodeFromString<ExportMetadata>(bundle.metadataJson)
@@ -138,7 +155,10 @@ class RestoreUserDataUseCase(
         val journalNotesPayload = json.decodeFromString<JournalNotesPayload>(bundle.journalNotesJson)
         val profilePayload = bundle.profileJson?.let { json.decodeFromString<ProfilePayload>(it) }
         val placesPayload = bundle.placesJson?.let { json.decodeFromString<PlacesPayload>(it) }
-        val locationHistoryPayload = bundle.locationHistoryJson?.let { json.decodeFromString<LocationHistoryPayload>(it) }
+        val locationHistoryPayload =
+            bundle.locationHistoryJson?.let {
+                json.decodeFromString<LocationHistoryPayload>(it)
+            }
         val manifest = bundle.mediaManifestJson?.let { json.decodeFromString<ExportMediaManifest>(it) }
         val manifestIndex = manifest?.files?.associateBy { it.sourceUri }
 
@@ -229,20 +249,25 @@ class RestoreUserDataUseCase(
                 val existing = existingJournals[journal.id]
                 val shouldWrite = shouldOverwrite(existing?.lastUpdated, journal.lastUpdated, options.strategy)
                 if (existing == null || shouldWrite) {
-                    if (journalRepository.compareAndSetJournalForRestore(existing, journal, journalRecoveryScope, mediaRecoveryId)) {
+                    if (journalRepository
+                            .compareAndSetJournalForRestore(existing, journal, journalRecoveryScope, mediaRecoveryId)
+                    ) {
                         journalsImported++
                     } else {
                         warnings.add("Kept a journal changed during archive recovery")
                     }
                 } else {
-                    journalRepository.compareAndSetJournalForRestore(existing, existing, journalRecoveryScope, mediaRecoveryId)
+                    journalRepository
+                        .compareAndSetJournalForRestore(existing, existing, journalRecoveryScope, mediaRecoveryId)
                 }
             }
 
             onProgress?.invoke(RestoreProgressPhase.RESTORING_NOTES)
             Napier.i("Restore: importing ${migrated.notes.size} notes")
             for (plan in notePlans) {
-                check(journalNotesRepository.getNoteRecoveryScope() == noteRecoveryScope) { "Note recovery account changed" }
+                check(journalNotesRepository.getNoteRecoveryScope() == noteRecoveryScope) {
+                    "Note recovery account changed"
+                }
                 val existing = plan.existing
                 if (plan.mediaResolution.imported) {
                     mediaImported++
@@ -259,16 +284,21 @@ class RestoreUserDataUseCase(
                 val shouldWrite = shouldOverwrite(existing?.lastUpdated, restored.lastUpdated, options.strategy)
                 if (existing == null || shouldWrite) {
                     val replacement = restored.withExistingCaptureMetadata(existing)
-                    val unavailable = plan.mediaResolution.unavailableAsset(plan.note.id, generation = mediaRecoveryId, kind = plan.kind)
+                    val unavailable =
+                        plan.mediaResolution
+                            .unavailableAsset(plan.note.id, generation = mediaRecoveryId, kind = plan.kind)
                     unavailable?.let { onPendingMedia?.invoke(it) }
-                    if (journalNotesRepository.compareAndSetNoteForRestore(existing, replacement, noteRecoveryScope, mediaRecoveryId)) {
+                    if (journalNotesRepository
+                            .compareAndSetNoteForRestore(existing, replacement, noteRecoveryScope, mediaRecoveryId)
+                    ) {
                         unavailable?.let(::recordUnavailable)
                         notesImported++
                     } else {
                         warnings.add("Kept a note changed during archive recovery")
                     }
                 } else {
-                    journalNotesRepository.compareAndSetNoteForRestore(existing, existing, noteRecoveryScope, mediaRecoveryId)
+                    journalNotesRepository
+                        .compareAndSetNoteForRestore(existing, existing, noteRecoveryScope, mediaRecoveryId)
                 }
             }
 
@@ -289,14 +319,24 @@ class RestoreUserDataUseCase(
             val linkedNotes = journalNotesRepository.getNotesByIds(relations.map { it.first }.toSet()).keys
             for ((noteId, journalId) in relations) {
                 if (noteId in linkedNotes &&
-                    journalContentRepository.addContentToJournalForRestore(noteId, journalId, noteRecoveryScope, mediaRecoveryId)
+                    journalContentRepository.addContentToJournalForRestore(
+                        noteId,
+                        journalId,
+                        noteRecoveryScope,
+                        mediaRecoveryId,
+                    )
                 ) {
                     linksImported++
                 }
             }
 
             restorePlaces(placesPayload?.places.orEmpty(), noteRecoveryScope, mediaRecoveryId, onProgress)
-            restoreLocationHistory(locationHistoryPayload?.locationHistory.orEmpty(), noteRecoveryScope, mediaRecoveryId, onProgress)
+            restoreLocationHistory(
+                locationHistoryPayload?.locationHistory.orEmpty(),
+                noteRecoveryScope,
+                mediaRecoveryId,
+                onProgress,
+            )
         }
 
         if (options.includeDrafts) {
@@ -345,7 +385,8 @@ class RestoreUserDataUseCase(
     ): NotePlan {
         val kind = note.type.lowercase()
         val isMedia = kind in setOf("image", "video", "audio")
-        val source = note.mediaPath?.takeIf { it.isNotBlank() } ?: if (isMedia) unavailableArchiveReference(note.id) else null
+        val source =
+            note.mediaPath?.takeIf { it.isNotBlank() } ?: if (isMedia) unavailableArchiveReference(note.id) else null
         var mediaResolution = mediaResolver.resolve(source)
         val localOriginal = existing?.mediaRefOrNull()
         if (mediaResolution.unavailableReason != null &&
@@ -403,10 +444,22 @@ class RestoreUserDataUseCase(
                 add(IntegrityMismatch(IntegrityCategory.PLACES, stats.placeCount, actualPlaces))
             }
             if (stats.locationHistoryCount != actualLocationHistory) {
-                add(IntegrityMismatch(IntegrityCategory.LOCATION_HISTORY, stats.locationHistoryCount, actualLocationHistory))
+                add(
+                    IntegrityMismatch(
+                        IntegrityCategory.LOCATION_HISTORY,
+                        stats.locationHistoryCount,
+                        actualLocationHistory,
+                    ),
+                )
             }
             if (stats.hasProfile != hasProfile) {
-                add(IntegrityMismatch(IntegrityCategory.PROFILE, if (stats.hasProfile) 1 else 0, if (hasProfile) 1 else 0))
+                add(
+                    IntegrityMismatch(
+                        IntegrityCategory.PROFILE,
+                        if (stats.hasProfile) 1 else 0,
+                        if (hasProfile) 1 else 0,
+                    ),
+                )
             }
         }
 
@@ -444,7 +497,9 @@ class RestoreUserDataUseCase(
             if (!seenSampleIds.add(entry.sampleId)) {
                 continue
             }
-            locationHistoryRepository.restoreLocationForArchive(entry.toLocationLogRecord(), scope, recoveryId).getOrThrow()
+            locationHistoryRepository
+                .restoreLocationForArchive(entry.toLocationLogRecord(), scope, recoveryId)
+                .getOrThrow()
         }
     }
 

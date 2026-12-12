@@ -198,7 +198,9 @@ class DeletionRecoveryScreenTest {
         val bounds = summary.fetchSemanticsNode().boundsInRoot
         assertTrue(bounds.left >= 16f && bounds.right <= width - 16f)
         if (scale == 1f && height > 500) {
-            waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag("saved-edit-image-ready").fetchSemanticsNodes().isNotEmpty() }
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodesWithTag("saved-edit-image-ready").fetchSemanticsNodes().isNotEmpty()
+            }
         }
         waitForIdle()
         saveRender(onRoot().captureToImage(), name)

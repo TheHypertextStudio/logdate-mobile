@@ -205,7 +205,9 @@ private fun ResponsesConfig.errorResponse(
         when (envelope) {
             ErrorEnvelope.API -> {
                 body<ApiErrorResponse> {
-                    cases.forEach { case -> example(case.code) { value = ApiErrorResponse(ApiError(case.code, case.message)) } }
+                    cases.forEach { case ->
+                        example(case.code) { value = ApiErrorResponse(ApiError(case.code, case.message)) }
+                    }
                 }
             }
 
@@ -283,7 +285,11 @@ internal fun ResponsesConfig.bearerUnauthorized(envelope: ErrorEnvelope) {
         ErrorEnvelope.API -> {
             apiError(
                 HttpStatusCode.Unauthorized,
-                ErrorCase("INVALID_TOKEN", "The access token is missing, malformed or expired. $advice", "Invalid or expired access token"),
+                ErrorCase(
+                    "INVALID_TOKEN",
+                    "The access token is missing, malformed or expired. $advice",
+                    "Invalid or expired access token",
+                ),
             )
         }
 
@@ -361,7 +367,13 @@ internal fun ResponsesConfig.rateLimited(
         }
     val case = ErrorCase("RATE_LIMIT_EXCEEDED", "More than $limit from one $scope. $wait", message)
     val details = if (retryAfterHeader) mapOf("retryAfterSeconds" to "42") else emptyMap()
-    errorResponse(HttpStatusCode.TooManyRequests, envelope, listOf(case), details = details, retryAfterHeader = retryAfterHeader)
+    errorResponse(
+        HttpStatusCode.TooManyRequests,
+        envelope,
+        listOf(case),
+        details = details,
+        retryAfterHeader = retryAfterHeader,
+    )
 }
 
 /** The `402` an upload answers when the account's plan has no room for it. */
@@ -379,5 +391,11 @@ internal fun ResponsesConfig.quotaExceeded() =
                 "Storage quota exceeded: 53687091200 of 53687091200 bytes in use.",
             ),
         ),
-        details = mapOf("reason" to "STORAGE_BYTES", "limit" to "53687091200", "current" to "53687091200", "planId" to "cloud"),
+        details =
+            mapOf(
+                "reason" to "STORAGE_BYTES",
+                "limit" to "53687091200",
+                "current" to "53687091200",
+                "planId" to "cloud",
+            ),
     )

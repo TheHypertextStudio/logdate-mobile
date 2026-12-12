@@ -38,7 +38,9 @@ class PeopleDaoJvmTest {
             val open = database.insertCluster("sam", OPEN, evidenceCount = 2)
             val resolved = database.insertCluster("maya", RESOLVED, evidenceCount = 0)
             val rejected = database.insertCluster("costco", REJECTED, evidenceCount = 0)
-            database.personLinkDao().insertAll(listOf(link(maya.id, confirmedEntry, EXPLICIT), link(maya.id, staleEntry, INFERRED)))
+            database
+                .personLinkDao()
+                .insertAll(listOf(link(maya.id, confirmedEntry, EXPLICIT), link(maya.id, staleEntry, INFERRED)))
             val replacement = cluster("priya", OPEN)
             val freshEntry = Uuid.random()
 
@@ -195,7 +197,8 @@ class PeopleDaoJvmTest {
         return cluster
     }
 
-    private suspend fun LogDateDatabase.linksOf(personId: Uuid): List<PersonLinkEntity> = personLinkDao().observeForPerson(personId).first()
+    private suspend fun LogDateDatabase.linksOf(personId: Uuid): List<PersonLinkEntity> =
+        personLinkDao().observeForPerson(personId).first()
 
     private fun cluster(
         normalizedName: String,

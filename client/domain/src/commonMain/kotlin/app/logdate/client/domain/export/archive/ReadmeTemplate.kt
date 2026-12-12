@@ -95,7 +95,10 @@ object ReadmeTemplate {
             listOfNotNull(
                 counts.journals.takeIf { it > 0 }?.let { count(it, "journal", "journals") },
                 counts.notes.takeIf { it > 0 }?.let { count(it, "entry", "entries") },
-                counts.media.takeIf { it > 0 }?.let { count(it, "photo, video or voice recording", "photos, videos and voice recordings") },
+                counts.media
+                    .takeIf {
+                        it > 0
+                    }?.let { count(it, "photo, video or voice recording", "photos, videos and voice recordings") },
                 counts.drafts.takeIf { it > 0 }?.let { count(it, "unfinished draft", "unfinished drafts") },
                 counts.places.takeIf { it > 0 }?.let { count(it, "saved place", "saved places") },
                 counts.locationSamples.takeIf { it > 0 }?.let { count(it, "location point", "location points") },
@@ -119,7 +122,10 @@ object ReadmeTemplate {
         val markdown = readableCopies.firstOrNull { it.format == ReadableFormat.MARKDOWN }
         heading("WHERE TO LOOK")
         if (html != null) {
-            entry(html.indexPath.value, "START HERE. Open this page in a web browser to read your entries day by day. It also prints well.")
+            entry(
+                html.indexPath.value,
+                "START HERE. Open this page in a web browser to read your entries day by day. It also prints well.",
+            )
         }
         if (markdown != null) {
             val lead = if (html == null) "START HERE. " else ""
@@ -136,7 +142,10 @@ object ReadmeTemplate {
             )
         }
         if (written.media) {
-            entry("media/", "Your photos, videos and voice recordings. Each is named for when it was captured, so they sort in order.")
+            entry(
+                "media/",
+                "Your photos, videos and voice recordings. Each is named for when it was captured, so they sort in order.",
+            )
         }
         if (written.data) {
             entry(
@@ -156,7 +165,9 @@ object ReadmeTemplate {
         zone: TimeZone,
     ) {
         heading("WHAT IS MISSING")
-        dateLimit(scope.dateRange, zone)?.let { paragraph("Entries, drafts and location history are limited to those $it.") }
+        dateLimit(scope.dateRange, zone)?.let {
+            paragraph("Entries, drafts and location history are limited to those $it.")
+        }
         if (scope.complete && scope.omitted.isEmpty()) {
             paragraph("Nothing. This export contains everything LogDate stores for you.")
             return
@@ -204,13 +215,17 @@ object ReadmeTemplate {
 
     private fun StringBuilder.checkingFiles() {
         heading("CHECKING YOUR FILES (OPTIONAL)")
-        paragraph("SHA256SUMS lets you confirm that every file is exactly as it was exported. Open a terminal in this folder and run:")
+        paragraph(
+            "SHA256SUMS lets you confirm that every file is exactly as it was exported. Open a terminal in this folder and run:",
+        )
         line("  macOS or Linux:  shasum -a 256 -c SHA256SUMS")
         line("  Windows (PowerShell):")
         line("    Get-Content SHA256SUMS | ForEach-Object { \$h, \$f = \$_ -split '  ', 2;")
         line("      if ((Get-FileHash \$f -Algorithm SHA256).Hash.ToLower() -ne \$h) { \"CHANGED: \$f\" } }")
         blank()
-        paragraph("Every file reporting OK, or no CHANGED lines, means nothing was damaged. It does not show who made the files.")
+        paragraph(
+            "Every file reporting OK, or no CHANGED lines, means nothing was damaged. It does not show who made the files.",
+        )
     }
 
     private fun StringBuilder.movingToAnotherApp(hasMarkdown: Boolean) {

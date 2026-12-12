@@ -199,7 +199,8 @@ open class PhoneDataLayerListenerFixture {
             processSnapshotEvents(events.toList())
         }
 
-        override suspend fun openChannelInput(channel: ChannelClient.Channel): InputStream = ByteArrayInputStream(channelBytes)
+        override suspend fun openChannelInput(channel: ChannelClient.Channel): InputStream =
+            ByteArrayInputStream(channelBytes)
 
         override suspend fun closeChannel(channel: ChannelClient.Channel) {
             closedChannels += channel

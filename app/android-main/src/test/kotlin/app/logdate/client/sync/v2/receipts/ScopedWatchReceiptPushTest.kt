@@ -41,7 +41,14 @@ class ScopedWatchReceiptPushTest {
     private val sessions = FakeSessions(OriginBoundSession("https://logdate.test", UserSession("a", "r", "account")))
     private val ledger = PeerDeliveryLedger(MemoryPeerDeliveryDao())
     private val context =
-        PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "phone", "watch", LinkMode.CLOUD, "account", "https://logdate.test")
+        PeerDeliveryContext(
+            LinkWire.encodeKey(ByteArray(32) { 1 }),
+            "phone",
+            "watch",
+            LinkMode.CLOUD,
+            "account",
+            "https://logdate.test",
+        )
     private var current: PeerDeliveryContext? = context
     private var active = true
     private var delivered = true
@@ -240,7 +247,8 @@ class ScopedWatchReceiptPushTest {
             coEvery { peers.isCurrent(other) } returns true
             coEvery { peers.all() } returns listOf(context, other)
             received()
-            val otherEntry = ledger.track(other.ledgerScope, DeliveryDirection.FROM_WATCH, EntityType.NOTE, id.toString(), 5)
+            val otherEntry =
+                ledger.track(other.ledgerScope, DeliveryDirection.FROM_WATCH, EntityType.NOTE, id.toString(), 5)
             ledger.moveTo(otherEntry, DeliveryState.ON_PHONE)
             assertEquals(2, notifier.pushBackedUp())
             assertEquals(listOf(context, other), sent.map { it.first })
@@ -251,7 +259,8 @@ class ScopedWatchReceiptPushTest {
     fun `a newer version arriving during a send stays pending`() =
         runTest {
             received()
-            afterSend = { ledger.track(context.ledgerScope, DeliveryDirection.FROM_WATCH, EntityType.NOTE, id.toString(), 6) }
+            afterSend =
+                { ledger.track(context.ledgerScope, DeliveryDirection.FROM_WATCH, EntityType.NOTE, id.toString(), 6) }
             notifier.pushBackedUp()
             assertEquals(6L, entry()?.contentVersion)
             assertEquals(DeliveryState.NEW, entry()?.state)
@@ -260,7 +269,8 @@ class ScopedWatchReceiptPushTest {
     @Test
     fun `backup notifications retain operation identity and the public note ID`() =
         runTest {
-            val entry = ledger.track(context.ledgerScope, DeliveryDirection.FROM_WATCH, EntityType.NOTE, "$id@operation", 5)
+            val entry =
+                ledger.track(context.ledgerScope, DeliveryDirection.FROM_WATCH, EntityType.NOTE, "$id@operation", 5)
             ledger.moveTo(entry, DeliveryState.ON_PHONE)
             assertEquals(1, notifier.pushBackedUp())
             val receipt =
@@ -278,7 +288,8 @@ class ScopedWatchReceiptPushTest {
         ledger.moveTo(entry, DeliveryState.ON_PHONE)
     }
 
-    private suspend fun entry() = ledger.get(context.ledgerScope, DeliveryDirection.FROM_WATCH, EntityType.NOTE, id.toString())
+    private suspend fun entry() =
+        ledger.get(context.ledgerScope, DeliveryDirection.FROM_WATCH, EntityType.NOTE, id.toString())
 
     private fun stored() {
         coEvery { notes.getNoteById(id) } returns

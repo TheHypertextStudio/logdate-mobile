@@ -79,7 +79,8 @@ class JvmOAuthHttpTest {
     }
 
     @Test
-    fun publicInternetClientNeverConnectsToLoopback() = assertNeverConnectsToLoopback { JvmOAuthHttp.publicInternetClient() }
+    fun publicInternetClientNeverConnectsToLoopback() =
+        assertNeverConnectsToLoopback { JvmOAuthHttp.publicInternetClient() }
 
     @Test
     fun callerConfigurationCannotTurnTheFilterOff() =
@@ -87,7 +88,8 @@ class JvmOAuthHttpTest {
             JvmOAuthHttp.publicInternetClient {
                 engine {
                     // Both would route around the filter if they were applied last.
-                    proxy = Proxy(Proxy.Type.HTTP, InetSocketAddress(InetAddress.getLoopbackAddress(), server.localPort))
+                    proxy =
+                        Proxy(Proxy.Type.HTTP, InetSocketAddress(InetAddress.getLoopbackAddress(), server.localPort))
                     config { socketFactory(SocketFactory.getDefault()) }
                 }
             }
@@ -99,7 +101,9 @@ class JvmOAuthHttpTest {
                 server.soTimeout = 200
                 val client = newClient(server)
 
-                listOf("http://127.0.0.1:${server.localPort}/", "http://localhost:${server.localPort}/").forEach { url ->
+                listOf("http://127.0.0.1:${server.localPort}/", "http://localhost:${server.localPort}/").forEach {
+                    url,
+                    ->
                     val error = assertFailsWith<Exception> { client.get(url) }
 
                     val messages = generateSequence<Throwable>(error) { it.cause }.mapNotNull { it.message }.toList()

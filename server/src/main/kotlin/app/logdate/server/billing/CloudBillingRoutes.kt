@@ -77,7 +77,11 @@ internal fun Route.cloudBillingRoutes(
         }
         get("/return", BillingDocs.returnPage) {
             call.response.header(HttpHeaders.CacheControl, "no-store")
-            call.response.header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+            call.response
+                .header(
+                    "Content-Security-Policy",
+                    "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+                )
             call.response.header("X-Content-Type-Options", "nosniff")
             call.response.header("Referrer-Policy", "no-referrer")
             call.respondText(
@@ -103,7 +107,11 @@ internal fun Route.stripeWebhookRoutes(handler: StripeWebhookHandler?) {
             } catch (e: StripeException) {
                 // Answering with a failure makes Stripe deliver the event again later.
                 Napier.e(BillingNotices.WEBHOOK_NOT_APPLIED, e)
-                return@post call.respond(HttpStatusCode.ServiceUnavailable, error(PROVIDER_UNAVAILABLE, PROVIDER_UNAVAILABLE_MESSAGE))
+                return@post call
+                    .respond(
+                        HttpStatusCode.ServiceUnavailable,
+                        error(PROVIDER_UNAVAILABLE, PROVIDER_UNAVAILABLE_MESSAGE),
+                    )
             }
         when (outcome) {
             StripeWebhookHandler.Outcome.Handled -> {

@@ -109,7 +109,15 @@ data class SpaceMediaReference(
                 url.parameters[ASPECT_RATIO]?.let { value ->
                     parseAspectRatio(value) ?: return null
                 }
-            return SpaceMediaReference(segments[1], contentId, mimeType, storedSize, size, url.parameters[ALT], aspectRatio)
+            return SpaceMediaReference(
+                segments[1],
+                contentId,
+                mimeType,
+                storedSize,
+                size,
+                url.parameters[ALT],
+                aspectRatio,
+            )
         }
 
         /** The file [media] names, belonging to [contentId]. */
@@ -184,4 +192,7 @@ private fun SpaceMediaResolver.uploadedOrRetry(
     owner: String,
 ): SpaceMediaReference =
     uploaded(mediaRef)
-        ?: throw SpaceRecordMappingException("$owner: its media file hasn't been uploaded to the personal space yet", retryable = true)
+        ?: throw SpaceRecordMappingException(
+            "$owner: its media file hasn't been uploaded to the personal space yet",
+            retryable = true,
+        )

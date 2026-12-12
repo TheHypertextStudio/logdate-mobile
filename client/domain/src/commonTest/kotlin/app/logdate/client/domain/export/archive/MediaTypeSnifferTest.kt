@@ -66,7 +66,12 @@ class MediaTypeSnifferTest {
 
     @Test
     fun `the bytes win over a misleading extension`() {
-        assertSniffs("image/png", "png", bytes(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(16), hintExtension = "jpg")
+        assertSniffs(
+            "image/png",
+            "png",
+            bytes(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(16),
+            hintExtension = "jpg",
+        )
     }
 
     @Test

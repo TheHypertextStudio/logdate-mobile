@@ -43,7 +43,10 @@ class HostingViewModelTest {
         runTest {
             val viewModel = HostingViewModel(FakeServer(cloud, ServerHealth.Reachable("1.4.0")))
 
-            assertEquals(HostingUiState(server = cloud, health = ServerHealth.Reachable("1.4.0")), viewModel.state.value)
+            assertEquals(
+                HostingUiState(server = cloud, health = ServerHealth.Reachable("1.4.0")),
+                viewModel.state.value,
+            )
         }
 
     @Test

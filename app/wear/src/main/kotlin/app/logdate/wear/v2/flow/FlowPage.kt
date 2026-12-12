@@ -68,9 +68,16 @@ fun FlowPage(
 ) {
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = listState, timeText = { TimeText(timeSource = timeSource) }) { contentPadding ->
-        TransformingLazyColumn(state = listState, contentPadding = contentPadding, modifier = modifier.testTag(FlowTags.LIST)) {
+        TransformingLazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            modifier = modifier.testTag(FlowTags.LIST),
+        ) {
             item {
-                ListHeader(modifier = Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                ListHeader(
+                    modifier = Modifier.transformedHeight(this, spec),
+                    transformation = SurfaceTransformation(spec),
+                ) {
                     Text(stringResource(R.string.wear_flow_title))
                 }
             }
@@ -139,7 +146,9 @@ private fun TransformingLazyColumnScope.earlierItem(
             onClick = onOpenArchive,
             modifier = Modifier.fillMaxWidth().transformedHeight(this, spec).testTag(FlowTags.EARLIER),
             transformation = SurfaceTransformation(spec),
-            secondaryLabel = { Text(pluralStringResource(R.plurals.wear_flow_earlier_count, state.earlierCount, state.earlierCount)) },
+            secondaryLabel = {
+                Text(pluralStringResource(R.plurals.wear_flow_earlier_count, state.earlierCount, state.earlierCount))
+            },
             label = { Text(stringResource(R.string.wear_flow_earlier)) },
         )
     }

@@ -117,7 +117,10 @@ class AccountDeviceSessionTest {
                 assertEquals(emptyList(), AccountDeviceApi(client, sessions).list(captured))
             }
             assertEquals(listOf("/api/v1/devices", "/api/v1/auth/token/refresh", "/api/v1/devices"), requests)
-            assertEquals(captured.copy(session = captured.session.copy(accessToken = "fresh")), sessions.getOriginBoundSession())
+            assertEquals(
+                captured.copy(session = captured.session.copy(accessToken = "fresh")),
+                sessions.getOriginBoundSession(),
+            )
         }
 
     @Test
@@ -139,7 +142,10 @@ class AccountDeviceSessionTest {
                     }
                 },
             ).use { client ->
-                assertTrue(AccountDeviceApi(client, sessions).register(captured, id, RegisterDeviceRequest("Test device", "MACOS", "1")))
+                assertTrue(
+                    AccountDeviceApi(client, sessions)
+                        .register(captured, id, RegisterDeviceRequest("Test device", "MACOS", "1")),
+                )
             }
             assertEquals(2, attempts)
         }
@@ -178,7 +184,8 @@ class AccountDeviceSessionTest {
     fun `a rejected refresh or repeated unauthorized response cannot create a retry loop`() =
         runTest {
             for (refreshSucceeds in listOf(false, true)) {
-                val sessions = SecureSessionStorage(FakeSecureStorage(), DefaultLogDateConfigRepository(), backgroundScope)
+                val sessions =
+                    SecureSessionStorage(FakeSecureStorage(), DefaultLogDateConfigRepository(), backgroundScope)
                 sessions.saveSession(UserSession("expired", "refresh", "owner"))
                 val captured = sessions.getOriginBoundSession()!!
                 var requests = 0
@@ -194,7 +201,8 @@ class AccountDeviceSessionTest {
                 ).use { client ->
                     assertEquals(
                         false,
-                        AccountDeviceApi(client, sessions).register(captured, Uuid.random(), RegisterDeviceRequest("Test", "MACOS", "1")),
+                        AccountDeviceApi(client, sessions)
+                            .register(captured, Uuid.random(), RegisterDeviceRequest("Test", "MACOS", "1")),
                     )
                 }
                 assertEquals(if (refreshSucceeds) 3 else 2, requests)

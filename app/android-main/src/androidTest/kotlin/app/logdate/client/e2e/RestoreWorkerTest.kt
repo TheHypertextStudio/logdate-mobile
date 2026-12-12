@@ -117,7 +117,12 @@ class RestoreWorkerTest {
                     }
                 val recordingLauncher = RecordingRestoreLauncher()
                 val diagnosticEvents = RecordingRestoreDiagnostics()
-                installRestoreWorkerTestBindings(mockUseCase, mockk(relaxed = true), recordingLauncher, diagnosticEvents)
+                installRestoreWorkerTestBindings(
+                    mockUseCase,
+                    mockk(relaxed = true),
+                    recordingLauncher,
+                    diagnosticEvents,
+                )
                 val operationId = Uuid.random().toString()
 
                 val worker =
@@ -165,7 +170,12 @@ class RestoreWorkerTest {
             try {
                 val recordingLauncher = RecordingRestoreLauncher()
                 val diagnosticEvents = RecordingRestoreDiagnostics()
-                installRestoreWorkerTestBindings(mockk(relaxed = true), mockk(relaxed = true), recordingLauncher, diagnosticEvents)
+                installRestoreWorkerTestBindings(
+                    mockk(relaxed = true),
+                    mockk(relaxed = true),
+                    recordingLauncher,
+                    diagnosticEvents,
+                )
 
                 val worker =
                     TestListenableWorkerBuilder<RestoreWorker>(context)
@@ -184,7 +194,11 @@ class RestoreWorkerTest {
                         .filterIsInstance<RestoreOutcome.Failure>()
                         .lastOrNull()
                 assertNotNull(failureOutcome, "Expected completeRestore to be called with Failure")
-                assertTrue(diagnosticEvents.events.any { it.phase == DiagnosticPhase.RESTORE && it.outcome == DiagnosticOutcome.FAILED })
+                assertTrue(
+                    diagnosticEvents.events.any {
+                        it.phase == DiagnosticPhase.RESTORE && it.outcome == DiagnosticOutcome.FAILED
+                    },
+                )
             } finally {
                 invalidFile.delete()
             }

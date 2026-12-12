@@ -25,7 +25,10 @@ class PlacesBetaSettingsItemTest {
             var state: PlacesBetaSettingsState by mutableStateOf(PlacesBetaSettingsState.Ready(false))
             var requested: Boolean? = null
             setContent {
-                CompositionLocalProvider(LocalDensity provides Density(1f, 2f), LocalLayoutDirection provides LayoutDirection.Rtl) {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f, 2f),
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
+                ) {
                     LogDateTheme(dynamicColor = false, darkTheme = true) {
                         PlacesBetaSettingsItem(state) { requested = it }
                     }

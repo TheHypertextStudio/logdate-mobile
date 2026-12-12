@@ -116,7 +116,9 @@ fun OnboardingRecommendationsContent(
         onBack = onBack,
         modifier = Modifier.testTag(ONBOARDING_RECOMMENDATIONS_ROOT_TAG),
         supportingText = stringResource(Res.string.onboarding_recommendations_body),
-        hero = { StepHeroIcon(Icons.Rounded.AutoAwesome, mark = StepMark(MaterialShapes.VerySunny, StepMarkTone.Secondary)) },
+        hero = {
+            StepHeroIcon(Icons.Rounded.AutoAwesome, mark = StepMark(MaterialShapes.VerySunny, StepMarkTone.Secondary))
+        },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
             StepPrimaryButton(

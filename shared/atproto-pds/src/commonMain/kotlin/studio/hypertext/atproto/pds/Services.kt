@@ -147,7 +147,9 @@ public interface PdsOAuthService {
     /**
      * Creates a pushed authorization request.
      */
-    public suspend fun createPushedAuthorizationRequest(request: PushedAuthorizationRequest): Result<PushedAuthorizationResponse>
+    public suspend fun createPushedAuthorizationRequest(
+        request: PushedAuthorizationRequest,
+    ): Result<PushedAuthorizationResponse>
 
     /**
      * Loads the consent prompt for [requestUri].

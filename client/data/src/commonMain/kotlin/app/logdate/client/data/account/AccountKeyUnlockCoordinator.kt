@@ -23,7 +23,11 @@ class AccountKeyUnlockCoordinator(
     }
 
     override suspend fun bindLocalKeysForNewAccount(accountId: String): Boolean {
-        if (!identity.hasIdentityKey() || !identity.canUseForAccount(accountId) || !identity.bindToAccount(accountId)) return false
+        if (!identity.hasIdentityKey() || !identity.canUseForAccount(accountId) ||
+            !identity.bindToAccount(accountId)
+        ) {
+            return false
+        }
         return hasLocalAccountKeys(accountId)
     }
 

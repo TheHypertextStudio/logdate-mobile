@@ -70,5 +70,6 @@ class DynamicShortcutRefreshWorkerTest {
             assertEquals(Result.retry(), worker().doWork())
         }
 
-    private fun worker() = DynamicShortcutRefreshWorker(RuntimeEnvironment.getApplication(), mockk<WorkerParameters>(relaxed = true))
+    private fun worker() =
+        DynamicShortcutRefreshWorker(RuntimeEnvironment.getApplication(), mockk<WorkerParameters>(relaxed = true))
 }

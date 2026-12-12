@@ -56,12 +56,26 @@ class PostgreSQLAtprotoDisconnectRepositoryTest {
             val fixture = fixture(source)
             val repository = fixture.repository
             repository.createDecision(fixture.decision)
-            assertNull(repository.authorizeDecision(Uuid.random(), "decision-one", fixture.decision.challengeHash, fixture.clock.now()))
+            assertNull(
+                repository
+                    .authorizeDecision(
+                        Uuid.random(),
+                        "decision-one",
+                        fixture.decision.challengeHash,
+                        fixture.clock.now(),
+                    ),
+            )
             assertNull(repository.authorizeDecision(fixture.owner, "decision-one", "b".repeat(64), fixture.clock.now()))
             assertNull(repository.authorizedDecision(fixture.owner, "decision-one", fixture.clock.now()))
             assertEquals(
                 fixture.decision,
-                repository.authorizeDecision(fixture.owner, "decision-one", fixture.decision.challengeHash, fixture.clock.now()),
+                repository
+                    .authorizeDecision(
+                        fixture.owner,
+                        "decision-one",
+                        fixture.decision.challengeHash,
+                        fixture.clock.now(),
+                    ),
             )
             assertEquals(
                 fixture.decision,
@@ -78,11 +92,23 @@ class PostgreSQLAtprotoDisconnectRepositoryTest {
             val fixture = fixture(source)
             fixture.repository.createDecision(fixture.decision)
             assertNotNull(
-                fixture.repository.authorizeDecision(fixture.owner, "decision-one", fixture.decision.challengeHash, fixture.clock.now()),
+                fixture.repository
+                    .authorizeDecision(
+                        fixture.owner,
+                        "decision-one",
+                        fixture.decision.challengeHash,
+                        fixture.clock.now(),
+                    ),
             )
             fixture.clock.time += 5.minutes
             assertNull(
-                fixture.repository.authorizeDecision(fixture.owner, "decision-one", fixture.decision.challengeHash, fixture.clock.now()),
+                fixture.repository
+                    .authorizeDecision(
+                        fixture.owner,
+                        "decision-one",
+                        fixture.decision.challengeHash,
+                        fixture.clock.now(),
+                    ),
             )
             assertNull(fixture.repository.authorizedDecision(fixture.owner, "decision-one", fixture.clock.now()))
             assertNotNull(fixture.tokens.get(fixture.session.did))
@@ -110,7 +136,10 @@ class PostgreSQLAtprotoDisconnectRepositoryTest {
             assertEquals(fixture.clock.now(), receipt.completedAt)
             assertNull(fixture.tokens.get(fixture.session.did))
             assertEquals(AtprotoConnectionState.DISCONNECTED, fixture.repository.snapshot(fixture.session.did)?.state)
-            assertEquals(receipt, PostgreSQLAtprotoConnectionRepository(source, fixture.clock).receipt(fixture.owner, "decision-one"))
+            assertEquals(
+                receipt,
+                PostgreSQLAtprotoConnectionRepository(source, fixture.clock).receipt(fixture.owner, "decision-one"),
+            )
             assertNull(fixture.repository.receipt(Uuid.random(), "decision-one"))
         }
 
@@ -231,7 +260,10 @@ class PostgreSQLAtprotoDisconnectRepositoryTest {
             source.blueskyTransaction { createStatement().use { it.executeUpdate("DELETE FROM atproto_connections") } }
             val decision = fixture.decision.copy(expectedRevision = 0L)
             fixture.repository.createDecision(decision)
-            assertNotNull(fixture.repository.authorizeDecision(fixture.owner, decision.id, decision.challengeHash, fixture.clock.now()))
+            assertNotNull(
+                fixture.repository
+                    .authorizeDecision(fixture.owner, decision.id, decision.challengeHash, fixture.clock.now()),
+            )
             assertEquals(1L, fixture.repository.completeDisconnect(decision.id).disconnectedRevision)
             assertNull(fixture.tokens.get(fixture.session.did))
         }
@@ -246,7 +278,8 @@ class PostgreSQLAtprotoDisconnectRepositoryTest {
                     (1..4)
                         .map {
                             async(Dispatchers.IO) {
-                                PostgreSQLAtprotoConnectionRepository(source, fixture.clock).completeDisconnect("decision-one")
+                                PostgreSQLAtprotoConnectionRepository(source, fixture.clock)
+                                    .completeDisconnect("decision-one")
                             }
                         }.awaitAll()
                 }
@@ -264,10 +297,22 @@ class PostgreSQLAtprotoDisconnectRepositoryTest {
                 fixture.repository.createDecision(fixture.decision.copy(id = "decision-two"))
             }
             assertNull(
-                fixture.repository.authorizeDecision(fixture.owner, "decision-two", fixture.decision.challengeHash, fixture.clock.now()),
+                fixture.repository
+                    .authorizeDecision(
+                        fixture.owner,
+                        "decision-two",
+                        fixture.decision.challengeHash,
+                        fixture.clock.now(),
+                    ),
             )
             assertNotNull(
-                fixture.repository.authorizeDecision(fixture.owner, "decision-one", fixture.decision.challengeHash, fixture.clock.now()),
+                fixture.repository
+                    .authorizeDecision(
+                        fixture.owner,
+                        "decision-one",
+                        fixture.decision.challengeHash,
+                        fixture.clock.now(),
+                    ),
             )
         }
 

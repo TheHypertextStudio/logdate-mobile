@@ -53,7 +53,9 @@ class WatchNoteProvenanceTest {
     @Test
     fun `an audio note from an older watch is stored as captured on the watch`() =
         runTest {
-            val note = JournalNote.Audio(mediaRef = "/watch/voice.m4a", durationMs = 4_000, creationTimestamp = at, lastUpdated = at)
+            val note =
+                JournalNote
+                    .Audio(mediaRef = "/watch/voice.m4a", durationMs = 4_000, creationTimestamp = at, lastUpdated = at)
 
             ingestor.onNoteMetadata(mapper.toDataMap(note))
             ingestor.onAudioBytes(note.uid, ByteArrayInputStream("m4a".encodeToByteArray()))

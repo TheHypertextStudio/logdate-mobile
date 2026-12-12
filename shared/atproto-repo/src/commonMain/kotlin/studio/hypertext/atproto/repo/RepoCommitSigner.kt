@@ -83,7 +83,10 @@ internal fun encodeSignedCommitPayload(
     signature: String,
 ): ByteArray =
     DagCborCodec.encode(
-        JsonObject(unsignedCommitObject(commit) + (COMMIT_SIGNATURE_FIELD to DagCborCodec.bytes(encodeCommitSignature(signature)))),
+        JsonObject(
+            unsignedCommitObject(commit) +
+                (COMMIT_SIGNATURE_FIELD to DagCborCodec.bytes(encodeCommitSignature(signature))),
+        ),
     )
 
 internal const val REPO_COMMIT_VERSION: Int = 3
@@ -99,7 +102,9 @@ internal const val COMMIT_SIGNATURE_FIELD: String = "sig"
  */
 internal fun encodeCommitSignature(signature: String): ByteArray =
     runCatching { signatureBase64.decode(signature) }
-        .getOrElse { cause -> throw IllegalArgumentException("Commit signatures must be base64url text, got \"$signature\"", cause) }
+        .getOrElse { cause ->
+            throw IllegalArgumentException("Commit signatures must be base64url text, got \"$signature\"", cause)
+        }
 
 internal fun decodeCommitSignature(element: JsonElement): String {
     val signatureBytes = DagCborCodec.bytesOrNull(element) ?: error("Commit signature must be bytes")
