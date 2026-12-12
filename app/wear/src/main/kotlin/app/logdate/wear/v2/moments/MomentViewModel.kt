@@ -10,10 +10,13 @@ import app.logdate.wear.v2.playback.CrownScrubber
 import app.logdate.wear.v2.playback.MomentPlayer
 import app.logdate.wear.v2.playback.PlaybackState
 import app.logdate.wear.v2.playback.noteId
+import app.logdate.wear.v2.retry.QUICK_ATTEMPTS
+import app.logdate.wear.v2.retry.retryDelay
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +30,7 @@ import kotlin.uuid.Uuid
 
 /**
  * One moment: its note, how it plays, and deleting it. [noteId] is null for a link whose ID could
- * not be read, which shows the moment as missing.
+ * not be read, which shows the moment as missing. A read error is retried; it never shows as missing.
  *
  * Deleting a moment that has audio on the watch also removes that audio through [discardAudio], and
  * tells the phone through [removalNotifier]: the sync outbox drops a removal that meets a create the
@@ -114,7 +117,7 @@ class MomentViewModel(
 
     private suspend fun deleteNote(note: JournalNote) {
         player.stopIfPlaying(note.uid)
-        if (!remove(note)) {
+        if (!removeWithRetries(note)) {
             haptics.actionRejected()
             deleteFailed.value = true
             return
@@ -128,18 +131,30 @@ class MomentViewModel(
 
     private fun foundNote(): JournalNote? = (load.value as? NoteLoad.Found)?.note
 
+    /**
+     * Reads the moment once. A missing moment shows as missing. A read that throws means the watch's
+     * storage failed after the journal opened and passed its check; the screen keeps loading and the
+     * read runs again the next time the moment is opened.
+     */
     private suspend fun loadNote(): NoteLoad {
         val id = noteId ?: return NoteLoad.Missing
-        val note =
-            try {
-                notesRepository.getNoteById(id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Napier.e("Couldn't read moment $id on the watch", e)
-                null
-            }
-        return note?.let(NoteLoad::Found) ?: NoteLoad.Missing
+        return try {
+            notesRepository.getNoteById(id)?.let(NoteLoad::Found) ?: NoteLoad.Missing
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Napier.e("Couldn't read moment $id on the watch: its storage failed after the journal opened", e)
+            NoteLoad.Loading
+        }
+    }
+
+    /** A delete fails only when the watch's storage fails, so only that is tried again, a few times. */
+    private suspend fun removeWithRetries(note: JournalNote): Boolean {
+        repeat(QUICK_ATTEMPTS) { attempt ->
+            if (remove(note)) return true
+            if (attempt < QUICK_ATTEMPTS - 1) delay(retryDelay(attempt.toLong()))
+        }
+        return false
     }
 
     private suspend fun remove(note: JournalNote): Boolean =

@@ -19,7 +19,7 @@ interface RecorderActions {
     /** Saves [feeling] as a check-in beside the recording just saved. */
     fun chooseFeeling(feeling: Feeling)
 
-    /** Tries the failed step again: the save, or the microphone request. */
+    /** Tries the failed step again: the microphone request, or the recording once the microphone is free. */
     fun retry()
 
     /** Clears a failure. */

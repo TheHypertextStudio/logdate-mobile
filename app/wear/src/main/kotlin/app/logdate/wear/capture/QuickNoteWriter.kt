@@ -4,6 +4,8 @@ import app.logdate.client.domain.activity.CaptureActivitySource
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.journals.SystemCaptureTimeZone
+import app.logdate.wear.launch.JournalFault
+import app.logdate.wear.launch.journalFaultOf
 import app.logdate.wear.location.WearLocationCaptureCoordinator
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
@@ -29,6 +31,19 @@ fun interface TextNoteSaver {
 }
 
 /**
+ * What became of a quick note. Each outcome has one cause: [REFUSED] only while the watch is being
+ * removed (its captures are erased), [STORAGE_FULL] when the watch has no room, and [STORAGE_FAILED]
+ * only when the journal's storage failed a write after it opened and passed its check.
+ */
+enum class QuickSave {
+    SAVED,
+    NOTHING,
+    REFUSED,
+    STORAGE_FULL,
+    STORAGE_FAILED,
+}
+
+/**
  * Saves the short notes the watch captures in a tap or two: a feeling, as a mood check-in in the
  * same `#mood:` form the check-in screen writes, and a line of written text. Each note has the
  * place when it can be read within [LOCATION_TIMEOUT_MS].
@@ -41,15 +56,21 @@ class QuickNoteWriter(
     private val captureActivity: CaptureActivitySource = CaptureActivitySource.None,
 ) : FeelingSaver,
     TextNoteSaver {
-    override suspend fun save(feeling: Feeling): Boolean = write(MomentNoteCodec.encode(feeling)) != null
+    override suspend fun save(feeling: Feeling): Boolean = saveFeeling(feeling) == QuickSave.SAVED
 
-    override suspend fun save(text: String): Boolean {
+    override suspend fun save(text: String): Boolean = saveText(text) == QuickSave.SAVED
+
+    /** Saves [feeling] as a check-in and says what happened. */
+    suspend fun saveFeeling(feeling: Feeling): QuickSave = write(MomentNoteCodec.encode(feeling))
+
+    /** Saves [text] as a note and says what happened; blank text saves nothing. */
+    suspend fun saveText(text: String): QuickSave {
         val trimmed = text.trim()
-        if (trimmed.isEmpty()) return false
-        return write(trimmed) != null
+        if (trimmed.isEmpty()) return QuickSave.NOTHING
+        return write(trimmed)
     }
 
-    private suspend fun write(content: String): Uuid? =
+    private suspend fun write(content: String): QuickSave =
         try {
             val now = clock.now()
             val note =
@@ -58,17 +79,24 @@ class QuickNoteWriter(
                     uid = Uuid.random(),
                     creationTimestamp = now,
                     lastUpdated = now,
-                    location = withTimeoutOrNull(LOCATION_TIMEOUT_MS) { locationCaptureCoordinator.captureForJournalEntry() },
+                    location =
+                        extraOrNull(
+                            "place",
+                        ) { withTimeoutOrNull(LOCATION_TIMEOUT_MS) { locationCaptureCoordinator.captureForJournalEntry() } },
                     timeZoneId = SystemCaptureTimeZone.currentTimeZoneId(),
-                    capturedDuring = captureActivity.now(),
+                    capturedDuring = extraOrNull("activity") { captureActivity.now() },
                 )
             captureGuard.write { notesRepository.create(note) }
-            note.uid
+            QuickSave.SAVED
         } catch (e: CancellationException) {
             throw e
+        } catch (e: WatchRemovedException) {
+            Napier.w("A note isn't stored: this watch is being removed", e)
+            QuickSave.REFUSED
         } catch (e: Exception) {
-            Napier.e("Couldn't save a note from the watch", e)
-            null
+            val full = journalFaultOf(e) == JournalFault.STORAGE_FULL
+            Napier.e("Couldn't save a note from the watch${if (full) ": the watch is out of space" else ""}", e)
+            if (full) QuickSave.STORAGE_FULL else QuickSave.STORAGE_FAILED
         }
 
     companion object {

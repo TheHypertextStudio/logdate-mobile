@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -32,6 +33,9 @@ import app.logdate.wear.R
 import app.logdate.wear.v2.moments.MomentRow
 import app.logdate.wear.v2.moments.rowPlayback
 import app.logdate.wear.v2.playback.PlaybackState
+import app.logdate.wear.v2.theme.WearShapes
+import app.logdate.wear.v2.ui.MarkTone
+import app.logdate.wear.v2.ui.StatusMessage
 
 object FlowTags {
     const val LIST = "flow_list"
@@ -95,10 +99,6 @@ fun FlowPage(
             when (state) {
                 FlowUiState.Loading -> {}
 
-                FlowUiState.Failed -> {
-                    item { FlowMessage(stringResource(R.string.wear_flow_failed)) }
-                }
-
                 is FlowUiState.Ready -> {
                     momentItems(state, actions, playback)
                     earlierItem(state, actions.onOpenArchive, spec)
@@ -147,10 +147,11 @@ private fun TransformingLazyColumnScope.earlierItem(
 
 @Composable
 private fun FlowMessage(text: String) {
-    Text(
+    StatusMessage(
         text = text,
+        icon = Icons.Rounded.Mic,
+        shape = WearShapes.Cookie6,
+        tone = MarkTone.Secondary,
         modifier = Modifier.fillMaxWidth(),
-        style = MaterialTheme.typography.bodyMedium,
-        textAlign = TextAlign.Center,
     )
 }

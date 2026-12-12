@@ -2,6 +2,8 @@ package app.logdate.wear.v2.archive
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -29,6 +31,9 @@ import app.logdate.wear.R
 import app.logdate.wear.v2.moments.MomentRow
 import app.logdate.wear.v2.moments.rowPlayback
 import app.logdate.wear.v2.playback.PlaybackState
+import app.logdate.wear.v2.theme.WearShapes
+import app.logdate.wear.v2.ui.MarkTone
+import app.logdate.wear.v2.ui.StatusMessage
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import java.time.format.DateTimeFormatter
@@ -58,7 +63,6 @@ fun ArchiveScreen(
             }
             when (state) {
                 ArchiveUiState.Loading -> Unit
-                ArchiveUiState.Failed -> item { ArchiveMessage(stringResource(R.string.wear_archive_failed)) }
                 is ArchiveUiState.Ready -> dayItems(state, spec, playback, onOpenMoment, onPlayPause)
             }
         }
@@ -112,11 +116,12 @@ private fun TransformingLazyColumnScope.dayItems(
 
 @Composable
 private fun ArchiveMessage(text: String) {
-    Text(
+    StatusMessage(
         text = text,
+        icon = Icons.Rounded.History,
+        shape = WearShapes.Scallop,
+        tone = MarkTone.Tertiary,
         modifier = Modifier.fillMaxWidth(),
-        style = MaterialTheme.typography.bodyMedium,
-        textAlign = TextAlign.Center,
     )
 }
 

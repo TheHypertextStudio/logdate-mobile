@@ -185,8 +185,8 @@ class WearHomeScreenshots {
     @PreviewTest
     @WearScreenshotPreviewMatrix
     @Composable
-    fun S15_HomeErrorRecordingLost() {
-        HomeWithRecorder(RecordingUiState(phase = RecordingPhase.ERROR, error = RecordingError.RECORDING_LOST))
+    fun S15_HomeErrorMicrophoneBusy() {
+        HomeWithRecorder(RecordingUiState(phase = RecordingPhase.ERROR, error = RecordingError.MICROPHONE_BUSY))
     }
 }
 

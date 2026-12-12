@@ -53,6 +53,7 @@ import org.junit.Test
 import java.io.IOException
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -351,12 +352,29 @@ class TodayViewModelTest {
         }
 
     @Test
-    fun `a failure reading notes shows the failed state`() =
+    fun `a storage failure under today keeps it loading, shows no error and starts no retry loop`() =
         runTest {
-            every { notesRepository.observeNotesInRange(any(), any()) } returns flow { throw IOException("database closed") }
+            var reads = 0
+            every { notesRepository.observeNotesInRange(any(), any()) } answers {
+                reads++
+                flow { throw IOException("disk I/O error") }
+            }
 
             viewModel().uiState.test {
-                assertEquals(TodayUiState.Failed, expectMostRecentItem())
+                assertEquals(TodayUiState.Loading, awaitItem())
+                expectNoEvents()
+            }
+            assertEquals(1, reads)
+        }
+
+    @Test
+    fun `a phone, link, sync or activity lookup that fails never holds up today`() =
+        runTest {
+            every { phoneLinks.observe() } returns flow { throw IllegalStateException("Play services unavailable") }
+            every { watchLinks.observe() } returns flow { throw IllegalStateException("secure storage unreadable") }
+
+            viewModel().uiState.test {
+                assertTrue(expectMostRecentItem() is TodayUiState.Ready)
             }
         }
 

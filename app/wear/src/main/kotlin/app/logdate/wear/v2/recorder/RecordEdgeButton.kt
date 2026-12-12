@@ -58,7 +58,6 @@ private fun recordButtonClick(
 ): () -> Unit =
     when (action) {
         RecordButtonAction.START -> recorder.gesture::startLocked
-        RecordButtonAction.RETRY_SAVE -> recorder.actions::retry
         RecordButtonAction.NONE -> NoClick
     }
 

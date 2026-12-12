@@ -8,6 +8,7 @@ import app.logdate.client.sync.peer.removal.RemovalAction
 import app.logdate.client.sync.peer.removal.WatchRemovalReply
 import app.logdate.client.sync.peer.removal.WatchRemovalRequest
 import app.logdate.wear.capture.WatchCaptureWriteGuard
+import app.logdate.wear.capture.WatchRemovedException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -19,7 +20,7 @@ class WatchRemovalLock(
 
     override suspend fun <T> write(block: suspend () -> T): T =
         mutations.withLock {
-            check(state() == null) { "This watch is being removed; finish removal before capturing" }
+            if (state() != null) throw WatchRemovedException()
             block()
         }
 

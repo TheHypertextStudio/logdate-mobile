@@ -20,15 +20,15 @@ import app.logdate.wear.v2.phone.HandoffResult
 import app.logdate.wear.v2.phone.PhoneHandoff
 import app.logdate.wear.v2.phone.PhoneLink
 import app.logdate.wear.v2.phone.PhoneLinkRepository
+import app.logdate.wear.v2.retry.journalRead
+import app.logdate.wear.v2.retry.orElse
 import app.logdate.wear.v2.settings.WatchSettingsViewModel
-import io.github.aakira.napier.Napier
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -61,22 +61,23 @@ class TodayViewModel(
     val uiState: StateFlow<TodayUiState> =
         combine(
             observeDay(dayClock, notesRepository),
-            observeCampfire(),
-            phoneLinks.observe(),
-            watchLinks.observe(),
+            observeCampfire().orElse(null, "campfire"),
+            phoneLinks.observe().orElse(PhoneLink.Unknown, "phone link"),
+            watchLinks.observe().orElse(null, "watch link"),
             combine(
-                syncStatus.map { it.pausedReason == SyncPausedReason.NEEDS_DEVICE_LINK }.distinctUntilChanged(),
-                storageAlmostFull.onStart { emit(false) }.distinctUntilChanged(),
+                syncStatus
+                    .map { it.pausedReason == SyncPausedReason.NEEDS_DEVICE_LINK }
+                    .orElse(false, "sync status")
+                    .distinctUntilChanged(),
+                storageAlmostFull.onStart { emit(false) }.orElse(false, "free space").distinctUntilChanged(),
                 ::Pair,
             ),
         ) { day, campfire, phone, link, (needsLink, almostFull) ->
             readyState(day, campfire, phoneCardOf(phone, link, needsLink, almostFull))
-        }.combine((activity?.state ?: flowOf()).onStart { emit(ActivityUiState()) }) { state, doing ->
+        }.combine((activity?.state ?: flowOf()).onStart { emit(ActivityUiState()) }.orElse(ActivityUiState(), "activity")) { state, doing ->
             if (state is TodayUiState.Ready) state.copy(activity = doing) else state
-        }.catch { error ->
-            Napier.e("Couldn't load today on the watch", error)
-            emit(TodayUiState.Failed)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), TodayUiState.Loading)
+        }.journalRead("load today")
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), TodayUiState.Loading)
 
     /** Opens the Watch setup destination on the paired phone while this watch's link is broken. */
     fun setUpPhone() {

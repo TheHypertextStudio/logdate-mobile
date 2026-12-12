@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.logdate.ui.platform.LogDateHaptics
 import app.logdate.wear.capture.Feeling
-import app.logdate.wear.capture.FeelingSaver
-import app.logdate.wear.capture.TextNoteSaver
+import app.logdate.wear.capture.QuickSave
 import app.logdate.wear.sync.PhoneReachability
+import app.logdate.wear.v2.retry.QUICK_ATTEMPTS
+import app.logdate.wear.v2.retry.retryDelay
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,6 +26,11 @@ import kotlinx.coroutines.launch
 enum class CaptureResult {
     NONE,
     SAVED,
+
+    /** The watch is out of space; the person frees some to save. */
+    STORAGE_FULL,
+
+    /** The journal's storage failed every quick try. Only a storage failure after open gets here. */
     FAILED,
 }
 
@@ -43,8 +50,8 @@ data class CaptureSheetUiState(
 
 /** The + sheet: written text and feelings are saved here; the phone camera is its own screen. */
 class CaptureSheetViewModel(
-    private val textSaver: TextNoteSaver,
-    private val feelingSaver: FeelingSaver,
+    private val textSaver: suspend (String) -> QuickSave,
+    private val feelingSaver: suspend (Feeling) -> QuickSave,
     phoneReachability: PhoneReachability,
     private val haptics: LogDateHaptics,
 ) : ViewModel() {
@@ -56,7 +63,7 @@ class CaptureSheetViewModel(
 
     fun saveText(text: String) {
         if (text.isBlank()) return
-        save { textSaver.save(text) }
+        save { textSaver(text) }
     }
 
     fun toggleFeelings() {
@@ -64,23 +71,43 @@ class CaptureSheetViewModel(
     }
 
     fun saveFeeling(feeling: Feeling) {
-        save { feelingSaver.save(feeling) }
+        save { feelingSaver(feeling) }
     }
 
     fun dismissResult() {
         mutableState.update { state -> state.copy(result = CaptureResult.NONE) }
     }
 
-    private fun save(block: suspend () -> Boolean) {
+    private fun save(block: suspend () -> QuickSave) {
         if (mutableState.value.saving) return
         mutableState.update { state -> state.copy(saving = true, result = CaptureResult.NONE) }
         viewModelScope.launch {
-            val saved = block()
-            if (saved) haptics.saveSucceeded() else haptics.actionRejected()
-            mutableState.update { state ->
-                state.copy(saving = false, choosingFeeling = false, result = if (saved) CaptureResult.SAVED else CaptureResult.FAILED)
-            }
+            val saved = saveWithRetries(block)
+            if (saved == QuickSave.SAVED) haptics.saveSucceeded() else haptics.actionRejected()
+            val result =
+                when (saved) {
+                    QuickSave.SAVED -> CaptureResult.SAVED
+
+                    QuickSave.STORAGE_FULL -> CaptureResult.STORAGE_FULL
+
+                    QuickSave.STORAGE_FAILED -> CaptureResult.FAILED
+
+                    // Nothing to save, or the watch is being removed and its captures erased: no message.
+                    QuickSave.NOTHING, QuickSave.REFUSED -> CaptureResult.NONE
+                }
+            mutableState.update { state -> state.copy(saving = false, choosingFeeling = false, result = result) }
         }
+    }
+
+    /** Tries again only after a storage failure; every other outcome is final the first time. */
+    private suspend fun saveWithRetries(block: suspend () -> QuickSave): QuickSave {
+        var outcome = block()
+        var attempt = 0L
+        while (outcome == QuickSave.STORAGE_FAILED && attempt < QUICK_ATTEMPTS - 1) {
+            delay(retryDelay(attempt++))
+            outcome = block()
+        }
+        return outcome
     }
 
     private fun phoneInReach(reachability: PhoneReachability): Flow<Boolean> =

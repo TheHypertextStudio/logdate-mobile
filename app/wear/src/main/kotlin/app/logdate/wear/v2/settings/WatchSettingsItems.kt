@@ -5,34 +5,48 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.HourglassTop
+import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.SdStorage
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.RoundedPolygon
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ListSubHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
-import androidx.wear.compose.material3.TitleCard
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.logdate.ui.motion.Presence
 import app.logdate.wear.R
 import app.logdate.wear.v2.haptics.HapticsPreference
+import app.logdate.wear.v2.theme.WearShapes
 import app.logdate.wear.v2.today.HandoffState
+import app.logdate.wear.v2.ui.MarkTone
+import app.logdate.wear.v2.ui.ShapeMark
 
 object WatchSettingsTags {
     const val STATUS = "settings_status"
@@ -69,6 +83,11 @@ fun TransformingLazyColumnScope.watchSettingsItems(
     item {
         ListHeader(modifier = Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
             Text(stringResource(R.string.wear_settings_title))
+        }
+    }
+    item {
+        ListSubHeader(modifier = Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+            Text(stringResource(R.string.wear_settings_haptics))
         }
     }
     item {
@@ -165,6 +184,7 @@ private fun WaitingForPhone(pending: Int) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(WatchSettingsTags.STATUS),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        StatusMark(WearShapes.Cookie6, MarkTone.Secondary, Icons.Rounded.HourglassTop)
         Text(
             text = pluralStringResource(R.plurals.wear_settings_waiting_for_phone, pending, pending),
             style = MaterialTheme.typography.titleSmall,
@@ -185,6 +205,7 @@ private fun NeedsDeviceLink() {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(WatchSettingsTags.STATUS),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        StatusMark(WearShapes.Clover, MarkTone.Error, Icons.Rounded.LinkOff)
         Text(
             text = stringResource(R.string.wear_settings_needs_link),
             style = MaterialTheme.typography.titleSmall,
@@ -198,6 +219,21 @@ private fun NeedsDeviceLink() {
         )
     }
 }
+
+/** The shape at the top of a status, so each one reads at a glance. */
+@Composable
+private fun StatusMark(
+    shape: RoundedPolygon,
+    tone: MarkTone,
+    icon: ImageVector,
+) {
+    ShapeMark(shape = shape, tone = tone, size = STATUS_MARK_SIZE, modifier = Modifier.padding(bottom = 6.dp)) {
+        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(STATUS_ICON_SIZE))
+    }
+}
+
+private val STATUS_MARK_SIZE = 44.dp
+private val STATUS_ICON_SIZE = 22.dp
 
 /** Opens the phone's Watch page, where LogDate links this watch, so the fix is one tap away. */
 @Composable
@@ -231,15 +267,27 @@ private fun RetryCard(
     modifier: Modifier,
     transformation: SurfaceTransformation,
 ) {
-    TitleCard(
+    val scheme = MaterialTheme.colorScheme
+    Button(
         onClick = onRetry,
-        title = { Text(stringResource(title)) },
         modifier = modifier.fillMaxWidth().testTag(WatchSettingsTags.STATUS),
         enabled = !retrying,
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = scheme.errorContainer,
+                contentColor = scheme.onErrorContainer,
+                secondaryContentColor = scheme.onErrorContainer,
+                iconColor = scheme.onErrorContainer,
+            ),
         transformation = transformation,
-    ) {
-        Text(stringResource(if (retrying) R.string.wear_settings_send_retrying else R.string.wear_settings_send_retry))
-    }
+        icon = { Icon(imageVector = Icons.Rounded.CloudOff, contentDescription = null) },
+        label = { Text(stringResource(title)) },
+        secondaryLabel = {
+            Text(
+                stringResource(if (retrying) R.string.wear_settings_send_retrying else R.string.wear_settings_send_retry),
+            )
+        },
+    )
 }
 
 @Composable
@@ -268,6 +316,7 @@ private fun HapticsChoice(
                 maxLines = 3,
             )
         },
+        icon = { Icon(imageVector = if (essential) Icons.Rounded.Vibration else Icons.Rounded.Waves, contentDescription = null) },
         label = { Text(stringResource(if (essential) R.string.wear_settings_haptics_essential else R.string.wear_settings_haptics_all)) },
     )
 }
@@ -285,6 +334,7 @@ private fun PlacesSwitch(
         modifier = modifier.fillMaxWidth().testTag(WatchSettingsTags.PLACES),
         transformation = transformation,
         secondaryLabel = { Text(stringResource(R.string.wear_settings_places_body), maxLines = 4) },
+        icon = { Icon(imageVector = Icons.Rounded.Place, contentDescription = null) },
         label = { Text(stringResource(R.string.wear_settings_places)) },
     )
 }
@@ -304,15 +354,12 @@ private fun RemindersSwitch(
         secondaryLabel = {
             Text(
                 stringResource(
-                    when {
-                        !setting.enabled -> R.string.wear_settings_reminders_off
-                        setting.afterWorkouts -> R.string.wear_settings_reminders_workouts
-                        else -> R.string.wear_settings_reminders_evening
-                    },
+                    if (setting.afterWorkouts) R.string.wear_settings_reminders_workouts else R.string.wear_settings_reminders_evening,
                 ),
                 maxLines = 4,
             )
         },
+        icon = { Icon(imageVector = Icons.Rounded.Notifications, contentDescription = null) },
         label = { Text(stringResource(R.string.wear_settings_reminders)) },
     )
 }
@@ -329,7 +376,7 @@ private fun MoreSpaceButton(
         modifier = modifier.fillMaxWidth().testTag(WatchSettingsTags.MORE_SPACE),
         colors = ButtonDefaults.filledTonalButtonColors(),
         transformation = transformation,
-        icon = { Icon(imageVector = Icons.Filled.PhoneAndroid, contentDescription = null) },
+        icon = { Icon(imageVector = Icons.Rounded.SdStorage, contentDescription = null) },
         secondaryLabel = { Text(stringResource(R.string.wear_settings_more_space_body), maxLines = 3) },
         label = { Text(stringResource(R.string.wear_settings_more_space)) },
     )

@@ -246,7 +246,6 @@ fun CloudAccountOnboardingScreen(
                             onContinueWithBluesky = blueskyAction,
                             onSignInWithGoogle =
                                 if (state.isGoogleSignInAvailable) viewModel::signInWithGoogle else null,
-                            serverDisplayName = serverPresentation.displayName,
                             serverHandleDomain = serverPresentation.handleDomain,
                             modifier = modifier,
                         )

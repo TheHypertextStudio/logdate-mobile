@@ -7,11 +7,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.MicOff
+import androidx.compose.material.icons.rounded.SdCardAlert
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -28,6 +34,7 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonGroup
 import androidx.wear.compose.material3.FilledIconButton
+import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButton
@@ -42,6 +49,11 @@ import app.logdate.wear.capture.Feeling
 import app.logdate.wear.v2.moments.formatClockDuration
 import app.logdate.wear.v2.permissions.openAppSettings
 import app.logdate.wear.v2.permissions.openStorageSettings
+import app.logdate.wear.v2.theme.WearShapes
+import app.logdate.wear.v2.ui.LoadingMessage
+import app.logdate.wear.v2.ui.MarkTone
+import app.logdate.wear.v2.ui.StatusLine
+import app.logdate.wear.v2.ui.StatusMessage
 import kotlin.time.Duration
 
 object RecorderTags {
@@ -65,9 +77,9 @@ internal val RecorderState.replacesSummary: Boolean
 internal fun TransformingLazyColumnScope.recorderItems(recorder: TodayRecorder) {
     when (val state = recorder.state) {
         is RecorderState.Live -> liveItems(state, recorder.actions)
-        RecorderState.Saving -> item { RecorderMessage(stringResource(R.string.wear_today_recorder_saving)) }
+        RecorderState.Saving -> item { SavingMessage() }
         is RecorderState.Saved -> savedItems(state, recorder.actions)
-        RecorderState.TooShort -> item { RecorderMessage(stringResource(R.string.wear_today_recorder_too_short), live = true) }
+        RecorderState.TooShort -> item { TooShortMessage() }
         is RecorderState.Failed -> failedItems(state.failure, recorder.actions)
         RecorderState.Ready, RecorderState.Arming -> Unit
     }
@@ -87,15 +99,17 @@ private fun TransformingLazyColumnScope.savedItems(
     actions: RecorderActions,
 ) {
     item {
-        RecorderMessage(
+        StatusLine(
             text = stringResource(R.string.wear_today_recorder_saved, formatClockDuration(saved.duration)),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleSmall,
+            icon = Icons.Rounded.Check,
+            shape = WearShapes.Burst,
+            tone = MarkTone.Tertiary,
+            modifier = Modifier.testTag(RecorderTags.MESSAGE),
             live = true,
         )
     }
     item {
-        Button(onClick = actions::undo, modifier = Modifier.fillMaxWidth().testTag(RecorderTags.UNDO)) {
+        FilledTonalButton(onClick = actions::undo, modifier = Modifier.fillMaxWidth().testTag(RecorderTags.UNDO)) {
             Text(text = stringResource(R.string.wear_today_recorder_undo), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
     }
@@ -113,12 +127,14 @@ private fun TransformingLazyColumnScope.failedItems(
     actions: RecorderActions,
 ) {
     item {
-        RecorderMessage(
+        StatusMessage(
             text = stringResource(failure.messageRes()),
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodySmall,
+            icon = failure.icon(),
+            shape = WearShapes.Clover,
+            tone = MarkTone.Error,
+            modifier = Modifier.testTag(RecorderTags.MESSAGE),
+            markSize = FAILURE_MARK_SIZE,
             live = true,
-            inset = FAILURE_MESSAGE_INSET,
         )
     }
     item {
@@ -149,14 +165,38 @@ private fun runFailureAction(
             actions.dismiss()
         }
 
-        RecorderFailure.MICROPHONE_DENIED, RecorderFailure.SAVE_FAILED -> {
+        RecorderFailure.MICROPHONE_DENIED, RecorderFailure.MICROPHONE_BUSY -> {
             actions.retry()
         }
-
-        RecorderFailure.RECORDER_UNAVAILABLE, RecorderFailure.RECORDING_LOST -> {
-            actions.dismiss()
-        }
     }
+}
+
+private fun RecorderFailure.icon(): ImageVector =
+    when (this) {
+        RecorderFailure.MICROPHONE_DENIED, RecorderFailure.MICROPHONE_BLOCKED, RecorderFailure.MICROPHONE_BUSY -> Icons.Rounded.MicOff
+        RecorderFailure.NOT_ENOUGH_STORAGE -> Icons.Rounded.SdCardAlert
+    }
+
+@Composable
+private fun SavingMessage() {
+    LoadingMessage(
+        text = stringResource(R.string.wear_today_recorder_saving),
+        icon = Icons.Rounded.Check,
+        tone = MarkTone.Primary,
+        modifier = Modifier.testTag(RecorderTags.MESSAGE),
+    )
+}
+
+@Composable
+private fun TooShortMessage() {
+    StatusMessage(
+        text = stringResource(R.string.wear_today_recorder_too_short),
+        icon = Icons.Rounded.Timer,
+        shape = WearShapes.Gem,
+        tone = MarkTone.Secondary,
+        modifier = Modifier.testTag(RecorderTags.MESSAGE),
+        live = true,
+    )
 }
 
 private fun RecorderFailure.messageRes(): Int =
@@ -164,9 +204,7 @@ private fun RecorderFailure.messageRes(): Int =
         RecorderFailure.MICROPHONE_DENIED -> R.string.wear_today_recorder_failed_microphone
         RecorderFailure.MICROPHONE_BLOCKED -> R.string.wear_today_recorder_failed_microphone_off
         RecorderFailure.NOT_ENOUGH_STORAGE -> R.string.wear_today_recorder_failed_storage
-        RecorderFailure.RECORDER_UNAVAILABLE -> R.string.wear_today_recorder_failed_start
-        RecorderFailure.SAVE_FAILED -> R.string.wear_today_recorder_failed_save
-        RecorderFailure.RECORDING_LOST -> R.string.wear_today_recorder_failed_lost
+        RecorderFailure.MICROPHONE_BUSY -> R.string.wear_today_recorder_failed_microphone_busy
     }
 
 private fun RecorderFailure.actionRes(): Int =
@@ -174,8 +212,7 @@ private fun RecorderFailure.actionRes(): Int =
         RecorderFailure.MICROPHONE_DENIED -> R.string.wear_today_recorder_allow
         RecorderFailure.MICROPHONE_BLOCKED -> R.string.wear_today_recorder_open_settings
         RecorderFailure.NOT_ENOUGH_STORAGE -> R.string.wear_today_recorder_open_storage
-        RecorderFailure.SAVE_FAILED -> R.string.wear_today_recorder_try_again
-        RecorderFailure.RECORDER_UNAVAILABLE, RecorderFailure.RECORDING_LOST -> R.string.wear_today_recorder_ok
+        RecorderFailure.MICROPHONE_BUSY -> R.string.wear_today_recorder_try_again
     }
 
 @Composable
@@ -183,7 +220,7 @@ private fun ElapsedTime(elapsed: Duration) {
     Text(
         text = formatClockDuration(elapsed),
         modifier = Modifier.fillMaxWidth().testTag(RecorderTags.ELAPSED),
-        style = MaterialTheme.typography.numeralSmall,
+        style = MaterialTheme.typography.numeralMedium,
         textAlign = TextAlign.Center,
     )
 }
@@ -276,10 +313,18 @@ private fun LockedControls(
     val discardLabel =
         stringResource(if (live.confirmingDiscard) R.string.wear_today_recorder_discard_confirm else R.string.wear_today_recorder_discard)
     ButtonGroup(modifier = Modifier.fillMaxWidth()) {
-        FilledTonalIconButton(onClick = actions::togglePause, modifier = Modifier.weight(1f).testTag(RecorderTags.PAUSE)) {
+        FilledTonalIconButton(
+            onClick = actions::togglePause,
+            modifier = Modifier.weight(1f).testTag(RecorderTags.PAUSE),
+            shapes = IconButtonDefaults.animatedShapes(),
+        ) {
             Icon(painter = painterResource(pauseIcon), contentDescription = pauseLabel)
         }
-        FilledIconButton(onClick = actions::stop, modifier = Modifier.weight(1f).testTag(RecorderTags.STOP)) {
+        FilledIconButton(
+            onClick = actions::stop,
+            modifier = Modifier.weight(1f).testTag(RecorderTags.STOP),
+            shapes = IconButtonDefaults.animatedShapes(),
+        ) {
             Icon(painter = painterResource(R.drawable.ic_recorder_stop), contentDescription = stopLabel)
         }
         ContentSwap(
@@ -291,6 +336,7 @@ private fun LockedControls(
                 FilledIconButton(
                     onClick = actions::discard,
                     modifier = Modifier.fillMaxWidth().testTag(RecorderTags.DISCARD),
+                    shapes = IconButtonDefaults.animatedShapes(),
                     colors =
                         IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.error,
@@ -300,7 +346,11 @@ private fun LockedControls(
                     Icon(painter = painterResource(R.drawable.ic_recorder_discard), contentDescription = discardLabel)
                 }
             } else {
-                FilledTonalIconButton(onClick = actions::discard, modifier = Modifier.fillMaxWidth().testTag(RecorderTags.DISCARD)) {
+                FilledTonalIconButton(
+                    onClick = actions::discard,
+                    modifier = Modifier.fillMaxWidth().testTag(RecorderTags.DISCARD),
+                    shapes = IconButtonDefaults.animatedShapes(),
+                ) {
                     Icon(painter = painterResource(R.drawable.ic_recorder_discard), contentDescription = discardLabel)
                 }
             }
@@ -317,9 +367,11 @@ private fun FeelingRow(actions: RecorderActions) {
     ) {
         Feeling.entries.forEach { feeling ->
             val label = stringResource(feeling.labelRes)
-            IconButton(
+            FilledTonalIconButton(
                 onClick = { actions.chooseFeeling(feeling) },
                 modifier = Modifier.size(FEELING_BUTTON_SIZE).semantics { contentDescription = label },
+                shapes = IconButtonDefaults.animatedShapes(),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
                 Text(text = feeling.emoji)
             }
@@ -351,4 +403,4 @@ private val LOCK_GLYPH_SIZE = 20.dp
 private const val LOCK_MIN_ALPHA = 0.4f
 private val FEELING_BUTTON_SIZE = 32.dp
 private val FEELING_SPACING = 2.dp
-private val FAILURE_MESSAGE_INSET = 4.dp
+private val FAILURE_MARK_SIZE = 44.dp

@@ -104,6 +104,7 @@ import app.logdate.wear.v2.permissions.SharedPreferencesPermissionPromptStore
 import app.logdate.wear.v2.permissions.WatchPermission
 import app.logdate.wear.v2.phone.PhoneHandoff
 import app.logdate.wear.v2.phone.PhoneLinkRepository
+import app.logdate.wear.v2.phone.SharedPhoneLink
 import app.logdate.wear.v2.phone.watchBluetoothEnabled
 import app.logdate.wear.v2.playback.AndroidMomentPlaybackEngine
 import app.logdate.wear.v2.playback.MomentPlaybackEngine
@@ -132,6 +133,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -218,7 +220,12 @@ val wearV2Module =
         viewModel { MarkViewModel(markMoment = get(), haptics = get(), permissions = get(), applicationScope = get()) }
         viewModel {
             val notes = get<QuickNoteWriter>()
-            CaptureSheetViewModel(textSaver = notes, feelingSaver = notes, phoneReachability = get(), haptics = get())
+            CaptureSheetViewModel(
+                textSaver = notes::saveText,
+                feelingSaver = notes::saveFeeling,
+                phoneReachability = get(),
+                haptics = get(),
+            )
         }
         factory {
             AudioMomentSaver(
@@ -250,6 +257,7 @@ val wearV2Module =
                 bluetoothEnabled = { watchBluetoothEnabled(context) },
             )
         }
+        single { SharedPhoneLink(lookups = get<PhoneLinkRepository>().observe(), scope = get()) }
         single {
             val context = get<Context>()
             PhoneHandoff(
@@ -291,7 +299,7 @@ val wearV2Module =
         viewModel { params ->
             val handoff = get<PhoneHandoff>()
             FirstRunViewModel(
-                phone = get<PhoneLinkRepository>().observe(),
+                phone = get<SharedPhoneLink>().state.filterNotNull(),
                 link = get<app.logdate.wear.sync.v2.link.WatchLinkStore>().observe(),
                 openAppListing = { nodeId -> handoff.openAppListing(nodeId) },
                 store = get(),

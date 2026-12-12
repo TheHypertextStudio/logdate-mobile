@@ -19,20 +19,21 @@ class WearLocationCaptureCoordinator(
     private val settingsRepository: LocationTrackingSettingsRepository,
     private val captureEnabled: suspend () -> Boolean? = { null },
 ) {
-    suspend fun captureForJournalEntry(): NoteLocation? {
-        if (!isCaptureEnabled()) return null
-        if (!locationProvider.hasLocationPermission()) return null
-
-        return try {
-            val location = locationProvider.getCurrentLocation()
-            if (isCaptureEnabled() && locationProvider.hasLocationPermission()) location.toNoteLocation() else null
+    suspend fun captureForJournalEntry(): NoteLocation? =
+        try {
+            if (isCaptureEnabled() && locationProvider.hasLocationPermission()) {
+                val location = locationProvider.getCurrentLocation()
+                if (isCaptureEnabled() && locationProvider.hasLocationPermission()) location.toNoteLocation() else null
+            } else {
+                null
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // The place is extra: nothing about reading it, the setting included, can stop a save.
             Napier.w("Wear journal location capture failed", e)
             null
         }
-    }
 
     private suspend fun isCaptureEnabled(): Boolean = captureEnabled() ?: settingsRepository.getSettings().autoTrackForJournalEntries
 }

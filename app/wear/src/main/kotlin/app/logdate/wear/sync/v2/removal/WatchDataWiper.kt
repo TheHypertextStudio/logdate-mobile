@@ -5,11 +5,13 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkQuery
+import androidx.work.WorkerParameters
 import app.logdate.client.database.LogDateDatabase
 import app.logdate.client.database.clearAllLogDateTables
 import app.logdate.client.datastore.SessionStorage
@@ -23,6 +25,8 @@ import app.logdate.wear.reminders.ActivityRegistration
 import app.logdate.wear.reminders.EveningReminderScheduler
 import app.logdate.wear.v2.playback.MomentPlayer
 import com.google.android.gms.wearable.Wearable
+import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
@@ -30,6 +34,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 
 /** Erases only this watch's retained copy. No cloud deletion or phone journal mutation is issued. */
 class WatchDataWiper(
@@ -78,7 +84,7 @@ class WatchDataWiper(
                     sessions.clearSession()
                     caches.clear()
                     database.clearAllLogDateTables()
-                    clearWatchFiles(context.filesDir, context.cacheDir)
+                    clearWatchFiles(context.filesDir, context.cacheDir, context.noBackupFilesDir)
                     preferences.edit { values ->
                         val rolloutKey = booleanPreferencesKey(FeatureFlag.WATCH_EXPERIENCE_V2.key)
                         val rollout = values[rolloutKey]
@@ -96,25 +102,75 @@ class WatchDataWiper(
                         .filter {
                             it != "db_encryption_key" && it != WatchRemovalLock.KEY
                         }.forEach { secure.remove(it) }
-                    clearDataItems()
+                    clearDataItemsOrLater()
                     lock.finish()
                 }
             }
         }
 
-    private suspend fun clearDataItems() {
-        val data = Wearable.getDataClient(context)
-        val own =
-            Wearable
-                .getNodeClient(context)
-                .localNode
-                .await()
-                .id
-        val items = data.dataItems.await()
+    /**
+     * Removes this watch's Data Layer items. Play services can be slow or away, and its answer must not
+     * hold the erase (or startup, which finishes an interrupted erase): past [DATA_ITEMS_TIMEOUT] or on an
+     * error, a worker removes them once Play services answers.
+     */
+    private suspend fun clearDataItemsOrLater() {
+        val cleared =
+            try {
+                withTimeoutOrNull(DATA_ITEMS_TIMEOUT) { clearOwnDataItems(context) } != null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                Napier.w("This watch's Data Layer items couldn't be removed yet", e)
+                false
+            }
+        if (!cleared) WatchDataItemsCleanupWorker.enqueue(context)
+    }
+
+    private companion object {
+        val DATA_ITEMS_TIMEOUT = 5.seconds
+    }
+}
+
+/** Deletes the Data Layer items this watch published. */
+internal suspend fun clearOwnDataItems(context: Context) {
+    val data = Wearable.getDataClient(context)
+    val own =
+        Wearable
+            .getNodeClient(context)
+            .localNode
+            .await()
+            .id
+    val items = data.dataItems.await()
+    try {
+        items.filter { it.uri.host == own }.forEach { data.deleteDataItems(it.uri).await() }
+    } finally {
+        items.release()
+    }
+}
+
+/** Finishes removing a removed watch's Data Layer items once Play services answers. */
+class WatchDataItemsCleanupWorker(
+    context: Context,
+    parameters: WorkerParameters,
+) : CoroutineWorker(context, parameters) {
+    override suspend fun doWork(): Result =
         try {
-            items.filter { it.uri.host == own }.forEach { data.deleteDataItems(it.uri).await() }
-        } finally {
-            items.release()
+            clearOwnDataItems(applicationContext)
+            Result.success()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            Napier.w("This watch's Data Layer items are still waiting to be removed", e)
+            Result.retry()
+        }
+
+    companion object {
+        fun enqueue(context: Context) {
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "watch_data_items_cleanup",
+                ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<WatchDataItemsCleanupWorker>().build(),
+            )
         }
     }
 }

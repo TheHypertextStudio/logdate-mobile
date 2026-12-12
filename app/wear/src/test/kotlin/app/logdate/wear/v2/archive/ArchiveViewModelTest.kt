@@ -27,6 +27,7 @@ import org.junit.Before
 import org.junit.Test
 import java.io.IOException
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -109,12 +110,13 @@ class ArchiveViewModelTest {
         }
 
     @Test
-    fun `a failure reading notes shows the failed state`() =
+    fun `a storage failure keeps earlier moments loading, shows no error and starts no retry loop`() =
         runTest {
-            every { notesRepository.observeNotesInRange(any(), any()) } returns flow { throw IOException("database closed") }
+            every { notesRepository.observeNotesInRange(any(), any()) } returns flow { throw IOException("disk I/O error") }
 
             ArchiveViewModel(dayClock, notesRepository).uiState.test {
-                assertEquals(ArchiveUiState.Failed, expectMostRecentItem())
+                assertEquals(ArchiveUiState.Loading, awaitItem())
+                expectNoEvents()
             }
         }
 

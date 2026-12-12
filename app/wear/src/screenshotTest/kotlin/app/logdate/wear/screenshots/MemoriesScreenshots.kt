@@ -18,7 +18,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlin.time.Instant
 
-/** Every state of the Memories screen, on the graphite theme. */
+/** Every state of the Memories screen, on the baseline Material theme. */
 class MemoriesScreenshots {
     @PreviewTest
     @WearScreenshotPreviewMatrix

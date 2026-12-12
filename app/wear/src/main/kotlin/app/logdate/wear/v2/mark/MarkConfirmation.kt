@@ -16,6 +16,7 @@ import app.logdate.ui.glyphs.LogDateGlyph
 import app.logdate.ui.glyphs.vector
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.wear.R
+import app.logdate.wear.v2.capture.StorageFullIcon
 
 /** "Moment marked" with the mark glyph after Mark, or the failure, each for the dialog's usual few seconds. */
 @Composable
@@ -25,6 +26,7 @@ fun MarkConfirmation(
 ) {
     val marked = stringResource(R.string.wear_mark_saved)
     val failed = stringResource(R.string.wear_mark_failed)
+    val full = stringResource(R.string.wear_capture_storage_full)
     val style = ConfirmationDialogDefaults.curvedTextStyle
     ConfirmationDialog(
         visible = feedback == MarkFeedback.MARKED,
@@ -37,7 +39,12 @@ fun MarkConfirmation(
         visible = feedback == MarkFeedback.FAILED,
         onDismissRequest = onDismiss,
         curvedText = { confirmationDialogCurvedText(failed, style) },
-    )
+    ) { ConfirmationDialogDefaults.GenericFailureIcon() }
+    FailureConfirmationDialog(
+        visible = feedback == MarkFeedback.STORAGE_FULL,
+        onDismissRequest = onDismiss,
+        curvedText = { confirmationDialogCurvedText(full, style) },
+    ) { StorageFullIcon() }
 }
 
 /**
@@ -58,7 +65,14 @@ fun MarkConfirmationContent(feedback: MarkFeedback) {
 
             MarkFeedback.FAILED -> {
                 val failed = stringResource(R.string.wear_mark_failed)
-                FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(failed, style) })
+                FailureConfirmationDialogContent(
+                    curvedText = { confirmationDialogCurvedText(failed, style) },
+                ) { ConfirmationDialogDefaults.GenericFailureIcon() }
+            }
+
+            MarkFeedback.STORAGE_FULL -> {
+                val full = stringResource(R.string.wear_capture_storage_full)
+                FailureConfirmationDialogContent(curvedText = { confirmationDialogCurvedText(full, style) }) { StorageFullIcon() }
             }
 
             MarkFeedback.NONE -> {}

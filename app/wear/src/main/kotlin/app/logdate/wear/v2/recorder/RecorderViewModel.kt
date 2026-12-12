@@ -20,6 +20,8 @@ import app.logdate.wear.v2.permissions.PermissionPrompts
 import app.logdate.wear.v2.permissions.PermissionResult
 import app.logdate.wear.v2.permissions.WatchPermission
 import app.logdate.wear.v2.recorder.gesture.RecordGestureListener
+import app.logdate.wear.v2.retry.QUICK_ATTEMPTS
+import app.logdate.wear.v2.retry.retryDelay
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -53,8 +55,9 @@ import kotlin.time.Duration.Companion.minutes
  * Hold to talk saves when the finger lifts, and a locked recording on Stop. After a save, Undo works
  * for five seconds and the five feelings show for four. The microphone is asked for when the gesture
  * decides without it, and notifications once, on the first locked recording. Nothing recorded is
- * dropped silently: each failure becomes [RecorderState.Failed] with its reason, and a recording
- * still held when the activity finishes is saved on [applicationScope]. A locked recording remains
+ * dropped silently: each failure the person can act on becomes [RecorderState.Failed] with its reason, a
+ * save that fails is retried by itself (on [applicationScope] once the quick retries run out, so Record
+ * is free again), and a recording still held when the activity finishes is saved on [applicationScope]. A locked recording remains
  * active on the watch face and can be reopened from its ongoing notification.
  *
  * A saved note's audio is named by a `logdate-media://` reference; [mediaFiles] resolves it to the
@@ -73,6 +76,7 @@ class RecorderViewModel(
     mediaFiles: MediaFileResolver? = null,
     continuity: WatchRecordingContinuity? = null,
     private val moodAfterRecording: suspend () -> Boolean = { true },
+    private val fileExists: (String) -> Boolean = { path -> File(path).exists() },
 ) : ViewModel(),
     RecordGestureListener,
     RecorderActions {
@@ -116,7 +120,6 @@ class RecorderViewModel(
     private var started: Boolean? = null
     private var waitingForMicrophone = false
     private var nearLimitWarned = false
-    private var unsavedPath: String? = null
     private var discardConfirmJob: Job? = null
 
     val state: StateFlow<RecorderState> = mutableState.asStateFlow()
@@ -237,8 +240,8 @@ class RecorderViewModel(
     override fun retry() {
         val failed = mutableState.value as? RecorderState.Failed ?: return
         when (failed.failure) {
-            RecorderFailure.SAVE_FAILED -> retrySave()
             RecorderFailure.MICROPHONE_DENIED -> permissionRequestChannel.trySend(WatchPermission.MICROPHONE)
+            RecorderFailure.MICROPHONE_BUSY -> beginStart(GestureDecision.LOCK)
             else -> mutableState.value = RecorderState.Ready
         }
     }
@@ -273,10 +276,6 @@ class RecorderViewModel(
             current == RecorderState.Arming -> {
                 val decided = decision == GestureDecision.HOLD || decision == GestureDecision.LOCK || decision == GestureDecision.RELEASED
                 applicationScope.launch { if (decided) stopAndSaveDetached() else recorder.discard() }
-            }
-
-            current is RecorderState.Failed && current.failure == RecorderFailure.SAVE_FAILED -> {
-                unsavedPath?.let { path -> applicationScope.launch { saver.save(path, recorder.elapsed.value) } }
             }
         }
         super.onCleared()
@@ -352,7 +351,13 @@ class RecorderViewModel(
 
     private fun failStart() {
         decision = GestureDecision.NONE
-        fail(recorder.lastStartFailure.toFailure())
+        val failure = recorder.lastStartFailure.toFailure()
+        if (failure == null) {
+            // Nothing the person can act on: the app wasn't in front, the watch is being removed, or a start was already running.
+            mutableState.value = RecorderState.Ready
+            return
+        }
+        fail(failure)
     }
 
     private fun offerNotifications() {
@@ -384,24 +389,12 @@ class RecorderViewModel(
             withContext(NonCancellable) {
                 val path = recorder.stop()
                 if (path == null) {
-                    Napier.e("Recording ended without a file")
-                    fail(RecorderFailure.RECORDING_LOST)
+                    // The recorder hands back every recording that captured audio, so none was captured.
+                    onTooShort()
                     return@withContext
                 }
-                handle(saver.save(path, recorder.elapsed.value))
+                save(path, recorder.elapsed.value)
             }
-        }
-    }
-
-    private fun retrySave() {
-        val path = unsavedPath
-        if (path == null) {
-            mutableState.value = RecorderState.Ready
-            return
-        }
-        mutableState.value = RecorderState.Saving
-        viewModelScope.launch {
-            withContext(NonCancellable) { handle(saver.save(path, recorder.elapsed.value)) }
         }
     }
 
@@ -415,7 +408,24 @@ class RecorderViewModel(
         saver.save(path, recorder.elapsed.value)
     }
 
-    private suspend fun handle(result: AudioSaveResult) {
+    /**
+     * Saves a finished recording. Each outcome has one cause and one way out:
+     * - The watch is being removed: the removal erases captures, so nothing is stored.
+     * - The watch is full: the person sees it with the way to storage, and the save runs again by
+     *   itself until space frees up, the file is gone or the watch is removed.
+     * - Storage failed: a few quick tries, then the recording is left to startup recovery, which
+     *   saves it the next time the app opens (its raw file marks it unsaved).
+     */
+    private suspend fun save(
+        path: String,
+        elapsed: Duration,
+    ) {
+        var result = saver.save(path, elapsed)
+        var attempt = 0L
+        while (result is AudioSaveResult.Failed && !result.storageFull && attempt < QUICK_ATTEMPTS - 1) {
+            delay(retryDelay(attempt++))
+            result = saver.save(path, elapsed)
+        }
         when (result) {
             is AudioSaveResult.Saved -> {
                 onSaved(result.note)
@@ -425,15 +435,39 @@ class RecorderViewModel(
                 onTooShort()
             }
 
+            AudioSaveResult.Refused -> {
+                mutableState.value = RecorderState.Ready
+            }
+
             is AudioSaveResult.Failed -> {
-                unsavedPath = result.path
-                fail(RecorderFailure.SAVE_FAILED)
+                if (result.storageFull) {
+                    fail(RecorderFailure.NOT_ENOUGH_STORAGE)
+                    saveOnceThereIsRoom(path, elapsed)
+                } else {
+                    Napier.e("Recording $path is left for startup recovery after its storage failed")
+                    mutableState.value = RecorderState.Ready
+                }
+            }
+        }
+    }
+
+    /** Saves a recording that met a full watch once there is room, without holding the screen. */
+    private fun saveOnceThereIsRoom(
+        path: String,
+        elapsed: Duration,
+    ) {
+        applicationScope.launch {
+            var attempt = 0L
+            while (true) {
+                delay(retryDelay(attempt++))
+                if (!fileExists(path)) return@launch
+                val result = saver.save(path, elapsed)
+                if (result !is AudioSaveResult.Failed || !result.storageFull) return@launch
             }
         }
     }
 
     private suspend fun onSaved(note: JournalNote.Audio) {
-        unsavedPath = null
         haptics.saveSucceeded()
         val offerFeelings = moodAfterRecording()
         afterSave.open(note.uid, offerFeelings = offerFeelings)
@@ -442,7 +476,6 @@ class RecorderViewModel(
     }
 
     private fun onTooShort() {
-        unsavedPath = null
         haptics.actionRejected()
         mutableState.value = RecorderState.TooShort
         viewModelScope.launch {
@@ -516,11 +549,12 @@ class RecorderViewModel(
         mutableState.update { current -> if (current is RecorderState.Live) transform(current) else current }
     }
 
-    private fun RecordingStartFailure?.toFailure(): RecorderFailure =
+    private fun RecordingStartFailure?.toFailure(): RecorderFailure? =
         when (this) {
             RecordingStartFailure.MICROPHONE_PERMISSION_DENIED -> RecorderFailure.MICROPHONE_DENIED
             RecordingStartFailure.NOT_ENOUGH_STORAGE -> RecorderFailure.NOT_ENOUGH_STORAGE
-            RecordingStartFailure.RECORDER_UNAVAILABLE, null -> RecorderFailure.RECORDER_UNAVAILABLE
+            RecordingStartFailure.MICROPHONE_BUSY -> RecorderFailure.MICROPHONE_BUSY
+            RecordingStartFailure.NOT_IN_FRONT, RecordingStartFailure.NO_ANSWER, RecordingStartFailure.WATCH_REMOVED, null -> null
         }
 
     companion object {

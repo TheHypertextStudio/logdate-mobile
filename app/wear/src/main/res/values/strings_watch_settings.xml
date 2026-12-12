@@ -2,45 +2,45 @@
 <resources>
     <!-- Settings at the end of the moment list, in the new watch app -->
     <plurals name="wear_settings_waiting_for_phone">
-        <item quantity="one">%1$d moment waiting for your phone</item>
-        <item quantity="other">%1$d moments waiting for your phone</item>
+        <item quantity="one">%1$d moment only on this watch</item>
+        <item quantity="other">%1$d moments only on this watch</item>
     </plurals>
     <string
     name="wear_settings_waiting_for_phone_body"
-  >They’re sent when your phone is nearby</string>
-    <string name="wear_settings_send_failing">Some moments couldn’t reach your phone</string>
-    <string name="wear_settings_send_retry">Tap to try again</string>
-    <string name="wear_settings_send_retrying">Trying again…</string>
-    <string name="wear_settings_backup_failing">Some moments couldn’t back up</string>
-    <string name="wear_settings_needs_link">Finish setup on phone</string>
+  >Bring your phone nearby</string>
+    <string name="wear_settings_send_failing">Couldn’t send moments</string>
+    <string name="wear_settings_send_retry">Try again</string>
+    <string name="wear_settings_send_retrying">Sending…</string>
+    <string name="wear_settings_backup_failing">Couldn’t back up moments</string>
+    <string name="wear_settings_needs_link">Finish setup on your phone</string>
     <string
     name="wear_settings_needs_link_body"
-  >Bring your phone nearby so this watch can sync</string>
-    <string name="wear_settings_phone_not_reachable">Phone not reachable</string>
-    <string name="wear_settings_haptics_all">All haptics</string>
-    <string name="wear_settings_haptics_all_body">Crown ticks and saves too</string>
-    <string name="wear_settings_haptics_essential">Essential haptics</string>
-    <string name="wear_settings_haptics_essential_body">Recording, marks and errors only</string>
-    <string name="wear_settings_places">Places</string>
-    <string name="wear_settings_places_body">Save where you are with each moment</string>
+  >Bring your phone nearby</string>
+    <string name="wear_settings_phone_not_reachable">Can’t reach your phone</string>
+    <string name="wear_settings_haptics">Vibration</string>
+    <string name="wear_settings_haptics_all">All</string>
+    <string name="wear_settings_haptics_all_body">Scrolling, saving, and recording</string>
+    <string name="wear_settings_haptics_essential">Essential only</string>
+    <string name="wear_settings_haptics_essential_body">Recording and marks</string>
+    <string name="wear_settings_places">Location</string>
+    <string name="wear_settings_places_body">Added to new moments</string>
     <string name="wear_settings_more_on_phone">More on your phone</string>
-    <string name="wear_settings_more_space">More space</string>
-    <string name="wear_settings_more_space_body">Link to your phone to keep more moments</string>
+    <string name="wear_settings_more_space">Get more space</string>
+    <string name="wear_settings_more_space_body">Link your phone</string>
     <string name="wear_settings_reminders">Reminders</string>
-    <string name="wear_settings_reminders_off">A nudge to record, at most once a day</string>
-    <string name="wear_settings_reminders_workouts">After workouts and in the evening</string>
-    <string name="wear_settings_reminders_evening">In the evening</string>
+    <string name="wear_settings_reminders_workouts">Evenings and after workouts</string>
+    <string name="wear_settings_reminders_evening">Evenings</string>
     <string name="wear_connection_title">Connection</string>
     <string name="wear_connection_phone_reachable">%1$s is reachable</string>
-    <string name="wear_connection_phone_offline">Phone not reachable</string>
+    <string name="wear_connection_phone_offline">Can’t reach your phone</string>
     <string name="wear_connection_phone_unsupported">Phone connection unavailable</string>
     <string name="wear_connection_bluetooth_off">Bluetooth is off</string>
-    <string name="wear_connection_peer_verified">Verified LogDate phone link</string>
-    <string name="wear_connection_linked_phone_offline">Your linked phone is not reachable</string>
+    <string name="wear_connection_peer_verified">Phone link verified</string>
+    <string name="wear_connection_linked_phone_offline">Can’t reach your linked phone</string>
     <string name="wear_connection_account_linked">Linked to your LogDate account</string>
     <string name="wear_connection_through_phone">Syncs through your phone</string>
     <plurals name="wear_connection_pending">
-        <item quantity="one">%d upload waiting</item>
-        <item quantity="other">%d uploads waiting</item>
+        <item quantity="one">%d moment waiting to sync</item>
+        <item quantity="other">%d moments waiting to sync</item>
     </plurals>
 </resources>

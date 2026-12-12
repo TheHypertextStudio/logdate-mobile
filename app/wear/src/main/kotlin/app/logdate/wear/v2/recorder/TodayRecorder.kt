@@ -17,7 +17,6 @@ class TodayRecorder(
 internal enum class RecordButtonAction {
     /** Starts a locked recording, as TalkBack's click does. */
     START,
-    RETRY_SAVE,
 
     /** A recording is starting, or is hold to talk; a click does nothing. */
     NONE,
@@ -47,8 +46,7 @@ internal val RecorderState.showsRecordButton: Boolean
 
 internal fun RecorderState.recordButton(): RecordButtonModel =
     when (this) {
-        RecorderState.Ready, RecorderState.TooShort, is RecorderState.Saved -> startButton
-        is RecorderState.Failed -> if (failure == RecorderFailure.SAVE_FAILED) retrySaveButton else startButton
+        RecorderState.Ready, RecorderState.TooShort, is RecorderState.Saved, is RecorderState.Failed -> startButton
         RecorderState.Arming -> waitingButton(morph = 0f, descriptionRes = R.string.wear_today_record)
         is RecorderState.Live -> waitingButton(lockProgress, R.string.wear_today_recorder_recording)
         RecorderState.Saving -> waitingButton(morph = 1f, descriptionRes = R.string.wear_today_recorder_saving, enabled = false)
@@ -64,11 +62,3 @@ private fun waitingButton(
 
 private val startButton =
     RecordButtonModel(RecordButtonAction.START, armed = true, enabled = true, morph = 0f, descriptionRes = R.string.wear_today_record)
-private val retrySaveButton =
-    RecordButtonModel(
-        RecordButtonAction.RETRY_SAVE,
-        armed = false,
-        enabled = true,
-        morph = 0f,
-        descriptionRes = R.string.wear_today_recorder_save_again,
-    )

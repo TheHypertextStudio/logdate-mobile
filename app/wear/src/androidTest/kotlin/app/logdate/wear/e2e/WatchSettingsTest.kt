@@ -51,7 +51,7 @@ class WatchSettingsTest {
     fun waiting_moments_show_how_many() {
         show(WatchSettingsUiState(status = WatchStatus.WaitingForPhone(3)))
 
-        composeRule.onNodeWithText("3 moments waiting for your phone").assertIsDisplayed()
+        composeRule.onNodeWithText("3 moments only on this watch").assertIsDisplayed()
     }
 
     @Test

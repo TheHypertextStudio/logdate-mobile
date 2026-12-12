@@ -22,6 +22,7 @@ import app.logdate.client.launch.installStrictModeIfDebuggable
 import app.logdate.client.launch.observeNativeRestoreDeliveryCompletions
 import app.logdate.client.launch.openJournalStorage
 import app.logdate.client.launch.processDependenciesStarted
+import app.logdate.client.launch.startOnFirstActivity
 import app.logdate.di.logDateWorkManagerConfiguration
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -95,7 +96,13 @@ class LogDateApplication :
         observeNativeRestoreDeliveryCompletions(startupScope, nativeRestoreDeliveryCompletions(), startup) {
             resumeRetainedJournalReconciliation(this@LogDateApplication)
         }
-        startup.start()
+        // Only a process that shows UI opens the journal and starts device work. Every process still
+        // starts Koin, which WorkManager jobs, receivers and services resolve their work from.
+        startOnFirstActivity(startup::start)
+        startupScope.launch {
+            awaitAndroidUserUnlock()
+            withContext(Dispatchers.Main.immediate) { initializeUnlockedApplication() }
+        }
         startupScope.launch(Dispatchers.IO) {
             awaitAndroidUserUnlock()
             try {

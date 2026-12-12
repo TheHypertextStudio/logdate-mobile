@@ -48,12 +48,26 @@ class CaptureSheetScreenshots {
     fun C05_SaveFailed() {
         ConfirmationScene(CaptureResult.FAILED)
     }
+
+    @PreviewTest
+    @WearAllSizesPreview
+    @Composable
+    fun C06_StorageFull() {
+        ConfirmationScene(CaptureResult.STORAGE_FULL)
+    }
 }
 
 @Composable
 private fun ConfirmationScene(result: CaptureResult) {
-    val failed = result == CaptureResult.FAILED
-    val text = stringResource(if (failed) R.string.wear_capture_failed else R.string.wear_capture_saved)
+    val failed = result != CaptureResult.SAVED
+    val text =
+        stringResource(
+            when (result) {
+                CaptureResult.STORAGE_FULL -> R.string.wear_capture_storage_full
+                CaptureResult.FAILED -> R.string.wear_capture_failed
+                else -> R.string.wear_capture_saved
+            },
+        )
     LogDateWearTheme(dynamicColor = false) {
         SettledConfirmationScene(text = text, failed = failed) { CaptureConfirmationContent(result) }
     }

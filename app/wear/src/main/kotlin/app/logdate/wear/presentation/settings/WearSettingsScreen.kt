@@ -17,6 +17,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -186,8 +187,9 @@ internal fun WearSettingsContent(
                 item(key = "pending_count") {
                     Text(
                         text =
-                            stringResource(
-                                R.string.wear_settings_pending_entries,
+                            pluralStringResource(
+                                R.plurals.wear_settings_pending_entries,
+                                settingsState.pendingCount,
                                 settingsState.pendingCount,
                             ),
                         style = MaterialTheme.typography.bodySmall,
@@ -203,7 +205,7 @@ internal fun WearSettingsContent(
             if (settingsState.hasErrors) {
                 item(key = "sync_errors") {
                     Text(
-                        text = stringResource(R.string.wear_settings_sync_error, 1),
+                        text = stringResource(R.string.wear_settings_sync_error),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         modifier =

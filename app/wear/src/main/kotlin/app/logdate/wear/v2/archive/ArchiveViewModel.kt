@@ -5,14 +5,13 @@ import androidx.lifecycle.viewModelScope
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.wear.v2.library.LibraryWindow
+import app.logdate.wear.v2.retry.journalRead
 import app.logdate.wear.v2.today.DayClock
 import app.logdate.wear.v2.today.TodayWindow
-import io.github.aakira.napier.Napier
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -39,8 +38,6 @@ sealed interface ArchiveUiState {
         val days: List<ArchiveDay>,
         val starredMoments: List<JournalNote> = emptyList(),
     ) : ArchiveUiState
-
-    data object Failed : ArchiveUiState
 }
 
 /** The library window past the last 7 days, a day at a time, newest day first, moving with the date. */
@@ -70,10 +67,8 @@ class ArchiveViewModel(
                         starredMoments = favorites,
                     )
                 }
-            }.catch { error ->
-                Napier.e("Couldn't load earlier moments on the watch", error)
-                emit(ArchiveUiState.Failed)
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ArchiveUiState.Loading)
+            }.journalRead("load earlier moments")
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ArchiveUiState.Loading)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

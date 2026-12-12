@@ -90,13 +90,19 @@ class FlowViewModelTest {
         }
 
     @Test
-    fun `a failure reading notes shows the failed state`() =
+    fun `a storage failure keeps the list loading, shows no error and starts no retry loop`() =
         runTest {
-            every { notesRepository.observeNotesInRange(any(), any()) } returns flow { throw IOException("database closed") }
+            var reads = 0
+            every { notesRepository.observeNotesInRange(any(), any()) } answers {
+                reads++
+                flow { throw IOException("disk I/O error") }
+            }
 
             FlowViewModel(dayClock, notesRepository).uiState.test {
-                assertEquals(FlowUiState.Failed, expectMostRecentItem())
+                assertEquals(FlowUiState.Loading, awaitItem())
+                expectNoEvents()
             }
+            assertEquals(2, reads)
         }
 
     private fun stubWindow(vararg notes: JournalNote) {

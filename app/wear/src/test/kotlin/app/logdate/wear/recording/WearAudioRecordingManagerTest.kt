@@ -1,10 +1,12 @@
 package app.logdate.wear.recording
 
 import app.logdate.client.media.audio.AudioRecordingTarget
+import app.logdate.client.media.audio.AudioRemuxer
 import app.logdate.client.media.audio.AudioStorage
 import app.logdate.client.media.audio.CrashSafeRecording
 import app.logdate.client.media.audio.RecordingServiceController
 import app.logdate.client.media.audio.RecordingServiceState
+import app.logdate.client.media.audio.RecordingStartProblem
 import app.logdate.client.media.device.AudioRouteRepository
 import app.logdate.client.media.device.MediaDeviceKind
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
@@ -58,15 +60,20 @@ class WearAudioRecordingManagerTest {
     private fun TestScope.manager(
         startTimeout: Duration = 5.seconds,
         makeRoom: suspend () -> Unit = {},
+        storage: AudioStorage = audioStorage,
+        canCapture: suspend () -> Boolean = { true },
+        remuxer: AudioRemuxer = AudioRemuxer { _, _ -> false },
     ) = WearAudioRecordingManager(
         storageChecker = storageChecker,
-        audioStorage = audioStorage,
+        audioStorage = storage,
         audioRouteRepository = audioRouteRepository,
         serviceController = controller,
         microphonePermission = { microphoneGranted },
         workDispatcher = StandardTestDispatcher(testScheduler),
         startTimeout = startTimeout,
+        canCapture = canCapture,
         makeRoom = makeRoom,
+        remuxer = remuxer,
     )
 
     private fun confirmRecorderStarts() {
@@ -195,13 +202,69 @@ class WearAudioRecordingManagerTest {
         }
 
     @Test
-    fun `start reports the recorder as the reason when the service does not confirm`() =
+    fun `a service that never answers is the reason when the start times out`() =
         runTest {
             val manager = manager(startTimeout = 2.seconds)
 
             manager.start()
 
-            assertEquals(RecordingStartFailure.RECORDER_UNAVAILABLE, manager.lastStartFailure)
+            assertEquals(RecordingStartFailure.NO_ANSWER, manager.lastStartFailure)
+        }
+
+    @Test
+    fun `each reason the service gives for a failed start is reported as its own failure`() =
+        runTest {
+            val reasons =
+                mapOf(
+                    RecordingStartProblem.NOT_ALLOWED to RecordingStartFailure.NOT_IN_FRONT,
+                    RecordingStartProblem.CANT_WRITE to RecordingStartFailure.NOT_ENOUGH_STORAGE,
+                    RecordingStartProblem.MICROPHONE_BUSY to RecordingStartFailure.MICROPHONE_BUSY,
+                )
+            for ((problem, expected) in reasons) {
+                controller.onStart = {
+                    controller.emit(RecordingServiceState(isRecording = false, failureMessage = "failed", startProblem = problem))
+                }
+                val manager = manager()
+
+                assertFalse(manager.start())
+                assertEquals(expected, manager.lastStartFailure, "$problem")
+            }
+        }
+
+    @Test
+    fun `a recording service the platform refuses means the app was not in front`() =
+        runTest {
+            controller.startResult = false
+            val manager = manager()
+
+            manager.start()
+
+            assertEquals(RecordingStartFailure.NOT_IN_FRONT, manager.lastStartFailure)
+        }
+
+    @Test
+    fun `a watch being removed refuses to start without touching the service`() =
+        runTest {
+            val manager = manager(canCapture = { false })
+
+            assertFalse(manager.start())
+            assertEquals(RecordingStartFailure.WATCH_REMOVED, manager.lastStartFailure)
+            assertTrue(controller.startedPaths.isEmpty())
+        }
+
+    @Test
+    fun `a recording file that can not be created is a storage failure`() =
+        runTest {
+            val failing =
+                object : AudioStorage {
+                    override suspend fun createRecordingTarget(extension: String): AudioRecordingTarget =
+                        throw IllegalStateException("Local content storage is temporarily unavailable")
+                }
+            val manager = manager(storage = failing)
+
+            assertFalse(manager.start())
+            assertEquals(RecordingStartFailure.NOT_ENOUGH_STORAGE, manager.lastStartFailure)
+            assertTrue(controller.startedPaths.isEmpty())
         }
 
     @Test
@@ -304,15 +367,74 @@ class WearAudioRecordingManagerTest {
         }
 
     @Test
-    fun `stop returns nothing when the recording could not be finalized`() =
+    fun `stop returns nothing only when no audio was captured`() =
         runTest {
             confirmRecorderStarts()
             controller.stopPath = null
+            recordingFile.writeText("")
             val manager = manager()
             manager.start()
 
             assertNull(manager.stop())
             assertFalse(manager.isRecording.value)
+        }
+
+    @Test
+    fun `a stop the service can not finalize still hands back a complete recording on disk`() =
+        runTest {
+            confirmRecorderStarts()
+            controller.stopPath = null
+            val manager = manager()
+            manager.start()
+            recordingFile.writeText("audio")
+
+            assertEquals(recordingFile.absolutePath, manager.stop())
+        }
+
+    @Test
+    fun `a stop the service can not finalize wraps the raw audio it captured`() =
+        runTest {
+            confirmRecorderStarts()
+            controller.stopPath = null
+            val manager =
+                manager(remuxer = { raw, final ->
+                    final.writeText(raw.readText())
+                    true
+                })
+            manager.start()
+            CrashSafeRecording.inFlightFile(recordingFile).writeText("raw audio")
+
+            assertEquals(recordingFile.absolutePath, manager.stop())
+            assertEquals("raw audio", recordingFile.readText())
+        }
+
+    @Test
+    fun `raw audio that can not be wrapped stays for startup recovery`() =
+        runTest {
+            confirmRecorderStarts()
+            controller.stopPath = null
+            val manager = manager()
+            manager.start()
+            val inFlight = CrashSafeRecording.inFlightFile(recordingFile).apply { writeText("raw audio") }
+
+            assertNull(manager.stop())
+            assertTrue(inFlight.exists())
+            inFlight.delete()
+        }
+
+    @Test
+    fun `a service that goes away mid-session still hands back what it recorded`() =
+        runTest {
+            confirmRecorderStarts()
+            val manager = manager()
+            manager.start()
+            advanceUntilIdle()
+            controller.emit(null)
+            advanceUntilIdle()
+            recordingFile.writeText("audio")
+
+            assertEquals(recordingFile.absolutePath, manager.stop())
+            assertEquals(1, controller.shutdowns)
         }
 
     @Test

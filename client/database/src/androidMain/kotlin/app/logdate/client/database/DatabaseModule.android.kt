@@ -80,6 +80,7 @@ actual val databaseModule: Module =
                                 }
                                 retainedJournalWorkspace(context).recordWorkingJournalOpened()
                             }
+                            getOrNull<JournalOpenCheck>()?.verify(opened.database)
                         } catch (error: Exception) {
                             opened.database.close()
                             throw error
@@ -105,6 +106,18 @@ actual val databaseModule: Module =
  * everything that reads the journal waits after a cold start.
  */
 const val OPEN_JOURNAL_TRACE_SECTION = "LogDate.openJournal"
+
+/** Where the encrypted journal lives on this device. Its side files share this path with a suffix. */
+fun journalDatabaseFile(context: android.content.Context): java.io.File = context.getDatabasePath(DATABASE_NAME)
+
+/**
+ * An app's own check of a journal that just opened. Throwing closes the journal and fails the open,
+ * so the app's startup can deal with a damaged file before anything reads it. Apps without one open
+ * the journal as before.
+ */
+fun interface JournalOpenCheck {
+    fun verify(database: LogDateDatabase)
+}
 
 internal fun retainedDatabaseNeedsExistingKey(
     file: java.io.File,

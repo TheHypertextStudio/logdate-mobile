@@ -55,8 +55,10 @@
     <!-- Timeline -->
     <string name="wear_timeline_title">Timeline</string>
     <string name="wear_timeline_empty">No entries yet</string>
-    <string name="wear_timeline_entry_count_one">%d entry</string>
-    <string name="wear_timeline_entry_count_other">%d entries</string>
+    <plurals name="wear_timeline_entry_count">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
     <string name="wear_timeline_today">Today</string>
     <string name="wear_timeline_yesterday">Yesterday</string>
     <string name="wear_timeline_date_format">%1$s %2$d</string>
@@ -99,8 +101,11 @@
     <string name="wear_settings_phone_not_connected">Phone not connected</string>
     <string name="wear_settings_last_synced">Last synced %1$s</string>
     <string name="wear_settings_never_synced">Never synced</string>
-    <string name="wear_settings_pending_entries">%1$d entries waiting to sync</string>
-    <string name="wear_settings_sync_error">%1$d entry couldn\'t sync</string>
+    <plurals name="wear_settings_pending_entries">
+        <item quantity="one">%1$d entry waiting to sync</item>
+        <item quantity="other">%1$d entries waiting to sync</item>
+    </plurals>
+    <string name="wear_settings_sync_error">Couldn’t sync</string>
     <string name="wear_settings_sync_now">Sync Now</string>
     <string name="wear_settings_syncing">Syncing\u2026</string>
     <string name="wear_settings_location">Location</string>
@@ -141,12 +146,11 @@
     <string name="wear_recorder_discard">Discard recording</string>
     <string name="wear_recorder_discard_confirm">Tap again to discard</string>
     <string name="wear_recorder_undo">Undo</string>
-    <string name="wear_recorder_open_storage">Storage</string>
+    <string name="wear_recorder_open_storage">Free up space</string>
     <string name="wear_recorder_error_microphone">Microphone is off</string>
-    <string name="wear_recorder_error_storage">Watch storage is full.\nFree up space</string>
-    <string name="wear_recorder_error_unavailable">Couldn\'t start.\nTry again</string>
-    <string name="wear_recorder_error_save">Couldn\'t save.\nTap to retry</string>
-    <string name="wear_recorder_error_lost">Recording failed.\nTry again</string>
+    <string name="wear_recorder_error_storage">Watch storage is full</string>
+    <string name="wear_recorder_error_microphone_busy">Microphone in use</string>
+    <string name="wear_recorder_error_save">Couldn\'t save\nTry again</string>
 
     <!-- Quick Text -->
     <string name="wear_quick_text_prompt">What\'s on your mind?</string>
