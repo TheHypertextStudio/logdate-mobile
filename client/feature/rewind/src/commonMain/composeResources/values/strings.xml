@@ -213,4 +213,12 @@
     <string name="rewind_play_audio">Play recording</string>
     <string name="rewind_pause_audio">Pause recording</string>
     <string name="rewind_more_actions">More rewind actions</string>
+    <string name="rewind_chapters">Chapters</string>
+    <string name="rewind_inspect_memory">Inspect entry</string>
+    <string name="rewind_hide_from_story">Hide from this Rewind</string>
+    <string name="rewind_hidden_snackbar">Removed from this Rewind</string>
+    <string name="rewind_undo">Undo</string>
+    <string name="rewind_zoom_label">Zoom</string>
+    <string name="rewind_closing_note_hint">Add one honest line for your keepsake</string>
+    <string name="rewind_closing_note_save">Keep</string>
 </resources>

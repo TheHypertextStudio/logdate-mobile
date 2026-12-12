@@ -1,5 +1,6 @@
 package app.logdate.shared.model
 
+import kotlinx.serialization.Serializable
 import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -99,6 +100,9 @@ sealed class RewindContent {
         override val sourceId: Uuid,
         val contextText: String,
         val backgroundImage: String? = null,
+        val dateRangeLabel: String? = null,
+        val excerpts: List<DatedExcerpt> = emptyList(),
+        val tally: List<String> = emptyList(),
         override val significanceScore: Float? = null,
     ) : RewindContent()
 
@@ -169,7 +173,71 @@ sealed class RewindContent {
         val items: List<TopListItem>,
         override val significanceScore: Float? = null,
     ) : RewindContent()
+
+    /**
+     * Interactive breakdown across ordered sub-periods (days of a week, days of a trip, or
+     * months of a year) showing real counts, a concise summary, and a verbatim quote per bucket.
+     */
+    data class PeriodBreakdown(
+        override val timestamp: Instant,
+        override val sourceId: Uuid,
+        val heading: String,
+        val subtitle: String? = null,
+        val buckets: List<PeriodBucket>,
+        override val significanceScore: Float? = null,
+    ) : RewindContent()
+
+    /**
+     * A paired set of captured photographs (e.g. a diptych comparing two related moments).
+     */
+    data class MediaGroup(
+        override val timestamp: Instant,
+        override val sourceId: Uuid,
+        val caption: String? = null,
+        val items: List<MediaGroupItem>,
+        override val significanceScore: Float? = null,
+    ) : RewindContent()
 }
+
+/**
+ * One dated entry excerpt displayed inline on a story beat panel.
+ */
+@Serializable
+data class DatedExcerpt(
+    val dateLabel: String,
+    val timeLabel: String? = null,
+    val placeLabel: String? = null,
+    val text: String,
+)
+
+/**
+ * One sub-period column and detail summary inside a [RewindContent.PeriodBreakdown] panel.
+ */
+@Serializable
+data class PeriodBucket(
+    val shortLabel: String,
+    val label: String,
+    val title: String,
+    val summary: String,
+    val quote: String? = null,
+    val entryCount: Int = 0,
+    val photoCount: Int = 0,
+    val audioCount: Int = 0,
+    val colorSeed: Int = 0,
+)
+
+/**
+ * One photograph print inside a [RewindContent.MediaGroup] panel.
+ */
+data class MediaGroupItem(
+    val sourceId: Uuid,
+    val uri: String,
+    val dateLabel: String,
+    val placeLabel: String? = null,
+    val title: String? = null,
+    val quote: String? = null,
+    val originalBody: String? = null,
+)
 
 /**
  * Category of a [RewindContent.TopList].
@@ -194,6 +262,8 @@ data class TopListItem(
     val subtitle: String? = null,
     val count: Int? = null,
     val sourceId: Uuid? = null,
+    val detail: String? = null,
+    val mediaUri: String? = null,
 )
 
 /**

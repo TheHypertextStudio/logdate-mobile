@@ -115,4 +115,28 @@ interface RewindRepository {
         uid: Uuid,
         signal: String,
     )
+
+    /**
+     * Hides a source item from a rewind's playback without modifying the source journal entry.
+     */
+    suspend fun hideContentFromRewind(
+        rewindId: Uuid,
+        sourceId: Uuid,
+    ) {}
+
+    /**
+     * Restores a previously hidden source item back into a rewind's playback.
+     */
+    suspend fun unhideContentFromRewind(
+        rewindId: Uuid,
+        sourceId: Uuid,
+    ) {}
+
+    /**
+     * Saves or clears the user's optional closing note on a rewind's keepsake card.
+     */
+    suspend fun saveClosingNote(
+        rewindId: Uuid,
+        note: String?,
+    ) {}
 }

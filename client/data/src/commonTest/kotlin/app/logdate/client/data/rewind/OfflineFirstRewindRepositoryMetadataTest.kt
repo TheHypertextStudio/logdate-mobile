@@ -9,11 +9,15 @@ import app.logdate.client.database.entities.rewind.RewindImageContentEntity
 import app.logdate.client.database.entities.rewind.RewindTextContentEntity
 import app.logdate.client.database.entities.rewind.RewindVideoContentEntity
 import app.logdate.shared.model.ActivityType
+import app.logdate.shared.model.DatedExcerpt
 import app.logdate.shared.model.LocationSummary
 import app.logdate.shared.model.MapPoint
+import app.logdate.shared.model.MediaGroupItem
+import app.logdate.shared.model.PeriodBucket
 import app.logdate.shared.model.Rewind
 import app.logdate.shared.model.RewindContent
 import app.logdate.shared.model.RewindMetadata
+import app.logdate.shared.model.RewindSocialPreset
 import app.logdate.shared.model.TopListItem
 import app.logdate.shared.model.TopListKind
 import app.logdate.shared.model.WeatherCategory
@@ -412,6 +416,111 @@ class OfflineFirstRewindRepositoryMetadataTest {
                     .map { it.sourceId },
             )
             assertEquals(true, dao.hasAttachedReply(rewind.uid))
+        }
+
+    @Test
+    fun `composable panels exclusions closing note and preset round-trip cleanly`() =
+        runTest {
+            val dao = FakeCachedRewindDao()
+            val repository = OfflineFirstRewindRepository(dao, UnconfinedTestDispatcher(testScheduler))
+            val now = Instant.fromEpochMilliseconds(1_700_000_000_000L)
+            val narrativeId = Uuid.random()
+            val breakdownId = Uuid.random()
+            val groupId = Uuid.random()
+            val itemOneId = Uuid.random()
+            val itemTwoId = Uuid.random()
+            val rewind =
+                Rewind(
+                    uid = Uuid.random(),
+                    startDate = now,
+                    endDate = now,
+                    generationDate = now,
+                    label = "2026",
+                    title = "The Hawthorne Year",
+                    socialPreset = RewindSocialPreset.ANNUAL_EDITION,
+                    content =
+                        listOf(
+                            RewindContent.NarrativeContext(
+                                timestamp = now,
+                                sourceId = narrativeId,
+                                contextText = "Split boxes across two flights on Hawthorne.",
+                                dateRangeLabel = "JANUARY 18 TO MARCH 19",
+                                excerpts =
+                                    listOf(
+                                        DatedExcerpt(
+                                            dateLabel = "MARCH 14",
+                                            timeLabel = "4:15 PM",
+                                            placeLabel = "SE Hawthorne",
+                                            text = "Sleeper sofa up two flights in sideways rain.",
+                                        ),
+                                    ),
+                                tally = listOf("34 late pings muted", "1 move across town"),
+                            ),
+                            RewindContent.PeriodBreakdown(
+                                timestamp = now,
+                                sourceId = breakdownId,
+                                heading = "How 2026 unfolded",
+                                subtitle = "Pick a month to read that week's line.",
+                                buckets =
+                                    listOf(
+                                        PeriodBucket(
+                                            shortLabel = "M",
+                                            label = "March",
+                                            title = "Moving day",
+                                            summary = "U-Haul up Hawthorne.",
+                                            quote = "Radiator knocks at 3 AM.",
+                                            entryCount = 22,
+                                            photoCount = 31,
+                                            audioCount = 2,
+                                            colorSeed = 2,
+                                        ),
+                                    ),
+                            ),
+                            RewindContent.MediaGroup(
+                                timestamp = now,
+                                sourceId = groupId,
+                                caption = "Wedding in August, coast drive in September.",
+                                items =
+                                    listOf(
+                                        MediaGroupItem(
+                                            sourceId = itemOneId,
+                                            uri = "file:///orchard.jpg",
+                                            dateLabel = "August 22",
+                                            placeLabel = "Hood River",
+                                            title = "Orchard",
+                                            quote = "Lost it during dad's toast.",
+                                            originalBody = "Full orchard entry",
+                                        ),
+                                        MediaGroupItem(
+                                            sourceId = itemTwoId,
+                                            uri = "file:///jetty.jpg",
+                                            dateLabel = "September 19",
+                                            placeLabel = "Astoria",
+                                        ),
+                                    ),
+                            ),
+                        ),
+                )
+            repository.saveRewind(rewind)
+            repository.hideContentFromRewind(rewind.uid, narrativeId)
+            repository.saveClosingNote(rewind.uid, "Turns out the apartment needed a winter.")
+
+            var loaded = repository.getRewind(rewind.uid).first()
+            assertEquals(setOf(narrativeId), loaded.hiddenSourceIds)
+            assertEquals("Turns out the apartment needed a winter.", loaded.closingNote)
+            assertEquals(RewindSocialPreset.ANNUAL_EDITION, loaded.socialPreset)
+            val loadedNarrative = assertIs<RewindContent.NarrativeContext>(loaded.content[0])
+            assertEquals("JANUARY 18 TO MARCH 19", loadedNarrative.dateRangeLabel)
+            assertEquals(1, loadedNarrative.excerpts.size)
+            assertEquals(listOf("34 late pings muted", "1 move across town"), loadedNarrative.tally)
+            val loadedBreakdown = assertIs<RewindContent.PeriodBreakdown>(loaded.content[1])
+            assertEquals("March", loadedBreakdown.buckets.single().label)
+            val loadedGroup = assertIs<RewindContent.MediaGroup>(loaded.content[2])
+            assertEquals(2, loadedGroup.items.size)
+
+            repository.unhideContentFromRewind(rewind.uid, narrativeId)
+            loaded = repository.getRewind(rewind.uid).first()
+            assertEquals(emptySet(), loaded.hiddenSourceIds)
         }
 }
 

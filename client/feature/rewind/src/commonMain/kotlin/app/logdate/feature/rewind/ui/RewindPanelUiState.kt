@@ -1,6 +1,12 @@
 package app.logdate.feature.rewind.ui
 
 import app.logdate.client.text.UiText
+import app.logdate.shared.model.DatedExcerpt
+import app.logdate.shared.model.MediaGroupItem
+import app.logdate.shared.model.PeriodBucket
+import app.logdate.shared.model.RewindSurfaceTone
+import app.logdate.shared.model.TopListItem
+import app.logdate.shared.model.TopListKind
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -11,7 +17,17 @@ import kotlin.uuid.Uuid
  * in a rewind story, each with specific content and display requirements.
  */
 sealed interface RewindPanelUiState {
-    // Common properties could be added here in the future
+    /** Contrast surface declared by the panel so top chrome adapts cleanly. */
+    val surfaceTone: RewindSurfaceTone
+        get() = RewindSurfaceTone.DARKROOM
+
+    /** Short title shown in the zoomed-out Chapters grid. */
+    val chapterTitle: String
+        get() = ""
+
+    /** Source content identifier when this panel can be inspected or hidden. */
+    val inspectableSourceId: Uuid?
+        get() = null
 }
 
 /**
@@ -43,7 +59,10 @@ data class SubtitledRewindPanelUiState(
     val subtitle: UiText,
     val backgroundUri: String? = null,
     val weatherChip: WeatherChipUiState? = null,
-) : RewindPanelUiState
+) : RewindPanelUiState {
+    override val chapterTitle: String
+        get() = title
+}
 
 /**
  * Display data for the small weather chip overlaid on a rewind's title panel.
@@ -116,7 +135,13 @@ data class TextNoteRewindPanelUiState(
         RewindPanelBackgroundSpec(
             color = 0xFF1A1A1A, // Dark gray background by default
         ),
-) : RewindPanelUiState
+) : RewindPanelUiState {
+    override val chapterTitle: String
+        get() = content.lineSequence().firstOrNull().orEmpty()
+
+    override val inspectableSourceId: Uuid
+        get() = sourceId
+}
 
 /**
  * UI state for a panel displaying an image note.
@@ -136,7 +161,13 @@ data class ImageRewindPanelUiState(
     val caption: String? = null,
     val dateFormatted: UiText,
     val isVideoFrame: Boolean = false,
-) : RewindPanelUiState
+) : RewindPanelUiState {
+    override val chapterTitle: String
+        get() = caption ?: ""
+
+    override val inspectableSourceId: Uuid
+        get() = sourceId
+}
 
 /**
  * UI state for a panel displaying an audio journal entry.
@@ -163,7 +194,13 @@ data class AudioNoteRewindPanelUiState(
     val transcriptionText: String?,
     val dateFormatted: UiText,
     val cachedAmplitudes: List<Float>? = null,
-) : RewindPanelUiState
+) : RewindPanelUiState {
+    override val chapterTitle: String
+        get() = transcriptionText ?: ""
+
+    override val inspectableSourceId: Uuid
+        get() = sourceId
+}
 
 /**
  * Playback state for the audio panel currently being listened to in a rewind story.
@@ -194,7 +231,73 @@ data class NarrativeContextRewindPanelUiState(
     val timestamp: Instant,
     val contextText: String,
     val backgroundImageUri: String? = null,
-) : RewindPanelUiState
+    val dateRangeLabel: String? = null,
+    val excerpts: List<DatedExcerpt> = emptyList(),
+    val tally: List<String> = emptyList(),
+) : RewindPanelUiState {
+    override val chapterTitle: String
+        get() = contextText.lineSequence().firstOrNull().orEmpty()
+
+    override val inspectableSourceId: Uuid
+        get() = sourceId
+}
+
+/**
+ * Interactive warm-paper panel comparing sub-periods (months of a year or days of a week/trip).
+ */
+data class PeriodBreakdownRewindPanelUiState(
+    val sourceId: Uuid,
+    val heading: String,
+    val subtitle: String? = null,
+    val buckets: List<PeriodBucket>,
+) : RewindPanelUiState {
+    override val surfaceTone: RewindSurfaceTone
+        get() = RewindSurfaceTone.PAPER
+
+    override val chapterTitle: String
+        get() = heading
+
+    override val inspectableSourceId: Uuid
+        get() = sourceId
+}
+
+/**
+ * Paired photographic print diptych rendered on the darkroom stage.
+ */
+data class MediaGroupRewindPanelUiState(
+    val sourceId: Uuid,
+    val caption: String? = null,
+    val items: List<MediaGroupItem>,
+) : RewindPanelUiState {
+    override val chapterTitle: String
+        get() = items.firstOrNull()?.title ?: caption.orEmpty()
+
+    override val inspectableSourceId: Uuid
+        get() = sourceId
+}
+
+/**
+ * Warm-paper ranked list (people who showed up, top places, or sharp lines).
+ */
+data class TopListRewindPanelUiState(
+    val sourceId: Uuid,
+    val kind: TopListKind,
+    val items: List<TopListItem>,
+) : RewindPanelUiState {
+    override val surfaceTone: RewindSurfaceTone
+        get() = RewindSurfaceTone.PAPER
+
+    override val chapterTitle: String
+        get() =
+            when (kind) {
+                TopListKind.PEOPLE -> "Who showed up"
+                TopListKind.PLACES -> "Places returned to"
+                TopListKind.QUOTES -> "Lines from the year"
+            }
+
+    override val inspectableSourceId: Uuid
+        get() = sourceId
+}
 
 /**
  * UI state for a transition panel.

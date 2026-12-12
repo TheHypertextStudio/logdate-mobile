@@ -87,6 +87,7 @@ import app.logdate.client.domain.rewind.ObserveReflectionPromptResponsesUseCase
 import app.logdate.client.domain.rewind.PreferencesCurationConfigProvider
 import app.logdate.client.domain.rewind.RefreshCurrentWeekRewindUseCase
 import app.logdate.client.domain.rewind.SaveReflectionPromptResponseUseCase
+import app.logdate.client.domain.rewind.UpdateRewindCurationUseCase
 import app.logdate.client.domain.search.ObserveRecentSearchesUseCase
 import app.logdate.client.domain.search.ObserveSearchFacetsUseCase
 import app.logdate.client.domain.search.SearchEntriesUseCase
@@ -229,6 +230,7 @@ val domainModule: Module =
         factory { ObserveReflectionPromptResponsesUseCase(get()) }
         factory { DeleteRewindUseCase(get()) }
         factory { MarkRewindViewedUseCase(get()) }
+        factory { UpdateRewindCurationUseCase(get()) }
         factory { GenerateAnnualRewindUseCase(get(), get(), get(), get()) }
         factory<RewindAIAvailability> {
             val getEntitlement: GetCurrentEntitlementUseCase = get()

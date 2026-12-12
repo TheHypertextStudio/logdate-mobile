@@ -10,6 +10,7 @@ import app.logdate.client.domain.rewind.GetRewindUseCase
 import app.logdate.client.domain.rewind.MarkRewindViewedUseCase
 import app.logdate.client.domain.rewind.ObserveReflectionPromptResponsesUseCase
 import app.logdate.client.domain.rewind.SaveReflectionPromptResponseUseCase
+import app.logdate.client.domain.rewind.UpdateRewindCurationUseCase
 import app.logdate.client.media.audio.AudioPlaybackManager
 import app.logdate.client.sharing.RewindQuote
 import app.logdate.client.sharing.RewindQuoteCardRenderer
@@ -30,6 +31,7 @@ import app.logdate.shared.model.ReflectionPromptKey
 import app.logdate.shared.model.ReflectionPromptResponse
 import app.logdate.shared.model.Rewind
 import app.logdate.shared.model.RewindContent
+import app.logdate.shared.model.RewindSocialPreset
 import app.logdate.shared.model.WeatherCategory
 import app.logdate.shared.model.WeatherContext
 import app.logdate.ui.audio.WaveformStorage
@@ -144,12 +146,17 @@ class RewindDetailViewModel(
     private val saveReflectionPromptResponse: SaveReflectionPromptResponseUseCase,
     private val deleteRewindUseCase: DeleteRewindUseCase,
     private val markRewindViewed: MarkRewindViewedUseCase,
+    private val updateRewindCuration: UpdateRewindCurationUseCase,
     private val preferences: LogdatePreferencesDataSource,
     private val audioPlaybackManager: AudioPlaybackManager,
     private val waveformStorage: WaveformStorage,
 ) : ViewModel() {
     private val rewindIdState = MutableStateFlow<Uuid?>(null)
     private val latestRewind = MutableStateFlow<Rewind?>(null)
+    private val lastHiddenSourceIdFlow = MutableStateFlow<Uuid?>(null)
+
+    /** Most recently hidden source ID when an undo banner can restore it. */
+    val lastHiddenSourceId: StateFlow<Uuid?> = lastHiddenSourceIdFlow.asStateFlow()
 
     private val audioPlaybackStateFlow = MutableStateFlow(AudioPanelPlaybackUiState())
 
@@ -370,7 +377,7 @@ class RewindDetailViewModel(
     fun shareRewindStats(request: RewindStatsShareRequest) {
         val rewind = latestRewind.value ?: return
         viewModelScope.launch {
-            val summary = buildStatsSummary(rewind, request)
+            val summary = buildRewindStatsSummary(rewind, request)
             val mediaUri = statsSummaryRenderer.render(summary)
             sharingLauncher.shareContent(
                 text = request.text,
@@ -379,54 +386,6 @@ class RewindDetailViewModel(
                 chooserTitle = request.chooserTitle,
             )
         }
-    }
-
-    private fun buildStatsSummary(
-        rewind: Rewind,
-        request: RewindStatsShareRequest,
-    ): RewindStatsSummary {
-        val textCount = rewind.content.count { it is RewindContent.TextNote }
-        val photoCount = rewind.content.count { it is RewindContent.Image || it is RewindContent.Video }
-        val peopleCount = rewind.metadata?.peopleHighlighted?.size ?: 0
-
-        val counters =
-            buildList {
-                if (textCount > 0) add(RewindStatsSummary.Counter(request.entriesLabel, textCount))
-                if (photoCount > 0) add(RewindStatsSummary.Counter(request.photosLabel, photoCount))
-                if (peopleCount > 0) add(RewindStatsSummary.Counter(request.peopleLabel, peopleCount))
-            }
-
-        val highlights =
-            buildList {
-                rewind.metadata
-                    ?.detectedActivities
-                    ?.firstOrNull()
-                    ?.name
-                    ?.let { activity ->
-                        add(
-                            RewindStatsSummary.Highlight(
-                                heading = request.themeHeadingLabel,
-                                value = activity.lowercase().replace('_', ' '),
-                            ),
-                        )
-                    }
-                rewind.metadata?.locationSummary?.primaryLocation?.let { location ->
-                    add(
-                        RewindStatsSummary.Highlight(
-                            heading = request.locationHeadingLabel,
-                            value = location,
-                        ),
-                    )
-                }
-            }
-
-        return RewindStatsSummary(
-            title = rewind.title,
-            subtitle = request.subtitle,
-            counters = counters,
-            highlights = highlights,
-            accentSeed = rewind.uid.hashCode(),
-        )
     }
 
     /**
@@ -449,11 +408,12 @@ class RewindDetailViewModel(
         repliesEnabled: Boolean,
     ): List<RewindPanelUiState> {
         val panels = mutableListOf<RewindPanelUiState>()
+        val visibleContent = rewind.content.filter { it.sourceId !in rewind.hiddenSourceIds }
 
-        // 1. Add title panel with live stats from the rewind's actual content.
+        // 1. Add title panel with live stats from the rewind's visible content.
         val dateRange = formatDateRange(rewind.startDate, rewind.endDate)
-        val textCount = rewind.content.count { it is RewindContent.TextNote }
-        val photoCount = rewind.content.count { it is RewindContent.Image || it is RewindContent.Video }
+        val textCount = visibleContent.count { it is RewindContent.TextNote }
+        val photoCount = visibleContent.count { it is RewindContent.Image || it is RewindContent.Video }
         val peopleCount = rewind.metadata?.peopleHighlighted?.size ?: 0
         val counts =
             buildList {
@@ -490,7 +450,7 @@ class RewindDetailViewModel(
 
         // 2. Transform content items to panels
         val contentPanels =
-            rewind.content.mapNotNull { content ->
+            visibleContent.mapNotNull { content ->
                 when (content) {
                     is RewindContent.TextNote -> {
                         TextNoteRewindPanelUiState(
@@ -536,6 +496,9 @@ class RewindDetailViewModel(
                             timestamp = content.timestamp,
                             contextText = content.contextText,
                             backgroundImageUri = content.backgroundImage,
+                            dateRangeLabel = content.dateRangeLabel,
+                            excerpts = content.excerpts,
+                            tally = content.tally,
                         )
                     }
 
@@ -583,13 +546,41 @@ class RewindDetailViewModel(
                     }
 
                     is RewindContent.TopList -> {
-                        BasicTextRewindPanelUiState(
-                            text = content.items.joinToString(separator = "\n") { it.label },
-                            background =
-                                RewindPanelBackgroundSpec(
-                                    color = 0xFF2196F3, // Blue
-                                ),
-                        )
+                        if (content.items.isEmpty()) {
+                            null
+                        } else {
+                            TopListRewindPanelUiState(
+                                sourceId = content.sourceId,
+                                kind = content.kind,
+                                items = content.items,
+                            )
+                        }
+                    }
+
+                    is RewindContent.PeriodBreakdown -> {
+                        if (content.buckets.isEmpty()) {
+                            null
+                        } else {
+                            PeriodBreakdownRewindPanelUiState(
+                                sourceId = content.sourceId,
+                                heading = content.heading,
+                                subtitle = content.subtitle,
+                                buckets = content.buckets,
+                            )
+                        }
+                    }
+
+                    is RewindContent.MediaGroup -> {
+                        val visibleItems = content.items.filter { it.sourceId !in rewind.hiddenSourceIds }
+                        if (visibleItems.isEmpty()) {
+                            null
+                        } else {
+                            MediaGroupRewindPanelUiState(
+                                sourceId = content.sourceId,
+                                caption = content.caption,
+                                items = visibleItems,
+                            )
+                        }
                     }
                 }
             }
@@ -772,8 +763,37 @@ class RewindDetailViewModel(
                 Month.DECEMBER -> Res.string.rewind_state_month_short_december
             }
 
-    /**
-     * Opens the reply sheet for [panel] so the user can type a response.
+    /** Hides one panel source from this Rewind while keeping the original journal entry untouched. */
+    fun hideContent(sourceId: Uuid) {
+        val rewindId = rewindIdState.value ?: return
+        lastHiddenSourceIdFlow.value = sourceId
+        viewModelScope.launch {
+            runCatching { updateRewindCuration.hide(rewindId, sourceId) }
+                .onFailure { Napier.w("Failed to hide rewind content $sourceId", it) }
+        }
+    }
+
+    /** Restores the most recently hidden source item back into this Rewind. */
+    fun undoLastHide() {
+        val rewindId = rewindIdState.value ?: return
+        val sourceId = lastHiddenSourceIdFlow.value ?: return
+        lastHiddenSourceIdFlow.value = null
+        viewModelScope.launch {
+            runCatching { updateRewindCuration.unhide(rewindId, sourceId) }
+                .onFailure { Napier.w("Failed to unhide rewind content $sourceId", it) }
+        }
+    }
+
+    /** Saves an optional closing line onto this Rewind's keepsake card. */
+    fun saveClosingNote(note: String?) {
+        val rewindId = rewindIdState.value ?: return
+        viewModelScope.launch {
+            runCatching { updateRewindCuration.saveClosingNote(rewindId, note) }
+                .onFailure { Napier.w("Failed to save rewind closing note", it) }
+        }
+    }
+
+    /** Opens the reply sheet for [panel] so the user can type a response.
      *
      * Pulls the prompt out of the panel state instead of asking the caller for an index;
      * the prompt's stable [ReflectionPromptKey] takes care of finding any existing reply.

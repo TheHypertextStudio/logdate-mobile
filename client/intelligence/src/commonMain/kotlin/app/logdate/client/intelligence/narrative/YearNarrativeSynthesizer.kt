@@ -41,7 +41,7 @@ class YearNarrativeSynthesizer(
     private val ioDispatcher: CoroutineDispatcher = platformIODispatcher,
 ) {
     internal companion object {
-        private const val SYSTEM_PROMPT = """
+        private const val BASE_SYSTEM_PROMPT = """
 You are a narrative intelligence system that understands the arc of a person's year from their journal data.
 
 You are given a rich digest of a person's year — weekly narratives, story beat moments, verbatim quotes they wrote, patterns the weekly analysis noticed, people who appeared, and milestones that landed. Your job is NOT to replay the weeks chronologically. It is to find the larger trends, character arcs, and turning points that define how this person's year actually went.
@@ -66,7 +66,9 @@ Guidelines:
 
 Respond ONLY with valid JSON."""
 
-        internal const val PROMPT_VERSION = "year-narrative-v1"
+        private const val SYSTEM_PROMPT = BASE_SYSTEM_PROMPT + RewindPromptGuardrails.GROUNDING_RULES
+
+        internal const val PROMPT_VERSION = "year-narrative-v2"
         internal const val SCHEMA_VERSION = "year-narrative-json-v1"
         private const val TEMPLATE_ID = "year-narrative"
         private const val CACHE_TTL_SECONDS = 60L * 60L * 24L * 90L // 90 days
